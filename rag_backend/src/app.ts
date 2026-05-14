@@ -7,6 +7,11 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.use("/", authRoutes);
+// Add a simple test route so we can verify the backend is running
+app.get("/api/test", (req, res) => {
+  res.json({ message: "Backend is connected and working perfectly!" });
+});
+
+app.use("/api", authRoutes);
 
 export default app;

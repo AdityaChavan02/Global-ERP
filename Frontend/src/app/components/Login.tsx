@@ -7,10 +7,34 @@ export default function Login() {
     const [password, setPassword] = useState('');
     const navigate = useNavigate();
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const [error, setError] = useState('');
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('Login submitted:', { email, password });
-        navigate('/chat');
+        setError('');
+        
+        try {
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email, password }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                console.log('Login successful:', data);
+                // In a real app, you would save the token here, e.g., localStorage.setItem('token', data.token);
+                navigate('/chat');
+            } else {
+                setError(data.message || 'Invalid email or password');
+            }
+        } catch (err) {
+            setError('Could not connect to the server. Please try again later.');
+            console.error('Login error:', err);
+        }
     };
 
     return (
@@ -38,6 +62,12 @@ export default function Login() {
 
                     {/* Form */}
                     <form onSubmit={handleSubmit} className="space-y-6">
+                        {/* Error Message */}
+                        {error && (
+                            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm text-center">
+                                {error}
+                            </div>
+                        )}
                         {/* Email Input */}
                         <div>
                             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
