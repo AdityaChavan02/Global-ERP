@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes";
+import personalizationRoutes from "./routes/personalizationRoutes";
 
 const app = express();
 
@@ -13,5 +14,6 @@ app.get("/api/test", (req, res) => {
 });
 
 app.use("/api", authRoutes);
+app.use("/api", personalizationRoutes);
 
 export default app;

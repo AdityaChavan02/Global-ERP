@@ -3,7 +3,6 @@ import { useNavigate, Link } from "react-router";
 import {
   LogOut,
   User,
-  ChevronDown,
   Plus,
   Search,
   PenSquare,
@@ -29,6 +28,7 @@ import ReimbursementRequestModal from "./ReimbursementRequestModal";
 import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import VendorRegistrationForm from "./VendorRegistrationForm";
+import { getPersonalization, updatePersonalization } from "@/app/services/api";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -96,107 +96,107 @@ const departments = [
 // ─── Resume Data ─────────────────────────────────────────────────────────────
 
 const resumeData: ResumeCard[] = [
-  { name: "Arjun Mehta",        initials: "AM", dept: "Architecture",            exp: "4 Years",  level: "Mid-Level",  skills: ["AutoCAD", "Revit", "SketchUp"],           status: "Shortlisted"  },
-  { name: "Priya Nair",          initials: "PN", dept: "Structural",              exp: "2 Years",  level: "Junior",     skills: ["STAAD Pro", "AutoCAD", "MS Project"],     status: "Under Review" },
-  { name: "Rahul Deshmukh",      initials: "RD", dept: "Electrical",              exp: "7 Years",  level: "Senior",     skills: ["ETAP", "Dialux", "AutoCAD Elec."],        status: "Shortlisted"  },
-  { name: "Sneha Kulkarni",      initials: "SK", dept: "HR",                      exp: "3 Years",  level: "Mid-Level",  skills: ["HRMS", "Payroll", "Recruitment"],         status: "Rejected"     },
-  { name: "Karan Shah",          initials: "KS", dept: "Mechanical",              exp: "1 Year",   level: "Junior",     skills: ["AutoCAD", "HVAC Design", "Revit MEP"],    status: "Under Review" },
-  { name: "Divya Iyer",          initials: "DI", dept: "Artificial Intelligence", exp: "5 Years",  level: "Senior",     skills: ["Python", "TensorFlow", "LangChain"],      status: "Shortlisted"  },
-  { name: "Mohit Verma",         initials: "MV", dept: "Procurement",             exp: "6 Years",  level: "Senior",     skills: ["SAP MM", "Vendor Mgmt", "RFQ"],           status: "Under Review" },
-  { name: "Fatima Sheikh",       initials: "FS", dept: "Export",                  exp: "< 1 Year", level: "Fresher",    skills: ["IEC", "DGFT", "Tally ERP"],               status: "Under Review" },
-  { name: "Rohan Pillai",        initials: "RP", dept: "Architecture",            exp: "6 Years",  level: "Senior",     skills: ["Revit", "BIM", "Navisworks"],             status: "Shortlisted"  },
-  { name: "Ananya Joshi",        initials: "AJ", dept: "HR",                      exp: "1 Year",   level: "Junior",     skills: ["Onboarding", "HRMS", "Excel"],            status: "Under Review" },
-  { name: "Vikram Tiwari",       initials: "VT", dept: "Structural",              exp: "8 Years",  level: "Senior",     skills: ["ETABS", "SAP2000", "AutoCAD"],            status: "Shortlisted"  },
-  { name: "Meera Nambiar",       initials: "MN", dept: "Mechanical",              exp: "4 Years",  level: "Mid-Level",  skills: ["HVAC", "Revit MEP", "AutoCAD"],           status: "Shortlisted"  },
+  { name: "Arjun Mehta", initials: "AM", dept: "Architecture", exp: "4 Years", level: "Mid-Level", skills: ["AutoCAD", "Revit", "SketchUp"], status: "Shortlisted" },
+  { name: "Priya Nair", initials: "PN", dept: "Structural", exp: "2 Years", level: "Junior", skills: ["STAAD Pro", "AutoCAD", "MS Project"], status: "Under Review" },
+  { name: "Rahul Deshmukh", initials: "RD", dept: "Electrical", exp: "7 Years", level: "Senior", skills: ["ETAP", "Dialux", "AutoCAD Elec."], status: "Shortlisted" },
+  { name: "Sneha Kulkarni", initials: "SK", dept: "HR", exp: "3 Years", level: "Mid-Level", skills: ["HRMS", "Payroll", "Recruitment"], status: "Rejected" },
+  { name: "Karan Shah", initials: "KS", dept: "Mechanical", exp: "1 Year", level: "Junior", skills: ["AutoCAD", "HVAC Design", "Revit MEP"], status: "Under Review" },
+  { name: "Divya Iyer", initials: "DI", dept: "Artificial Intelligence", exp: "5 Years", level: "Senior", skills: ["Python", "TensorFlow", "LangChain"], status: "Shortlisted" },
+  { name: "Mohit Verma", initials: "MV", dept: "Procurement", exp: "6 Years", level: "Senior", skills: ["SAP MM", "Vendor Mgmt", "RFQ"], status: "Under Review" },
+  { name: "Fatima Sheikh", initials: "FS", dept: "Export", exp: "< 1 Year", level: "Fresher", skills: ["IEC", "DGFT", "Tally ERP"], status: "Under Review" },
+  { name: "Rohan Pillai", initials: "RP", dept: "Architecture", exp: "6 Years", level: "Senior", skills: ["Revit", "BIM", "Navisworks"], status: "Shortlisted" },
+  { name: "Ananya Joshi", initials: "AJ", dept: "HR", exp: "1 Year", level: "Junior", skills: ["Onboarding", "HRMS", "Excel"], status: "Under Review" },
+  { name: "Vikram Tiwari", initials: "VT", dept: "Structural", exp: "8 Years", level: "Senior", skills: ["ETABS", "SAP2000", "AutoCAD"], status: "Shortlisted" },
+  { name: "Meera Nambiar", initials: "MN", dept: "Mechanical", exp: "4 Years", level: "Mid-Level", skills: ["HVAC", "Revit MEP", "AutoCAD"], status: "Shortlisted" },
 ];
 
 // ─── Department-specific example prompts ─────────────────────────────────────
 
 const departmentPrompts: Record<string, ExamplePrompt[]> = {
   HR: [
-    { label: "Team Structure",    prompt: "Show me the HR team structure and roles" },
-    { label: "Resumes for Arch",  prompt: "How many resumes do we have for Architecture?" },
-    { label: "Reimbursements",    prompt: "Show reimbursement requests" },
-    { label: "Shortlisted",       prompt: "Who is shortlisted so far?" },
+    { label: "Team Structure", prompt: "Show me the HR team structure and roles" },
+    { label: "Resumes for Arch", prompt: "How many resumes do we have for Architecture?" },
+    { label: "Reimbursements", prompt: "Show reimbursement requests" },
+    { label: "Shortlisted", prompt: "Who is shortlisted so far?" },
   ],
   Architecture: [
-    { label: "NBC Door Sizes",        prompt: "Show NBC door size requirements" },
-    { label: "Door Elevation Diagram",prompt: "Show door elevation diagram" },
-    { label: "Setback Plan Diagram",  prompt: "Show setback diagram" },
-    { label: "Room Layout Diagram",   prompt: "Show room layout diagram" },
+    { label: "NBC Door Sizes", prompt: "Show NBC door size requirements" },
+    { label: "Door Elevation Diagram", prompt: "Show door elevation diagram" },
+    { label: "Setback Plan Diagram", prompt: "Show setback diagram" },
+    { label: "Room Layout Diagram", prompt: "Show room layout diagram" },
   ],
   Structural: [
     { label: "Staircase Section Diagram", prompt: "Show staircase diagram" },
-    { label: "Structural Load Table",     prompt: "Show structural load requirements as per IS 875" },
+    { label: "Structural Load Table", prompt: "Show structural load requirements as per IS 875" },
     { label: "Industrial Layout Diagram", prompt: "Show industrial layout diagram" },
-    { label: "Window Elevation Diagram",  prompt: "Show window elevation diagram" },
+    { label: "Window Elevation Diagram", prompt: "Show window elevation diagram" },
   ],
   Mechanical: [
-    { label: "MEP Team",            prompt: "Show the MEP team breakdown by discipline" },
-    { label: "System Specifications",prompt: "List MEP system specifications by project" },
+    { label: "MEP Team", prompt: "Show the MEP team breakdown by discipline" },
+    { label: "System Specifications", prompt: "List MEP system specifications by project" },
     { label: "Inspection Checklist", prompt: "Show MEP site inspection checklist" },
-    { label: "Equipment Schedule",   prompt: "Show MEP equipment schedule" },
+    { label: "Equipment Schedule", prompt: "Show MEP equipment schedule" },
   ],
   Electrical: [
-    { label: "MEP Team",             prompt: "Show the MEP team breakdown by discipline" },
-    { label: "System Specifications",prompt: "List MEP system specifications by project" },
+    { label: "MEP Team", prompt: "Show the MEP team breakdown by discipline" },
+    { label: "System Specifications", prompt: "List MEP system specifications by project" },
     { label: "Inspection Checklist", prompt: "Show MEP site inspection checklist" },
-    { label: "Equipment Schedule",   prompt: "Show MEP equipment schedule" },
+    { label: "Equipment Schedule", prompt: "Show MEP equipment schedule" },
   ],
   Plumbing: [
-    { label: "MEP Team",             prompt: "Show the MEP team breakdown by discipline" },
-    { label: "System Specifications",prompt: "List MEP system specifications by project" },
+    { label: "MEP Team", prompt: "Show the MEP team breakdown by discipline" },
+    { label: "System Specifications", prompt: "List MEP system specifications by project" },
     { label: "Inspection Checklist", prompt: "Show MEP site inspection checklist" },
-    { label: "Equipment Schedule",   prompt: "Show MEP equipment schedule" },
+    { label: "Equipment Schedule", prompt: "Show MEP equipment schedule" },
   ],
   Finance: [
-    { label: "Budget Summary",       prompt: "Show departmental budget summary" },
+    { label: "Budget Summary", prompt: "Show departmental budget summary" },
     { label: "Expenses by Category", prompt: "List monthly expenses by category" },
-    { label: "Cash Flow",            prompt: "Show quarterly cash flow overview" },
-    { label: "Invoice Status",       prompt: "List outstanding invoices and due dates" },
+    { label: "Cash Flow", prompt: "Show quarterly cash flow overview" },
+    { label: "Invoice Status", prompt: "List outstanding invoices and due dates" },
   ],
   Accounting: [
-    { label: "Ledger Summary",       prompt: "Show general ledger summary by account" },
-    { label: "Payroll Breakdown",    prompt: "Show payroll breakdown by department" },
-    { label: "Tax Obligations",      prompt: "List upcoming tax deadlines and amounts" },
-    { label: "Reconciliation Status",prompt: "Show account reconciliation status" },
+    { label: "Ledger Summary", prompt: "Show general ledger summary by account" },
+    { label: "Payroll Breakdown", prompt: "Show payroll breakdown by department" },
+    { label: "Tax Obligations", prompt: "List upcoming tax deadlines and amounts" },
+    { label: "Reconciliation Status", prompt: "Show account reconciliation status" },
   ],
   Procurement: [
-    { label: "Vendor List",       prompt: "Fetch vendor list as per category" },
+    { label: "Vendor List", prompt: "Fetch vendor list as per category" },
     { label: "Vendor Management", prompt: "Show vendor management dashboard" },
-    { label: "Register Vendor",   prompt: "Open vendor registration form" },
-    { label: "Monthly RFQs",      prompt: "Show RFQ mailed in month" },
-    { label: "Weekly RFQs",       prompt: "Show RFQ mailed in week" },
-    { label: "Savings Report",    prompt: "Show procurement savings by category" },
+    { label: "Register Vendor", prompt: "Open vendor registration form" },
+    { label: "Monthly RFQs", prompt: "Show RFQ mailed in month" },
+    { label: "Weekly RFQs", prompt: "Show RFQ mailed in week" },
+    { label: "Savings Report", prompt: "Show procurement savings by category" },
   ],
   Export: [
-    { label: "Official Portals",     prompt: "Show export portal list" },
-    { label: "Active Shipments",     prompt: "Show active shipments and delivery status" },
-    { label: "RoDTEP Rates",         prompt: "Show RoDTEP rates for export" },
+    { label: "Official Portals", prompt: "Show export portal list" },
+    { label: "Active Shipments", prompt: "Show active shipments and delivery status" },
+    { label: "RoDTEP Rates", prompt: "Show RoDTEP rates for export" },
     { label: "Country Export Stats", prompt: "Show country wise export statistics" },
   ],
   PMG: [
-    { label: "Vendor List",   prompt: "Fetch vendor list as per category" },
-    { label: "Monthly RFQs",  prompt: "Show RFQ mailed in month" },
-    { label: "Weekly RFQs",   prompt: "Show RFQ mailed in week" },
-    { label: "Project Status",prompt: "List current project statuses and timelines" },
+    { label: "Vendor List", prompt: "Fetch vendor list as per category" },
+    { label: "Monthly RFQs", prompt: "Show RFQ mailed in month" },
+    { label: "Weekly RFQs", prompt: "Show RFQ mailed in week" },
+    { label: "Project Status", prompt: "List current project statuses and timelines" },
   ],
   Construction: [
-    { label: "Site Management",       prompt: "Show site management team and roles" },
+    { label: "Site Management", prompt: "Show site management team and roles" },
     { label: "Construction Schedule", prompt: "List construction schedule and milestones" },
-    { label: "Material Tracking",     prompt: "Show material tracking and inventory" },
-    { label: "Safety Compliance",     prompt: "Show safety compliance and incident reports" },
+    { label: "Material Tracking", prompt: "Show material tracking and inventory" },
+    { label: "Safety Compliance", prompt: "Show safety compliance and incident reports" },
   ],
   "Artificial Intelligence": [
-    { label: "AI Team",        prompt: "Show AI team members and specializations" },
-    { label: "AI Projects",    prompt: "List current AI projects and leads" },
-    { label: "Data Management",prompt: "Show data management and storage" },
+    { label: "AI Team", prompt: "Show AI team members and specializations" },
+    { label: "AI Projects", prompt: "List current AI projects and leads" },
+    { label: "Data Management", prompt: "Show data management and storage" },
     { label: "Model Training", prompt: "Show AI model training and performance" },
   ],
   Admin: [
-    { label: "All Employees",    prompt: "Show all employee master data" },
-    { label: "Recent Joinings",  prompt: "Show employees by joining date" },
-    { label: "Department Wise",  prompt: "Show employees by department" },
+    { label: "All Employees", prompt: "Show all employee master data" },
+    { label: "Recent Joinings", prompt: "Show employees by joining date" },
+    { label: "Department Wise", prompt: "Show employees by department" },
     { label: "Employee Details", prompt: "Show complete employee details" },
   ],
 };
@@ -209,12 +209,12 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
     tableData: {
       headers: ["Name", "Role", "Level", "Responsibilities", "Email"],
       rows: [
-        ["Sarah Johnson",   "HR Manager",            "Senior", "Recruitment, Policy, Compliance", "s.johnson@company.com"],
-        ["Ahmed Al-Rashid", "HR Business Partner",   "Mid",    "Employee Relations, Strategy",    "a.rashid@company.com"],
-        ["Maria Santos",    "Talent Acquisition Lead","Mid",   "Sourcing, Interviews, Offers",    "m.santos@company.com"],
-        ["David Chen",      "HR Coordinator",        "Junior", "Onboarding, Document Control",    "d.chen@company.com"],
-        ["Fatima Al-Zahra", "Payroll Specialist",    "Mid",    "Payroll Processing, Benefits",    "f.alzahra@company.com"],
-        ["Lina Hassan",     "Training & Dev. Officer","Junior","L&D Programs, Inductions",        "l.hassan@company.com"],
+        ["Sarah Johnson", "HR Manager", "Senior", "Recruitment, Policy, Compliance", "s.johnson@company.com"],
+        ["Ahmed Al-Rashid", "HR Business Partner", "Mid", "Employee Relations, Strategy", "a.rashid@company.com"],
+        ["Maria Santos", "Talent Acquisition Lead", "Mid", "Sourcing, Interviews, Offers", "m.santos@company.com"],
+        ["David Chen", "HR Coordinator", "Junior", "Onboarding, Document Control", "d.chen@company.com"],
+        ["Fatima Al-Zahra", "Payroll Specialist", "Mid", "Payroll Processing, Benefits", "f.alzahra@company.com"],
+        ["Lina Hassan", "Training & Dev. Officer", "Junior", "L&D Programs, Inductions", "l.hassan@company.com"],
       ],
     },
   },
@@ -223,20 +223,20 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
     tableData: {
       headers: ["Department", "Senior", "Mid-Level", "Junior", "Intern", "Total"],
       rows: [
-        ["Architecture",         "4",  "6",  "5", "2", "17"],
-        ["Structural",           "3",  "5",  "4", "1", "13"],
-        ["Mechanical",           "2",  "4",  "6", "2", "14"],
-        ["Electrical",           "2",  "4",  "6", "2", "14"],
-        ["Plumbing",             "2",  "4",  "6", "2", "14"],
-        ["HR",                   "1",  "3",  "2", "0",  "6"],
-        ["Finance",              "2",  "3",  "2", "1",  "8"],
-        ["Accounting",           "1",  "2",  "3", "0",  "6"],
-        ["Procurement",          "2",  "3",  "2", "1",  "8"],
-        ["Export",               "1",  "2",  "2", "0",  "5"],
-        ["PMC",                  "2",  "3",  "2", "1",  "8"],
-        ["Construction",         "2",  "3",  "2", "1",  "8"],
-        ["Artificial Intelligence","2","3",  "2", "1",  "8"],
-        ["Total",               "16", "28", "26", "7", "77"],
+        ["Architecture", "4", "6", "5", "2", "17"],
+        ["Structural", "3", "5", "4", "1", "13"],
+        ["Mechanical", "2", "4", "6", "2", "14"],
+        ["Electrical", "2", "4", "6", "2", "14"],
+        ["Plumbing", "2", "4", "6", "2", "14"],
+        ["HR", "1", "3", "2", "0", "6"],
+        ["Finance", "2", "3", "2", "1", "8"],
+        ["Accounting", "1", "2", "3", "0", "6"],
+        ["Procurement", "2", "3", "2", "1", "8"],
+        ["Export", "1", "2", "2", "0", "5"],
+        ["PMC", "2", "3", "2", "1", "8"],
+        ["Construction", "2", "3", "2", "1", "8"],
+        ["Artificial Intelligence", "2", "3", "2", "1", "8"],
+        ["Total", "16", "28", "26", "7", "77"],
       ],
     },
   },
@@ -245,11 +245,11 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
     tableData: {
       headers: ["Position", "Department", "Level", "Candidates", "Status", "Target Start"],
       rows: [
-        ["Senior Architect",    "Architecture", "Senior", "8",  "Final Interview", "Jun 2026"],
-        ["BIM Coordinator",     "Architecture", "Mid",    "5",  "Technical Test",  "Jul 2026"],
-        ["Structural Engineer", "Structural",   "Mid",    "12", "Screening",       "Jun 2026"],
-        ["MEP Designer",        "Mechanical",   "Junior", "9",  "HR Interview",    "May 2026"],
-        ["Procurement Officer", "Procurement",  "Junior", "6",  "Offer Stage",     "May 2026"],
+        ["Senior Architect", "Architecture", "Senior", "8", "Final Interview", "Jun 2026"],
+        ["BIM Coordinator", "Architecture", "Mid", "5", "Technical Test", "Jul 2026"],
+        ["Structural Engineer", "Structural", "Mid", "12", "Screening", "Jun 2026"],
+        ["MEP Designer", "Mechanical", "Junior", "9", "HR Interview", "May 2026"],
+        ["Procurement Officer", "Procurement", "Junior", "6", "Offer Stage", "May 2026"],
       ],
     },
   },
@@ -259,13 +259,13 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
       headers: ["Department", "Working Days", "Avg Attendance %", "Late Arrivals", "Absences", "Remote Days"],
       rows: [
         ["Architecture", "22", "96%", "3", "2", "44"],
-        ["Structural",   "22", "94%", "5", "3", "26"],
-        ["Mechanical",   "22", "97%", "2", "1", "28"],
-        ["HR",           "22", "99%", "1", "0", "12"],
-        ["Finance",      "22", "98%", "2", "1", "16"],
-        ["Accounting",   "22", "95%", "4", "2", "12"],
-        ["Procurement",  "22", "96%", "3", "2", "16"],
-        ["Export",       "22", "93%", "6", "3", "10"],
+        ["Structural", "22", "94%", "5", "3", "26"],
+        ["Mechanical", "22", "97%", "2", "1", "28"],
+        ["HR", "22", "99%", "1", "0", "12"],
+        ["Finance", "22", "98%", "2", "1", "16"],
+        ["Accounting", "22", "95%", "4", "2", "12"],
+        ["Procurement", "22", "96%", "3", "2", "16"],
+        ["Export", "22", "93%", "6", "3", "10"],
       ],
     },
   },
@@ -274,10 +274,10 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
     tableData: {
       headers: ["Name", "Role", "Level", "Specialization", "Email"],
       rows: [
-        ["Aditya Chavan", "AI Engineer", "Lead",   "AI / ML Development", "aditya.c@company.ai"],
-        ["contributor Kumar",  "AI Intern",   "Intern", "AI / ML Development", "contributor@company.ai"],
-        ["Siddharth Jana","AI Intern",   "Intern", "AI / ML Development", "sidhart.j@company.ai"],
-        ["contributor Raj",  "AI Intern",   "Intern", "AI / ML Development", "contributor@company.ai"],
+        ["Aditya Chavan", "AI Engineer", "Lead", "AI / ML Development", "aditya.c@company.ai"],
+        ["contributor Kumar", "AI Intern", "Intern", "AI / ML Development", "contributor@company.ai"],
+        ["Siddharth Jana", "AI Intern", "Intern", "AI / ML Development", "sidhart.j@company.ai"],
+        ["contributor Raj", "AI Intern", "Intern", "AI / ML Development", "contributor@company.ai"],
       ],
     },
   },
@@ -291,14 +291,14 @@ const genericFallback: Record<string, { intro: string; tableData: TableData }> =
     tableData: {
       headers: ["Query Topic", "Example Prompt", "Data Source"],
       rows: [
-        ["Door Size Requirements",     "Show NBC door size requirements",                    "NBC 2016, Part-3"],
-        ["Window & Ventilation Specs", "Show NBC window and ventilation specifications",     "NBC 2016, Part-3, Cl. 4.3"],
-        ["Minimum Room Sizes",         "Show NBC minimum room size requirements",            "NBC 2016, Part-3, Cl. 4.1"],
-        ["Staircase Design",           "Show NBC staircase specifications",                  "NBC 2016, Part-3, Cl. 4.9"],
-        ["MIDC Industrial Doors",      "Show MIDC industrial door standards",                "MIDC Design Manual / Factory Act"],
-        ["MIDC Window & Ventilation",  "Show MIDC industrial window and ventilation requirements","MIDC DCR / Factory Act 1948"],
-        ["MIDC Setbacks & Plot Rules", "Show MIDC setback and plot coverage rules",          "MIDC DCR"],
-        ["Structural Load Table",      "Show structural load requirements as per IS 875",    "IS 875 / IS 1893:2016"],
+        ["Door Size Requirements", "Show NBC door size requirements", "NBC 2016, Part-3"],
+        ["Window & Ventilation Specs", "Show NBC window and ventilation specifications", "NBC 2016, Part-3, Cl. 4.3"],
+        ["Minimum Room Sizes", "Show NBC minimum room size requirements", "NBC 2016, Part-3, Cl. 4.1"],
+        ["Staircase Design", "Show NBC staircase specifications", "NBC 2016, Part-3, Cl. 4.9"],
+        ["MIDC Industrial Doors", "Show MIDC industrial door standards", "MIDC Design Manual / Factory Act"],
+        ["MIDC Window & Ventilation", "Show MIDC industrial window and ventilation requirements", "MIDC DCR / Factory Act 1948"],
+        ["MIDC Setbacks & Plot Rules", "Show MIDC setback and plot coverage rules", "MIDC DCR"],
+        ["Structural Load Table", "Show structural load requirements as per IS 875", "IS 875 / IS 1893:2016"],
       ],
     },
   },
@@ -307,14 +307,14 @@ const genericFallback: Record<string, { intro: string; tableData: TableData }> =
     tableData: {
       headers: ["Query Topic", "Example Prompt", "Data Source"],
       rows: [
-        ["Staircase Specifications",    "Show NBC staircase specifications",                 "NBC 2016, Part-3, Cl. 4.9"],
-        ["Structural Load Requirements","Show structural load requirements as per IS 875",   "IS 875 Part 1-3 / IS 1893:2016"],
-        ["MIDC Setbacks & Plot Coverage","Show MIDC setback and plot coverage rules",        "MIDC DCR"],
-        ["MIDC Industrial Doors",       "Show MIDC industrial door standards",               "MIDC Design Manual / Factory Act"],
-        ["MIDC Window & Ventilation",   "Show MIDC industrial window and ventilation requirements","MIDC DCR / Factory Act 1948"],
-        ["NBC Door Sizes",              "Show NBC door size requirements",                   "NBC 2016, Part-3"],
-        ["NBC Window Specs",            "Show NBC window and ventilation specifications",    "NBC 2016, Part-3, Cl. 4.3"],
-        ["NBC Room Sizes",              "Show NBC minimum room size requirements",           "NBC 2016, Part-3, Cl. 4.1"],
+        ["Staircase Specifications", "Show NBC staircase specifications", "NBC 2016, Part-3, Cl. 4.9"],
+        ["Structural Load Requirements", "Show structural load requirements as per IS 875", "IS 875 Part 1-3 / IS 1893:2016"],
+        ["MIDC Setbacks & Plot Coverage", "Show MIDC setback and plot coverage rules", "MIDC DCR"],
+        ["MIDC Industrial Doors", "Show MIDC industrial door standards", "MIDC Design Manual / Factory Act"],
+        ["MIDC Window & Ventilation", "Show MIDC industrial window and ventilation requirements", "MIDC DCR / Factory Act 1948"],
+        ["NBC Door Sizes", "Show NBC door size requirements", "NBC 2016, Part-3"],
+        ["NBC Window Specs", "Show NBC window and ventilation specifications", "NBC 2016, Part-3, Cl. 4.3"],
+        ["NBC Room Sizes", "Show NBC minimum room size requirements", "NBC 2016, Part-3, Cl. 4.1"],
       ],
     },
   },
@@ -323,10 +323,10 @@ const genericFallback: Record<string, { intro: string; tableData: TableData }> =
     tableData: {
       headers: ["Item", "Details"],
       rows: [
-        ["Department",        "Human Resources"],
-        ["Team Size",         "6 members"],
-        ["Open Positions",    "5 roles"],
-        ["Pending Onboarding","2 new hires"],
+        ["Department", "Human Resources"],
+        ["Team Size", "6 members"],
+        ["Open Positions", "5 roles"],
+        ["Pending Onboarding", "2 new hires"],
       ],
     },
   },
@@ -335,12 +335,12 @@ const genericFallback: Record<string, { intro: string; tableData: TableData }> =
     tableData: {
       headers: ["Query Topic", "Example Prompt", "Data Source"],
       rows: [
-        ["FTA / Trade Agreements", "Give me the list of FTA agreements India has",        "DGFT / Ministry of Commerce"],
-        ["Active Shipments",       "Show active shipments and delivery status",           "Internal Logistics Data"],
-        ["HS Code Lookup",         "Show HS code list for construction materials",        "Customs Tariff / DGFT"],
-        ["Export Compliance Docs", "Show export compliance checklist for UAE",            "DGFT / ICEGATE / Factory Act"],
-        ["Duty Rates",             "Show HS code list for construction materials",        "Customs Tariff India"],
-        ["Shipment Documents",     "Show export compliance checklist",                   "DGFT / Shipping Line"],
+        ["FTA / Trade Agreements", "Give me the list of FTA agreements India has", "DGFT / Ministry of Commerce"],
+        ["Active Shipments", "Show active shipments and delivery status", "Internal Logistics Data"],
+        ["HS Code Lookup", "Show HS code list for construction materials", "Customs Tariff / DGFT"],
+        ["Export Compliance Docs", "Show export compliance checklist for UAE", "DGFT / ICEGATE / Factory Act"],
+        ["Duty Rates", "Show HS code list for construction materials", "Customs Tariff India"],
+        ["Shipment Documents", "Show export compliance checklist", "DGFT / Shipping Line"],
       ],
     },
   },
@@ -351,138 +351,138 @@ const genericFallback: Record<string, { intro: string; tableData: TableData }> =
 const nbcDoorData = {
   headers: ["Sr", "Space / Room Type", "Min Clear Width (mm)", "Min Height (mm)", "NBC Reference", "Notes"],
   rows: [
-    ["1",  "Main Entrance Door",                    "1000", "2100", "NBC 2016, Part-3, Cl. 4.2", "Residential & Commercial"],
-    ["2",  "Internal Room Door (Bedroom / Living)", "900",  "2100", "NBC 2016, Part-3, Cl. 4.2", "All habitable rooms"],
-    ["3",  "Kitchen Door",                          "800",  "2100", "NBC 2016, Part-3, Cl. 4.2", "Min for functional use"],
-    ["4",  "Bathroom Door",                         "700",  "2000", "NBC 2016, Part-3, Cl. 4.2", "Attached bath"],
-    ["5",  "WC / Toilet Door (Separate)",           "600",  "2000", "NBC 2016, Part-3, Cl. 4.2", "Independent WC only"],
-    ["6",  "Balcony / Terrace Access Door",         "900",  "2100", "NBC 2016, Part-3",           "Sliding or swing type"],
-    ["7",  "Emergency / Fire Exit Door",            "1000", "2100", "NBC 2016, Part-4, Cl. 4.0",  "Fire safety mandatory"],
-    ["8",  "Accessible Door for PwD",               "900",  "2100", "NBC 2016, Part-3, Annex A",  "Level threshold, no step"],
-    ["9",  "Staircase Landing Door",                "1000", "2100", "NBC 2016, Part-3, Cl. 4.9",  "Per floor access"],
-    ["10", "Utility / Store Room Door",             "750",  "2000", "NBC 2016, Part-3",           "Minimum acceptable"],
-    ["11", "Lift / Elevator Lobby Door",            "900",  "2100", "NBC 2016, Part-3",           "Auto door min 800 clear"],
-    ["12", "Common Corridor / Lobby Door",          "1000", "2100", "NBC 2016, Part-3, Cl. 4.5",  "High-rise mandatory 1200"],
+    ["1", "Main Entrance Door", "1000", "2100", "NBC 2016, Part-3, Cl. 4.2", "Residential & Commercial"],
+    ["2", "Internal Room Door (Bedroom / Living)", "900", "2100", "NBC 2016, Part-3, Cl. 4.2", "All habitable rooms"],
+    ["3", "Kitchen Door", "800", "2100", "NBC 2016, Part-3, Cl. 4.2", "Min for functional use"],
+    ["4", "Bathroom Door", "700", "2000", "NBC 2016, Part-3, Cl. 4.2", "Attached bath"],
+    ["5", "WC / Toilet Door (Separate)", "600", "2000", "NBC 2016, Part-3, Cl. 4.2", "Independent WC only"],
+    ["6", "Balcony / Terrace Access Door", "900", "2100", "NBC 2016, Part-3", "Sliding or swing type"],
+    ["7", "Emergency / Fire Exit Door", "1000", "2100", "NBC 2016, Part-4, Cl. 4.0", "Fire safety mandatory"],
+    ["8", "Accessible Door for PwD", "900", "2100", "NBC 2016, Part-3, Annex A", "Level threshold, no step"],
+    ["9", "Staircase Landing Door", "1000", "2100", "NBC 2016, Part-3, Cl. 4.9", "Per floor access"],
+    ["10", "Utility / Store Room Door", "750", "2000", "NBC 2016, Part-3", "Minimum acceptable"],
+    ["11", "Lift / Elevator Lobby Door", "900", "2100", "NBC 2016, Part-3", "Auto door min 800 clear"],
+    ["12", "Common Corridor / Lobby Door", "1000", "2100", "NBC 2016, Part-3, Cl. 4.5", "High-rise mandatory 1200"],
   ],
 };
 
 const nbcWindowData = {
   headers: ["Sr", "Room Type", "Min Light Area (% of Floor)", "Min Ventilation (% of Floor)", "Min Sill Height (mm)", "NBC Reference / Notes"],
   rows: [
-    ["1",  "Living Room / Drawing Room", "10%",            "5%",                  "900",               "NBC 2016, Part-3, Cl. 4.3.1"],
-    ["2",  "Master Bedroom",             "10%",            "5%",                  "900",               "NBC 2016, Part-3, Cl. 4.3.1"],
-    ["3",  "Secondary Bedroom",          "10%",            "5%",                  "900",               "NBC 2016, Part-3, Cl. 4.3.1"],
-    ["4",  "Kitchen",                    "10%",            "5%",                  "1050",              "Counter height sill; exhaust fan required"],
-    ["5",  "Bathroom (Attached)",        "5%",             "2.5%",                "1350",              "Min 0.3 sqm openable area; NBC Cl. 4.3.3"],
-    ["6",  "WC / Toilet (Separate)",     "5%",             "2.5%",                "1500",              "Min 0.3 sqm openable; exhaust fan alternative"],
-    ["7",  "Common Corridor / Lobby",    "5%",             "2.5%",                "1200",              "Open-to-sky portion considered"],
-    ["8",  "Staircase Enclosure",        "5%",             "2.5%",                "Varies per landing","One window per landing min"],
-    ["9",  "Basement (Habitable)",       "Artificial Light","Mechanical Ventilation","N/A",            "Natural light not counted; NBC Cl. 4.3.5"],
-    ["10", "Pooja Room / Store",         "No Minimum",     "No Minimum",          "—",                 "Not a habitable room"],
-    ["11", "Study / Home Office",        "10%",            "5%",                  "900",               "Treated as habitable room"],
-    ["12", "Dining Room",                "10%",            "5%",                  "900",               "NBC 2016, Part-3, Cl. 4.3.1"],
+    ["1", "Living Room / Drawing Room", "10%", "5%", "900", "NBC 2016, Part-3, Cl. 4.3.1"],
+    ["2", "Master Bedroom", "10%", "5%", "900", "NBC 2016, Part-3, Cl. 4.3.1"],
+    ["3", "Secondary Bedroom", "10%", "5%", "900", "NBC 2016, Part-3, Cl. 4.3.1"],
+    ["4", "Kitchen", "10%", "5%", "1050", "Counter height sill; exhaust fan required"],
+    ["5", "Bathroom (Attached)", "5%", "2.5%", "1350", "Min 0.3 sqm openable area; NBC Cl. 4.3.3"],
+    ["6", "WC / Toilet (Separate)", "5%", "2.5%", "1500", "Min 0.3 sqm openable; exhaust fan alternative"],
+    ["7", "Common Corridor / Lobby", "5%", "2.5%", "1200", "Open-to-sky portion considered"],
+    ["8", "Staircase Enclosure", "5%", "2.5%", "Varies per landing", "One window per landing min"],
+    ["9", "Basement (Habitable)", "Artificial Light", "Mechanical Ventilation", "N/A", "Natural light not counted; NBC Cl. 4.3.5"],
+    ["10", "Pooja Room / Store", "No Minimum", "No Minimum", "—", "Not a habitable room"],
+    ["11", "Study / Home Office", "10%", "5%", "900", "Treated as habitable room"],
+    ["12", "Dining Room", "10%", "5%", "900", "NBC 2016, Part-3, Cl. 4.3.1"],
   ],
 };
 
 const nbcRoomSizeData = {
   headers: ["Sr", "Room Type", "Min Floor Area (sqm)", "Min Width (m)", "Min Clear Height (m)", "NBC Reference"],
   rows: [
-    ["1",  "Living / Drawing Room",      "9.5",         "3.0",           "2.75",        "NBC 2016, Part-3, Cl. 4.1"],
-    ["2",  "Master Bedroom",             "9.5",         "3.0",           "2.75",        "NBC 2016, Part-3, Cl. 4.1"],
-    ["3",  "Secondary Bedroom",          "7.5",         "2.4",           "2.75",        "NBC 2016, Part-3, Cl. 4.1"],
-    ["4",  "Kitchen",                    "4.5",         "1.8",           "2.75",        "NBC 2016, Part-3, Cl. 4.1"],
-    ["5",  "Bathroom (Attached)",        "1.8",         "1.2",           "2.1",         "NBC 2016, Part-3, Cl. 4.1"],
-    ["6",  "WC / Toilet (Separate)",     "Min 1.1×1.2 m","1.1",          "2.1",         "NBC 2016, Part-3, Cl. 4.1"],
-    ["7",  "Dining Room",                "9.5",         "2.4",           "2.75",        "NBC 2016, Part-3, Cl. 4.1"],
-    ["8",  "Corridor / Passage (Internal)","—",         "0.9 min",       "2.1",         "NBC 2016, Part-3, Cl. 4.5"],
-    ["9",  "Common Staircase Width",     "—",           "1.0 min (Residential)","2.2 headroom","NBC 2016, Part-3, Cl. 4.9"],
-    ["10", "Pooja Room / Store",         "No minimum",  "0.9 min",       "2.1",         "Non-habitable; no area clause"],
+    ["1", "Living / Drawing Room", "9.5", "3.0", "2.75", "NBC 2016, Part-3, Cl. 4.1"],
+    ["2", "Master Bedroom", "9.5", "3.0", "2.75", "NBC 2016, Part-3, Cl. 4.1"],
+    ["3", "Secondary Bedroom", "7.5", "2.4", "2.75", "NBC 2016, Part-3, Cl. 4.1"],
+    ["4", "Kitchen", "4.5", "1.8", "2.75", "NBC 2016, Part-3, Cl. 4.1"],
+    ["5", "Bathroom (Attached)", "1.8", "1.2", "2.1", "NBC 2016, Part-3, Cl. 4.1"],
+    ["6", "WC / Toilet (Separate)", "Min 1.1×1.2 m", "1.1", "2.1", "NBC 2016, Part-3, Cl. 4.1"],
+    ["7", "Dining Room", "9.5", "2.4", "2.75", "NBC 2016, Part-3, Cl. 4.1"],
+    ["8", "Corridor / Passage (Internal)", "—", "0.9 min", "2.1", "NBC 2016, Part-3, Cl. 4.5"],
+    ["9", "Common Staircase Width", "—", "1.0 min (Residential)", "2.2 headroom", "NBC 2016, Part-3, Cl. 4.9"],
+    ["10", "Pooja Room / Store", "No minimum", "0.9 min", "2.1", "Non-habitable; no area clause"],
   ],
 };
 
 const nbcStaircaseData = {
   headers: ["Sr", "Parameter", "Residential", "Commercial / Public", "Industrial", "Code Reference"],
   rows: [
-    ["1",  "Minimum Width (clear)",              "1000 mm",             "1500 mm",   "1000 mm",  "NBC 2016, Part-3, Cl. 4.9"],
-    ["2",  "Maximum Riser Height",               "190 mm",              "150 mm",    "190 mm",   "NBC 2016, Cl. 4.9.3"],
-    ["3",  "Minimum Tread Depth",                "250 mm",              "300 mm",    "250 mm",   "NBC 2016, Cl. 4.9.3"],
-    ["4",  "Max Rise per Flight (before landing)","3.6 m (max ~19 steps)","3.0 m",   "3.6 m",    "NBC 2016, Cl. 4.9.4"],
-    ["5",  "Landing Width (min)",                "= stair width",       "= stair width","= stair width","NBC 2016, Cl. 4.9.5"],
-    ["6",  "Handrail Height",                    "900 mm (from nosing)","900–1000 mm","900 mm",  "NBC 2016, Cl. 4.9.6"],
-    ["7",  "Headroom Clearance (min)",           "2200 mm",             "2200 mm",   "2200 mm",  "NBC 2016, Cl. 4.9.2"],
-    ["8",  "Max Steps per Flight",               "12 steps",            "10 steps",  "12 steps", "NBC recommendation"],
-    ["9",  "Baluster / Guard Spacing",           "≤ 150 mm",            "≤ 150 mm",  "≤ 100 mm", "NBC / IS 2016"],
-    ["10", "Handrail (both sides required when)","Width > 1.8 m",       "Width > 1.8 m","Always","NBC 2016, Cl. 4.9.6"],
+    ["1", "Minimum Width (clear)", "1000 mm", "1500 mm", "1000 mm", "NBC 2016, Part-3, Cl. 4.9"],
+    ["2", "Maximum Riser Height", "190 mm", "150 mm", "190 mm", "NBC 2016, Cl. 4.9.3"],
+    ["3", "Minimum Tread Depth", "250 mm", "300 mm", "250 mm", "NBC 2016, Cl. 4.9.3"],
+    ["4", "Max Rise per Flight (before landing)", "3.6 m (max ~19 steps)", "3.0 m", "3.6 m", "NBC 2016, Cl. 4.9.4"],
+    ["5", "Landing Width (min)", "= stair width", "= stair width", "= stair width", "NBC 2016, Cl. 4.9.5"],
+    ["6", "Handrail Height", "900 mm (from nosing)", "900–1000 mm", "900 mm", "NBC 2016, Cl. 4.9.6"],
+    ["7", "Headroom Clearance (min)", "2200 mm", "2200 mm", "2200 mm", "NBC 2016, Cl. 4.9.2"],
+    ["8", "Max Steps per Flight", "12 steps", "10 steps", "12 steps", "NBC recommendation"],
+    ["9", "Baluster / Guard Spacing", "≤ 150 mm", "≤ 150 mm", "≤ 100 mm", "NBC / IS 2016"],
+    ["10", "Handrail (both sides required when)", "Width > 1.8 m", "Width > 1.8 m", "Always", "NBC 2016, Cl. 4.9.6"],
   ],
 };
 
 const midcIndustrialDoorData = {
   headers: ["Sr", "Door Type", "Min Width", "Min Height", "Applicable Zone", "Reference / Notes"],
   rows: [
-    ["1",  "Main Entry Gate (Heavy Vehicle)",      "4500 mm (4.5 m)",             "4500 mm (4.5 m)",             "All MIDC Industrial plots",          "MIDC Design Manual; for trucks & trailers"],
-    ["2",  "Pedestrian Entry / Guard Booth",       "1000 mm",                     "2100 mm",                     "Adjacent to main gate",              "Factory Act 1948; separate from vehicle entry"],
-    ["3",  "Loading / Unloading Bay Door",         "3600 mm (3.6 m)",             "3600 mm (3.6 m)",             "Warehouse, distribution, factory",   "MIDC Industrial Guidelines; truck access"],
-    ["4",  "Emergency Fire Exit Door",             "1500 mm",                     "2100 mm",                     "Every 30 m of floor length",         "Factory Act 1948, Sec 38; outward opening"],
-    ["5",  "Machine Shop / Heavy Equipment Entry", "3000 mm (3.0 m)",             "3500 mm (3.5 m)",             "Manufacturing / fabrication zones",  "As per machinery dimensions + 600 mm clearance"],
-    ["6",  "Roller Shutter (Standard Industrial)", "Equipment width + 600 mm min","Equipment height + 600 mm min","All production areas",              "Customised per machine specs"],
-    ["7",  "Internal Departmental / Office Door",  "1000 mm",                     "2100 mm",                     "Office within factory / admin block","NBC 2016, Part-3"],
-    ["8",  "Canteen / Welfare Room Entry",         "1000 mm",                     "2100 mm",                     "Factory welfare block",              "Factory Act 1948; min 1 per 150 workers"],
-    ["9",  "High-Bay Warehouse Door",              "Min 5000 mm W",               "Min 6000 mm H",               "High-bay storage (>12 m height)",    "As per forklift & pallet racking requirements"],
-    ["10", "Cold Storage / Clean Room Door",       "1200 mm",                     "2400 mm",                     "Controlled environment zones",       "Insulated; auto-seal required"],
+    ["1", "Main Entry Gate (Heavy Vehicle)", "4500 mm (4.5 m)", "4500 mm (4.5 m)", "All MIDC Industrial plots", "MIDC Design Manual; for trucks & trailers"],
+    ["2", "Pedestrian Entry / Guard Booth", "1000 mm", "2100 mm", "Adjacent to main gate", "Factory Act 1948; separate from vehicle entry"],
+    ["3", "Loading / Unloading Bay Door", "3600 mm (3.6 m)", "3600 mm (3.6 m)", "Warehouse, distribution, factory", "MIDC Industrial Guidelines; truck access"],
+    ["4", "Emergency Fire Exit Door", "1500 mm", "2100 mm", "Every 30 m of floor length", "Factory Act 1948, Sec 38; outward opening"],
+    ["5", "Machine Shop / Heavy Equipment Entry", "3000 mm (3.0 m)", "3500 mm (3.5 m)", "Manufacturing / fabrication zones", "As per machinery dimensions + 600 mm clearance"],
+    ["6", "Roller Shutter (Standard Industrial)", "Equipment width + 600 mm min", "Equipment height + 600 mm min", "All production areas", "Customised per machine specs"],
+    ["7", "Internal Departmental / Office Door", "1000 mm", "2100 mm", "Office within factory / admin block", "NBC 2016, Part-3"],
+    ["8", "Canteen / Welfare Room Entry", "1000 mm", "2100 mm", "Factory welfare block", "Factory Act 1948; min 1 per 150 workers"],
+    ["9", "High-Bay Warehouse Door", "Min 5000 mm W", "Min 6000 mm H", "High-bay storage (>12 m height)", "As per forklift & pallet racking requirements"],
+    ["10", "Cold Storage / Clean Room Door", "1200 mm", "2400 mm", "Controlled environment zones", "Insulated; auto-seal required"],
   ],
 };
 
 const midcWindowVentData = {
   headers: ["Sr", "Building / Room Type", "Min Ventilation Area", "Min Natural Light Area", "Min Opening Size", "Reference / Notes"],
   rows: [
-    ["1",  "Factory / Manufacturing Floor",   "10% of floor area",            "10% of floor area",  "900 × 1200 mm",                    "MIDC / Factory Act; skylight counts towards light"],
-    ["2",  "Warehouse / Storage Area",        "5% of floor area",             "5% of floor area",   "600 × 600 mm",                     "Mechanical ventilation acceptable"],
-    ["3",  "Industrial Office / Admin Block", "10% of floor area",            "10% of floor area",  "900 × 1200 mm",                    "NBC Part-3 applies for office portions"],
-    ["4",  "Canteen / Workers Welfare Room",  "10% of floor area",            "10% of floor area",  "900 × 1200 mm",                    "Factory Act 1948, Sec 42 & 46"],
-    ["5",  "Generator Room / Utility Shaft",  "Mechanical exhaust mandatory", "Artificial light",   "Exhaust fan min 2 air changes/hr", "Louvres + forced ventilation required"],
-    ["6",  "Basement / Underground Storage",  "Mechanical ventilation",       "Artificial light",   "N/A",                              "Factory Act; no natural ventilation credit"],
-    ["7",  "Toilet / WC Block (Industrial)",  "5% of floor area",             "5% of floor area",   "Min 0.3 sqm openable",             "Factory Act 1948, Sec 19; 1 per 25 workers"],
-    ["8",  "Paint Shop / Hazardous Area",     "Forced ventilation (ATEX zone)","Artificial light (explosion-proof)","No standard opening; sealed","Factory Act & PESO guidelines"],
-    ["9",  "Laboratory / Quality Control",    "Controlled / mechanical",      "Artificial (min 500 lux)","Sealed if clean room",         "Specialized HVAC per lab standard"],
-    ["10", "Security / Guard Cabin",          "Natural ventilation preferred","2 windows min",      "450 × 600 mm min each",            "MIDC guideline; 1 on each side"],
+    ["1", "Factory / Manufacturing Floor", "10% of floor area", "10% of floor area", "900 × 1200 mm", "MIDC / Factory Act; skylight counts towards light"],
+    ["2", "Warehouse / Storage Area", "5% of floor area", "5% of floor area", "600 × 600 mm", "Mechanical ventilation acceptable"],
+    ["3", "Industrial Office / Admin Block", "10% of floor area", "10% of floor area", "900 × 1200 mm", "NBC Part-3 applies for office portions"],
+    ["4", "Canteen / Workers Welfare Room", "10% of floor area", "10% of floor area", "900 × 1200 mm", "Factory Act 1948, Sec 42 & 46"],
+    ["5", "Generator Room / Utility Shaft", "Mechanical exhaust mandatory", "Artificial light", "Exhaust fan min 2 air changes/hr", "Louvres + forced ventilation required"],
+    ["6", "Basement / Underground Storage", "Mechanical ventilation", "Artificial light", "N/A", "Factory Act; no natural ventilation credit"],
+    ["7", "Toilet / WC Block (Industrial)", "5% of floor area", "5% of floor area", "Min 0.3 sqm openable", "Factory Act 1948, Sec 19; 1 per 25 workers"],
+    ["8", "Paint Shop / Hazardous Area", "Forced ventilation (ATEX zone)", "Artificial light (explosion-proof)", "No standard opening; sealed", "Factory Act & PESO guidelines"],
+    ["9", "Laboratory / Quality Control", "Controlled / mechanical", "Artificial (min 500 lux)", "Sealed if clean room", "Specialized HVAC per lab standard"],
+    ["10", "Security / Guard Cabin", "Natural ventilation preferred", "2 windows min", "450 × 600 mm min each", "MIDC guideline; 1 on each side"],
   ],
 };
 
 const midcSetbackData = {
   headers: ["Sr", "Parameter", "Requirement", "Condition / Notes", "MIDC Reference"],
   rows: [
-    ["1",  "Front Setback (from road)",       "6.0 m minimum",               "All industrial plots; increases with wider roads","MIDC Development Control Regulations"],
-    ["2",  "Side Setback (each side)",        "3.0 m minimum",               "May increase based on building height",           "MIDC DCR, Cl. 3.2"],
-    ["3",  "Rear Setback",                    "3.0 m minimum",               "From rear plot boundary",                         "MIDC DCR, Cl. 3.2"],
-    ["4",  "Maximum Plot Coverage",           "66% of total plot area",      "Building footprint ÷ plot area × 100",            "MIDC DCR"],
-    ["5",  "Floor Area Ratio (FAR / FSI)",    "1.0 (Standard Industrial)",   "Higher FSI possible with MIDC approval",          "MIDC Master Plan"],
-    ["6",  "Minimum Access Road Width",       "12.0 m",                      "Internal MIDC road; 18 m for arterial roads",     "MIDC Infrastructure Manual"],
-    ["7",  "Minimum Plot Size",               "500 sqm",                     "For new industrial allotment",                    "MIDC Allotment Policy"],
-    ["8",  "Parking Provision",               "1 ECS per 100 sqm of built-up area","ECS = Equivalent Car Space",              "MIDC DCR, Cl. 7.0"],
-    ["9",  "Green / Landscaping Area",        "Min 10% of plot area",        "Mandatory; part of plot coverage excluded",       "MIDC Environmental Guidelines"],
-    ["10", "Fire Fighting Access Road",       "Min 6.0 m clear width",       "Along at least 2 sides of building",             "NBC 2016, Part-4 / MIDC"],
-    ["11", "Building Height (Standard Zone)", "Max 15 m (G+3)",              "Subject to FAR and fire NOC",                    "MIDC DCR"],
-    ["12", "Transformer / Substation Setback","3.0 m from building",         "From any wall with opening",                     "MSEDCL / MIDC norms"],
+    ["1", "Front Setback (from road)", "6.0 m minimum", "All industrial plots; increases with wider roads", "MIDC Development Control Regulations"],
+    ["2", "Side Setback (each side)", "3.0 m minimum", "May increase based on building height", "MIDC DCR, Cl. 3.2"],
+    ["3", "Rear Setback", "3.0 m minimum", "From rear plot boundary", "MIDC DCR, Cl. 3.2"],
+    ["4", "Maximum Plot Coverage", "66% of total plot area", "Building footprint ÷ plot area × 100", "MIDC DCR"],
+    ["5", "Floor Area Ratio (FAR / FSI)", "1.0 (Standard Industrial)", "Higher FSI possible with MIDC approval", "MIDC Master Plan"],
+    ["6", "Minimum Access Road Width", "12.0 m", "Internal MIDC road; 18 m for arterial roads", "MIDC Infrastructure Manual"],
+    ["7", "Minimum Plot Size", "500 sqm", "For new industrial allotment", "MIDC Allotment Policy"],
+    ["8", "Parking Provision", "1 ECS per 100 sqm of built-up area", "ECS = Equivalent Car Space", "MIDC DCR, Cl. 7.0"],
+    ["9", "Green / Landscaping Area", "Min 10% of plot area", "Mandatory; part of plot coverage excluded", "MIDC Environmental Guidelines"],
+    ["10", "Fire Fighting Access Road", "Min 6.0 m clear width", "Along at least 2 sides of building", "NBC 2016, Part-4 / MIDC"],
+    ["11", "Building Height (Standard Zone)", "Max 15 m (G+3)", "Subject to FAR and fire NOC", "MIDC DCR"],
+    ["12", "Transformer / Substation Setback", "3.0 m from building", "From any wall with opening", "MSEDCL / MIDC norms"],
   ],
 };
 
 const structuralLoadData = {
   headers: ["Sr", "Load Type", "Residential (kN/m²)", "Commercial / Office (kN/m²)", "Industrial / Factory (kN/m²)", "IS Code Reference"],
   rows: [
-    ["1",  "Dead Load – RCC Slab (per m thickness)", "25 kN/m³",          "25 kN/m³",          "25 kN/m³",          "IS 875 Part-1"],
-    ["2",  "Dead Load – Brick Masonry Wall",          "20 kN/m³",          "20 kN/m³",          "20 kN/m³",          "IS 875 Part-1"],
-    ["3",  "Dead Load – Lightweight Block Wall",      "10–12 kN/m³",       "10–12 kN/m³",       "10–12 kN/m³",       "IS 875 Part-1"],
-    ["4",  "Dead Load – Floor Finish (tiles/screed)", "1.0–1.5 kN/m²",    "1.0–2.0 kN/m²",    "1.5–2.5 kN/m²",    "IS 875 Part-1"],
-    ["5",  "Live Load – Ground Floor / Podium",       "3.0 kN/m²",         "4.0–5.0 kN/m²",    "5.0–10.0 kN/m²",   "IS 875 Part-2, Cl. 3.1"],
-    ["6",  "Live Load – Upper Floors (habitable)",    "2.0 kN/m²",         "3.0–4.0 kN/m²",    "5.0 kN/m²",         "IS 875 Part-2, Cl. 3.1"],
-    ["7",  "Live Load – Flat Accessible Roof",        "1.5 kN/m²",         "2.0 kN/m²",         "2.0 kN/m²",         "IS 875 Part-2, Cl. 3.2"],
-    ["8",  "Live Load – Non-accessible Roof",         "0.75 kN/m²",        "0.75 kN/m²",        "0.75 kN/m²",        "IS 875 Part-2, Cl. 3.2"],
-    ["9",  "Movable Partition / Wall Load",            "1.0 kN/m²",         "1.0 kN/m²",         "1.0 kN/m²",         "IS 875 Part-2, Cl. 3.3"],
-    ["10", "Wind Load – Basic Speed (Mumbai area)",    "44 m/s (Zone III)", "44 m/s (Zone III)", "44 m/s (Zone III)", "IS 875 Part-3"],
-    ["11", "Seismic Zone – Mumbai / Navi Mumbai",      "Zone III (Z=0.16)", "Zone III (Z=0.16)", "Zone III (Z=0.16)", "IS 1893:2016"],
-    ["12", "Water Tank Load (full)",                   "10.0 kN/m² per m depth","10.0 kN/m² per m depth","10.0 kN/m² per m depth","IS 875 Part-1"],
-    ["13", "Staircase / Balcony Live Load",            "3.0 kN/m²",         "4.0 kN/m²",         "4.0 kN/m²",         "IS 875 Part-2, Cl. 3.1"],
-    ["14", "Soil Bearing Capacity (typical Mumbai)",   "100–200 kN/m² (rock)","100–200 kN/m²",  "150–250 kN/m²",    "IS 1904 / Geotech report required"],
+    ["1", "Dead Load – RCC Slab (per m thickness)", "25 kN/m³", "25 kN/m³", "25 kN/m³", "IS 875 Part-1"],
+    ["2", "Dead Load – Brick Masonry Wall", "20 kN/m³", "20 kN/m³", "20 kN/m³", "IS 875 Part-1"],
+    ["3", "Dead Load – Lightweight Block Wall", "10–12 kN/m³", "10–12 kN/m³", "10–12 kN/m³", "IS 875 Part-1"],
+    ["4", "Dead Load – Floor Finish (tiles/screed)", "1.0–1.5 kN/m²", "1.0–2.0 kN/m²", "1.5–2.5 kN/m²", "IS 875 Part-1"],
+    ["5", "Live Load – Ground Floor / Podium", "3.0 kN/m²", "4.0–5.0 kN/m²", "5.0–10.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
+    ["6", "Live Load – Upper Floors (habitable)", "2.0 kN/m²", "3.0–4.0 kN/m²", "5.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
+    ["7", "Live Load – Flat Accessible Roof", "1.5 kN/m²", "2.0 kN/m²", "2.0 kN/m²", "IS 875 Part-2, Cl. 3.2"],
+    ["8", "Live Load – Non-accessible Roof", "0.75 kN/m²", "0.75 kN/m²", "0.75 kN/m²", "IS 875 Part-2, Cl. 3.2"],
+    ["9", "Movable Partition / Wall Load", "1.0 kN/m²", "1.0 kN/m²", "1.0 kN/m²", "IS 875 Part-2, Cl. 3.3"],
+    ["10", "Wind Load – Basic Speed (Mumbai area)", "44 m/s (Zone III)", "44 m/s (Zone III)", "44 m/s (Zone III)", "IS 875 Part-3"],
+    ["11", "Seismic Zone – Mumbai / Navi Mumbai", "Zone III (Z=0.16)", "Zone III (Z=0.16)", "Zone III (Z=0.16)", "IS 1893:2016"],
+    ["12", "Water Tank Load (full)", "10.0 kN/m² per m depth", "10.0 kN/m² per m depth", "10.0 kN/m² per m depth", "IS 875 Part-1"],
+    ["13", "Staircase / Balcony Live Load", "3.0 kN/m²", "4.0 kN/m²", "4.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
+    ["14", "Soil Bearing Capacity (typical Mumbai)", "100–200 kN/m² (rock)", "100–200 kN/m²", "150–250 kN/m²", "IS 1904 / Geotech report required"],
   ],
 };
 
@@ -491,84 +491,84 @@ const structuralLoadData = {
 const ftaListData = {
   headers: ["#", "Agreement", "Partner Country/Bloc", "Type", "Year", "Status", "Key Benefit"],
   rows: [
-    ["1",  "India-UAE CEPA",        "UAE",                    "CEPA", "2022", "✅ In Force",           "0% duty on 97% goods"],
-    ["2",  "India-Singapore CECA",  "Singapore",              "CECA", "2005", "✅ In Force",           "Services & investment"],
-    ["3",  "India-Japan CEPA",      "Japan",                  "CEPA", "2011", "✅ In Force",           "Auto, electronics duty cuts"],
-    ["4",  "India-South Korea CEPA","South Korea",            "CEPA", "2010", "✅ In Force",           "Steel, chemicals"],
-    ["5",  "India-ASEAN FTA",       "10 ASEAN Nations",       "FTA",  "2010", "✅ In Force",           "Goods & services"],
-    ["6",  "India-Sri Lanka FTA",   "Sri Lanka",              "FTA",  "2001", "✅ In Force",           "Textile, agriculture"],
-    ["7",  "India-Malaysia CECA",   "Malaysia",               "CECA", "2011", "✅ In Force",           "Palm oil, electronics"],
-    ["8",  "India-Bhutan FTA",      "Bhutan",                 "FTA",  "2006", "✅ In Force",           "Border trade"],
-    ["9",  "India-Nepal FTA",       "Nepal",                  "FTA",  "2009", "✅ In Force",           "Border trade"],
-    ["10", "India-Afghanistan PTA", "Afghanistan",            "PTA",  "2003", "✅ In Force",           "Limited goods"],
-    ["11", "India-Australia ECTA",  "Australia",              "ECTA", "2022", "✅ In Force",           "Minerals, textiles"],
-    ["12", "India-UK FTA",          "United Kingdom",         "FTA",  "—",    "🔄 Under Negotiation", "Expected 2025-26"],
-    ["13", "India-EU FTA",          "European Union",         "FTA",  "—",    "🔄 Under Negotiation", "Major trade bloc"],
-    ["14", "India-Canada FTA",      "Canada",                 "FTA",  "—",    "🔄 Under Negotiation", "Services focus"],
-    ["15", "India-GCC FTA",         "Gulf Cooperation Council","FTA", "—",    "🔄 Under Negotiation", "6 Gulf nations"],
+    ["1", "India-UAE CEPA", "UAE", "CEPA", "2022", "✅ In Force", "0% duty on 97% goods"],
+    ["2", "India-Singapore CECA", "Singapore", "CECA", "2005", "✅ In Force", "Services & investment"],
+    ["3", "India-Japan CEPA", "Japan", "CEPA", "2011", "✅ In Force", "Auto, electronics duty cuts"],
+    ["4", "India-South Korea CEPA", "South Korea", "CEPA", "2010", "✅ In Force", "Steel, chemicals"],
+    ["5", "India-ASEAN FTA", "10 ASEAN Nations", "FTA", "2010", "✅ In Force", "Goods & services"],
+    ["6", "India-Sri Lanka FTA", "Sri Lanka", "FTA", "2001", "✅ In Force", "Textile, agriculture"],
+    ["7", "India-Malaysia CECA", "Malaysia", "CECA", "2011", "✅ In Force", "Palm oil, electronics"],
+    ["8", "India-Bhutan FTA", "Bhutan", "FTA", "2006", "✅ In Force", "Border trade"],
+    ["9", "India-Nepal FTA", "Nepal", "FTA", "2009", "✅ In Force", "Border trade"],
+    ["10", "India-Afghanistan PTA", "Afghanistan", "PTA", "2003", "✅ In Force", "Limited goods"],
+    ["11", "India-Australia ECTA", "Australia", "ECTA", "2022", "✅ In Force", "Minerals, textiles"],
+    ["12", "India-UK FTA", "United Kingdom", "FTA", "—", "🔄 Under Negotiation", "Expected 2025-26"],
+    ["13", "India-EU FTA", "European Union", "FTA", "—", "🔄 Under Negotiation", "Major trade bloc"],
+    ["14", "India-Canada FTA", "Canada", "FTA", "—", "🔄 Under Negotiation", "Services focus"],
+    ["15", "India-GCC FTA", "Gulf Cooperation Council", "FTA", "—", "🔄 Under Negotiation", "6 Gulf nations"],
   ],
 };
 
 const activeShipmentData = {
   headers: ["Shipment ID", "Destination", "Commodity", "Qty", "Vessel / Mode", "ETD", "ETA", "Status", "Doc Status"],
   rows: [
-    ["SHP-2026-001", "Dubai, UAE",             "Steel Structures",     "45 MT", "MSC Allegra",   "05 May 2026", "12 May 2026", "🚢 In Transit",        "✅ Complete"],
-    ["SHP-2026-002", "Singapore",              "MEP Components",       "12 MT", "Evergreen Line","08 May 2026", "18 May 2026", "📦 Loading",           "🔄 BL Pending"],
-    ["SHP-2026-003", "Nairobi, Kenya",         "Construction Materials","80 MT","Maersk Vessel", "02 May 2026", "20 May 2026", "🚢 In Transit",        "✅ Complete"],
-    ["SHP-2026-004", "Colombo, Sri Lanka",     "Electrical Panels",    "6 MT",  "Air Cargo",     "10 May 2026", "11 May 2026", "✈️ Booked",            "🔄 Packing List Pending"],
-    ["SHP-2026-005", "Muscat, Oman",           "Plumbing Fixtures",    "22 MT", "Road + Sea",    "15 May 2026", "25 May 2026", "🗂️ Docs In Progress", "⚠️ Invoice Revision"],
-    ["SHP-2026-006", "Dar es Salaam, Tanzania","HVAC Units",           "18 MT", "CMA CGM",       "18 May 2026", "05 Jun 2026", "📋 Booking Confirmed", "🔄 Pending"],
+    ["SHP-2026-001", "Dubai, UAE", "Steel Structures", "45 MT", "MSC Allegra", "05 May 2026", "12 May 2026", "🚢 In Transit", "✅ Complete"],
+    ["SHP-2026-002", "Singapore", "MEP Components", "12 MT", "Evergreen Line", "08 May 2026", "18 May 2026", "📦 Loading", "🔄 BL Pending"],
+    ["SHP-2026-003", "Nairobi, Kenya", "Construction Materials", "80 MT", "Maersk Vessel", "02 May 2026", "20 May 2026", "🚢 In Transit", "✅ Complete"],
+    ["SHP-2026-004", "Colombo, Sri Lanka", "Electrical Panels", "6 MT", "Air Cargo", "10 May 2026", "11 May 2026", "✈️ Booked", "🔄 Packing List Pending"],
+    ["SHP-2026-005", "Muscat, Oman", "Plumbing Fixtures", "22 MT", "Road + Sea", "15 May 2026", "25 May 2026", "🗂️ Docs In Progress", "⚠️ Invoice Revision"],
+    ["SHP-2026-006", "Dar es Salaam, Tanzania", "HVAC Units", "18 MT", "CMA CGM", "18 May 2026", "05 Jun 2026", "📋 Booking Confirmed", "🔄 Pending"],
   ],
 };
 
 const hsCodeData = {
   headers: ["HS Code", "Description", "Basic Customs Duty", "IGST", "Export Duty", "Common Use"],
   rows: [
-    ["7308.90", "Steel Structures & Fabricated Parts",    "7.5%",  "18%", "Nil", "Industrial & building frames"],
-    ["7214.20", "Reinforced Steel Bars (TMT / Rebar)",    "15%",   "18%", "Nil", "RCC construction"],
-    ["6910.10", "Ceramic Sanitary Ware (WC, Basins)",     "10%",   "18%", "Nil", "Plumbing fixtures"],
-    ["8544.49", "Electrical Cables & Wires (LT)",         "7.5%",  "18%", "Nil", "LT power wiring"],
-    ["8537.10", "Control Panels & Switchboards (LT)",     "7.5%",  "18%", "Nil", "LT panels, MCBs"],
-    ["8413.70", "Pumps for Liquids (Centrifugal)",        "7.5%",  "18%", "Nil", "Water supply, firefighting"],
-    ["8415.10", "Air Conditioning Machines (Split AC)",   "20%",   "28%", "Nil", "HVAC units"],
-    ["7610.10", "Aluminium Doors, Windows & Frames",      "7.5%",  "18%", "Nil", "Facade & glazing"],
-    ["6908.90", "Ceramic Tiles (Glazed)",                 "10%",   "18%", "Nil", "Flooring & cladding"],
-    ["3917.32", "HDPE / PVC Pipes & Fittings",            "7.5%",  "18%", "Nil", "Plumbing & drainage"],
-    ["8471.30", "Portable Computers / Laptops",           "Nil",   "18%", "Nil", "IT equipment export"],
-    ["2523.29", "Portland Cement (Grey)",                 "12.5%", "28%", "Nil", "Construction"],
+    ["7308.90", "Steel Structures & Fabricated Parts", "7.5%", "18%", "Nil", "Industrial & building frames"],
+    ["7214.20", "Reinforced Steel Bars (TMT / Rebar)", "15%", "18%", "Nil", "RCC construction"],
+    ["6910.10", "Ceramic Sanitary Ware (WC, Basins)", "10%", "18%", "Nil", "Plumbing fixtures"],
+    ["8544.49", "Electrical Cables & Wires (LT)", "7.5%", "18%", "Nil", "LT power wiring"],
+    ["8537.10", "Control Panels & Switchboards (LT)", "7.5%", "18%", "Nil", "LT panels, MCBs"],
+    ["8413.70", "Pumps for Liquids (Centrifugal)", "7.5%", "18%", "Nil", "Water supply, firefighting"],
+    ["8415.10", "Air Conditioning Machines (Split AC)", "20%", "28%", "Nil", "HVAC units"],
+    ["7610.10", "Aluminium Doors, Windows & Frames", "7.5%", "18%", "Nil", "Facade & glazing"],
+    ["6908.90", "Ceramic Tiles (Glazed)", "10%", "18%", "Nil", "Flooring & cladding"],
+    ["3917.32", "HDPE / PVC Pipes & Fittings", "7.5%", "18%", "Nil", "Plumbing & drainage"],
+    ["8471.30", "Portable Computers / Laptops", "Nil", "18%", "Nil", "IT equipment export"],
+    ["2523.29", "Portland Cement (Grey)", "12.5%", "28%", "Nil", "Construction"],
   ],
 };
 
 const exportComplianceData = {
   headers: ["#", "Document / Requirement", "Applicable For", "Authority", "Status Check", "Notes"],
   rows: [
-    ["1",  "Commercial Invoice",                  "All exports",                   "Exporter",                          "✅ Mandatory",        "GSTIN, IEC, HS Code required"],
-    ["2",  "Packing List",                        "All exports",                   "Exporter",                          "✅ Mandatory",        "Net/gross weight, carton count"],
-    ["3",  "Bill of Lading / Airway Bill",        "Sea/Air shipments",             "Shipping Line / Airline",           "✅ Mandatory",        "Negotiable or non-negotiable"],
-    ["4",  "Certificate of Origin (CoO)",         "FTA shipments (UAE CEPA etc.)", "Export Inspection Council / Chamber","✅ Mandatory for FTA","Form-I for UAE CEPA"],
-    ["5",  "Shipping Bill (SB)",                  "All exports from India",        "ICEGATE / Customs",                 "✅ Mandatory",        "Filed on ICEGATE portal"],
-    ["6",  "IEC Certificate",                     "All Indian exporters",          "DGFT",                              "✅ One-time registration","10-digit code"],
-    ["7",  "GST LUT / Bond",                      "Zero-rated GST exports",        "GST Portal",                        "✅ Annual filing",    "LUT preferred over bond"],
-    ["8",  "AD Code Registration",                "All exporters",                 "Bank + Customs",                    "✅ One-time per port","For EDPMS compliance"],
-    ["9",  "RCMC (Registration-cum-Membership)",  "EPC-linked exports",            "EEPC / CAPEXIL etc.",               "⚠️ Recommended",     "Needed for MEIS/RoDTEP"],
-    ["10", "RoDTEP / MEIS Claim",                 "Eligible export items",         "DGFT / Customs",                    "✅ File within 1 year of export","Scheme-based rebate"],
-    ["11", "Phytosanitary Certificate",           "Agricultural / wood items",     "NPPO / Plant Quarantine",           "⚠️ If applicable",   "For wood packing (ISPM-15)"],
-    ["12", "Bank Realisation Certificate (BRC)",  "Post-export",                   "AD Bank / EDPMS",                   "✅ Within 9 months",  "Mandatory for RoDTEP closure"],
+    ["1", "Commercial Invoice", "All exports", "Exporter", "✅ Mandatory", "GSTIN, IEC, HS Code required"],
+    ["2", "Packing List", "All exports", "Exporter", "✅ Mandatory", "Net/gross weight, carton count"],
+    ["3", "Bill of Lading / Airway Bill", "Sea/Air shipments", "Shipping Line / Airline", "✅ Mandatory", "Negotiable or non-negotiable"],
+    ["4", "Certificate of Origin (CoO)", "FTA shipments (UAE CEPA etc.)", "Export Inspection Council / Chamber", "✅ Mandatory for FTA", "Form-I for UAE CEPA"],
+    ["5", "Shipping Bill (SB)", "All exports from India", "ICEGATE / Customs", "✅ Mandatory", "Filed on ICEGATE portal"],
+    ["6", "IEC Certificate", "All Indian exporters", "DGFT", "✅ One-time registration", "10-digit code"],
+    ["7", "GST LUT / Bond", "Zero-rated GST exports", "GST Portal", "✅ Annual filing", "LUT preferred over bond"],
+    ["8", "AD Code Registration", "All exporters", "Bank + Customs", "✅ One-time per port", "For EDPMS compliance"],
+    ["9", "RCMC (Registration-cum-Membership)", "EPC-linked exports", "EEPC / CAPEXIL etc.", "⚠️ Recommended", "Needed for MEIS/RoDTEP"],
+    ["10", "RoDTEP / MEIS Claim", "Eligible export items", "DGFT / Customs", "✅ File within 1 year of export", "Scheme-based rebate"],
+    ["11", "Phytosanitary Certificate", "Agricultural / wood items", "NPPO / Plant Quarantine", "⚠️ If applicable", "For wood packing (ISPM-15)"],
+    ["12", "Bank Realisation Certificate (BRC)", "Post-export", "AD Bank / EDPMS", "✅ Within 9 months", "Mandatory for RoDTEP closure"],
   ],
 };
 
 const exportPortalsData = {
   headers: ["#", "Portal Name", "Purpose", "URL", "Login Required", "Key Features"],
   rows: [
-    ["1",  "DGFT (Directorate General of Foreign Trade)", "IEC, Licenses, Schemes", "dgft.gov.in", "✅ Yes", "IEC registration, Export licenses, SION"],
-    ["2",  "ICEGATE (Indian Customs EDI Gateway)", "Customs clearance, Shipping Bill", "icegate.gov.in", "✅ Yes", "e-Sanchit, Bill of Entry, Shipping Bill filing"],
-    ["3",  "CBIC Customs Portal", "Duty rates, Notifications", "cbic.gov.in", "❌ No", "Customs tariff, Circulars, Drawback rates"],
-    ["4",  "RBI FEMA Guidelines", "Foreign exchange compliance", "rbi.org.in", "❌ No", "ECB, ODI, FEMA regulations"],
-    ["5",  "FIEO (Federation of Indian Export Organisations)", "Export promotion, Policy advocacy", "fieo.org", "⚠️ Membership", "Trade fairs, Export awards, Training"],
-    ["6",  "CAPEXIL (Chemicals & Allied Export Promotion Council)", "Chemical exports promotion", "capexil.in", "⚠️ Membership", "RCMC, Market intelligence, Events"],
-    ["7",  "EEPC India (Engineering Export Promotion Council)", "Engineering goods export", "eepcindia.org", "⚠️ Membership", "RCMC, Buyer-seller meets, Statistics"],
-    ["8",  "APEDA (Agricultural & Processed Food Products Export Dev Authority)", "Agri exports certification", "apeda.gov.in", "✅ Yes", "RCMC, Certifications, Database"],
-    ["9",  "MPEDA (Marine Products Export Development Authority)", "Marine exports", "mpeda.gov.in", "✅ Yes", "Registration, Quality control, Training"],
+    ["1", "DGFT (Directorate General of Foreign Trade)", "IEC, Licenses, Schemes", "dgft.gov.in", "✅ Yes", "IEC registration, Export licenses, SION"],
+    ["2", "ICEGATE (Indian Customs EDI Gateway)", "Customs clearance, Shipping Bill", "icegate.gov.in", "✅ Yes", "e-Sanchit, Bill of Entry, Shipping Bill filing"],
+    ["3", "CBIC Customs Portal", "Duty rates, Notifications", "cbic.gov.in", "❌ No", "Customs tariff, Circulars, Drawback rates"],
+    ["4", "RBI FEMA Guidelines", "Foreign exchange compliance", "rbi.org.in", "❌ No", "ECB, ODI, FEMA regulations"],
+    ["5", "FIEO (Federation of Indian Export Organisations)", "Export promotion, Policy advocacy", "fieo.org", "⚠️ Membership", "Trade fairs, Export awards, Training"],
+    ["6", "CAPEXIL (Chemicals & Allied Export Promotion Council)", "Chemical exports promotion", "capexil.in", "⚠️ Membership", "RCMC, Market intelligence, Events"],
+    ["7", "EEPC India (Engineering Export Promotion Council)", "Engineering goods export", "eepcindia.org", "⚠️ Membership", "RCMC, Buyer-seller meets, Statistics"],
+    ["8", "APEDA (Agricultural & Processed Food Products Export Dev Authority)", "Agri exports certification", "apeda.gov.in", "✅ Yes", "RCMC, Certifications, Database"],
+    ["9", "MPEDA (Marine Products Export Development Authority)", "Marine exports", "mpeda.gov.in", "✅ Yes", "Registration, Quality control, Training"],
     ["10", "India Trade Portal", "One-stop export info", "indiantradeportal.in", "❌ No", "HS codes, Procedures, Country guides"],
     ["11", "UN Comtrade Database", "Global trade statistics", "comtradeplus.un.org", "❌ No", "Trade data by country/commodity"],
     ["12", "ITC Trade Map", "Trade competitiveness", "trademap.org", "⚠️ Free/Premium", "Market analysis, Export potential"],
@@ -594,16 +594,16 @@ const rodtepRatesData = {
 const countryExportStatsData = {
   headers: ["Country", "Total Exports (FY 2025-26)", "Top 3 Commodities", "YoY Growth", "FTA Available", "Payment Terms"],
   rows: [
-    ["UAE",           "₹1,240 Cr", "Steel, MEP, Tiles",           "+18%", "✅ CEPA (2022)",        "LC 60-90 days"],
-    ["Saudi Arabia",  "₹890 Cr",  "Construction Materials, HVAC", "+12%", "❌ Under Negotiation", "LC 90 days"],
-    ["USA",           "₹760 Cr",  "Engineered Products, IT",      "+8%",  "❌ No",                "CAD / LC 120 days"],
-    ["Singapore",     "₹650 Cr",  "MEP Components, Pumps",        "+22%", "✅ CECA (2005)",        "TT 30 days"],
-    ["UK",            "₹540 Cr",  "Steel Structures, Panels",     "+5%",  "🔄 Under Negotiation", "LC 60 days"],
-    ["Kenya",         "₹420 Cr",  "Building Materials, Tiles",    "+35%", "❌ No",                "LC 90-120 days"],
-    ["Oman",          "₹380 Cr",  "Plumbing, Electrical",         "+10%", "❌ No",                "LC 60-90 days"],
-    ["Australia",     "₹320 Cr",  "MEP Systems, Controls",        "+15%", "✅ ECTA (2022)",        "TT 45 days"],
-    ["Bangladesh",    "₹290 Cr",  "Electrical Panels, Cables",    "+28%", "❌ No",                "LC 90 days"],
-    ["Tanzania",      "₹210 Cr",  "Construction Equipment, HVAC", "+40%", "❌ No",                "LC 120 days"],
+    ["UAE", "₹1,240 Cr", "Steel, MEP, Tiles", "+18%", "✅ CEPA (2022)", "LC 60-90 days"],
+    ["Saudi Arabia", "₹890 Cr", "Construction Materials, HVAC", "+12%", "❌ Under Negotiation", "LC 90 days"],
+    ["USA", "₹760 Cr", "Engineered Products, IT", "+8%", "❌ No", "CAD / LC 120 days"],
+    ["Singapore", "₹650 Cr", "MEP Components, Pumps", "+22%", "✅ CECA (2005)", "TT 30 days"],
+    ["UK", "₹540 Cr", "Steel Structures, Panels", "+5%", "🔄 Under Negotiation", "LC 60 days"],
+    ["Kenya", "₹420 Cr", "Building Materials, Tiles", "+35%", "❌ No", "LC 90-120 days"],
+    ["Oman", "₹380 Cr", "Plumbing, Electrical", "+10%", "❌ No", "LC 60-90 days"],
+    ["Australia", "₹320 Cr", "MEP Systems, Controls", "+15%", "✅ ECTA (2022)", "TT 45 days"],
+    ["Bangladesh", "₹290 Cr", "Electrical Panels, Cables", "+28%", "❌ No", "LC 90 days"],
+    ["Tanzania", "₹210 Cr", "Construction Equipment, HVAC", "+40%", "❌ No", "LC 120 days"],
   ],
 };
 
@@ -624,94 +624,94 @@ const exportIncentivesData = {
 // ─── Vendor Data ─────────────────────────────────────────────────────────────
 
 const vendorData = [
-  { sr: "1",  category: "Construction Equipment",       name: "Universal International Business Pvt. Ltd.", contact: "Narendra Nikumbh",       rfqDate: "31-01-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Shree Ganesh Enterprises",                   contact: "Rupesh",                 rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Ajax Engineering Ltd.",                      contact: "Rishikesh Nimal",         rfqDate: "16-02-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Jaypee India Limited",                       contact: "Sachin Bhargav",          rfqDate: "13-02-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Mahavir Enterprises",                        contact: "Nilesh Shah",             rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Mittal Construction",                        contact: "Rajendra Mittal",         rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Shri Project",                               contact: "Swapnil Patil",           rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Shree Arihant",                              contact: "Udya Shah",               rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "1",  category: "Construction Equipment",       name: "Tapasya Project",                            contact: "Naveen Tapasya",          rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "2",  category: "Construction Material",        name: "Universal International Business Pvt. Ltd.", contact: "Narendra Nikumbh",       rfqDate: "31-01-2026", remarks: "RFP shared" },
-  { sr: "2",  category: "Construction Material",        name: "Shree Ganesh Enterprises",                   contact: "Rupesh",                 rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "2",  category: "Construction Material",        name: "S S Enterprises",                            contact: "Shekhar Sarkar",          rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "2",  category: "Construction Material",        name: "Mahavir Enterprises",                        contact: "Nilesh Shah",             rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "2",  category: "Construction Material",        name: "Mittal Construction",                        contact: "Rajendra Mittal",         rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "2",  category: "Construction Material",        name: "Shri Project",                               contact: "Swapnil Patil",           rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "2",  category: "Construction Material",        name: "Shree Arihant",                              contact: "Udya Shah",               rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "3",  category: "Construction Hand and Tools",  name: "The Hardware Depot",                         contact: "Guyana Vendor",           rfqDate: "",           remarks: "RFP shared" },
-  { sr: "3",  category: "Construction Hand and Tools",  name: "National Hardware Ltd",                      contact: "Guyana Vendor",           rfqDate: "",           remarks: "RFP shared" },
-  { sr: "3",  category: "Construction Hand and Tools",  name: "S. Jagmohan Hardware Supplies",              contact: "Guyana Vendor",           rfqDate: "",           remarks: "RFP shared" },
-  { sr: "3",  category: "Construction Hand and Tools",  name: "Ideal Supplies Inc.",                        contact: "Guyana Vendor",           rfqDate: "",           remarks: "RFP shared" },
-  { sr: "3",  category: "Construction Hand and Tools",  name: "Toolsie Persaud Ltd.",                       contact: "Guyana Vendor",           rfqDate: "",           remarks: "RFP shared" },
-  { sr: "3",  category: "Construction Hand and Tools",  name: "Shree Arihant",                              contact: "Udya Shah",               rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "4",  category: "Self-Loading Mobile Concrete", name: "Vertex Infra Core",                          contact: "",                        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "4",  category: "Self-Loading Mobile Concrete", name: "Schwing Stetter India",                      contact: "",                        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "4",  category: "Self-Loading Mobile Concrete", name: "Global-ERP Car Mix",                             contact: "",                        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "4",  category: "Self-Loading Mobile Concrete", name: "Daswell Construction Equipment",             contact: "China Offices",           rfqDate: "",           remarks: "RFP shared" },
-  { sr: "5",  category: "Block Making Machine",         name: "CYUN",                                       contact: "",                        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "5",  category: "Block Making Machine",         name: "QUNFENG",                                    contact: "",                        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "5",  category: "Block Making Machine",         name: "HONGFO",                                     contact: "",                        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "6",  category: "Staff & Labour requirement",   name: "Shree Ganesh Enterprises",                   contact: "Rupesh",                 rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "6",  category: "Staff & Labour requirement",   name: "S S Enterprises",                            contact: "Shekhar Sarkar",          rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "6",  category: "Staff & Labour requirement",   name: "Mahavir Enterprises",                        contact: "Nilesh Shah",             rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "7",  category: "Safety Items",                 name: "Gravitech India",                            contact: "",                        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "7",  category: "Safety Items",                 name: "S S Enterprises",                            contact: "Shekhar Sarkar",          rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "7",  category: "Safety Items",                 name: "Mahavir Enterprises",                        contact: "Nilesh Shah",             rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "8",  category: "Office & Stationery",          name: "S S Enterprises",                            contact: "Shekhar Sarkar",          rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "8",  category: "Office & Stationery",          name: "Sundaram Enterprises",                       contact: "Sundaram",                rfqDate: "16-02-2026", remarks: "RFP shared" },
-  { sr: "9",  category: "Electrical Items",             name: "A M Powertech",                              contact: "Majid Shaikh",            rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "9",  category: "Electrical Items",             name: "Network Techlab",                            contact: "Pritesh Shukla",          rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "10", category: "Transformer (MEP Package)",    name: "VisionVidyut",                               contact: "Pallavi / Reshma",        rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "10", category: "Transformer (MEP Package)",    name: "Voltamp Transformer",                        contact: "Laxmikant Kulkarni",      rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "10", category: "Transformer (MEP Package)",    name: "Telawne Power",                              contact: "Ashish Bagwe",            rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels",               name: "Symatic India",                              contact: "Tanush Tripathi",         rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels",               name: "Technocraft (ABB)",                          contact: "Vikrant Prabhakar Patil", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels",               name: "CG",                                         contact: "Amit Sofat",              rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels",               name: "Arrow (Schneider)",                          contact: "Gangaram Dalvi",          rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "13", category: "HT & LT Cables",               name: "Apar Industries",                            contact: "Amit Chauhan",            rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "13", category: "HT & LT Cables",               name: "KEI Wires & Cables",                         contact: "Preeti Sawant",           rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "13", category: "HT & LT Cables",               name: "Kaushal Corporation (Polycab)",              contact: "Vikram Thakker",          rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "14", category: "Pumps",                        name: "Grundfoss",                                  contact: "",                        rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "14", category: "Pumps",                        name: "Pooja Engineering",                          contact: "Sagar Shelke",            rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "14", category: "Pumps",                        name: "Selva Unique Pump Solutions",                contact: "Mr Karthikeyan K",        rfqDate: "",           remarks: "RFP shared" },
-  { sr: "15", category: "PVC/CPVC/HDPE Pipes",          name: "Satish - Upvc pipe line & valves",           contact: "Ketan Sapre",             rfqDate: "",           remarks: "" },
-  { sr: "16", category: "Electric Items",               name: "Network Techlab",                            contact: "Pritesh Shukla",          rfqDate: "",           remarks: "RFQ email Shared" },
+  { sr: "1", category: "Construction Equipment", name: "Universal International Business Pvt. Ltd.", contact: "Narendra Nikumbh", rfqDate: "31-01-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Shree Ganesh Enterprises", contact: "Rupesh", rfqDate: "10-02-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Ajax Engineering Ltd.", contact: "Rishikesh Nimal", rfqDate: "16-02-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Jaypee India Limited", contact: "Sachin Bhargav", rfqDate: "13-02-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Mittal Construction", contact: "Rajendra Mittal", rfqDate: "19-02-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Shri Project", contact: "Swapnil Patil", rfqDate: "19-02-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Shree Arihant", contact: "Udya Shah", rfqDate: "19-02-2026", remarks: "RFP shared" },
+  { sr: "1", category: "Construction Equipment", name: "Tapasya Project", contact: "Naveen Tapasya", rfqDate: "04-03-2026", remarks: "RFP shared" },
+  { sr: "2", category: "Construction Material", name: "Universal International Business Pvt. Ltd.", contact: "Narendra Nikumbh", rfqDate: "31-01-2026", remarks: "RFP shared" },
+  { sr: "2", category: "Construction Material", name: "Shree Ganesh Enterprises", contact: "Rupesh", rfqDate: "10-02-2026", remarks: "RFP shared" },
+  { sr: "2", category: "Construction Material", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
+  { sr: "2", category: "Construction Material", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
+  { sr: "2", category: "Construction Material", name: "Mittal Construction", contact: "Rajendra Mittal", rfqDate: "19-02-2026", remarks: "RFP shared" },
+  { sr: "2", category: "Construction Material", name: "Shri Project", contact: "Swapnil Patil", rfqDate: "19-02-2026", remarks: "RFP shared" },
+  { sr: "2", category: "Construction Material", name: "Shree Arihant", contact: "Udya Shah", rfqDate: "19-02-2026", remarks: "RFP shared" },
+  { sr: "3", category: "Construction Hand and Tools", name: "The Hardware Depot", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
+  { sr: "3", category: "Construction Hand and Tools", name: "National Hardware Ltd", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
+  { sr: "3", category: "Construction Hand and Tools", name: "S. Jagmohan Hardware Supplies", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
+  { sr: "3", category: "Construction Hand and Tools", name: "Ideal Supplies Inc.", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
+  { sr: "3", category: "Construction Hand and Tools", name: "Toolsie Persaud Ltd.", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
+  { sr: "3", category: "Construction Hand and Tools", name: "Shree Arihant", contact: "Udya Shah", rfqDate: "19-02-2026", remarks: "RFP shared" },
+  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Vertex Infra Core", contact: "", rfqDate: "", remarks: "RFP shared" },
+  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Schwing Stetter India", contact: "", rfqDate: "", remarks: "RFP shared" },
+  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Global-ERP Car Mix", contact: "", rfqDate: "", remarks: "RFP shared" },
+  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Daswell Construction Equipment", contact: "China Offices", rfqDate: "", remarks: "RFP shared" },
+  { sr: "5", category: "Block Making Machine", name: "CYUN", contact: "", rfqDate: "", remarks: "RFP shared" },
+  { sr: "5", category: "Block Making Machine", name: "QUNFENG", contact: "", rfqDate: "", remarks: "RFP shared" },
+  { sr: "5", category: "Block Making Machine", name: "HONGFO", contact: "", rfqDate: "", remarks: "RFP shared" },
+  { sr: "6", category: "Staff & Labour requirement", name: "Shree Ganesh Enterprises", contact: "Rupesh", rfqDate: "10-02-2026", remarks: "RFP shared" },
+  { sr: "6", category: "Staff & Labour requirement", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
+  { sr: "6", category: "Staff & Labour requirement", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
+  { sr: "7", category: "Safety Items", name: "Gravitech India", contact: "", rfqDate: "", remarks: "RFP shared" },
+  { sr: "7", category: "Safety Items", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
+  { sr: "7", category: "Safety Items", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
+  { sr: "8", category: "Office & Stationery", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
+  { sr: "8", category: "Office & Stationery", name: "Sundaram Enterprises", contact: "Sundaram", rfqDate: "16-02-2026", remarks: "RFP shared" },
+  { sr: "9", category: "Electrical Items", name: "A M Powertech", contact: "Majid Shaikh", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "9", category: "Electrical Items", name: "Network Techlab", contact: "Pritesh Shukla", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "10", category: "Transformer (MEP Package)", name: "VisionVidyut", contact: "Pallavi / Reshma", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "10", category: "Transformer (MEP Package)", name: "Voltamp Transformer", contact: "Laxmikant Kulkarni", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "10", category: "Transformer (MEP Package)", name: "Telawne Power", contact: "Ashish Bagwe", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "12", category: "HT & LT Panels", name: "Symatic India", contact: "Tanush Tripathi", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "12", category: "HT & LT Panels", name: "Technocraft (ABB)", contact: "Vikrant Prabhakar Patil", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "12", category: "HT & LT Panels", name: "CG", contact: "Amit Sofat", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "12", category: "HT & LT Panels", name: "Arrow (Schneider)", contact: "Gangaram Dalvi", rfqDate: "02-03-2026", remarks: "RFP shared" },
+  { sr: "13", category: "HT & LT Cables", name: "Apar Industries", contact: "Amit Chauhan", rfqDate: "04-03-2026", remarks: "RFP shared" },
+  { sr: "13", category: "HT & LT Cables", name: "KEI Wires & Cables", contact: "Preeti Sawant", rfqDate: "04-03-2026", remarks: "RFP shared" },
+  { sr: "13", category: "HT & LT Cables", name: "Kaushal Corporation (Polycab)", contact: "Vikram Thakker", rfqDate: "04-03-2026", remarks: "RFP shared" },
+  { sr: "14", category: "Pumps", name: "Grundfoss", contact: "", rfqDate: "04-03-2026", remarks: "RFP shared" },
+  { sr: "14", category: "Pumps", name: "Pooja Engineering", contact: "Sagar Shelke", rfqDate: "04-03-2026", remarks: "RFP shared" },
+  { sr: "14", category: "Pumps", name: "Selva Unique Pump Solutions", contact: "Mr Karthikeyan K", rfqDate: "", remarks: "RFP shared" },
+  { sr: "15", category: "PVC/CPVC/HDPE Pipes", name: "Satish - Upvc pipe line & valves", contact: "Ketan Sapre", rfqDate: "", remarks: "" },
+  { sr: "16", category: "Electric Items", name: "Network Techlab", contact: "Pritesh Shukla", rfqDate: "", remarks: "RFQ email Shared" },
 ];
 
 // ─── Employee Data ────────────────────────────────────────────────────────────
 
 const employeeData = [
-  { srNo: "1",  empId: "21", empName: "[authorised representative]",         designation: "CEO",                              doj: "23-08-1984", contactNo: "1425372137", dob: "23-08-1984", aadharNo: "7762366", pan: "BP267K", bankName: "asmp", accountNumber: "000000000000", ifscCode: "000005157", uanNo: "hiviygwvyjv" },
-  { srNo: "2",  empId: "22", empName: "Santosh Chougale",          designation: "Delivery Head",                    doj: "14-Apr-25",  contactNo: "1425372138", dob: "07-03-1982", aadharNo: "7762367", pan: "BP268K", bankName: "asmp", accountNumber: "000000000001", ifscCode: "000005158", uanNo: "hiviygwvyjv" },
-  { srNo: "3",  empId: "23", empName: "Manasi Mohite",             designation: "Sr.Draftsman Architecture",        doj: "05-May-25",  contactNo: "1425372139", dob: "07-01-1979", aadharNo: "7762368", pan: "BP269K", bankName: "asmp", accountNumber: "000000000002", ifscCode: "000005159", uanNo: "hiviygwvyjv" },
-  { srNo: "4",  empId: "24", empName: "Jyoti Salve",               designation: "QS & BD Support",                 doj: "05-May-25",  contactNo: "1425372140", dob: "22-11-1989", aadharNo: "7762369", pan: "BP270K", bankName: "asmp", accountNumber: "000000000003", ifscCode: "000005160", uanNo: "hiviygwvyjv" },
-  { srNo: "5",  empId: "25", empName: "Ketki Nalawade",            designation: "Architect",                        doj: "21-Jul-25",  contactNo: "1425372141", dob: "11-11-2002", aadharNo: "7762370", pan: "BP271K", bankName: "asmp", accountNumber: "000000000004", ifscCode: "000005161", uanNo: "hiviygwvyjv" },
-  { srNo: "6",  empId: "26", empName: "S Kumar",                   designation: "HOD Electrical",                  doj: "01-Jun-25",  contactNo: "1425372142", dob: "01-06-1956", aadharNo: "7762371", pan: "BP272K", bankName: "asmp", accountNumber: "000000000005", ifscCode: "000005162", uanNo: "hiviygwvyjv" },
-  { srNo: "7",  empId: "27", empName: "Mohd Eakib",                designation: "Structural Design Engineer",       doj: "07-Jul-25",  contactNo: "1425372143", dob: "16-07-1998", aadharNo: "7762372", pan: "BP273K", bankName: "asmp", accountNumber: "000000000006", ifscCode: "000005163", uanNo: "hiviygwvyjv" },
-  { srNo: "8",  empId: "28", empName: "Mohini Rathod",             designation: "Sr.Draftsman Architecture",        doj: "01-Aug-25",  contactNo: "1425372144", dob: "29-04-1990", aadharNo: "7762373", pan: "BP274K", bankName: "asmp", accountNumber: "000000000007", ifscCode: "000005164", uanNo: "hiviygwvyjv" },
-  { srNo: "9",  empId: "29", empName: "Prashant Bachim",           designation: "Procurement",                      doj: "18-Aug-25",  contactNo: "1425372145", dob: "22-12-1995", aadharNo: "7762374", pan: "BP275K", bankName: "asmp", accountNumber: "000000000008", ifscCode: "000005165", uanNo: "hiviygwvyjv" },
-  { srNo: "10", empId: "30", empName: "Anand Choudhary",           designation: "Office Boy",                       doj: "01-Aug-25",  contactNo: "1425372146", dob: "09-08-2004", aadharNo: "7762375", pan: "BP276K", bankName: "asmp", accountNumber: "000000000009", ifscCode: "000005166", uanNo: "hiviygwvyjv" },
-  { srNo: "11", empId: "31", empName: "UJJAL KUMAR SING",          designation: "OPERATIONS HEAD",                  doj: "01-Apr-26",  contactNo: "1425372147", dob: "00-01-1000", aadharNo: "7762376", pan: "BP277K", bankName: "asmp", accountNumber: "000000000010", ifscCode: "000005167", uanNo: "hiviygwvyjv" },
-  { srNo: "12", empId: "32", empName: "Sarvanan R",                designation: "Senior Electrical Engineer",       doj: "10-Sep-25",  contactNo: "1425372148", dob: "20-06-1978", aadharNo: "7762377", pan: "BP278K", bankName: "asmp", accountNumber: "000000000011", ifscCode: "000005168", uanNo: "hiviygwvyjv" },
-  { srNo: "13", empId: "33", empName: "Jagdish Dubey",             designation: "Driver",                           doj: "08-Sep-25",  contactNo: "1425372149", dob: "06-07-1976", aadharNo: "7762378", pan: "BP279K", bankName: "asmp", accountNumber: "000000000012", ifscCode: "000005169", uanNo: "hiviygwvyjv" },
-  { srNo: "14", empId: "34", empName: "Sanjeev Kumar",             designation: "Head Operations-Southern Region",  doj: "19-Sep-25",  contactNo: "1425372150", dob: "09-12-1965", aadharNo: "7762379", pan: "BP280K", bankName: "asmp", accountNumber: "000000000013", ifscCode: "000005170", uanNo: "hiviygwvyjv" },
-  { srNo: "15", empId: "35", empName: "Prasanth K",                designation: "",                                 doj: "13-Oct-25",  contactNo: "1425372151", dob: "26-10-2000", aadharNo: "7762380", pan: "BP281K", bankName: "asmp", accountNumber: "000000000014", ifscCode: "000005171", uanNo: "hiviygwvyjv" },
-  { srNo: "16", empId: "36", empName: "Vandana Shah",              designation: "Head Business Development (AI)",   doj: "03-Nov-25",  contactNo: "1425372152", dob: "02-02-1989", aadharNo: "7762381", pan: "BP282K", bankName: "asmp", accountNumber: "000000000015", ifscCode: "000005172", uanNo: "hiviygwvyjv" },
-  { srNo: "17", empId: "37", empName: "Suraj Morajkar",            designation: "Junior Engineer",                  doj: "01-Dec-25",  contactNo: "1425372153", dob: "02-10-2001", aadharNo: "7762382", pan: "BP283K", bankName: "asmp", accountNumber: "000000000016", ifscCode: "000005173", uanNo: "hiviygwvyjv" },
-  { srNo: "18", empId: "38", empName: "Sorab Singh",               designation: "Civil Engineer",                   doj: "25-Dec-25",  contactNo: "1425372154", dob: "02-10-1990", aadharNo: "7762383", pan: "BP284K", bankName: "asmp", accountNumber: "000000000017", ifscCode: "000005174", uanNo: "hiviygwvyjv" },
-  { srNo: "19", empId: "39", empName: "Aditya Chavan",             designation: "AI Engineer",                      doj: "04-Apr-26",  contactNo: "1425372155", dob: "27-02-1999", aadharNo: "7762384", pan: "BP285K", bankName: "asmp", accountNumber: "000000000018", ifscCode: "000005175", uanNo: "hiviygwvyjv" },
-  { srNo: "20", empId: "40", empName: "Darshan Bhatia",            designation: "Project Manager",                  doj: "20-Jan-26",  contactNo: "1425372156", dob: "16-08-1969", aadharNo: "7762385", pan: "BP286K", bankName: "asmp", accountNumber: "000000000019", ifscCode: "000005176", uanNo: "hiviygwvyjv" },
-  { srNo: "21", empId: "41", empName: "Jyoti Prakash",             designation: "Sr.Civil Engineer",                doj: "27-Jan-26",  contactNo: "1425372157", dob: "04-02-1997", aadharNo: "7762386", pan: "BP287K", bankName: "asmp", accountNumber: "000000000020", ifscCode: "000005177", uanNo: "hiviygwvyjv" },
-  { srNo: "22", empId: "42", empName: "Rishabh Thakur",            designation: "MEP Coordinator",                  doj: "04-Feb-26",  contactNo: "1425372158", dob: "19-08-1994", aadharNo: "7762387", pan: "BP288K", bankName: "asmp", accountNumber: "000000000021", ifscCode: "000005178", uanNo: "hiviygwvyjv" },
-  { srNo: "23", empId: "43", empName: "Siddhesh Shedekar",         designation: "Export Coordinator",               doj: "14-Feb-26",  contactNo: "1425372159", dob: "16-08-1990", aadharNo: "7762388", pan: "BP289K", bankName: "asmp", accountNumber: "000000000022", ifscCode: "000005179", uanNo: "hiviygwvyjv" },
-  { srNo: "24", empId: "44", empName: "Jyoti Desai",               designation: "BIM Modeler",                      doj: "16-Feb-26",  contactNo: "1425372160", dob: "22-02-2001", aadharNo: "7762389", pan: "BP290K", bankName: "asmp", accountNumber: "000000000023", ifscCode: "000005180", uanNo: "hiviygwvyjv" },
-  { srNo: "25", empId: "45", empName: "Prabhakar Shukla",          designation: "Head Mechanical",                  doj: "18-Feb-26",  contactNo: "1425372161", dob: "01-11-1988", aadharNo: "7762390", pan: "BP291K", bankName: "asmp", accountNumber: "000000000024", ifscCode: "000005181", uanNo: "hiviygwvyjv" },
-  { srNo: "26", empId: "46", empName: "Mohd Sazid",                designation: "Senior MEP – Site Engineer",       doj: "01-Mar-26",  contactNo: "1425372162", dob: "02-07-1995", aadharNo: "7762391", pan: "BP292K", bankName: "asmp", accountNumber: "000000000025", ifscCode: "000005182", uanNo: "hiviygwvyjv" },
-  { srNo: "27", empId: "47", empName: "Raju Torane",               designation: "Draftsman - Piping & FireFighting", doj: "01-Apr-26", contactNo: "1425372163", dob: "25-10-1977", aadharNo: "7762392", pan: "BP293K", bankName: "asmp", accountNumber: "000000000026", ifscCode: "000005183", uanNo: "hiviygwvyjv" },
-  { srNo: "28", empId: "48", empName: "Sharjil Shaikh",            designation: "Project Scheduler & Scrum",        doj: "06-Apr-26",  contactNo: "1425372164", dob: "21-Jan-97",  aadharNo: "7762393", pan: "BP294K", bankName: "asmp", accountNumber: "000000000027", ifscCode: "000005184", uanNo: "hiviygwvyjv" },
-  { srNo: "29", empId: "49", empName: "Anand Sharma",              designation: "HR Executive",                     doj: "10-Apr-26",  contactNo: "1425372165", dob: "05-10-2001", aadharNo: "7762394", pan: "BP295K", bankName: "asmp", accountNumber: "000000000028", ifscCode: "000005185", uanNo: "hiviygwvyjv" },
+  { srNo: "1", empId: "21", empName: "[authorised representative]", designation: "CEO", doj: "23-08-1984", contactNo: "1425372137", dob: "23-08-1984", aadharNo: "7762366", pan: "BP267K", bankName: "asmp", accountNumber: "000000000000", ifscCode: "000005157", uanNo: "hiviygwvyjv" },
+  { srNo: "2", empId: "22", empName: "Santosh Chougale", designation: "Delivery Head", doj: "14-Apr-25", contactNo: "1425372138", dob: "07-03-1982", aadharNo: "7762367", pan: "BP268K", bankName: "asmp", accountNumber: "000000000001", ifscCode: "000005158", uanNo: "hiviygwvyjv" },
+  { srNo: "3", empId: "23", empName: "Manasi Mohite", designation: "Sr.Draftsman Architecture", doj: "05-May-25", contactNo: "1425372139", dob: "07-01-1979", aadharNo: "7762368", pan: "BP269K", bankName: "asmp", accountNumber: "000000000002", ifscCode: "000005159", uanNo: "hiviygwvyjv" },
+  { srNo: "4", empId: "24", empName: "Jyoti Salve", designation: "QS & BD Support", doj: "05-May-25", contactNo: "1425372140", dob: "22-11-1989", aadharNo: "7762369", pan: "BP270K", bankName: "asmp", accountNumber: "000000000003", ifscCode: "000005160", uanNo: "hiviygwvyjv" },
+  { srNo: "5", empId: "25", empName: "Ketki Nalawade", designation: "Architect", doj: "21-Jul-25", contactNo: "1425372141", dob: "11-11-2002", aadharNo: "7762370", pan: "BP271K", bankName: "asmp", accountNumber: "000000000004", ifscCode: "000005161", uanNo: "hiviygwvyjv" },
+  { srNo: "6", empId: "26", empName: "S Kumar", designation: "HOD Electrical", doj: "01-Jun-25", contactNo: "1425372142", dob: "01-06-1956", aadharNo: "7762371", pan: "BP272K", bankName: "asmp", accountNumber: "000000000005", ifscCode: "000005162", uanNo: "hiviygwvyjv" },
+  { srNo: "7", empId: "27", empName: "Mohd Eakib", designation: "Structural Design Engineer", doj: "07-Jul-25", contactNo: "1425372143", dob: "16-07-1998", aadharNo: "7762372", pan: "BP273K", bankName: "asmp", accountNumber: "000000000006", ifscCode: "000005163", uanNo: "hiviygwvyjv" },
+  { srNo: "8", empId: "28", empName: "Mohini Rathod", designation: "Sr.Draftsman Architecture", doj: "01-Aug-25", contactNo: "1425372144", dob: "29-04-1990", aadharNo: "7762373", pan: "BP274K", bankName: "asmp", accountNumber: "000000000007", ifscCode: "000005164", uanNo: "hiviygwvyjv" },
+  { srNo: "9", empId: "29", empName: "Prashant Bachim", designation: "Procurement", doj: "18-Aug-25", contactNo: "1425372145", dob: "22-12-1995", aadharNo: "7762374", pan: "BP275K", bankName: "asmp", accountNumber: "000000000008", ifscCode: "000005165", uanNo: "hiviygwvyjv" },
+  { srNo: "10", empId: "30", empName: "Anand Choudhary", designation: "Office Boy", doj: "01-Aug-25", contactNo: "1425372146", dob: "09-08-2004", aadharNo: "7762375", pan: "BP276K", bankName: "asmp", accountNumber: "000000000009", ifscCode: "000005166", uanNo: "hiviygwvyjv" },
+  { srNo: "11", empId: "31", empName: "UJJAL KUMAR SING", designation: "OPERATIONS HEAD", doj: "01-Apr-26", contactNo: "1425372147", dob: "00-01-1000", aadharNo: "7762376", pan: "BP277K", bankName: "asmp", accountNumber: "000000000010", ifscCode: "000005167", uanNo: "hiviygwvyjv" },
+  { srNo: "12", empId: "32", empName: "Sarvanan R", designation: "Senior Electrical Engineer", doj: "10-Sep-25", contactNo: "1425372148", dob: "20-06-1978", aadharNo: "7762377", pan: "BP278K", bankName: "asmp", accountNumber: "000000000011", ifscCode: "000005168", uanNo: "hiviygwvyjv" },
+  { srNo: "13", empId: "33", empName: "Jagdish Dubey", designation: "Driver", doj: "08-Sep-25", contactNo: "1425372149", dob: "06-07-1976", aadharNo: "7762378", pan: "BP279K", bankName: "asmp", accountNumber: "000000000012", ifscCode: "000005169", uanNo: "hiviygwvyjv" },
+  { srNo: "14", empId: "34", empName: "Sanjeev Kumar", designation: "Head Operations-Southern Region", doj: "19-Sep-25", contactNo: "1425372150", dob: "09-12-1965", aadharNo: "7762379", pan: "BP280K", bankName: "asmp", accountNumber: "000000000013", ifscCode: "000005170", uanNo: "hiviygwvyjv" },
+  { srNo: "15", empId: "35", empName: "Prasanth K", designation: "", doj: "13-Oct-25", contactNo: "1425372151", dob: "26-10-2000", aadharNo: "7762380", pan: "BP281K", bankName: "asmp", accountNumber: "000000000014", ifscCode: "000005171", uanNo: "hiviygwvyjv" },
+  { srNo: "16", empId: "36", empName: "Vandana Shah", designation: "Head Business Development (AI)", doj: "03-Nov-25", contactNo: "1425372152", dob: "02-02-1989", aadharNo: "7762381", pan: "BP282K", bankName: "asmp", accountNumber: "000000000015", ifscCode: "000005172", uanNo: "hiviygwvyjv" },
+  { srNo: "17", empId: "37", empName: "Suraj Morajkar", designation: "Junior Engineer", doj: "01-Dec-25", contactNo: "1425372153", dob: "02-10-2001", aadharNo: "7762382", pan: "BP283K", bankName: "asmp", accountNumber: "000000000016", ifscCode: "000005173", uanNo: "hiviygwvyjv" },
+  { srNo: "18", empId: "38", empName: "Sorab Singh", designation: "Civil Engineer", doj: "25-Dec-25", contactNo: "1425372154", dob: "02-10-1990", aadharNo: "7762383", pan: "BP284K", bankName: "asmp", accountNumber: "000000000017", ifscCode: "000005174", uanNo: "hiviygwvyjv" },
+  { srNo: "19", empId: "39", empName: "Aditya Chavan", designation: "AI Engineer", doj: "04-Apr-26", contactNo: "1425372155", dob: "27-02-1999", aadharNo: "7762384", pan: "BP285K", bankName: "asmp", accountNumber: "000000000018", ifscCode: "000005175", uanNo: "hiviygwvyjv" },
+  { srNo: "20", empId: "40", empName: "Darshan Bhatia", designation: "Project Manager", doj: "20-Jan-26", contactNo: "1425372156", dob: "16-08-1969", aadharNo: "7762385", pan: "BP286K", bankName: "asmp", accountNumber: "000000000019", ifscCode: "000005176", uanNo: "hiviygwvyjv" },
+  { srNo: "21", empId: "41", empName: "Jyoti Prakash", designation: "Sr.Civil Engineer", doj: "27-Jan-26", contactNo: "1425372157", dob: "04-02-1997", aadharNo: "7762386", pan: "BP287K", bankName: "asmp", accountNumber: "000000000020", ifscCode: "000005177", uanNo: "hiviygwvyjv" },
+  { srNo: "22", empId: "42", empName: "Rishabh Thakur", designation: "MEP Coordinator", doj: "04-Feb-26", contactNo: "1425372158", dob: "19-08-1994", aadharNo: "7762387", pan: "BP288K", bankName: "asmp", accountNumber: "000000000021", ifscCode: "000005178", uanNo: "hiviygwvyjv" },
+  { srNo: "23", empId: "43", empName: "Siddhesh Shedekar", designation: "Export Coordinator", doj: "14-Feb-26", contactNo: "1425372159", dob: "16-08-1990", aadharNo: "7762388", pan: "BP289K", bankName: "asmp", accountNumber: "000000000022", ifscCode: "000005179", uanNo: "hiviygwvyjv" },
+  { srNo: "24", empId: "44", empName: "Jyoti Desai", designation: "BIM Modeler", doj: "16-Feb-26", contactNo: "1425372160", dob: "22-02-2001", aadharNo: "7762389", pan: "BP290K", bankName: "asmp", accountNumber: "000000000023", ifscCode: "000005180", uanNo: "hiviygwvyjv" },
+  { srNo: "25", empId: "45", empName: "Prabhakar Shukla", designation: "Head Mechanical", doj: "18-Feb-26", contactNo: "1425372161", dob: "01-11-1988", aadharNo: "7762390", pan: "BP291K", bankName: "asmp", accountNumber: "000000000024", ifscCode: "000005181", uanNo: "hiviygwvyjv" },
+  { srNo: "26", empId: "46", empName: "Mohd Sazid", designation: "Senior MEP – Site Engineer", doj: "01-Mar-26", contactNo: "1425372162", dob: "02-07-1995", aadharNo: "7762391", pan: "BP292K", bankName: "asmp", accountNumber: "000000000025", ifscCode: "000005182", uanNo: "hiviygwvyjv" },
+  { srNo: "27", empId: "47", empName: "Raju Torane", designation: "Draftsman - Piping & FireFighting", doj: "01-Apr-26", contactNo: "1425372163", dob: "25-10-1977", aadharNo: "7762392", pan: "BP293K", bankName: "asmp", accountNumber: "000000000026", ifscCode: "000005183", uanNo: "hiviygwvyjv" },
+  { srNo: "28", empId: "48", empName: "Sharjil Shaikh", designation: "Project Scheduler & Scrum", doj: "06-Apr-26", contactNo: "1425372164", dob: "21-Jan-97", aadharNo: "7762393", pan: "BP294K", bankName: "asmp", accountNumber: "000000000027", ifscCode: "000005184", uanNo: "hiviygwvyjv" },
+  { srNo: "29", empId: "49", empName: "Anand Sharma", designation: "HR Executive", doj: "10-Apr-26", contactNo: "1425372165", dob: "05-10-2001", aadharNo: "7762394", pan: "BP295K", bankName: "asmp", accountNumber: "000000000028", ifscCode: "000005185", uanNo: "hiviygwvyjv" },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -747,6 +747,126 @@ export default function Chat() {
   const [fileOptionsOpen, setFileOptionsOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [reimbursementModalOpen, setReimbursementModalOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<{ id: number; employee_id: string; department_id: string; email: string; name: string } | null>(null);
+  const [personalization, setPersonalization] = useState({
+    baseStyle: "Default",
+    characteristics: {
+      warm: "Default",
+      enthusiastic: "Default",
+      headersAndLists: "Default",
+      emoji: "Default"
+    },
+    fastAnswers: true,
+    customInstructions: "",
+    aboutMe: {
+      nickname: "",
+      occupation: "",
+      moreAboutMe: ""
+    },
+    memory: {
+      saveMemories: true,
+      referenceHistory: true
+    }
+  });
+
+  useEffect(() => {
+    const storedPersonalization = localStorage.getItem('personalization');
+    if (storedPersonalization) {
+      try {
+        setPersonalization(JSON.parse(storedPersonalization));
+      } catch (err) {
+        console.error('Error parsing personalization from localStorage:', err);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      try {
+        const user = JSON.parse(storedUser);
+        setCurrentUser(user);
+
+        // Auto-select department if it matches our list
+        if (user.department_id) {
+          const matchedDept = departments.find(
+            d => d.toLowerCase() === user.department_id.toLowerCase()
+          );
+          if (matchedDept) {
+            setSelectedDept(matchedDept);
+          }
+        }
+
+        // Fetch personalization from backend
+        getPersonalization(user.id).then(data => {
+          setPersonalization({
+            baseStyle: data.base_style,
+            characteristics: {
+              warm: data.warm,
+              enthusiastic: data.enthusiastic,
+              headersAndLists: data.headers_and_lists,
+              emoji: data.emoji
+            },
+            fastAnswers: data.fast_answers,
+            customInstructions: data.custom_instructions,
+            aboutMe: {
+              nickname: data.nickname,
+              occupation: data.occupation,
+              moreAboutMe: data.more_about_me
+            },
+            memory: {
+              saveMemories: data.save_memories,
+              referenceHistory: data.reference_history
+            }
+          });
+        }).catch(err => {
+          console.error('Error fetching personalization:', err);
+          // Fallback to localStorage if backend fails
+          const storedPersonalization = localStorage.getItem('personalization');
+          if (storedPersonalization) setPersonalization(JSON.parse(storedPersonalization));
+        });
+      } catch (err) {
+        console.error('Error parsing user from localStorage:', err);
+      }
+    }
+  }, []);
+
+  const updatePersonalizationState = (newSettings: Partial<typeof personalization>) => {
+    const updated = { ...personalization, ...newSettings };
+    setPersonalization(updated);
+    localStorage.setItem('personalization', JSON.stringify(updated));
+
+    if (currentUser) {
+      // Map to backend snake_case
+      const backendData: any = {};
+      if (newSettings.baseStyle) backendData.base_style = newSettings.baseStyle;
+      if (newSettings.characteristics) {
+        if (newSettings.characteristics.warm) backendData.warm = newSettings.characteristics.warm;
+        if (newSettings.characteristics.enthusiastic) backendData.enthusiastic = newSettings.characteristics.enthusiastic;
+        if (newSettings.characteristics.headersAndLists) backendData.headers_and_lists = newSettings.characteristics.headersAndLists;
+        if (newSettings.characteristics.emoji) backendData.emoji = newSettings.characteristics.emoji;
+      }
+      if (newSettings.fastAnswers !== undefined) backendData.fast_answers = newSettings.fastAnswers;
+      if (newSettings.customInstructions !== undefined) backendData.custom_instructions = newSettings.customInstructions;
+      if (newSettings.aboutMe) {
+        if (newSettings.aboutMe.nickname !== undefined) backendData.nickname = newSettings.aboutMe.nickname;
+        if (newSettings.aboutMe.occupation !== undefined) backendData.occupation = newSettings.aboutMe.occupation;
+        if (newSettings.aboutMe.moreAboutMe !== undefined) backendData.more_about_me = newSettings.aboutMe.moreAboutMe;
+      }
+      if (newSettings.memory) {
+        if (newSettings.memory.saveMemories !== undefined) backendData.save_memories = newSettings.memory.saveMemories;
+        if (newSettings.memory.referenceHistory !== undefined) backendData.reference_history = newSettings.memory.referenceHistory;
+      }
+
+      updatePersonalization(currentUser.id, backendData).catch(err => {
+        console.error('Error updating personalization in backend:', err);
+      });
+    }
+  };
+
+  const getUserInitials = (name: string) => {
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+  };
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -929,7 +1049,7 @@ export default function Chat() {
         // generic fallback: show all
         return { text: `Here are all ${resumeData.length} uploaded resumes:`, resumeCards: resumeData };
       }
-      
+
       // Reimbursement requests
       if (lowerTrimmed.includes("reimbursement")) {
         return { text: "To view and manage reimbursement requests, please visit the Reimbursement Management page.", showReimbursementButton: true };
@@ -1108,11 +1228,14 @@ export default function Chat() {
   };
 
   const handleExampleClick = (prompt: string) => {
-    const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
+    const fakeEvent = { preventDefault: () => { } } as React.FormEvent;
     handleSendMessage(fakeEvent, prompt);
   };
 
-  const handleLogout = () => navigate("/");
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    navigate("/");
+  };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) setAttachedFiles([...attachedFiles, ...Array.from(e.target.files)]);
@@ -1152,12 +1275,12 @@ export default function Chat() {
         {cards.map((r, i) => {
           const statusColor =
             r.status === "Shortlisted" ? "text-green-700 bg-green-50 border-green-200" :
-            r.status === "Rejected"    ? "text-red-700 bg-red-50 border-red-200" :
-                                         "text-yellow-700 bg-yellow-50 border-yellow-200";
+              r.status === "Rejected" ? "text-red-700 bg-red-50 border-red-200" :
+                "text-yellow-700 bg-yellow-50 border-yellow-200";
           const barWidth =
-            r.level === "Fresher"   ? "10%" :
-            r.level === "Junior"    ? "25%" :
-            r.level === "Mid-Level" ? "50%" : "80%";
+            r.level === "Fresher" ? "10%" :
+              r.level === "Junior" ? "25%" :
+                r.level === "Mid-Level" ? "50%" : "80%";
           return (
             <div key={i} className="border border-gray-200 rounded-xl p-4 hover:border-[#010073]/30 hover:shadow-sm transition-all bg-white flex flex-col gap-3">
               {/* Top Row */}
@@ -1252,16 +1375,22 @@ export default function Chat() {
               <DropdownMenu.Trigger asChild>
                 <button className="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-200 rounded-lg transition-colors outline-none">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white font-medium text-xs" style={{ backgroundColor: "#010073" }}>SK</div>
-                    <span className="text-sm text-gray-700 font-medium truncate">contributor Kumar</span>
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white font-medium text-xs" style={{ backgroundColor: "#010073" }}>
+                      {currentUser ? getUserInitials(currentUser.name) : "SK"}
+                    </div>
+                    <span className="text-sm text-gray-700 font-medium truncate">
+                      {currentUser ? currentUser.name : "contributor Kumar"}
+                    </span>
                   </div>
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content align="start" side="top" className="z-50 w-64 bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-gray-100 p-2 text-sm font-medium text-gray-700" sideOffset={8}>
                   <DropdownMenu.Item className="px-3 py-2 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3 text-gray-900">
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white font-medium text-xs" style={{ backgroundColor: "#010073" }}>SK</div>
-                    <span className="font-medium">contributor Kumar</span>
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white font-medium text-xs" style={{ backgroundColor: "#010073" }}>
+                      {currentUser ? getUserInitials(currentUser.name) : "SK"}
+                    </div>
+                    <span className="font-medium">{currentUser ? currentUser.name : "contributor Kumar"}</span>
                   </DropdownMenu.Item>
                   <DropdownMenu.Separator className="h-px bg-gray-100 my-1.5 mx-2" />
                   <Dialog.Trigger asChild>
@@ -1279,7 +1408,7 @@ export default function Chat() {
                   <DropdownMenu.Item className="px-3 py-2.5 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3">
                     <HelpCircle className="w-4 h-4 text-gray-600" /><span>Help</span>
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={handleLogout} className="px-3 py-2.5 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3 text-gray-700">
+                  <DropdownMenu.Item onSelect={() => { localStorage.removeItem('user'); handleLogout(); }} className="px-3 py-2.5 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3 text-gray-700">
                     <LogOut className="w-4 h-4 text-gray-600" /><span>Log out</span>
                   </DropdownMenu.Item>
                 </DropdownMenu.Content>
@@ -1300,16 +1429,39 @@ export default function Chat() {
                         <label className="font-medium text-gray-900">Base style and tone</label>
                         <p className="text-sm text-gray-500">Set the style and tone of how globalerp responds to you.</p>
                       </div>
-                      <button className="flex items-center gap-1 text-gray-900 hover:bg-gray-50 px-2 py-1 rounded"><span>Default</span><ChevronDown className="w-4 h-4" /></button>
+                      <select
+                        value={personalization.baseStyle}
+                        onChange={(e) => updatePersonalizationState({ baseStyle: e.target.value })}
+                        className="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 outline-none"
+                      >
+                        {["Default", "Professional", "Casual", "Creative", "Concise"].map(opt => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
                     </div>
                     <div className="pt-2">
                       <h4 className="font-medium text-gray-900 mb-1">Characteristics</h4>
                       <p className="text-sm text-gray-500 mb-4">Choose additional customizations on top of your base style and tone.</p>
                       <div className="space-y-4">
-                        {["Warm", "Enthusiastic", "Headers & Lists", "Emoji"].map((item) => (
-                          <div key={item} className="flex items-center justify-between">
-                            <span className="text-gray-900">{item}</span>
-                            <button className="flex items-center gap-1 text-gray-900 hover:bg-gray-50 px-2 py-1 rounded"><span>Default</span><ChevronDown className="w-4 h-4" /></button>
+                        {[
+                          { key: "warm", label: "Warm" },
+                          { key: "enthusiastic", label: "Enthusiastic" },
+                          { key: "headersAndLists", label: "Headers & Lists" },
+                          { key: "emoji", label: "Emoji" }
+                        ].map(({ key, label }) => (
+                          <div key={key} className="flex items-center justify-between">
+                            <span className="text-gray-900">{label}</span>
+                            <select
+                              value={personalization.characteristics[key as keyof typeof personalization.characteristics]}
+                              onChange={(e) => updatePersonalizationState({
+                                characteristics: { ...personalization.characteristics, [key]: e.target.value }
+                              })}
+                              className="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 outline-none"
+                            >
+                              {["Default", "On", "Off"].map(opt => (
+                                <option key={opt} value={opt}>{opt}</option>
+                              ))}
+                            </select>
                           </div>
                         ))}
                       </div>
@@ -1321,20 +1473,55 @@ export default function Chat() {
                         <label className="font-medium text-gray-900">Fast answers</label>
                         <p className="text-sm text-gray-500">globalerp can sometimes use its general knowledge to give fast, in-depth answers.</p>
                       </div>
-                      <Switch.Root defaultChecked className="w-11 h-6 bg-gray-200 rounded-full relative data-[state=checked]:bg-[#0dc74b] outline-none cursor-pointer">
+                      <Switch.Root
+                        checked={personalization.fastAnswers}
+                        onCheckedChange={(checked) => updatePersonalizationState({ fastAnswers: checked })}
+                        className="w-11 h-6 bg-gray-200 rounded-full relative data-[state=checked]:bg-[#0dc74b] outline-none cursor-pointer"
+                      >
                         <Switch.Thumb className="block w-5 h-5 bg-white rounded-full transition-transform translate-x-0.5 data-[state=checked]:translate-x-[22px] shadow-sm" />
                       </Switch.Root>
                     </div>
                     <div className="space-y-2 pt-2">
                       <label className="font-medium text-gray-900">Custom instructions</label>
-                      <textarea className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300 resize-none min-h-[60px]" placeholder="Additional behavior, style, and tone preferences" />
+                      <textarea
+                        value={personalization.customInstructions}
+                        onChange={(e) => updatePersonalizationState({ customInstructions: e.target.value })}
+                        className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300 resize-none min-h-[60px]"
+                        placeholder="Additional behavior, style, and tone preferences"
+                      />
                     </div>
                   </div>
                   <div className="space-y-6 border-b border-gray-100 pb-8">
                     <h3 className="text-lg font-medium text-gray-900">About you</h3>
-                    <div className="space-y-2"><label className="text-gray-900">Nickname</label><input type="text" className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300" placeholder="What should globalerp call you?" /></div>
-                    <div className="space-y-2"><label className="text-gray-900">Occupation</label><input type="text" className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300" placeholder="Home daycare manager" /></div>
-                    <div className="space-y-2"><label className="text-gray-900">More about you</label><textarea className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300 resize-none min-h-[60px]" placeholder="Interests, values, or preferences to keep in mind" /></div>
+                    <div className="space-y-2">
+                      <label className="text-gray-900">Nickname</label>
+                      <input
+                        type="text"
+                        value={personalization.aboutMe.nickname}
+                        onChange={(e) => updatePersonalizationState({ aboutMe: { ...personalization.aboutMe, nickname: e.target.value } })}
+                        className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300"
+                        placeholder="What should globalerp call you?"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-gray-900">Occupation</label>
+                      <input
+                        type="text"
+                        value={personalization.aboutMe.occupation}
+                        onChange={(e) => updatePersonalizationState({ aboutMe: { ...personalization.aboutMe, occupation: e.target.value } })}
+                        className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300"
+                        placeholder="Home daycare manager"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-gray-900">More about you</label>
+                      <textarea
+                        value={personalization.aboutMe.moreAboutMe}
+                        onChange={(e) => updatePersonalizationState({ aboutMe: { ...personalization.aboutMe, moreAboutMe: e.target.value } })}
+                        className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300 resize-none min-h-[60px]"
+                        placeholder="Interests, values, or preferences to keep in mind"
+                      />
+                    </div>
                   </div>
                   <div className="space-y-6">
                     <div className="flex items-center justify-between">
@@ -1347,11 +1534,23 @@ export default function Chat() {
                     <div className="space-y-6 border-b border-gray-100 pb-6">
                       <div className="flex items-start justify-between">
                         <div className="space-y-1 max-w-[80%]"><label className="text-gray-900">Reference saved memories</label><p className="text-sm text-gray-500">Let globalerp save and use memories when responding.</p></div>
-                        <Switch.Root defaultChecked className="w-11 h-6 bg-gray-200 rounded-full relative data-[state=checked]:bg-[#0dc74b] outline-none cursor-pointer"><Switch.Thumb className="block w-5 h-5 bg-white rounded-full transition-transform translate-x-0.5 data-[state=checked]:translate-x-[22px] shadow-sm" /></Switch.Root>
+                        <Switch.Root
+                          checked={personalization.memory.saveMemories}
+                          onCheckedChange={(checked) => updatePersonalizationState({ memory: { ...personalization.memory, saveMemories: checked } })}
+                          className="w-11 h-6 bg-gray-200 rounded-full relative data-[state=checked]:bg-[#0dc74b] outline-none cursor-pointer"
+                        >
+                          <Switch.Thumb className="block w-5 h-5 bg-white rounded-full transition-transform translate-x-0.5 data-[state=checked]:translate-x-[22px] shadow-sm" />
+                        </Switch.Root>
                       </div>
                       <div className="flex items-start justify-between">
                         <div className="space-y-1 max-w-[80%]"><label className="text-gray-900">Reference chat history</label><p className="text-sm text-gray-500">Let globalerp reference all previous conversations when responding.</p></div>
-                        <Switch.Root defaultChecked className="w-11 h-6 bg-gray-200 rounded-full relative data-[state=checked]:bg-[#0dc74b] outline-none cursor-pointer"><Switch.Thumb className="block w-5 h-5 bg-white rounded-full transition-transform translate-x-0.5 data-[state=checked]:translate-x-[22px] shadow-sm" /></Switch.Root>
+                        <Switch.Root
+                          checked={personalization.memory.referenceHistory}
+                          onCheckedChange={(checked) => updatePersonalizationState({ memory: { ...personalization.memory, referenceHistory: checked } })}
+                          className="w-11 h-6 bg-gray-200 rounded-full relative data-[state=checked]:bg-[#0dc74b] outline-none cursor-pointer"
+                        >
+                          <Switch.Thumb className="block w-5 h-5 bg-white rounded-full transition-transform translate-x-0.5 data-[state=checked]:translate-x-[22px] shadow-sm" />
+                        </Switch.Root>
                       </div>
                     </div>
                     <p className="text-sm text-gray-500">globalerp may use Memory to personalize queries to search providers, such as Bing. <a href="#" className="underline hover:text-gray-700">Learn more</a></p>
@@ -1375,10 +1574,10 @@ export default function Chat() {
               {(selectedDept === "Admin"
                 ? [{ label: "Onboarding Form", icon: "📋" }, { label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Add new recruit", icon: "👤" }, { label: "Add new vendor", icon: "🤝" }, { label: "IT asset form", icon: "💻" }]
                 : selectedDept === "Procurement"
-                ? [{ label: "Vendor registration", icon: "🤝" }]
-                : selectedDept === "HR"
-                ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
-                : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
+                  ? [{ label: "Vendor registration", icon: "🤝" }]
+                  : selectedDept === "HR"
+                    ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
+                    : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
               ).map(({ label, icon }) => (
                 <button key={label} onClick={() => {
                   if ((label === "Vendor registration" || label === "Add new vendor") && (selectedDept === "Procurement" || selectedDept === "Admin")) { setUploadModalOpen(false); setVendorFormOpen(true); }
@@ -1690,15 +1889,15 @@ export default function Chat() {
             <form onSubmit={(e) => { e.preventDefault(); setRecruitFormOpen(false); }} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
-                  { label: "Emp ID",       ph: "Enter Employee ID" },
-                  { label: "Emp Name",     ph: "Enter full name" },
-                  { label: "AADHAR No.",   ph: "Enter 12-digit AADHAR" },
+                  { label: "Emp ID", ph: "Enter Employee ID" },
+                  { label: "Emp Name", ph: "Enter full name" },
+                  { label: "AADHAR No.", ph: "Enter 12-digit AADHAR" },
                   { label: "PAN Card No.", ph: "Enter PAN number" },
-                  { label: "Contact No.",  ph: "Enter contact number" },
-                  { label: "Bank Name",    ph: "Enter bank name" },
-                  { label: "IFSC Code",    ph: "Enter IFSC code" },
-                  { label: "Account No.",  ph: "Enter account number" },
-                  { label: "UAN No.",      ph: "Enter UAN number" },
+                  { label: "Contact No.", ph: "Enter contact number" },
+                  { label: "Bank Name", ph: "Enter bank name" },
+                  { label: "IFSC Code", ph: "Enter IFSC code" },
+                  { label: "Account No.", ph: "Enter account number" },
+                  { label: "UAN No.", ph: "Enter UAN number" },
                 ].map(({ label, ph }) => (
                   <div key={label}>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
@@ -1845,9 +2044,18 @@ export default function Chat() {
             </div>
             <div className="space-y-4">
               <div className="flex justify-center mb-4">
-                <div className="w-20 h-20 rounded-full flex items-center justify-center text-white font-semibold text-2xl" style={{ backgroundColor: "#010073" }}>SK</div>
+                <div className="w-20 h-20 rounded-full flex items-center justify-center text-white font-semibold text-2xl" style={{ backgroundColor: "#010073" }}>
+                  {currentUser ? getUserInitials(currentUser.name) : "SK"}
+                </div>
               </div>
-              {[{ label: "Employee ID", value: "EMP-2024-AI-003" }, { label: "Name", value: "contributor Kumar" }, { label: "Designation", value: "AI Intern" }, { label: "Department", value: "Artificial Intelligence" }, { label: "Contact No.", value: "+91 98765 43210" }, { label: "Email ID", value: "contributor@company.ai" }].map(({ label, value }) => (
+              {[
+                { label: "Employee ID", value: currentUser ? currentUser.employee_id : "EMP-2024-AI-003" },
+                { label: "Name", value: currentUser ? currentUser.name : "contributor Kumar" },
+                { label: "Designation", value: "AI Engineer" },
+                { label: "Department", value: currentUser ? currentUser.department_id : selectedDept },
+                { label: "Contact No.", value: "+91 98765 43210" },
+                { label: "Email ID", value: currentUser ? currentUser.email : "contributor@company.ai" }
+              ].map(({ label, value }) => (
                 <div key={label}><label className="block text-sm font-medium text-gray-500 mb-1">{label}</label><p className="text-sm text-gray-900 font-medium">{value}</p></div>
               ))}
               <div className="pt-4 space-y-3">
@@ -1873,9 +2081,9 @@ export default function Chat() {
       {reimbursementModalOpen && (
         <ReimbursementRequestModal
           employee={{
-            empId: "EMP-2024-AI-003",
-            empName: "contributor Kumar",
-            designation: "AI Intern"
+            empId: currentUser ? currentUser.employee_id : "EMP-2024-AI-003",
+            empName: currentUser ? currentUser.name : "contributor Kumar",
+            designation: "AI Engineer"
           }}
           onClose={() => setReimbursementModalOpen(false)}
         />
@@ -1887,21 +2095,8 @@ export default function Chat() {
           <div className="flex items-center gap-2">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
             <img src={logo} alt="Company Logo" className="h-9 w-auto" />
-            <div className="relative">
-              <button onClick={() => setDeptDropdownOpen(!deptDropdownOpen)} className="flex items-center gap-1.5 px-3 py-1.5 hover:bg-gray-100 rounded-xl transition-colors">
-                <span className="text-gray-900" style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.1rem" }}>{selectedDept}</span>
-                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${deptDropdownOpen ? "rotate-180" : ""}`} />
-              </button>
-              {deptDropdownOpen && (
-                <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1 overflow-y-auto" style={{ maxHeight: "260px" }}>
-                  {departments.map((dept) => (
-                    <button key={dept} onClick={() => { setSelectedDept(dept); setDeptDropdownOpen(false); }} className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-gray-50 flex items-center justify-between ${selectedDept === dept ? "text-[#010073] font-semibold" : "text-gray-700"}`}>
-                      {dept}
-                      {selectedDept === dept && <span className="w-2 h-2 rounded-full bg-[#0dc74b] flex-shrink-0" />}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl">
+              <span className="text-gray-900" style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.1rem" }}>{selectedDept}</span>
             </div>
           </div>
           <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
@@ -1912,7 +2107,6 @@ export default function Chat() {
         <div className="flex-1 overflow-y-auto" onClick={() => { setDeptDropdownOpen(false); setFileOptionsOpen(false); }}>
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center px-6 py-12">
-              <img src={logo} alt="Company Logo" className="h-20 w-auto mb-4" />
               <div className="flex flex-col items-center mb-8">
                 <span style={{ fontFamily: "Squada One, sans-serif", color: "#010073", fontSize: "1.6rem", letterSpacing: "0.05em", lineHeight: 1 }}>globalerp</span>
                 <span style={{ fontFamily: "Montserrat, sans-serif", color: "#0dc74b", fontSize: "0.7rem", letterSpacing: "0.1em", marginTop: "3px" }}>by company.ai</span>
@@ -1961,16 +2155,16 @@ export default function Chat() {
                                     {row.map((cell, ci) => {
                                       // Check if this is an employee table and if we're in the Employee Name column
                                       const isEmployeeNameColumn = message.employeeTable && (
-                                        message.tableData?.headers[ci] === "Employee Name" || 
+                                        message.tableData?.headers[ci] === "Employee Name" ||
                                         message.tableData?.headers[ci] === "Name"
                                       );
                                       const empId = isEmployeeNameColumn ? row[message.tableData!.headers.indexOf("Emp ID") >= 0 ? message.tableData!.headers.indexOf("Emp ID") : 1] : null;
-                                      
+
                                       return (
                                         <td key={ci} className="px-4 py-3 text-gray-700 whitespace-nowrap">
                                           {isEmployeeNameColumn && empId ? (
-                                            <Link 
-                                              to={`/employee/${empId}`} 
+                                            <Link
+                                              to={`/employee/${empId}`}
                                               className="font-medium hover:underline cursor-pointer transition-colors"
                                               style={{ color: "#010073" }}
                                               onMouseEnter={(e) => (e.currentTarget.style.color = "#0dc74b")}
@@ -2054,7 +2248,7 @@ export default function Chat() {
 
                       {/* Resume Cards */}
                       {message.resumeCards !== undefined && renderResumeCards(message.resumeCards)}
-                      
+
                       {/* Reimbursement Button */}
                       {message.showReimbursementButton && (
                         <div className="mt-4">
@@ -2129,11 +2323,11 @@ export default function Chat() {
               />
               <div className="flex items-center justify-between px-3 pb-3 pt-1">
                 <div className="flex items-center gap-1 relative">
-                  <input ref={fileInputRef}  type="file" multiple onChange={handleFileSelect} className="hidden" />
-                  <input ref={pdfInputRef}   type="file" multiple onChange={handleFileSelect} className="hidden" accept=".pdf" />
-                  <input ref={docsInputRef}  type="file" multiple onChange={handleFileSelect} className="hidden" accept=".doc,.docx" />
+                  <input ref={fileInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" />
+                  <input ref={pdfInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".pdf" />
+                  <input ref={docsInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".doc,.docx" />
                   <input ref={imageInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept="image/*" />
-                  <input ref={pptInputRef}   type="file" multiple onChange={handleFileSelect} className="hidden" accept=".ppt,.pptx" />
+                  <input ref={pptInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".ppt,.pptx" />
                   <button type="button" onClick={(e) => { e.stopPropagation(); setFileOptionsOpen(!fileOptionsOpen); }} title="Attach files" className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
                     <Plus className="w-5 h-5" />
                   </button>
