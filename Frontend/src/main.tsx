@@ -1,10 +1,10 @@
 import { createRoot } from "react-dom/client";
 import App from "./app/App.tsx";
+import { ThemeProvider } from "./theme/theme-provider.tsx";
 import "./styles/index.css";
-import { ThemeProvider } from "./theme";
 
 createRoot(document.getElementById("root")!).render(
-  <ThemeProvider>
+  <ThemeProvider defaultTheme="system" storageKey="globalerp-ui-theme">
     <App />
   </ThemeProvider>
 );
