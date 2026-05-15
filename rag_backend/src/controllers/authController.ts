@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import bcrypt from "bcrypt";
+import * as bcrypt from "bcrypt";
 import prisma from "../prisma/client";
 
 export const loginUser = async (req: Request, res: Response) => {
