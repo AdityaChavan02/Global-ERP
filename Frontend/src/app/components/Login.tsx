@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock } from 'lucide-react';
+import { login } from '@/app/services/api';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -9,33 +10,21 @@ export default function Login() {
 
     const [error, setError] = useState('');
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-        
-        try {
-            const response = await fetch('/api/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ email, password }),
-            });
+    
 
-            const data = await response.json();
-
-            if (response.ok) {
-                console.log('Login successful:', data);
-                // In a real app, you would save the token here, e.g., localStorage.setItem('token', data.token);
-                navigate('/chat');
-            } else {
-                setError(data.message || 'Invalid email or password');
-            }
-        } catch (err) {
-            setError('Could not connect to the server. Please try again later.');
-            console.error('Login error:', err);
-        }
-    };
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const data = await login(email, password);
+      console.log('Login successful:', data);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      navigate('/chat');
+    } catch (err: any) {
+      setError(err.message || 'Invalid email or password');
+      console.error('Login error:', err);
+    }
+  };
 
     return (
         <div className="light" style={{ colorScheme: 'light' }}>

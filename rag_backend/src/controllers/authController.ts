@@ -28,7 +28,14 @@ export const loginUser = async (req: Request, res: Response) => {
         }
 
         return res.status(200).json({
-            message: "Login successful"
+            message: "Login successful",
+            user: {
+                id: user.id,
+                employee_id: user.employee_id,
+                department_id: user.department_id,
+                email: user.email,
+                name: user.username || user.email.split('@')[0]
+            }
         });
 
     } catch (error) {

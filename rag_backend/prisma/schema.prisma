@@ -8,11 +8,30 @@ datasource db {
 }
 
 model User {
-  id            Int      @id @default(autoincrement())
-  employee_id   String   @unique
-  department_id String
-  username      String
-  email         String   @unique
-  password_hash String
-  created_at    DateTime @default(now())
+  id              Int              @id @default(autoincrement())
+  employee_id     String           @unique
+  department_id   String
+  username        String
+  email           String           @unique
+  password_hash   String
+  created_at      DateTime         @default(now())
+  personalization Personalization?
+}
+
+model Personalization {
+  id                  Int    @id @default(autoincrement())
+  user_id             Int    @unique
+  user                User   @relation(fields: [user_id], references: [id])
+  base_style          String @default("Default")
+  warm                String @default("Default")
+  enthusiastic        String @default("Default")
+  headers_and_lists   String @default("Default")
+  emoji               String @default("Default")
+  fast_answers        Boolean @default(true)
+  custom_instructions String @default("")
+  nickname            String @default("")
+  occupation          String @default("")
+  more_about_me       String @default("")
+  save_memories       Boolean @default(true)
+  reference_history   Boolean @default(true)
 }

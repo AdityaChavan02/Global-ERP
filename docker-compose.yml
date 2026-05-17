@@ -38,5 +38,19 @@ services:
     depends_on:
       - backend
 
+  prisma-studio:
+    build:
+      context: ./rag_backend
+    ports:
+      - "5555:5555"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password123@db:5432/rag_db?schema=public
+    volumes:
+      - ./rag_backend:/app
+      - /app/node_modules
+    depends_on:
+      - db
+    command: ["npx", "prisma", "studio", "--port", "5555", "--hostname", "0.0.0.0"]
+
 volumes:
   postgres_data:
