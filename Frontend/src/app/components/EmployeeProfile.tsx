@@ -1,7 +1,6 @@
-import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, FileText } from "lucide-react";
-import ReimbursementRequestModal from "./ReimbursementRequestModal";
+import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash } from "lucide-react";
+
 
 // Employee data (imported from Chat.tsx)
 const employeeData = [
@@ -39,7 +38,7 @@ const employeeData = [
 export default function EmployeeProfile() {
   const { empId } = useParams();
   const navigate = useNavigate();
-  const [showReimbursementModal, setShowReimbursementModal] = useState(false);
+
 
   const employee = employeeData.find((emp) => emp.empId === empId);
 
@@ -111,16 +110,6 @@ export default function EmployeeProfile() {
                 </div>
               </div>
             </div>
-            <button
-              onClick={() => setShowReimbursementModal(true)}
-              className="px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
-              style={{ backgroundColor: "#0dc74b" }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#0bb043")}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#0dc74b")}
-            >
-              <FileText className="inline-block mr-2" size={18} />
-              File Reimbursement
-            </button>
           </div>
         </div>
 
@@ -249,13 +238,7 @@ export default function EmployeeProfile() {
         </div>
       </div>
 
-      {/* Reimbursement Modal */}
-      {showReimbursementModal && (
-        <ReimbursementRequestModal
-          employee={employee}
-          onClose={() => setShowReimbursementModal(false)}
-        />
-      )}
+
     </div>
   );
 }

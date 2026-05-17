@@ -24,11 +24,10 @@ import logo from "../../imports/image-1.png";
 import OnboardingFormModal from "./OnboardingFormModal";
 import DiagramRenderer from "./DiagramRenderer";
 import TableExportMenu from "./TableExportMenu";
-import ReimbursementRequestModal from "./ReimbursementRequestModal";
 import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import VendorRegistrationForm from "./VendorRegistrationForm";
-import { getPersonalization, updatePersonalization } from "@/app/services/api";
+import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -57,7 +56,6 @@ interface Message {
   resumeCards?: ResumeCard[];
   showPortalLinks?: boolean;
   employeeTable?: boolean; // Flag to indicate employee table with clickable names
-  showReimbursementButton?: boolean; // Flag to show reimbursement management button
   showVendorManagementButton?: boolean; // Flag to show vendor management dashboard button
   showVendorRegistrationForm?: boolean; // Flag to trigger vendor registration form
 }
@@ -116,7 +114,6 @@ const departmentPrompts: Record<string, ExamplePrompt[]> = {
   HR: [
     { label: "Team Structure", prompt: "Show me the HR team structure and roles" },
     { label: "Resumes for Arch", prompt: "How many resumes do we have for Architecture?" },
-    { label: "Reimbursements", prompt: "Show reimbursement requests" },
     { label: "Shortlisted", prompt: "Who is shortlisted so far?" },
   ],
   Architecture: [
@@ -724,7 +721,6 @@ export default function Chat() {
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [vendorFormOpen, setVendorFormOpen] = useState(false);
@@ -746,7 +742,6 @@ export default function Chat() {
   const [offerLetterData, setOfferLetterData] = useState<any>(null);
   const [fileOptionsOpen, setFileOptionsOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [reimbursementModalOpen, setReimbursementModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; employee_id: string; department_id: string; email: string; name: string } | null>(null);
   const [personalization, setPersonalization] = useState({
     baseStyle: "Default",
@@ -782,10 +777,17 @@ export default function Chat() {
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
+    
+    if (!storedUser) {
+      navigate('/');
+      return;
+    }
+
     if (storedUser) {
       try {
         const user = JSON.parse(storedUser);
         setCurrentUser(user);
+
 
         // Auto-select department if it matches our list
         if (user.department_id) {
@@ -906,7 +908,6 @@ export default function Chat() {
     resumeCards?: ResumeCard[];
     showPortalLinks?: boolean;
     employeeTable?: boolean;
-    showReimbursementButton?: boolean;
     showVendorManagementButton?: boolean;
     showVendorRegistrationForm?: boolean;
   } => {
@@ -1050,10 +1051,6 @@ export default function Chat() {
         return { text: `Here are all ${resumeData.length} uploaded resumes:`, resumeCards: resumeData };
       }
 
-      // Reimbursement requests
-      if (lowerTrimmed.includes("reimbursement")) {
-        return { text: "To view and manage reimbursement requests, please visit the Reimbursement Management page.", showReimbursementButton: true };
-      }
     }
 
     // ── Architecture & Structural – NBC / MIDC Building Code ──────────────
@@ -1204,7 +1201,6 @@ export default function Chat() {
         resumeCards: response.resumeCards,
         showPortalLinks: response.showPortalLinks,
         employeeTable: response.employeeTable,
-        showReimbursementButton: response.showReimbursementButton,
         showVendorManagementButton: response.showVendorManagementButton,
         showVendorRegistrationForm: response.showVendorRegistrationForm,
       };
@@ -1233,9 +1229,11 @@ export default function Chat() {
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate("/");
   };
+
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) setAttachedFiles([...attachedFiles, ...Array.from(e.target.files)]);
@@ -2059,17 +2057,6 @@ export default function Chat() {
                 <div key={label}><label className="block text-sm font-medium text-gray-500 mb-1">{label}</label><p className="text-sm text-gray-900 font-medium">{value}</p></div>
               ))}
               <div className="pt-4 space-y-3">
-                <button
-                  onClick={() => {
-                    setProfileModalOpen(false);
-                    setReimbursementModalOpen(true);
-                  }}
-                  className="w-full px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors flex items-center justify-center gap-2 hover:opacity-90"
-                  style={{ backgroundColor: "#010073" }}
-                >
-                  <FileText className="w-4 h-4" />
-                  File Reimbursement
-                </button>
                 <button onClick={() => setProfileModalOpen(false)} className="w-full px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors hover:opacity-90" style={{ backgroundColor: "#0dc74b" }}>Close</button>
               </div>
             </div>
@@ -2077,17 +2064,7 @@ export default function Chat() {
         </div>
       )}
 
-      {/* ════════ REIMBURSEMENT REQUEST MODAL ════════ */}
-      {reimbursementModalOpen && (
-        <ReimbursementRequestModal
-          employee={{
-            empId: currentUser ? currentUser.employee_id : "EMP-2024-AI-003",
-            empName: currentUser ? currentUser.name : "contributor Kumar",
-            designation: "AI Engineer"
-          }}
-          onClose={() => setReimbursementModalOpen(false)}
-        />
-      )}
+
 
       {/* ════════ MAIN PANEL ════════ */}
       <div className="flex-1 flex flex-col min-w-0 bg-white">
@@ -2249,20 +2226,7 @@ export default function Chat() {
                       {/* Resume Cards */}
                       {message.resumeCards !== undefined && renderResumeCards(message.resumeCards)}
 
-                      {/* Reimbursement Button */}
-                      {message.showReimbursementButton && (
-                        <div className="mt-4">
-                          <Link
-                            to="/reimbursements"
-                            className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
-                            style={{ backgroundColor: "#0dc74b" }}
-                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#0bb043")}
-                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#0dc74b")}
-                          >
-                            View Reimbursement Management
-                          </Link>
-                        </div>
-                      )}
+
 
                       {/* Vendor Management Button */}
                       {message.showVendorManagementButton && (

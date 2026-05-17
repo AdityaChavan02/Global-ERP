@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock } from 'lucide-react';
-import { login } from '@/app/services/api';
+import { login } from '@/app/services/authApi';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -10,7 +10,12 @@ export default function Login() {
 
     const [error, setError] = useState('');
 
-    
+    useEffect(() => {
+        const user = localStorage.getItem('user');
+        if (user) {
+            navigate('/chat');
+        }
+    }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,6 +30,7 @@ export default function Login() {
       console.error('Login error:', err);
     }
   };
+
 
     return (
         <div className="size-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">

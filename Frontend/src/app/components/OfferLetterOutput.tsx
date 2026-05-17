@@ -68,27 +68,6 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
     </div>
   );
 
-  // ── cell helper ────────────────────────────────────────────────────────────
-  const cell = (
-    content: React.ReactNode,
-    opts: { bold?: boolean; right?: boolean; bg?: string; colSpan?: number; center?: boolean; yellow?: boolean; width?: string } = {}
-  ) => (
-    <td
-      colSpan={opts.colSpan ?? 1}
-      style={{
-        padding: "5px 8px",
-        border: "1px solid #ccc",
-        textAlign: opts.right ? "right" : opts.center ? "center" : "left",
-        fontWeight: opts.bold ? "bold" : "normal",
-        backgroundColor: opts.yellow ? "#FFD966" : opts.bg ?? "transparent",
-        whiteSpace: "nowrap",
-        width: opts.width,
-      }}
-    >
-      {content}
-    </td>
-  );
-
   // ══════════════════════════════════════════════════════════════════════════
   //  PAGE 1 — OFFER LETTER
   // ══════════════════════════════════════════════════════════════════════════
