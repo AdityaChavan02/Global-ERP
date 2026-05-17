@@ -15,13 +15,8 @@ import {
   Sparkles,
   Upload,
   Trash2,
-  FileText,
-  Sun,
-  Moon,
-  Monitor,
   ChevronDown,
 } from "lucide-react";
-import { useTheme } from "../../theme/use-theme";
 import ThemeToggle from "../../theme/ThemeToggle";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -720,7 +715,6 @@ const employeeData = [
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function Chat() {
-  const { theme, setTheme } = useTheme();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [selectedDept, setSelectedDept] = useState("Architecture");
@@ -728,6 +722,7 @@ export default function Chat() {
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [vendorFormOpen, setVendorFormOpen] = useState(false);

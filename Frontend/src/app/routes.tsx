@@ -1,6 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import Login from "./components/Login";
-import Chat from "./components/Chat";
+import Chat from "./components/chat";
 
 export const router = createBrowserRouter([
     {

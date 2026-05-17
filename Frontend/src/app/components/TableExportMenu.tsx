@@ -48,7 +48,7 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
           <h2>${title}</h2>
           <table>
             <thead><tr>${tableData.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-            <tbody>${tableData.rows.map(row => `<tr>${row.map((cell, i) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>
+            <tbody>${tableData.rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>
           </table>
         </body>
       </html>
@@ -194,7 +194,7 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
           </div>
           <table>
             <thead><tr>${tableData.headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-            <tbody>${tableData.rows.map(row => `<tr>${row.map((cell, i) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>
+            <tbody>${tableData.rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>
           </table>
           <div class="footer">
             <span>[Company Name] · company@company.in · www.company.in</span>
