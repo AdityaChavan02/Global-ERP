@@ -33,8 +33,9 @@ export default function Login() {
 
 
     return (
-        <div className="size-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
-            <div className="w-full max-w-md px-6">
+        <div className="light" style={{ colorScheme: 'light' }}>
+            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
+                <div className="w-full max-w-md px-6">
                 <div className="bg-white rounded-2xl shadow-xl p-8">
                     {/* Header */}
                     <div className="flex flex-col items-center mb-8">
@@ -112,5 +113,6 @@ export default function Login() {
                 </div>
             </div>
         </div>
+    </div>
     );
 }

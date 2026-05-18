@@ -15,8 +15,9 @@ import {
   Sparkles,
   Upload,
   Trash2,
-  FileText,
+  ChevronDown,
 } from "lucide-react";
+import ThemeToggle from "../../theme/ThemeToggle";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Switch from "@radix-ui/react-switch";
@@ -721,6 +722,7 @@ export default function Chat() {
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [vendorFormOpen, setVendorFormOpen] = useState(false);
@@ -1288,19 +1290,19 @@ export default function Chat() {
                     {r.initials}
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">{r.name}</p>
-                    <p className="text-xs text-gray-500">{r.dept}</p>
+                    <p className="text-sm font-semibold text-foreground">{r.name}</p>
+                    <p className="text-xs text-muted-foreground">{r.dept}</p>
                   </div>
                 </div>
                 <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${statusColor}`}>{r.status}</span>
               </div>
               {/* Experience Bar */}
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500 w-20 flex-shrink-0">Experience</span>
-                <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full" style={{ backgroundColor: "#010073", width: barWidth }} />
+                <span className="text-xs text-muted-foreground w-20 flex-shrink-0">Experience</span>
+                <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full rounded-full bg-primary" style={{ width: barWidth }} />
                 </div>
-                <span className="text-xs font-medium text-gray-700 w-24 text-right flex-shrink-0">{r.exp} · {r.level}</span>
+                <span className="text-xs font-medium text-foreground w-24 text-right flex-shrink-0">{r.exp} · {r.level}</span>
               </div>
               {/* Skills */}
               <div className="flex flex-wrap gap-1.5">
@@ -1323,12 +1325,12 @@ export default function Chat() {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="size-full flex overflow-hidden bg-white" style={{ fontFamily: "Montserrat, sans-serif" }}>
+    <div className="size-full flex overflow-hidden bg-background" style={{ fontFamily: "Montserrat, sans-serif" }}>
 
       {/* ════════ SIDEBAR ════════ */}
-      <aside className={`${sidebarOpen ? "w-64" : "w-0"} flex-shrink-0 bg-[#f9f9f9] border-r border-gray-200 transition-all duration-300 overflow-hidden flex flex-col`}>
+      <aside className={`${sidebarOpen ? "w-64" : "w-0"} flex-shrink-0 bg-sidebar border-r border-border transition-all duration-300 overflow-hidden flex flex-col`}>
         <div className="flex items-center justify-between px-3 pt-4 pb-2">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "linear-gradient(135deg, #010073, #0dc74b)" }}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 logo-vibrant" style={{ background: "linear-gradient(135deg, var(--primary), #0dc74b)" }}>
             <span className="text-white text-xs" style={{ fontFamily: "Squada One, sans-serif" }}>A</span>
           </div>
           <button onClick={handleNewChat} title="New chat" className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-200 rounded-lg transition-colors">
@@ -1345,8 +1347,8 @@ export default function Chat() {
             <div>
               <p className="text-xs font-medium text-gray-400 px-3 py-1 mt-2">Today</p>
               {todayChats.map((chat) => (
-                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-gray-200 transition-colors ${currentChatId === chat.id ? "bg-gray-200" : ""}`}>
-                  <p className="text-sm text-gray-700 truncate">{chat.title}</p>
+                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
+                  <p className="text-sm truncate">{chat.title}</p>
                 </button>
               ))}
             </div>
@@ -1355,8 +1357,8 @@ export default function Chat() {
             <div>
               <p className="text-xs font-medium text-gray-400 px-3 py-1 mt-2">Previous 7 Days</p>
               {olderChats.map((chat) => (
-                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-gray-200 transition-colors ${currentChatId === chat.id ? "bg-gray-200" : ""}`}>
-                  <p className="text-sm text-gray-700 truncate">{chat.title}</p>
+                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
+                  <p className="text-sm truncate">{chat.title}</p>
                 </button>
               ))}
             </div>
@@ -1383,7 +1385,7 @@ export default function Chat() {
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
-                <DropdownMenu.Content align="start" side="top" className="z-50 w-64 bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-gray-100 p-2 text-sm font-medium text-gray-700" sideOffset={8}>
+                <DropdownMenu.Content align="start" side="top" className="z-50 w-64 bg-popover rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-border p-2 text-sm font-medium text-popover-foreground" sideOffset={8}>
                   <DropdownMenu.Item className="px-3 py-2 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3 text-gray-900">
                     <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white font-medium text-xs" style={{ backgroundColor: "#010073" }}>
                       {currentUser ? getUserInitials(currentUser.name) : "SK"}
@@ -1562,11 +1564,11 @@ export default function Chat() {
 
       {/* ════════ UPLOAD DATA MODAL ════════ */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center" onClick={() => setUploadModalOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setUploadModalOpen(false)}>
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-gray-900">Upload Data</h2>
-              <button onClick={() => setUploadModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></button>
+              <h2 className="text-lg font-semibold text-foreground">Upload Data</h2>
+              <button onClick={() => setUploadModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-3">
               {(selectedDept === "Admin"
@@ -1587,7 +1589,7 @@ export default function Chat() {
                   else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); setOfferLetterFormOpen(true); }
                   else if (label === "Upload Company Policy" || label === "Upload Resumes") { setUploadModalOpen(false); setGenericUploadTitle(label); setGenericUploadOpen(true); }
                   else if (label === "Internal Issue Form") { setUploadModalOpen(false); setInternalIssueFormOpen(true); }
-                }} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-gray-200 hover:border-[#0dc74b] hover:bg-green-50 transition-colors text-left text-sm font-medium text-gray-800">
+                }} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:border-primary/50 hover:bg-primary/10 transition-colors text-left text-sm font-medium text-foreground">
                   <span className="text-base">{icon}</span>{label}
                 </button>
               ))}
@@ -1601,18 +1603,18 @@ export default function Chat() {
 
       {/* ════════ GENERIC UPLOAD MODAL ════════ */}
       {genericUploadOpen && (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center" onClick={() => setGenericUploadOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setGenericUploadOpen(false)}>
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-gray-900">{genericUploadTitle}</h2>
-              <button onClick={() => setGenericUploadOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></button>
+              <h2 className="text-lg font-semibold text-foreground">{genericUploadTitle}</h2>
+              <button onClick={() => setGenericUploadOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setGenericUploadOpen(false); }} className="space-y-4">
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-[#0dc74b] transition-colors cursor-pointer relative">
+              <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer relative bg-secondary/30">
                 <input type="file" multiple className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                <Upload className="w-8 h-8 text-gray-400 mx-auto mb-3" />
-                <p className="text-sm font-medium text-gray-900 mb-1">Click to upload or drag and drop</p>
-                <p className="text-xs text-gray-500">PDF, DOCX, XLSX up to 10MB</p>
+                <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+                <p className="text-sm font-medium text-foreground mb-1">Click to upload or drag and drop</p>
+                <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX up to 10MB</p>
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => setGenericUploadOpen(false)} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
@@ -1625,11 +1627,11 @@ export default function Chat() {
 
       {/* ════════ INTERNAL ISSUE FORM ════════ */}
       {internalIssueFormOpen && (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center" onClick={() => setInternalIssueFormOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setInternalIssueFormOpen(false)}>
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-gray-900">Internal Issue Form</h2>
-              <button onClick={() => setInternalIssueFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></button>
+              <h2 className="text-lg font-semibold text-foreground">Internal Issue Form</h2>
+              <button onClick={() => setInternalIssueFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setInternalIssueFormOpen(false); }} className="space-y-4">
               <div>
@@ -1689,13 +1691,13 @@ export default function Chat() {
           setAssetFormOpen(false);
           setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
         }}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl my-auto p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl my-auto p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-[#010073]">IT Asset Assignment</h2>
+              <h2 className="text-lg font-semibold text-primary">IT Asset Assignment</h2>
               <button onClick={() => {
                 setAssetFormOpen(false);
                 setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
-              }} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></button>
+              }} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -1704,8 +1706,8 @@ export default function Chat() {
               setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
             }} className="space-y-4">
               {/* Employee Details Section */}
-              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-4">
-                <h3 className="text-sm font-semibold text-[#010073] mb-3">Employee Details</h3>
+              <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
+                <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee ID</label>
@@ -1878,10 +1880,10 @@ export default function Chat() {
 
       {/* ════════ ADD NEW RECRUIT FORM ════════ */}
       {recruitFormOpen && (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto" onClick={() => setRecruitFormOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl my-auto p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm" onClick={() => setRecruitFormOpen(false)}>
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl my-auto p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-[#010073]">Add New Recruit</h2>
+              <h2 className="text-lg font-semibold text-primary">Add New Recruit</h2>
               <button onClick={() => setRecruitFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setRecruitFormOpen(false); }} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
@@ -1949,11 +1951,11 @@ export default function Chat() {
 
       {/* ════════ RELIEVING FORM ════════ */}
       {relievingFormOpen && !relievingData && (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center" onClick={() => setRelievingFormOpen(false)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setRelievingFormOpen(false)}>
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-[#010073]">Relieving Form</h2>
-              <button onClick={() => setRelievingFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></button>
+              <h2 className="text-lg font-semibold text-primary">Relieving Form</h2>
+              <button onClick={() => setRelievingFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.target as HTMLFormElement); setRelievingData({ name: fd.get("name") as string, designation: fd.get("designation") as string, doj: fd.get("doj") as string, dor: fd.get("dor") as string }); }} className="space-y-4">
               <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Employee Name</label><input name="name" type="text" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder="Enter full name" /></div>
@@ -2067,34 +2069,50 @@ export default function Chat() {
 
 
       {/* ════════ MAIN PANEL ════════ */}
-      <div className="flex-1 flex flex-col min-w-0 bg-white">
-        <header className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+      <div className="flex-1 flex flex-col min-w-0 bg-background">
+        <header className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
             <img src={logo} alt="Company Logo" className="h-9 w-auto" />
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl">
-              <span className="text-gray-900" style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.1rem" }}>{selectedDept}</span>
+            <div className="relative">
+              <button onClick={() => setDeptDropdownOpen(!deptDropdownOpen)} className="flex items-center gap-1.5 px-3 py-1.5 hover:bg-secondary rounded-xl transition-colors">
+                <span className="text-foreground font-semibold" style={{ fontFamily: "Montserrat, sans-serif", fontSize: "1rem" }}>{selectedDept}</span>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${deptDropdownOpen ? "rotate-180" : ""}`}  />
+              </button>
+              {deptDropdownOpen && (
+                <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1 overflow-y-auto" style={{ maxHeight: "260px" }}>
+                  {departments.map((dept) => (
+                    <button key={dept} onClick={() => { setSelectedDept(dept); setDeptDropdownOpen(false); }} className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-gray-50 flex items-center justify-between ${selectedDept === dept ? "text-[#010073] font-semibold" : "text-gray-700"}`}>
+                      {dept}
+                      {selectedDept === dept && <span className="w-2 h-2 rounded-full bg-[#0dc74b] flex-shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-          <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
-            <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
+              <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
+            </button>
+            <ThemeToggle />
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto" onClick={() => { setDeptDropdownOpen(false); setFileOptionsOpen(false); }}>
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center px-6 py-12">
               <div className="flex flex-col items-center mb-8">
-                <span style={{ fontFamily: "Squada One, sans-serif", color: "#010073", fontSize: "1.6rem", letterSpacing: "0.05em", lineHeight: 1 }}>globalerp</span>
-                <span style={{ fontFamily: "Montserrat, sans-serif", color: "#0dc74b", fontSize: "0.7rem", letterSpacing: "0.1em", marginTop: "3px" }}>by company.ai</span>
+                <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>globalerp</span>
+                <span style={{ fontFamily: "Montserrat, sans-serif", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by company.ai</span>
               </div>
-              <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "#010073" }}>What's on your mind today?</h1>
+              <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>What's on your mind today?</h1>
               <p className="text-sm text-gray-400 mb-3 text-center max-w-xl">Select a suggestion or type your own question below.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl mt-4">
                 {currentPrompts.map((item, index) => (
-                  <button key={index} onClick={() => handleExampleClick(item.prompt)} className="p-4 bg-white border border-gray-200 rounded-2xl hover:border-[#010073]/30 hover:bg-[#010073]/[0.03] transition-all text-left group">
-                    <p className="text-xs mb-1 group-hover:text-[#010073] transition-colors" style={{ color: "#0dc74b", fontFamily: "Squada One, sans-serif" }}>{item.label}</p>
-                    <p className="text-sm text-gray-600">{item.prompt}</p>
+                  <button key={index} onClick={() => handleExampleClick(item.prompt)} className="p-4 bg-card border border-border rounded-2xl hover:border-primary/30 hover:bg-primary/[0.03] transition-all text-left group">
+                    <p className="text-xs mb-1 group-hover:text-primary transition-colors" style={{ color: "#0dc74b", fontFamily: "Squada One, sans-serif" }}>{item.label}</p>
+                    <p className="text-sm text-muted-foreground">{item.prompt}</p>
                   </button>
                 ))}
               </div>
@@ -2111,13 +2129,13 @@ export default function Chat() {
                     </div>
                   ) : (
                     <div className="flex flex-col gap-3">
-                      <p className="text-sm" style={{ fontFamily: "Squada One, sans-serif", color: "#010073", letterSpacing: "0.02em" }}>{selectedDept} AI</p>
-                      <p className="text-sm text-gray-800 leading-relaxed">{message.text}</p>
+                      <p className="text-sm font-semibold" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", letterSpacing: "0.02em" }}>{selectedDept} AI</p>
+                      <p className="text-sm text-foreground leading-relaxed">{message.text}</p>
 
                       {/* Table */}
                       {message.tableData && !message.showPortalLinks && (
                         <div className="flex flex-col gap-2">
-                          <div className="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+                          <div className="w-full overflow-x-auto rounded-xl border border-border shadow-sm bg-card">
                             <table className="w-full text-sm border-collapse">
                               <thead>
                                 <tr style={{ backgroundColor: "#010073" }}>
@@ -2128,7 +2146,7 @@ export default function Chat() {
                               </thead>
                               <tbody>
                                 {message.tableData.rows.map((row, ri) => (
-                                  <tr key={ri} className="border-t border-gray-100 hover:bg-gray-50 transition-colors" style={{ backgroundColor: ri % 2 === 0 ? "#fff" : "#f9fafb" }}>
+                                  <tr key={ri} className="border-t border-border hover:bg-secondary transition-colors" style={{ backgroundColor: ri % 2 === 0 ? "transparent" : "var(--secondary)" }}>
                                     {row.map((cell, ci) => {
                                       // Check if this is an employee table and if we're in the Employee Name column
                                       const isEmployeeNameColumn = message.employeeTable && (
@@ -2138,19 +2156,16 @@ export default function Chat() {
                                       const empId = isEmployeeNameColumn ? row[message.tableData!.headers.indexOf("Emp ID") >= 0 ? message.tableData!.headers.indexOf("Emp ID") : 1] : null;
 
                                       return (
-                                        <td key={ci} className="px-4 py-3 text-gray-700 whitespace-nowrap">
+                                        <td key={ci} className="px-4 py-3 text-foreground whitespace-nowrap">
                                           {isEmployeeNameColumn && empId ? (
-                                            <Link
-                                              to={`/employee/${empId}`}
-                                              className="font-medium hover:underline cursor-pointer transition-colors"
-                                              style={{ color: "#010073" }}
-                                              onMouseEnter={(e) => (e.currentTarget.style.color = "#0dc74b")}
-                                              onMouseLeave={(e) => (e.currentTarget.style.color = "#010073")}
+                                            <Link 
+                                              to={`/employee/${empId}`} 
+                                              className="font-medium hover:underline cursor-pointer transition-colors text-primary"
                                             >
                                               {cell}
                                             </Link>
                                           ) : ci === 0 ? (
-                                            <span className="font-medium text-gray-900">{cell}</span>
+                                            <span className="font-medium text-foreground">{cell}</span>
                                           ) : (
                                             cell
                                           )}
@@ -2282,7 +2297,7 @@ export default function Chat() {
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendMessage(e as unknown as React.FormEvent); } }}
                 placeholder="Ask anything..."
                 rows={1}
-                className="w-full px-4 pt-3.5 pb-1 resize-none outline-none bg-transparent text-sm text-gray-800 placeholder-gray-400 leading-relaxed"
+                className="w-full px-4 pt-3.5 pb-1 resize-none outline-none bg-transparent text-sm text-foreground placeholder-muted-foreground leading-relaxed"
                 style={{ minHeight: "52px", maxHeight: "200px", fontFamily: "Montserrat, sans-serif" }}
               />
               <div className="flex items-center justify-between px-3 pb-3 pt-1">
