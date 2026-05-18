@@ -15,13 +15,14 @@ import {
   Sparkles,
   Upload,
   Trash2,
-  ChevronDown,
 } from "lucide-react";
 import ThemeToggle from "../../theme/ThemeToggle";
+import { useTheme } from "../../theme/use-theme";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Switch from "@radix-ui/react-switch";
 import logo from "../../imports/image-1.png";
+import logoDark from "../../imports/Image-11.png";
 import OnboardingFormModal from "./OnboardingFormModal";
 import DiagramRenderer from "./DiagramRenderer";
 import TableExportMenu from "./TableExportMenu";
@@ -715,6 +716,9 @@ const employeeData = [
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function Chat() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [selectedDept, setSelectedDept] = useState("Architecture");
@@ -722,7 +726,6 @@ export default function Chat() {
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [vendorFormOpen, setVendorFormOpen] = useState(false);
@@ -1325,7 +1328,7 @@ export default function Chat() {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="size-full flex overflow-hidden bg-background" style={{ fontFamily: "Montserrat, sans-serif" }}>
+    <div className="h-screen w-full flex overflow-hidden bg-background" style={{ fontFamily: "Montserrat, sans-serif" }}>
 
       {/* ════════ SIDEBAR ════════ */}
       <aside className={`${sidebarOpen ? "w-64" : "w-0"} flex-shrink-0 bg-sidebar border-r border-border transition-all duration-300 overflow-hidden flex flex-col`}>
@@ -2073,22 +2076,9 @@ export default function Chat() {
         <header className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
-            <img src={logo} alt="Company Logo" className="h-9 w-auto" />
-            <div className="relative">
-              <button onClick={() => setDeptDropdownOpen(!deptDropdownOpen)} className="flex items-center gap-1.5 px-3 py-1.5 hover:bg-secondary rounded-xl transition-colors">
-                <span className="text-foreground font-semibold" style={{ fontFamily: "Montserrat, sans-serif", fontSize: "1rem" }}>{selectedDept}</span>
-                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${deptDropdownOpen ? "rotate-180" : ""}`}  />
-              </button>
-              {deptDropdownOpen && (
-                <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1 overflow-y-auto" style={{ maxHeight: "260px" }}>
-                  {departments.map((dept) => (
-                    <button key={dept} onClick={() => { setSelectedDept(dept); setDeptDropdownOpen(false); }} className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-gray-50 flex items-center justify-between ${selectedDept === dept ? "text-[#010073] font-semibold" : "text-gray-700"}`}>
-                      {dept}
-                      {selectedDept === dept && <span className="w-2 h-2 rounded-full bg-[#0dc74b] flex-shrink-0" />}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <img src={isDark ? logoDark : logo} alt="Company Logo" className="h-9 w-auto" />
+            <div className="relative flex items-center px-3 py-1.5 rounded-xl">
+              <span className="text-foreground font-semibold" style={{ fontFamily: "Montserrat, sans-serif", fontSize: "1rem" }}>{selectedDept}</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -2099,7 +2089,7 @@ export default function Chat() {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto" onClick={() => { setDeptDropdownOpen(false); setFileOptionsOpen(false); }}>
+        <div className="flex-1 overflow-y-auto" onClick={() => { setFileOptionsOpen(false); }}>
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center px-6 py-12">
               <div className="flex flex-col items-center mb-8">
@@ -2276,7 +2266,7 @@ export default function Chat() {
         </div>
 
         {/* Input Area */}
-        <div className="px-4 pb-5 pt-2" onClick={() => { setDeptDropdownOpen(false); setFileOptionsOpen(false); }}>
+        <div className="px-4 pb-5 pt-2" onClick={() => { setFileOptionsOpen(false); }}>
           <form onSubmit={handleSendMessage} className="max-w-4xl mx-auto">
             {attachedFiles.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2 px-1">
