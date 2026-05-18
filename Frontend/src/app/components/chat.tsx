@@ -1423,50 +1423,7 @@ export default function Chat() {
                   <Dialog.Close className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></Dialog.Close>
                 </div>
                 <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-8 text-[15px]">
-                  <div className="space-y-6 border-b border-gray-100 pb-8">
-                    <div className="flex items-start justify-between">
-                      <div className="space-y-1 max-w-[80%]">
-                        <label className="font-medium text-gray-900">Base style and tone</label>
-                        <p className="text-sm text-gray-500">Set the style and tone of how globalerp responds to you.</p>
-                      </div>
-                      <select
-                        value={personalization.baseStyle}
-                        onChange={(e) => updatePersonalizationState({ baseStyle: e.target.value })}
-                        className="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 outline-none"
-                      >
-                        {["Default", "Professional", "Casual", "Creative", "Concise"].map(opt => (
-                          <option key={opt} value={opt}>{opt}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="pt-2">
-                      <h4 className="font-medium text-gray-900 mb-1">Characteristics</h4>
-                      <p className="text-sm text-gray-500 mb-4">Choose additional customizations on top of your base style and tone.</p>
-                      <div className="space-y-4">
-                        {[
-                          { key: "warm", label: "Warm" },
-                          { key: "enthusiastic", label: "Enthusiastic" },
-                          { key: "headersAndLists", label: "Headers & Lists" },
-                          { key: "emoji", label: "Emoji" }
-                        ].map(({ key, label }) => (
-                          <div key={key} className="flex items-center justify-between">
-                            <span className="text-gray-900">{label}</span>
-                            <select
-                              value={personalization.characteristics[key as keyof typeof personalization.characteristics]}
-                              onChange={(e) => updatePersonalizationState({
-                                characteristics: { ...personalization.characteristics, [key]: e.target.value }
-                              })}
-                              className="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 outline-none"
-                            >
-                              {["Default", "On", "Off"].map(opt => (
-                                <option key={opt} value={opt}>{opt}</option>
-                              ))}
-                            </select>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+
                   <div className="space-y-6 border-b border-gray-100 pb-8">
                     <div className="flex items-start justify-between">
                       <div className="space-y-1 max-w-[80%]">
