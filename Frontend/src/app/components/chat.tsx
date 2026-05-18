@@ -10,7 +10,6 @@ import {
   Paperclip,
   X,
   Menu,
-  Settings,
   HelpCircle,
   Sparkles,
   Upload,
@@ -1404,9 +1403,7 @@ export default function Chat() {
                   <DropdownMenu.Item onSelect={() => setProfileModalOpen(true)} className="px-3 py-2.5 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3">
                     <User className="w-4 h-4 text-gray-600" /><span>Profile</span>
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item className="px-3 py-2.5 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3">
-                    <Settings className="w-4 h-4 text-gray-600" /><span>Settings</span>
-                  </DropdownMenu.Item>
+
                   <DropdownMenu.Separator className="h-px bg-gray-100 my-1.5 mx-2" />
                   <DropdownMenu.Item className="px-3 py-2.5 hover:bg-gray-100 rounded-md cursor-pointer outline-none flex items-center gap-3">
                     <HelpCircle className="w-4 h-4 text-gray-600" /><span>Help</span>
