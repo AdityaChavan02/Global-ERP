@@ -1,0 +1,788 @@
+import { useState, useRef } from 'react';
+import { X, ChevronLeft, ChevronRight, Check, Upload } from 'lucide-react';
+
+// ─── Stepper Steps ────────────────────────────────────────────────────────────
+
+const STEPS = [
+  { label: 'Personal Info' },
+  { label: 'Education & Employment',},
+  { label: 'Additional Info', },
+  { label: 'Other & Declaration' },
+];
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface FamilyMember {
+  relation: string;
+  fullName: string;
+  occupation: string;
+  dob: string;
+  bloodGroup: string;
+}
+
+interface EducationRow {
+  course: string;
+  institute: string;
+  yearFrom: string;
+  yearTo: string;
+  grade: string;
+}
+
+interface TrainingRow {
+  institute: string;
+  program: string;
+  location: string;
+  datesAttended: string;
+  conductedBy: string;
+}
+
+interface EmploymentRow {
+  organization: string;
+  location: string;
+  designation: string;
+  ctc: string;
+  from: string;
+  to: string;
+}
+
+interface LanguageRow {
+  language: string;
+  read: boolean;
+  write: boolean;
+  speak: boolean;
+}
+
+interface ReferenceRow {
+  name: string;
+  designation: string;
+  phone: string;
+}
+
+interface FormState {
+  name: string;
+  nationality: string;
+  employeeNumber: string;
+  reportingManager: string;
+  department: string;
+  dateOfBirth: string;
+  grade: string;
+  maritalStatus: string;
+  designation: string;
+  panNo: string;
+  bloodGroup: string;
+  aadhaar: string;
+  weddingAnniversary: string;
+  presentAddress: string;
+  presentTelephone: string;
+  presentMobile: string;
+  presentEmail: string;
+  permanentAddress: string;
+  permanentTelephone: string;
+  permanentMobile: string;
+  permanentEmail: string;
+  emergencyContactPerson: string;
+  emergencyMobile: string;
+  emergencyAddress: string;
+  family: FamilyMember[];
+  education: EducationRow[];
+  training: TrainingRow[];
+  employment: EmploymentRow[];
+  computerProficiency: string;
+  specialTraining: string;
+  thesisProject: string;
+  otherInfo: string;
+  languages: LanguageRow[];
+  passportNo: string;
+  passportIssueDate: string;
+  passportExpiry: string;
+  passportIssuedAt: string;
+  licenseNo: string;
+  licenseIssueDate: string;
+  licenseExpiry: string;
+  licenseIssuedAt: string;
+  hobbies: string;
+  crimeConvicted: string;
+  crimeDetails: string;
+  majorIllness: string;
+  illnessDetails: string;
+  appliedBefore: string;
+  appliedForPosition: string;
+  references: ReferenceRow[];
+  place: string;
+  date: string;
+  photo: File | null;
+}
+
+// ─── Initial form state ───────────────────────────────────────────────────────
+
+const initialForm: FormState = {
+  name: '',
+  nationality: '',
+  employeeNumber: '',
+  reportingManager: '',
+  department: '',
+  dateOfBirth: '',
+  grade: '',
+  maritalStatus: '',
+  designation: '',
+  panNo: '',
+  bloodGroup: '',
+  aadhaar: '',
+  weddingAnniversary: '',
+  presentAddress: '',
+  presentTelephone: '',
+  presentMobile: '',
+  presentEmail: '',
+  permanentAddress: '',
+  permanentTelephone: '',
+  permanentMobile: '',
+  permanentEmail: '',
+  emergencyContactPerson: '',
+  emergencyMobile: '',
+  emergencyAddress: '',
+  family: [
+    { relation: 'Father', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+    { relation: 'Mother', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+    { relation: 'Spouse', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+    { relation: 'Child 1', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+    { relation: 'Child 2', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+    { relation: 'Child 3', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+    { relation: 'Sibling', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+    { relation: 'Sibling', fullName: '', occupation: '', dob: '', bloodGroup: '' },
+  ],
+  education: [
+    { course: '', institute: '', yearFrom: '', yearTo: '', grade: '' },
+    { course: '', institute: '', yearFrom: '', yearTo: '', grade: '' },
+    { course: '', institute: '', yearFrom: '', yearTo: '', grade: '' },
+  ],
+  training: [
+    { institute: '', program: '', location: '', datesAttended: '', conductedBy: '' },
+    { institute: '', program: '', location: '', datesAttended: '', conductedBy: '' },
+  ],
+  employment: [
+    { organization: '', location: '', designation: '', ctc: '', from: '', to: '' },
+    { organization: '', location: '', designation: '', ctc: '', from: '', to: '' },
+    { organization: '', location: '', designation: '', ctc: '', from: '', to: '' },
+    { organization: '', location: '', designation: '', ctc: '', from: '', to: '' },
+    { organization: '', location: '', designation: '', ctc: '', from: '', to: '' },
+    { organization: '', location: '', designation: '', ctc: '', from: '', to: '' },
+  ],
+  computerProficiency: '',
+  specialTraining: '',
+  thesisProject: '',
+  otherInfo: '',
+  languages: [
+    { language: 'English', read: false, write: false, speak: false },
+    { language: 'Hindi', read: false, write: false, speak: false },
+    { language: '', read: false, write: false, speak: false },
+    { language: '', read: false, write: false, speak: false },
+  ],
+  passportNo: '',
+  passportIssueDate: '',
+  passportExpiry: '',
+  passportIssuedAt: '',
+  licenseNo: '',
+  licenseIssueDate: '',
+  licenseExpiry: '',
+  licenseIssuedAt: '',
+  hobbies: '',
+  crimeConvicted: '',
+  crimeDetails: '',
+  majorIllness: '',
+  illnessDetails: '',
+  appliedBefore: '',
+  appliedForPosition: '',
+  references: [
+    { name: '', designation: '', phone: '' },
+    { name: '', designation: '', phone: '' },
+  ],
+  place: '',
+  date: '',
+  photo: null,
+};
+
+// ─── Shared styles ────────────────────────────────────────────────────────────
+
+const inputClass =
+  'w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm bg-white text-gray-900';
+const labelClass = 'block text-xs font-medium text-gray-500 mb-1';
+const sectionHeadClass =
+  'text-xs font-semibold text-white px-3 py-1.5 rounded mb-3 tracking-wide uppercase';
+const tableInputClass =
+  'w-full px-2 py-1.5 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#010073] text-xs';
+
+// ─── Field wrapper ────────────────────────────────────────────────────────────
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className={labelClass}>{label}</label>
+      {children}
+    </div>
+  );
+}
+
+// ─── Page 1 — Personal Info ───────────────────────────────────────────────────
+
+function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
+  const photoRef = useRef<HTMLInputElement>(null);
+
+  const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
+    const updated = [...form.family];
+    updated[index] = { ...updated[index], [key]: value };
+    setForm({ ...form, family: updated });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Photo Upload */}
+      <div className="flex justify-end">
+        <div
+          onClick={() => photoRef.current?.click()}
+          className="w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center"
+        >
+          {form.photo ? (
+            <img
+              src={URL.createObjectURL(form.photo)}
+              alt="Photo"
+              className="w-full h-full object-cover rounded-lg"
+            />
+          ) : (
+            <>
+              <Upload className="w-5 h-5 text-gray-400 mb-1" />
+              <span className="text-xs text-gray-400">Photograph</span>
+            </>
+          )}
+          <input
+            ref={photoRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => setForm({ ...form, photo: e.target.files?.[0] ?? null })}
+          />
+        </div>
+      </div>
+
+      {/* Personal Details */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Personal Details</div>
+        <div className="space-y-3">
+          <Field label="Full Name">
+            <input type="text" className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Enter full name" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} placeholder="e.g. Indian" /></Field>
+            <Field label="Employee Number"><input type="text" className={inputClass} value={form.employeeNumber} onChange={(e) => setForm({ ...form, employeeNumber: e.target.value })} placeholder="EMP-XXXX" /></Field>
+            <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm({ ...form, reportingManager: e.target.value })} /></Field>
+            <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></Field>
+            <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></Field>
+            <Field label="Grade"><input type="text" className={inputClass} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} /></Field>
+            <Field label="Marital Status">
+              <select className={inputClass} value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}>
+                <option value="">Select...</option>
+                <option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option>
+              </select>
+            </Field>
+            <Field label="Designation"><input type="text" className={inputClass} value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} /></Field>
+            <Field label="PAN No."><input type="text" className={inputClass} value={form.panNo} onChange={(e) => setForm({ ...form, panNo: e.target.value })} placeholder="ABCDE1234F" /></Field>
+            <Field label="Blood Group">
+              <select className={inputClass} value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}>
+                <option value="">Select...</option>
+                {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((g) => <option key={g}>{g}</option>)}
+              </select>
+            </Field>
+            <Field label="Aadhaar No."><input type="text" className={inputClass} value={form.aadhaar} onChange={(e) => setForm({ ...form, aadhaar: e.target.value })} placeholder="XXXX XXXX XXXX" maxLength={14} /></Field>
+            <Field label="Wedding Anniversary"><input type="date" className={inputClass} value={form.weddingAnniversary} onChange={(e) => setForm({ ...form, weddingAnniversary: e.target.value })} /></Field>
+          </div>
+        </div>
+      </div>
+
+      {/* Address */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Address</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-gray-600">Present Address</p>
+            <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.presentAddress} onChange={(e) => setForm({ ...form, presentAddress: e.target.value })} /></Field>
+            <Field label="Telephone No."><input type="text" className={inputClass} value={form.presentTelephone} onChange={(e) => setForm({ ...form, presentTelephone: e.target.value })} /></Field>
+            <Field label="Mobile No."><input type="text" className={inputClass} value={form.presentMobile} onChange={(e) => setForm({ ...form, presentMobile: e.target.value })} /></Field>
+            <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.presentEmail} onChange={(e) => setForm({ ...form, presentEmail: e.target.value })} /></Field>
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-gray-600">Permanent Address</p>
+            <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.permanentAddress} onChange={(e) => setForm({ ...form, permanentAddress: e.target.value })} /></Field>
+            <Field label="Telephone No."><input type="text" className={inputClass} value={form.permanentTelephone} onChange={(e) => setForm({ ...form, permanentTelephone: e.target.value })} /></Field>
+            <Field label="Mobile No."><input type="text" className={inputClass} value={form.permanentMobile} onChange={(e) => setForm({ ...form, permanentMobile: e.target.value })} /></Field>
+            <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.permanentEmail} onChange={(e) => setForm({ ...form, permanentEmail: e.target.value })} /></Field>
+          </div>
+        </div>
+      </div>
+
+      {/* Emergency Contact */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Emergency Contact Details</div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Contact Person"><input type="text" className={inputClass} value={form.emergencyContactPerson} onChange={(e) => setForm({ ...form, emergencyContactPerson: e.target.value })} /></Field>
+          <Field label="Mobile No."><input type="text" className={inputClass} value={form.emergencyMobile} onChange={(e) => setForm({ ...form, emergencyMobile: e.target.value })} /></Field>
+        </div>
+        <div className="mt-3">
+          <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.emergencyAddress} onChange={(e) => setForm({ ...form, emergencyAddress: e.target.value })} /></Field>
+        </div>
+      </div>
+
+      {/* Family Particulars */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Family Particulars</div>
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ backgroundColor: '#f0f4ff' }}>
+                {['Relation', 'Full Name', 'Occupation', 'Date of Birth', 'Blood Group'].map((h) => (
+                  <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {form.family.map((member, i) => (
+                <tr key={i} className="border-t border-gray-100">
+                  <td className="px-3 py-2 font-medium text-gray-700 whitespace-nowrap">{member.relation}</td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={member.fullName} onChange={(e) => updateFamily(i, 'fullName', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={member.occupation} onChange={(e) => updateFamily(i, 'occupation', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="date" className={tableInputClass} value={member.dob} onChange={(e) => updateFamily(i, 'dob', e.target.value)} /></td>
+                  <td className="px-2 py-1">
+                    <select className={tableInputClass + ' bg-white'} value={member.bloodGroup} onChange={(e) => updateFamily(i, 'bloodGroup', e.target.value)}>
+                      <option value="">-</option>
+                      {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((g) => <option key={g}>{g}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Page 2 — Education & Employment ─────────────────────────────────────────
+
+function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
+  const updateEdu = (i: number, k: keyof EducationRow, v: string) => {
+    const u = [...form.education]; u[i] = { ...u[i], [k]: v }; setForm({ ...form, education: u });
+  };
+  const updateTraining = (i: number, k: keyof TrainingRow, v: string) => {
+    const u = [...form.training]; u[i] = { ...u[i], [k]: v }; setForm({ ...form, training: u });
+  };
+  const updateEmployment = (i: number, k: keyof EmploymentRow, v: string) => {
+    const u = [...form.employment]; u[i] = { ...u[i], [k]: v }; setForm({ ...form, employment: u });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Education */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>
+          Educational Qualifications <span className="font-normal normal-case">(most recent first)</span>
+        </div>
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ backgroundColor: '#f0f4ff' }}>
+                {['Course / Degree / Specialization', 'Name & Location of Institute', 'Year From', 'Year To', 'Grade / %'].map((h) => (
+                  <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {form.education.map((row, i) => (
+                <tr key={i} className="border-t border-gray-100">
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.course} onChange={(e) => updateEdu(i, 'course', e.target.value)} placeholder="e.g. B.Arch" /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.institute} onChange={(e) => updateEdu(i, 'institute', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.yearFrom} onChange={(e) => updateEdu(i, 'yearFrom', e.target.value)} placeholder="2018" /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.yearTo} onChange={(e) => updateEdu(i, 'yearTo', e.target.value)} placeholder="2022" /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.grade} onChange={(e) => updateEdu(i, 'grade', e.target.value)} placeholder="8.5 CGPA" /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Training */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Relevant Training</div>
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ backgroundColor: '#f0f4ff' }}>
+                {['Institute / Organization', 'Training / Dev. Program', 'Location', 'Dates Attended', 'Conducted By'].map((h) => (
+                  <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {form.training.map((row, i) => (
+                <tr key={i} className="border-t border-gray-100">
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.institute} onChange={(e) => updateTraining(i, 'institute', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.program} onChange={(e) => updateTraining(i, 'program', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.location} onChange={(e) => updateTraining(i, 'location', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.datesAttended} onChange={(e) => updateTraining(i, 'datesAttended', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.conductedBy} onChange={(e) => updateTraining(i, 'conductedBy', e.target.value)} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Employment */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Employment History</div>
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ backgroundColor: '#f0f4ff' }}>
+                <th className="px-3 py-2.5 text-left text-gray-600 font-medium">#</th>
+                {['Organization', 'Location', 'Designation', 'Annual CTC', 'From', 'To'].map((h) => (
+                  <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {form.employment.map((row, i) => (
+                <tr key={i} className="border-t border-gray-100">
+                  <td className="px-3 py-2 text-gray-400 font-medium">{i + 1}</td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.organization} onChange={(e) => updateEmployment(i, 'organization', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.location} onChange={(e) => updateEmployment(i, 'location', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.designation} onChange={(e) => updateEmployment(i, 'designation', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.ctc} onChange={(e) => updateEmployment(i, 'ctc', e.target.value)} placeholder="₹" /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.from} onChange={(e) => updateEmployment(i, 'from', e.target.value)} placeholder="MM/YYYY" /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={row.to} onChange={(e) => updateEmployment(i, 'to', e.target.value)} placeholder="MM/YYYY" /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Page 3 — Additional Info ─────────────────────────────────────────────────
+
+function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
+  const updateLang = (i: number, k: keyof LanguageRow, v: string | boolean) => {
+    const u = [...form.languages]; u[i] = { ...u[i], [k]: v }; setForm({ ...form, languages: u });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Additional Information</div>
+        <div className="space-y-3">
+          <Field label="Computer Proficiency"><textarea className={inputClass + ' resize-none'} rows={2} value={form.computerProficiency} onChange={(e) => setForm({ ...form, computerProficiency: e.target.value })} placeholder="e.g. MS Office, AutoCAD, Revit..." /></Field>
+          <Field label="Special Training"><textarea className={inputClass + ' resize-none'} rows={2} value={form.specialTraining} onChange={(e) => setForm({ ...form, specialTraining: e.target.value })} /></Field>
+          <Field label="Thesis / Project Undertaken"><textarea className={inputClass + ' resize-none'} rows={2} value={form.thesisProject} onChange={(e) => setForm({ ...form, thesisProject: e.target.value })} /></Field>
+          <Field label="Any Other Information"><textarea className={inputClass + ' resize-none'} rows={2} value={form.otherInfo} onChange={(e) => setForm({ ...form, otherInfo: e.target.value })} /></Field>
+        </div>
+      </div>
+
+      {/* Languages */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Languages Known</div>
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="w-full text-sm">
+            <thead>
+              <tr style={{ backgroundColor: '#f0f4ff' }}>
+                <th className="px-4 py-2.5 text-left text-gray-600 font-medium">Language</th>
+                <th className="px-4 py-2.5 text-center text-gray-600 font-medium">Read</th>
+                <th className="px-4 py-2.5 text-center text-gray-600 font-medium">Write</th>
+                <th className="px-4 py-2.5 text-center text-gray-600 font-medium">Speak</th>
+              </tr>
+            </thead>
+            <tbody>
+              {form.languages.map((lang, i) => (
+                <tr key={i} className="border-t border-gray-100">
+                  <td className="px-3 py-2">
+                    <input type="text" className="w-full px-2 py-1.5 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#010073] text-sm" value={lang.language} onChange={(e) => updateLang(i, 'language', e.target.value)} placeholder={i < 2 ? '' : 'Language name'} />
+                  </td>
+                  {(['read', 'write', 'speak'] as const).map((skill) => (
+                    <td key={skill} className="px-4 py-2 text-center">
+                      <input type="checkbox" checked={lang[skill]} onChange={(e) => updateLang(i, skill, e.target.checked)} className="w-4 h-4 accent-[#010073] cursor-pointer" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Passport / License */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Passport / Driving License Details</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-gray-600">Passport Details</p>
+            <Field label="Passport No."><input type="text" className={inputClass} value={form.passportNo} onChange={(e) => setForm({ ...form, passportNo: e.target.value })} /></Field>
+            <Field label="Issue Date"><input type="date" className={inputClass} value={form.passportIssueDate} onChange={(e) => setForm({ ...form, passportIssueDate: e.target.value })} /></Field>
+            <Field label="Expiry Date"><input type="date" className={inputClass} value={form.passportExpiry} onChange={(e) => setForm({ ...form, passportExpiry: e.target.value })} /></Field>
+            <Field label="Place / Country of Issue"><input type="text" className={inputClass} value={form.passportIssuedAt} onChange={(e) => setForm({ ...form, passportIssuedAt: e.target.value })} /></Field>
+          </div>
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-gray-600">Driving License Details</p>
+            <Field label="Driving License No."><input type="text" className={inputClass} value={form.licenseNo} onChange={(e) => setForm({ ...form, licenseNo: e.target.value })} /></Field>
+            <Field label="Issue Date"><input type="date" className={inputClass} value={form.licenseIssueDate} onChange={(e) => setForm({ ...form, licenseIssueDate: e.target.value })} /></Field>
+            <Field label="Expiry Date"><input type="date" className={inputClass} value={form.licenseExpiry} onChange={(e) => setForm({ ...form, licenseExpiry: e.target.value })} /></Field>
+            <Field label="Place / Country of Issue"><input type="text" className={inputClass} value={form.licenseIssuedAt} onChange={(e) => setForm({ ...form, licenseIssuedAt: e.target.value })} /></Field>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Page 4 — Other Info & Declaration ───────────────────────────────────────
+
+function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
+  const updateRef = (i: number, k: keyof ReferenceRow, v: string) => {
+    const u = [...form.references]; u[i] = { ...u[i], [k]: v }; setForm({ ...form, references: u });
+  };
+
+  const RadioGroup = ({ label, field }: { label: string; field: keyof FormState }) => (
+    <div className="flex items-center gap-6">
+      <span className="text-sm text-gray-700 flex-1">{label}</span>
+      <div className="flex gap-4">
+        {['Yes', 'No'].map((opt) => (
+          <label key={opt} className="flex items-center gap-1.5 text-sm cursor-pointer">
+            <input
+              type="radio"
+              name={field as string}
+              value={opt}
+              checked={form[field] === opt}
+              onChange={() => setForm({ ...form, [field]: opt })}
+              className="accent-[#010073]"
+            />
+            {opt}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Other Information</div>
+        <div className="space-y-4">
+          <Field label="Hobbies & Interests">
+            <textarea className={inputClass + ' resize-none'} rows={2} value={form.hobbies} onChange={(e) => setForm({ ...form, hobbies: e.target.value })} />
+          </Field>
+          <div className="border border-gray-200 rounded-xl p-4 space-y-4">
+            <RadioGroup label="Are you convicted for any crime?" field="crimeConvicted" />
+            {form.crimeConvicted === 'Yes' && (
+              <Field label="If yes, please give details"><textarea className={inputClass + ' resize-none'} rows={2} value={form.crimeDetails} onChange={(e) => setForm({ ...form, crimeDetails: e.target.value })} /></Field>
+            )}
+            <div className="border-t border-gray-100 pt-4">
+              <RadioGroup label="Are you suffering from any major illness?" field="majorIllness" />
+            </div>
+            {form.majorIllness === 'Yes' && (
+              <Field label="If yes, please give details"><textarea className={inputClass + ' resize-none'} rows={2} value={form.illnessDetails} onChange={(e) => setForm({ ...form, illnessDetails: e.target.value })} /></Field>
+            )}
+            <div className="border-t border-gray-100 pt-4">
+              <RadioGroup label="Have you applied to our company in the past?" field="appliedBefore" />
+            </div>
+            {form.appliedBefore === 'Yes' && (
+              <Field label="If yes, which position?"><input type="text" className={inputClass} value={form.appliedForPosition} onChange={(e) => setForm({ ...form, appliedForPosition: e.target.value })} /></Field>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* References */}
+      <div>
+        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>
+          References <span className="font-normal normal-case">(other than relatives)</span>
+        </div>
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ backgroundColor: '#f0f4ff' }}>
+                <th className="px-3 py-2.5 text-gray-600 font-medium text-left">#</th>
+                {['Name & Address', 'Designation & Organization', 'Phone / Email'].map((h) => (
+                  <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {form.references.map((ref, i) => (
+                <tr key={i} className="border-t border-gray-100">
+                  <td className="px-3 py-2 text-gray-400 font-medium">{i + 1}</td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={ref.name} onChange={(e) => updateRef(i, 'name', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={ref.designation} onChange={(e) => updateRef(i, 'designation', e.target.value)} /></td>
+                  <td className="px-2 py-1"><input type="text" className={tableInputClass} value={ref.phone} onChange={(e) => updateRef(i, 'phone', e.target.value)} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Declaration */}
+      <div className="border border-gray-200 rounded-xl p-4 bg-gray-50">
+        <p className="text-xs font-semibold text-gray-700 mb-3 uppercase tracking-wide">Declaration</p>
+        <p className="text-xs text-gray-600 leading-relaxed mb-4">
+          I hereby solemnly declare that the information furnished above is true and if found incorrect, even after appointment, my services may be terminated without prior notice, as breach of trust.
+        </p>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Place"><input type="text" className={inputClass} value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} placeholder="City" /></Field>
+          <Field label="Date"><input type="date" className={inputClass} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+        </div>
+        <div className="mt-4">
+          <p className="text-xs text-gray-500 mb-1">Signature of Applicant</p>
+          <div className="border border-gray-300 rounded-lg h-16 flex items-center justify-center">
+            <span className="text-xs text-gray-300 italic">— Digital signature placeholder —</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main Export ──────────────────────────────────────────────────────────────
+
+export default function OnboardingFormModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<FormState>(initialForm);
+  const [submitted, setSubmitted] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const goNext = () => {
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const goPrev = () => {
+    setStep((s) => Math.max(s - 1, 0));
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleClose = () => {
+    setSubmitted(false);
+    setStep(0);
+    setForm(initialForm);
+    onClose();
+  };
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4"
+      onClick={handleClose}
+    >
+      <div
+        className="bg-white rounded-2xl shadow-2xl w-full flex flex-col"
+        style={{ maxWidth: '780px', maxHeight: '90vh' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+          <div>
+            <h2 className="text-base font-semibold text-[#010073]" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+              COMPANY Design Private Limited
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5">Employee Information Form</p>
+          </div>
+          <button onClick={handleClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Stepper */}
+        <div className="px-6 py-4 border-b border-gray-100 flex-shrink-0">
+          <div className="flex items-center justify-between">
+            {STEPS.map((s, i) => (
+              <div key={i} className="flex items-center flex-1">
+                <div className="flex flex-col items-center">
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all"
+                    style={{
+                      backgroundColor: submitted || i < step ? '#0dc74b' : i === step ? '#010073' : '#e5e7eb',
+                      color: i <= step || submitted ? '#fff' : '#9ca3af',
+                    }}
+                  >
+                    {submitted || i < step ? <Check className="w-4 h-4" /> : i + 1}
+                  </div>
+                  <span
+                    className="text-xs mt-1 font-medium hidden sm:block text-center"
+                    style={{
+                      color: i === step && !submitted ? '#010073' : i < step || submitted ? '#0dc74b' : '#9ca3af',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {s.label}
+                  </span>
+                </div>
+                {i < STEPS.length - 1 && (
+                  <div
+                    className="flex-1 h-0.5 mx-2 mt-0 sm:-mt-5 transition-all"
+                    style={{ backgroundColor: i < step || submitted ? '#0dc74b' : '#e5e7eb' }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Content */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-5">
+          {submitted ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: '#0dc74b' }}>
+                <Check className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">Form Submitted!</h3>
+              <p className="text-sm text-gray-500 max-w-sm">The employee information form has been submitted successfully. HR will review and confirm.</p>
+              <button onClick={handleClose} className="mt-6 px-6 py-2.5 rounded-lg text-sm font-medium text-white" style={{ backgroundColor: '#010073' }}>
+                Close
+              </button>
+            </div>
+          ) : (
+            <>
+              {step === 0 && <Page1 form={form} setForm={setForm} />}
+              {step === 1 && <Page2 form={form} setForm={setForm} />}
+              {step === 2 && <Page3 form={form} setForm={setForm} />}
+              {step === 3 && <Page4 form={form} setForm={setForm} />}
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        {!submitted && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 flex-shrink-0">
+            <button type="button" onClick={goPrev} disabled={step === 0} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              <ChevronLeft className="w-4 h-4" /> Previous
+            </button>
+            <span className="text-xs text-gray-400">Page {step + 1} of {STEPS.length}</span>
+            {step < STEPS.length - 1 ? (
+              <button type="button" onClick={goNext} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white hover:opacity-90" style={{ backgroundColor: '#010073' }}>
+                Next <ChevronRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button type="button" onClick={() => setSubmitted(true)} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white hover:opacity-90" style={{ backgroundColor: '#0dc74b' }}>
+                <Check className="w-4 h-4" /> Submit Form
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

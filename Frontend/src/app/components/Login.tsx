@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock } from 'lucide-react';
+import { login } from '@/app/services/authApi';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -9,37 +10,32 @@ export default function Login() {
 
     const [error, setError] = useState('');
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-        
-        try {
-            const response = await fetch('/api/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ email, password }),
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                console.log('Login successful:', data);
-                // In a real app, you would save the token here, e.g., localStorage.setItem('token', data.token);
-                navigate('/chat');
-            } else {
-                setError(data.message || 'Invalid email or password');
-            }
-        } catch (err) {
-            setError('Could not connect to the server. Please try again later.');
-            console.error('Login error:', err);
+    useEffect(() => {
+        const user = localStorage.getItem('user');
+        if (user) {
+            navigate('/chat');
         }
-    };
+    }, [navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const data = await login(email, password);
+      console.log('Login successful:', data);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      navigate('/chat');
+    } catch (err: any) {
+      setError(err.message || 'Invalid email or password');
+      console.error('Login error:', err);
+    }
+  };
+
 
     return (
-        <div className="size-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
-            <div className="w-full max-w-md px-6">
+        <div className="light" style={{ colorScheme: 'light' }}>
+            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
+                <div className="w-full max-w-md px-6">
                 <div className="bg-white rounded-2xl shadow-xl p-8">
                     {/* Header */}
                     <div className="flex flex-col items-center mb-8">
@@ -117,5 +113,6 @@ export default function Login() {
                 </div>
             </div>
         </div>
+    </div>
     );
 }

@@ -1,11 +1,14 @@
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes";
+import personalizationRoutes from "./routes/personalizationRoutes";
+import cookieParser from "cookie-parser";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
 
 // Add a simple test route so we can verify the backend is running
 app.get("/api/test", (req, res) => {
@@ -13,5 +16,6 @@ app.get("/api/test", (req, res) => {
 });
 
 app.use("/api", authRoutes);
+app.use("/api", personalizationRoutes);
 
 export default app;
