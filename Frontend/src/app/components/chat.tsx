@@ -29,6 +29,13 @@ import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import VendorRegistrationForm from "./VendorRegistrationForm";
 import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
+import {
+  getChatSessions,
+  createChatSession,
+  getChatMessages,
+  createChatMessage,
+  deleteChatSession,
+} from "@/app/services/chatApi";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -837,6 +844,24 @@ export default function Chat() {
     }
   }, []);
 
+  useEffect(() => {
+    if (currentUser) {
+      getChatSessions()
+        .then((data) => {
+          const history: ChatHistory[] = data.sessions.map((session) => ({
+            id: session.id,
+            title: session.title,
+            timestamp: new Date(session.created_at),
+            messages: [], // Lazy load messages later
+          }));
+          setChatHistory(history);
+        })
+        .catch((err) => {
+          console.error("Failed to load chat sessions from backend:", err);
+        });
+    }
+  }, [currentUser]);
+
   const updatePersonalizationState = (newSettings: Partial<typeof personalization>) => {
     const updated = { ...personalization, ...newSettings };
     setPersonalization(updated);
@@ -1176,7 +1201,7 @@ export default function Chat() {
 
   // ─── Message Handlers ─────────────────────────────────────────────────────
 
-  const handleSendMessage = (e: React.FormEvent, overrideText?: string) => {
+  const handleSendMessage = async (e: React.FormEvent, overrideText?: string) => {
     e.preventDefault();
     const textToSend = overrideText ?? inputValue;
     if (!textToSend.trim() && attachedFiles.length === 0) return;
@@ -1187,44 +1212,104 @@ export default function Chat() {
       messageText += `\n\n[Attached files: ${fileNames}]`;
     }
 
-    const userMessage: Message = { id: Date.now(), text: messageText, sender: "user", timestamp: new Date() };
-    setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
     setAttachedFiles([]);
     if (textareaRef.current) textareaRef.current.style.height = "auto";
 
-    setTimeout(() => {
-      const response = getBotResponse(textToSend);
-      const botMessage: Message = {
-        id: Date.now() + 1,
-        text: response.text,
-        sender: "bot",
-        timestamp: new Date(),
-        tableData: response.tableData,
-        diagramType: response.diagramType,
-        resumeCards: response.resumeCards,
-        showPortalLinks: response.showPortalLinks,
-        employeeTable: response.employeeTable,
-        showVendorManagementButton: response.showVendorManagementButton,
-        showVendorRegistrationForm: response.showVendorRegistrationForm,
+    try {
+      let activeSessionId = currentChatId;
+
+      // 1. If starting a new session, create it in the database first
+      if (activeSessionId === null) {
+        const title = textToSend.substring(0, 40) + (textToSend.length > 40 ? "..." : "");
+        const { session } = await createChatSession({
+          title,
+          department_id: selectedDept,
+        });
+        activeSessionId = session.id;
+        setCurrentChatId(session.id);
+        
+        const newChat: ChatHistory = {
+          id: session.id,
+          title: session.title,
+          messages: [],
+          timestamp: new Date(session.created_at),
+        };
+        setChatHistory((h) => [newChat, ...h]);
+      }
+
+      // 2. Persist the User's Message to Database
+      const userContent = {
+        type: "user_message",
+        content: [{ type: "text" as const, data: messageText }],
       };
-      setMessages((prev) => {
-        const newMessages = [...prev, botMessage];
-        if (currentChatId === null && prev.length === 1) {
-          const newChat: ChatHistory = {
-            id: Date.now(),
-            title: prev[0]?.text.substring(0, 40) + (prev[0]?.text.length > 40 ? "..." : ""),
-            messages: newMessages,
-            timestamp: new Date(),
-          };
-          setChatHistory((h) => [newChat, ...h]);
-          setCurrentChatId(newChat.id);
-        } else if (currentChatId !== null) {
-          setChatHistory((h) => h.map((c) => (c.id === currentChatId ? { ...c, messages: newMessages } : c)));
-        }
-        return newMessages;
+
+      const { data: userMsg } = await createChatMessage(activeSessionId, {
+        role: "user",
+        content: userContent,
       });
-    }, 800);
+
+      const userMessage: Message = {
+        id: userMsg.id,
+        text: messageText,
+        sender: "user",
+        timestamp: new Date(userMsg.created_at),
+      };
+
+      // Add user message to UI state immediately
+      setMessages((prev) => [...prev, userMessage]);
+
+      // 3. Trigger Bot Response
+      setTimeout(async () => {
+        try {
+          const response = getBotResponse(textToSend);
+          const contentBlocks: any[] = [{ type: "text" as const, data: response.text }];
+          if (response.tableData) {
+            contentBlocks.push({ type: "table" as const, data: response.tableData });
+          }
+
+          const botContent = {
+            type: "assistant_response",
+            content: contentBlocks,
+          };
+
+          const { data: botMsg } = await createChatMessage(activeSessionId!, {
+            role: "assistant",
+            content: botContent,
+          });
+
+          const botMessage: Message = {
+            id: botMsg.id,
+            text: response.text,
+            sender: "bot",
+            timestamp: new Date(botMsg.created_at),
+            tableData: response.tableData,
+            diagramType: response.diagramType,
+            resumeCards: response.resumeCards,
+            showPortalLinks: response.showPortalLinks,
+            employeeTable: response.employeeTable,
+            showVendorManagementButton: response.showVendorManagementButton,
+            showVendorRegistrationForm: response.showVendorRegistrationForm,
+          };
+
+          setMessages((prev) => [...prev, botMessage]);
+
+          // Update message history in local cache for sidebar/quick toggle
+          setChatHistory((h) =>
+            h.map((c) =>
+              c.id === activeSessionId
+                ? { ...c, messages: [...c.messages, userMessage, botMessage] }
+                : c
+            )
+          );
+        } catch (botErr) {
+          console.error("Failed to save assistant message:", botErr);
+        }
+      }, 800);
+
+    } catch (err) {
+      console.error("Failed to process message flow:", err);
+    }
   };
 
   const handleExampleClick = (prompt: string) => {
@@ -1259,9 +1344,101 @@ export default function Chat() {
     setCurrentChatId(null);
   };
 
-  const handleSelectChat = (chatId: number) => {
+  const handleSelectChat = async (chatId: number) => {
     const found = chatHistory.find((c) => c.id === chatId);
-    if (found) { setMessages(found.messages); setCurrentChatId(chatId); }
+    if (found) {
+      if (found.messages.length === 0) {
+        try {
+          const { messages: backendMessages } = await getChatMessages(chatId);
+          
+          // Map backend Message list to frontend UI Message format
+          const mappedMessages: Message[] = backendMessages.map((msg) => {
+            const content = msg.content;
+            const textBlock = content?.content?.find((c) => c.type === "text");
+            const tableBlock = content?.content?.find((c) => c.type === "table");
+            
+            // Re-infer properties from text content or type indicators if present
+            const isBot = msg.role === "assistant";
+            const textContent = textBlock?.data || "";
+            const lowerText = textContent.toLowerCase();
+
+            // Check if there are specialized layout indicators
+            let diagramType: Message["diagramType"] = undefined;
+            if (lowerText.includes("door elevation diagram")) diagramType = "nbc-door-elevation";
+            else if (lowerText.includes("staircase section diagram") || lowerText.includes("staircase diagram")) diagramType = "nbc-staircase-section";
+            else if (lowerText.includes("setback plan diagram") || lowerText.includes("setback diagram")) diagramType = "midc-setback-plan";
+            else if (lowerText.includes("room layout diagram")) diagramType = "nbc-room-layout";
+            else if (lowerText.includes("window elevation diagram")) diagramType = "nbc-window-elevation";
+            else if (lowerText.includes("industrial layout diagram") || lowerText.includes("industrial building layout")) diagramType = "midc-industrial-layout";
+
+            // Infer resume cards
+            let resumeCards: ResumeCard[] | undefined = undefined;
+            if (isBot && (lowerText.includes("resumes") || lowerText.includes("shortlisted") || lowerText.includes("candidates") || lowerText.includes("rejected") || lowerText.includes("under review") || lowerText.includes("experience"))) {
+              // Find matching resume cards using the exact filter heuristics
+              if (lowerText.includes("architecture")) {
+                resumeCards = resumeData.filter(r => r.dept.toLowerCase() === "architecture");
+              } else if (lowerText.includes("structural")) {
+                resumeCards = resumeData.filter(r => r.dept.toLowerCase() === "structural");
+              } else if (lowerText.includes("shortlisted")) {
+                resumeCards = resumeData.filter(r => r.status === "Shortlisted");
+              } else if (lowerText.includes("rejected")) {
+                resumeCards = resumeData.filter(r => r.status === "Rejected");
+              } else if (lowerText.includes("under review")) {
+                resumeCards = resumeData.filter(r => r.status === "Under Review");
+              } else if (lowerText.includes("senior")) {
+                resumeCards = resumeData.filter(r => r.level === "Senior");
+              } else if (lowerText.includes("junior")) {
+                resumeCards = resumeData.filter(r => r.level === "Junior");
+              } else if (lowerText.includes("mid-level") || lowerText.includes("mid level")) {
+                resumeCards = resumeData.filter(r => r.level === "Mid-Level");
+              } else if (lowerText.includes("fresher")) {
+                resumeCards = resumeData.filter(r => r.level === "Fresher");
+              } else {
+                resumeCards = resumeData;
+              }
+            }
+
+            return {
+              id: msg.id,
+              text: textContent,
+              sender: isBot ? "bot" as const : "user" as const,
+              timestamp: new Date(msg.created_at),
+              tableData: tableBlock?.data,
+              diagramType,
+              resumeCards,
+              showPortalLinks: isBot && (lowerText.includes("portal") || lowerText.includes("dgft") || lowerText.includes("icegate")),
+              employeeTable: isBot && (lowerText.includes("employee master data") || lowerText.includes("complete employee details") || lowerText.includes("employees sorted")),
+              showVendorManagementButton: isBot && (lowerText.includes("vendor management dashboard") || lowerText.includes("comprehensive vendor list")),
+              showVendorRegistrationForm: isBot && lowerText.includes("opening vendor registration form"),
+            };
+          });
+
+          setChatHistory((h) =>
+            h.map((c) => (c.id === chatId ? { ...c, messages: mappedMessages } : c))
+          );
+          setMessages(mappedMessages);
+        } catch (err) {
+          console.error("Failed to load messages for session:", err);
+        }
+      } else {
+        setMessages(found.messages);
+      }
+      setCurrentChatId(chatId);
+    }
+  };
+
+  const handleDeleteChat = async (e: React.MouseEvent, chatId: number) => {
+    e.stopPropagation(); // Avoid triggering chat selection
+    try {
+      await deleteChatSession(chatId);
+      setChatHistory((prev) => prev.filter((c) => c.id !== chatId));
+      if (currentChatId === chatId) {
+        setMessages([]);
+        setCurrentChatId(null);
+      }
+    } catch (err) {
+      console.error("Failed to delete chat session from backend:", err);
+    }
   };
 
   const currentPrompts = departmentPrompts[selectedDept] ?? departmentPrompts["Architecture"];
@@ -1349,9 +1526,26 @@ export default function Chat() {
             <div>
               <p className="text-xs font-medium text-gray-400 px-3 py-1 mt-2">Today</p>
               {todayChats.map((chat) => (
-                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
-                  <p className="text-sm truncate">{chat.title}</p>
-                </button>
+                <div
+                  key={chat.id}
+                  className={`group w-full flex items-center justify-between rounded-lg hover:bg-sidebar-accent/50 transition-colors ${
+                    currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"
+                  }`}
+                >
+                  <button
+                    onClick={() => handleSelectChat(chat.id)}
+                    className="flex-1 text-left px-3 py-2 text-sm truncate outline-none"
+                  >
+                    {chat.title}
+                  </button>
+                  <button
+                    onClick={(e) => handleDeleteChat(e, chat.id)}
+                    title="Delete chat"
+                    className="opacity-0 group-hover:opacity-100 p-2 mr-1 text-gray-400 hover:text-red-500 rounded transition-opacity"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               ))}
             </div>
           )}
@@ -1359,9 +1553,26 @@ export default function Chat() {
             <div>
               <p className="text-xs font-medium text-gray-400 px-3 py-1 mt-2">Previous 7 Days</p>
               {olderChats.map((chat) => (
-                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
-                  <p className="text-sm truncate">{chat.title}</p>
-                </button>
+                <div
+                  key={chat.id}
+                  className={`group w-full flex items-center justify-between rounded-lg hover:bg-sidebar-accent/50 transition-colors ${
+                    currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"
+                  }`}
+                >
+                  <button
+                    onClick={() => handleSelectChat(chat.id)}
+                    className="flex-1 text-left px-3 py-2 text-sm truncate outline-none"
+                  >
+                    {chat.title}
+                  </button>
+                  <button
+                    onClick={(e) => handleDeleteChat(e, chat.id)}
+                    title="Delete chat"
+                    className="opacity-0 group-hover:opacity-100 p-2 mr-1 text-gray-400 hover:text-red-500 rounded transition-opacity"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               ))}
             </div>
           )}
