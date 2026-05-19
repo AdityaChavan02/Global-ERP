@@ -17,14 +17,17 @@
     size: A4;
     margin: 0;
   }
+
   body {
     background: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
   }
+
   .no-print {
     display: none !important;
   }
+
   .esic-page {
     border: none !important;
     padding: 10mm 12mm 12mm 12mm !important;
@@ -45,12 +48,12 @@
     padding: 1.5px 3px !important;
     font-size: 8px !important;
   }
-  
+
   .esic-page th {
     padding: 1.5px 2px !important;
     font-size: 8px !important;
   }
-  
+
   .esic-page input {
     font-size: 8px !important;
     height: 14px !important;
@@ -65,13 +68,15 @@
     margin-bottom: 2px !important;
   }
 
-  .esic-page .text-[13px] {
+  .esic-page .text-\[13px\] {
     font-size: 9.5px !important;
   }
-  .esic-page .text-[12px] {
+
+  .esic-page .text-\[12px\] {
     font-size: 8.5px !important;
   }
-  .esic-page .text-[11px] {
+
+  .esic-page .text-\[11px\] {
     font-size: 8px !important;
   }
 }

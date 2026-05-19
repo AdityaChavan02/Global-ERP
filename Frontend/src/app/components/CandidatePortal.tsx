@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router";
 import { CheckCircle2, Circle, ArrowRight, FileText, Landmark, Shield, User } from "lucide-react";
 import OnboardingFormModal, { StoredOnboardingForm } from "./OnboardingFormModal";

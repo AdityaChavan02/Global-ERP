@@ -98,16 +98,16 @@ const textareaCls =
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function SectionHead({ children }: { children: React.ReactNode }) {
-  return (
-    <td
-      colSpan={99}
-      className="bg-[#c8c8c8] text-center font-bold text-[11px] px-2 py-1.5 border border-black"
-    >
-      {children}
-    </td>
-  );
-}
+// function SectionHead({ children }: { children: React.ReactNode }) {
+//   return (
+//     <td
+//       colSpan={99}
+//       className="bg-[#c8c8c8] text-center font-bold text-[11px] px-2 py-1.5 border border-black"
+//     >
+//       {children}
+//     </td>
+//   );
+// }
 
 function TableCell({ children, className = "" }: { children?: React.ReactNode; className?: string }) {
   return (

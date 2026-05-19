@@ -115,7 +115,6 @@ const inp =
 const txta =
   "w-full bg-transparent outline-none font-serif text-[9.5px] text-black px-0.5 py-0 resize-none";
 const cellBorder = "border border-black";
-const td = `${cellBorder} px-1 py-0.5 align-top`;
 const th = `${cellBorder} bg-[#eee] font-bold text-[9px] text-center px-1 py-1 align-middle`;
 
 // ─── Small reusable cells ─────────────────────────────────────────────────────
