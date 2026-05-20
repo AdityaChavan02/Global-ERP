@@ -9,7 +9,10 @@ const JWT_SECRET = process.env.JWT_SECRET || "your_very_secret_key_123";
 export const loginUser = async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body;
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+            where: { email },
+            include: { department: true }
+        });
 
         if (!user || !(await bcrypt.compare(password, user.password_hash))) {
             return res.status(401).json({ message: "Invalid email or password" });
@@ -49,6 +52,7 @@ export const loginUser = async (req: Request, res: Response) => {
                 id: user.id,
                 employee_id: user.employee_id,
                 department_id: user.department_id,
+                department_name: user.department?.name ?? null,
                 email: user.email,
                 name: user.username || user.email.split('@')[0]
             }
@@ -77,7 +81,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
 
     const tokenRecord = await prisma.refreshToken.findUnique({
         where: { token: refreshToken },
-        include: { user: true }
+        include: { user: { include: { department: true } } }
     });
 
     if (!tokenRecord || tokenRecord.expires_at < new Date()) {
