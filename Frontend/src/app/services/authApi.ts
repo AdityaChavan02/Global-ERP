@@ -7,7 +7,6 @@ export interface LoginResponse {
     id: number;
     employee_id: string;
     department_id: string;
-    department_name?: string | null;
     email: string; 
     name: string;
   };
