@@ -303,7 +303,6 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} placeholder="e.g. Indian" /></Field>
-            <Field label="Employee Number"><input type="text" className={inputClass} value={form.employeeNumber} onChange={(e) => setForm({ ...form, employeeNumber: e.target.value })} placeholder="EMP-XXXX" /></Field>
             <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm({ ...form, reportingManager: e.target.value })} /></Field>
             <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></Field>
             <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></Field>
@@ -703,7 +702,21 @@ export default function OnboardingFormModal({
   successDescription = "The employee information form has been submitted successfully. HR will review and confirm.",
 }: OnboardingFormModalProps) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<FormState>(initialData ?? initialForm);
+  const getSafeForm = (data?: FormState) => {
+    if (!data) return initialForm;
+    return {
+      ...initialForm,
+      ...data,
+      family: data.family || initialForm.family,
+      education: data.education || initialForm.education,
+      training: data.training || initialForm.training,
+      employment: data.employment || initialForm.employment,
+      languages: data.languages || initialForm.languages,
+      references: data.references || initialForm.references,
+    };
+  };
+
+  const [form, setForm] = useState<FormState>(() => getSafeForm(initialData));
   const [submitted, setSubmitted] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isEditing = Boolean(initialData);
@@ -728,7 +741,7 @@ export default function OnboardingFormModal({
     if (!open) return;
     setSubmitted(false);
     setStep(0);
-    setForm(initialData ?? initialForm);
+    setForm(getSafeForm(initialData));
   }, [open, initialData]);
 
   const handleSubmit = async () => {

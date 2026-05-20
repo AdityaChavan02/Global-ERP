@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { SharedLogo } from "./SharedLogo";
 import { FormSubmitHeader } from "./FormSubmitHeader";
+import { getNominationSubmission } from "../services/formSubmissionApi";
 import "./NominationandDeclarationForm.css";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -136,10 +137,11 @@ export default function EPFForm2() {
 
   useEffect(() => {
     if (candidateId) {
-      const existingRaw = localStorage.getItem(`nomination_submission_${candidateId}`);
-      if (existingRaw) {
-        setForm(JSON.parse(existingRaw));
-      }
+      getNominationSubmission(candidateId).then(res => {
+         if (res.success && res.data && res.data.formData) {
+            setForm(res.data.formData);
+         }
+      }).catch(err => console.log("No existing nomination form found"));
     }
   }, [candidateId]);
 
@@ -170,7 +172,7 @@ export default function EPFForm2() {
         storageKeyPrefix="nomination_submission_"
         formType="nomination"
         candidateName={form.name || "Candidate"}
-        candidateEmail={form.acct1 || ""} // Using email field from form
+        candidateEmail="not-applicable" // No email field on this form
         getCurrentData={() => form}
       />
 

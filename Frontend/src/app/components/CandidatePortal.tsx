@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSearchParams, Link } from "react-router";
 import { CheckCircle2, Circle, ArrowRight, FileText, Landmark, Shield, User } from "lucide-react";
 import OnboardingFormModal, { StoredOnboardingForm } from "./OnboardingFormModal";
-import { submitOnboardingForm } from "../services/adminApi";
+import { getCandidateAllSubmissions, submitOnboardingFormToBackend } from "../services/formSubmissionApi";
 import logo from "../../imports/image-1.png";
 
 interface Candidate {
@@ -23,92 +23,69 @@ export default function CandidatePortal() {
   const [esiSubmitted, setEsiSubmitted] = useState(false);
   const [epfSubmitted, setEpfSubmitted] = useState(false);
   const [nominationSubmitted, setNominationSubmitted] = useState(false);
+  const [onboardingStatus, setOnboardingStatus] = useState("Pending");
 
   // Onboarding Modal state
   const [onboardingOpen, setOnboardingOpen] = useState(false);
 
-  const loadStatus = () => {
-    // 1. Load candidate details
-    const candidatesRaw = localStorage.getItem("onboarding_candidates");
-    const candidates: Candidate[] = candidatesRaw ? JSON.parse(candidatesRaw) : [];
-    const cand = candidates.find((c) => c.id === candidateId);
-    if (cand) {
-      setCandidate(cand);
-    } else if (candidateId === "demo") {
-      setCandidate({
-        id: "demo",
-        name: "John Doe",
-        email: "john.doe@example.com",
-        department: "Engineering",
-        createdAt: new Date().toISOString(),
-      });
+  const [onboardingData, setOnboardingData] = useState<any>(null);
+
+  const loadStatus = useCallback(async () => {
+    try {
+      const allSubs = await getCandidateAllSubmissions(candidateId);
+      if (allSubs.success) {
+        const data = allSubs.data;
+        
+        if (data.onboarding) {
+          setCandidate({
+            id: candidateId,
+            name: data.onboarding.name,
+            email: data.onboarding.email,
+            department: data.onboarding.department || "Engineering",
+            createdAt: data.onboarding.submittedAt,
+          });
+          setOnboardingData(data.onboarding.formData);
+          setOnboardingSubmitted(Object.keys(data.onboarding.formData || {}).length > 5);
+          setOnboardingStatus(data.onboarding.status || "Pending");
+        } else if (candidateId === "demo") {
+          setCandidate({
+            id: "demo",
+            name: "John Doe",
+            email: "john.doe@example.com",
+            department: "Engineering",
+            createdAt: new Date().toISOString(),
+          });
+        } else {
+          setCandidate(null);
+        }
+
+        setEsiSubmitted(!!data.esi);
+        setEpfSubmitted(!!data.epf);
+        setNominationSubmitted(!!data.nomination);
+      }
+    } catch (err) {
+      console.error("Failed to load status:", err);
     }
-
-    // 2. Load submission statuses
-    // Onboarding Form
-    const onboardingRaw = localStorage.getItem("onboardingSubmissions");
-    const onboardingList = onboardingRaw ? JSON.parse(onboardingRaw) : [];
-    const hasOnboarding = onboardingList.some((s: any) => s.id === candidateId);
-    setOnboardingSubmitted(hasOnboarding);
-
-    // ESI Form
-    const hasEsi = localStorage.getItem(`esi_submission_${candidateId}`) !== null;
-    setEsiSubmitted(hasEsi);
-
-    // EPF Form
-    const hasEpf = localStorage.getItem(`epf_submission_${candidateId}`) !== null;
-    setEpfSubmitted(hasEpf);
-
-    // Nomination Form
-    const hasNomination = localStorage.getItem(`nomination_submission_${candidateId}`) !== null;
-    setNominationSubmitted(hasNomination);
-  };
+  }, [candidateId]);
 
   useEffect(() => {
     loadStatus();
     
-    // Listen for storage events (if they submit forms in separate tabs)
-    window.addEventListener("storage", loadStatus);
     window.addEventListener("focus", loadStatus);
     return () => {
-      window.removeEventListener("storage", loadStatus);
       window.removeEventListener("focus", loadStatus);
     };
-  }, [candidateId]);
+  }, [loadStatus]);
 
   const handleOnboardingSubmit = async (storedForm: StoredOnboardingForm) => {
     try {
-      await submitOnboardingForm({
-        name: candidate?.name || storedForm.name,
-        email: candidate?.email || storedForm.presentEmail || "candidate@example.com",
-        department: candidate?.department || storedForm.department,
-        formData: storedForm,
-      });
-    } catch (err) {
-      console.error("Backend submission failed, falling back to localStorage:", err);
+      await submitOnboardingFormToBackend(candidateId, storedForm);
+      setOnboardingSubmitted(true);
+      setOnboardingOpen(false);
+      await loadStatus();
+    } catch (err: any) {
+      alert("Failed to submit onboarding form: " + err.message);
     }
-
-    const existingRaw = localStorage.getItem("onboardingSubmissions");
-    const existing = existingRaw ? JSON.parse(existingRaw) : [];
-    
-    // Check if already exists, update or add
-    const existingIndex = existing.findIndex((s: any) => s.id === candidateId);
-    const submission = {
-      id: candidateId,
-      submittedAt: new Date().toISOString(),
-      status: "Pending",
-      form: storedForm,
-    };
-
-    if (existingIndex >= 0) {
-      existing[existingIndex] = submission;
-    } else {
-      existing.unshift(submission);
-    }
-    
-    localStorage.setItem("onboardingSubmissions", JSON.stringify(existing));
-    setOnboardingSubmitted(true);
-    setOnboardingOpen(false);
   };
 
   if (!candidate) {
@@ -129,8 +106,12 @@ export default function CandidatePortal() {
       description: "Submit your comprehensive profile, education details, and employment history.",
       submitted: onboardingSubmitted,
       icon: <User className="w-6 h-6 text-[#010073]" />,
-      action: () => setOnboardingOpen(true),
+      action: () => {
+        if (onboardingStatus === "Approved") return;
+        setOnboardingOpen(true);
+      },
       isModal: true,
+      isDisabled: onboardingStatus === "Approved",
     },
     {
       id: "esi",
@@ -239,9 +220,16 @@ export default function CandidatePortal() {
               {form.isModal ? (
                 <button
                   onClick={form.action}
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${form.submitted ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" : "bg-[#010073] hover:bg-[#000055] text-white"}`}
+                  disabled={form.isDisabled}
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    form.isDisabled 
+                      ? "bg-gray-100 text-gray-500 cursor-not-allowed border border-gray-200"
+                      : form.submitted 
+                        ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" 
+                        : "bg-[#010073] hover:bg-[#000055] text-white"
+                  }`}
                 >
-                  {form.submitted ? "Edit Submission" : "Start Form"}
+                  {form.isDisabled ? "Approved (Locked)" : form.submitted ? "Edit Submission" : "Start Form"}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
@@ -265,20 +253,11 @@ export default function CandidatePortal() {
           onClose={() => setOnboardingOpen(false)}
           onSubmit={handleOnboardingSubmit}
           initialData={
-            // Load if exists
-            (() => {
-              const onboardingRaw = localStorage.getItem("onboardingSubmissions");
-              const onboardingList = onboardingRaw ? JSON.parse(onboardingRaw) : [];
-              const sub = onboardingList.find((s: any) => s.id === candidateId);
-              if (sub) {
-                return {
-                  ...sub.form,
-                  photo: null,
-                  photoDataUrl: sub.form.photoDataUrl ?? null,
-                };
-              }
-              return undefined;
-            })()
+            onboardingData ? {
+              ...onboardingData,
+              photo: null,
+              photoDataUrl: onboardingData.photoDataUrl ?? null,
+            } : undefined
           }
         />
       )}

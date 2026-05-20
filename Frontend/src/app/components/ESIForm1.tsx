@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { FormSubmitHeader } from "./FormSubmitHeader";
+import { getESISubmission } from "../services/formSubmissionApi";
 import esicLogo from "../../imports/image-17.jpg";
 import "./ESIForm1.css";
 
@@ -193,10 +194,11 @@ export default function ESIForm1() {
 
   useEffect(() => {
     if (candidateId) {
-      const existingRaw = localStorage.getItem(`esi_submission_${candidateId}`);
-      if (existingRaw) {
-        setForm(JSON.parse(existingRaw));
-      }
+      getESISubmission(candidateId).then(res => {
+         if (res.success && res.data && res.data.formData) {
+            setForm(res.data.formData);
+         }
+      }).catch(err => console.log("No existing ESI form found"));
     }
   }, [candidateId]);
 
