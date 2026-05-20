@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { CheckCircle2, AlertCircle, Save, Printer } from "lucide-react";
+import {
+  submitESIFormToBackend,
+  submitEPFFormToBackend,
+  submitNominationFormToBackend,
+} from "../services/formSubmissionApi";
 
 interface FormSubmitHeaderProps {
   formTitle: string;
   storageKeyPrefix: string; // e.g. "esi_submission_"
+  formType?: "esi" | "epf" | "nomination" | "onboarding"; // Form type for backend
+  candidateName?: string;
+  candidateEmail?: string;
   getCurrentData: () => any;
   onSubmitted?: () => void;
 }
@@ -12,6 +20,9 @@ interface FormSubmitHeaderProps {
 export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   formTitle,
   storageKeyPrefix,
+  formType,
+  candidateName = "",
+  candidateEmail = "",
   getCurrentData,
   onSubmitted,
 }) => {
@@ -30,18 +41,38 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
 
   if (!candidateId) return null;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setSubmitting(true);
     try {
       const data = getCurrentData();
+
+      // Save to localStorage
       localStorage.setItem(`${storageKeyPrefix}${candidateId}`, JSON.stringify(data));
+
+      // Save to backend (if formType is specified)
+      if (formType && candidateName && candidateEmail) {
+        try {
+          if (formType === "esi") {
+            await submitESIFormToBackend(candidateId, candidateName, candidateEmail, data);
+          } else if (formType === "epf") {
+            await submitEPFFormToBackend(candidateId, candidateName, candidateEmail, data);
+          } else if (formType === "nomination") {
+            await submitNominationFormToBackend(candidateId, candidateName, candidateEmail, data);
+          }
+          console.log(`${formTitle} saved to backend successfully`);
+        } catch (backendError) {
+          console.warn(`Warning: Could not save to backend, but localStorage saved:`, backendError);
+          // Don't fail the submission if backend fails - localStorage is backup
+        }
+      }
+
       setSubmitted(true);
       if (onSubmitted) onSubmitted();
-      
+
       // Post an event to other tabs/windows
       window.dispatchEvent(new Event("storage"));
-      
-      alert(`${formTitle} submitted successfully! You can now close this tab.`);
+
+      alert(`${formTitle} submitted successfully! Your data has been saved.`);
     } catch (error) {
       console.error(error);
       alert("Error submitting form. Please try again.");
@@ -80,7 +111,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
         >
           <Printer className="w-3.5 h-3.5" /> Print / PDF
         </button>
-        
+
         {!isReview && (
           <button
             onClick={handleSave}

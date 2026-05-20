@@ -2,6 +2,9 @@ import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes";
 import personalizationRoutes from "./routes/personalizationRoutes";
+import employeeRoutes from "./routes/employeeRoutes";
+import mailRoutes from "./routes/mailRoutes";
+import formSubmissionRoutes from "./routes/formSubmissionRoutes";
 import cookieParser from "cookie-parser";
 
 const app = express();
@@ -17,5 +20,8 @@ app.get("/api/test", (req, res) => {
 
 app.use("/api", authRoutes);
 app.use("/api", personalizationRoutes);
+app.use("/api", employeeRoutes);
+app.use("/api", mailRoutes);
+app.use("/api", formSubmissionRoutes);
 
 export default app;

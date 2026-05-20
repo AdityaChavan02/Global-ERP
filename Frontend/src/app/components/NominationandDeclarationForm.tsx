@@ -168,6 +168,9 @@ export default function EPFForm2() {
       <FormSubmitHeader
         formTitle="Nomination and Declaration"
         storageKeyPrefix="nomination_submission_"
+        formType="nomination"
+        candidateName={form.name || "Candidate"}
+        candidateEmail={form.acct1 || ""} // Using email field from form
         getCurrentData={() => form}
       />
 
@@ -527,7 +530,7 @@ export default function EPFForm2() {
           {/* Employer Certificate Box */}
           <div className="border border-black px-4 py-3 mt-4 text-[10.5px] font-serif leading-relaxed">
             <div className="text-center font-bold text-[11px] mb-2">CERTIFICATE BY EMPLOYER</div>
-            
+
             <div className="mb-4">
               Certified that the above declaration and nomination has been signed/thumb impressed before Shri/Smt/Kum{" "}
               <input

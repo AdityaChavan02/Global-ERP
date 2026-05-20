@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router";
 import { CheckCircle2, Circle, ArrowRight, FileText, Landmark, Shield, User } from "lucide-react";
 import OnboardingFormModal, { StoredOnboardingForm } from "./OnboardingFormModal";
+import { submitOnboardingForm } from "../services/adminApi";
 import logo from "../../imports/image-1.png";
 
 interface Candidate {
@@ -75,7 +76,18 @@ export default function CandidatePortal() {
     };
   }, [candidateId]);
 
-  const handleOnboardingSubmit = (storedForm: StoredOnboardingForm) => {
+  const handleOnboardingSubmit = async (storedForm: StoredOnboardingForm) => {
+    try {
+      await submitOnboardingForm({
+        name: candidate?.name || storedForm.name,
+        email: candidate?.email || storedForm.presentEmail || "candidate@example.com",
+        department: candidate?.department || storedForm.department,
+        formData: storedForm,
+      });
+    } catch (err) {
+      console.error("Backend submission failed, falling back to localStorage:", err);
+    }
+
     const existingRaw = localStorage.getItem("onboardingSubmissions");
     const existing = existingRaw ? JSON.parse(existingRaw) : [];
     

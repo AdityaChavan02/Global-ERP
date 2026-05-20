@@ -235,6 +235,9 @@ export default function ESIForm1() {
       <FormSubmitHeader
         formTitle="ESI Form - 1"
         storageKeyPrefix="esi_submission_"
+        formType="esi"
+        candidateName={form.name || "Candidate"}
+        candidateEmail={form.presentEmail || ""}
         getCurrentData={() => form}
       />
 
@@ -531,7 +534,7 @@ export default function ESIForm1() {
             </tr>
           </thead>
           <tbody>
-             {form.family.map((fam, i) => (
+            {form.family.map((fam, i) => (
               <tr key={i} style={{ height: 18 }}>
                 <Td className="text-center font-bold">{i + 1}</Td>
                 <Td><input type="text" className={inp} value={fam.name} onChange={(e) => setFamily(i, "name", e.target.value)} /></Td>

@@ -574,6 +574,8 @@ export default function AdminDashboard() {
     epf: string;
     nomination: string;
   } | null>(null);
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   const loadData = () => {
     const onboardingRaw = localStorage.getItem(STORAGE.onboarding);
@@ -616,9 +618,11 @@ export default function AdminDashboard() {
       nomination: `${origin}/nomination-form?candidateId=${candId}`,
     });
 
-    setNewCandName("");
-    setNewCandEmail("");
-    setNewCandDept("");
+    // Keep email and name for sending email - don't clear them
+    // Only clear on successful email send
+    // setNewCandName("");
+    // setNewCandEmail("");
+    // setNewCandDept("");
   };
 
   const copyToClipboard = (text: string, key: string) => {
@@ -627,10 +631,53 @@ export default function AdminDashboard() {
     setTimeout(() => setCopiedLinkKey(null), 2000);
   };
 
+  const sendCandidateLinksEmail = async () => {
+    if (!generatedLinks || !newCandEmail || !newCandName) {
+      alert("Please generate links first and ensure candidate email is filled");
+      return;
+    }
+
+    setEmailSending(true);
+    try {
+      const response = await fetch("/api/mail/admin/send-candidate-links", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: newCandEmail,
+          candidateName: newCandName,
+          department: newCandDept || "Engineering",
+          links: generatedLinks,
+        }),
+      });
+
+      if (response.ok) {
+        setEmailSent(true);
+        setTimeout(() => {
+          setEmailSent(false);
+          setGeneratedLinks(null);
+          // Clear fields after successful send
+          setNewCandName("");
+          setNewCandEmail("");
+          setNewCandDept("");
+        }, 3000);
+      } else {
+        const error = await response.json();
+        alert(`Failed to send email: ${error.message}`);
+      }
+    } catch (error) {
+      console.error("Error sending email:", error);
+      alert("Error sending email. Please check your backend connection.");
+    } finally {
+      setEmailSending(false);
+    }
+  };
+
   const candidateRows = useMemo(() => {
     const rows = candidates.map((cand) => {
       const submission = onboarding.find((s) => s.id === cand.id);
-      
+
       const hasEsi = localStorage.getItem(`esi_submission_${cand.id}`) !== null;
       const hasEpf = localStorage.getItem(`epf_submission_${cand.id}`) !== null;
       const hasNomination = localStorage.getItem(`nomination_submission_${cand.id}`) !== null;
@@ -811,6 +858,40 @@ export default function AdminDashboard() {
                       className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
                     >
                       Clear Links
+                    </button>
+                  </div>
+
+                  {/* Send Email Button - Prominent */}
+                  <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-400 rounded-xl p-4 flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="text-xs font-bold text-green-800 uppercase tracking-wide">
+                        ✉️ Send to Candidate Email
+                      </div>
+                      <p className="text-xs text-green-700 mt-1">
+                        Send all links to {newCandEmail} with a professional HTML email containing all forms
+                      </p>
+                    </div>
+                    <button
+                      onClick={sendCandidateLinksEmail}
+                      disabled={emailSending}
+                      className="px-6 py-2.5 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white font-bold rounded-lg text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {emailSending ? (
+                        <>
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                          Sending...
+                        </>
+                      ) : emailSent ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          Email Sent!
+                        </>
+                      ) : (
+                        <>
+                          <FileText className="w-4 h-4" />
+                          Send Email
+                        </>
+                      )}
                     </button>
                   </div>
 
