@@ -1,0 +1,79 @@
+/* NominationandDeclarationForm.css */
+
+.nomination-page {
+  width: 820px;
+  background: #ffffff;
+  border: 1px solid #888888;
+  padding: 30px 40px;
+  font-family: 'Times New Roman', Times, serif;
+  color: #000000;
+  box-sizing: border-box;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Print utility styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .nomination-page {
+    border: none !important;
+    padding: 18mm 20mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    box-sizing: border-box !important;
+    page-break-after: always !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+  
+  .nomination-page:last-child {
+    page-break-after: avoid !important;
+  }
+
+  /* Balanced compression for print spacing to guarantee exactly 1 page */
+  .nomination-page td {
+    padding: 2px 4px !important;
+    font-size: 8.5px !important;
+  }
+  
+  .nomination-page th {
+    padding: 3px 3px !important;
+    font-size: 8px !important;
+  }
+  
+  .nomination-page input {
+    font-size: 8.5px !important;
+    height: 16px !important;
+  }
+
+  .nomination-page textarea {
+    font-size: 8.5px !important;
+  }
+
+  .nomination-page p {
+    font-size: 9px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .nomination-page ol li {
+    font-size: 8.5px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .nomination-page .text-center.font-bold {
+    font-size: 11px !important;
+  }
+}

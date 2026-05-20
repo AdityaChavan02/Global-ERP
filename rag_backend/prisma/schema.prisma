@@ -45,3 +45,112 @@ model Personalization {
   save_memories       Boolean @default(true)
   reference_history   Boolean @default(true)
 }
+
+model Employee {
+  EMPNO                  String   @id
+  name                   String
+  nationality            String?
+  reportingManager       String?
+  department             String?
+  dateOfBirth            String?
+  grade                  String?
+  maritalStatus          String?
+  designation            String?
+  panNo                  String?
+  bloodGroup             String?
+  aadhaar                String?
+  weddingAnniversary     String?
+  presentAddress         String?
+  presentTelephone       String?
+  presentMobile          String?
+  presentEmail           String?
+  permanentAddress       String?
+  permanentTelephone     String?
+  permanentMobile        String?
+  permanentEmail         String?
+  emergencyContactPerson String?
+  emergencyMobile        String?
+  emergencyAddress       String?
+  
+  // JSON arrays/objects for dynamic/nested form tables
+  family                 Json?
+  education              Json?
+  training               Json?
+  employment             Json?
+  languages              Json?
+  references             Json?
+
+  // Additional Information
+  computerProficiency    String?
+  specialTraining        String?
+  thesisProject          String?
+  otherInfo              String?
+  passportNo             String?
+  passportIssueDate      String?
+  passportExpiry         String?
+  passportIssuedAt       String?
+  licenseNo              String?
+  licenseIssueDate       String?
+  licenseExpiry          String?
+  licenseIssuedAt        String?
+  hobbies                String?
+  crimeConvicted         String?
+  crimeDetails           String?
+  majorIllness           String?
+  illnessDetails         String?
+  appliedBefore          String?
+  appliedForPosition     String?
+  place                  String?
+  date                   String?
+  photoDataUrl           String?
+
+  created_at             DateTime @default(now())
+  updated_at             DateTime @updatedAt
+}
+
+model OnboardingSubmission {
+  id            String   @id @default(uuid())
+  name          String
+  email         String
+  department    String?
+  formData      Json
+  status        String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ESISubmission {
+  id            String   @id @default(uuid())
+  candidateId   String
+  name          String
+  email         String
+  formData      Json     // Complete ESI form data
+  status        String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+}
+
+model EPFSubmission {
+  id            String   @id @default(uuid())
+  candidateId   String
+  name          String
+  email         String
+  formData      Json     // Complete EPF form data
+  status        String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+}
+
+model NominationSubmission {
+  id            String   @id @default(uuid())
+  candidateId   String
+  name          String
+  email         String
+  formData      Json     // Complete Nomination form data
+  status        String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+}

@@ -1,11 +1,11 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Check, Upload } from 'lucide-react';
 
 // ─── Stepper Steps ────────────────────────────────────────────────────────────
 
 const STEPS = [
   { label: 'Personal Info' },
-  { label: 'Education & Employment',},
+  { label: 'Education & Employment', },
   { label: 'Additional Info', },
   { label: 'Other & Declaration' },
 ];
@@ -58,7 +58,7 @@ interface ReferenceRow {
   phone: string;
 }
 
-interface FormState {
+export interface FormState {
   name: string;
   nationality: string;
   employeeNumber: string;
@@ -111,11 +111,23 @@ interface FormState {
   place: string;
   date: string;
   photo: File | null;
+  photoDataUrl?: string | null;
+}
+
+export interface StoredOnboardingForm extends Omit<FormState, "photo"> {
+  photoDataUrl?: string | null;
+}
+
+export interface OnboardingSubmission {
+  id: string;
+  submittedAt: string;
+  status: "Pending" | "Saved";
+  form: StoredOnboardingForm;
 }
 
 // ─── Initial form state ───────────────────────────────────────────────────────
 
-const initialForm: FormState = {
+export const initialForm: FormState = {
   name: '',
   nationality: '',
   employeeNumber: '',
@@ -199,6 +211,24 @@ const initialForm: FormState = {
   place: '',
   date: '',
   photo: null,
+  photoDataUrl: null,
+};
+
+const readFileAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> => {
+  const { photo, ...rest } = form;
+  let photoDataUrl = form.photoDataUrl ?? null;
+  if (photo) {
+    photoDataUrl = await readFileAsDataUrl(photo);
+  }
+  return { ...rest, photoDataUrl };
 };
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
@@ -226,6 +256,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
   const photoRef = useRef<HTMLInputElement>(null);
+  const photoUrl = form.photo ? URL.createObjectURL(form.photo) : form.photoDataUrl;
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
     const updated = [...form.family];
@@ -241,9 +272,9 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
           onClick={() => photoRef.current?.click()}
           className="w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center"
         >
-          {form.photo ? (
+          {photoUrl ? (
             <img
-              src={URL.createObjectURL(form.photo)}
+              src={photoUrl}
               alt="Photo"
               className="w-full h-full object-cover rounded-lg"
             />
@@ -258,7 +289,7 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={(e) => setForm({ ...form, photo: e.target.files?.[0] ?? null })}
+            onChange={(e) => setForm({ ...form, photo: e.target.files?.[0] ?? null, photoDataUrl: null })}
           />
         </div>
       </div>
@@ -272,7 +303,6 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} placeholder="e.g. Indian" /></Field>
-            <Field label="Employee Number"><input type="text" className={inputClass} value={form.employeeNumber} onChange={(e) => setForm({ ...form, employeeNumber: e.target.value })} placeholder="EMP-XXXX" /></Field>
             <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm({ ...form, reportingManager: e.target.value })} /></Field>
             <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></Field>
             <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></Field>
@@ -652,17 +682,44 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
 // ─── Main Export ──────────────────────────────────────────────────────────────
 
+interface OnboardingFormModalProps {
+  open: boolean;
+  onClose: () => void;
+  initialData?: FormState;
+  onSubmit?: (form: StoredOnboardingForm) => void;
+  submitLabel?: string;
+  successTitle?: string;
+  successDescription?: string;
+}
+
 export default function OnboardingFormModal({
   open,
   onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+  initialData,
+  onSubmit,
+  submitLabel = "Submit Form",
+  successTitle = "Form Submitted!",
+  successDescription = "The employee information form has been submitted successfully. HR will review and confirm.",
+}: OnboardingFormModalProps) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState<FormState>(initialForm);
+  const getSafeForm = (data?: FormState) => {
+    if (!data) return initialForm;
+    return {
+      ...initialForm,
+      ...data,
+      family: data.family || initialForm.family,
+      education: data.education || initialForm.education,
+      training: data.training || initialForm.training,
+      employment: data.employment || initialForm.employment,
+      languages: data.languages || initialForm.languages,
+      references: data.references || initialForm.references,
+    };
+  };
+
+  const [form, setForm] = useState<FormState>(() => getSafeForm(initialData));
   const [submitted, setSubmitted] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isEditing = Boolean(initialData);
 
   const goNext = () => {
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
@@ -678,6 +735,33 @@ export default function OnboardingFormModal({
     setStep(0);
     setForm(initialForm);
     onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    setSubmitted(false);
+    setStep(0);
+    setForm(getSafeForm(initialData));
+  }, [open, initialData]);
+
+  const handleSubmit = async () => {
+    const storedForm = await buildStoredForm(form);
+    if (onSubmit) {
+      onSubmit(storedForm);
+    } else {
+      const existingRaw = localStorage.getItem("onboardingSubmissions");
+      const existing: OnboardingSubmission[] = existingRaw ? JSON.parse(existingRaw) : [];
+      const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now());
+      const next: OnboardingSubmission = {
+        id,
+        submittedAt: new Date().toISOString(),
+        status: "Pending",
+        form: storedForm,
+      };
+      existing.unshift(next);
+      localStorage.setItem("onboardingSubmissions", JSON.stringify(existing));
+    }
+    setSubmitted(true);
   };
 
   if (!open) return null;
@@ -748,8 +832,8 @@ export default function OnboardingFormModal({
               <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: '#0dc74b' }}>
                 <Check className="w-8 h-8 text-white" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Form Submitted!</h3>
-              <p className="text-sm text-gray-500 max-w-sm">The employee information form has been submitted successfully. HR will review and confirm.</p>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">{successTitle}</h3>
+              <p className="text-sm text-gray-500 max-w-sm">{successDescription}</p>
               <button onClick={handleClose} className="mt-6 px-6 py-2.5 rounded-lg text-sm font-medium text-white" style={{ backgroundColor: '#010073' }}>
                 Close
               </button>
@@ -776,8 +860,8 @@ export default function OnboardingFormModal({
                 Next <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
-              <button type="button" onClick={() => setSubmitted(true)} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white hover:opacity-90" style={{ backgroundColor: '#0dc74b' }}>
-                <Check className="w-4 h-4" /> Submit Form
+              <button type="button" onClick={handleSubmit} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-white hover:opacity-90" style={{ backgroundColor: isEditing ? "#010073" : "#0dc74b" }}>
+                <Check className="w-4 h-4" /> {submitLabel}
               </button>
             )}
           </div>
