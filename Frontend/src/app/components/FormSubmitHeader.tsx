@@ -5,6 +5,9 @@ import {
   submitESIFormToBackend,
   submitEPFFormToBackend,
   submitNominationFormToBackend,
+  getESISubmission,
+  getEPFSubmission,
+  getNominationSubmission
 } from "../services/formSubmissionApi";
 
 interface FormSubmitHeaderProps {
@@ -33,11 +36,26 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (candidateId) {
-      const hasSubmission = localStorage.getItem(`${storageKeyPrefix}${candidateId}`) !== null;
-      setSubmitted(hasSubmission);
+    if (candidateId && formType) {
+      const checkStatus = async () => {
+         try {
+           if (formType === "esi") {
+             const res = await getESISubmission(candidateId);
+             if (res.success && res.data) setSubmitted(true);
+           } else if (formType === "epf") {
+             const res = await getEPFSubmission(candidateId);
+             if (res.success && res.data) setSubmitted(true);
+           } else if (formType === "nomination") {
+             const res = await getNominationSubmission(candidateId);
+             if (res.success && res.data) setSubmitted(true);
+           }
+         } catch (e) {
+           // Ignored
+         }
+      };
+      checkStatus();
     }
-  }, [candidateId, storageKeyPrefix]);
+  }, [candidateId, formType]);
 
   if (!candidateId) return null;
 
@@ -46,31 +64,23 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
     try {
       const data = getCurrentData();
 
-      // Save to localStorage
-      localStorage.setItem(`${storageKeyPrefix}${candidateId}`, JSON.stringify(data));
-
-      // Save to backend (if formType is specified)
-      if (formType && candidateName && candidateEmail) {
-        try {
-          if (formType === "esi") {
-            await submitESIFormToBackend(candidateId, candidateName, candidateEmail, data);
-          } else if (formType === "epf") {
-            await submitEPFFormToBackend(candidateId, candidateName, candidateEmail, data);
-          } else if (formType === "nomination") {
-            await submitNominationFormToBackend(candidateId, candidateName, candidateEmail, data);
-          }
-          console.log(`${formTitle} saved to backend successfully`);
-        } catch (backendError) {
-          console.warn(`Warning: Could not save to backend, but localStorage saved:`, backendError);
-          // Don't fail the submission if backend fails - localStorage is backup
+      // Save to backend
+      if (formType && candidateName) {
+        const email = candidateEmail || "no-email@provided.com";
+        if (formType === "esi") {
+          await submitESIFormToBackend(candidateId, candidateName, email, data);
+        } else if (formType === "epf") {
+          await submitEPFFormToBackend(candidateId, candidateName, email, data);
+        } else if (formType === "nomination") {
+          await submitNominationFormToBackend(candidateId, candidateName, email, data);
         }
+        console.log(`${formTitle} saved to backend successfully`);
+      } else {
+        throw new Error("Missing candidate info or formType");
       }
 
       setSubmitted(true);
       if (onSubmitted) onSubmitted();
-
-      // Post an event to other tabs/windows
-      window.dispatchEvent(new Event("storage"));
 
       alert(`${formTitle} submitted successfully! Your data has been saved.`);
     } catch (error) {

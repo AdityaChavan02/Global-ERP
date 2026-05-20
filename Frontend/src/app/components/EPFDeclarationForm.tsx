@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { SharedLogo } from './SharedLogo';
 import { FormSubmitHeader } from './FormSubmitHeader';
+import { getEPFSubmission } from '../services/formSubmissionApi';
 import './EPFDeclarationForm.css';
 
 interface FormData {
@@ -88,10 +89,11 @@ const EPFDeclarationForm: React.FC = () => {
 
   useEffect(() => {
     if (candidateId) {
-      const existingRaw = localStorage.getItem(`epf_submission_${candidateId}`);
-      if (existingRaw) {
-        setFormData(JSON.parse(existingRaw));
-      }
+      getEPFSubmission(candidateId).then(res => {
+        if (res.success && res.data && res.data.formData) {
+          setFormData(res.data.formData);
+        }
+      }).catch(err => console.log("No existing EPF form found"));
     }
   }, [candidateId]);
 

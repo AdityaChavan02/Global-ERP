@@ -7,11 +7,14 @@ const prisma = new PrismaClient();
 export const submitOnboardingForm = async (req: Request, res: Response) => {
     try {
         const { candidateId, name, email, department, formData } = req.body;
-        const submission = await prisma.onboardingSubmission.create({
-            data: { id: candidateId, name, email, department: department || "", formData, status: "Pending" },
+        const submission = await prisma.onboardingSubmission.upsert({
+            where: { id: candidateId },
+            update: { name, email, department: department || "", formData, status: "Pending" },
+            create: { id: candidateId, name, email, department: department || "", formData, status: "Pending" },
         });
         return res.status(201).json({ success: true, data: submission });
     } catch (error) {
+        console.error("Error submitting onboarding form:", error);
         return res.status(500).json({ success: false, message: "Failed to submit onboarding form" });
     }
 };
@@ -50,9 +53,18 @@ export const updateOnboardingSubmissionStatus = async (req: Request, res: Respon
 export const submitESIForm = async (req: Request, res: Response) => {
     try {
         const { candidateId, name, email, formData } = req.body;
-        const submission = await prisma.eSISubmission.create({
-            data: { candidateId, name, email, formData, status: "Pending" },
-        });
+        const existing = await prisma.eSISubmission.findFirst({ where: { candidateId } });
+        let submission;
+        if (existing) {
+            submission = await prisma.eSISubmission.update({
+                where: { id: existing.id },
+                data: { name, email, formData, status: "Pending" }
+            });
+        } else {
+            submission = await prisma.eSISubmission.create({
+                data: { candidateId, name, email, formData, status: "Pending" },
+            });
+        }
         return res.status(201).json({ success: true, data: submission });
     } catch (error) {
         return res.status(500).json({ success: false });
@@ -93,9 +105,18 @@ export const updateESISubmissionStatus = async (req: Request, res: Response) => 
 export const submitEPFForm = async (req: Request, res: Response) => {
     try {
         const { candidateId, name, email, formData } = req.body;
-        const submission = await prisma.ePFSubmission.create({
-            data: { candidateId, name, email, formData, status: "Pending" },
-        });
+        const existing = await prisma.ePFSubmission.findFirst({ where: { candidateId } });
+        let submission;
+        if (existing) {
+            submission = await prisma.ePFSubmission.update({
+                where: { id: existing.id },
+                data: { name, email, formData, status: "Pending" }
+            });
+        } else {
+            submission = await prisma.ePFSubmission.create({
+                data: { candidateId, name, email, formData, status: "Pending" },
+            });
+        }
         return res.status(201).json({ success: true, data: submission });
     } catch (error) {
         return res.status(500).json({ success: false });
@@ -136,9 +157,18 @@ export const updateEPFSubmissionStatus = async (req: Request, res: Response) => 
 export const submitNominationForm = async (req: Request, res: Response) => {
     try {
         const { candidateId, name, email, formData } = req.body;
-        const submission = await prisma.nominationSubmission.create({
-            data: { candidateId, name, email, formData, status: "Pending" },
-        });
+        const existing = await prisma.nominationSubmission.findFirst({ where: { candidateId } });
+        let submission;
+        if (existing) {
+            submission = await prisma.nominationSubmission.update({
+                where: { id: existing.id },
+                data: { name, email, formData, status: "Pending" }
+            });
+        } else {
+            submission = await prisma.nominationSubmission.create({
+                data: { candidateId, name, email, formData, status: "Pending" },
+            });
+        }
         return res.status(201).json({ success: true, data: submission });
     } catch (error) {
         return res.status(500).json({ success: false });

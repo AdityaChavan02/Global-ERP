@@ -3,6 +3,14 @@ import { Link } from "react-router";
 import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink } from "lucide-react";
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import logo from "../../imports/image-1.png";
+import {
+  getAllOnboardingSubmissions,
+  getAllESISubmissions,
+  getAllEPFSubmissions,
+  getAllNominationSubmissions,
+  submitOnboardingFormToBackend
+} from "../services/formSubmissionApi";
+import { getEmployees, approveOnboardingForm } from "../services/adminApi";
 
 interface AssetRow {
   assetName: string;
@@ -563,6 +571,10 @@ export default function AdminDashboard() {
 
   // Link Generator State
   const [candidates, setCandidates] = useState<{ id: string; name: string; email: string; department: string; createdAt: string }[]>([]);
+  const [esiForms, setEsiForms] = useState<any[]>([]);
+  const [epfForms, setEpfForms] = useState<any[]>([]);
+  const [nomForms, setNomForms] = useState<any[]>([]);
+  
   const [newCandName, setNewCandName] = useState("");
   const [newCandEmail, setNewCandEmail] = useState("");
   const [newCandDept, setNewCandDept] = useState("");
@@ -577,37 +589,71 @@ export default function AdminDashboard() {
   const [emailSending, setEmailSending] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
 
-  const loadData = () => {
-    const onboardingRaw = localStorage.getItem(STORAGE.onboarding);
-    const masterRaw = localStorage.getItem(STORAGE.master);
-    const assetsRaw = localStorage.getItem(STORAGE.assets);
-    const candidatesRaw = localStorage.getItem("onboarding_candidates");
-    setOnboarding(onboardingRaw ? JSON.parse(onboardingRaw) : []);
-    setMasterData(masterRaw ? JSON.parse(masterRaw) : []);
-    setAssets(assetsRaw ? JSON.parse(assetsRaw) : []);
-    setCandidates(candidatesRaw ? JSON.parse(candidatesRaw) : []);
+  const loadData = async () => {
+    try {
+      const [onbRes, masterRes, esiRes, epfRes, nomRes] = await Promise.all([
+        getAllOnboardingSubmissions(),
+        getEmployees(),
+        getAllESISubmissions(),
+        getAllEPFSubmissions(),
+        getAllNominationSubmissions()
+      ]);
+
+      if (onbRes.success) {
+        setOnboarding(onbRes.data.map((s: any) => ({
+          id: s.id,
+          name: s.name,
+          email: s.email,
+          department: s.department,
+          status: s.status === "Approved" ? "Saved" : "Pending",
+          submittedAt: s.submittedAt,
+          form: s.formData || {},
+        })));
+        
+        setCandidates(onbRes.data.map((s: any) => ({
+          id: s.id,
+          name: s.name,
+          email: s.email,
+          department: s.department,
+          createdAt: s.submittedAt,
+        })));
+      }
+      
+      if (esiRes.success) setEsiForms(esiRes.data);
+      if (epfRes.success) setEpfForms(epfRes.data);
+      if (nomRes.success) setNomForms(nomRes.data);
+
+      setMasterData(masterRes.map((m: any) => ({
+        id: m.EMPNO,
+        savedAt: m.created_at || m.updated_at,
+        form: { ...m, employeeNumber: m.EMPNO },
+      })));
+    } catch (err) {
+      console.error("Failed to load data:", err);
+    }
   };
 
   useEffect(() => {
     loadData();
   }, []);
 
-  const handleGenerateLinks = (e: React.FormEvent) => {
+  const handleGenerateLinks = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCandName.trim() || !newCandEmail.trim()) return;
 
     const candId = "cand_" + Date.now();
-    const newCand = {
-      id: candId,
-      name: newCandName,
-      email: newCandEmail,
-      department: newCandDept || "Engineering",
-      createdAt: new Date().toISOString(),
-    };
-
-    const updatedCands = [newCand, ...candidates];
-    setCandidates(updatedCands);
-    localStorage.setItem("onboarding_candidates", JSON.stringify(updatedCands));
+    
+    try {
+      await submitOnboardingFormToBackend(candId, {
+        name: newCandName,
+        presentEmail: newCandEmail,
+        department: newCandDept || "Engineering"
+      });
+      await loadData();
+    } catch (err) {
+      alert("Failed to create candidate in backend.");
+      return;
+    }
 
     const origin = window.location.origin;
     setGeneratedLinks({
@@ -675,12 +721,14 @@ export default function AdminDashboard() {
   };
 
   const candidateRows = useMemo(() => {
-    const rows = candidates.map((cand) => {
+    return candidates.map((cand) => {
       const submission = onboarding.find((s) => s.id === cand.id);
+      
+      const hasEsi = esiForms.some((e) => e.candidateId === cand.id);
+      const hasEpf = epfForms.some((e) => e.candidateId === cand.id);
+      const hasNomination = nomForms.some((e) => e.candidateId === cand.id);
 
-      const hasEsi = localStorage.getItem(`esi_submission_${cand.id}`) !== null;
-      const hasEpf = localStorage.getItem(`epf_submission_${cand.id}`) !== null;
-      const hasNomination = localStorage.getItem(`nomination_submission_${cand.id}`) !== null;
+      const isSubmitted = submission && Object.keys(submission.form || {}).length > 5;
 
       return {
         id: cand.id,
@@ -688,32 +736,13 @@ export default function AdminDashboard() {
         email: cand.email,
         department: cand.department,
         createdAt: cand.createdAt,
-        submission,
+        submission: isSubmitted ? submission : undefined,
         hasEsi,
         hasEpf,
         hasNomination,
       };
     });
-
-    // Fallback for pre-existing onboarding submissions
-    onboarding.forEach((sub) => {
-      if (!rows.some((r) => r.id === sub.id)) {
-        rows.push({
-          id: sub.id,
-          name: sub.form.name || "N/A",
-          email: sub.form.presentEmail || "—",
-          department: sub.form.department || "—",
-          createdAt: sub.submittedAt,
-          submission: sub,
-          hasEsi: false,
-          hasEpf: false,
-          hasNomination: false,
-        });
-      }
-    });
-
-    return rows;
-  }, [candidates, onboarding]);
+  }, [candidates, onboarding, esiForms, epfForms, nomForms]);
 
   const pendingCount = useMemo(() => onboarding.filter((o) => o.status === "Pending").length, [onboarding]);
   const savedCount = useMemo(() => onboarding.filter((o) => o.status === "Saved").length, [onboarding]);
@@ -723,27 +752,17 @@ export default function AdminDashboard() {
     setReviewOpen(true);
   };
 
-  const saveSubmission = (storedForm: StoredOnboardingForm) => {
+  const saveSubmission = async (storedForm: StoredOnboardingForm) => {
     if (!activeSubmission) return;
-    const updatedSubmission: OnboardingSubmission = {
-      ...activeSubmission,
-      status: "Saved",
-      form: storedForm,
-    };
-    const updated = onboarding.map((o) => (o.id === activeSubmission.id ? updatedSubmission : o));
-    setOnboarding(updated);
-    localStorage.setItem(STORAGE.onboarding, JSON.stringify(updated));
-
-    const masterUpdated = [...masterData];
-    const existingIndex = masterUpdated.findIndex((m) => m.id === activeSubmission.id);
-    const record = { id: activeSubmission.id, savedAt: new Date().toISOString(), form: storedForm };
-    if (existingIndex >= 0) {
-      masterUpdated[existingIndex] = record;
-    } else {
-      masterUpdated.unshift(record);
+    try {
+      const empNo = storedForm.employeeNumber || `EMP-${Date.now()}`;
+      await submitOnboardingFormToBackend(activeSubmission.id, storedForm);
+      await approveOnboardingForm(activeSubmission.id, empNo);
+      await loadData();
+      setReviewOpen(false);
+    } catch (e: any) {
+      alert("Failed to save to master: " + e.message);
     }
-    setMasterData(masterUpdated);
-    localStorage.setItem(STORAGE.master, JSON.stringify(masterUpdated));
   };
 
   const handleGeneratePdf = (form: StoredOnboardingForm) => {
