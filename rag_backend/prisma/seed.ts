@@ -17,7 +17,7 @@ async function main() {
             email: "test@example.com",
             username: "Test User",
             employee_id: "EMP001",
-            department_id: "IT",
+            department_id: "Admin",
             password_hash: passwordHash,
         },
     });
