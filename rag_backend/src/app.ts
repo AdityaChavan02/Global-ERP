@@ -5,6 +5,7 @@ import personalizationRoutes from "./routes/personalizationRoutes";
 import employeeRoutes from "./routes/employeeRoutes";
 import formSubmissionRoutes from "./routes/formSubmissionRoutes";
 import mailRoutes from "./routes/mailRoutes";
+import chatRoutes from "./routes/chatRoutes";
 import cookieParser from "cookie-parser";
 
 const app = express();
@@ -23,5 +24,6 @@ app.use("/api", personalizationRoutes);
 app.use("/api", employeeRoutes);
 app.use("/api", formSubmissionRoutes);
 app.use("/api", mailRoutes);
+app.use("/api", chatRoutes);
 
 export default app;

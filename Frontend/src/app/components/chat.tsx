@@ -30,6 +30,7 @@ import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import VendorRegistrationForm from "./VendorRegistrationForm";
 import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
+import { createChatSession, getUserChatSessions, addMessage } from "@/app/services/chatApi";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -92,6 +93,23 @@ const departments = [
   "Artificial Intelligence",
   "Admin",
 ];
+
+const departmentIdMap: Record<string, string> = {
+  "dept-architecture": "Architecture",
+  "dept-structural": "Structural",
+  "dept-mechanical": "Mechanical",
+  "dept-electrical": "Electrical",
+  "dept-plumbing": "Plumbing",
+  "dept-hr": "HR",
+  "dept-finance": "Finance",
+  "dept-accounting": "Accounting",
+  "dept-procurement": "Procurement",
+  "dept-export": "Export",
+  "dept-pmg": "PMG",
+  "dept-construction": "Construction",
+  "dept-ai": "Artificial Intelligence",
+  "dept-admin": "Admin",
+};
 
 // ─── Resume Data ─────────────────────────────────────────────────────────────
 
@@ -722,6 +740,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [selectedDept, setSelectedDept] = useState("Architecture");
+  const [chatSessionId, setChatSessionId] = useState<number | null>(null);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
@@ -796,12 +815,8 @@ export default function Chat() {
 
         // Auto-select department if it matches our list
         if (user.department_id) {
-          const matchedDept = departments.find(
-            d => d.toLowerCase() === user.department_id.toLowerCase()
-          );
-          if (matchedDept) {
-            setSelectedDept(matchedDept);
-          }
+          const displayName = departmentIdMap[user.department_id.toLowerCase()] || user.department_id;
+          setSelectedDept(displayName);
         }
 
         // Fetch personalization from backend
@@ -837,6 +852,31 @@ export default function Chat() {
       }
     }
   }, []);
+
+  // Load chat history from backend when user is set
+  useEffect(() => {
+    if (currentUser) {
+      getUserChatSessions(currentUser.id)
+        .then((sessions) => {
+          // Convert backend ChatSession objects to ChatHistory objects
+          const history: ChatHistory[] = sessions.map((session) => ({
+            id: session.id,
+            title: session.title || `Chat - ${new Date(session.created_at).toLocaleDateString()}`,
+            messages: (session.messages || []).map((msg) => ({
+              id: msg.id,
+              sender: msg.role === "user" ? "user" : "bot",
+              timestamp: new Date(msg.created_at),
+              ...msg.content, // Spread the content to include text, tableData, diagramType, etc.
+            })),
+            timestamp: new Date(session.created_at),
+          }));
+          setChatHistory(history);
+        })
+        .catch((err) => {
+          console.error("Error loading chat history:", err);
+        });
+    }
+  }, [currentUser]);
 
   const updatePersonalizationState = (newSettings: Partial<typeof personalization>) => {
     const updated = { ...personalization, ...newSettings };
@@ -1180,7 +1220,7 @@ export default function Chat() {
 
   // ─── Message Handlers ─────────────────────────────────────────────────────
 
-  const handleSendMessage = (e: React.FormEvent, overrideText?: string) => {
+  const handleSendMessage = async (e: React.FormEvent, overrideText?: string) => {
     e.preventDefault();
     const textToSend = overrideText ?? inputValue;
     if (!textToSend.trim() && attachedFiles.length === 0) return;
@@ -1197,7 +1237,32 @@ export default function Chat() {
     setAttachedFiles([]);
     if (textareaRef.current) textareaRef.current.style.height = "auto";
 
-    setTimeout(() => {
+    // Save user message to backend and get/create session
+    let sessionId = chatSessionId;
+    if (currentUser) {
+      try {
+        // Create chat session if it doesn't exist
+        if (!sessionId) {
+          const session = await createChatSession(
+            currentUser.id,
+            currentUser.department_id,
+            textToSend.substring(0, 50) + (textToSend.length > 50 ? "..." : "")
+          );
+          sessionId = session.id;
+          setChatSessionId(sessionId);
+        }
+
+        // Save user message
+        await addMessage(sessionId, "user", { text: messageText });
+      } catch (error) {
+        console.error("Error saving user message:", error);
+      }
+    }
+
+    // Use the sessionId we have (either from state or just created)
+    const finalSessionId = sessionId;
+    
+    setTimeout(async () => {
       const response = getBotResponse(textToSend);
       const botMessage: Message = {
         id: Date.now() + 1,
@@ -1212,11 +1277,21 @@ export default function Chat() {
         showVendorManagementButton: response.showVendorManagementButton,
         showVendorRegistrationForm: response.showVendorRegistrationForm,
       };
+      
+      // Save bot message to backend
+      if (currentUser && finalSessionId) {
+        try {
+          await addMessage(finalSessionId, "assistant", response);
+        } catch (error) {
+          console.error("Error saving bot message:", error);
+        }
+      }
+      
       setMessages((prev) => {
         const newMessages = [...prev, botMessage];
         if (currentChatId === null && prev.length === 1) {
           const newChat: ChatHistory = {
-            id: Date.now(),
+            id: finalSessionId || Date.now(), // Use the real database ID if available
             title: prev[0]?.text.substring(0, 40) + (prev[0]?.text.length > 40 ? "..." : ""),
             messages: newMessages,
             timestamp: new Date(),
@@ -1261,11 +1336,16 @@ export default function Chat() {
     }
     setMessages([]);
     setCurrentChatId(null);
+    setChatSessionId(null);
   };
 
   const handleSelectChat = (chatId: number) => {
     const found = chatHistory.find((c) => c.id === chatId);
-    if (found) { setMessages(found.messages); setCurrentChatId(chatId); }
+    if (found) {
+      setMessages(found.messages);
+      setCurrentChatId(chatId);
+      setChatSessionId(chatId);
+    }
   };
 
   const currentPrompts = departmentPrompts[selectedDept] ?? departmentPrompts["Architecture"];

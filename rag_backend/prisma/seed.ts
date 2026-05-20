@@ -6,10 +6,23 @@ const prisma = new PrismaClient();
 async function main() {
     console.log("Start seeding...");
 
-    // 1. Hash a password for our test users
+    // 1. Create departments first
+    const adminDept = await prisma.department.upsert({
+        where: { name: "Admin" },
+        update: {},
+        create: {
+            id: "dept-admin",
+            name: "Admin",
+            code: "ADMIN",
+        },
+    });
+
+    console.log(`Created department: ${adminDept.name}`);
+
+    // 2. Hash a password for our test users
     const passwordHash = await bcrypt.hash("123456", 10);
 
-    // 2. Create a test user automatically!
+    // 3. Create a test user automatically!
     const user = await prisma.user.upsert({
         where: { email: "test@example.com" },
         update: {},
@@ -17,7 +30,7 @@ async function main() {
             email: "test@example.com",
             username: "Test User",
             employee_id: "EMP001",
-            department_id: "Admin",
+            department_id: adminDept.id,
             password_hash: passwordHash,
         },
     });
