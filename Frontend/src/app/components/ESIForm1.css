@@ -1,0 +1,82 @@
+/* ESIForm1.css */
+
+.esic-page {
+  width: 820px;
+  background: #ffffff;
+  border: 1px solid #888888;
+  padding: 20px 24px;
+  font-family: 'Times New Roman', Times, serif;
+  color: #000000;
+  box-sizing: border-box;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Print utility styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .esic-page {
+    border: none !important;
+    padding: 10mm 12mm 12mm 12mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    box-sizing: border-box !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  /* Balanced compression for print spacing to guarantee exactly 1 page */
+  .esic-page td {
+    padding: 1.5px 3px !important;
+    font-size: 8px !important;
+  }
+
+  .esic-page th {
+    padding: 1.5px 2px !important;
+    font-size: 8px !important;
+  }
+
+  .esic-page input {
+    font-size: 8px !important;
+    height: 14px !important;
+  }
+
+  .esic-page textarea {
+    font-size: 8px !important;
+  }
+
+  .esic-page p {
+    font-size: 7.5px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .esic-page .text-\[13px\] {
+    font-size: 9.5px !important;
+  }
+
+  .esic-page .text-\[12px\] {
+    font-size: 8.5px !important;
+  }
+
+  .esic-page .text-\[11px\] {
+    font-size: 8px !important;
+  }
+}

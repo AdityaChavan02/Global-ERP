@@ -14,6 +14,7 @@ import {
   Sparkles,
   Upload,
   Trash2,
+  LayoutDashboard,
 } from "lucide-react";
 import ThemeToggle from "../../theme/ThemeToggle";
 import { useTheme } from "../../theme/use-theme";
@@ -29,13 +30,6 @@ import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import VendorRegistrationForm from "./VendorRegistrationForm";
 import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
-import {
-  getChatSessions,
-  createChatSession,
-  getChatMessages,
-  createChatMessage,
-  deleteChatSession,
-} from "@/app/services/chatApi";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -746,7 +740,7 @@ export default function Chat() {
   const [genericUploadOpen, setGenericUploadOpen] = useState(false);
   const [genericUploadTitle, setGenericUploadTitle] = useState("");
   const [internalIssueFormOpen, setInternalIssueFormOpen] = useState(false);
-  const [recruitFormOpen, setRecruitFormOpen] = useState(false);
+
   const [relievingFormOpen, setRelievingFormOpen] = useState(false);
   const [relievingData, setRelievingData] = useState<{ name: string; designation: string; doj: string; dor: string } | null>(null);
   const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
@@ -788,7 +782,7 @@ export default function Chat() {
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
-    
+
     if (!storedUser) {
       navigate('/');
       return;
@@ -843,24 +837,6 @@ export default function Chat() {
       }
     }
   }, []);
-
-  useEffect(() => {
-    if (currentUser) {
-      getChatSessions()
-        .then((data) => {
-          const history: ChatHistory[] = data.sessions.map((session) => ({
-            id: session.id,
-            title: session.title,
-            timestamp: new Date(session.created_at),
-            messages: [], // Lazy load messages later
-          }));
-          setChatHistory(history);
-        })
-        .catch((err) => {
-          console.error("Failed to load chat sessions from backend:", err);
-        });
-    }
-  }, [currentUser]);
 
   const updatePersonalizationState = (newSettings: Partial<typeof personalization>) => {
     const updated = { ...personalization, ...newSettings };
@@ -1173,6 +1149,9 @@ export default function Chat() {
 
     // ── Admin Department ──────────────────────────────────────────────────
     if (selectedDept === "Admin") {
+      if (lowerTrimmed.includes("dashboard") || lowerTrimmed.includes("admin dashboard") || lowerTrimmed.includes("onboarding list")) {
+        return { text: "To review candidate onboarding submissions, edit details, assign employee IDs, and manage the Employee Master Data directory, please visit the Admin Dashboard.", showVendorManagementButton: true };
+      }
       if (lowerTrimmed.includes("all employee") || lowerTrimmed.includes("employee master data") || lowerTrimmed.includes("show all"))
         return { text: "Here is the complete employee master data:", tableData: { headers: ["Sr.No", "Emp ID", "Employee Name", "Designation", "DOJ", "Contact No", "DOB", "Aadhar No.", "PAN", "Bank Name", "Account Number", "IFSC Code", "UAN No."], rows: employeeData.map((e) => [e.srNo, e.empId, e.empName, e.designation, e.doj, e.contactNo, e.dob, e.aadharNo, e.pan, e.bankName, e.accountNumber, e.ifscCode, e.uanNo]) }, employeeTable: true };
       if (lowerTrimmed.includes("joining date") || lowerTrimmed.includes("recent joining") || lowerTrimmed.includes("by joining")) {
@@ -1201,7 +1180,7 @@ export default function Chat() {
 
   // ─── Message Handlers ─────────────────────────────────────────────────────
 
-  const handleSendMessage = async (e: React.FormEvent, overrideText?: string) => {
+  const handleSendMessage = (e: React.FormEvent, overrideText?: string) => {
     e.preventDefault();
     const textToSend = overrideText ?? inputValue;
     if (!textToSend.trim() && attachedFiles.length === 0) return;
@@ -1212,104 +1191,44 @@ export default function Chat() {
       messageText += `\n\n[Attached files: ${fileNames}]`;
     }
 
+    const userMessage: Message = { id: Date.now(), text: messageText, sender: "user", timestamp: new Date() };
+    setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
     setAttachedFiles([]);
     if (textareaRef.current) textareaRef.current.style.height = "auto";
 
-    try {
-      let activeSessionId = currentChatId;
-
-      // 1. If starting a new session, create it in the database first
-      if (activeSessionId === null) {
-        const title = textToSend.substring(0, 40) + (textToSend.length > 40 ? "..." : "");
-        const { session } = await createChatSession({
-          title,
-          department_id: selectedDept,
-        });
-        activeSessionId = session.id;
-        setCurrentChatId(session.id);
-        
-        const newChat: ChatHistory = {
-          id: session.id,
-          title: session.title,
-          messages: [],
-          timestamp: new Date(session.created_at),
-        };
-        setChatHistory((h) => [newChat, ...h]);
-      }
-
-      // 2. Persist the User's Message to Database
-      const userContent = {
-        type: "user_message",
-        content: [{ type: "text" as const, data: messageText }],
+    setTimeout(() => {
+      const response = getBotResponse(textToSend);
+      const botMessage: Message = {
+        id: Date.now() + 1,
+        text: response.text,
+        sender: "bot",
+        timestamp: new Date(),
+        tableData: response.tableData,
+        diagramType: response.diagramType,
+        resumeCards: response.resumeCards,
+        showPortalLinks: response.showPortalLinks,
+        employeeTable: response.employeeTable,
+        showVendorManagementButton: response.showVendorManagementButton,
+        showVendorRegistrationForm: response.showVendorRegistrationForm,
       };
-
-      const { data: userMsg } = await createChatMessage(activeSessionId, {
-        role: "user",
-        content: userContent,
-      });
-
-      const userMessage: Message = {
-        id: userMsg.id,
-        text: messageText,
-        sender: "user",
-        timestamp: new Date(userMsg.created_at),
-      };
-
-      // Add user message to UI state immediately
-      setMessages((prev) => [...prev, userMessage]);
-
-      // 3. Trigger Bot Response
-      setTimeout(async () => {
-        try {
-          const response = getBotResponse(textToSend);
-          const contentBlocks: any[] = [{ type: "text" as const, data: response.text }];
-          if (response.tableData) {
-            contentBlocks.push({ type: "table" as const, data: response.tableData });
-          }
-
-          const botContent = {
-            type: "assistant_response",
-            content: contentBlocks,
+      setMessages((prev) => {
+        const newMessages = [...prev, botMessage];
+        if (currentChatId === null && prev.length === 1) {
+          const newChat: ChatHistory = {
+            id: Date.now(),
+            title: prev[0]?.text.substring(0, 40) + (prev[0]?.text.length > 40 ? "..." : ""),
+            messages: newMessages,
+            timestamp: new Date(),
           };
-
-          const { data: botMsg } = await createChatMessage(activeSessionId!, {
-            role: "assistant",
-            content: botContent,
-          });
-
-          const botMessage: Message = {
-            id: botMsg.id,
-            text: response.text,
-            sender: "bot",
-            timestamp: new Date(botMsg.created_at),
-            tableData: response.tableData,
-            diagramType: response.diagramType,
-            resumeCards: response.resumeCards,
-            showPortalLinks: response.showPortalLinks,
-            employeeTable: response.employeeTable,
-            showVendorManagementButton: response.showVendorManagementButton,
-            showVendorRegistrationForm: response.showVendorRegistrationForm,
-          };
-
-          setMessages((prev) => [...prev, botMessage]);
-
-          // Update message history in local cache for sidebar/quick toggle
-          setChatHistory((h) =>
-            h.map((c) =>
-              c.id === activeSessionId
-                ? { ...c, messages: [...c.messages, userMessage, botMessage] }
-                : c
-            )
-          );
-        } catch (botErr) {
-          console.error("Failed to save assistant message:", botErr);
+          setChatHistory((h) => [newChat, ...h]);
+          setCurrentChatId(newChat.id);
+        } else if (currentChatId !== null) {
+          setChatHistory((h) => h.map((c) => (c.id === currentChatId ? { ...c, messages: newMessages } : c)));
         }
-      }, 800);
-
-    } catch (err) {
-      console.error("Failed to process message flow:", err);
-    }
+        return newMessages;
+      });
+    }, 800);
   };
 
   const handleExampleClick = (prompt: string) => {
@@ -1344,101 +1263,9 @@ export default function Chat() {
     setCurrentChatId(null);
   };
 
-  const handleSelectChat = async (chatId: number) => {
+  const handleSelectChat = (chatId: number) => {
     const found = chatHistory.find((c) => c.id === chatId);
-    if (found) {
-      if (found.messages.length === 0) {
-        try {
-          const { messages: backendMessages } = await getChatMessages(chatId);
-          
-          // Map backend Message list to frontend UI Message format
-          const mappedMessages: Message[] = backendMessages.map((msg) => {
-            const content = msg.content;
-            const textBlock = content?.content?.find((c) => c.type === "text");
-            const tableBlock = content?.content?.find((c) => c.type === "table");
-            
-            // Re-infer properties from text content or type indicators if present
-            const isBot = msg.role === "assistant";
-            const textContent = textBlock?.data || "";
-            const lowerText = textContent.toLowerCase();
-
-            // Check if there are specialized layout indicators
-            let diagramType: Message["diagramType"] = undefined;
-            if (lowerText.includes("door elevation diagram")) diagramType = "nbc-door-elevation";
-            else if (lowerText.includes("staircase section diagram") || lowerText.includes("staircase diagram")) diagramType = "nbc-staircase-section";
-            else if (lowerText.includes("setback plan diagram") || lowerText.includes("setback diagram")) diagramType = "midc-setback-plan";
-            else if (lowerText.includes("room layout diagram")) diagramType = "nbc-room-layout";
-            else if (lowerText.includes("window elevation diagram")) diagramType = "nbc-window-elevation";
-            else if (lowerText.includes("industrial layout diagram") || lowerText.includes("industrial building layout")) diagramType = "midc-industrial-layout";
-
-            // Infer resume cards
-            let resumeCards: ResumeCard[] | undefined = undefined;
-            if (isBot && (lowerText.includes("resumes") || lowerText.includes("shortlisted") || lowerText.includes("candidates") || lowerText.includes("rejected") || lowerText.includes("under review") || lowerText.includes("experience"))) {
-              // Find matching resume cards using the exact filter heuristics
-              if (lowerText.includes("architecture")) {
-                resumeCards = resumeData.filter(r => r.dept.toLowerCase() === "architecture");
-              } else if (lowerText.includes("structural")) {
-                resumeCards = resumeData.filter(r => r.dept.toLowerCase() === "structural");
-              } else if (lowerText.includes("shortlisted")) {
-                resumeCards = resumeData.filter(r => r.status === "Shortlisted");
-              } else if (lowerText.includes("rejected")) {
-                resumeCards = resumeData.filter(r => r.status === "Rejected");
-              } else if (lowerText.includes("under review")) {
-                resumeCards = resumeData.filter(r => r.status === "Under Review");
-              } else if (lowerText.includes("senior")) {
-                resumeCards = resumeData.filter(r => r.level === "Senior");
-              } else if (lowerText.includes("junior")) {
-                resumeCards = resumeData.filter(r => r.level === "Junior");
-              } else if (lowerText.includes("mid-level") || lowerText.includes("mid level")) {
-                resumeCards = resumeData.filter(r => r.level === "Mid-Level");
-              } else if (lowerText.includes("fresher")) {
-                resumeCards = resumeData.filter(r => r.level === "Fresher");
-              } else {
-                resumeCards = resumeData;
-              }
-            }
-
-            return {
-              id: msg.id,
-              text: textContent,
-              sender: isBot ? "bot" as const : "user" as const,
-              timestamp: new Date(msg.created_at),
-              tableData: tableBlock?.data,
-              diagramType,
-              resumeCards,
-              showPortalLinks: isBot && (lowerText.includes("portal") || lowerText.includes("dgft") || lowerText.includes("icegate")),
-              employeeTable: isBot && (lowerText.includes("employee master data") || lowerText.includes("complete employee details") || lowerText.includes("employees sorted")),
-              showVendorManagementButton: isBot && (lowerText.includes("vendor management dashboard") || lowerText.includes("comprehensive vendor list")),
-              showVendorRegistrationForm: isBot && lowerText.includes("opening vendor registration form"),
-            };
-          });
-
-          setChatHistory((h) =>
-            h.map((c) => (c.id === chatId ? { ...c, messages: mappedMessages } : c))
-          );
-          setMessages(mappedMessages);
-        } catch (err) {
-          console.error("Failed to load messages for session:", err);
-        }
-      } else {
-        setMessages(found.messages);
-      }
-      setCurrentChatId(chatId);
-    }
-  };
-
-  const handleDeleteChat = async (e: React.MouseEvent, chatId: number) => {
-    e.stopPropagation(); // Avoid triggering chat selection
-    try {
-      await deleteChatSession(chatId);
-      setChatHistory((prev) => prev.filter((c) => c.id !== chatId));
-      if (currentChatId === chatId) {
-        setMessages([]);
-        setCurrentChatId(null);
-      }
-    } catch (err) {
-      console.error("Failed to delete chat session from backend:", err);
-    }
+    if (found) { setMessages(found.messages); setCurrentChatId(chatId); }
   };
 
   const currentPrompts = departmentPrompts[selectedDept] ?? departmentPrompts["Architecture"];
@@ -1526,26 +1353,9 @@ export default function Chat() {
             <div>
               <p className="text-xs font-medium text-gray-400 px-3 py-1 mt-2">Today</p>
               {todayChats.map((chat) => (
-                <div
-                  key={chat.id}
-                  className={`group w-full flex items-center justify-between rounded-lg hover:bg-sidebar-accent/50 transition-colors ${
-                    currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"
-                  }`}
-                >
-                  <button
-                    onClick={() => handleSelectChat(chat.id)}
-                    className="flex-1 text-left px-3 py-2 text-sm truncate outline-none"
-                  >
-                    {chat.title}
-                  </button>
-                  <button
-                    onClick={(e) => handleDeleteChat(e, chat.id)}
-                    title="Delete chat"
-                    className="opacity-0 group-hover:opacity-100 p-2 mr-1 text-gray-400 hover:text-red-500 rounded transition-opacity"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
+                  <p className="text-sm truncate">{chat.title}</p>
+                </button>
               ))}
             </div>
           )}
@@ -1553,30 +1363,14 @@ export default function Chat() {
             <div>
               <p className="text-xs font-medium text-gray-400 px-3 py-1 mt-2">Previous 7 Days</p>
               {olderChats.map((chat) => (
-                <div
-                  key={chat.id}
-                  className={`group w-full flex items-center justify-between rounded-lg hover:bg-sidebar-accent/50 transition-colors ${
-                    currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"
-                  }`}
-                >
-                  <button
-                    onClick={() => handleSelectChat(chat.id)}
-                    className="flex-1 text-left px-3 py-2 text-sm truncate outline-none"
-                  >
-                    {chat.title}
-                  </button>
-                  <button
-                    onClick={(e) => handleDeleteChat(e, chat.id)}
-                    title="Delete chat"
-                    className="opacity-0 group-hover:opacity-100 p-2 mr-1 text-gray-400 hover:text-red-500 rounded transition-opacity"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
+                  <p className="text-sm truncate">{chat.title}</p>
+                </button>
               ))}
             </div>
           )}
         </div>
+
         <div className="px-2 pb-2">
           <button onClick={() => setUploadModalOpen(true)} className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer hover:opacity-90" style={{ backgroundColor: "#0dc74b", color: "#fff" }}>
             <Upload className="w-4 h-4" /><span>Upload data</span>
@@ -1634,50 +1428,7 @@ export default function Chat() {
                   <Dialog.Close className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></Dialog.Close>
                 </div>
                 <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-8 text-[15px]">
-                  <div className="space-y-6 border-b border-gray-100 pb-8">
-                    <div className="flex items-start justify-between">
-                      <div className="space-y-1 max-w-[80%]">
-                        <label className="font-medium text-gray-900">Base style and tone</label>
-                        <p className="text-sm text-gray-500">Set the style and tone of how globalerp responds to you.</p>
-                      </div>
-                      <select
-                        value={personalization.baseStyle}
-                        onChange={(e) => updatePersonalizationState({ baseStyle: e.target.value })}
-                        className="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 outline-none"
-                      >
-                        {["Default", "Professional", "Casual", "Creative", "Concise"].map(opt => (
-                          <option key={opt} value={opt}>{opt}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="pt-2">
-                      <h4 className="font-medium text-gray-900 mb-1">Characteristics</h4>
-                      <p className="text-sm text-gray-500 mb-4">Choose additional customizations on top of your base style and tone.</p>
-                      <div className="space-y-4">
-                        {[
-                          { key: "warm", label: "Warm" },
-                          { key: "enthusiastic", label: "Enthusiastic" },
-                          { key: "headersAndLists", label: "Headers & Lists" },
-                          { key: "emoji", label: "Emoji" }
-                        ].map(({ key, label }) => (
-                          <div key={key} className="flex items-center justify-between">
-                            <span className="text-gray-900">{label}</span>
-                            <select
-                              value={personalization.characteristics[key as keyof typeof personalization.characteristics]}
-                              onChange={(e) => updatePersonalizationState({
-                                characteristics: { ...personalization.characteristics, [key]: e.target.value }
-                              })}
-                              className="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 outline-none"
-                            >
-                              {["Default", "On", "Off"].map(opt => (
-                                <option key={opt} value={opt}>{opt}</option>
-                              ))}
-                            </select>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+
                   <div className="space-y-6 border-b border-gray-100 pb-8">
                     <div className="flex items-start justify-between">
                       <div className="space-y-1 max-w-[80%]">
@@ -1692,15 +1443,7 @@ export default function Chat() {
                         <Switch.Thumb className="block w-5 h-5 bg-white rounded-full transition-transform translate-x-0.5 data-[state=checked]:translate-x-[22px] shadow-sm" />
                       </Switch.Root>
                     </div>
-                    <div className="space-y-2 pt-2">
-                      <label className="font-medium text-gray-900">Custom instructions</label>
-                      <textarea
-                        value={personalization.customInstructions}
-                        onChange={(e) => updatePersonalizationState({ customInstructions: e.target.value })}
-                        className="w-full border border-gray-200 rounded-xl p-3 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-300 resize-none min-h-[60px]"
-                        placeholder="Additional behavior, style, and tone preferences"
-                      />
-                    </div>
+
                   </div>
                   <div className="space-y-6 border-b border-gray-100 pb-8">
                     <h3 className="text-lg font-medium text-gray-900">About you</h3>
@@ -1783,7 +1526,7 @@ export default function Chat() {
             </div>
             <div className="space-y-3">
               {(selectedDept === "Admin"
-                ? [{ label: "Onboarding Form", icon: "📋" }, { label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Add new recruit", icon: "👤" }, { label: "Add new vendor", icon: "🤝" }, { label: "IT asset form", icon: "💻" }]
+                ? [{ label: "Onboarding Form", icon: "📋" }, { label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Add new vendor", icon: "🤝" }, { label: "IT asset form", icon: "💻" }]
                 : selectedDept === "Procurement"
                   ? [{ label: "Vendor registration", icon: "🤝" }]
                   : selectedDept === "HR"
@@ -1794,7 +1537,7 @@ export default function Chat() {
                   if ((label === "Vendor registration" || label === "Add new vendor") && (selectedDept === "Procurement" || selectedDept === "Admin")) { setUploadModalOpen(false); setVendorFormOpen(true); }
                   else if (label === "Add new person to project") { setUploadModalOpen(false); setAddPersonFormOpen(true); }
                   else if (label === "IT asset form" && selectedDept === "Admin") { setUploadModalOpen(false); setAssetFormOpen(true); }
-                  else if (label === "Add new recruit" && selectedDept === "Admin") { setUploadModalOpen(false); setRecruitFormOpen(true); }
+
                   else if (label === "Onboarding Form" && selectedDept === "Admin") { setUploadModalOpen(false); setOnboardingFormOpen(true); }
                   else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); setRelievingFormOpen(true); }
                   else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); setOfferLetterFormOpen(true); }
@@ -1912,7 +1655,15 @@ export default function Chat() {
             </div>
             <form onSubmit={(e) => {
               e.preventDefault();
-              console.log("IT Asset Form Submitted:", assetFormData);
+              const existingRaw = localStorage.getItem("itAssetAssignments");
+              const existing = existingRaw ? JSON.parse(existingRaw) : [];
+              const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now());
+              existing.unshift({
+                id,
+                submittedAt: new Date().toISOString(),
+                ...assetFormData,
+              });
+              localStorage.setItem("itAssetAssignments", JSON.stringify(existing));
               setAssetFormOpen(false);
               setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
             }} className="space-y-4">
@@ -2089,76 +1840,7 @@ export default function Chat() {
         </div>
       )}
 
-      {/* ════════ ADD NEW RECRUIT FORM ════════ */}
-      {recruitFormOpen && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm" onClick={() => setRecruitFormOpen(false)}>
-          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl my-auto p-6 border border-border" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-primary">Add New Recruit</h2>
-              <button onClick={() => setRecruitFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"><X className="w-5 h-5" /></button>
-            </div>
-            <form onSubmit={(e) => { e.preventDefault(); setRecruitFormOpen(false); }} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[
-                  { label: "Emp ID", ph: "Enter Employee ID" },
-                  { label: "Emp Name", ph: "Enter full name" },
-                  { label: "AADHAR No.", ph: "Enter 12-digit AADHAR" },
-                  { label: "PAN Card No.", ph: "Enter PAN number" },
-                  { label: "Contact No.", ph: "Enter contact number" },
-                  { label: "Bank Name", ph: "Enter bank name" },
-                  { label: "IFSC Code", ph: "Enter IFSC code" },
-                  { label: "Account No.", ph: "Enter account number" },
-                  { label: "UAN No.", ph: "Enter UAN number" },
-                ].map(({ label, ph }) => (
-                  <div key={label}>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
-                    <input type="text" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder={ph} />
-                  </div>
-                ))}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Date of Joining (DOJ)</label>
-                  <input type="date" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Date of Birth (DOB)</label>
-                  <input type="date" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Address</label>
-                  <textarea required rows={3} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm resize-none" placeholder="Enter complete address" />
-                </div>
-                {/* Emergency Contact Section */}
-                <div className="md:col-span-2">
-                  <div className="flex items-center gap-2 mt-2 mb-3">
-                    <div className="h-px flex-1 bg-gray-200" />
-                    <span className="text-xs font-semibold text-[#010073] uppercase tracking-wider px-2">Emergency Contact</span>
-                    <div className="h-px flex-1 bg-gray-200" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Contact Name</label>
-                  <input type="text" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder="Enter full name" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Relation to Employee</label>
-                  <select required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm bg-white">
-                    <option value="">Select relation...</option>
-                    <option>Spouse</option><option>Parent</option><option>Sibling</option><option>Child</option><option>Friend</option><option>Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Mobile No.</label>
-                  <input type="tel" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder="Enter mobile number" />
-                </div>
-              </div>
-              <div className="flex gap-3 pt-4 border-t mt-4">
-                <button type="button" onClick={() => setRecruitFormOpen(false)} className="flex-1 px-4 py-2.5 border border-[#010073] rounded-lg text-sm font-medium text-[#010073] hover:bg-blue-50 transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors hover:opacity-90" style={{ backgroundColor: "#010073" }}>Submit Form</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+
 
       {/* ════════ RELIEVING FORM ════════ */}
       {relievingFormOpen && !relievingData && (
@@ -2168,7 +1850,23 @@ export default function Chat() {
               <h2 className="text-lg font-semibold text-primary">Relieving Form</h2>
               <button onClick={() => setRelievingFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.target as HTMLFormElement); setRelievingData({ name: fd.get("name") as string, designation: fd.get("designation") as string, doj: fd.get("doj") as string, dor: fd.get("dor") as string }); }} className="space-y-4">
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.target as HTMLFormElement);
+              const data = {
+                id: "rel_" + Date.now(),
+                name: fd.get("name") as string,
+                designation: fd.get("designation") as string,
+                doj: fd.get("doj") as string,
+                dor: fd.get("dor") as string,
+                generatedAt: new Date().toISOString()
+              };
+              setRelievingData(data);
+              const existing = localStorage.getItem("generatedRelievingLetters");
+              const list = existing ? JSON.parse(existing) : [];
+              list.push(data);
+              localStorage.setItem("generatedRelievingLetters", JSON.stringify(list));
+            }} className="space-y-4">
               <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Employee Name</label><input name="name" type="text" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder="Enter full name" /></div>
               <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Designation</label><input name="designation" type="text" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder="e.g. Senior Electrical Manager" /></div>
               <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Date of Joining (DOJ)</label><input name="doj" type="date" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" /></div>
@@ -2237,7 +1935,22 @@ export default function Chat() {
       )}
 
       {/* ════════ OFFER LETTER FORM ════════ */}
-      {offerLetterFormOpen && !offerLetterData && <OfferLetterForm onClose={() => setOfferLetterFormOpen(false)} onSubmit={(data) => setOfferLetterData(data)} />}
+      {offerLetterFormOpen && !offerLetterData && (
+        <OfferLetterForm
+          onClose={() => setOfferLetterFormOpen(false)}
+          onSubmit={(data) => {
+            setOfferLetterData(data);
+            const existing = localStorage.getItem("generatedOfferLetters");
+            const list = existing ? JSON.parse(existing) : [];
+            list.push({
+              ...data,
+              id: "offer_" + Date.now(),
+              generatedAt: new Date().toISOString()
+            });
+            localStorage.setItem("generatedOfferLetters", JSON.stringify(list));
+          }}
+        />
+      )}
 
       {/* ════════ OFFER LETTER OUTPUT ════════ */}
       {offerLetterData && <OfferLetterOutput data={offerLetterData} onClose={() => { setOfferLetterData(null); setOfferLetterFormOpen(false); }} />}
@@ -2290,6 +2003,16 @@ export default function Chat() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {selectedDept === "Admin" && (
+              <Link
+                to="/admin-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Admin Dashboard</span>
+              </Link>
+            )}
             <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
               <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
             </button>
@@ -2356,8 +2079,8 @@ export default function Chat() {
                                       return (
                                         <td key={ci} className="px-4 py-3 text-foreground whitespace-nowrap">
                                           {isEmployeeNameColumn && empId ? (
-                                            <Link 
-                                              to={`/employee/${empId}`} 
+                                            <Link
+                                              to={`/employee/${empId}`}
                                               className="font-medium hover:underline cursor-pointer transition-colors text-primary"
                                             >
                                               {cell}
@@ -2441,17 +2164,17 @@ export default function Chat() {
 
 
 
-                      {/* Vendor Management Button */}
+                      {/* Vendor/Admin Management Button */}
                       {message.showVendorManagementButton && (
                         <div className="mt-4 flex gap-3">
                           <Link
-                            to="/vendor-management"
+                            to={selectedDept === "Admin" ? "/admin-dashboard" : "/vendor-management"}
                             className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
                             style={{ backgroundColor: "#010073" }}
                             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#000055")}
                             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#010073")}
                           >
-                            Manage Vendor Registrations
+                            {selectedDept === "Admin" ? "Go to Admin Dashboard" : "Manage Vendor Registrations"}
                           </Link>
                           <button
                             onClick={() => setVendorFormOpen(true)}
