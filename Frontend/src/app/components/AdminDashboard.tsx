@@ -34,12 +34,6 @@ interface MasterRecord {
   form: StoredOnboardingForm;
 }
 
-const STORAGE = {
-  onboarding: "onboardingSubmissions",
-  master: "employeeMasterData",
-  assets: "itAssetAssignments",
-};
-
 const escapeHtml = (value: string) =>
   value
     .replace(/&/g, "&amp;")
@@ -565,7 +559,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<"onboarding" | "master" | "assets">("onboarding");
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
-  const [assets, setAssets] = useState<AssetAssignment[]>([]);
+  const [assets] = useState<AssetAssignment[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
 

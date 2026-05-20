@@ -862,12 +862,22 @@ export default function Chat() {
           const history: ChatHistory[] = sessions.map((session) => ({
             id: session.id,
             title: session.title || `Chat - ${new Date(session.created_at).toLocaleDateString()}`,
-            messages: (session.messages || []).map((msg) => ({
-              id: msg.id,
-              sender: msg.role === "user" ? "user" : "bot",
-              timestamp: new Date(msg.created_at),
-              ...msg.content, // Spread the content to include text, tableData, diagramType, etc.
-            })),
+            messages: (session.messages || []).map((msg) => {
+              const content = msg.content || {};
+              return {
+                id: msg.id,
+                sender: msg.role === "user" ? "user" : "bot",
+                timestamp: new Date(msg.created_at),
+                text: typeof content.text === "string" ? content.text : "",
+                tableData: content.tableData,
+                diagramType: content.diagramType,
+                resumeCards: content.resumeCards,
+                showPortalLinks: content.showPortalLinks,
+                employeeTable: content.employeeTable,
+                showVendorManagementButton: content.showVendorManagementButton,
+                showVendorRegistrationForm: content.showVendorRegistrationForm,
+              };
+            }),
             timestamp: new Date(session.created_at),
           }));
           setChatHistory(history);

@@ -141,7 +141,7 @@ export default function EPFForm2() {
          if (res.success && res.data && res.data.formData) {
             setForm(res.data.formData);
          }
-      }).catch(err => console.log("No existing nomination form found"));
+      }).catch(() => console.log("No existing nomination form found"));
     }
   }, [candidateId]);
 

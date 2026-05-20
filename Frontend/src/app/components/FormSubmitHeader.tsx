@@ -12,7 +12,7 @@ import {
 
 interface FormSubmitHeaderProps {
   formTitle: string;
-  storageKeyPrefix: string; // e.g. "esi_submission_"
+  storageKeyPrefix?: string; // e.g. "esi_submission_"
   formType?: "esi" | "epf" | "nomination" | "onboarding"; // Form type for backend
   candidateName?: string;
   candidateEmail?: string;
@@ -22,7 +22,6 @@ interface FormSubmitHeaderProps {
 
 export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   formTitle,
-  storageKeyPrefix,
   formType,
   candidateName = "",
   candidateEmail = "",
