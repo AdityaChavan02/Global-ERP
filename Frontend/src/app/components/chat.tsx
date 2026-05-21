@@ -26,8 +26,6 @@ import logoDark from "../../imports/Image-11.png";
 import OnboardingFormModal from "./OnboardingFormModal";
 import DiagramRenderer from "./DiagramRenderer";
 import TableExportMenu from "./TableExportMenu";
-import OfferLetterForm from "./OfferLetterForm";
-import OfferLetterOutput from "./OfferLetterOutput";
 import VendorRegistrationForm from "./VendorRegistrationForm";
 import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
 import { createChatSession, getUserChatSessions, addMessage } from "@/app/services/chatApi";
@@ -762,11 +760,6 @@ export default function Chat() {
   const [genericUploadOpen, setGenericUploadOpen] = useState(false);
   const [genericUploadTitle, setGenericUploadTitle] = useState("");
   const [internalIssueFormOpen, setInternalIssueFormOpen] = useState(false);
-
-  const [relievingFormOpen, setRelievingFormOpen] = useState(false);
-  const [relievingData, setRelievingData] = useState<{ name: string; designation: string; doj: string; dor: string } | null>(null);
-  const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
-  const [offerLetterData, setOfferLetterData] = useState<any>(null);
   const [fileOptionsOpen, setFileOptionsOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; employee_id: string; department_id: string; email: string; name: string } | null>(null);
@@ -1336,7 +1329,16 @@ export default function Chat() {
     };
   };
 
-  const resolveBotResponse = async (userText: string) => {
+  const resolveBotResponse = async (userText: string): Promise<{
+    text: string;
+    tableData?: TableData;
+    diagramType?: Message["diagramType"];
+    resumeCards?: ResumeCard[];
+    showPortalLinks?: boolean;
+    employeeTable?: boolean;
+    showVendorManagementButton?: boolean;
+    showVendorRegistrationForm?: boolean;
+  }> => {
     if (selectedDept === "Admin" || selectedDept === "HR") {
       try {
         const employeeResult = await queryEmployeeData(userText);
@@ -1758,8 +1760,8 @@ export default function Chat() {
                   else if (label === "Asset Management Form" && selectedDept === "Admin") { setUploadModalOpen(false); setAssetFormOpen(true); }
 
                   else if (label === "Onboarding Form" && selectedDept === "Admin") { setUploadModalOpen(false); setOnboardingFormOpen(true); }
-                  else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); setRelievingFormOpen(true); }
-                  else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); setOfferLetterFormOpen(true); }
+                  else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); }
+                  else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); }
                   else if (label === "Upload Company Policy" || label === "Upload Resumes") { setUploadModalOpen(false); setGenericUploadTitle(label); setGenericUploadOpen(true); }
                   else if (label === "Internal Issue Form") { setUploadModalOpen(false); setInternalIssueFormOpen(true); }
                 }} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:border-primary/50 hover:bg-primary/10 transition-colors text-left text-sm font-medium text-foreground">
