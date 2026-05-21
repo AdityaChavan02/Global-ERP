@@ -91,7 +91,7 @@ const departments = [
   "PMG",
   "Construction",
   "Artificial Intelligence",
-  "Admin",
+
 ];
 
 const departmentIdMap: Record<string, string> = {
@@ -101,6 +101,7 @@ const departmentIdMap: Record<string, string> = {
   "dept-electrical": "Electrical",
   "dept-plumbing": "Plumbing",
   "dept-hr": "HR",
+  "dept-admin": "Admin",
   "dept-finance": "Finance",
   "dept-accounting": "Accounting",
   "dept-procurement": "Procurement",
@@ -108,7 +109,7 @@ const departmentIdMap: Record<string, string> = {
   "dept-pmg": "PMG",
   "dept-construction": "Construction",
   "dept-ai": "Artificial Intelligence",
-  "dept-admin": "Admin",
+
 };
 
 // ─── Resume Data ─────────────────────────────────────────────────────────────
@@ -210,12 +211,7 @@ const departmentPrompts: Record<string, ExamplePrompt[]> = {
     { label: "Data Management", prompt: "Show data management and storage" },
     { label: "Model Training", prompt: "Show AI model training and performance" },
   ],
-  Admin: [
-    { label: "All Employees", prompt: "Show all employee master data" },
-    { label: "Recent Joinings", prompt: "Show employees by joining date" },
-    { label: "Department Wise", prompt: "Show employees by department" },
-    { label: "Employee Details", prompt: "Show complete employee details" },
-  ],
+
 };
 
 // ─── Hardcoded bot responses ──────────────────────────────────────────────────
@@ -252,6 +248,7 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
         ["Export", "1", "2", "2", "0", "5"],
         ["PMC", "2", "3", "2", "1", "8"],
         ["Construction", "2", "3", "2", "1", "8"],
+        ["Admin", "2", "3", "2", "1", "8"],
         ["Artificial Intelligence", "2", "3", "2", "1", "8"],
         ["Total", "16", "28", "26", "7", "77"],
       ],
