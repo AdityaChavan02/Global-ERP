@@ -234,12 +234,12 @@ const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> =
 // ─── Shared styles ────────────────────────────────────────────────────────────
 
 const inputClass =
-  'w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm bg-white text-gray-900';
-const labelClass = 'block text-xs font-medium text-gray-500 mb-1';
+  'w-full px-3.5 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#010073]/20 focus:border-[#010073] text-sm bg-gray-50/50 hover:bg-white focus:bg-white text-gray-900 shadow-sm transition-all duration-200 placeholder-gray-400';
+const labelClass = 'block text-sm font-medium text-gray-700 mb-1.5';
 const sectionHeadClass =
-  'text-xs font-semibold text-white px-3 py-1.5 rounded mb-3 tracking-wide uppercase';
+  'text-sm font-semibold text-white px-4 py-2.5 rounded-xl mb-5 tracking-wide shadow-md bg-gradient-to-r from-[#010073] to-[#010073]/80';
 const tableInputClass =
-  'w-full px-2 py-1.5 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#010073] text-xs';
+  'w-full px-3 py-2 border border-transparent hover:border-gray-200 focus:border-[#010073] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]/20 text-sm bg-transparent focus:bg-white transition-all duration-200 placeholder-gray-400';
 
 // ─── Field wrapper ────────────────────────────────────────────────────────────
 
@@ -254,7 +254,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 // ─── Page 1 — Personal Info ───────────────────────────────────────────────────
 
-function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
+function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: (f: FormState) => void; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
   const photoUrl = form.photo ? URL.createObjectURL(form.photo) : form.photoDataUrl;
 
@@ -296,13 +296,16 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Personal Details */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Personal Details</div>
+        <div className={sectionHeadClass}>Personal Details</div>
         <div className="space-y-3">
           <Field label="Full Name">
             <input type="text" className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Enter full name" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} placeholder="e.g. Indian" /></Field>
+            {showEmployeeNumber && (
+              <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-[#010073] bg-blue-50/50'} value={form.employeeNumber} onChange={(e) => setForm({ ...form, employeeNumber: e.target.value })} placeholder="EMP-XXXX" /></Field>
+            )}
             <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm({ ...form, reportingManager: e.target.value })} /></Field>
             <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></Field>
             <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></Field>
@@ -329,7 +332,7 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Address */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Address</div>
+        <div className={sectionHeadClass}>Address</div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <p className="text-xs font-semibold text-gray-600">Present Address</p>
@@ -350,7 +353,7 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Emergency Contact */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Emergency Contact Details</div>
+        <div className={sectionHeadClass}>Emergency Contact Details</div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Contact Person"><input type="text" className={inputClass} value={form.emergencyContactPerson} onChange={(e) => setForm({ ...form, emergencyContactPerson: e.target.value })} /></Field>
           <Field label="Mobile No."><input type="text" className={inputClass} value={form.emergencyMobile} onChange={(e) => setForm({ ...form, emergencyMobile: e.target.value })} /></Field>
@@ -362,11 +365,11 @@ function Page1({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Family Particulars */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Family Particulars</div>
+        <div className={sectionHeadClass}>Family Particulars</div>
         <div className="overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-xs">
             <thead>
-              <tr style={{ backgroundColor: '#f0f4ff' }}>
+              <tr className="bg-gray-50 border-b border-gray-200">
                 {['Relation', 'Full Name', 'Occupation', 'Date of Birth', 'Blood Group'].map((h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
                 ))}
@@ -412,13 +415,13 @@ function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
     <div className="space-y-6">
       {/* Education */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>
+        <div className={sectionHeadClass}>
           Educational Qualifications <span className="font-normal normal-case">(most recent first)</span>
         </div>
         <div className="overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-xs">
             <thead>
-              <tr style={{ backgroundColor: '#f0f4ff' }}>
+              <tr className="bg-gray-50 border-b border-gray-200">
                 {['Course / Degree / Specialization', 'Name & Location of Institute', 'Year From', 'Year To', 'Grade / %'].map((h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
                 ))}
@@ -441,11 +444,11 @@ function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Training */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Relevant Training</div>
+        <div className={sectionHeadClass}>Relevant Training</div>
         <div className="overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-xs">
             <thead>
-              <tr style={{ backgroundColor: '#f0f4ff' }}>
+              <tr className="bg-gray-50 border-b border-gray-200">
                 {['Institute / Organization', 'Training / Dev. Program', 'Location', 'Dates Attended', 'Conducted By'].map((h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
                 ))}
@@ -468,11 +471,11 @@ function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Employment */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Employment History</div>
+        <div className={sectionHeadClass}>Employment History</div>
         <div className="overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-xs">
             <thead>
-              <tr style={{ backgroundColor: '#f0f4ff' }}>
+              <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="px-3 py-2.5 text-left text-gray-600 font-medium">#</th>
                 {['Organization', 'Location', 'Designation', 'Annual CTC', 'From', 'To'].map((h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium whitespace-nowrap">{h}</th>
@@ -509,7 +512,7 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
   return (
     <div className="space-y-6">
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Additional Information</div>
+        <div className={sectionHeadClass}>Additional Information</div>
         <div className="space-y-3">
           <Field label="Computer Proficiency"><textarea className={inputClass + ' resize-none'} rows={2} value={form.computerProficiency} onChange={(e) => setForm({ ...form, computerProficiency: e.target.value })} placeholder="e.g. MS Office, AutoCAD, Revit..." /></Field>
           <Field label="Special Training"><textarea className={inputClass + ' resize-none'} rows={2} value={form.specialTraining} onChange={(e) => setForm({ ...form, specialTraining: e.target.value })} /></Field>
@@ -520,11 +523,11 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Languages */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Languages Known</div>
+        <div className={sectionHeadClass}>Languages Known</div>
         <div className="overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ backgroundColor: '#f0f4ff' }}>
+              <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="px-4 py-2.5 text-left text-gray-600 font-medium">Language</th>
                 <th className="px-4 py-2.5 text-center text-gray-600 font-medium">Read</th>
                 <th className="px-4 py-2.5 text-center text-gray-600 font-medium">Write</th>
@@ -551,7 +554,7 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* Passport / License */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Passport / Driving License Details</div>
+        <div className={sectionHeadClass}>Passport / Driving License Details</div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-3">
             <p className="text-xs font-semibold text-gray-600">Passport Details</p>
@@ -604,7 +607,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
   return (
     <div className="space-y-6">
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>Other Information</div>
+        <div className={sectionHeadClass}>Other Information</div>
         <div className="space-y-4">
           <Field label="Hobbies & Interests">
             <textarea className={inputClass + ' resize-none'} rows={2} value={form.hobbies} onChange={(e) => setForm({ ...form, hobbies: e.target.value })} />
@@ -632,13 +635,13 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
       {/* References */}
       <div>
-        <div className={sectionHeadClass} style={{ backgroundColor: '#010073' }}>
+        <div className={sectionHeadClass}>
           References <span className="font-normal normal-case">(other than relatives)</span>
         </div>
         <div className="overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-xs">
             <thead>
-              <tr style={{ backgroundColor: '#f0f4ff' }}>
+              <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="px-3 py-2.5 text-gray-600 font-medium text-left">#</th>
                 {['Name & Address', 'Designation & Organization', 'Phone / Email'].map((h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-gray-600 font-medium">{h}</th>
@@ -690,6 +693,7 @@ interface OnboardingFormModalProps {
   submitLabel?: string;
   successTitle?: string;
   successDescription?: string;
+  showEmployeeNumber?: boolean;
 }
 
 export default function OnboardingFormModal({
@@ -700,6 +704,7 @@ export default function OnboardingFormModal({
   submitLabel = "Submit Form",
   successTitle = "Form Submitted!",
   successDescription = "The employee information form has been submitted successfully. HR will review and confirm.",
+  showEmployeeNumber = false,
 }: OnboardingFormModalProps) {
   const [step, setStep] = useState(0);
   const getSafeForm = (data?: FormState) => {
@@ -768,7 +773,7 @@ export default function OnboardingFormModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/40 z-[100] flex items-start justify-center p-4 pt-10"
       onClick={handleClose}
     >
       <div
@@ -780,7 +785,7 @@ export default function OnboardingFormModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
           <div>
             <h2 className="text-base font-semibold text-[#010073]" style={{ fontFamily: 'Montserrat, sans-serif' }}>
-              COMPANY Design Private Limited
+              [Company Name]
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">Employee Information Form</p>
           </div>
@@ -840,7 +845,7 @@ export default function OnboardingFormModal({
             </div>
           ) : (
             <>
-              {step === 0 && <Page1 form={form} setForm={setForm} />}
+              {step === 0 && <Page1 form={form} setForm={setForm} showEmployeeNumber={showEmployeeNumber} />}
               {step === 1 && <Page2 form={form} setForm={setForm} />}
               {step === 2 && <Page3 form={form} setForm={setForm} />}
               {step === 3 && <Page4 form={form} setForm={setForm} />}

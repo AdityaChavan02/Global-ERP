@@ -65,7 +65,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
       const data = getCurrentData();
 
       // Save to backend
-      if (formType && candidateName) {
+      if (formType && candidateId) {
         const email = candidateEmail || "no-email@provided.com";
         if (formType === "esi") {
           await submitESIFormToBackend(candidateId, candidateName, email, data);

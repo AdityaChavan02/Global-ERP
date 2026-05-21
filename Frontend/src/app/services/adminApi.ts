@@ -22,6 +22,7 @@ export interface OnboardingSubmissionData {
 export interface EmployeeData {
   EMPNO: string;
   name: string;
+  email?: string;
   nationality?: string;
   reportingManager?: string;
   department?: string;
@@ -44,6 +45,11 @@ export interface EmployeeData {
   emergencyContactPerson?: string;
   emergencyMobile?: string;
   emergencyAddress?: string;
+  bankName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  uanNo?: string;
+  insuranceNo?: string;
   family?: any;
   education?: any;
   training?: any;

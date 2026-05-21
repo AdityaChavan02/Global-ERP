@@ -8,7 +8,10 @@ import {
   getAllESISubmissions,
   getAllEPFSubmissions,
   getAllNominationSubmissions,
-  submitOnboardingFormToBackend
+  submitOnboardingFormToBackend,
+  updateESIStatus,
+  updateEPFStatus,
+  updateNominationStatus
 } from "../services/formSubmissionApi";
 import { getEmployees, approveOnboardingForm } from "../services/adminApi";
 
@@ -33,12 +36,6 @@ interface MasterRecord {
   savedAt: string;
   form: StoredOnboardingForm;
 }
-
-const STORAGE = {
-  onboarding: "onboardingSubmissions",
-  master: "employeeMasterData",
-  assets: "itAssetAssignments",
-};
 
 const escapeHtml = (value: string) =>
   value
@@ -174,7 +171,7 @@ const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
         <img src="${logo}" alt="COMPANY logo"/>
       </div>
       <div class="company-center">
-        <div class="company-name">COMPANY Design Private Limited</div>
+        <div class="company-name">[Company Name]</div>
         <div class="form-title">EMPLOYEE INFORMATION FORM</div>
       </div>
       <div class="photo-box">${photoHtml}</div>
@@ -565,7 +562,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<"onboarding" | "master" | "assets">("onboarding");
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
-  const [assets, setAssets] = useState<AssetAssignment[]>([]);
+  const [assets] = useState<AssetAssignment[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
 
@@ -574,7 +571,7 @@ export default function AdminDashboard() {
   const [esiForms, setEsiForms] = useState<any[]>([]);
   const [epfForms, setEpfForms] = useState<any[]>([]);
   const [nomForms, setNomForms] = useState<any[]>([]);
-  
+
   const [newCandName, setNewCandName] = useState("");
   const [newCandEmail, setNewCandEmail] = useState("");
   const [newCandDept, setNewCandDept] = useState("");
@@ -609,7 +606,7 @@ export default function AdminDashboard() {
           submittedAt: s.submittedAt,
           form: s.formData || {},
         })));
-        
+
         setCandidates(onbRes.data.map((s: any) => ({
           id: s.id,
           name: s.name,
@@ -618,7 +615,7 @@ export default function AdminDashboard() {
           createdAt: s.submittedAt,
         })));
       }
-      
+
       if (esiRes.success) setEsiForms(esiRes.data);
       if (epfRes.success) setEpfForms(epfRes.data);
       if (nomRes.success) setNomForms(nomRes.data);
@@ -642,7 +639,7 @@ export default function AdminDashboard() {
     if (!newCandName.trim() || !newCandEmail.trim()) return;
 
     const candId = "cand_" + Date.now();
-    
+
     try {
       await submitOnboardingFormToBackend(candId, {
         name: newCandName,
@@ -723,10 +720,10 @@ export default function AdminDashboard() {
   const candidateRows = useMemo(() => {
     return candidates.map((cand) => {
       const submission = onboarding.find((s) => s.id === cand.id);
-      
-      const hasEsi = esiForms.some((e) => e.candidateId === cand.id);
-      const hasEpf = epfForms.some((e) => e.candidateId === cand.id);
-      const hasNomination = nomForms.some((e) => e.candidateId === cand.id);
+
+      const esiForm = esiForms.find((e) => e.candidateId === cand.id);
+      const epfForm = epfForms.find((e) => e.candidateId === cand.id);
+      const nomForm = nomForms.find((e) => e.candidateId === cand.id);
 
       const isSubmitted = submission && Object.keys(submission.form || {}).length > 5;
 
@@ -737,9 +734,12 @@ export default function AdminDashboard() {
         department: cand.department,
         createdAt: cand.createdAt,
         submission: isSubmitted ? submission : undefined,
-        hasEsi,
-        hasEpf,
-        hasNomination,
+        esiForm,
+        epfForm,
+        nomForm,
+        hasEsi: !!esiForm,
+        hasEpf: !!epfForm,
+        hasNomination: !!nomForm,
       };
     });
   }, [candidates, onboarding, esiForms, epfForms, nomForms]);
@@ -1068,8 +1068,8 @@ export default function AdminDashboard() {
                           <td className="px-4 py-3">
                             {row.hasEsi ? (
                               <div className="flex flex-col gap-1.5">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 max-w-max">
-                                  Submitted
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max ${row.esiForm?.status === "Approved" ? "bg-green-50 text-green-700 border-green-200" : "bg-yellow-50 text-yellow-700 border-yellow-200"}`}>
+                                  {row.esiForm?.status === "Approved" ? "Checked" : "Submitted"}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   <a
@@ -1080,6 +1080,19 @@ export default function AdminDashboard() {
                                   >
                                     <Eye className="w-3 h-3" /> Review &amp; PDF
                                   </a>
+                                  {row.esiForm?.status !== "Approved" && (
+                                    <button
+                                      onClick={async () => {
+                                        try {
+                                          await updateESIStatus(row.esiForm.id, "Approved");
+                                          await loadData();
+                                        } catch(e: any) { alert("Failed to check form"); }
+                                      }}
+                                      className="text-[10px] text-green-600 hover:text-green-800 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                    >
+                                      <Check className="w-3 h-3" /> Mark Checked
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             ) : (
@@ -1093,8 +1106,8 @@ export default function AdminDashboard() {
                           <td className="px-4 py-3">
                             {row.hasEpf ? (
                               <div className="flex flex-col gap-1.5">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 max-w-max">
-                                  Submitted
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max ${row.epfForm?.status === "Approved" ? "bg-green-50 text-green-700 border-green-200" : "bg-yellow-50 text-yellow-700 border-yellow-200"}`}>
+                                  {row.epfForm?.status === "Approved" ? "Checked" : "Submitted"}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   <a
@@ -1105,6 +1118,19 @@ export default function AdminDashboard() {
                                   >
                                     <Eye className="w-3 h-3" /> Review &amp; PDF
                                   </a>
+                                  {row.epfForm?.status !== "Approved" && (
+                                    <button
+                                      onClick={async () => {
+                                        try {
+                                          await updateEPFStatus(row.epfForm.id, "Approved");
+                                          await loadData();
+                                        } catch(e: any) { alert("Failed to check form"); }
+                                      }}
+                                      className="text-[10px] text-green-600 hover:text-green-800 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                    >
+                                      <Check className="w-3 h-3" /> Mark Checked
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             ) : (
@@ -1118,8 +1144,8 @@ export default function AdminDashboard() {
                           <td className="px-4 py-3">
                             {row.hasNomination ? (
                               <div className="flex flex-col gap-1.5">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 max-w-max">
-                                  Submitted
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max ${row.nomForm?.status === "Approved" ? "bg-green-50 text-green-700 border-green-200" : "bg-yellow-50 text-yellow-700 border-yellow-200"}`}>
+                                  {row.nomForm?.status === "Approved" ? "Checked" : "Submitted"}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   <a
@@ -1130,6 +1156,19 @@ export default function AdminDashboard() {
                                   >
                                     <Eye className="w-3 h-3" /> Review &amp; PDF
                                   </a>
+                                  {row.nomForm?.status !== "Approved" && (
+                                    <button
+                                      onClick={async () => {
+                                        try {
+                                          await updateNominationStatus(row.nomForm.id, "Approved");
+                                          await loadData();
+                                        } catch(e: any) { alert("Failed to check form"); }
+                                      }}
+                                      className="text-[10px] text-green-600 hover:text-green-800 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                    >
+                                      <Check className="w-3 h-3" /> Mark Checked
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             ) : (
@@ -1171,7 +1210,14 @@ export default function AdminDashboard() {
                     masterData.map((record) => (
                       <tr key={record.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3 text-gray-700">{record.form.employeeNumber || "—"}</td>
-                        <td className="px-4 py-3 text-gray-900 font-medium">{record.form.name || "N/A"}</td>
+                        <td className="px-4 py-3 text-gray-900 font-medium">
+                          <Link
+                            to={`/employee/${record.id}`}
+                            className="hover:text-[#010073] hover:underline"
+                          >
+                            {record.form.name || "N/A"}
+                          </Link>
+                        </td>
                         <td className="px-4 py-3 text-gray-700">{record.form.designation || "—"}</td>
                         <td className="px-4 py-3 text-gray-700">{record.form.department || "—"}</td>
                         <td className="px-4 py-3 text-gray-700">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
@@ -1242,6 +1288,7 @@ export default function AdminDashboard() {
           submitLabel="Save to Master"
           successTitle="Saved to Master Data"
           successDescription="Employee details have been updated and stored in Master Employee Data."
+          showEmployeeNumber={true}
         />
       )}
     </div>
