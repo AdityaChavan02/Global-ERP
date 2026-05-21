@@ -191,16 +191,28 @@ function SigLine({ width = 180 }: { width?: number }) {
 export default function ESIForm1() {
   const [searchParams] = useSearchParams();
   const candidateId = searchParams.get("candidateId");
+  const autoPrint = searchParams.get("autoPrint") === "true";
+  const hasPrinted = useRef(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   useEffect(() => {
     if (candidateId) {
       getESISubmission(candidateId).then(res => {
-         if (res.success && res.data && res.data.formData) {
-            setForm(res.data.formData);
-         }
-      }).catch(() => console.log("No existing ESI form found"));
+        if (res.success && res.data && res.data.formData) {
+          setForm(res.data.formData);
+        }
+      }).catch(() => console.log("No existing ESI form found"))
+        .finally(() => setDataLoaded(true));
+      return;
     }
+    setDataLoaded(true);
   }, [candidateId]);
+
+  useEffect(() => {
+    if (!autoPrint || !candidateId || !dataLoaded || hasPrinted.current) return;
+    hasPrinted.current = true;
+    setTimeout(() => window.print(), 500);
+  }, [autoPrint, candidateId, dataLoaded]);
 
   const [form, setForm] = useState<FormState>(initialForm);
   const photoRef = useRef<HTMLInputElement>(null);

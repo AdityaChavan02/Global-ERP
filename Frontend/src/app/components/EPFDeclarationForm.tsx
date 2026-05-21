@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { SharedLogo } from './SharedLogo';
 import { FormSubmitHeader } from './FormSubmitHeader';
@@ -50,6 +50,9 @@ interface FormData {
 const EPFDeclarationForm: React.FC = () => {
   const [searchParams] = useSearchParams();
   const candidateId = searchParams.get("candidateId");
+  const autoPrint = searchParams.get("autoPrint") === "true";
+  const hasPrinted = useRef(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   const [formData, setFormData] = useState<FormData>({
     memberName: '',
@@ -93,9 +96,18 @@ const EPFDeclarationForm: React.FC = () => {
         if (res.success && res.data && res.data.formData) {
           setFormData(res.data.formData);
         }
-      }).catch(() => console.log("No existing EPF form found"));
+      }).catch(() => console.log("No existing EPF form found"))
+        .finally(() => setDataLoaded(true));
+      return;
     }
+    setDataLoaded(true);
   }, [candidateId]);
+
+  useEffect(() => {
+    if (!autoPrint || !candidateId || !dataLoaded || hasPrinted.current) return;
+    hasPrinted.current = true;
+    setTimeout(() => window.print(), 500);
+  }, [autoPrint, candidateId, dataLoaded]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;

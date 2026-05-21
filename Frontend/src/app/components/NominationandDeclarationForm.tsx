@@ -134,16 +134,28 @@ function YellowTh({ children, style = {} }: { children: React.ReactNode; style?:
 export default function EPFForm2() {
   const [searchParams] = useSearchParams();
   const candidateId = searchParams.get("candidateId");
+  const autoPrint = searchParams.get("autoPrint") === "true";
+  const hasPrinted = useRef(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   useEffect(() => {
     if (candidateId) {
       getNominationSubmission(candidateId).then(res => {
-         if (res.success && res.data && res.data.formData) {
-            setForm(res.data.formData);
-         }
-      }).catch(() => console.log("No existing nomination form found"));
+        if (res.success && res.data && res.data.formData) {
+          setForm(res.data.formData);
+        }
+      }).catch(() => console.log("No existing nomination form found"))
+        .finally(() => setDataLoaded(true));
+      return;
     }
+    setDataLoaded(true);
   }, [candidateId]);
+
+  useEffect(() => {
+    if (!autoPrint || !candidateId || !dataLoaded || hasPrinted.current) return;
+    hasPrinted.current = true;
+    setTimeout(() => window.print(), 500);
+  }, [autoPrint, candidateId, dataLoaded]);
 
   const [form, setForm] = useState<FormState>(initialForm);
   const printRef = useRef<HTMLDivElement>(null);
