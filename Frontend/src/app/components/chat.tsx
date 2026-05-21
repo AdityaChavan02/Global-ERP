@@ -31,6 +31,7 @@ import OfferLetterOutput from "./OfferLetterOutput";
 import VendorRegistrationForm from "./VendorRegistrationForm";
 import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
 import { createChatSession, getUserChatSessions, addMessage } from "@/app/services/chatApi";
+import { queryEmployeeData, type EmployeeQueryResult } from "@/app/services/employeeQueryApi";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -1228,6 +1229,132 @@ export default function Chat() {
     return { text: `Thank you for your message. I'm the ${selectedDept} AI assistant. This is a demo response — your actual AI-powered answers will appear here.` };
   };
 
+  const employeeHeaderLabels: Record<string, string> = {
+    EMPNO: "Emp ID",
+    name: "Employee Name",
+    nationality: "Nationality",
+    reportingManager: "Reporting Manager",
+    department: "Department",
+    dateOfBirth: "DOB",
+    grade: "Grade",
+    maritalStatus: "Marital Status",
+    designation: "Designation",
+    panNo: "PAN",
+    bloodGroup: "Blood Group",
+    aadhaar: "Aadhaar",
+    weddingAnniversary: "Wedding Anniversary",
+    presentAddress: "Present Address",
+    presentTelephone: "Present Telephone",
+    presentMobile: "Present Mobile",
+    presentEmail: "Present Email",
+    permanentAddress: "Permanent Address",
+    permanentTelephone: "Permanent Telephone",
+    permanentMobile: "Permanent Mobile",
+    permanentEmail: "Permanent Email",
+    emergencyContactPerson: "Emergency Contact",
+    emergencyMobile: "Emergency Mobile",
+    emergencyAddress: "Emergency Address",
+    computerProficiency: "Computer Proficiency",
+    specialTraining: "Special Training",
+    thesisProject: "Thesis Project",
+    otherInfo: "Other Info",
+    passportNo: "Passport No",
+    passportIssueDate: "Passport Issue Date",
+    passportExpiry: "Passport Expiry",
+    passportIssuedAt: "Passport Issued At",
+    licenseNo: "License No",
+    licenseIssueDate: "License Issue Date",
+    licenseExpiry: "License Expiry",
+    licenseIssuedAt: "License Issued At",
+    hobbies: "Hobbies",
+    crimeConvicted: "Crime Convicted",
+    crimeDetails: "Crime Details",
+    majorIllness: "Major Illness",
+    illnessDetails: "Illness Details",
+    appliedBefore: "Applied Before",
+    appliedForPosition: "Applied For Position",
+    place: "Place",
+    date: "Date",
+    photoDataUrl: "Photo",
+    created_at: "Created At",
+    updated_at: "Updated At",
+  };
+
+  const formatEmployeeQueryCell = (value: unknown): string => {
+    if (value === null || value === undefined) {
+      return "";
+    }
+
+    if (value instanceof Date) {
+      return value.toLocaleString();
+    }
+
+    if (typeof value === "object") {
+      try {
+        return JSON.stringify(value);
+      } catch {
+        return String(value);
+      }
+    }
+
+    return String(value);
+  };
+
+  const formatEmployeeQueryHeader = (header: string): string => {
+    if (employeeHeaderLabels[header]) {
+      return employeeHeaderLabels[header];
+    }
+
+    return header
+      .replace(/_/g, " ")
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/\b\w/g, (match) => match.toUpperCase());
+  };
+
+  const convertEmployeeQueryResult = (result: EmployeeQueryResult): {
+    text: string;
+    tableData?: TableData;
+    employeeTable?: boolean;
+  } => {
+    const headers =
+      result.columns.length > 0
+        ? result.columns
+        : result.rows.length > 0
+          ? Object.keys(result.rows[0] ?? {})
+          : [];
+    const tableHeaders = headers.map(formatEmployeeQueryHeader);
+    const rows = result.rows.map((row) =>
+      headers.map((header) => formatEmployeeQueryCell((row as Record<string, unknown>)[header]))
+    );
+
+    return {
+      text: result.answer,
+      tableData: tableHeaders.length > 0 ? { headers: tableHeaders, rows } : undefined,
+      employeeTable: tableHeaders.length > 0,
+    };
+  };
+
+  const resolveBotResponse = async (userText: string) => {
+    if (selectedDept === "Admin" || selectedDept === "HR") {
+      try {
+        const employeeResult = await queryEmployeeData(userText);
+        return convertEmployeeQueryResult(employeeResult);
+      } catch (error: any) {
+        console.error("Employee query pipeline fallback:", error);
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        if (
+          !errorMsg.includes("does not look like an employee data query") &&
+          !errorMsg.includes("fetch") && // Don't show network errors as chat messages
+          !errorMsg.includes("Failed to fetch")
+        ) {
+          return { text: `⚠️ Pipeline Error: ${errorMsg}` };
+        }
+      }
+    }
+
+    return getBotResponse(userText);
+  };
+
   // ─── Message Handlers ─────────────────────────────────────────────────────
 
   const handleSendMessage = async (e: React.FormEvent, overrideText?: string) => {
@@ -1273,7 +1400,7 @@ export default function Chat() {
     const finalSessionId = sessionId;
     
     setTimeout(async () => {
-      const response = getBotResponse(textToSend);
+      const response = await resolveBotResponse(textToSend);
       const botMessage: Message = {
         id: Date.now() + 1,
         text: response.text,
