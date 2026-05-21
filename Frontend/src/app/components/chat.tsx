@@ -751,11 +751,13 @@ export default function Chat() {
   const [onboardingFormOpen, setOnboardingFormOpen] = useState(false);
   const [addPersonFormOpen, setAddPersonFormOpen] = useState(false);
   const [assetFormOpen, setAssetFormOpen] = useState(false);
-  const [assetFormData, setAssetFormData] = useState({
-    employeeId: "",
-    employeeName: "",
-    assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }]
-  });
+  const [assetFormTab, setAssetFormTab] = useState<"Asset" | "IT Asset">("IT Asset");
+
+  const initialItAssetData = { employeeId: "", employeeName: "", assets: [{ assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }] };
+  const initialGeneralAssetData = { vendorName: "", vendorPhone: "", vendorAddress: "", assets: [{ assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", maintenanceDate: "", description: "" }] };
+
+  const [itAssetFormData, setItAssetFormData] = useState(initialItAssetData);
+  const [generalAssetFormData, setGeneralAssetFormData] = useState(initialGeneralAssetData);
   const [genericUploadOpen, setGenericUploadOpen] = useState(false);
   const [genericUploadTitle, setGenericUploadTitle] = useState("");
   const [internalIssueFormOpen, setInternalIssueFormOpen] = useState(false);
@@ -1616,7 +1618,7 @@ export default function Chat() {
             </div>
             <div className="space-y-3">
               {(selectedDept === "Admin"
-                ? [{ label: "Onboarding Form", icon: "📋" }, { label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Add new vendor", icon: "🤝" }, { label: "IT asset form", icon: "💻" }]
+                ? [{ label: "Onboarding Form", icon: "📋" }, { label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Add new vendor", icon: "🤝" }, { label: "Asset Management Form", icon: "💻" }]
                 : selectedDept === "Procurement"
                   ? [{ label: "Vendor registration", icon: "🤝" }]
                   : selectedDept === "HR"
@@ -1626,7 +1628,7 @@ export default function Chat() {
                 <button key={label} onClick={() => {
                   if ((label === "Vendor registration" || label === "Add new vendor") && (selectedDept === "Procurement" || selectedDept === "Admin")) { setUploadModalOpen(false); setVendorFormOpen(true); }
                   else if (label === "Add new person to project") { setUploadModalOpen(false); setAddPersonFormOpen(true); }
-                  else if (label === "IT asset form" && selectedDept === "Admin") { setUploadModalOpen(false); setAssetFormOpen(true); }
+                  else if (label === "Asset Management Form" && selectedDept === "Admin") { setUploadModalOpen(false); setAssetFormOpen(true); }
 
                   else if (label === "Onboarding Form" && selectedDept === "Admin") { setUploadModalOpen(false); setOnboardingFormOpen(true); }
                   else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); setRelievingFormOpen(true); }
@@ -1729,189 +1731,534 @@ export default function Chat() {
         </div>
       )}
 
-      {/* ════════ IT ASSET FORM ════════ */}
+      {/* ════════ ASSET MANAGEMENT FORM ════════ */}
       {assetFormOpen && (
         <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto" onClick={() => {
           setAssetFormOpen(false);
-          setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
+          setItAssetFormData(initialItAssetData);
+          setGeneralAssetFormData(initialGeneralAssetData);
         }}>
           <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl my-auto p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-primary">IT Asset Assignment</h2>
+              <h2 className="text-lg font-semibold text-primary">Asset Management Form</h2>
               <button onClick={() => {
                 setAssetFormOpen(false);
-                setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
+                setItAssetFormData(initialItAssetData);
+                setGeneralAssetFormData(initialGeneralAssetData);
               }} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
+            
+            <div className="flex gap-2 mb-5">
+              <button
+                type="button"
+                onClick={() => setAssetFormTab("Asset")}
+                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "Asset" ? "bg-[#010073] text-white border-[#010073]" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}`}
+              >
+                Asset
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssetFormTab("IT Asset")}
+                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "IT Asset" ? "bg-[#0dc74b] text-white border-[#0dc74b]" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}`}
+              >
+                IT Asset
+              </button>
+            </div>
+
             <form onSubmit={(e) => {
               e.preventDefault();
               const existingRaw = localStorage.getItem("itAssetAssignments");
               const existing = existingRaw ? JSON.parse(existingRaw) : [];
               const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now());
+              
+              const activeFormData = assetFormTab === "IT Asset" ? itAssetFormData : generalAssetFormData;
+              
               existing.unshift({
                 id,
                 submittedAt: new Date().toISOString(),
-                ...assetFormData,
+                ...activeFormData,
               });
               localStorage.setItem("itAssetAssignments", JSON.stringify(existing));
               setAssetFormOpen(false);
-              setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
+              setItAssetFormData(initialItAssetData);
+              setGeneralAssetFormData(initialGeneralAssetData);
             }} className="space-y-4">
-              {/* Employee Details Section */}
-              <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
-                <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee ID</label>
-                    <input
-                      type="text"
-                      required
-                      value={assetFormData.employeeId}
-                      onChange={(e) => setAssetFormData({ ...assetFormData, employeeId: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                      placeholder="Enter employee ID"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={assetFormData.employeeName}
-                      onChange={(e) => setAssetFormData({ ...assetFormData, employeeName: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                      placeholder="Enter employee name"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Assets Section */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-[#010073]">Assets to Assign</h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAssetFormData({
-                        ...assetFormData,
-                        assets: [...assetFormData.assets, { assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }]
-                      });
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors hover:opacity-90"
-                    style={{ backgroundColor: "#0dc74b" }}
-                  >
-                    <Plus className="w-4 h-4" />
-                    Add Asset
-                  </button>
-                </div>
-
-                <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
-                  {assetFormData.assets.map((asset, index) => (
-                    <div key={index} className="bg-white border-2 border-gray-200 rounded-lg p-4 relative">
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Asset {index + 1}</span>
-                        {assetFormData.assets.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAssetFormData({
-                                ...assetFormData,
-                                assets: assetFormData.assets.filter((_, i) => i !== index)
-                              });
-                            }}
-                            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-red-50 text-red-500 transition-colors"
-                            title="Remove this asset"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
+            
+              {assetFormTab === "IT Asset" && (
+                <>
+                  {/* Employee Details Section */}
+                  <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
+                    <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee ID</label>
+                        <input
+                          type="text"
+                          required
+                          value={itAssetFormData.employeeId}
+                          onChange={(e) => setItAssetFormData({ ...itAssetFormData, employeeId: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                          placeholder="Enter employee ID"
+                        />
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset Name</label>
-                          <input
-                            type="text"
-                            required
-                            value={asset.assetName}
-                            onChange={(e) => {
-                              const updatedAssets = [...assetFormData.assets];
-                              updatedAssets[index].assetName = e.target.value;
-                              setAssetFormData({ ...assetFormData, assets: updatedAssets });
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                            placeholder="e.g. MacBook Pro, Dell Monitor"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset ID</label>
-                          <input
-                            type="text"
-                            required
-                            value={asset.assetId}
-                            onChange={(e) => {
-                              const updatedAssets = [...assetFormData.assets];
-                              updatedAssets[index].assetId = e.target.value;
-                              setAssetFormData({ ...assetFormData, assets: updatedAssets });
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                            placeholder="Enter unique asset ID"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1.5">Date Assigned</label>
-                          <input
-                            type="date"
-                            required
-                            value={asset.dateAssigned}
-                            onChange={(e) => {
-                              const updatedAssets = [...assetFormData.assets];
-                              updatedAssets[index].dateAssigned = e.target.value;
-                              setAssetFormData({ ...assetFormData, assets: updatedAssets });
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1.5">Date Expires</label>
-                          <input
-                            type="date"
-                            required
-                            value={asset.dateExpires}
-                            onChange={(e) => {
-                              const updatedAssets = [...assetFormData.assets];
-                              updatedAssets[index].dateExpires = e.target.value;
-                              setAssetFormData({ ...assetFormData, assets: updatedAssets });
-                            }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                          />
-                        </div>
-                      </div>
-                      <div className="mt-4">
-                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Description (Optional)</label>
-                        <textarea
-                          value={asset.description}
-                          onChange={(e) => {
-                            const updatedAssets = [...assetFormData.assets];
-                            updatedAssets[index].description = e.target.value;
-                            setAssetFormData({ ...assetFormData, assets: updatedAssets });
-                          }}
-                          rows={3}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm resize-none"
-                          placeholder="Add any additional notes about this asset (e.g., warranty info, condition, specifications)"
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={itAssetFormData.employeeName}
+                          onChange={(e) => setItAssetFormData({ ...itAssetFormData, employeeName: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                          placeholder="Enter employee name"
                         />
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
+
+                  {/* IT Assets Section */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-[#010073]">IT Assets to Assign</h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setItAssetFormData({
+                            ...itAssetFormData,
+                            assets: [...itAssetFormData.assets, { assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }]
+                          });
+                        }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors hover:opacity-90"
+                        style={{ backgroundColor: "#0dc74b" }}
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Asset
+                      </button>
+                    </div>
+
+                    <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                      {itAssetFormData.assets.map((asset, index) => (
+                        <div key={index} className="bg-white border-2 border-gray-200 rounded-lg p-4 relative">
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">IT Asset {index + 1}</span>
+                            {itAssetFormData.assets.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setItAssetFormData({
+                                    ...itAssetFormData,
+                                    assets: itAssetFormData.assets.filter((_, i) => i !== index)
+                                  });
+                                }}
+                                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-red-50 text-red-500 transition-colors"
+                                title="Remove this asset"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset Name</label>
+                              <select
+                                required
+                                value={asset.assetName}
+                                onChange={(e) => {
+                                  const updatedAssets = [...itAssetFormData.assets];
+                                  updatedAssets[index].assetName = e.target.value;
+                                  setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm bg-white"
+                              >
+                                <option value="">Select an asset</option>
+                                <option value="Laptop">Laptop</option>
+                                <option value="Desktop">Desktop</option>
+                                <option value="Mouse">Mouse</option>
+                                <option value="Keyboard">Keyboard</option>
+                                <option value="Monitor">Monitor</option>
+                                <option value="Printer">Printer</option>
+                                <option value="Scanner">Scanner</option>
+                                <option value="Mobile">Mobile</option>
+                                <option value="Tablet">Tablet</option>
+                                <option value="Docking Station">Docking Station</option>
+                                <option value="Headset">Headset</option>
+                                <option value="UPS">UPS</option>
+                                <option value="Network Switch">Network Switch</option>
+                                <option value="Router">Router</option>
+                                <option value="Server">Server</option>
+                                <option value="External HDD">External HDD</option>
+                                <option value="Pendrive">Pendrive</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Model Name (Optional)</label>
+                              <input
+                                type="text"
+                                value={asset.modelName}
+                                onChange={(e) => {
+                                  const updatedAssets = [...itAssetFormData.assets];
+                                  updatedAssets[index].modelName = e.target.value;
+                                  setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm placeholder-gray-400"
+                                placeholder="e.g. Dell Latitude 5420, HP ProBook"
+                              />
+                            </div>
+                          </div>
+
+                          {asset.assetName === "Laptop" && (
+                            <div className="mt-4 p-4 border border-amber-200 bg-amber-50 rounded-lg">
+                              <h4 className="text-sm font-semibold text-gray-800 mb-3">Software Requirements</h4>
+                              <div className="grid grid-cols-1 gap-4">
+                                {[
+                                  { key: 'msOffice', label: 'MS Office' },
+                                  { key: 'zwcad', label: 'ZWCAD' },
+                                  { key: 'msp', label: 'MSP' },
+                                  { key: 'revit', label: 'Revit' }
+                                ].map((sw) => (
+                                  <div key={sw.key} className="flex flex-col gap-2">
+                                    <label className="flex items-center gap-2 text-sm text-gray-700 font-medium cursor-pointer w-max">
+                                      <input
+                                        type="checkbox"
+                                        checked={asset.software?.[sw.key]?.selected || false}
+                                        onChange={(e) => {
+                                          const updatedAssets = [...itAssetFormData.assets];
+                                          if (!updatedAssets[index].software) {
+                                            updatedAssets[index].software = { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } };
+                                          }
+                                          updatedAssets[index].software[sw.key].selected = e.target.checked;
+                                          setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                        }}
+                                        className="w-4 h-4 rounded border-gray-300 text-[#010073] focus:ring-[#010073] cursor-pointer"
+                                      />
+                                      {sw.label}
+                                    </label>
+                                    {asset.software?.[sw.key]?.selected && (
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-6">
+                                        <input
+                                          type="text"
+                                          placeholder="Product Key"
+                                          value={asset.software[sw.key].productKey}
+                                          onChange={(e) => {
+                                            const updatedAssets = [...itAssetFormData.assets];
+                                            updatedAssets[index].software[sw.key].productKey = e.target.value;
+                                            setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                          }}
+                                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm bg-white"
+                                        />
+                                        <input
+                                          type="date"
+                                          value={asset.software[sw.key].expiryDate}
+                                          onChange={(e) => {
+                                            const updatedAssets = [...itAssetFormData.assets];
+                                            updatedAssets[index].software[sw.key].expiryDate = e.target.value;
+                                            setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                          }}
+                                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm bg-white"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset ID</label>
+                              <input
+                                type="text"
+                                required
+                                value={asset.assetId}
+                                onChange={(e) => {
+                                  const updatedAssets = [...itAssetFormData.assets];
+                                  updatedAssets[index].assetId = e.target.value;
+                                  setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                                placeholder="Enter unique asset ID"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Date Assigned</label>
+                              <input
+                                type="date"
+                                required
+                                value={asset.dateAssigned}
+                                onChange={(e) => {
+                                  const updatedAssets = [...itAssetFormData.assets];
+                                  updatedAssets[index].dateAssigned = e.target.value;
+                                  setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Warranty(optional)</label>
+                              <input
+                                type="date"
+                                required
+                                value={asset.dateExpires}
+                                onChange={(e) => {
+                                  const updatedAssets = [...itAssetFormData.assets];
+                                  updatedAssets[index].dateExpires = e.target.value;
+                                  setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                              />
+                            </div>
+                          </div>
+                          <div className="mt-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Description (Optional)</label>
+                            <textarea
+                              value={asset.description}
+                              onChange={(e) => {
+                                const updatedAssets = [...itAssetFormData.assets];
+                                updatedAssets[index].description = e.target.value;
+                                setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                              }}
+                              rows={3}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm resize-none"
+                              placeholder="Add any additional notes about this asset"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {assetFormTab === "Asset" && (
+                <>
+                  {/* Vendor Details Section */}
+                  <div className="bg-secondary/30 border border-border rounded-lg p-4 space-y-4">
+                    <h3 className="text-sm font-semibold text-primary mb-3">Vendor Details</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Vendor Name</label>
+                        <input
+                          type="text"
+                          value={generalAssetFormData.vendorName}
+                          onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorName: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                          placeholder="Enter vendor name"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Vendor Phone</label>
+                        <input
+                          type="text"
+                          value={generalAssetFormData.vendorPhone}
+                          onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorPhone: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                          placeholder="Enter vendor phone"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Vendor Address</label>
+                        <textarea
+                          value={generalAssetFormData.vendorAddress}
+                          onChange={(e) => setGeneralAssetFormData({ ...generalAssetFormData, vendorAddress: e.target.value })}
+                          rows={3}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm resize-none placeholder-gray-400"
+                          placeholder="Enter vendor office address..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* General Assets Section */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-[#010073]">Assets to Assign</h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGeneralAssetFormData({
+                            ...generalAssetFormData,
+                            assets: [...generalAssetFormData.assets, { assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", maintenanceDate: "", description: "" }]
+                          });
+                        }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors hover:opacity-90"
+                        style={{ backgroundColor: "#0dc74b" }}
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Asset
+                      </button>
+                    </div>
+
+                    <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                      {generalAssetFormData.assets.map((asset, index) => (
+                        <div key={index} className="bg-white border-2 border-gray-200 rounded-lg p-4 relative">
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Asset {index + 1}</span>
+                            {generalAssetFormData.assets.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setGeneralAssetFormData({
+                                    ...generalAssetFormData,
+                                    assets: generalAssetFormData.assets.filter((_, i) => i !== index)
+                                  });
+                                }}
+                                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-red-50 text-red-500 transition-colors"
+                                title="Remove this asset"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                          
+                          <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset Type</label>
+                            <select
+                              required
+                              value={asset.assetType}
+                              onChange={(e) => {
+                                const updatedAssets = [...generalAssetFormData.assets];
+                                updatedAssets[index].assetType = e.target.value;
+                                setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                              }}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm bg-white"
+                            >
+                              <option value="">Select Asset Type</option>
+                              <option value="Appliance">Appliance</option>
+                              <option value="Office Appliance">Office Appliance</option>
+                              <option value="Office Equipment">Office Equipment</option>
+                              <option value="Pantry Appliance">Pantry Appliance</option>
+                              <option value="Electrical Appliance">Electrical Appliance</option>
+                              <option value="Furniture">Furniture</option>
+                              <option value="Electronics">Electronics</option>
+                              <option value="IT Peripheral">IT Peripheral</option>
+                              <option value="Machinery">Machinery</option>
+                              <option value="Vehicle">Vehicle</option>
+                              <option value="Safety Equipment">Safety Equipment</option>
+                              <option value="Storage Equipment">Storage Equipment</option>
+                              <option value="HVAC">HVAC</option>
+                              <option value="Generator">Generator</option>
+                              <option value="Other">Other</option>
+                            </select>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset Name</label>
+                              <input
+                                type="text"
+                                required
+                                value={asset.assetName}
+                                onChange={(e) => {
+                                  const updatedAssets = [...generalAssetFormData.assets];
+                                  updatedAssets[index].assetName = e.target.value;
+                                  setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                                placeholder="Enter asset name"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Model Name (Optional)</label>
+                              <input
+                                type="text"
+                                value={asset.modelName}
+                                onChange={(e) => {
+                                  const updatedAssets = [...generalAssetFormData.assets];
+                                  updatedAssets[index].modelName = e.target.value;
+                                  setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm placeholder-gray-400"
+                                placeholder="e.g. Godrej AC, Samsung Fridge"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset ID</label>
+                              <input
+                                type="text"
+                                required
+                                value={asset.assetId}
+                                onChange={(e) => {
+                                  const updatedAssets = [...generalAssetFormData.assets];
+                                  updatedAssets[index].assetId = e.target.value;
+                                  setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                                placeholder="Enter unique asset ID"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Date Assigned</label>
+                              <input
+                                type="date"
+                                required
+                                value={asset.dateAssigned}
+                                onChange={(e) => {
+                                  const updatedAssets = [...generalAssetFormData.assets];
+                                  updatedAssets[index].dateAssigned = e.target.value;
+                                  setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Warranty(optional)</label>
+                              <input
+                                type="date"
+                                required
+                                value={asset.dateExpires}
+                                onChange={(e) => {
+                                  const updatedAssets = [...generalAssetFormData.assets];
+                                  updatedAssets[index].dateExpires = e.target.value;
+                                  setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1.5">Maintenance Date</label>
+                              <input
+                                type="date"
+                                value={asset.maintenanceDate}
+                                onChange={(e) => {
+                                  const updatedAssets = [...generalAssetFormData.assets];
+                                  updatedAssets[index].maintenanceDate = e.target.value;
+                                  setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                                }}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
+                              />
+                            </div>
+                          </div>
+                          <div className="mt-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Description (Optional)</label>
+                            <textarea
+                              value={asset.description}
+                              onChange={(e) => {
+                                const updatedAssets = [...generalAssetFormData.assets];
+                                updatedAssets[index].description = e.target.value;
+                                setGeneralAssetFormData({ ...generalAssetFormData, assets: updatedAssets });
+                              }}
+                              rows={3}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm resize-none"
+                              placeholder="Add any additional notes about this asset"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => {
                     setAssetFormOpen(false);
-                    setAssetFormData({ employeeId: "", employeeName: "", assets: [{ assetName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "" }] });
+                    setItAssetFormData(initialItAssetData);
+                    setGeneralAssetFormData(initialGeneralAssetData);
                   }}
                   className="flex-1 px-4 py-2.5 border border-[#010073] rounded-lg text-sm font-medium text-[#010073] hover:bg-blue-50 transition-colors"
                 >
@@ -1922,129 +2269,13 @@ export default function Chat() {
                   className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors hover:opacity-90"
                   style={{ backgroundColor: "#010073" }}
                 >
-                  Assign {assetFormData.assets.length} Asset{assetFormData.assets.length > 1 ? 's' : ''}
+                  Assign {assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length} Asset{(assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length) > 1 ? 's' : ''}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-
-
-
-      {/* ════════ RELIEVING FORM ════════ */}
-      {relievingFormOpen && !relievingData && (
-        <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setRelievingFormOpen(false)}>
-          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-primary">Relieving Form</h2>
-              <button onClick={() => setRelievingFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
-            </div>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              const fd = new FormData(e.target as HTMLFormElement);
-              const data = {
-                id: "rel_" + Date.now(),
-                name: fd.get("name") as string,
-                designation: fd.get("designation") as string,
-                doj: fd.get("doj") as string,
-                dor: fd.get("dor") as string,
-                generatedAt: new Date().toISOString()
-              };
-              setRelievingData(data);
-              const existing = localStorage.getItem("generatedRelievingLetters");
-              const list = existing ? JSON.parse(existing) : [];
-              list.push(data);
-              localStorage.setItem("generatedRelievingLetters", JSON.stringify(list));
-            }} className="space-y-4">
-              <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Employee Name</label><input name="name" type="text" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder="Enter full name" /></div>
-              <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Designation</label><input name="designation" type="text" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" placeholder="e.g. Senior Electrical Manager" /></div>
-              <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Date of Joining (DOJ)</label><input name="doj" type="date" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" /></div>
-              <div><label className="block text-sm font-medium text-gray-700 mb-1.5">Date of Relieving (DOR)</label><input name="dor" type="date" required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm" /></div>
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setRelievingFormOpen(false)} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">Cancel</button>
-                <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors hover:opacity-90" style={{ backgroundColor: "#010073" }}>Generate Letter</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ════════ RELIEVING LETTER OUTPUT ════════ */}
-      {relievingData && (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4" onClick={() => { setRelievingData(null); setRelievingFormOpen(false); }}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl flex flex-col" style={{ maxHeight: "90vh" }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 flex-shrink-0">
-              <h2 className="text-sm font-semibold text-[#010073]">Experience cum Relieving Certificate</h2>
-              <div className="flex gap-2">
-                <button onClick={() => window.print()} className="px-4 py-1.5 rounded-lg text-xs font-medium text-white hover:opacity-90" style={{ backgroundColor: "#010073" }}>Print / Download</button>
-                <button onClick={() => { setRelievingData(null); setRelievingFormOpen(false); }} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500"><X className="w-4 h-4" /></button>
-              </div>
-            </div>
-            <div className="overflow-y-auto flex-1 px-10 py-8" style={{ fontFamily: "Times New Roman, serif", fontSize: "13.5px", color: "#000", lineHeight: "1.6" }}>
-              <div className="flex justify-between items-start mb-2">
-                <div />
-                <div className="text-right">
-                  <div style={{ fontFamily: "Arial Black, sans-serif", fontSize: "22px", color: "#010073", fontWeight: 900, letterSpacing: "1px" }}>company</div>
-                  <div style={{ fontFamily: "Arial, sans-serif", fontSize: "10px", color: "#555" }}>Trusted Partner</div>
-                </div>
-              </div>
-              <div style={{ borderTop: "5px solid #010073", borderBottom: "1px solid #aaa", marginBottom: "20px" }} />
-              <div className="text-center mb-5">
-                <span style={{ fontWeight: "bold", textDecoration: "underline", fontFamily: "Arial, sans-serif", fontSize: "13px" }}>Experience cum Relieving Certificate</span>
-              </div>
-              <div className="mb-5">
-                <p>To,</p>
-                <p style={{ paddingLeft: "16px", fontWeight: "bold" }}>{relievingData.name}</p>
-                <p style={{ paddingLeft: "16px", fontWeight: "bold" }}>{relievingData.designation}</p>
-                <p style={{ paddingLeft: "16px" }}>Bangalore.</p>
-                <p><strong>Date: </strong>{new Date(relievingData.dor).toLocaleDateString("en-GB").replace(/\//g, "-")}</p>
-              </div>
-              <div style={{ textAlign: "justify" }} className="space-y-4">
-                <p>This is to certify that <strong>Mr. {relievingData.name}</strong> was employed with us from <strong>{new Date(relievingData.doj).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</strong> to <strong>{new Date(relievingData.dor).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</strong>. At the time of relieving his designation was <strong>{relievingData.designation}</strong>.</p>
-                <p>During his tenure with the organization, we found his conduct and performance to be good.</p>
-                <p>We would also like to gently remind you of the company's policies on data privacy, non-disclosure, and non-poaching as outlined in the employment clauses, and request you to strictly adhere to the same.<br />On behalf of the COMPANY family, we wish you happiness and success in all his future endeavors.</p>
-              </div>
-              <div className="mt-8 mb-6">
-                <p>For <strong>[Company Name] Private Limited,</strong></p>
-                <p style={{ fontFamily: "Arial, sans-serif", fontSize: "20px", fontWeight: "bold", margin: "16px 0 4px" }}>LOGO &amp; Stamp</p>
-                <div style={{ borderTop: "1px solid #000", width: "80px", margin: "28px 0 4px" }} />
-                <p><strong>Singh</strong></p>
-                <p>CEO</p>
-              </div>
-              <div style={{ borderTop: "3px solid #222", paddingTop: "8px", marginTop: "16px" }}>
-                <p style={{ fontFamily: "Arial, sans-serif", fontSize: "11px", fontWeight: "bold" }}>[Company Name]</p>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "6px", fontSize: "10.5px", fontFamily: "Arial, sans-serif", color: "#333" }}>
-                  <div><p>Office: [business park], </p><p>[locality], [registered office address]</p></div>
-                  <div style={{ textAlign: "right" }}><p>Phone: +91-9019265551</p><p>Email: company@company.in</p><p>Website: www.company.in</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ════════ OFFER LETTER FORM ════════ */}
-      {offerLetterFormOpen && !offerLetterData && (
-        <OfferLetterForm
-          onClose={() => setOfferLetterFormOpen(false)}
-          onSubmit={(data) => {
-            setOfferLetterData(data);
-            const existing = localStorage.getItem("generatedOfferLetters");
-            const list = existing ? JSON.parse(existing) : [];
-            list.push({
-              ...data,
-              id: "offer_" + Date.now(),
-              generatedAt: new Date().toISOString()
-            });
-            localStorage.setItem("generatedOfferLetters", JSON.stringify(list));
-          }}
-        />
-      )}
-
-      {/* ════════ OFFER LETTER OUTPUT ════════ */}
-      {offerLetterData && <OfferLetterOutput data={offerLetterData} onClose={() => { setOfferLetterData(null); setOfferLetterFormOpen(false); }} />}
-
       {/* ════════ ONBOARDING FORM ════════ */}
       <OnboardingFormModal open={onboardingFormOpen} onClose={() => setOnboardingFormOpen(false)} />
 
