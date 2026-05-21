@@ -93,7 +93,7 @@ const EPFDeclarationForm: React.FC = () => {
         if (res.success && res.data && res.data.formData) {
           setFormData(res.data.formData);
         }
-      }).catch(err => console.log("No existing EPF form found"));
+      }).catch(() => console.log("No existing EPF form found"));
     }
   }, [candidateId]);
 

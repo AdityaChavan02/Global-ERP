@@ -198,7 +198,7 @@ export default function ESIForm1() {
          if (res.success && res.data && res.data.formData) {
             setForm(res.data.formData);
          }
-      }).catch(err => console.log("No existing ESI form found"));
+      }).catch(() => console.log("No existing ESI form found"));
     }
   }, [candidateId]);
 
