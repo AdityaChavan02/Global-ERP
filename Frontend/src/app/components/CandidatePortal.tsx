@@ -23,7 +23,11 @@ export default function CandidatePortal() {
   const [esiSubmitted, setEsiSubmitted] = useState(false);
   const [epfSubmitted, setEpfSubmitted] = useState(false);
   const [nominationSubmitted, setNominationSubmitted] = useState(false);
+  
   const [onboardingStatus, setOnboardingStatus] = useState("Pending");
+  const [esiStatus, setEsiStatus] = useState("Pending");
+  const [epfStatus, setEpfStatus] = useState("Pending");
+  const [nominationStatus, setNominationStatus] = useState("Pending");
 
   // Onboarding Modal state
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -62,6 +66,10 @@ export default function CandidatePortal() {
         setEsiSubmitted(!!data.esi);
         setEpfSubmitted(!!data.epf);
         setNominationSubmitted(!!data.nomination);
+        
+        setEsiStatus(data.esi?.status || "Pending");
+        setEpfStatus(data.epf?.status || "Pending");
+        setNominationStatus(data.nomination?.status || "Pending");
       }
     } catch (err) {
       console.error("Failed to load status:", err);
@@ -121,6 +129,7 @@ export default function CandidatePortal() {
       icon: <Shield className="w-6 h-6 text-[#010073]" />,
       link: `/esi-form?candidateId=${candidateId}`,
       isModal: false,
+      isDisabled: esiStatus === "Approved",
     },
     {
       id: "epf",
@@ -130,6 +139,7 @@ export default function CandidatePortal() {
       icon: <Landmark className="w-6 h-6 text-[#010073]" />,
       link: `/epf-form?candidateId=${candidateId}`,
       isModal: false,
+      isDisabled: epfStatus === "Approved",
     },
     {
       id: "nomination",
@@ -139,6 +149,7 @@ export default function CandidatePortal() {
       icon: <FileText className="w-6 h-6 text-[#010073]" />,
       link: `/nomination-form?candidateId=${candidateId}`,
       isModal: false,
+      isDisabled: nominationStatus === "Approved",
     },
   ];
 
@@ -155,7 +166,7 @@ export default function CandidatePortal() {
               <img src={logo} alt="COMPANY Logo" className="max-w-full max-h-full object-contain p-2" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-[#010073]">COMPANY Design Private Limited</h1>
+              <h1 className="text-xl font-bold text-[#010073]">[Company Name]</h1>
               <p className="text-sm text-gray-500 mt-0.5">Candidate Onboarding Portal</p>
             </div>
           </div>
@@ -217,19 +228,24 @@ export default function CandidatePortal() {
                 <p className="text-xs text-gray-500 leading-relaxed mb-6">{form.description}</p>
               </div>
 
-              {form.isModal ? (
+              {form.isDisabled ? (
+                <button
+                  disabled
+                  className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors bg-gray-100 text-gray-500 cursor-not-allowed border border-gray-200"
+                >
+                  Approved (Locked)
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ) : form.isModal ? (
                 <button
                   onClick={form.action}
-                  disabled={form.isDisabled}
                   className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                    form.isDisabled 
-                      ? "bg-gray-100 text-gray-500 cursor-not-allowed border border-gray-200"
-                      : form.submitted 
-                        ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" 
-                        : "bg-[#010073] hover:bg-[#000055] text-white"
+                    form.submitted 
+                      ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" 
+                      : "bg-[#010073] hover:bg-[#000055] text-white"
                   }`}
                 >
-                  {form.isDisabled ? "Approved (Locked)" : form.submitted ? "Edit Submission" : "Start Form"}
+                  {form.submitted ? "Edit Submission" : "Start Form"}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
