@@ -11,3 +11,17 @@ export const getAllAssetAssignments = async () => {
     return [];
   }
 };
+
+export const getAssetAssignmentByEmployee = async (employeeId: string) => {
+  try {
+    const response = await fetch(`/api/assets/assignments/${encodeURIComponent(employeeId)}`);
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status}`);
+    }
+    const data = await response.json();
+    return data?.data || null;
+  } catch (error) {
+    console.error('Failed to fetch asset assignment:', error);
+    return null;
+  }
+};

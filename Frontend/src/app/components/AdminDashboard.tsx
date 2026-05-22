@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import JSZip from "jszip";
+
 import { Link } from "react-router-dom";
 import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink } from "lucide-react";
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
@@ -1497,6 +1497,8 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<"onboarding" | "master" | "assets">("onboarding");
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
+  const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
+  const [masterSearch, setMasterSearch] = useState("");
   const [assets, setAssets] = useState<AssetAssignment[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
@@ -1580,6 +1582,37 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const masterDepartments = useMemo(() => {
+    const departments = Array.from(
+      new Set(
+        masterData
+          .map((record) => (record.form.department || "").trim())
+          .filter(Boolean)
+      )
+    );
+    return ["All Departments", ...departments.sort((a, b) => a.localeCompare(b))];
+  }, [masterData]);
+
+  const filteredMasterData = useMemo(
+    () => {
+      const search = masterSearch.trim().toLowerCase();
+
+      return masterData.filter((record) => {
+        const departmentMatch =
+          masterDeptFilter === "All Departments" || (record.form.department || "").trim() === masterDeptFilter;
+
+        if (!departmentMatch) return false;
+        if (!search) return true;
+
+        const employeeNumber = (record.form.employeeNumber || "").toLowerCase();
+        const employeeName = (record.form.name || "").toLowerCase();
+
+        return employeeNumber.includes(search) || employeeName.includes(search);
+      });
+    },
+    [masterData, masterDeptFilter, masterSearch]
+  );
 
   const handleGenerateLinks = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1731,18 +1764,18 @@ export default function AdminDashboard() {
     const esiForm = candId
       ? esiForms.find((e) => e.candidateId === candId)
       : emailKey
-      ? esiForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
-      : null;
+        ? esiForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
+        : null;
     const epfForm = candId
       ? epfForms.find((e) => e.candidateId === candId)
       : emailKey
-      ? epfForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
-      : null;
+        ? epfForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
+        : null;
     const nomForm = candId
       ? nomForms.find((e) => e.candidateId === candId)
       : emailKey
-      ? nomForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
-      : null;
+        ? nomForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
+        : null;
 
     return { candId, emailKey, esiForm, epfForm, nomForm };
   };
@@ -1785,7 +1818,7 @@ export default function AdminDashboard() {
         {tab === "assets" && (
           <div className="space-y-4">
             <div className="flex justify-end">
-              <button 
+              <button
                 onClick={() => window.open("/asset-management", "_blank")}
                 className="px-4 py-2 bg-[#010073] text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
               >
@@ -1812,7 +1845,14 @@ export default function AdminDashboard() {
                       assets.map((assignment) => (
                         <tr key={assignment.id} className="hover:bg-gray-50">
                           <td className="px-4 py-3 text-gray-700">{assignment.employeeId}</td>
-                          <td className="px-4 py-3 text-gray-900 font-medium">{assignment.employeeName}</td>
+                          <td className="px-4 py-3 text-gray-900 font-medium">
+                            <Link
+                              to={`/asset-profile/${assignment.employeeId}`}
+                              className="hover:text-[#010073] hover:underline"
+                            >
+                              {assignment.employeeName}
+                            </Link>
+                          </td>
                           <td className="px-4 py-3 text-gray-700">{assignment.assets?.length ?? 0}</td>
                           <td className="px-4 py-3 text-gray-700">{new Date(assignment.submittedAt).toLocaleDateString("en-GB")}</td>
                         </tr>
@@ -2022,7 +2062,6 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* ── WORKFLOWS STATUS TRACKER TABLE ── */}
             <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -2046,18 +2085,15 @@ export default function AdminDashboard() {
                     ) : (
                       candidateRows.map((row) => (
                         <tr key={row.id} className="hover:bg-slate-50/50 transition-colors">
-                          {/* Candidate info */}
                           <td className="px-4 py-3">
                             <div className="font-semibold text-gray-900 text-sm">{row.name}</div>
                             <div className="text-xs text-gray-500 mt-0.5">{row.email}</div>
                           </td>
 
-                          {/* Dept */}
                           <td className="px-4 py-3 text-gray-600 text-xs font-medium">
                             {row.department}
                           </td>
 
-                          {/* 1. Onboarding Form status */}
                           <td className="px-4 py-3">
                             {row.submission ? (
                               <div className="flex flex-col gap-1.5">
@@ -2088,7 +2124,6 @@ export default function AdminDashboard() {
                             )}
                           </td>
 
-                          {/* 2. ESI Form status */}
                           <td className="px-4 py-3">
                             {row.hasEsi ? (
                               <div className="flex flex-col gap-1.5">
@@ -2126,7 +2161,6 @@ export default function AdminDashboard() {
                             )}
                           </td>
 
-                          {/* 3. EPF Form status */}
                           <td className="px-4 py-3">
                             {row.hasEpf ? (
                               <div className="flex flex-col gap-1.5">
@@ -2164,7 +2198,6 @@ export default function AdminDashboard() {
                             )}
                           </td>
 
-                          {/* 4. Nomination Form status */}
                           <td className="px-4 py-3">
                             {row.hasNomination ? (
                               <div className="flex flex-col gap-1.5">
@@ -2212,55 +2245,87 @@ export default function AdminDashboard() {
         )}
 
         {tab === "master" && (
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead style={{ backgroundColor: "#010073" }}>
-                  <tr>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee No.</th>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Designation</th>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Department</th>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Saved</th>
-                    <th className="px-4 py-3 text-center text-white uppercase tracking-wider text-xs">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {masterData.length === 0 ? (
+          <div className="space-y-4">
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-end">
+              <div className="w-full md:w-80">
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Search</label>
+                <input
+                  type="text"
+                  value={masterSearch}
+                  onChange={(e) => setMasterSearch(e.target.value)}
+                  placeholder="Search by employee no. or name"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
+                />
+              </div>
+
+              <div className="w-full md:w-72 md:ml-3">
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Department</label>
+                <select
+                  value={masterDeptFilter}
+                  onChange={(e) => setMasterDeptFilter(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
+                >
+                  {masterDepartments.map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead style={{ backgroundColor: "#010073" }}>
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">No employees saved yet</td>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee No.</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Designation</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Department</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Saved</th>
+                      <th className="px-4 py-3 text-center text-white uppercase tracking-wider text-xs">Actions</th>
                     </tr>
-                  ) : (
-                    masterData.map((record) => (
-                      <tr key={record.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 text-gray-700">{record.form.employeeNumber || "—"}</td>
-                        <td className="px-4 py-3 text-gray-900 font-medium">
-                          <Link
-                            to={`/employee/${record.id}`}
-                            className="hover:text-[#010073] hover:underline"
-                          >
-                            {record.form.name || "N/A"}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3 text-gray-700">{record.form.designation || "—"}</td>
-                        <td className="px-4 py-3 text-gray-700">{record.form.department || "—"}</td>
-                        <td className="px-4 py-3 text-gray-700">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              onClick={() => handleDownloadAllForms(record)}
-                              className="p-2 rounded-lg hover:bg-green-50 text-green-600 transition-colors"
-                              title="Open All Forms (PDF)"
-                            >
-                              <Download className="w-4 h-4" />
-                            </button>
-                          </div>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filteredMasterData.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                          {masterData.length === 0 ? "No employees saved yet" : "No employees found for this department"}
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      filteredMasterData.map((record) => (
+                        <tr key={record.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-3 text-gray-700">{record.form.employeeNumber || "—"}</td>
+                          <td className="px-4 py-3 text-gray-900 font-medium">
+                            <Link
+                              to={`/employee/${record.id}`}
+                              className="hover:text-[#010073] hover:underline"
+                            >
+                              {record.form.name || "N/A"}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-3 text-gray-700">{record.form.designation || "—"}</td>
+                          <td className="px-4 py-3 text-gray-700">{record.form.department || "—"}</td>
+                          <td className="px-4 py-3 text-gray-700">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() => handleDownloadAllForms(record)}
+                                className="p-2 rounded-lg hover:bg-green-50 text-green-600 transition-colors"
+                                title="Open All Forms (PDF)"
+                              >
+                                <Download className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
