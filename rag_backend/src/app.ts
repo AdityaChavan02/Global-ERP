@@ -8,6 +8,7 @@ import employeeQueryRoutes from "./routes/employeeQueryRoutes";
 import formSubmissionRoutes from "./routes/formSubmissionRoutes";
 import mailRoutes from "./routes/mailRoutes";
 import chatRoutes from "./routes/chatRoutes";
+import assetRoutes from "./routes/assetRoutes";
 import cookieParser from "cookie-parser";
 
 const app = express();
@@ -34,5 +35,6 @@ app.use("/api", employeeQueryRoutes);
 app.use("/api", formSubmissionRoutes);
 app.use("/api", mailRoutes);
 app.use("/api", chatRoutes);
+app.use("/api", assetRoutes);
 
 export default app;

@@ -212,3 +212,35 @@ model NominationSubmission {
   updatedAt     DateTime @updatedAt
   createdAt     DateTime @default(now())
 }
+
+model AssetAssignment {
+  id            String        @id @default(uuid())
+  employeeId    String        // Reference to Employee.EMPNO
+  employeeName  String
+  employeeEmail String?
+  assets        AssetDetail[]
+  status        String        @default("Active") // Active, Inactive, Returned
+  assignedAt    DateTime      @default(now())
+  submittedAt   DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime      @default(now())
+}
+
+model AssetDetail {
+  id              String         @id @default(uuid())
+  assignmentId    String
+  assignment      AssetAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  assetId         String
+  assetName       String
+  assetType       String?        // Laptop, Monitor, Phone, etc.
+  serialNumber    String?
+  dateAssigned    DateTime
+  dateExpires     DateTime?
+  description     String?
+  condition       String?        // Good, Fair, Poor
+  notes           String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([assignmentId])
+}

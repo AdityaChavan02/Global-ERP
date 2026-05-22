@@ -5,6 +5,7 @@ import Chat from "./components/chat";
 import EmployeeProfile from "./components/EmployeeProfile";
 import VendorManagementDashboard from "./components/VendorManagementDashboard";
 import AdminDashboard from "./components/AdminDashboard";
+import AssetManagementForm from "./components/AssetManagementForm";
 
 import CandidatePortal from "./components/CandidatePortal";
 import ESIForm1 from "./components/ESIForm1";
@@ -27,6 +28,10 @@ export const router = createBrowserRouter([
     {
         path: "/admin-dashboard",
         Component: AdminDashboard,
+    },
+    {
+        path: "/asset-management",
+        Component: AssetManagementForm,
     },
     {
         path: "/employee/:id",

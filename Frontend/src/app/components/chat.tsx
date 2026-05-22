@@ -27,6 +27,10 @@ import OnboardingFormModal from "./OnboardingFormModal";
 import DiagramRenderer from "./DiagramRenderer";
 import TableExportMenu from "./TableExportMenu";
 import VendorRegistrationForm from "./VendorRegistrationForm";
+import OfferLetterForm from "./OfferLetterForm";
+import OfferLetterOutput from "./OfferLetterOutput";
+import RelievingForm from "./RelievingForm";
+import RelievingOutput from "./RelievingOutput";
 import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
 import { createChatSession, getUserChatSessions, addMessage } from "@/app/services/chatApi";
 import { queryEmployeeData, type EmployeeQueryResult } from "@/app/services/employeeQueryApi";
@@ -745,6 +749,10 @@ export default function Chat() {
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [vendorFormOpen, setVendorFormOpen] = useState(false);
   const [onboardingFormOpen, setOnboardingFormOpen] = useState(false);
+  const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
+  const [offerLetterData, setOfferLetterData] = useState<any | null>(null);
+  const [relievingFormOpen, setRelievingFormOpen] = useState(false);
+  const [relievingData, setRelievingData] = useState<any | null>(null);
   const [addPersonFormOpen, setAddPersonFormOpen] = useState(false);
   const [assetFormOpen, setAssetFormOpen] = useState(false);
   const [assetFormTab, setAssetFormTab] = useState<"Asset" | "IT Asset">("IT Asset");
@@ -1399,7 +1407,7 @@ export default function Chat() {
 
     // Use the sessionId we have (either from state or just created)
     const finalSessionId = sessionId;
-    
+
     setTimeout(async () => {
       const response = await resolveBotResponse(textToSend);
       const botMessage: Message = {
@@ -1415,7 +1423,7 @@ export default function Chat() {
         showVendorManagementButton: response.showVendorManagementButton,
         showVendorRegistrationForm: response.showVendorRegistrationForm,
       };
-      
+
       // Save bot message to backend
       if (currentUser && finalSessionId) {
         try {
@@ -1424,7 +1432,7 @@ export default function Chat() {
           console.error("Error saving bot message:", error);
         }
       }
-      
+
       setMessages((prev) => {
         const newMessages = [...prev, botMessage];
         if (currentChatId === null && prev.length === 1) {
@@ -1744,7 +1752,7 @@ export default function Chat() {
             </div>
             <div className="space-y-3">
               {(selectedDept === "Admin"
-                ? [{ label: "Onboarding Form", icon: "📋" }, { label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Add new vendor", icon: "🤝" }, { label: "Asset Management Form", icon: "💻" }]
+                ? [{ label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Asset Management Form", icon: "💻" }]
                 : selectedDept === "Procurement"
                   ? [{ label: "Vendor registration", icon: "🤝" }]
                   : selectedDept === "HR"
@@ -1752,13 +1760,12 @@ export default function Chat() {
                     : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
               ).map(({ label, icon }) => (
                 <button key={label} onClick={() => {
-                  if ((label === "Vendor registration" || label === "Add new vendor") && (selectedDept === "Procurement" || selectedDept === "Admin")) { setUploadModalOpen(false); setVendorFormOpen(true); }
+                  if (label === "Vendor registration" && (selectedDept === "Procurement" || selectedDept === "Admin")) { setUploadModalOpen(false); setVendorFormOpen(true); }
                   else if (label === "Add new person to project") { setUploadModalOpen(false); setAddPersonFormOpen(true); }
-                  else if (label === "Asset Management Form" && selectedDept === "Admin") { setUploadModalOpen(false); setAssetFormOpen(true); }
+                  else if (label === "Asset Management Form" && selectedDept === "Admin") { setUploadModalOpen(false); navigate("/asset-management"); }
 
-                  else if (label === "Onboarding Form" && selectedDept === "Admin") { setUploadModalOpen(false); setOnboardingFormOpen(true); }
-                  else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); }
-                  else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); }
+                  else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); setRelievingFormOpen(true); }
+                  else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); setOfferLetterFormOpen(true); }
                   else if (label === "Upload Company Policy" || label === "Upload Resumes") { setUploadModalOpen(false); setGenericUploadTitle(label); setGenericUploadOpen(true); }
                   else if (label === "Internal Issue Form") { setUploadModalOpen(false); setInternalIssueFormOpen(true); }
                 }} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:border-primary/50 hover:bg-primary/10 transition-colors text-left text-sm font-medium text-foreground">
@@ -1873,7 +1880,7 @@ export default function Chat() {
                 setGeneralAssetFormData(initialGeneralAssetData);
               }} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
-            
+
             <div className="flex gap-2 mb-5">
               <button
                 type="button"
@@ -1896,9 +1903,9 @@ export default function Chat() {
               const existingRaw = localStorage.getItem("itAssetAssignments");
               const existing = existingRaw ? JSON.parse(existingRaw) : [];
               const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now());
-              
+
               const activeFormData = assetFormTab === "IT Asset" ? itAssetFormData : generalAssetFormData;
-              
+
               existing.unshift({
                 id,
                 submittedAt: new Date().toISOString(),
@@ -1909,7 +1916,7 @@ export default function Chat() {
               setItAssetFormData(initialItAssetData);
               setGeneralAssetFormData(initialGeneralAssetData);
             }} className="space-y-4">
-            
+
               {assetFormTab === "IT Asset" && (
                 <>
                   {/* Employee Details Section */}
@@ -2235,7 +2242,7 @@ export default function Chat() {
                               </button>
                             )}
                           </div>
-                          
+
                           <div className="mb-4">
                             <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset Type</label>
                             <select
@@ -2266,7 +2273,7 @@ export default function Chat() {
                               <option value="Other">Other</option>
                             </select>
                           </div>
-                          
+
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                               <label className="block text-sm font-medium text-gray-700 mb-1.5">Asset Name</label>
@@ -2404,6 +2411,44 @@ export default function Chat() {
       )}
       {/* ════════ ONBOARDING FORM ════════ */}
       <OnboardingFormModal open={onboardingFormOpen} onClose={() => setOnboardingFormOpen(false)} />
+
+      {/* ════════ OFFER LETTER FORM ════════ */}
+      {offerLetterFormOpen && (
+        <OfferLetterForm
+          onClose={() => setOfferLetterFormOpen(false)}
+          onSubmit={(data) => {
+            setOfferLetterData(data);
+            setOfferLetterFormOpen(false);
+          }}
+        />
+      )}
+
+      {/* ════════ OFFER LETTER OUTPUT ════════ */}
+      {offerLetterData && (
+        <OfferLetterOutput
+          data={offerLetterData}
+          onClose={() => setOfferLetterData(null)}
+        />
+      )}
+
+      {/* ════════ RELIEVING FORM ════════ */}
+      {relievingFormOpen && (
+        <RelievingForm
+          onClose={() => setRelievingFormOpen(false)}
+          onSubmit={(data) => {
+            setRelievingData(data);
+            setRelievingFormOpen(false);
+          }}
+        />
+      )}
+
+      {/* ════════ RELIEVING OUTPUT ════════ */}
+      {relievingData && (
+        <RelievingOutput
+          data={relievingData}
+          onClose={() => setRelievingData(null)}
+        />
+      )}
 
       {/* ════════ PROFILE MODAL ════════ */}
       {profileModalOpen && (

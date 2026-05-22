@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import JSZip from "jszip";
+import { Link } from "react-router-dom";
 import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink } from "lucide-react";
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import logo from "../../imports/image-1.png";
@@ -16,6 +17,7 @@ import {
   updateNominationStatus
 } from "../services/formSubmissionApi";
 import { getEmployees, approveOnboardingForm } from "../services/adminApi";
+import { getAllAssetAssignments } from "../services/assetApi";
 
 interface AssetRow {
   assetName: string;
@@ -1495,7 +1497,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<"onboarding" | "master" | "assets">("onboarding");
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
-  const [assets] = useState<AssetAssignment[]>([]);
+  const [assets, setAssets] = useState<AssetAssignment[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
   const [formsModalRecord, setFormsModalRecord] = useState<MasterRecord | null>(null);
@@ -1522,12 +1524,13 @@ export default function AdminDashboard() {
 
   const loadData = async () => {
     try {
-      const [onbRes, masterRes, esiRes, epfRes, nomRes] = await Promise.all([
+      const [onbRes, masterRes, esiRes, epfRes, nomRes, assetsRes] = await Promise.all([
         getAllOnboardingSubmissions(),
         getEmployees(),
         getAllESISubmissions(),
         getAllEPFSubmissions(),
-        getAllNominationSubmissions()
+        getAllNominationSubmissions(),
+        getAllAssetAssignments()
       ]);
 
       if (onbRes.success) {
@@ -1559,6 +1562,16 @@ export default function AdminDashboard() {
         savedAt: m.created_at || m.updated_at,
         form: { ...m, employeeNumber: m.EMPNO },
       })));
+
+      if (Array.isArray(assetsRes)) {
+        setAssets(assetsRes.map((a: any) => ({
+          id: a.id,
+          submittedAt: a.submittedAt,
+          employeeId: a.employeeId,
+          employeeName: a.employeeName,
+          assets: a.assets || [],
+        })));
+      }
     } catch (err) {
       console.error("Failed to load data:", err);
     }
@@ -1757,7 +1770,7 @@ export default function AdminDashboard() {
           {[
             { id: "onboarding", label: "Onboarding Pending" },
             { id: "master", label: "Master Emp Data" },
-            { id: "assets", label: "IT Asset Data" },
+            { id: "assets", label: "Asset Management" },
           ].map((item) => (
             <button
               key={item.id}
@@ -1768,6 +1781,49 @@ export default function AdminDashboard() {
             </button>
           ))}
         </div>
+
+        {tab === "assets" && (
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <button 
+                onClick={() => window.open("/asset-management", "_blank")}
+                className="px-4 py-2 bg-[#010073] text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
+              >
+                + Assign New Asset
+              </button>
+            </div>
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead style={{ backgroundColor: "#010073" }}>
+                    <tr>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee ID</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Assets</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Assigned</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {assets.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">No asset assignments yet</td>
+                      </tr>
+                    ) : (
+                      assets.map((assignment) => (
+                        <tr key={assignment.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-3 text-gray-700">{assignment.employeeId}</td>
+                          <td className="px-4 py-3 text-gray-900 font-medium">{assignment.employeeName}</td>
+                          <td className="px-4 py-3 text-gray-700">{assignment.assets?.length ?? 0}</td>
+                          <td className="px-4 py-3 text-gray-700">{new Date(assignment.submittedAt).toLocaleDateString("en-GB")}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
         {tab === "onboarding" && (
           <>
@@ -2209,38 +2265,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {tab === "assets" && (
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead style={{ backgroundColor: "#010073" }}>
-                  <tr>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee ID</th>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Assets</th>
-                    <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Assigned</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {assets.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">No IT asset assignments yet</td>
-                    </tr>
-                  ) : (
-                    assets.map((assignment) => (
-                      <tr key={assignment.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 text-gray-700">{assignment.employeeId}</td>
-                        <td className="px-4 py-3 text-gray-900 font-medium">{assignment.employeeName}</td>
-                        <td className="px-4 py-3 text-gray-700">{assignment.assets?.length ?? 0}</td>
-                        <td className="px-4 py-3 text-gray-700">{new Date(assignment.submittedAt).toLocaleDateString("en-GB")}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+
       </div>
 
       {formsModalRecord && formsModalData && (
