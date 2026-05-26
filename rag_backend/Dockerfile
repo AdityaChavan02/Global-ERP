@@ -7,8 +7,8 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm install
+# Install dependencies (include devDependencies so Prisma CLI is available during build)
+RUN npm install --include=dev
 
 # Copy prisma schema
 COPY prisma ./prisma/
@@ -23,4 +23,4 @@ COPY . .
 EXPOSE 5000
 
 # Start backend server
-CMD ["npm", "run", "dev"]
+CMD ["sh", "-c", "npx prisma generate && npx prisma migrate deploy && npm run dev"]

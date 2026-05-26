@@ -209,7 +209,7 @@ export default function ESIForm1() {
   }, [candidateId]);
 
   useEffect(() => {
-    if (!autoPrint || !candidateId || !dataLoaded || hasPrinted.current) return;
+    if (!autoPrint || !dataLoaded || hasPrinted.current) return;
     hasPrinted.current = true;
     setTimeout(() => window.print(), 500);
   }, [autoPrint, candidateId, dataLoaded]);

@@ -1,21 +1,104 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 // GET ALL ASSET ASSIGNMENTS
 export const getAllAssetAssignments = async (req: Request, res: Response) => {
   try {
-    const assignments = await prisma.assetAssignment.findMany({
-      include: {
-        assets: true,
-      },
-      orderBy: { submittedAt: "desc" },
+    const { search, limit, offset } = req.query as { search?: string; limit?: string; offset?: string };
+
+    const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
+    const skip = Math.max(0, parseInt(offset || "0", 10));
+
+    const where = search
+      ? {
+        OR: [
+          { employeeId: { contains: search, mode: 'insensitive' as any } },
+          { employeeName: { contains: search, mode: 'insensitive' as any } },
+        ],
+      }
+      : undefined;
+
+    const [total, assignments] = await Promise.all([
+      prisma.assetAssignment.count({ where }),
+      prisma.assetAssignment.findMany({ where, orderBy: { submittedAt: "desc" }, include: { itAssets: true }, skip, take }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: assignments.map((assignment) => ({
+        ...assignment,
+        employeeId: assignment.employeeId,
+        assets: assignment.itAssets || [],
+      })),
+      total,
     });
-    return res.status(200).json({ success: true, data: assignments });
   } catch (error) {
     console.error("Error fetching asset assignments:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch asset assignments" });
+  }
+};
+
+// GET ALL VENDOR ASSET RECORDS
+export const getAllVendorAssetRecords = async (req: Request, res: Response) => {
+  try {
+    const { search, limit, offset } = req.query as { search?: string; limit?: string; offset?: string };
+
+    const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
+    const skip = Math.max(0, parseInt(offset || "0", 10));
+
+    const where = search
+      ? {
+        OR: [
+          { vendorName: { contains: search, mode: 'insensitive' as any } },
+          { vendorPhone: { contains: search, mode: 'insensitive' as any } },
+        ],
+      }
+      : undefined;
+
+    const [total, records] = await Promise.all([
+      prisma.vendorAssetRecord.count({ where }),
+      prisma.vendorAssetRecord.findMany({ where, orderBy: { submittedAt: "desc" }, include: { generalAssets: true }, skip, take }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: records.map((record) => ({
+        ...record,
+        assets: record.generalAssets || [],
+      })),
+      total,
+    });
+  } catch (error) {
+    console.error("Error fetching vendor asset records:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch vendor asset records" });
+  }
+};
+
+// GET VENDOR ASSET RECORD BY ID
+export const getVendorAssetRecordById = async (req: Request, res: Response) => {
+  try {
+    const { recordId } = req.params as { recordId: string };
+    const record = await prisma.vendorAssetRecord.findUnique({
+      where: { id: recordId },
+      include: { generalAssets: true },
+    });
+
+    if (!record) {
+      return res.status(404).json({ success: false, message: "Vendor asset record not found" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        ...record,
+        assets: record.generalAssets || [],
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching vendor asset record:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch vendor asset record" });
   }
 };
 
@@ -23,13 +106,23 @@ export const getAllAssetAssignments = async (req: Request, res: Response) => {
 export const getAssetAssignmentByEmployee = async (req: Request, res: Response) => {
   try {
     const { employeeId } = req.params as { employeeId: string };
-    const assignment = await prisma.assetAssignment.findFirst({
+    const assignment = await prisma.assetAssignment.findUnique({
       where: { employeeId },
-      include: { assets: true },
+      include: { itAssets: true },
     });
-    return assignment
-      ? res.status(200).json({ success: true, data: assignment })
-      : res.status(404).json({ success: false, message: "Asset assignment not found" });
+
+    if (!assignment) {
+      return res.status(404).json({ success: false, message: "Asset assignment not found" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        ...assignment,
+        employeeId: assignment.employeeId,
+        assets: assignment.itAssets || [],
+      },
+    });
   } catch (error) {
     console.error("Error fetching asset assignment:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch asset assignment" });
@@ -40,76 +133,124 @@ export const getAssetAssignmentByEmployee = async (req: Request, res: Response) 
 export const createOrUpdateAssetAssignment = async (req: Request, res: Response) => {
   try {
     const { employeeId, employeeName, employeeEmail, assets, status } = req.body;
+    const assetList = Array.isArray(assets) ? assets : [];
 
-    if (!employeeId || !employeeName || !assets || assets.length === 0) {
+    if (!employeeId || !employeeName || assetList.length === 0) {
       return res.status(400).json({
         success: false,
         message: "Missing required fields: employeeId, employeeName, assets",
       });
     }
 
-    // Check if assignment exists
-    const existing = await prisma.assetAssignment.findFirst({
-      where: { employeeId },
-    });
-
-    let assignment;
-    if (existing) {
-      // Update existing assignment
-      assignment = await prisma.assetAssignment.update({
-        where: { id: existing.id },
-        data: {
-          employeeName,
-          employeeEmail,
-          status: status || "Active",
-          // Delete old assets and create new ones
-          assets: {
-            deleteMany: {},
-            create: assets.map((asset: any) => ({
-              assetId: asset.assetId,
-              assetName: asset.assetName,
-              assetType: asset.assetType,
-              serialNumber: asset.serialNumber,
-              dateAssigned: new Date(asset.dateAssigned),
-              dateExpires: asset.dateExpires ? new Date(asset.dateExpires) : null,
-              description: asset.description,
-              condition: asset.condition,
-              notes: asset.notes,
-            })),
-          },
-        },
-        include: { assets: true },
-      });
-    } else {
-      // Create new assignment
-      assignment = await prisma.assetAssignment.create({
-        data: {
-          employeeId,
-          employeeName,
-          employeeEmail,
-          status: status || "Active",
-          assets: {
-            create: assets.map((asset: any) => ({
-              assetId: asset.assetId,
-              assetName: asset.assetName,
-              assetType: asset.assetType,
-              serialNumber: asset.serialNumber,
-              dateAssigned: new Date(asset.dateAssigned),
-              dateExpires: asset.dateExpires ? new Date(asset.dateExpires) : null,
-              description: asset.description,
-              condition: asset.condition,
-              notes: asset.notes,
-            })),
-          },
-        },
-        include: { assets: true },
-      });
+    // Ensure referenced employee exists in Employee master table
+    const employee = await prisma.employee.findUnique({ where: { EMPNO: employeeId } });
+    if (!employee) {
+      return res.status(400).json({ success: false, message: 'Employee number not found in master records' });
     }
 
-    return res.status(201).json({ success: true, data: assignment });
+    const assignment = await prisma.assetAssignment.upsert({
+      where: { employeeId },
+      update: {
+        employeeName,
+        employeeEmail,
+        status: status || "Active",
+        itAssets: {
+          deleteMany: {},
+          create: assetList.map((asset: any) => ({
+            assetName: asset.assetName || "",
+            modelName: asset.modelName || "",
+            serialNumber: asset.serialNumber || asset.modelName || "",
+            assetId: asset.assetId || "",
+            dateAssigned: asset.dateAssigned,
+            dateExpires: asset.dateExpires,
+            warrantyDate: asset.warrantyDate,
+            description: asset.description,
+            software: asset.software,
+          })),
+        },
+      },
+      create: {
+        employeeId,
+        employeeName,
+        employeeEmail,
+        status: status || "Active",
+        itAssets: {
+          create: assetList.map((asset: any) => ({
+            assetName: asset.assetName || "",
+            modelName: asset.modelName || "",
+            serialNumber: asset.serialNumber || asset.modelName || "",
+            assetId: asset.assetId || "",
+            dateAssigned: asset.dateAssigned,
+            dateExpires: asset.dateExpires,
+            warrantyDate: asset.warrantyDate,
+            description: asset.description,
+            software: asset.software,
+          })),
+        },
+      },
+      include: { itAssets: true },
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: {
+        ...assignment,
+        assets: assignment.itAssets || [],
+      },
+    });
   } catch (error) {
     console.error("Error creating/updating asset assignment:", error);
     return res.status(500).json({ success: false, message: "Failed to create/update asset assignment" });
+  }
+};
+
+// CREATE VENDOR ASSET RECORD
+export const createVendorAssetRecord = async (req: Request, res: Response) => {
+  try {
+    const { vendorName, vendorPhone, vendorAddress, assets, status } = req.body;
+    const assetList = Array.isArray(assets) ? assets : [];
+
+    if (!vendorName || assetList.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required fields: vendorName, assets",
+      });
+    }
+
+    const record = await prisma.vendorAssetRecord.create({
+      data: {
+        vendorName,
+        vendorPhone,
+        vendorAddress,
+        status: status || "Active",
+        generalAssets: {
+          create: assetList.map((asset: any) => ({
+            assetType: asset.assetType || "",
+            assetName: asset.assetName || "",
+            modelName: asset.modelName || "",
+            serialNumber: asset.serialNumber || asset.modelName || "",
+            assetId: asset.assetId || "",
+            dateAssigned: asset.dateAssigned,
+            dateExpires: asset.dateExpires,
+            warrantyDate: asset.warrantyDate,
+            maintenanceDate: asset.maintenanceDate,
+            description: asset.description,
+          })),
+        },
+      },
+      include: { generalAssets: true },
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: {
+        ...record,
+        assets: record.generalAssets || [],
+      },
+    });
+  } catch (error) {
+    console.error("Error creating vendor asset record:", error);
+    return res.status(500).json({ success: false, message: "Failed to create vendor asset record" });
   }
 };
 
@@ -122,10 +263,16 @@ export const updateAssetAssignmentStatus = async (req: Request, res: Response) =
     const updated = await prisma.assetAssignment.update({
       where: { id: assignmentId },
       data: { status },
-      include: { assets: true },
+      include: { itAssets: true },
     });
 
-    return res.status(200).json({ success: true, data: updated });
+    return res.status(200).json({
+      success: true,
+      data: {
+        ...updated,
+        assets: updated.itAssets || [],
+      },
+    });
   } catch (error) {
     console.error("Error updating asset assignment status:", error);
     return res.status(500).json({ success: false, message: "Failed to update asset assignment status" });
@@ -145,76 +292,5 @@ export const deleteAssetAssignment = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error deleting asset assignment:", error);
     return res.status(500).json({ success: false, message: "Failed to delete asset assignment" });
-  }
-};
-
-// ADD ASSET TO ASSIGNMENT
-export const addAssetToAssignment = async (req: Request, res: Response) => {
-  try {
-    const { assignmentId } = req.params as { assignmentId: string };
-    const { assetId, assetName, assetType, serialNumber, dateAssigned, dateExpires, description, condition, notes } = req.body;
-
-    const asset = await prisma.assetDetail.create({
-      data: {
-        assignmentId,
-        assetId,
-        assetName,
-        assetType,
-        serialNumber,
-        dateAssigned: new Date(dateAssigned),
-        dateExpires: dateExpires ? new Date(dateExpires) : null,
-        description,
-        condition,
-        notes,
-      },
-    });
-
-    return res.status(201).json({ success: true, data: asset });
-  } catch (error) {
-    console.error("Error adding asset to assignment:", error);
-    return res.status(500).json({ success: false, message: "Failed to add asset to assignment" });
-  }
-};
-
-// REMOVE ASSET FROM ASSIGNMENT
-export const removeAssetFromAssignment = async (req: Request, res: Response) => {
-  try {
-    const { assetDetailId } = req.params as { assetDetailId: string };
-
-    await prisma.assetDetail.delete({
-      where: { id: assetDetailId },
-    });
-
-    return res.status(200).json({ success: true, message: "Asset removed successfully" });
-  } catch (error) {
-    console.error("Error removing asset:", error);
-    return res.status(500).json({ success: false, message: "Failed to remove asset" });
-  }
-};
-
-// UPDATE ASSET DETAILS
-export const updateAssetDetails = async (req: Request, res: Response) => {
-  try {
-    const { assetDetailId } = req.params as { assetDetailId: string };
-    const { assetName, assetType, serialNumber, dateAssigned, dateExpires, description, condition, notes } = req.body;
-
-    const updated = await prisma.assetDetail.update({
-      where: { id: assetDetailId },
-      data: {
-        assetName,
-        assetType,
-        serialNumber,
-        dateAssigned: dateAssigned ? new Date(dateAssigned) : undefined,
-        dateExpires: dateExpires ? new Date(dateExpires) : null,
-        description,
-        condition,
-        notes,
-      },
-    });
-
-    return res.status(200).json({ success: true, data: updated });
-  } catch (error) {
-    console.error("Error updating asset details:", error);
-    return res.status(500).json({ success: false, message: "Failed to update asset details" });
   }
 };

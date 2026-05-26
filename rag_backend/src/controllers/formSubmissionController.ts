@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -7,6 +7,14 @@ const prisma = new PrismaClient();
 export const submitOnboardingForm = async (req: Request, res: Response) => {
     try {
         const { candidateId, name, email, department, formData } = req.body;
+        if (!candidateId || typeof candidateId !== 'string' || candidateId.trim() === '') {
+            return res.status(400).json({ success: false, message: 'Employee number (candidateId) is required' });
+        }
+        // Allow creating onboarding submissions for candidateIds that are
+        // not yet present in the master `employee` table. The candidate portal
+        // uses arbitrary candidate IDs (e.g. cand_123) before an admin promotes
+        // them to a master employee record. Requiring an existing employee
+        // prevented candidate creation from the portal.
         const submission = await prisma.onboardingSubmission.upsert({
             where: { id: candidateId },
             update: { name, email, department: department || "", formData, status: "Pending" },
@@ -31,8 +39,27 @@ export const getOnboardingSubmission = async (req: Request, res: Response) => {
 
 export const getAllOnboardingSubmissions = async (req: Request, res: Response) => {
     try {
-        const submissions = await prisma.onboardingSubmission.findMany({ orderBy: { submittedAt: "desc" } });
-        return res.status(200).json({ success: true, data: submissions });
+        const { search, limit, offset } = req.query as { search?: string; limit?: string; offset?: string };
+
+        const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
+        const skip = Math.max(0, parseInt(offset || "0", 10));
+
+        const where = search
+            ? {
+                OR: [
+                    { id: { contains: search, mode: 'insensitive' as any } },
+                    { name: { contains: search, mode: 'insensitive' as any } },
+                    { email: { contains: search, mode: 'insensitive' as any } },
+                ],
+            }
+            : undefined;
+
+        const [total, submissions] = await Promise.all([
+            prisma.onboardingSubmission.count({ where }),
+            prisma.onboardingSubmission.findMany({ where, orderBy: { submittedAt: "desc" }, skip, take }),
+        ]);
+
+        return res.status(200).json({ success: true, data: submissions, total });
     } catch (error) {
         return res.status(500).json({ success: false });
     }

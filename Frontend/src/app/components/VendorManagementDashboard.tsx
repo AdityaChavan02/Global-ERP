@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { X, CheckCircle, XCircle, Eye, FileText } from "lucide-react";
+import { notify } from "./ui/notify";
 
 interface VendorRegistration {
   id: string;
@@ -46,7 +47,7 @@ export default function VendorManagementDashboard() {
 
   const handleReject = () => {
     if (!selectedVendor || !rejectionReason.trim()) {
-      alert("Please provide a rejection reason");
+      notify.error("Please provide a rejection reason");
       return;
     }
 

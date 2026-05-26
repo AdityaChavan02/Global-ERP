@@ -121,6 +121,15 @@ export function getEmployees(): Promise<EmployeeData[]> {
   return request('/employees');
 }
 
+export function getEmployeesPaged(params?: { search?: string; limit?: number; offset?: number }) {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set('search', params.search);
+  if (typeof params?.limit === 'number') qs.set('limit', String(params.limit));
+  if (typeof params?.offset === 'number') qs.set('offset', String(params.offset));
+
+  return request(`/employees${qs.toString() ? `?${qs.toString()}` : ''}`);
+}
+
 // Fetches a single employee record by EMPNO
 export function getEmployeeByEmpNo(empNo: string): Promise<EmployeeData> {
   return request(`/employee/${empNo}`);

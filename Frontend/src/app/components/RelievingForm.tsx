@@ -44,7 +44,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {[
                             { label: "Full Name *", key: "name", type: "text", placeholder: "Enter employee name" },
-                            { label: "Employee ID *", key: "employeeId", type: "text", placeholder: "Enter employee ID" },
+                            { label: "Employee No. *", key: "employeeId", type: "text", placeholder: "Enter Employee No." },
                             { label: "Designation *", key: "designation", type: "text", placeholder: "Enter designation" },
                             { label: "Department *", key: "department", type: "text", placeholder: "Enter department" },
                             { label: "Last Working Day *", key: "lastWorkingDay", type: "date", placeholder: "" },

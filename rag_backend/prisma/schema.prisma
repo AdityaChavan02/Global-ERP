@@ -21,11 +21,11 @@ enum MessageRole {
 }
 
 model Department {
-  id            String        @id
-  name          String        @unique
-  code          String?       @unique
-  created_at    DateTime      @default(now())
-  updated_at    DateTime      @updatedAt
+  id         String   @id
+  name       String   @unique
+  code       String?  @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   users         User[]
   chat_sessions ChatSession[]
@@ -33,7 +33,7 @@ model Department {
 
 model User {
   id              Int              @id @default(autoincrement())
-  employee_id     String           @unique
+  employee_id     String           @unique @map("employee_id")
   department_id   String?
   department      Department?      @relation(fields: [department_id], references: [id], onDelete: SetNull)
   username        String
@@ -47,28 +47,28 @@ model User {
 }
 
 model RefreshToken {
-  id          Int      @id @default(autoincrement())
-  token       String   @unique
-  user_id     Int
-  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  expires_at  DateTime
-  created_at  DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  token      String   @unique
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  expires_at DateTime
+  created_at DateTime @default(now())
 }
 
 model Personalization {
-  id                  Int    @id @default(autoincrement())
-  user_id             Int    @unique
-  user                User   @relation(fields: [user_id], references: [id])
-  base_style          String @default("Default")
-  warm                String @default("Default")
-  enthusiastic        String @default("Default")
-  headers_and_lists   String @default("Default")
-  emoji               String @default("Default")
+  id                  Int     @id @default(autoincrement())
+  user_id             Int     @unique
+  user                User    @relation(fields: [user_id], references: [id])
+  base_style          String  @default("Default")
+  warm                String  @default("Default")
+  enthusiastic        String  @default("Default")
+  headers_and_lists   String  @default("Default")
+  emoji               String  @default("Default")
   fast_answers        Boolean @default(true)
-  custom_instructions String @default("")
-  nickname            String @default("")
-  occupation          String @default("")
-  more_about_me       String @default("")
+  custom_instructions String  @default("")
+  nickname            String  @default("")
+  occupation          String  @default("")
+  more_about_me       String  @default("")
   save_memories       Boolean @default(true)
   reference_history   Boolean @default(true)
 }
@@ -84,9 +84,9 @@ model ChatSession {
   created_at    DateTime      @default(now())
   updated_at    DateTime      @updatedAt
 
-  user          User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  department    Department?   @relation(fields: [department_id], references: [id], onDelete: SetNull)
-  messages      Message[]
+  user       User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [department_id], references: [id], onDelete: SetNull)
+  messages   Message[]
 
   @@index([user_id, created_at])
   @@index([department_id])
@@ -99,13 +99,14 @@ model Message {
   content    Json
   created_at DateTime    @default(now())
 
-  session    ChatSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  session ChatSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
 
   @@index([session_id, created_at])
 }
 
 model Employee {
-  EMPNO                  String   @id
+  EMPNO                  String  @id
+  candidateId            String? @unique
   name                   String
   nationality            String?
   reportingManager       String?
@@ -129,118 +130,147 @@ model Employee {
   emergencyContactPerson String?
   emergencyMobile        String?
   emergencyAddress       String?
-  
+
   // JSON arrays/objects for dynamic/nested form tables
-  family                 Json?
-  education              Json?
-  training               Json?
-  employment             Json?
-  languages              Json?
-  references             Json?
+  family     Json?
+  education  Json?
+  training   Json?
+  employment Json?
+  languages  Json?
+  references Json?
 
   // Additional Information
-  computerProficiency    String?
-  specialTraining        String?
-  thesisProject          String?
-  otherInfo              String?
-  passportNo             String?
-  passportIssueDate      String?
-  passportExpiry         String?
-  passportIssuedAt       String?
-  licenseNo              String?
-  licenseIssueDate       String?
-  licenseExpiry          String?
-  licenseIssuedAt        String?
-  hobbies                String?
-  crimeConvicted         String?
-  crimeDetails           String?
-  majorIllness           String?
-  illnessDetails         String?
-  appliedBefore          String?
-  appliedForPosition     String?
-  place                  String?
-  date                   String?
-  photoDataUrl           String?
+  computerProficiency String?
+  specialTraining     String?
+  thesisProject       String?
+  otherInfo           String?
+  passportNo          String?
+  passportIssueDate   String?
+  passportExpiry      String?
+  passportIssuedAt    String?
+  licenseNo           String?
+  licenseIssueDate    String?
+  licenseExpiry       String?
+  licenseIssuedAt     String?
+  hobbies             String?
+  crimeConvicted      String?
+  crimeDetails        String?
+  majorIllness        String?
+  illnessDetails      String?
+  appliedBefore       String?
+  appliedForPosition  String?
+  place               String?
+  date                String?
+  photoDataUrl        String?
 
-  created_at             DateTime @default(now())
-  updated_at             DateTime @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  // Relation to asset assignments
+  assetAssignments       AssetAssignment[]
 }
 
 model OnboardingSubmission {
-  id            String   @id @default(uuid())
-  name          String
-  email         String
-  department    String?
-  formData      Json
-  status        String   @default("Pending") // Pending, Approved, Rejected
-  submittedAt   DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  department  String?
+  formData    Json
+  status      String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model ESISubmission {
-  id            String   @id @default(uuid())
-  candidateId   String
-  name          String
-  email         String
-  formData      Json     // Complete ESI form data
-  status        String   @default("Pending") // Pending, Approved, Rejected
-  submittedAt   DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  createdAt     DateTime @default(now())
+  id          String   @id @default(uuid())
+  candidateId String
+  name        String
+  email       String
+  formData    Json // Complete ESI form data
+  status      String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
 }
 
 model EPFSubmission {
-  id            String   @id @default(uuid())
-  candidateId   String
-  name          String
-  email         String
-  formData      Json     // Complete EPF form data
-  status        String   @default("Pending") // Pending, Approved, Rejected
-  submittedAt   DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  createdAt     DateTime @default(now())
+  id          String   @id @default(uuid())
+  candidateId String
+  name        String
+  email       String
+  formData    Json // Complete EPF form data
+  status      String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
 }
 
 model NominationSubmission {
-  id            String   @id @default(uuid())
-  candidateId   String
-  name          String
-  email         String
-  formData      Json     // Complete Nomination form data
-  status        String   @default("Pending") // Pending, Approved, Rejected
-  submittedAt   DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  createdAt     DateTime @default(now())
+  id          String   @id @default(uuid())
+  candidateId String
+  name        String
+  email       String
+  formData    Json // Complete Nomination form data
+  status      String   @default("Pending") // Pending, Approved, Rejected
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
 }
 
 model AssetAssignment {
-  id            String        @id @default(uuid())
-  employeeId    String        // Reference to Employee.EMPNO
+  id            String   @id @default(uuid())
+  employeeId    String   @unique // Reference to Employee.EMPNO
+  employee      Employee @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
   employeeName  String
   employeeEmail String?
-  assets        AssetDetail[]
-  status        String        @default("Active") // Active, Inactive, Returned
-  assignedAt    DateTime      @default(now())
-  submittedAt   DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  createdAt     DateTime      @default(now())
+  status        String   @default("Active") // Active, Inactive, Returned
+  assignedAt    DateTime @default(now())
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  itAssets ITAssetDetail[]
 }
 
-model AssetDetail {
-  id              String         @id @default(uuid())
-  assignmentId    String
-  assignment      AssetAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  assetId         String
-  assetName       String
-  assetType       String?        // Laptop, Monitor, Phone, etc.
-  serialNumber    String?
-  dateAssigned    DateTime
-  dateExpires     DateTime?
-  description     String?
-  condition       String?        // Good, Fair, Poor
-  notes           String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+model ITAssetDetail {
+  id                String          @id @default(uuid())
+  assetAssignmentId String
+  assetAssignment   AssetAssignment @relation(fields: [assetAssignmentId], references: [id], onDelete: Cascade)
+  assetName         String
+  modelName         String
+  serialNumber      String?
+  assetId           String
+  dateAssigned      String?
+  dateExpires       String?
+  warrantyDate      String?
+  description       String?
+  software          Json?
+}
 
-  @@index([assignmentId])
+model VendorAssetRecord {
+  id            String   @id @default(uuid())
+  vendorName    String
+  vendorPhone   String?
+  vendorAddress String?
+  status        String   @default("Active")
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  generalAssets GeneralAssetDetail[]
+}
+
+model GeneralAssetDetail {
+  id                  String            @id @default(uuid())
+  vendorAssetRecordId String
+  vendorAssetRecord   VendorAssetRecord @relation(fields: [vendorAssetRecordId], references: [id], onDelete: Cascade)
+  assetType           String
+  assetName           String
+  modelName           String
+  serialNumber        String?
+  assetId             String
+  dateAssigned        String?
+  dateExpires         String?
+  warrantyDate        String?
+  maintenanceDate     String?
+  description         String?
 }

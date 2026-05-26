@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin } from "lucide-react";
-import { getEmployeeByEmpNo, type EmployeeData } from "../services/adminApi";
+import { ArrowLeft, ArrowRight, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag } from "lucide-react";
+import { getEmployeeByEmpNo, updateEmployee, type EmployeeData } from "../services/adminApi";
 import { getAllESISubmissions, getAllEPFSubmissions, getAllOnboardingSubmissions } from "../services/formSubmissionApi";
+import { getAssetAssignmentByEmployee } from "../services/assetApi";
 const formatValue = (value?: string) => value?.trim() || "Not available";
 
 const initialsFromName = (name?: string) =>
@@ -43,6 +44,8 @@ export default function EmployeeProfile() {
     const [employee, setEmployee] = useState<EmployeeData | null>(null);
     const [esiData, setEsiData] = useState<any>(null);
     const [epfData, setEpfData] = useState<any>(null);
+    const [assetAssignment, setAssetAssignment] = useState<any>(null);
+    const [assetLoading, setAssetLoading] = useState(true);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -70,7 +73,7 @@ export default function EmployeeProfile() {
                             getAllESISubmissions(),
                             getAllEPFSubmissions()
                         ]);
-                        
+
                         let candidateId = "";
                         if (obRes?.success) {
                             // Find the candidate's onboarding submission to get their original candidateId
@@ -86,14 +89,34 @@ export default function EmployeeProfile() {
                             const matchedEpf = epfRes.data.find((s: any) => s.candidateId === candidateId);
                             if (matchedEpf) setEpfData(matchedEpf);
                         }
+
+                        try {
+                            const assetData = await getAssetAssignmentByEmployee(id);
+                            if (active) {
+                                setAssetAssignment(assetData);
+                            }
+                        } catch (assetError) {
+                            console.error("Error fetching asset assignment", assetError);
+                            if (active) {
+                                setAssetAssignment(null);
+                            }
+                        } finally {
+                            if (active) {
+                                setAssetLoading(false);
+                            }
+                        }
                     } catch (e) {
                         console.error("Error fetching form submissions", e);
+                        if (active) {
+                            setAssetLoading(false);
+                        }
                     }
                 }
             } catch (err: any) {
                 if (active) {
                     setError(err?.message || "Employee profile could not be loaded.");
                     setEmployee(null);
+                    setAssetLoading(false);
                 }
             } finally {
                 if (active) {
@@ -114,12 +137,15 @@ export default function EmployeeProfile() {
     const employeeNumber = employee?.EMPNO || id || "—";
     const employeeDepartment = employee?.department || "Not available";
     const employeeDesignation = employee?.designation || "Employee";
-    
+
     // ESI and EPF derived data
     const uanValue = employee?.uanNo || epfData?.formData?.uan || "Not available";
     const bankAccountStr = epfData?.formData?.bankAccount || "Not available";
-    const insuranceValue = employee?.insuranceNo || esiData?.formData?.insuranceNo || "Not available";
     const esiNoValue = esiData?.formData?.insuranceNo || esiData?.formData?.esiNo || "Not available";
+    const [isEditing, setIsEditing] = useState(false);
+    const [form, setForm] = useState<Partial<EmployeeData>>({});
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -164,7 +190,73 @@ export default function EmployeeProfile() {
                             <span>Back to Dashboard</span>
                         </button>
                         <div className="flex items-center gap-3 text-white font-semibold">
-                            Employee Profile
+                            <div className="flex items-center gap-4">
+                                <div>Employee Profile</div>
+                                {!isEditing ? (
+                                    <button
+                                        onClick={() => {
+                                            setForm({
+                                                name: employee?.name,
+                                                designation: employee?.designation,
+                                                department: employee?.department,
+                                                email: employee?.email,
+                                                presentMobile: employee?.presentMobile,
+                                                emergencyContactPerson: employee?.emergencyContactPerson,
+                                                emergencyMobile: employee?.emergencyMobile,
+                                                bankName: employee?.bankName,
+                                                accountNumber: employee?.accountNumber,
+                                                uanNo: employee?.uanNo,
+                                                insuranceNo: employee?.insuranceNo,
+                                                presentAddress: employee?.presentAddress,
+                                            });
+                                            setSaveError(null);
+                                            setIsEditing(true);
+                                        }}
+                                        className="ml-2 px-3 py-1 bg-white text-sm rounded-md text-gray-800"
+                                    >
+                                        Edit
+                                    </button>
+                                ) : (
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={async () => {
+                                                if (!employee) return;
+                                                setSaving(true);
+                                                setSaveError(null);
+                                                try {
+                                                    const payload: Partial<EmployeeData> = { ...form };
+                                                    const res = await updateEmployee(employee.EMPNO, payload);
+                                                    setEmployee(res.employee);
+                                                    setIsEditing(false);
+                                                } catch (err: any) {
+                                                    setSaveError(err?.message || "Failed to save changes.");
+                                                } finally {
+                                                    setSaving(false);
+                                                }
+                                            }}
+                                            disabled={saving}
+                                            className="ml-2 px-3 py-1 bg-white text-sm rounded-md text-gray-800"
+                                        >
+                                            {saving ? "Saving..." : "Save"}
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                setIsEditing(false);
+                                                setSaveError(null);
+                                                setForm({});
+                                            }}
+                                            className="ml-1 px-3 py-1 bg-transparent border border-white text-sm rounded-md text-white"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                            {saveError && (
+                                <div className="mt-2 text-sm text-red-600">
+                                    {saveError}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -182,8 +274,17 @@ export default function EmployeeProfile() {
                                 )}
                             </div>
                             <div>
-                                <h1 className="text-3xl font-semibold mb-1" style={{ color: "#010073" }}>{employeeName}</h1>
-                                <p className="text-lg text-gray-600">{employeeDesignation}</p>
+                                {isEditing ? (
+                                    <div>
+                                        <h1 className="text-3xl font-semibold mb-1" style={{ color: "#010073" }}>{form.name || employeeName}</h1>
+                                        <p className="text-lg text-gray-600">{form.designation || employeeDesignation}</p>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <h1 className="text-3xl font-semibold mb-1" style={{ color: "#010073" }}>{employeeName}</h1>
+                                        <p className="text-lg text-gray-600">{employeeDesignation}</p>
+                                    </>
+                                )}
                                 <div className="flex flex-wrap items-center gap-2 mt-2">
                                     <span className="px-3 py-1 rounded-full text-sm text-white" style={{ backgroundColor: "#0dc74b" }}>
                                         Active
@@ -198,56 +299,155 @@ export default function EmployeeProfile() {
                     </div>
                 </div>
 
+
+
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <Section title="Personal Information">
-                        <DetailRow label="Full Name" value={employee.name} icon={<User size={16} />} />
-                        <DetailRow label="Employee No." value={employee.EMPNO} icon={<Hash size={16} />} />
-                        <DetailRow label="Department" value={employee.department} icon={<Building size={16} />} />
-                        <DetailRow label="Designation" value={employee.designation} icon={<ShieldCheck size={16} />} />
-                        <DetailRow label="Date of Birth" value={employee.dateOfBirth} icon={<Calendar size={16} />} />
-                        <DetailRow label="Email" value={employee.email} icon={<Mail size={16} />} />
+                        {isEditing ? (
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<User size={16} />}Full Name</label>
+                                    <div className="col-span-2"><input value={form.name || ""} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Hash size={16} />}Employee No.</label>
+                                    <div className="col-span-2 text-gray-900">{employee.EMPNO}</div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Building size={16} />}Department</label>
+                                    <div className="col-span-2"><input value={form.department || ""} onChange={e => setForm(s => ({ ...s, department: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<ShieldCheck size={16} />}Designation</label>
+                                    <div className="col-span-2"><input value={form.designation || ""} onChange={e => setForm(s => ({ ...s, designation: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Calendar size={16} />}Date of Birth</label>
+                                    <div className="col-span-2"><input value={form.dateOfBirth || employee.dateOfBirth || ""} onChange={e => setForm(s => ({ ...s, dateOfBirth: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Mail size={16} />}Email</label>
+                                    <div className="col-span-2"><input value={form.email || employee.email || ""} onChange={e => setForm(s => ({ ...s, email: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <DetailRow label="Full Name" value={employee.name} icon={<User size={16} />} />
+                                <DetailRow label="Employee No." value={employee.EMPNO} icon={<Hash size={16} />} />
+                                <DetailRow label="Department" value={employee.department} icon={<Building size={16} />} />
+                                <DetailRow label="Designation" value={employee.designation} icon={<ShieldCheck size={16} />} />
+                                <DetailRow label="Date of Birth" value={employee.dateOfBirth} icon={<Calendar size={16} />} />
+                                <DetailRow label="Email" value={employee.email} icon={<Mail size={16} />} />
+                            </>
+                        )}
                     </Section>
 
                     <Section title="Emergency Contact">
-                        <DetailRow label="Contact Person" value={employee.emergencyContactPerson} icon={<Phone size={16} />} />
-                        <DetailRow label="Mobile No." value={employee.emergencyMobile} icon={<Phone size={16} />} />
-                        <DetailRow label="Address" value={employee.emergencyAddress} icon={<MapPin size={16} />} />
+                        {isEditing ? (
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Phone size={16} />}Contact Person</label>
+                                    <div className="col-span-2"><input value={form.emergencyContactPerson || ""} onChange={e => setForm(s => ({ ...s, emergencyContactPerson: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Phone size={16} />}Mobile No.</label>
+                                    <div className="col-span-2"><input value={form.emergencyMobile || employee.emergencyMobile || ""} onChange={e => setForm(s => ({ ...s, emergencyMobile: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<MapPin size={16} />}Address</label>
+                                    <div className="col-span-2"><input value={form.emergencyAddress || employee.emergencyAddress || ""} onChange={e => setForm(s => ({ ...s, emergencyAddress: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <DetailRow label="Contact Person" value={employee.emergencyContactPerson} icon={<Phone size={16} />} />
+                                <DetailRow label="Mobile No." value={employee.emergencyMobile} icon={<Phone size={16} />} />
+                                <DetailRow label="Address" value={employee.emergencyAddress} icon={<MapPin size={16} />} />
+                            </>
+                        )}
                     </Section>
 
                     <Section title="Bank Details">
-                        <DetailRow label="Bank Name" value={employee.bankName || "See Account Details"} icon={<Building size={16} />} />
-                        <DetailRow label="Bank A/C & IFSC" value={employee.accountNumber || bankAccountStr} icon={<CreditCard size={16} />} />
-                        <DetailRow label="UAN Number" value={uanValue} icon={<Hash size={16} />} />
+                        {isEditing ? (
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Building size={16} />}Bank Name</label>
+                                    <div className="col-span-2"><input value={form.bankName || ""} onChange={e => setForm(s => ({ ...s, bankName: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">Branch</label>
+                                    <div className="col-span-2"><input value={(form as any).bankBranch || (employee as any).bankBranch || ""} onChange={e => setForm(s => ({ ...(s as any), bankBranch: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">IFSC</label>
+                                    <div className="col-span-2"><input value={form.ifscCode || employee.ifscCode || ""} onChange={e => setForm(s => ({ ...s, ifscCode: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<CreditCard size={16} />}Account Number</label>
+                                    <div className="col-span-2"><input value={form.accountNumber || employee.accountNumber || ""} onChange={e => setForm(s => ({ ...s, accountNumber: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <DetailRow label="Bank Name" value={employee.bankName || "See Account Details"} icon={<Building size={16} />} />
+                                <DetailRow label="Branch" value={(employee as any).bankBranch || "Not available"} />
+                                <DetailRow label="IFSC" value={employee.ifscCode || "Not available"} />
+                                <DetailRow label="Account Number" value={employee.accountNumber || bankAccountStr} icon={<CreditCard size={16} />} />
+                            </>
+                        )}
                     </Section>
 
-                    <Section title="Insurance & ESI Details">
-                        <DetailRow label="Insurance No." value={insuranceValue} icon={<ShieldCheck size={16} />} />
-                        <DetailRow label="ESI No." value={esiNoValue} icon={<ShieldCheck size={16} />} />
+                    <Section title="Insurance Details">
+                        {isEditing ? (
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<ShieldCheck size={16} />}ESI No.</label>
+                                    <div className="col-span-2"><input value={(form as any).esiNo || esiNoValue || ""} onChange={e => setForm(s => ({ ...(s as any), esiNo: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Hash size={16} />}UAN Number</label>
+                                    <div className="col-span-2"><input value={form.uanNo || employee.uanNo || ""} onChange={e => setForm(s => ({ ...s, uanNo: e.target.value }))} className="w-full p-2 border rounded" /></div>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <DetailRow label="ESI No." value={esiNoValue} icon={<ShieldCheck size={16} />} />
+                                <DetailRow label="UAN Number" value={uanValue} icon={<Hash size={16} />} />
+                            </>
+                        )}
                         <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">
-                            Insurance and ESI details are displayed if available from master record or ESI/EPF submission.
+                            ESI and UAN details are displayed if available from master record or ESI/EPF submission. Medical insurance number can be added later.
                         </div>
                     </Section>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-md p-6">
-                    <h2 className="text-xl font-semibold mb-4 pb-3 border-b" style={{ color: "#010073" }}>
-                        Profile Snapshot
-                    </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-sm">
-                        <div className="rounded-lg bg-gray-50 p-4">
-                            <div className="text-gray-500">Photo</div>
-                            <div className="mt-2 text-gray-900">{photoUrl ? "Stored in master record" : "Not available"}</div>
+                <Section title="Assigned Assets">
+                    {assetLoading ? (
+                        <p className="text-sm text-gray-500">Loading assigned assets...</p>
+                    ) : assetAssignment?.assets?.length ? (
+                        <div className="space-y-4 mt-4">
+                            {assetAssignment.assets.map((asset: any) => (
+                                <div key={asset.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Tag size={16} />}Asset Name</label>
+                                    <div className="col-span-2 text-gray-900 break-words">{formatValue(asset.assetName)}</div>
+
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Hash size={16} />}Asset ID</label>
+                                    <div className="col-span-2 text-gray-900 break-words">{formatValue(asset.assetId)}</div>
+
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Tag size={16} />}Serial / Model</label>
+                                    <div className="col-span-2 text-gray-900 break-words">{formatValue(asset.serialNumber || asset.modelName)}</div>
+
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">{<Calendar size={16} />}Assigned On</label>
+                                    <div className="col-span-2 text-gray-900 break-words">{formatValue(asset.dateAssigned || asset.submittedAt)}</div>
+                                </div>
+                            ))}
                         </div>
-                        <div className="rounded-lg bg-gray-50 p-4">
-                            <div className="text-gray-500">Current status</div>
-                            <div className="mt-2 text-gray-900">Active</div>
-                        </div>
-                        <div className="rounded-lg bg-gray-50 p-4">
-                            <div className="text-gray-500">Employee record</div>
-                            <div className="mt-2 text-gray-900">Loaded from backend</div>
-                        </div>
-                    </div>
-                </div>
+                    ) : (
+                        <p className="text-sm text-gray-500">No assets assigned.</p>
+                    )}
+                </Section>
+
+                {/* Profile Snapshot removed per UX request */}
             </div>
         </div>
     );

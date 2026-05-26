@@ -3,26 +3,43 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// Create transporter for Gmail SMTP
-const transporter = nodemailer.createTransport({
-    service: "gmail",
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false, // true for 465, false for other ports
-    auth: {
-        user: process.env.MAIL_USER || "ramsingh69929@gmail.com",
-        pass: process.env.MAIL_PASSWORD || "", // Use App Password for Gmail
-    },
-});
+// Read credentials from env
+const MAIL_USER = process.env.MAIL_USER;
+const MAIL_PASSWORD = process.env.MAIL_PASSWORD;
 
-// Verify connection configuration
-transporter.verify((error: any, success: any) => {
-    if (error) {
-        console.error("Mail service configuration error:", error);
-    } else {
-        console.log("Mail service is ready to send emails");
-    }
-});
+let transporter: any;
+if (MAIL_USER && MAIL_PASSWORD) {
+    // Create transporter for Gmail SMTP
+    transporter = nodemailer.createTransport({
+        service: "gmail",
+        host: "smtp.gmail.com",
+        port: 587,
+        secure: false, // true for 465, false for other ports
+        auth: {
+            user: MAIL_USER,
+            pass: MAIL_PASSWORD, // Use App Password for Gmail
+        },
+    });
+
+    // Verify connection configuration
+    transporter.verify((error: any, success: any) => {
+        if (error) {
+            console.error("Mail service configuration error:", error);
+        } else {
+            console.log("Mail service is ready to send emails");
+        }
+    });
+} else {
+    console.warn("Mail service not fully configured: MAIL_USER or MAIL_PASSWORD is missing. Emails will not be sent.");
+    // Create a stub transporter that logs emails instead of sending them.
+    transporter = {
+        sendMail: async (options: any) => {
+            console.warn("[MAIL STUB] Email not sent (missing credentials). Email contents:", options);
+            return { messageId: "stub" };
+        },
+        verify: (cb: any) => cb(null, true),
+    } as any;
+}
 
 // Interface for email options
 interface EmailOptions {
@@ -41,6 +58,10 @@ interface EmailOptions {
 // Send email function
 export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
     try {
+        if (!MAIL_USER || !MAIL_PASSWORD) {
+            console.error("Cannot send email: MAIL_USER or MAIL_PASSWORD not configured in environment.");
+            return false;
+        }
         const mailOptions = {
             from: process.env.MAIL_FROM || "ramsingh69929@gmail.com",
             to: options.to,

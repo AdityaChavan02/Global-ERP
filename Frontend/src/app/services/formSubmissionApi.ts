@@ -209,11 +209,14 @@ export const getCandidateAllSubmissions = async (candidateId: string) => {
 // GET ALL SUBMISSIONS BY TYPE (ADMIN USE)
 // ─────────────────────────────────────────────────────────────────
 
-export const getAllOnboardingSubmissions = async (status?: string) => {
+export const getAllOnboardingSubmissions = async (params?: { search?: string; limit?: number; offset?: number }) => {
     try {
-        const url = status
-            ? `${API_BASE_URL}/forms/onboarding?status=${status}`
-            : `${API_BASE_URL}/forms/onboarding`;
+        const qs = new URLSearchParams();
+        if (params?.search) qs.set("search", params.search);
+        if (typeof params?.limit === "number") qs.set("limit", String(params.limit));
+        if (typeof params?.offset === "number") qs.set("offset", String(params.offset));
+
+        const url = `${API_BASE_URL}/forms/onboarding${qs.toString() ? `?${qs.toString()}` : ""}`;
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();

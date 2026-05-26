@@ -757,8 +757,8 @@ export default function Chat() {
   const [assetFormOpen, setAssetFormOpen] = useState(false);
   const [assetFormTab, setAssetFormTab] = useState<"Asset" | "IT Asset">("IT Asset");
 
-  const initialItAssetData = { employeeId: "", employeeName: "", assets: [{ assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }] };
-  const initialGeneralAssetData = { vendorName: "", vendorPhone: "", vendorAddress: "", assets: [{ assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", maintenanceDate: "", description: "" }] };
+  const initialItAssetData = { employeeId: "", employeeName: "", assets: [{ assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", warrantyDate: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }] };
+  const initialGeneralAssetData = { vendorName: "", vendorPhone: "", vendorAddress: "", assets: [{ assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", warrantyDate: "", maintenanceDate: "", description: "" }] };
 
   const [itAssetFormData, setItAssetFormData] = useState(initialItAssetData);
   const [generalAssetFormData, setGeneralAssetFormData] = useState(initialGeneralAssetData);
@@ -1201,7 +1201,7 @@ export default function Chat() {
     // ── Admin Department ──────────────────────────────────────────────────
     if (selectedDept === "Admin") {
       if (lowerTrimmed.includes("dashboard") || lowerTrimmed.includes("admin dashboard") || lowerTrimmed.includes("onboarding list")) {
-        return { text: "To review candidate onboarding submissions, edit details, assign employee IDs, and manage the Employee Master Data directory, please visit the Admin Dashboard.", showVendorManagementButton: true };
+        return { text: "To review candidate onboarding submissions, edit details, assign employee numbers, and manage the Employee Master Data directory, please visit the Admin Dashboard.", showVendorManagementButton: true };
       }
       if (lowerTrimmed.includes("all employee") || lowerTrimmed.includes("employee master data") || lowerTrimmed.includes("show all"))
         return { text: "Here is the complete employee master data:", tableData: { headers: ["Sr.No", "Emp ID", "Employee Name", "Designation", "DOJ", "Contact No", "DOB", "Aadhar No.", "PAN", "Bank Name", "Account Number", "IFSC Code", "UAN No."], rows: employeeData.map((e) => [e.srNo, e.empId, e.empName, e.designation, e.doj, e.contactNo, e.dob, e.aadharNo, e.pan, e.bankName, e.accountNumber, e.ifscCode, e.uanNo]) }, employeeTable: true };
@@ -1924,14 +1924,14 @@ export default function Chat() {
                     <h3 className="text-sm font-semibold text-primary mb-3">Employee Details</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee ID</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee No.</label>
                         <input
                           type="text"
                           required
                           value={itAssetFormData.employeeId}
                           onChange={(e) => setItAssetFormData({ ...itAssetFormData, employeeId: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                          placeholder="Enter employee ID"
+                          placeholder="Enter Employee No."
                         />
                       </div>
                       <div>
@@ -1957,7 +1957,7 @@ export default function Chat() {
                         onClick={() => {
                           setItAssetFormData({
                             ...itAssetFormData,
-                            assets: [...itAssetFormData.assets, { assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }]
+                            assets: [...itAssetFormData.assets, { assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", warrantyDate: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }]
                           });
                         }}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors hover:opacity-90"
@@ -2210,7 +2210,7 @@ export default function Chat() {
                         onClick={() => {
                           setGeneralAssetFormData({
                             ...generalAssetFormData,
-                            assets: [...generalAssetFormData.assets, { assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", maintenanceDate: "", description: "" }]
+                            assets: [...generalAssetFormData.assets, { assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", warrantyDate: "", maintenanceDate: "", description: "" }]
                           });
                         }}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors hover:opacity-90"
@@ -2465,7 +2465,7 @@ export default function Chat() {
                 </div>
               </div>
               {[
-                { label: "Employee ID", value: currentUser ? currentUser.employee_id : "EMP-2024-AI-003" },
+                { label: "Employee No.", value: currentUser ? currentUser.employee_id : "EMP-2024-AI-003" },
                 { label: "Name", value: currentUser ? currentUser.name : "contributor Kumar" },
                 { label: "Designation", value: "AI Engineer" },
                 { label: "Department", value: currentUser ? currentUser.department_id : selectedDept },

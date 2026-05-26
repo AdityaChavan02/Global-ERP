@@ -9,6 +9,7 @@ import {
   getEPFSubmission,
   getNominationSubmission
 } from "../services/formSubmissionApi";
+import { notify } from "./ui/notify";
 
 interface FormSubmitHeaderProps {
   formTitle: string;
@@ -35,25 +36,26 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (candidateId && formType) {
-      const checkStatus = async () => {
-         try {
-           if (formType === "esi") {
-             const res = await getESISubmission(candidateId);
-             if (res.success && res.data) setSubmitted(true);
-           } else if (formType === "epf") {
-             const res = await getEPFSubmission(candidateId);
-             if (res.success && res.data) setSubmitted(true);
-           } else if (formType === "nomination") {
-             const res = await getNominationSubmission(candidateId);
-             if (res.success && res.data) setSubmitted(true);
-           }
-         } catch (e) {
-           // Ignored
-         }
-      };
-      checkStatus();
-    }
+    if (!candidateId || !formType) return;
+
+    const checkStatus = async () => {
+      try {
+        if (formType === "esi") {
+          const res = await getESISubmission(candidateId);
+          if (res.success && res.data) setSubmitted(true);
+        } else if (formType === "epf") {
+          const res = await getEPFSubmission(candidateId);
+          if (res.success && res.data) setSubmitted(true);
+        } else if (formType === "nomination") {
+          const res = await getNominationSubmission(candidateId);
+          if (res.success && res.data) setSubmitted(true);
+        }
+      } catch (e) {
+        // ignore
+      }
+    };
+
+    checkStatus();
   }, [candidateId, formType]);
 
   if (!candidateId) return null;
@@ -62,29 +64,19 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
     setSubmitting(true);
     try {
       const data = getCurrentData();
+      if (!formType || !candidateId) throw new Error("Missing candidate info or formType");
 
-      // Save to backend
-      if (formType && candidateId) {
-        const email = candidateEmail || "no-email@provided.com";
-        if (formType === "esi") {
-          await submitESIFormToBackend(candidateId, candidateName, email, data);
-        } else if (formType === "epf") {
-          await submitEPFFormToBackend(candidateId, candidateName, email, data);
-        } else if (formType === "nomination") {
-          await submitNominationFormToBackend(candidateId, candidateName, email, data);
-        }
-        console.log(`${formTitle} saved to backend successfully`);
-      } else {
-        throw new Error("Missing candidate info or formType");
-      }
+      const email = candidateEmail || "no-email@provided.com";
+      if (formType === "esi") await submitESIFormToBackend(candidateId, candidateName, email, data);
+      else if (formType === "epf") await submitEPFFormToBackend(candidateId, candidateName, email, data);
+      else if (formType === "nomination") await submitNominationFormToBackend(candidateId, candidateName, email, data);
 
       setSubmitted(true);
       if (onSubmitted) onSubmitted();
-
-      alert(`${formTitle} submitted successfully! Your data has been saved.`);
-    } catch (error) {
-      console.error(error);
-      alert("Error submitting form. Please try again.");
+      notify.success(`${formTitle} submitted successfully! Your data has been saved.`);
+    } catch (err) {
+      console.error(err);
+      notify.error("Error submitting form. Please try again.");
     } finally {
       setSubmitting(false);
     }

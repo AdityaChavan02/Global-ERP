@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import { Download, Printer, FileSpreadsheet, FileText, File, ChevronDown } from "lucide-react";
 
 interface TableData {
@@ -14,15 +15,57 @@ interface TableExportMenuProps {
 export default function TableExportMenu({ tableData, title = "Export" }: TableExportMenuProps) {
   const [open, setOpen] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const updateMenuPosition = () => {
+    if (!triggerRef.current) return;
+
+    const rect = triggerRef.current.getBoundingClientRect();
+    const menuWidth = 180;
+    const viewportPadding = 8;
+    const left = Math.min(
+      Math.max(viewportPadding, rect.right - menuWidth),
+      window.innerWidth - menuWidth - viewportPadding
+    );
+
+    setMenuStyle({
+      position: "fixed",
+      left,
+      top: Math.max(viewportPadding, rect.top - 8),
+      transform: "translateY(-100%)",
+      width: `${menuWidth}px`,
+      zIndex: 50,
+    });
+  };
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (menuRef.current && menuRef.current.contains(target)) return;
+      if (panelRef.current && panelRef.current.contains(target)) return;
+      setOpen(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    updateMenuPosition();
+
+    const handleReposition = () => updateMenuPosition();
+    window.addEventListener("resize", handleReposition);
+    window.addEventListener("scroll", handleReposition, true);
+
+    return () => {
+      window.removeEventListener("resize", handleReposition);
+      window.removeEventListener("scroll", handleReposition, true);
+    };
+  }, [open]);
 
   // ── Print ──────────────────────────────────────────────────────────────────
   const handlePrint = () => {
@@ -260,6 +303,7 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
     <div className="relative inline-block" ref={menuRef}>
       {/* Trigger button */}
       <button
+        ref={triggerRef}
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
         style={{
@@ -278,41 +322,45 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
 
       {/* Dropdown */}
       {open && (
-        <div
-          className="absolute bottom-full left-0 mb-2 z-50 rounded-xl shadow-xl border border-gray-100 overflow-hidden"
-          style={{ width: "180px", backgroundColor: "#fff" }}
-        >
+        createPortal(
           <div
-            className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest"
-            style={{ color: "#9CA3AF", borderBottom: "1px solid #F3F4F6", fontFamily: "Montserrat, sans-serif" }}
+            ref={panelRef}
+            className="rounded-xl shadow-xl border border-gray-100 overflow-hidden"
+            style={{ ...menuStyle, backgroundColor: "#fff" }}
           >
-            Export As
-          </div>
-          {options.map((opt) => (
-            <button
-              key={opt.id}
-              onClick={opt.action}
-              disabled={exporting === opt.id}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors hover:opacity-90"
-              style={{
-                color: opt.color,
-                backgroundColor: exporting === opt.id ? opt.bg : "#fff",
-                fontFamily: "Montserrat, sans-serif",
-                borderBottom: "1px solid #F9FAFB",
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = opt.bg; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = exporting === opt.id ? opt.bg : "#fff"; }}
+            <div
+              className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest"
+              style={{ color: "#9CA3AF", borderBottom: "1px solid #F3F4F6", fontFamily: "Montserrat, sans-serif" }}
             >
-              <span
-                className="flex items-center justify-center w-7 h-7 rounded-md flex-shrink-0"
-                style={{ backgroundColor: opt.bg, border: `1px solid ${opt.border}`, color: opt.color }}
+              Export As
+            </div>
+            {options.map((opt) => (
+              <button
+                key={opt.id}
+                onClick={opt.action}
+                disabled={exporting === opt.id}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors hover:opacity-90"
+                style={{
+                  color: opt.color,
+                  backgroundColor: exporting === opt.id ? opt.bg : "#fff",
+                  fontFamily: "Montserrat, sans-serif",
+                  borderBottom: "1px solid #F9FAFB",
+                }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = opt.bg; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = exporting === opt.id ? opt.bg : "#fff"; }}
               >
-                {opt.icon}
-              </span>
-              <span>{exporting === opt.id ? "Exporting..." : opt.label}</span>
-            </button>
-          ))}
-        </div>
+                <span
+                  className="flex items-center justify-center w-7 h-7 rounded-md flex-shrink-0"
+                  style={{ backgroundColor: opt.bg, border: `1px solid ${opt.border}`, color: opt.color }}
+                >
+                  {opt.icon}
+                </span>
+                <span>{exporting === opt.id ? "Exporting..." : opt.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )
       )}
     </div>
   );

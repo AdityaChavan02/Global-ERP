@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { Prisma } from "@prisma/client";
 import prisma from "../prisma/client";
 
 // ─── Onboarding Submissions ──────────────────────────────────────────────────
@@ -121,6 +122,7 @@ export const approveOnboarding = async (req: Request, res: Response) => {
     const newEmployee = await prisma.employee.create({
       data: {
         EMPNO,
+        candidateId: submissionId,
         name: form.name || submission.name,
         nationality: form.nationality || "",
         reportingManager: form.reportingManager || "",
@@ -144,7 +146,7 @@ export const approveOnboarding = async (req: Request, res: Response) => {
         emergencyContactPerson: form.emergencyContactPerson || "",
         emergencyMobile: form.emergencyMobile || "",
         emergencyAddress: form.emergencyAddress || "",
-        
+
         // JSON Arrays
         family: form.family || [],
         education: form.education || [],
@@ -198,10 +200,27 @@ export const approveOnboarding = async (req: Request, res: Response) => {
 // Admin gets all master employee records
 export const getEmployees = async (req: Request, res: Response) => {
   try {
-    const employees = await prisma.employee.findMany({
-      orderBy: { EMPNO: "asc" },
-    });
-    return res.status(200).json(employees);
+    const { search, limit, offset } = req.query as { search?: string; limit?: string; offset?: string };
+
+    const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
+    const skip = Math.max(0, parseInt(offset || "0", 10));
+
+    const where = search
+      ? {
+        OR: [
+          { EMPNO: { contains: search, mode: 'insensitive' as any } },
+          { name: { contains: search, mode: 'insensitive' as any } },
+          { presentEmail: { contains: search, mode: 'insensitive' as any } },
+        ],
+      }
+      : undefined;
+
+    const [total, employees] = await Promise.all([
+      prisma.employee.count({ where }),
+      prisma.employee.findMany({ where, orderBy: { EMPNO: "asc" }, skip, take }),
+    ]);
+
+    return res.status(200).json({ success: true, data: employees, total });
   } catch (error) {
     console.error("Get employees error:", error);
     return res.status(500).json({ message: "Internal server error" });

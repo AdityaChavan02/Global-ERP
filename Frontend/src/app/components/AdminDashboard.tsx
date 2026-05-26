@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink } from "lucide-react";
+// Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
+import { notify } from "./ui/notify";
 import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
 import sharedLogo from "../../imports/image-16.png";
@@ -16,15 +18,23 @@ import {
   updateEPFStatus,
   updateNominationStatus
 } from "../services/formSubmissionApi";
-import { getEmployees, approveOnboardingForm } from "../services/adminApi";
-import { getAllAssetAssignments } from "../services/assetApi";
+import { getEmployeesPaged, approveOnboardingForm } from "../services/adminApi";
+import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
+import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
 
 interface AssetRow {
   assetName: string;
   assetId: string;
   dateAssigned: string;
   dateExpires: string;
+  warrantyDate?: string | null;
   description: string;
+  assetType?: string | null;
+  serialNumber?: string | null;
+  modelName?: string | null;
+  condition?: string | null;
+  notes?: string | null;
+  software?: Record<string, { selected: boolean; productKey?: string; expiryDate?: string }> | null;
 }
 
 interface AssetAssignment {
@@ -32,11 +42,78 @@ interface AssetAssignment {
   submittedAt: string;
   employeeId: string;
   employeeName: string;
+  employeeEmail?: string | null;
+  status?: string;
+  assignedAt?: string;
   assets: AssetRow[];
+}
+
+interface VendorAssetRow {
+  assetType: string;
+  assetName: string;
+  modelName?: string | null;
+  serialNumber?: string | null;
+  assetId: string;
+  dateAssigned: string;
+  dateExpires?: string | null;
+  warrantyDate?: string | null;
+  maintenanceDate?: string | null;
+  description?: string | null;
+}
+interface VendorAssetRecord {
+  id: string;
+  submittedAt: string;
+  vendorName: string;
+  vendorPhone?: string | null;
+  vendorAddress?: string | null;
+  status: string;
+  assets: VendorAssetRow[];
+}
+
+interface EmployeeAssetTableRow {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  employeeEmail?: string | null;
+  status: string;
+  assignedAt?: string;
+  submittedAt: string;
+  assetName: string;
+  assetId: string;
+  assetType?: string | null;
+  serialNumber?: string | null;
+  modelName?: string | null;
+  dateAssigned?: string;
+  dateExpires?: string | null;
+  warrantyDate?: string | null;
+  condition?: string | null;
+  description?: string | null;
+  notes?: string | null;
+}
+
+interface VendorAssetTableRow {
+  id: string;
+  recordId: string;
+  vendorName: string;
+  vendorPhone?: string | null;
+  vendorAddress?: string | null;
+  status: string;
+  submittedAt: string;
+  assetType: string;
+  assetName: string;
+  modelName?: string | null;
+  serialNumber?: string | null;
+  assetId: string;
+  dateAssigned?: string;
+  dateExpires?: string | null;
+  warrantyDate?: string | null;
+  maintenanceDate?: string | null;
+  description?: string | null;
 }
 
 interface MasterRecord {
   id: string;
+  candidateId?: string;
   savedAt: string;
   form: StoredOnboardingForm;
 }
@@ -62,6 +139,16 @@ const toFormState = (stored: StoredOnboardingForm): FormState => ({
 });
 
 const formatDate = (value?: string) => value ?? "";
+
+const formatDisplayDate = (value?: string | null) => {
+  if (!value) return "—";
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-GB");
+};
+
+const getWarrantyDate = (row: { warrantyDate?: string | null; dateExpires?: string | null }) =>
+  formatDisplayDate(row.warrantyDate || row.dateExpires || null);
 
 const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
   const family = ensureRows(form.family, 8, () => ({ relation: "", fullName: "", occupation: "", dob: "", bloodGroup: "" }));
@@ -1492,17 +1579,48 @@ const buildNominationFormHtml = (form: any) => {
 `;
 };
 
+void buildESIFormHtml;
+void buildEPFFormHtml;
+void buildNominationFormHtml;
+
 
 export default function AdminDashboard() {
+  const location = useLocation();
   const [tab, setTab] = useState<"onboarding" | "master" | "assets">("onboarding");
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
   const [masterSearch, setMasterSearch] = useState("");
+  const [masterPage, setMasterPage] = useState(0);
+  const [masterLimit] = useState(20);
+  const [masterTotal, setMasterTotal] = useState<number | null>(null);
+  const [masterLoading, setMasterLoading] = useState(false);
+  // prevent TS unused variable errors after removing the right-side pagination
+  void masterTotal;
+  void masterLoading;
+  const [onboardingCandidateSearch, setOnboardingCandidateSearch] = useState("");
+  const [onboardingPage, setOnboardingPage] = useState(0);
+  const [onboardingLimit] = useState(20);
+  const [onboardingTotal, setOnboardingTotal] = useState<number | null>(null);
+  const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [assets, setAssets] = useState<AssetAssignment[]>([]);
+  const [vendorAssets, setVendorAssets] = useState<VendorAssetRecord[]>([]);
+  const [itAssetPage, setItAssetPage] = useState(0);
+  const [itAssetLimit] = useState(20);
+  const [itAssetTotal, setItAssetTotal] = useState<number | null>(null);
+  const [itAssetLoading, setItAssetLoading] = useState(false);
+  const [vendorAssetPage, setVendorAssetPage] = useState(0);
+  const [vendorAssetLimit] = useState(20);
+  const [vendorAssetTotal, setVendorAssetTotal] = useState<number | null>(null);
+  const [vendorAssetLoading, setVendorAssetLoading] = useState(false);
+  const [assetView, setAssetView] = useState<"it" | "vendor">("it");
+  const [itAssetSearch, setItAssetSearch] = useState("");
+  const [vendorAssetSearch, setVendorAssetSearch] = useState("");
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
   const [formsModalRecord, setFormsModalRecord] = useState<MasterRecord | null>(null);
+  const [formsModalSubmissions, setFormsModalSubmissions] = useState<any | null>(null);
+  const [formsModalLoading, setFormsModalLoading] = useState(false);
 
   // Link Generator State
   const [candidates, setCandidates] = useState<{ id: string; name: string; email: string; department: string; createdAt: string }[]>([]);
@@ -1526,17 +1644,40 @@ export default function AdminDashboard() {
 
   const loadData = async () => {
     try {
-      const [onbRes, masterRes, esiRes, epfRes, nomRes, assetsRes] = await Promise.all([
-        getAllOnboardingSubmissions(),
-        getEmployees(),
+      const [esiRes, epfRes, nomRes] = await Promise.all([
         getAllESISubmissions(),
         getAllEPFSubmissions(),
         getAllNominationSubmissions(),
-        getAllAssetAssignments()
       ]);
 
-      if (onbRes.success) {
-        setOnboarding(onbRes.data.map((s: any) => ({
+      // Load paged data separately
+      await Promise.all([
+        fetchOnboardingPage(0, onboardingLimit, onboardingCandidateSearch),
+        fetchMasterPage(0, masterLimit, masterSearch),
+        fetchItAssetsPage(0, itAssetLimit, itAssetSearch),
+        fetchVendorAssetsPage(0, vendorAssetLimit, vendorAssetSearch),
+      ]);
+
+      if (esiRes.success) setEsiForms(esiRes.data);
+      if (epfRes.success) setEpfForms(epfRes.data);
+      if (nomRes.success) setNomForms(nomRes.data);
+    } catch (err) {
+      console.error("Failed to load data:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  // Fetch onboarding page (server-side paginated)
+  const fetchOnboardingPage = async (page: number, limit: number, search?: string) => {
+    setOnboardingLoading(true);
+    try {
+      const offset = page * limit;
+      const res = await getAllOnboardingSubmissions({ search: search?.trim() || undefined, limit, offset });
+      if (res && res.success) {
+        setOnboarding(res.data.map((s: any) => ({
           id: s.id,
           name: s.name,
           email: s.email,
@@ -1546,42 +1687,248 @@ export default function AdminDashboard() {
           form: s.formData || {},
         })));
 
-        setCandidates(onbRes.data.map((s: any) => ({
+        setCandidates(res.data.map((s: any) => ({
           id: s.id,
           name: s.name,
           email: s.email,
           department: s.department,
           createdAt: s.submittedAt,
         })));
+
+        setOnboardingTotal(typeof res.total === "number" ? res.total : null);
       }
-
-      if (esiRes.success) setEsiForms(esiRes.data);
-      if (epfRes.success) setEpfForms(epfRes.data);
-      if (nomRes.success) setNomForms(nomRes.data);
-
-      setMasterData(masterRes.map((m: any) => ({
-        id: m.EMPNO,
-        savedAt: m.created_at || m.updated_at,
-        form: { ...m, employeeNumber: m.EMPNO },
-      })));
-
-      if (Array.isArray(assetsRes)) {
-        setAssets(assetsRes.map((a: any) => ({
-          id: a.id,
-          submittedAt: a.submittedAt,
-          employeeId: a.employeeId,
-          employeeName: a.employeeName,
-          assets: a.assets || [],
-        })));
-      }
-    } catch (err) {
-      console.error("Failed to load data:", err);
+    } catch (e) {
+      console.error("Failed to fetch onboarding page:", e);
+    } finally {
+      setOnboardingLoading(false);
     }
   };
 
+  const fetchMasterPage = async (page: number, limit: number, search?: string) => {
+    setMasterLoading(true);
+    try {
+      const offset = page * limit;
+      const res: any = await getEmployeesPaged({ search: search?.trim() || undefined, limit, offset });
+      if (res && res.success) {
+        setMasterData(res.data.map((m: any) => ({ id: m.EMPNO, candidateId: m.candidateId || undefined, savedAt: m.created_at || m.updated_at, form: { ...m, employeeNumber: m.EMPNO } })));
+        setMasterTotal(typeof res.total === 'number' ? res.total : null);
+      }
+    } catch (e) {
+      console.error('Failed to fetch master page:', e);
+    } finally {
+      setMasterLoading(false);
+    }
+  };
+
+  const fetchItAssetsPage = async (page: number, limit: number, search?: string) => {
+    setItAssetLoading(true);
+    try {
+      const offset = page * limit;
+      const res: any = await getAllAssetAssignments({ search: search?.trim() || undefined, limit, offset });
+      if (res && res.success) {
+        setAssets(res.data.map((a: any) => ({ id: a.id, submittedAt: a.submittedAt, employeeId: a.employeeId, employeeName: a.employeeName, assets: a.assets || [], status: a.status })));
+        setItAssetTotal(typeof res.total === 'number' ? res.total : null);
+      }
+    } catch (e) {
+      console.error('Failed to fetch IT assets page:', e);
+    } finally {
+      setItAssetLoading(false);
+    }
+  };
+
+  const fetchVendorAssetsPage = async (page: number, limit: number, search?: string) => {
+    setVendorAssetLoading(true);
+    try {
+      const offset = page * limit;
+      const res: any = await getAllVendorAssetRecords({ search: search?.trim() || undefined, limit, offset });
+      if (res && res.success) {
+        setVendorAssets(res.data.map((r: any) => ({ id: r.id, submittedAt: r.submittedAt, vendorName: r.vendorName, vendorPhone: r.vendorPhone, vendorAddress: r.vendorAddress, status: r.status, assets: r.assets || [] })));
+        setVendorAssetTotal(typeof res.total === 'number' ? res.total : null);
+      }
+    } catch (e) {
+      console.error('Failed to fetch vendor assets page:', e);
+    } finally {
+      setVendorAssetLoading(false);
+    }
+  };
+
+  // Debounce search -> fetch
   useEffect(() => {
-    loadData();
-  }, []);
+    setOnboardingPage(0);
+    const t = setTimeout(() => {
+      fetchOnboardingPage(0, onboardingLimit, onboardingCandidateSearch);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [onboardingCandidateSearch, onboardingLimit]);
+
+  // Master search debounce
+  useEffect(() => {
+    setMasterPage(0);
+    const t = setTimeout(() => {
+      fetchMasterPage(0, masterLimit, masterSearch);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [masterSearch, masterLimit]);
+
+  useEffect(() => {
+    fetchMasterPage(masterPage, masterLimit, masterSearch);
+  }, [masterPage]);
+
+  // IT asset search debounce
+  useEffect(() => {
+    setItAssetPage(0);
+    const t = setTimeout(() => {
+      fetchItAssetsPage(0, itAssetLimit, itAssetSearch);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [itAssetSearch, itAssetLimit]);
+
+  useEffect(() => {
+    fetchItAssetsPage(itAssetPage, itAssetLimit, itAssetSearch);
+  }, [itAssetPage]);
+
+  // Vendor asset search debounce
+  useEffect(() => {
+    setVendorAssetPage(0);
+    const t = setTimeout(() => {
+      fetchVendorAssetsPage(0, vendorAssetLimit, vendorAssetSearch);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [vendorAssetSearch, vendorAssetLimit]);
+
+  useEffect(() => {
+    fetchVendorAssetsPage(vendorAssetPage, vendorAssetLimit, vendorAssetSearch);
+  }, [vendorAssetPage]);
+
+  // Page change
+  useEffect(() => {
+    fetchOnboardingPage(onboardingPage, onboardingLimit, onboardingCandidateSearch);
+  }, [onboardingPage]);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get("tab") === "assets") {
+      setTab("assets");
+    }
+  }, [location.search]);
+
+  const employeeAssetRows = useMemo<EmployeeAssetTableRow[]>(() => {
+    return assets.flatMap((assignment) => {
+      const assignmentAssets = assignment.assets?.length ? assignment.assets : [];
+
+      if (assignmentAssets.length === 0) {
+        return [
+          {
+            id: `${assignment.id}-empty`,
+            employeeId: assignment.employeeId,
+            employeeName: assignment.employeeName,
+            employeeEmail: null,
+            status: assignment.status,
+            assignedAt: undefined,
+            submittedAt: assignment.submittedAt,
+            assetName: "—",
+            assetId: "—",
+            assetType: null,
+            serialNumber: null,
+            modelName: null,
+            dateAssigned: undefined,
+            dateExpires: null,
+            warrantyDate: null,
+            condition: null,
+            description: null,
+            notes: null,
+          },
+        ];
+      }
+
+      return assignmentAssets.map((asset, index) => ({
+        id: `${assignment.id}-${asset.assetId || index}`,
+        employeeId: assignment.employeeId,
+        employeeName: assignment.employeeName,
+        employeeEmail: assignment.employeeEmail,
+        status: assignment.status,
+        assignedAt: assignment.assignedAt,
+        submittedAt: assignment.submittedAt,
+        assetName: asset.assetName,
+        assetId: asset.assetId,
+        assetType: asset.assetType,
+        serialNumber: asset.serialNumber,
+        modelName: asset.modelName,
+        dateAssigned: asset.dateAssigned,
+        dateExpires: asset.dateExpires,
+        warrantyDate: asset.warrantyDate,
+        condition: asset.condition,
+        description: asset.description,
+        notes: asset.notes,
+      }));
+    });
+  }, [assets]);
+
+  const filteredEmployeeAssetRows = useMemo(() => {
+    const search = itAssetSearch.trim().toLowerCase();
+    if (!search) return employeeAssetRows;
+
+    return employeeAssetRows.filter((row) => row.employeeId.toLowerCase().includes(search));
+  }, [employeeAssetRows, itAssetSearch]);
+
+  const vendorAssetRows = useMemo<VendorAssetTableRow[]>(() => {
+    return vendorAssets.flatMap((record) => {
+      const recordAssets = record.assets?.length ? record.assets : [];
+
+      if (recordAssets.length === 0) {
+        return [
+          {
+            id: `${record.id}-empty`,
+            recordId: record.id,
+            vendorName: record.vendorName,
+            vendorPhone: record.vendorPhone,
+            vendorAddress: record.vendorAddress,
+            status: record.status,
+            submittedAt: record.submittedAt,
+            assetType: "—",
+            assetName: "—",
+            modelName: null,
+            serialNumber: null,
+            assetId: "—",
+            dateAssigned: undefined,
+            dateExpires: null,
+            warrantyDate: null,
+            maintenanceDate: null,
+            description: null,
+          },
+        ];
+      }
+
+      return recordAssets.map((asset, index) => ({
+        id: `${record.id}-${asset.assetId || index}`,
+        recordId: record.id,
+        vendorName: record.vendorName,
+        vendorPhone: record.vendorPhone,
+        vendorAddress: record.vendorAddress,
+        status: record.status,
+        submittedAt: record.submittedAt,
+        assetType: asset.assetType,
+        assetName: asset.assetName,
+        modelName: asset.modelName,
+        serialNumber: asset.serialNumber,
+        assetId: asset.assetId,
+        dateAssigned: asset.dateAssigned,
+        dateExpires: asset.dateExpires,
+        warrantyDate: asset.warrantyDate,
+        maintenanceDate: asset.maintenanceDate,
+        description: asset.description,
+      }));
+    });
+  }, [vendorAssets]);
+
+  const filteredVendorAssetRows = useMemo(() => {
+    const search = vendorAssetSearch.trim().toLowerCase();
+    if (!search) return vendorAssetRows;
+
+    return vendorAssetRows.filter((row) =>
+      [row.assetName, row.assetType, row.serialNumber, row.modelName].some((value) => (value || "").toLowerCase().includes(search))
+    );
+  }, [vendorAssetRows, vendorAssetSearch]);
 
   const masterDepartments = useMemo(() => {
     const departments = Array.from(
@@ -1628,7 +1975,7 @@ export default function AdminDashboard() {
       });
       await loadData();
     } catch (err) {
-      alert("Failed to create candidate in backend.");
+      notify.error("Failed to create candidate in backend.");
       return;
     }
 
@@ -1656,7 +2003,7 @@ export default function AdminDashboard() {
 
   const sendCandidateLinksEmail = async () => {
     if (!generatedLinks || !newCandEmail || !newCandName) {
-      alert("Please generate links first and ensure candidate email is filled");
+      notify.error("Please generate links first and ensure candidate email is filled");
       return;
     }
 
@@ -1687,11 +2034,11 @@ export default function AdminDashboard() {
         }, 3000);
       } else {
         const error = await response.json();
-        alert(`Failed to send email: ${error.message}`);
+        notify.error(`Failed to send email: ${error.message}`);
       }
     } catch (error) {
       console.error("Error sending email:", error);
-      alert("Error sending email. Please check your backend connection.");
+      notify.error("Error sending email. Please check your backend connection.");
     } finally {
       setEmailSending(false);
     }
@@ -1724,6 +2071,9 @@ export default function AdminDashboard() {
     });
   }, [candidates, onboarding, esiForms, epfForms, nomForms]);
 
+  // Server-side search handles filtering; use returned candidateRows directly
+  const filteredCandidateRows = useMemo(() => candidateRows, [candidateRows]);
+
   const pendingCount = useMemo(() => onboarding.filter((o) => o.status === "Pending").length, [onboarding]);
   const savedCount = useMemo(() => onboarding.filter((o) => o.status === "Saved").length, [onboarding]);
 
@@ -1741,7 +2091,7 @@ export default function AdminDashboard() {
       await loadData();
       setReviewOpen(false);
     } catch (e: any) {
-      alert("Failed to save to master: " + e.message);
+      notify.error("Failed to save to master: " + e.message);
     }
   };
 
@@ -1754,37 +2104,73 @@ export default function AdminDashboard() {
   };
 
   const resolveCandidateForms = (record: MasterRecord) => {
-    const emailKey = (record.form.presentEmail || record.form.permanentEmail || (record.form as any).email || "")
-      .trim()
-      .toLowerCase();
-    const onboardingMatch = emailKey
-      ? onboarding.find((o) => (o.email ?? "").trim().toLowerCase() === emailKey)
-      : undefined;
-    const candId = onboardingMatch?.id ?? null;
-    const esiForm = candId
-      ? esiForms.find((e) => e.candidateId === candId)
-      : emailKey
-        ? esiForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
-        : null;
-    const epfForm = candId
-      ? epfForms.find((e) => e.candidateId === candId)
-      : emailKey
-        ? epfForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
-        : null;
-    const nomForm = candId
-      ? nomForms.find((e) => e.candidateId === candId)
-      : emailKey
-        ? nomForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
-        : null;
+    const candId = (record.candidateId || "").trim() || null;
+    const esiForm = candId ? esiForms.find((e) => e.candidateId === candId) : null;
+    const epfForm = candId ? epfForms.find((e) => e.candidateId === candId) : null;
+    const nomForm = candId ? nomForms.find((e) => e.candidateId === candId) : null;
 
-    return { candId, emailKey, esiForm, epfForm, nomForm };
+    return { candId, esiForm, epfForm, nomForm };
   };
 
   const handleDownloadAllForms = (record: MasterRecord) => {
     setFormsModalRecord(record);
+    setFormsModalSubmissions(null);
+    setFormsModalLoading(true);
+    void (async () => {
+      try {
+        const candidateId = (record.candidateId || "").trim();
+        if (!candidateId) {
+          setFormsModalSubmissions(null);
+          notify.error("Candidate id is missing for this employee.");
+          return;
+        }
+        const res = await getCandidateAllSubmissions(candidateId);
+        if (res?.success) {
+          setFormsModalSubmissions(res.data);
+        } else {
+          setFormsModalSubmissions(null);
+        }
+      } catch (error) {
+        console.error("Failed to load candidate submissions", error);
+        setFormsModalSubmissions(null);
+      } finally {
+        setFormsModalLoading(false);
+      }
+    })();
   };
 
   const formsModalData = formsModalRecord ? resolveCandidateForms(formsModalRecord) : null;
+
+  const openPrintableWindow = (html: string) => {
+    const win = window.open("", "_blank");
+    if (!win) return false;
+    win.document.write(html);
+    win.document.close();
+    return true;
+  };
+
+  const printFilledForm = (type: "onboarding" | "esi" | "epf" | "nomination") => {
+    if (!formsModalRecord) return;
+
+    let opened = false;
+    if (type === "onboarding") {
+      const onboardingForm = formsModalSubmissions?.onboarding?.formData;
+      if (onboardingForm) opened = openPrintableWindow(buildEmployeeFormHtml(onboardingForm));
+    } else if (type === "esi") {
+      const formData = formsModalSubmissions?.esi?.formData || formsModalData?.esiForm?.formData;
+      if (formData) opened = openPrintableWindow(buildESIFormHtml(formData));
+    } else if (type === "epf") {
+      const formData = formsModalSubmissions?.epf?.formData || formsModalData?.epfForm?.formData;
+      if (formData) opened = openPrintableWindow(buildEPFFormHtml(formData));
+    } else if (type === "nomination") {
+      const formData = formsModalSubmissions?.nomination?.formData || formsModalData?.nomForm?.formData;
+      if (formData) opened = openPrintableWindow(buildNominationFormHtml(formData));
+    }
+
+    if (!opened) {
+      notify.error("Filled form data not found for this employee.");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -1816,50 +2202,166 @@ export default function AdminDashboard() {
         </div>
 
         {tab === "assets" && (
-          <div className="space-y-4">
-            <div className="flex justify-end">
-              <button
-                onClick={() => window.open("/asset-management", "_blank")}
-                className="px-4 py-2 bg-[#010073] text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
-              >
-                + Assign New Asset
-              </button>
+          <div className="space-y-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm w-fit">
+                <button
+                  onClick={() => setAssetView("it")}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "it" ? "bg-[#010073] text-white" : "text-gray-700 hover:bg-gray-50"}`}
+                >
+                  IT Assets
+                </button>
+                <button
+                  onClick={() => setAssetView("vendor")}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-[#010073] text-white" : "text-gray-700 hover:bg-gray-50"}`}
+                >
+                  Vendor Assets
+                </button>
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="w-full sm:w-72">
+                  <label className="block text-xs font-semibold text-gray-500 mb-1">
+                    {assetView === "it" ? "Search by Employee No." : "Search by Asset"}
+                  </label>
+                  <input
+                    type="text"
+                    value={assetView === "it" ? itAssetSearch : vendorAssetSearch}
+                    onChange={(e) => (assetView === "it" ? setItAssetSearch(e.target.value) : setVendorAssetSearch(e.target.value))}
+                    placeholder={assetView === "it" ? "Enter employee no." : "Enter asset name or serial"}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
+                  />
+                </div>
+                <button
+                  onClick={() => window.open("/asset-management", "_blank")}
+                  className="px-4 py-2 bg-[#010073] text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
+                >
+                  + Add Asset Record
+                </button>
+              </div>
+              <div className="px-4 py-3 flex items-center justify-between bg-white">
+                <div className="text-xs text-gray-600">
+                  {assetView === 'it' ? (
+                    itAssetLoading ? 'Loading...' : (
+                      <>
+                        Showing {(itAssetPage * itAssetLimit) + 1} - {Math.min((itAssetPage + 1) * itAssetLimit, itAssetTotal ?? 0)} of {itAssetTotal ?? '-'}
+                      </>
+                    )
+                  ) : (
+                    vendorAssetLoading ? 'Loading...' : (
+                      <>
+                        Showing {(vendorAssetPage * vendorAssetLimit) + 1} - {Math.min((vendorAssetPage + 1) * vendorAssetLimit, vendorAssetTotal ?? 0)} of {vendorAssetTotal ?? '-'}
+                      </>
+                    )
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      if (assetView === 'it') setItAssetPage(Math.max(0, itAssetPage - 1));
+                      else setVendorAssetPage(Math.max(0, vendorAssetPage - 1));
+                    }}
+                    disabled={assetView === 'it' ? itAssetPage === 0 : vendorAssetPage === 0}
+                    className="px-3 py-1 rounded-lg border text-sm bg-white disabled:opacity-50"
+                  >Prev</button>
+                  <button
+                    onClick={() => {
+                      if (assetView === 'it') setItAssetPage(itAssetPage + 1);
+                      else setVendorAssetPage(vendorAssetPage + 1);
+                    }}
+                    disabled={assetView === 'it' ? (itAssetTotal !== null && (itAssetPage + 1) * itAssetLimit >= (itAssetTotal ?? 0)) : (vendorAssetTotal !== null && (vendorAssetPage + 1) * vendorAssetLimit >= (vendorAssetTotal ?? 0))}
+                    className="px-3 py-1 rounded-lg border text-sm bg-white disabled:opacity-50"
+                  >Next</button>
+                </div>
+              </div>
+              {/* Removed duplicate right-side pagination (master) per user request */}
             </div>
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-4 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#010073]">
+                    {assetView === "it" ? "IT Asset Assigned Details" : "Vendor / Appliance Details"}
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {assetView === "it"
+                      ? "Employee-linked asset assignments, software, warranty, and notes."
+                      : "Vendor-linked asset records, serial numbers, warranty, and maintenance."}
+                  </p>
+                </div>
+                <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-700">
+                  {assetView === "it" ? `${filteredEmployeeAssetRows.length} records` : `${filteredVendorAssetRows.length} records`}
+                </span>
+              </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead style={{ backgroundColor: "#010073" }}>
-                    <tr>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee ID</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Assets</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Assigned</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {assets.length === 0 ? (
+                {assetView === "it" ? (
+                  <table className="w-full text-sm">
+                    <thead style={{ backgroundColor: "#010073" }}>
                       <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">No asset assignments yet</td>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee No.</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Asset Name</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Serial / Model</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Warranty Date</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Status</th>
                       </tr>
-                    ) : (
-                      assets.map((assignment) => (
-                        <tr key={assignment.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-gray-700">{assignment.employeeId}</td>
-                          <td className="px-4 py-3 text-gray-900 font-medium">
-                            <Link
-                              to={`/asset-profile/${assignment.employeeId}`}
-                              className="hover:text-[#010073] hover:underline"
-                            >
-                              {assignment.employeeName}
-                            </Link>
-                          </td>
-                          <td className="px-4 py-3 text-gray-700">{assignment.assets?.length ?? 0}</td>
-                          <td className="px-4 py-3 text-gray-700">{new Date(assignment.submittedAt).toLocaleDateString("en-GB")}</td>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {filteredEmployeeAssetRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">No IT asset assignments yet</td>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                      ) : (
+                        filteredEmployeeAssetRows.map((row) => (
+                          <tr key={row.id} className="hover:bg-gray-50 align-top">
+                            <td className="px-4 py-3 text-gray-700">{row.employeeId}</td>
+                            <td className="px-4 py-3 text-gray-900 font-medium">
+                              <Link to={`/asset-profile/${row.employeeId}`} className="hover:text-[#010073] hover:underline">
+                                {row.employeeName}
+                              </Link>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{row.assetName}</td>
+                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || "—"}</td>
+                            <td className="px-4 py-3 text-gray-700">{getWarrantyDate(row)}</td>
+                            <td className="px-4 py-3 text-gray-700">{row.status}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead style={{ backgroundColor: "#010073" }}>
+                      <tr>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Vendor</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Appliance Name</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Serial / Model</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Warranty Date</th>
+                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {filteredVendorAssetRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">No vendor appliance records yet</td>
+                        </tr>
+                      ) : (
+                        filteredVendorAssetRows.map((row) => (
+                          <tr key={row.id} className="hover:bg-gray-50 align-top">
+                            <td className="px-4 py-3 text-gray-900 font-medium">
+                              <Link to={`/vendor-profile/${row.recordId}`} className="hover:text-[#010073] hover:underline">
+                                {row.vendorName}
+                              </Link>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{row.assetName}</td>
+                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || row.modelName || "—"}</td>
+                            <td className="px-4 py-3 text-gray-700">{getWarrantyDate(row)}</td>
+                            <td className="px-4 py-3 text-gray-700">{row.status}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
           </div>
@@ -2063,10 +2565,23 @@ export default function AdminDashboard() {
             </div>
 
             <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-gray-100">
+                <div className="w-full md:w-80">
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Search Candidate ID</label>
+                  <input
+                    type="text"
+                    value={onboardingCandidateSearch}
+                    onChange={(e) => setOnboardingCandidateSearch(e.target.value)}
+                    placeholder="Search by candidate ID"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
+                  />
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead style={{ backgroundColor: "#010073" }}>
                     <tr>
+                      <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">Candidate ID</th>
                       <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">Candidate</th>
                       <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">Department</th>
                       <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">Onboarding Form</th>
@@ -2076,15 +2591,16 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-150">
-                    {candidateRows.length === 0 ? (
+                    {filteredCandidateRows.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-12 text-center text-sm text-gray-400">
-                          No active onboarding workflows found. Use the generator above to start!
+                        <td colSpan={7} className="px-4 py-12 text-center text-sm text-gray-400">
+                          {candidateRows.length === 0 ? "No active onboarding workflows found. Use the generator above to start!" : "No candidates match this ID."}
                         </td>
                       </tr>
                     ) : (
-                      candidateRows.map((row) => (
+                      filteredCandidateRows.map((row) => (
                         <tr key={row.id} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="px-4 py-3 text-xs text-gray-700 font-mono">{row.id}</td>
                           <td className="px-4 py-3">
                             <div className="font-semibold text-gray-900 text-sm">{row.name}</div>
                             <div className="text-xs text-gray-500 mt-0.5">{row.email}</div>
@@ -2145,7 +2661,7 @@ export default function AdminDashboard() {
                                         try {
                                           await updateESIStatus(row.esiForm.id, "Approved");
                                           await loadData();
-                                        } catch (e: any) { alert("Failed to check form"); }
+                                        } catch (e: any) { notify.error("Failed to check form"); }
                                       }}
                                       className="text-[10px] text-green-600 hover:text-green-800 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                     >
@@ -2182,7 +2698,7 @@ export default function AdminDashboard() {
                                         try {
                                           await updateEPFStatus(row.epfForm.id, "Approved");
                                           await loadData();
-                                        } catch (e: any) { alert("Failed to check form"); }
+                                        } catch (e: any) { notify.error("Failed to check form"); }
                                       }}
                                       className="text-[10px] text-green-600 hover:text-green-800 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                     >
@@ -2219,7 +2735,7 @@ export default function AdminDashboard() {
                                         try {
                                           await updateNominationStatus(row.nomForm.id, "Approved");
                                           await loadData();
-                                        } catch (e: any) { alert("Failed to check form"); }
+                                        } catch (e: any) { notify.error("Failed to check form"); }
                                       }}
                                       className="text-[10px] text-green-600 hover:text-green-800 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                     >
@@ -2240,13 +2756,38 @@ export default function AdminDashboard() {
                   </tbody>
                 </table>
               </div>
+
+              <div className="px-4 py-3 flex items-center justify-between bg-white">
+                <div className="text-xs text-gray-600">
+                  {onboardingLoading ? (
+                    "Loading..."
+                  ) : (
+                    <>
+                      Showing {(onboardingPage * onboardingLimit) + 1} - {Math.min((onboardingPage + 1) * onboardingLimit, onboardingTotal ?? 0)} of {onboardingTotal ?? "-"}
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setOnboardingPage(Math.max(0, onboardingPage - 1))}
+                    disabled={onboardingPage === 0}
+                    className="px-3 py-1 rounded-lg border text-sm bg-white disabled:opacity-50"
+                  >Prev</button>
+                  <button
+                    onClick={() => setOnboardingPage(onboardingPage + 1)}
+                    disabled={onboardingTotal !== null && (onboardingPage + 1) * onboardingLimit >= (onboardingTotal ?? 0)}
+                    className="px-3 py-1 rounded-lg border text-sm bg-white disabled:opacity-50"
+                  >Next</button>
+                </div>
+              </div>
             </div>
           </>
         )}
 
         {tab === "master" && (
           <div className="space-y-4">
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-end">
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-start">
               <div className="w-full md:w-80">
                 <label className="block text-xs font-semibold text-gray-600 mb-1">Search</label>
                 <input
@@ -2361,7 +2902,7 @@ export default function AdminDashboard() {
                 onClick={() => {
                   const opened = handleGeneratePdf(formsModalRecord.form);
                   if (!opened) {
-                    alert("Popup blocked for Onboarding form. Please allow popups and try again.");
+                    notify.error("Popup blocked for Onboarding form. Please allow popups and try again.");
                   }
                 }}
                 className="w-full text-left px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 hover:bg-gray-50"
@@ -2369,55 +2910,29 @@ export default function AdminDashboard() {
                 Onboarding Information Form
               </button>
 
-              {formsModalData.candId ? (
-                <>
-                  {formsModalData.esiForm ? (
-                    <a
-                      href={`/esi-form?candidateId=${formsModalData.candId}&review=true&autoPrint=true`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block w-full px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 hover:bg-gray-50"
-                    >
-                      ESIC Form
-                    </a>
-                  ) : (
-                    <div className="w-full px-3 py-2 rounded-lg border border-gray-100 text-xs text-gray-400 bg-gray-50">
-                      ESIC form pending
-                    </div>
-                  )}
-                  {formsModalData.epfForm ? (
-                    <a
-                      href={`/epf-form?candidateId=${formsModalData.candId}&review=true&autoPrint=true`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block w-full px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 hover:bg-gray-50"
-                    >
-                      EPF Form 11
-                    </a>
-                  ) : (
-                    <div className="w-full px-3 py-2 rounded-lg border border-gray-100 text-xs text-gray-400 bg-gray-50">
-                      EPF form pending
-                    </div>
-                  )}
-                  {formsModalData.nomForm ? (
-                    <a
-                      href={`/nomination-form?candidateId=${formsModalData.candId}&review=true&autoPrint=true`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block w-full px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 hover:bg-gray-50"
-                    >
-                      Nomination &amp; Declaration
-                    </a>
-                  ) : (
-                    <div className="w-full px-3 py-2 rounded-lg border border-gray-100 text-xs text-gray-400 bg-gray-50">
-                      Nomination form pending
-                    </div>
-                  )}
-                </>
+              {formsModalLoading ? (
+                <div className="text-xs text-gray-500 px-1 py-2">Loading saved form submissions...</div>
               ) : (
-                <div className="text-xs text-amber-600">
-                  Candidate ID not found for this employee. Only the onboarding form is available.
-                </div>
+                <>
+                  <button
+                    onClick={() => printFilledForm("esi")}
+                    className="block w-full text-left px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 hover:bg-gray-50"
+                  >
+                    ESIC Form
+                  </button>
+                  <button
+                    onClick={() => printFilledForm("epf")}
+                    className="block w-full text-left px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 hover:bg-gray-50"
+                  >
+                    EPF Form 11
+                  </button>
+                  <button
+                    onClick={() => printFilledForm("nomination")}
+                    className="block w-full text-left px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 hover:bg-gray-50"
+                  >
+                    Nomination &amp; Declaration
+                  </button>
+                </>
               )}
             </div>
           </div>

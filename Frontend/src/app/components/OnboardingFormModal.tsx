@@ -122,6 +122,7 @@ export interface OnboardingSubmission {
   id: string;
   submittedAt: string;
   status: "Pending" | "Saved";
+  email?: string;
   form: StoredOnboardingForm;
 }
 
@@ -773,16 +774,16 @@ export default function OnboardingFormModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/40 z-[100] flex items-start justify-center p-4 pt-10"
+      className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center"
       onClick={handleClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full flex flex-col"
-        style={{ maxWidth: '780px', maxHeight: '90vh' }}
+        className="bg-white shadow-2xl w-full h-full flex flex-col"
+        style={{ maxWidth: '1200px', maxHeight: '100vh' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+        <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100 flex-shrink-0">
           <div>
             <h2 className="text-base font-semibold text-[#010073]" style={{ fontFamily: 'Montserrat, sans-serif' }}>
               [Company Name]
@@ -795,7 +796,7 @@ export default function OnboardingFormModal({
         </div>
 
         {/* Stepper */}
-        <div className="px-6 py-4 border-b border-gray-100 flex-shrink-0">
+        <div className="px-8 py-5 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center justify-between">
             {STEPS.map((s, i) => (
               <div key={i} className="flex items-center flex-1">
@@ -831,7 +832,7 @@ export default function OnboardingFormModal({
         </div>
 
         {/* Content */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-5">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 py-6">
           {submitted ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: '#0dc74b' }}>

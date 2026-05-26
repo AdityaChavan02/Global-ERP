@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useSearchParams, Link } from "react-router";
 import { CheckCircle2, Circle, ArrowRight, FileText, Landmark, Shield, User } from "lucide-react";
 import OnboardingFormModal, { StoredOnboardingForm } from "./OnboardingFormModal";
+import { notify } from "./ui/notify";
 import { getCandidateAllSubmissions, submitOnboardingFormToBackend } from "../services/formSubmissionApi";
 import logo from "../../imports/image-1.png";
 
@@ -17,13 +18,13 @@ export default function CandidatePortal() {
   const [searchParams] = useSearchParams();
   const candidateId = searchParams.get("candidateId") || "demo";
   const [candidate, setCandidate] = useState<Candidate | null>(null);
-  
+
   // Form submission statuses
   const [onboardingSubmitted, setOnboardingSubmitted] = useState(false);
   const [esiSubmitted, setEsiSubmitted] = useState(false);
   const [epfSubmitted, setEpfSubmitted] = useState(false);
   const [nominationSubmitted, setNominationSubmitted] = useState(false);
-  
+
   const [onboardingStatus, setOnboardingStatus] = useState("Pending");
   const [esiStatus, setEsiStatus] = useState("Pending");
   const [epfStatus, setEpfStatus] = useState("Pending");
@@ -39,7 +40,7 @@ export default function CandidatePortal() {
       const allSubs = await getCandidateAllSubmissions(candidateId);
       if (allSubs.success) {
         const data = allSubs.data;
-        
+
         if (data.onboarding) {
           setCandidate({
             id: candidateId,
@@ -66,7 +67,7 @@ export default function CandidatePortal() {
         setEsiSubmitted(!!data.esi);
         setEpfSubmitted(!!data.epf);
         setNominationSubmitted(!!data.nomination);
-        
+
         setEsiStatus(data.esi?.status || "Pending");
         setEpfStatus(data.epf?.status || "Pending");
         setNominationStatus(data.nomination?.status || "Pending");
@@ -78,7 +79,7 @@ export default function CandidatePortal() {
 
   useEffect(() => {
     loadStatus();
-    
+
     window.addEventListener("focus", loadStatus);
     return () => {
       window.removeEventListener("focus", loadStatus);
@@ -92,7 +93,7 @@ export default function CandidatePortal() {
       setOnboardingOpen(false);
       await loadStatus();
     } catch (err: any) {
-      alert("Failed to submit onboarding form: " + err.message);
+      notify.error("Failed to submit onboarding form: " + err.message);
     }
   };
 
@@ -186,10 +187,10 @@ export default function CandidatePortal() {
             </div>
             <span className="text-2xl font-bold text-[#010073]">{progressPercent}%</span>
           </div>
-          
+
           <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-            <div 
-              className="h-full bg-gradient-to-r from-[#010073] to-[#0dc74b] transition-all duration-500" 
+            <div
+              className="h-full bg-gradient-to-r from-[#010073] to-[#0dc74b] transition-all duration-500"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -202,8 +203,8 @@ export default function CandidatePortal() {
         {/* Form List */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {forms.map((form) => (
-            <div 
-              key={form.id} 
+            <div
+              key={form.id}
               className={`bg-white rounded-2xl shadow-sm border p-6 flex flex-col justify-between transition-all hover:shadow-md ${form.submitted ? "border-green-100 bg-green-50/10" : "border-gray-100"}`}
             >
               <div>
@@ -239,11 +240,10 @@ export default function CandidatePortal() {
               ) : form.isModal ? (
                 <button
                   onClick={form.action}
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                    form.submitted 
-                      ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" 
-                      : "bg-[#010073] hover:bg-[#000055] text-white"
-                  }`}
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${form.submitted
+                    ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200"
+                    : "bg-[#010073] hover:bg-[#000055] text-white"
+                    }`}
                 >
                   {form.submitted ? "Edit Submission" : "Start Form"}
                   <ArrowRight className="w-3.5 h-3.5" />

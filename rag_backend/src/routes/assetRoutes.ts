@@ -1,13 +1,13 @@
 import express from "express";
 import {
   getAllAssetAssignments,
+  getAllVendorAssetRecords,
+  getVendorAssetRecordById,
   getAssetAssignmentByEmployee,
   createOrUpdateAssetAssignment,
+  createVendorAssetRecord,
   updateAssetAssignmentStatus,
   deleteAssetAssignment,
-  addAssetToAssignment,
-  removeAssetFromAssignment,
-  updateAssetDetails,
 } from "../controllers/assetController";
 
 const router = express.Router();
@@ -19,9 +19,9 @@ router.post("/assets/assignments", createOrUpdateAssetAssignment);
 router.put("/assets/assignments/:assignmentId/status", updateAssetAssignmentStatus);
 router.delete("/assets/assignments/:assignmentId", deleteAssetAssignment);
 
-// Individual Asset routes (within an assignment)
-router.post("/assets/assignments/:assignmentId/assets", addAssetToAssignment);
-router.delete("/assets/:assetDetailId", removeAssetFromAssignment);
-router.put("/assets/:assetDetailId", updateAssetDetails);
+// Vendor Asset routes
+router.get("/assets/vendor-assets", getAllVendorAssetRecords);
+router.get("/assets/vendor-assets/:recordId", getVendorAssetRecordById);
+router.post("/assets/vendor-assets", createVendorAssetRecord);
 
 export default router;

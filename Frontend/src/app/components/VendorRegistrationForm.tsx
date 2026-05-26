@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
+import { notify } from "./ui/notify";
 
 interface VendorRegistrationFormProps {
   onClose: () => void;
@@ -109,7 +110,7 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
     localStorage.setItem("vendorRegistrations", JSON.stringify(registrations));
 
     console.log("Vendor Registration Submitted", vendorRegistration);
-    alert("Vendor registration submitted successfully! It will be reviewed by the procurement team.");
+    notify.success("Vendor registration submitted successfully! It will be reviewed by the procurement team.");
     onClose();
   };
 
@@ -136,20 +137,20 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
                 { label: "Legal Name (as per PAN)", key: "legalName", type: "text" },
-                { label: "Trade Name",               key: "tradeName",       type: "text" },
-                { label: "Type of Organization",     key: "orgType",         type: "text" },
-                { label: "Year of Establishment",    key: "yearEstablished", type: "text" },
-                { label: "Contact Person",           key: "contactPerson",   type: "text" },
-                { label: "Designation",              key: "designation",     type: "text" },
-                { label: "Mobile Number",            key: "mobile",          type: "tel"  },
-                { label: "Email ID",                 key: "email",           type: "email"},
-                { label: "Website",                  key: "website",         type: "text" },
-                { label: "PAN Number",               key: "pan",             type: "text" },
-                { label: "GSTIN",                    key: "gstin",           type: "text" },
-                { label: "CIN (if applicable)",      key: "cin",             type: "text" },
-                { label: "Udyam (MSME) No",          key: "udyam",           type: "text" },
-                { label: "EPF Registration No",      key: "epf",             type: "text" },
-                { label: "ESIC Registration No",     key: "esic",            type: "text" },
+                { label: "Trade Name", key: "tradeName", type: "text" },
+                { label: "Type of Organization", key: "orgType", type: "text" },
+                { label: "Year of Establishment", key: "yearEstablished", type: "text" },
+                { label: "Contact Person", key: "contactPerson", type: "text" },
+                { label: "Designation", key: "designation", type: "text" },
+                { label: "Mobile Number", key: "mobile", type: "tel" },
+                { label: "Email ID", key: "email", type: "email" },
+                { label: "Website", key: "website", type: "text" },
+                { label: "PAN Number", key: "pan", type: "text" },
+                { label: "GSTIN", key: "gstin", type: "text" },
+                { label: "CIN (if applicable)", key: "cin", type: "text" },
+                { label: "Udyam (MSME) No", key: "udyam", type: "text" },
+                { label: "EPF Registration No", key: "epf", type: "text" },
+                { label: "ESIC Registration No", key: "esic", type: "text" },
               ].map(({ label, key, type }) => (
                 <div key={key}>
                   <label className={labelCls}>{label}</label>
@@ -172,12 +173,12 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
             <SectionHeader letter="B" title="Bank Details" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
-                { label: "Bank Name",    key: "bankName"      },
-                { label: "Branch",       key: "branch"        },
-                { label: "Account Name", key: "accountName"   },
-                { label: "Account Number",key:"accountNumber" },
-                { label: "IFSC Code",    key: "ifscCode"      },
-                { label: "MICR Code",    key: "micrCode"      },
+                { label: "Bank Name", key: "bankName" },
+                { label: "Branch", key: "branch" },
+                { label: "Account Name", key: "accountName" },
+                { label: "Account Number", key: "accountNumber" },
+                { label: "IFSC Code", key: "ifscCode" },
+                { label: "MICR Code", key: "micrCode" },
               ].map(({ label, key }) => (
                 <div key={key}>
                   <label className={labelCls}>{label}</label>
@@ -201,13 +202,13 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
             <p className="text-xs text-gray-500 mb-3">Enter applicable details for each business type (leave blank if not applicable)</p>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
-                { label: "Civil Contractor",  key: "civilContractor"  },
-                { label: "Subcontractor",     key: "subcontractor"    },
+                { label: "Civil Contractor", key: "civilContractor" },
+                { label: "Subcontractor", key: "subcontractor" },
                 { label: "Material Supplier", key: "materialSupplier" },
-                { label: "Equipment",         key: "equipment"        },
-                { label: "Consultant",        key: "consultant"       },
-                { label: "Service Provider",  key: "serviceProvider"  },
-                { label: "Supplier",          key: "supplier"         },
+                { label: "Equipment", key: "equipment" },
+                { label: "Consultant", key: "consultant" },
+                { label: "Service Provider", key: "serviceProvider" },
+                { label: "Supplier", key: "supplier" },
               ].map(({ label, key }) => (
                 <div key={key} className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
                   <input
@@ -238,13 +239,13 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
                 </thead>
                 <tbody>
                   {[
-                    { label: "Project Name",        key: "projectName",       type: "text"     },
-                    { label: "Client Name",         key: "clientName",        type: "text"     },
-                    { label: "Location",            key: "location",          type: "text"     },
-                    { label: "Work Description",    key: "workDescription",   type: "text"     },
-                    { label: "Contract Value (INR)",key: "contractValue",     type: "number"   },
-                    { label: "Year",                key: "year",              type: "text"     },
-                    { label: "Completion Status",   key: "completionStatus",  type: "text"     },
+                    { label: "Project Name", key: "projectName", type: "text" },
+                    { label: "Client Name", key: "clientName", type: "text" },
+                    { label: "Location", key: "location", type: "text" },
+                    { label: "Work Description", key: "workDescription", type: "text" },
+                    { label: "Contract Value (INR)", key: "contractValue", type: "number" },
+                    { label: "Year", key: "year", type: "text" },
+                    { label: "Completion Status", key: "completionStatus", type: "text" },
                   ].map(({ label, key, type }, rowIdx) => (
                     <tr key={key} className={rowIdx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                       <td className="px-3 py-2 font-medium text-gray-700 text-xs border border-gray-200">{label}</td>
@@ -285,8 +286,8 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
                 </thead>
                 <tbody>
                   {[
-                    { label: "Annual Turnover (INR)", key: "turnover",     type: "number" },
-                    { label: "Net Profit (INR)",       key: "netProfit",    type: "number" },
+                    { label: "Annual Turnover (INR)", key: "turnover", type: "number" },
+                    { label: "Net Profit (INR)", key: "netProfit", type: "number" },
                   ].map(({ label, key, type }, rowIdx) => (
                     <tr key={key} className={rowIdx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                       <td className="px-3 py-2 font-medium text-gray-700 text-xs border border-gray-200">{label}</td>
@@ -354,10 +355,10 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
                     {equipmentList.map((eq, idx) => (
                       <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                         {[
-                          { key: "name",       ph: "e.g. Excavator"  },
-                          { key: "capacity",   ph: "e.g. 1.5 m³"    },
-                          { key: "quantity",   ph: "e.g. 2"          },
-                          { key: "ownedHired", ph: "Owned / Hired"   },
+                          { key: "name", ph: "e.g. Excavator" },
+                          { key: "capacity", ph: "e.g. 1.5 m³" },
+                          { key: "quantity", ph: "e.g. 2" },
+                          { key: "ownedHired", ph: "Owned / Hired" },
                         ].map(({ key, ph }) => (
                           <td key={key} className="px-2 py-1.5 border border-gray-200">
                             <input
@@ -392,10 +393,10 @@ export default function VendorRegistrationForm({ onClose }: VendorRegistrationFo
                       </button>
                     )}
                     {[
-                      { label: "Designation",         key: "designation"   },
-                      { label: "Qualification",       key: "qualification" },
-                      { label: "Years of Experience", key: "experience"    },
-                      { label: "Certification",       key: "certification" },
+                      { label: "Designation", key: "designation" },
+                      { label: "Qualification", key: "qualification" },
+                      { label: "Years of Experience", key: "experience" },
+                      { label: "Certification", key: "certification" },
                     ].map(({ label, key }) => (
                       <div key={key}>
                         <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
