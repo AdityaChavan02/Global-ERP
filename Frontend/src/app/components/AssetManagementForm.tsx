@@ -4,6 +4,7 @@ import { X, Plus, Trash2, ArrowLeft } from 'lucide-react';
 
 interface ITAsset {
   assetName: string;
+  serialNumber: string;
   modelName: string;
   assetId: string;
   dateAssigned: string;
@@ -97,8 +98,10 @@ export default function AssetManagementForm() {
                     assetId: asset.assetId,
                     assetName: asset.assetName,
                     assetType: "IT Asset",
-                    serialNumber: asset.modelName || "",
+                    serialNumber: asset.serialNumber || "",
+                    modelName: asset.modelName || "",
                     dateAssigned: asset.dateAssigned ? new Date(asset.dateAssigned).toISOString() : new Date().toISOString(),
+
                     dateExpires: asset.dateExpires ? new Date(asset.dateExpires).toISOString() : null,
                     warrantyDate: asset.dateExpires ? new Date(asset.dateExpires).toISOString() : null,
                     description: asset.description || "",
@@ -198,7 +201,7 @@ export default function AssetManagementForm() {
                       onClick={() => {
                         setItAssetFormData({
                           ...itAssetFormData,
-                          assets: [...itAssetFormData.assets, { assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }]
+                          assets: [...itAssetFormData.assets, { assetName: "", serialNumber: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }]
                         });
                       }}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors hover:opacity-90"
@@ -262,6 +265,21 @@ export default function AssetManagementForm() {
                               <option value="External HDD">External HDD</option>
                               <option value="Pendrive">Pendrive</option>
                             </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Serial Number</label>
+                            <input
+                              type="text"
+                              required
+                              value={asset.serialNumber}
+                              onChange={(e) => {
+                                const updatedAssets = [...itAssetFormData.assets];
+                                updatedAssets[index].serialNumber = e.target.value;
+                                setItAssetFormData({ ...itAssetFormData, assets: updatedAssets });
+                              }}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm placeholder-gray-400"
+                              placeholder="Enter serial number"
+                            />
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1.5">Model Name (Optional)</label>

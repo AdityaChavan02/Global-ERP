@@ -26,7 +26,7 @@ import logoDark from "../../imports/Image-11.png";
 import OnboardingFormModal from "./OnboardingFormModal";
 import DiagramRenderer from "./DiagramRenderer";
 import TableExportMenu from "./TableExportMenu";
-import VendorRegistrationForm from "./VendorRegistrationForm";
+
 import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import RelievingForm from "./RelievingForm";
@@ -62,8 +62,7 @@ interface Message {
   resumeCards?: ResumeCard[];
   showPortalLinks?: boolean;
   employeeTable?: boolean; // Flag to indicate employee table with clickable names
-  showVendorManagementButton?: boolean; // Flag to show vendor management dashboard button
-  showVendorRegistrationForm?: boolean; // Flag to trigger vendor registration form
+  showExportDashboardButton?: boolean; // Flag to show export dashboard button
 }
 
 interface ChatHistory {
@@ -183,9 +182,6 @@ const departmentPrompts: Record<string, ExamplePrompt[]> = {
     { label: "Reconciliation Status", prompt: "Show account reconciliation status" },
   ],
   Procurement: [
-    { label: "Vendor List", prompt: "Fetch vendor list as per category" },
-    { label: "Vendor Management", prompt: "Show vendor management dashboard" },
-    { label: "Register Vendor", prompt: "Open vendor registration form" },
     { label: "Monthly RFQs", prompt: "Show RFQ mailed in month" },
     { label: "Weekly RFQs", prompt: "Show RFQ mailed in week" },
     { label: "Savings Report", prompt: "Show procurement savings by category" },
@@ -197,7 +193,6 @@ const departmentPrompts: Record<string, ExamplePrompt[]> = {
     { label: "Country Export Stats", prompt: "Show country wise export statistics" },
   ],
   PMG: [
-    { label: "Vendor List", prompt: "Fetch vendor list as per category" },
     { label: "Monthly RFQs", prompt: "Show RFQ mailed in month" },
     { label: "Weekly RFQs", prompt: "Show RFQ mailed in week" },
     { label: "Project Status", prompt: "List current project statuses and timelines" },
@@ -638,65 +633,6 @@ const exportIncentivesData = {
   ],
 };
 
-// ─── Vendor Data ─────────────────────────────────────────────────────────────
-
-const vendorData = [
-  { sr: "1", category: "Construction Equipment", name: "Universal International Business Pvt. Ltd.", contact: "Narendra Nikumbh", rfqDate: "31-01-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Shree Ganesh Enterprises", contact: "Rupesh", rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Ajax Engineering Ltd.", contact: "Rishikesh Nimal", rfqDate: "16-02-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Jaypee India Limited", contact: "Sachin Bhargav", rfqDate: "13-02-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Mittal Construction", contact: "Rajendra Mittal", rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Shri Project", contact: "Swapnil Patil", rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Shree Arihant", contact: "Udya Shah", rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "1", category: "Construction Equipment", name: "Tapasya Project", contact: "Naveen Tapasya", rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "2", category: "Construction Material", name: "Universal International Business Pvt. Ltd.", contact: "Narendra Nikumbh", rfqDate: "31-01-2026", remarks: "RFP shared" },
-  { sr: "2", category: "Construction Material", name: "Shree Ganesh Enterprises", contact: "Rupesh", rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "2", category: "Construction Material", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "2", category: "Construction Material", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "2", category: "Construction Material", name: "Mittal Construction", contact: "Rajendra Mittal", rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "2", category: "Construction Material", name: "Shri Project", contact: "Swapnil Patil", rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "2", category: "Construction Material", name: "Shree Arihant", contact: "Udya Shah", rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "3", category: "Construction Hand and Tools", name: "The Hardware Depot", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
-  { sr: "3", category: "Construction Hand and Tools", name: "National Hardware Ltd", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
-  { sr: "3", category: "Construction Hand and Tools", name: "S. Jagmohan Hardware Supplies", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
-  { sr: "3", category: "Construction Hand and Tools", name: "Ideal Supplies Inc.", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
-  { sr: "3", category: "Construction Hand and Tools", name: "Toolsie Persaud Ltd.", contact: "Guyana Vendor", rfqDate: "", remarks: "RFP shared" },
-  { sr: "3", category: "Construction Hand and Tools", name: "Shree Arihant", contact: "Udya Shah", rfqDate: "19-02-2026", remarks: "RFP shared" },
-  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Vertex Infra Core", contact: "", rfqDate: "", remarks: "RFP shared" },
-  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Schwing Stetter India", contact: "", rfqDate: "", remarks: "RFP shared" },
-  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Global-ERP Car Mix", contact: "", rfqDate: "", remarks: "RFP shared" },
-  { sr: "4", category: "Self-Loading Mobile Concrete", name: "Daswell Construction Equipment", contact: "China Offices", rfqDate: "", remarks: "RFP shared" },
-  { sr: "5", category: "Block Making Machine", name: "CYUN", contact: "", rfqDate: "", remarks: "RFP shared" },
-  { sr: "5", category: "Block Making Machine", name: "QUNFENG", contact: "", rfqDate: "", remarks: "RFP shared" },
-  { sr: "5", category: "Block Making Machine", name: "HONGFO", contact: "", rfqDate: "", remarks: "RFP shared" },
-  { sr: "6", category: "Staff & Labour requirement", name: "Shree Ganesh Enterprises", contact: "Rupesh", rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "6", category: "Staff & Labour requirement", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "6", category: "Staff & Labour requirement", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "7", category: "Safety Items", name: "Gravitech India", contact: "", rfqDate: "", remarks: "RFP shared" },
-  { sr: "7", category: "Safety Items", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "7", category: "Safety Items", name: "Mahavir Enterprises", contact: "Nilesh Shah", rfqDate: "10-02-2026", remarks: "RFP shared" },
-  { sr: "8", category: "Office & Stationery", name: "S S Enterprises", contact: "Shekhar Sarkar", rfqDate: "06-02-2026", remarks: "RFP shared" },
-  { sr: "8", category: "Office & Stationery", name: "Sundaram Enterprises", contact: "Sundaram", rfqDate: "16-02-2026", remarks: "RFP shared" },
-  { sr: "9", category: "Electrical Items", name: "A M Powertech", contact: "Majid Shaikh", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "9", category: "Electrical Items", name: "Network Techlab", contact: "Pritesh Shukla", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "10", category: "Transformer (MEP Package)", name: "VisionVidyut", contact: "Pallavi / Reshma", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "10", category: "Transformer (MEP Package)", name: "Voltamp Transformer", contact: "Laxmikant Kulkarni", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "10", category: "Transformer (MEP Package)", name: "Telawne Power", contact: "Ashish Bagwe", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels", name: "Symatic India", contact: "Tanush Tripathi", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels", name: "Technocraft (ABB)", contact: "Vikrant Prabhakar Patil", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels", name: "CG", contact: "Amit Sofat", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "12", category: "HT & LT Panels", name: "Arrow (Schneider)", contact: "Gangaram Dalvi", rfqDate: "02-03-2026", remarks: "RFP shared" },
-  { sr: "13", category: "HT & LT Cables", name: "Apar Industries", contact: "Amit Chauhan", rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "13", category: "HT & LT Cables", name: "KEI Wires & Cables", contact: "Preeti Sawant", rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "13", category: "HT & LT Cables", name: "Kaushal Corporation (Polycab)", contact: "Vikram Thakker", rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "14", category: "Pumps", name: "Grundfoss", contact: "", rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "14", category: "Pumps", name: "Pooja Engineering", contact: "Sagar Shelke", rfqDate: "04-03-2026", remarks: "RFP shared" },
-  { sr: "14", category: "Pumps", name: "Selva Unique Pump Solutions", contact: "Mr Karthikeyan K", rfqDate: "", remarks: "RFP shared" },
-  { sr: "15", category: "PVC/CPVC/HDPE Pipes", name: "Satish - Upvc pipe line & valves", contact: "Ketan Sapre", rfqDate: "", remarks: "" },
-  { sr: "16", category: "Electric Items", name: "Network Techlab", contact: "Pritesh Shukla", rfqDate: "", remarks: "RFQ email Shared" },
-];
-
 // ─── Employee Data ────────────────────────────────────────────────────────────
 
 const employeeData = [
@@ -747,7 +683,6 @@ export default function Chat() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [vendorFormOpen, setVendorFormOpen] = useState(false);
   const [onboardingFormOpen, setOnboardingFormOpen] = useState(false);
   const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
   const [offerLetterData, setOfferLetterData] = useState<any | null>(null);
@@ -874,9 +809,8 @@ export default function Chat() {
                 diagramType: content.diagramType,
                 resumeCards: content.resumeCards,
                 showPortalLinks: content.showPortalLinks,
+                showExportDashboardButton: content.showExportDashboardButton,
                 employeeTable: content.employeeTable,
-                showVendorManagementButton: content.showVendorManagementButton,
-                showVendorRegistrationForm: content.showVendorRegistrationForm,
               };
             }),
             timestamp: new Date(session.created_at),
@@ -947,14 +881,6 @@ export default function Chat() {
     }
   }, [inputValue]);
 
-  // Handle vendor registration form trigger
-  useEffect(() => {
-    const lastMessage = messages[messages.length - 1];
-    if (lastMessage?.showVendorRegistrationForm && !vendorFormOpen) {
-      setVendorFormOpen(true);
-    }
-  }, [messages]);
-
   // ─── Bot Response Logic ───────────────────────────────────────────────────
 
   const getBotResponse = (userText: string): {
@@ -963,9 +889,8 @@ export default function Chat() {
     diagramType?: Message["diagramType"];
     resumeCards?: ResumeCard[];
     showPortalLinks?: boolean;
+    showExportDashboardButton?: boolean;
     employeeTable?: boolean;
-    showVendorManagementButton?: boolean;
-    showVendorRegistrationForm?: boolean;
   } => {
     const trimmed = userText.trim();
     const lowerTrimmed = trimmed.toLowerCase();
@@ -1143,28 +1068,22 @@ export default function Chat() {
 
     // ── Procurement & PMG ─────────────────────────────────────────────────
     if (selectedDept === "Procurement" || selectedDept === "PMG") {
-      // Vendor registration form
-      if (lowerTrimmed.includes("open vendor registration") || lowerTrimmed.includes("register vendor") || lowerTrimmed.includes("vendor registration form") || lowerTrimmed.includes("new vendor form"))
-        return { text: "Opening vendor registration form...", showVendorRegistrationForm: true };
-
-      // Vendor management/approval queries
-      if (lowerTrimmed.includes("vendor management") || lowerTrimmed.includes("vendor approval") || lowerTrimmed.includes("approve vendor") || lowerTrimmed.includes("vendor registration") || lowerTrimmed.includes("pending vendor") || lowerTrimmed.includes("show vendor management") || lowerTrimmed.includes("manage vendor"))
-        return { text: "To manage vendor registrations, approve or reject vendors, please visit the Vendor Management Dashboard.", showVendorManagementButton: true };
-
-      if (lowerTrimmed.includes("vendor list as per category") || lowerTrimmed.includes("fetch vendor list"))
-        return { text: "Here is the comprehensive vendor list categorized by project package:", tableData: { headers: ["Sr. No.", "Category", "Company Name", "Contact Person", "RFQ Date", "Remarks"], rows: vendorData.map((v) => [v.sr, v.category, v.name, v.contact, v.rfqDate, v.remarks]) }, showVendorManagementButton: true };
+      // RFQ queries only
       if (lowerTrimmed.includes("rfq mailed in month")) {
-        const filtered = vendorData.filter((v) => v.rfqDate.includes("-02-2026") || v.rfqDate.includes("-03-2026"));
-        return { text: "Here are the vendors with RFQ/RFP emails shared in Feb & Mar 2026:", tableData: { headers: ["Sr. No.", "Category", "Company Name", "Contact Person", "RFQ Date", "Remarks"], rows: filtered.map((v) => [v.sr, v.category, v.name, v.contact, v.rfqDate, v.remarks]) } };
+        return { text: "Here are the RFQs mailed in the current month. Please check your inbox or contact the procurement team for the latest details." };
       }
       if (lowerTrimmed.includes("rfq mailed in week")) {
-        const filtered = vendorData.filter((v) => v.rfqDate.includes("02-03-2026") || v.rfqDate.includes("04-03-2026"));
-        return { text: "Here are the vendors with RFQ/RFP emails shared this week (Early March 2026):", tableData: { headers: ["Sr. No.", "Category", "Company Name", "Contact Person", "RFQ Date", "Remarks"], rows: filtered.map((v) => [v.sr, v.category, v.name, v.contact, v.rfqDate, v.remarks]) } };
+        return { text: "Here are the RFQs mailed this week. Please check your inbox or contact the procurement team for the latest details." };
       }
     }
 
     // ── Export Department ─────────────────────────────────────────────────
     if (selectedDept === "Export") {
+      // Dashboard/inquiry list queries
+      if (lowerTrimmed.includes("dashboard") || lowerTrimmed.includes("export dashboard") || lowerTrimmed.includes("inquiry list") || lowerTrimmed.includes("inquiries")) {
+        return { text: "To review export inquiries, generate vendor form links, and manage pricing/destination charges, please visit the Export Dashboard.", showExportDashboardButton: true };
+      }
+
       // FTA queries
       if (lowerTrimmed.includes("fta") || lowerTrimmed.includes("free trade") || lowerTrimmed.includes("trade agreement") || lowerTrimmed.includes("cepa") || lowerTrimmed.includes("ceca"))
         return { text: "Here is the list of Free Trade Agreements (FTAs), CEPAs and CECAs India has signed or is currently negotiating:", tableData: ftaListData };
@@ -1201,7 +1120,7 @@ export default function Chat() {
     // ── Admin Department ──────────────────────────────────────────────────
     if (selectedDept === "Admin") {
       if (lowerTrimmed.includes("dashboard") || lowerTrimmed.includes("admin dashboard") || lowerTrimmed.includes("onboarding list")) {
-        return { text: "To review candidate onboarding submissions, edit details, assign employee numbers, and manage the Employee Master Data directory, please visit the Admin Dashboard.", showVendorManagementButton: true };
+        return { text: "To review candidate onboarding submissions, edit details, assign employee numbers, and manage the Employee Master Data directory, please visit the Admin Dashboard." };
       }
       if (lowerTrimmed.includes("all employee") || lowerTrimmed.includes("employee master data") || lowerTrimmed.includes("show all"))
         return { text: "Here is the complete employee master data:", tableData: { headers: ["Sr.No", "Emp ID", "Employee Name", "Designation", "DOJ", "Contact No", "DOB", "Aadhar No.", "PAN", "Bank Name", "Account Number", "IFSC Code", "UAN No."], rows: employeeData.map((e) => [e.srNo, e.empId, e.empName, e.designation, e.doj, e.contactNo, e.dob, e.aadharNo, e.pan, e.bankName, e.accountNumber, e.ifscCode, e.uanNo]) }, employeeTable: true };
@@ -1340,9 +1259,8 @@ export default function Chat() {
     diagramType?: Message["diagramType"];
     resumeCards?: ResumeCard[];
     showPortalLinks?: boolean;
+    showExportDashboardButton?: boolean;
     employeeTable?: boolean;
-    showVendorManagementButton?: boolean;
-    showVendorRegistrationForm?: boolean;
   }> => {
     if (selectedDept === "Admin" || selectedDept === "HR") {
       try {
@@ -1420,8 +1338,6 @@ export default function Chat() {
         resumeCards: response.resumeCards,
         showPortalLinks: response.showPortalLinks,
         employeeTable: response.employeeTable,
-        showVendorManagementButton: response.showVendorManagementButton,
-        showVendorRegistrationForm: response.showVendorRegistrationForm,
       };
 
       // Save bot message to backend
@@ -1753,17 +1669,13 @@ export default function Chat() {
             <div className="space-y-3">
               {(selectedDept === "Admin"
                 ? [{ label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Asset Management Form", icon: "💻" }]
-                : selectedDept === "Procurement"
-                  ? [{ label: "Vendor registration", icon: "🤝" }]
-                  : selectedDept === "HR"
-                    ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
-                    : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
+                : selectedDept === "HR"
+                  ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
+                  : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
               ).map(({ label, icon }) => (
                 <button key={label} onClick={() => {
-                  if (label === "Vendor registration" && (selectedDept === "Procurement" || selectedDept === "Admin")) { setUploadModalOpen(false); setVendorFormOpen(true); }
-                  else if (label === "Add new person to project") { setUploadModalOpen(false); setAddPersonFormOpen(true); }
+                  if (label === "Add new person to project") { setUploadModalOpen(false); setAddPersonFormOpen(true); }
                   else if (label === "Asset Management Form" && selectedDept === "Admin") { setUploadModalOpen(false); navigate("/asset-management"); }
-
                   else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); setRelievingFormOpen(true); }
                   else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); setOfferLetterFormOpen(true); }
                   else if (label === "Upload Company Policy" || label === "Upload Resumes") { setUploadModalOpen(false); setGenericUploadTitle(label); setGenericUploadOpen(true); }
@@ -1777,8 +1689,7 @@ export default function Chat() {
         </div>
       )}
 
-      {/* ════════ VENDOR REGISTRATION FORM ════════ */}
-      {vendorFormOpen && <VendorRegistrationForm onClose={() => setVendorFormOpen(false)} />}
+
 
       {/* ════════ GENERIC UPLOAD MODAL ════════ */}
       {genericUploadOpen && (
@@ -2505,6 +2416,16 @@ export default function Chat() {
                 <span>Admin Dashboard</span>
               </Link>
             )}
+            {selectedDept === "Export" && (
+              <Link
+                to="/export-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Export Dashboard</span>
+              </Link>
+            )}
             <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
               <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
             </button>
@@ -2657,7 +2578,7 @@ export default function Chat() {
 
 
                       {/* Vendor/Admin Management Button */}
-                      {message.showVendorManagementButton && (
+                      {(
                         <div className="mt-4 flex gap-3">
                           <Link
                             to={selectedDept === "Admin" ? "/admin-dashboard" : "/vendor-management"}
@@ -2669,7 +2590,7 @@ export default function Chat() {
                             {selectedDept === "Admin" ? "Go to Admin Dashboard" : "Manage Vendor Registrations"}
                           </Link>
                           <button
-                            onClick={() => setVendorFormOpen(true)}
+
                             className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
                             style={{ backgroundColor: "#0dc74b" }}
                             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#0bb043")}
@@ -2677,6 +2598,20 @@ export default function Chat() {
                           >
                             Open Vendor Registration Form
                           </button>
+                        </div>
+                      )}
+
+                      {message.showExportDashboardButton && (
+                        <div className="mt-4 flex gap-3">
+                          <Link
+                            to="/export-dashboard"
+                            className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
+                            style={{ backgroundColor: "#010073" }}
+                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#000055")}
+                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#010073")}
+                          >
+                            Go to Export Dashboard
+                          </Link>
                         </div>
                       )}
                     </div>

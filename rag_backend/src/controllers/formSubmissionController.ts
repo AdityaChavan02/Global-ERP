@@ -232,6 +232,77 @@ export const updateNominationSubmissionStatus = async (req: Request, res: Respon
     }
 };
 
+// EXPORT INQUIRY FORMS
+export const submitExportInquiryForm = async (req: Request, res: Response) => {
+    try {
+        const { inquiryId, vendorName, companyName, contactPerson, email, phone, department, formData } = req.body;
+
+        if (!inquiryId || typeof inquiryId !== "string" || !inquiryId.trim()) {
+            return res.status(400).json({ success: false, message: "inquiryId is required" });
+        }
+
+        const submission = await prisma.exportInquirySubmission.upsert({
+            where: { inquiryId },
+            update: {
+                vendorName,
+                companyName: companyName || null,
+                contactPerson: contactPerson || null,
+                email,
+                phone: phone || null,
+                department: department || "Export",
+                formData,
+                status: "Pending",
+            },
+            create: {
+                inquiryId,
+                vendorName,
+                companyName: companyName || null,
+                contactPerson: contactPerson || null,
+                email,
+                phone: phone || null,
+                department: department || "Export",
+                formData,
+                status: "Pending",
+            },
+        });
+
+        return res.status(201).json({ success: true, data: submission });
+    } catch (error) {
+        console.error("Error submitting export inquiry form:", error);
+        return res.status(500).json({ success: false, message: "Failed to submit export inquiry form" });
+    }
+};
+
+export const getExportInquirySubmission = async (req: Request, res: Response) => {
+    try {
+        const { inquiryId } = req.params as { inquiryId: string };
+        const submission = await prisma.exportInquirySubmission.findUnique({ where: { inquiryId } });
+        return submission ? res.status(200).json({ success: true, data: submission }) : res.status(404).json({ success: false });
+    } catch (error) {
+        return res.status(500).json({ success: false });
+    }
+};
+
+export const getAllExportInquirySubmissions = async (req: Request, res: Response) => {
+    try {
+        const submissions = await prisma.exportInquirySubmission.findMany({ orderBy: { submittedAt: "desc" } });
+        return res.status(200).json({ success: true, data: submissions });
+    } catch (error) {
+        return res.status(500).json({ success: false });
+    }
+};
+
+export const updateExportInquirySubmissionStatus = async (req: Request, res: Response) => {
+    try {
+        const { submissionId } = req.params as { submissionId: string };
+        const { status } = req.body;
+        const updated = await prisma.exportInquirySubmission.update({ where: { id: submissionId }, data: { status } });
+        return res.status(200).json({ success: true, data: updated });
+    } catch (error) {
+        return res.status(500).json({ success: false });
+    }
+};
+
 // GET ALL FOR CANDIDATE
 export const getCandidateAllSubmissions = async (req: Request, res: Response) => {
     try {

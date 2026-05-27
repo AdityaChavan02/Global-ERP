@@ -6,6 +6,7 @@ import {
     sendOfferLetter,
     sendOnboarding,
     sendAdminCandidateLinks,
+    sendExportInquiryLinks,
 } from "../controllers/mailController";
 
 const router = express.Router();
@@ -27,5 +28,8 @@ router.post("/mail/onboarding", sendOnboarding);
 
 // Route to send candidate links email (Admin Department)
 router.post("/mail/admin/send-candidate-links", sendAdminCandidateLinks);
+
+// Route to send export inquiry links (Export Department)
+router.post("/mail/export/send-inquiry-links", sendExportInquiryLinks);
 
 export default router;

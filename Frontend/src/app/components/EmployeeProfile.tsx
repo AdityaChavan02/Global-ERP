@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { ArrowLeft, ArrowRight, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag } from "lucide-react";
+import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag } from "lucide-react";
 import { getEmployeeByEmpNo, updateEmployee, type EmployeeData } from "../services/adminApi";
 import { getAllESISubmissions, getAllEPFSubmissions, getAllOnboardingSubmissions } from "../services/formSubmissionApi";
 import { getAssetAssignmentByEmployee } from "../services/assetApi";

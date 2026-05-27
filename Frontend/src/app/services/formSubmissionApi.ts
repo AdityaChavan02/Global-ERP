@@ -206,6 +206,102 @@ export const getCandidateAllSubmissions = async (candidateId: string) => {
 };
 
 // ─────────────────────────────────────────────────────────────────
+// EXPORT INQUIRY FORM SUBMISSION
+// ─────────────────────────────────────────────────────────────────
+
+export const submitExportInquiryFormToBackend = async (
+    inquiryId: string,
+    formData: any
+) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry/submit`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                inquiryId,
+                vendorName: formData.vendorName || "",
+                companyName: formData.companyName || "",
+                contactPerson: formData.contactPerson || "",
+                email: formData.email || "",
+                phone: formData.phone || "",
+                department: formData.department || "Export",
+                formData,
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error("Error submitting export inquiry form to backend:", error);
+        throw error;
+    }
+};
+
+export const getExportInquirySubmission = async (inquiryId: string) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry/${inquiryId}`);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.json();
+    } catch (error) {
+        console.error("Error fetching export inquiry submission:", error);
+        throw error;
+    }
+};
+
+export const getAllExportInquirySubmissions = async () => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry`);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.json();
+    } catch (error) {
+        console.error("Error fetching export inquiry submissions:", error);
+        throw error;
+    }
+};
+
+export const updateExportInquiryStatus = async (
+    submissionId: string,
+    status: "Pending" | "Reviewed" | "Rejected"
+) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry/${submissionId}/status`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ status }),
+        });
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.json();
+    } catch (error) {
+        console.error("Error updating export inquiry status:", error);
+        throw error;
+    }
+};
+
+export const sendExportInquiryLinks = async (vendors: { email: string; vendorName: string; link: string }[]) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/mail/export/send-inquiry-links`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ vendors }),
+        });
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.json();
+    } catch (error) {
+        console.error("Error sending export inquiry links:", error);
+        throw error;
+    }
+};
+
+// ─────────────────────────────────────────────────────────────────
 // GET ALL SUBMISSIONS BY TYPE (ADMIN USE)
 // ─────────────────────────────────────────────────────────────────
 

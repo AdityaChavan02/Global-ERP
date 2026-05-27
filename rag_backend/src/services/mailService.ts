@@ -234,6 +234,39 @@ export const emailTemplates = {
     `,
         text: `Welcome ${candidateName}! Please access your onboarding forms: Portal: ${links.portal}, Onboarding: ${links.onboarding}, ESI: ${links.esi}, EPF: ${links.epf}, Nomination: ${links.nomination}`,
     }),
+
+    exportInquiryEmail: (
+        vendorName: string,
+        link: string
+    ) => ({
+        subject: "Export Inquiry Form - Global-ERP",
+        html: `
+      <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
+        <h2 style="color: #010073;">Export Inquiry from Global-ERP</h2>
+        
+        <p>Dear ${vendorName},</p>
+        
+        <p>We are reaching out to request your export inquiry details. 
+        Please click the link below to access and submit your information:</p>
+        
+        <div style="margin: 20px 0; padding: 10px; background-color: #f8fafc; border-left: 4px solid #010073; border-radius: 4px;">
+          <p style="margin-bottom: 15px;"><strong>Export Inquiry Form</strong></p>
+          <a href="${link}" style="background-color: #010073; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Open Form</a>
+        </div>
+        
+        <p style="color: #666; font-size: 14px;">If you have any questions or face any issues accessing the form, please contact us.</p>
+        
+        <br>
+        <p>Best regards,<br><strong>Global-ERP Team</strong></p>
+        
+        <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
+        <p style="font-size: 12px; color: #999; text-align: center;">
+          This is an automated message. Please do not reply to this email.
+        </p>
+      </div>
+    `,
+        text: `Dear ${vendorName}, please submit your export inquiry form using this link: ${link}`,
+    }),
 };
 
 // Helper function to send welcome email
@@ -295,6 +328,19 @@ export const sendCandidateLinks = async (
     links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string }
 ) => {
     const template = emailTemplates.candidateLinkEmail(candidateName, department, links);
+    return sendEmail({
+        to: email,
+        ...template,
+    });
+};
+
+// Helper function to send export inquiry email
+export const sendExportInquiryEmail = async (
+    email: string,
+    vendorName: string,
+    link: string
+) => {
+    const template = emailTemplates.exportInquiryEmail(vendorName, link);
     return sendEmail({
         to: email,
         ...template,

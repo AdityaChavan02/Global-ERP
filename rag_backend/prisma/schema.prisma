@@ -216,6 +216,22 @@ model NominationSubmission {
   createdAt   DateTime @default(now())
 }
 
+model ExportInquirySubmission {
+  id            String   @id @default(uuid())
+  inquiryId     String   @unique
+  vendorName    String
+  companyName   String?
+  contactPerson String?
+  email         String
+  phone         String?
+  department    String   @default("Export")
+  formData      Json
+  status        String   @default("Pending") // Pending, Reviewed, Rejected
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+}
+
 model AssetAssignment {
   id            String   @id @default(uuid())
   employeeId    String   @unique // Reference to Employee.EMPNO

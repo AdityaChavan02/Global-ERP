@@ -3,13 +3,14 @@ import Login from "./components/Login";
 import Chat from "./components/chat";
 
 import EmployeeProfile from "./components/EmployeeProfile";
-import VendorManagementDashboard from "./components/VendorManagementDashboard";
 import AdminDashboard from "./components/AdminDashboard";
 import AssetManagementForm from "./components/AssetManagementForm";
 import AssetProfile from "./components/AssetProfile";
 import VendorAssetProfile from "./components/VendorAssetProfile";
 
 import CandidatePortal from "./components/CandidatePortal";
+import ExportInquiryForm from "./components/ExportInquiryForm";
+import ExportInquiryDashboard from "./components/ExportInquiryDashboard";
 import ESIForm1 from "./components/ESIForm1";
 import EPFDeclarationForm from "./components/EPFDeclarationForm";
 import EPFForm2 from "./components/NominationandDeclarationForm";
@@ -22,10 +23,6 @@ export const router = createBrowserRouter([
     {
         path: "/chat",
         Component: Chat,
-    },
-    {
-        path: "/vendor-management",
-        Component: VendorManagementDashboard,
     },
     {
         path: "/admin-dashboard",
@@ -50,6 +47,14 @@ export const router = createBrowserRouter([
     {
         path: "/candidate-portal",
         Component: CandidatePortal,
+    },
+    {
+        path: "/export-inquiry-form",
+        Component: ExportInquiryForm,
+    },
+    {
+        path: "/export-dashboard",
+        Component: ExportInquiryDashboard,
     },
     {
         path: "/esi-form",

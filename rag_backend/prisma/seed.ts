@@ -6,27 +6,15 @@ const prisma = new PrismaClient();
 const departmentsData = [
   { id: "dept-admin", name: "Admin", code: "ADMIN" },
   { id: "dept-hr", name: "HR", code: "HR" },
-  { id: "dept-eng", name: "Engineering", code: "ENG" },
-  { id: "dept-fin", name: "Finance", code: "FIN" },
-  { id: "dept-sales", name: "Sales", code: "SALES" },
-  { id: "dept-marketing", name: "Marketing", code: "MKT" },
-  { id: "dept-ops", name: "Operations", code: "OPS" },
-  { id: "dept-support", name: "Support", code: "SUP" },
-  { id: "dept-legal", name: "Legal", code: "LEGAL" },
-  { id: "dept-it", name: "IT", code: "IT" },
+
+
+  { id: "dept-export", name: "Export", code: "EXPORT" },
 ];
 
 const usersData = [
-  { email: "test@example.com", username: "Test User", employee_id: "EMP001", departmentIndex: 0 },
-  { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1 },
-  { email: "eng1@example.com", username: "Engineer One", employee_id: "EMP003", departmentIndex: 2 },
-  { email: "eng2@example.com", username: "Engineer Two", employee_id: "EMP004", departmentIndex: 2 },
-  { email: "fin1@example.com", username: "Finance One", employee_id: "EMP005", departmentIndex: 3 },
-  { email: "sales1@example.com", username: "Sales One", employee_id: "EMP006", departmentIndex: 4 },
-  { email: "mkt1@example.com", username: "Marketing One", employee_id: "EMP007", departmentIndex: 5 },
-  { email: "ops1@example.com", username: "Operations One", employee_id: "EMP008", departmentIndex: 6 },
-  { email: "support1@example.com", username: "Support One", employee_id: "EMP009", departmentIndex: 7 },
-  { email: "legal1@example.com", username: "Legal One", employee_id: "EMP010", departmentIndex: 8 },
+  { email: "test@example.com", username: "Test User", employee_id: "EMP001", departmentIndex: 0, designation: "General Employee" },
+  { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1, designation: "HR Manager" },
+  { email: "export@example.com", username: "Export Manager", employee_id: "EMP011", departmentIndex: 2, designation: "Export Manager" },
 ];
 
 const employeeData = usersData.map((user, index) => ({
@@ -34,22 +22,7 @@ const employeeData = usersData.map((user, index) => ({
   name: user.username,
   nationality: "Indian",
   department: departmentsData[user.departmentIndex].name,
-  designation:
-    index === 1
-      ? "HR Manager"
-      : index === 2 || index === 3
-      ? "Software Engineer"
-      : index === 4
-      ? "Accountant"
-      : index === 5
-      ? "Sales Executive"
-      : index === 6
-      ? "Marketing Specialist"
-      : index === 7
-      ? "Operations Specialist"
-      : index === 8
-      ? "Support Engineer"
-      : "Legal Counsel",
+  designation: user.designation,
   presentEmail: user.email,
   emergencyContactPerson: "Family Member",
   emergencyMobile: "9999999999",
@@ -258,6 +231,14 @@ async function main() {
         },
       })
     )
+  );
+
+  console.log("Resetting auto-increment sequences for ChatSession and Message...");
+  await prisma.$executeRawUnsafe(
+    `SELECT setval(pg_get_serial_sequence('\"ChatSession\"', 'id'), coalesce(max(id), 0) + 1, false) FROM \"ChatSession\"`
+  );
+  await prisma.$executeRawUnsafe(
+    `SELECT setval(pg_get_serial_sequence('\"Message\"', 'id'), coalesce(max(id), 0) + 1, false) FROM \"Message\"`
   );
 
   console.log("Seeding finished.");
