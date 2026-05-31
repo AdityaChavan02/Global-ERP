@@ -26,7 +26,6 @@ import logoDark from "../../imports/Image-11.png";
 import OnboardingFormModal from "./OnboardingFormModal";
 import DiagramRenderer from "./DiagramRenderer";
 import TableExportMenu from "./TableExportMenu";
-import VendorRegistrationForm from "./VendorRegistrationForm";
 import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import RelievingForm from "./RelievingForm";
@@ -63,7 +62,6 @@ interface Message {
   showPortalLinks?: boolean;
   employeeTable?: boolean; // Flag to indicate employee table with clickable names
   showVendorManagementButton?: boolean; // Flag to show vendor management dashboard button
-  showVendorRegistrationForm?: boolean; // Flag to trigger vendor registration form
 }
 
 interface ChatHistory {
@@ -184,8 +182,8 @@ const departmentPrompts: Record<string, ExamplePrompt[]> = {
   ],
   Procurement: [
     { label: "Vendor List", prompt: "Fetch vendor list as per category" },
-    { label: "Vendor Management", prompt: "Show vendor management dashboard" },
-    { label: "Register Vendor", prompt: "Open vendor registration form" },
+    { label: "Vendor Management", prompt: "Show procurement dashboard" },
+    { label: "Procurement Dashboard", prompt: "Open procurement dashboard" },
     { label: "Monthly RFQs", prompt: "Show RFQ mailed in month" },
     { label: "Weekly RFQs", prompt: "Show RFQ mailed in week" },
     { label: "Savings Report", prompt: "Show procurement savings by category" },
@@ -747,7 +745,6 @@ export default function Chat() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [vendorFormOpen, setVendorFormOpen] = useState(false);
   const [onboardingFormOpen, setOnboardingFormOpen] = useState(false);
   const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
   const [offerLetterData, setOfferLetterData] = useState<any | null>(null);
@@ -876,7 +873,6 @@ export default function Chat() {
                 showPortalLinks: content.showPortalLinks,
                 employeeTable: content.employeeTable,
                 showVendorManagementButton: content.showVendorManagementButton,
-                showVendorRegistrationForm: content.showVendorRegistrationForm,
               };
             }),
             timestamp: new Date(session.created_at),
@@ -947,14 +943,6 @@ export default function Chat() {
     }
   }, [inputValue]);
 
-  // Handle vendor registration form trigger
-  useEffect(() => {
-    const lastMessage = messages[messages.length - 1];
-    if (lastMessage?.showVendorRegistrationForm && !vendorFormOpen) {
-      setVendorFormOpen(true);
-    }
-  }, [messages]);
-
   // ─── Bot Response Logic ───────────────────────────────────────────────────
 
   const getBotResponse = (userText: string): {
@@ -965,7 +953,6 @@ export default function Chat() {
     showPortalLinks?: boolean;
     employeeTable?: boolean;
     showVendorManagementButton?: boolean;
-    showVendorRegistrationForm?: boolean;
   } => {
     const trimmed = userText.trim();
     const lowerTrimmed = trimmed.toLowerCase();
@@ -1143,13 +1130,12 @@ export default function Chat() {
 
     // ── Procurement & PMG ─────────────────────────────────────────────────
     if (selectedDept === "Procurement" || selectedDept === "PMG") {
-      // Vendor registration form
       if (lowerTrimmed.includes("open vendor registration") || lowerTrimmed.includes("register vendor") || lowerTrimmed.includes("vendor registration form") || lowerTrimmed.includes("new vendor form"))
-        return { text: "Opening vendor registration form...", showVendorRegistrationForm: true };
+        return { text: "Use the Procurement Dashboard to generate and email vendor registration links.", showVendorManagementButton: true };
 
       // Vendor management/approval queries
       if (lowerTrimmed.includes("vendor management") || lowerTrimmed.includes("vendor approval") || lowerTrimmed.includes("approve vendor") || lowerTrimmed.includes("vendor registration") || lowerTrimmed.includes("pending vendor") || lowerTrimmed.includes("show vendor management") || lowerTrimmed.includes("manage vendor"))
-        return { text: "To manage vendor registrations, approve or reject vendors, please visit the Vendor Management Dashboard.", showVendorManagementButton: true };
+        return { text: "To manage vendor registrations, approvals, and blacklisting, please visit the Procurement Dashboard.", showVendorManagementButton: true };
 
       if (lowerTrimmed.includes("vendor list as per category") || lowerTrimmed.includes("fetch vendor list"))
         return { text: "Here is the comprehensive vendor list categorized by project package:", tableData: { headers: ["Sr. No.", "Category", "Company Name", "Contact Person", "RFQ Date", "Remarks"], rows: vendorData.map((v) => [v.sr, v.category, v.name, v.contact, v.rfqDate, v.remarks]) }, showVendorManagementButton: true };
@@ -1342,7 +1328,6 @@ export default function Chat() {
     showPortalLinks?: boolean;
     employeeTable?: boolean;
     showVendorManagementButton?: boolean;
-    showVendorRegistrationForm?: boolean;
   }> => {
     if (selectedDept === "Admin" || selectedDept === "HR") {
       try {
@@ -1421,7 +1406,6 @@ export default function Chat() {
         showPortalLinks: response.showPortalLinks,
         employeeTable: response.employeeTable,
         showVendorManagementButton: response.showVendorManagementButton,
-        showVendorRegistrationForm: response.showVendorRegistrationForm,
       };
 
       // Save bot message to backend
@@ -1753,15 +1737,12 @@ export default function Chat() {
             <div className="space-y-3">
               {(selectedDept === "Admin"
                 ? [{ label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Asset Management Form", icon: "💻" }]
-                : selectedDept === "Procurement"
-                  ? [{ label: "Vendor registration", icon: "🤝" }]
-                  : selectedDept === "HR"
-                    ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
-                    : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
+                : selectedDept === "HR"
+                  ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
+                  : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
               ).map(({ label, icon }) => (
                 <button key={label} onClick={() => {
-                  if (label === "Vendor registration" && (selectedDept === "Procurement" || selectedDept === "Admin")) { setUploadModalOpen(false); setVendorFormOpen(true); }
-                  else if (label === "Add new person to project") { setUploadModalOpen(false); setAddPersonFormOpen(true); }
+                  if (label === "Add new person to project") { setUploadModalOpen(false); setAddPersonFormOpen(true); }
                   else if (label === "Asset Management Form" && selectedDept === "Admin") { setUploadModalOpen(false); navigate("/asset-management"); }
 
                   else if (label === "Relieving Form" && selectedDept === "Admin") { setUploadModalOpen(false); setRelievingFormOpen(true); }
@@ -1776,9 +1757,6 @@ export default function Chat() {
           </div>
         </div>
       )}
-
-      {/* ════════ VENDOR REGISTRATION FORM ════════ */}
-      {vendorFormOpen && <VendorRegistrationForm onClose={() => setVendorFormOpen(false)} />}
 
       {/* ════════ GENERIC UPLOAD MODAL ════════ */}
       {genericUploadOpen && (
@@ -2505,6 +2483,16 @@ export default function Chat() {
                 <span>Admin Dashboard</span>
               </Link>
             )}
+            {selectedDept === "Procurement" && (
+              <Link
+                to="/procurement-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Procurement Dashboard</span>
+              </Link>
+            )}
             <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
               <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
             </button>
@@ -2656,27 +2644,18 @@ export default function Chat() {
 
 
 
-                      {/* Vendor/Admin Management Button */}
+                      {/* Admin/Procurement Dashboard Button */}
                       {message.showVendorManagementButton && (
                         <div className="mt-4 flex gap-3">
                           <Link
-                            to={selectedDept === "Admin" ? "/admin-dashboard" : "/vendor-management"}
+                            to={selectedDept === "Admin" ? "/admin-dashboard" : "/procurement-dashboard"}
                             className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
                             style={{ backgroundColor: "#010073" }}
                             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#000055")}
                             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#010073")}
                           >
-                            {selectedDept === "Admin" ? "Go to Admin Dashboard" : "Manage Vendor Registrations"}
+                            {selectedDept === "Admin" ? "Go to Admin Dashboard" : "Go to Procurement Dashboard"}
                           </Link>
-                          <button
-                            onClick={() => setVendorFormOpen(true)}
-                            className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
-                            style={{ backgroundColor: "#0dc74b" }}
-                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#0bb043")}
-                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#0dc74b")}
-                          >
-                            Open Vendor Registration Form
-                          </button>
                         </div>
                       )}
                     </div>

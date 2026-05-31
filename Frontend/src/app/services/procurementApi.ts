@@ -8,3 +8,61 @@ import { request } from './apiClient';
 export function getVendorList() {
   return request('/procurement/vendors');
 }
+
+export interface VendorRegistrationLinkRequest {
+  vendorEmail: string;
+  vendorCompany: string;
+  deadline: string;
+  link?: string;
+  requestId?: string;
+  formToken?: string;
+  sendEmail?: boolean;
+  reason?: string;
+}
+
+export function sendVendorRegistrationLink(payload: VendorRegistrationLinkRequest) {
+  return request('/mail/procurement/vendor-registration-link', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// Resend vendor registration link (admin note optional)
+export function resendVendorLink(payload: VendorRegistrationLinkRequest) {
+  return request('/procurement/vendors/resend', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getOnboardingVendors() {
+  return request('/procurement/onboarding-vendors');
+}
+
+export function rejectVendor(requestId: string, rejectionReason: string) {
+  return request(`/procurement/vendors/${requestId}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ rejectionReason }),
+  });
+}
+
+export function approveVendor(requestId: string) {
+  return request(`/procurement/vendors/${requestId}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export function requestCorrectionFromVendor(requestId: string, correctionReason: string, vendorEmail: string) {
+  return request(`/procurement/vendors/${requestId}/request-correction`, {
+    method: 'POST',
+    body: JSON.stringify({ correctionReason, vendorEmail }),
+  });
+}
+
+export function updateVendorMaster(vendorId: string, formData: Record<string, unknown>) {
+  return request(`/vendor-master/${vendorId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ formData }),
+  });
+}

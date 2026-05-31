@@ -14,6 +14,7 @@ const departmentsData = [
   { id: "dept-support", name: "Support", code: "SUP" },
   { id: "dept-legal", name: "Legal", code: "LEGAL" },
   { id: "dept-it", name: "IT", code: "IT" },
+  { id: "dept-procurement", name: "Procurement", code: "PROC" },
 ];
 
 const usersData = [
@@ -27,29 +28,31 @@ const usersData = [
   { email: "ops1@example.com", username: "Operations One", employee_id: "EMP008", departmentIndex: 6 },
   { email: "support1@example.com", username: "Support One", employee_id: "EMP009", departmentIndex: 7 },
   { email: "legal1@example.com", username: "Legal One", employee_id: "EMP010", departmentIndex: 8 },
+  { email: "procurement@example.com", username: "Procurement Admin", employee_id: "EMP011", departmentIndex: 10 },
 ];
 
-const employeeData = usersData.map((user, index) => ({
+const designationByDepartment: Record<string, string> = {
+  Admin: "Admin Executive",
+  HR: "HR Manager",
+  Engineering: "Software Engineer",
+  Finance: "Accountant",
+  Sales: "Sales Executive",
+  Marketing: "Marketing Specialist",
+  Operations: "Operations Specialist",
+  Support: "Support Engineer",
+  Legal: "Legal Counsel",
+  IT: "IT Specialist",
+  Procurement: "Procurement Manager",
+};
+
+const employeeData = usersData.map((user) => {
+  const departmentName = departmentsData[user.departmentIndex].name;
+  return {
   EMPNO: user.employee_id,
   name: user.username,
   nationality: "Indian",
-  department: departmentsData[user.departmentIndex].name,
-  designation:
-    index === 1
-      ? "HR Manager"
-      : index === 2 || index === 3
-      ? "Software Engineer"
-      : index === 4
-      ? "Accountant"
-      : index === 5
-      ? "Sales Executive"
-      : index === 6
-      ? "Marketing Specialist"
-      : index === 7
-      ? "Operations Specialist"
-      : index === 8
-      ? "Support Engineer"
-      : "Legal Counsel",
+  department: departmentName,
+  designation: designationByDepartment[departmentName] ?? "Employee",
   presentEmail: user.email,
   emergencyContactPerson: "Family Member",
   emergencyMobile: "9999999999",
@@ -60,7 +63,8 @@ const employeeData = usersData.map((user, index) => ({
   languages: [{ language: "English", fluency: "Fluent" }],
   references: [{ name: "Ref One", contact: "ref@example.com" }],
   created_at: new Date(),
-}));
+};
+});
 
 function buildSubmission(type: string, index: number, candidateId: string) {
   return {

@@ -1,4 +1,6 @@
-import { Request, Response } from "express";
+// Asset controller stub - disabled pending further development
+export {};
+
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
