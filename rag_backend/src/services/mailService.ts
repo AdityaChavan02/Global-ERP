@@ -261,6 +261,13 @@ export const emailTemplates = {
         
         <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
         <p style="font-size: 12px; color: #999; text-align: center;">
+          This is an automated message. Please do not reply to this email.
+        </p>
+      </div>
+    `,
+        text: `Dear ${vendorName}, please submit your export inquiry form using this link: ${link}`,
+    }),
+
     vendorRegistrationLinkEmail: (
         companyName: string,
         submissionDeadline: string,
@@ -288,7 +295,7 @@ export const emailTemplates = {
         </p>
       </div>
     `,
-        text: `Dear ${vendorName}, please submit your export inquiry form using this link: ${link}`,
+        text: `Please complete vendor registration for ${companyName}. Deadline: ${submissionDeadline || "N/A"}. Link: ${link}`,
     }),
 
     exportVendorRegistrationEmail: (
@@ -317,7 +324,11 @@ export const emailTemplates = {
         
         <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
         <p style="font-size: 12px; color: #999; text-align: center;">
-        text: `Please complete vendor registration for ${companyName}. Deadline: ${submissionDeadline || "N/A"}. Link: ${link}`,
+          This is an automated message. Please do not reply to this email.
+        </p>
+      </div>
+    `,
+        text: `Dear ${vendorName}, please submit your export vendor registration form using this link: ${link}`,
     }),
 
     vendorRegistrationRevisionEmail: (
@@ -352,9 +363,9 @@ export const emailTemplates = {
         </p>
       </div>
     `,
-        text: `Dear ${vendorName}, please submit your export vendor registration form using this link: ${link}`,
         text: `Your vendor registration has been reviewed. Remarks: ${reason || "Please update the required fields."}. Resume link: ${link}. Deadline: ${submissionDeadline || "N/A"}`,
     }),
+    
     vendorRejectionEmail: (
         companyName: string,
         reason: string
@@ -376,7 +387,8 @@ export const emailTemplates = {
         <p>Best regards,<br><strong>Global-ERP Procurement Team</strong></p>
       </div>
     `,
-        text: `Your vendor registration has been rejected. Reason: ${reason}.`,    }),
+        text: `Your vendor registration has been rejected. Reason: ${reason}.`,
+    }),
 };
 
 // Helper function to send welcome email

@@ -63,9 +63,9 @@ export interface Message {
   resumeCards?: ResumeCard[];
   showPortalLinks?: boolean;
   showExportDashboardButton?: boolean;
-  employeeTable?: boolean;
   employeeTable?: boolean; // Flag to indicate employee table with clickable names
-  showVendorManagementButton?: boolean; // Flag to show vendor management dashboard button}
+  showVendorManagementButton?: boolean; // Flag to show vendor management dashboard button
+}
 
 export interface ChatHistory {
   id: number;
@@ -120,18 +120,18 @@ const departmentIdMap: Record<string, string> = {
 // ─── Resume Data ─────────────────────────────────────────────────────────────
 
 const resumeData: ResumeCard[] = [
-  { name: "Arjun Mehta", initials: "AM", dept: "Architecture", exp: "4 Years", level: "Mid-Level", skills: ["AutoCAD", "Revit", "SketchUp"], status: "Shortlisted" },
-  { name: "Priya Nair", initials: "PN", dept: "Structural", exp: "2 Years", level: "Junior", skills: ["STAAD Pro", "AutoCAD", "MS Project"], status: "Under Review" },
-  { name: "Rahul Deshmukh", initials: "RD", dept: "Electrical", exp: "7 Years", level: "Senior", skills: ["ETAP", "Dialux", "AutoCAD Elec."], status: "Shortlisted" },
-  { name: "Sneha Kulkarni", initials: "SK", dept: "HR", exp: "3 Years", level: "Mid-Level", skills: ["HRMS", "Payroll", "Recruitment"], status: "Rejected" },
-  { name: "Karan Shah", initials: "KS", dept: "Mechanical", exp: "1 Year", level: "Junior", skills: ["AutoCAD", "HVAC Design", "Revit MEP"], status: "Under Review" },
-  { name: "Divya Iyer", initials: "DI", dept: "Artificial Intelligence", exp: "5 Years", level: "Senior", skills: ["Python", "TensorFlow", "LangChain"], status: "Shortlisted" },
-  { name: "Mohit Verma", initials: "MV", dept: "Procurement", exp: "6 Years", level: "Senior", skills: ["SAP MM", "Vendor Mgmt", "RFQ"], status: "Under Review" },
-  { name: "Fatima Sheikh", initials: "FS", dept: "Export", exp: "< 1 Year", level: "Fresher", skills: ["IEC", "DGFT", "Tally ERP"], status: "Under Review" },
-  { name: "Rohan Pillai", initials: "RP", dept: "Architecture", exp: "6 Years", level: "Senior", skills: ["Revit", "BIM", "Navisworks"], status: "Shortlisted" },
-  { name: "Ananya Joshi", initials: "AJ", dept: "HR", exp: "1 Year", level: "Junior", skills: ["Onboarding", "HRMS", "Excel"], status: "Under Review" },
-  { name: "Vikram Tiwari", initials: "VT", dept: "Structural", exp: "8 Years", level: "Senior", skills: ["ETABS", "SAP2000", "AutoCAD"], status: "Shortlisted" },
-  { name: "Meera Nambiar", initials: "MN", dept: "Mechanical", exp: "4 Years", level: "Mid-Level", skills: ["HVAC", "Revit MEP", "AutoCAD"], status: "Shortlisted" },
+  { name: "Arjun Mehta", initials: "AM", dept: "Architecture", exp: "4 Years", level: "Mid-Level", skills: ["AutoCAD", "Revit", "SketchUp"], status: "Shortlisted", role: "Candidate" },
+  { name: "Priya Nair", initials: "PN", dept: "Structural", exp: "2 Years", level: "Junior", skills: ["STAAD Pro", "AutoCAD", "MS Project"], status: "Under Review", role: "Candidate" },
+  { name: "Rahul Deshmukh", initials: "RD", dept: "Electrical", exp: "7 Years", level: "Senior", skills: ["ETAP", "Dialux", "AutoCAD Elec."], status: "Shortlisted", role: "Candidate" },
+  { name: "Sneha Kulkarni", initials: "SK", dept: "HR", exp: "3 Years", level: "Mid-Level", skills: ["HRMS", "Payroll", "Recruitment"], status: "Rejected", role: "Candidate" },
+  { name: "Karan Shah", initials: "KS", dept: "Mechanical", exp: "1 Year", level: "Junior", skills: ["AutoCAD", "HVAC Design", "Revit MEP"], status: "Under Review", role: "Candidate" },
+  { name: "Divya Iyer", initials: "DI", dept: "Artificial Intelligence", exp: "5 Years", level: "Senior", skills: ["Python", "TensorFlow", "LangChain"], status: "Shortlisted", role: "Candidate" },
+  { name: "Mohit Verma", initials: "MV", dept: "Procurement", exp: "6 Years", level: "Senior", skills: ["SAP MM", "Vendor Mgmt", "RFQ"], status: "Under Review", role: "Candidate" },
+  { name: "Fatima Sheikh", initials: "FS", dept: "Export", exp: "< 1 Year", level: "Fresher", skills: ["IEC", "DGFT", "Tally ERP"], status: "Under Review", role: "Candidate" },
+  { name: "Rohan Pillai", initials: "RP", dept: "Architecture", exp: "6 Years", level: "Senior", skills: ["Revit", "BIM", "Navisworks"], status: "Shortlisted", role: "Candidate" },
+  { name: "Ananya Joshi", initials: "AJ", dept: "HR", exp: "1 Year", level: "Junior", skills: ["Onboarding", "HRMS", "Excel"], status: "Under Review", role: "Candidate" },
+  { name: "Vikram Tiwari", initials: "VT", dept: "Structural", exp: "8 Years", level: "Senior", skills: ["ETABS", "SAP2000", "AutoCAD"], status: "Shortlisted", role: "Candidate" },
+  { name: "Meera Nambiar", initials: "MN", dept: "Mechanical", exp: "4 Years", level: "Mid-Level", skills: ["HVAC", "Revit MEP", "AutoCAD"], status: "Shortlisted", role: "Candidate" },
 ];
 
 // ─── Department-specific example prompts ─────────────────────────────────────
@@ -929,6 +929,7 @@ export default function Chat() {
     if (normalized.includes("admin")) return "Admin";
     if (normalized.includes("export")) return "Export";
     if (normalized.includes("hr")) return "HR";
+    if (normalized.includes("procurement")) return "Procurement";
     return value || "Department";
   };
 
@@ -978,11 +979,9 @@ export default function Chat() {
     showPortalLinks?: boolean;
     showExportDashboardButton?: boolean;
     employeeTable?: boolean;
-  } => {
-    return { text: "I’m ready to help. Please use the backend department workflow for the next response." };
     showVendorManagementButton?: boolean;
   } => {
-    const trimmed = userText.trim();
+    const trimmed = _userText.trim();
     const lowerTrimmed = trimmed.toLowerCase();
 
     // ── HR – Resume Natural Language Queries ──────────────────────────────
@@ -1757,7 +1756,7 @@ export default function Chat() {
               {(departmentLabel === "Admin"
                 ? [{ label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Asset Management Form", icon: "💻" }]
                 : departmentLabel === "HR"
-                : selectedDept === "HR"                  ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
+                  ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
                   : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
               ).map(({ label, icon }) => (
                 <button key={label} onClick={() => {
@@ -2507,14 +2506,22 @@ export default function Chat() {
             {departmentLabel === "Export" && (
               <Link
                 to="/export-dashboard"
-            {selectedDept === "Procurement" && (
-              <Link
-                to="/procurement-dashboard"                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
                 style={{ backgroundColor: "#0dc74b" }}
               >
                 <LayoutDashboard className="w-4 h-4" />
                 <span>Export Dashboard</span>
-                <span>Procurement Dashboard</span>              </Link>
+              </Link>
+            )}
+            {departmentLabel === "Procurement" && (
+              <Link
+                to="/procurement-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Procurement Dashboard</span>
+              </Link>
             )}
             <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
               <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>

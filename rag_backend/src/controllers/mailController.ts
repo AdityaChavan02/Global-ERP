@@ -338,6 +338,11 @@ export const sendExportVendorRegistrationLinks = async (req: Request, res: Respo
         return res.status(500).json({
             success: false,
             message: "Server error while sending export vendor registration emails",
+            error: error instanceof Error ? error.message : "Unknown error",
+        });
+    }
+};
+
 // Send vendor registration link email (Procurement Department)
 export const sendVendorRegistrationLink = async (req: Request, res: Response) => {
     try {
