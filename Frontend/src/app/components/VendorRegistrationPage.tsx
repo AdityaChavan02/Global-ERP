@@ -32,7 +32,7 @@ export default function VendorRegistrationPage() {
 
     const checkExpiry = async () => {
       try {
-        const resp = await fetch(`/api/registration-data/${requestId}`);
+        const resp = await fetch(`/api/registration-data/${requestId}?token=${token}`);
         if (resp.status === 410) {
           const body = await resp.json();
           setExpiredInfo({

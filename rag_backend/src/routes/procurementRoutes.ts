@@ -7,10 +7,13 @@ import {
   getVendorRegistrationByRequestId,
   rejectVendor,
   approveVendor,
+  blacklistVendor,
   requestCorrectionFromVendor,
   resendVendorLink,
   updateVendorMasterRecord,
+  getVendorMasters,
 } from "../controllers/procurementController";
+import { authMiddleware } from "../middleware/authMiddleware";
 
 
 
@@ -26,18 +29,23 @@ router.patch("/registration-data/:requestId/submit", submitRegistration);
 router.get("/registration-data/:requestId", getVendorRegistrationByRequestId);
 
 // GET endpoint to fetch onboarding vendors — fronted calls /api/procurement/onboarding-vendors
-router.get("/procurement/onboarding-vendors", getOnboardingVendors);
+router.get("/procurement/onboarding-vendors", authMiddleware, getOnboardingVendors);
 
 // POST endpoint to reject a vendor
-router.post("/procurement/vendors/:requestId/reject", rejectVendor);
+router.post("/procurement/vendors/:requestId/reject", authMiddleware, rejectVendor);
 // POST endpoint to approve a vendor
-router.post("/procurement/vendors/:requestId/approve", approveVendor);
+router.post("/procurement/vendors/:requestId/approve", authMiddleware, approveVendor);
+// POST endpoint to blacklist a vendor permanently
+router.post("/procurement/vendors/:requestId/blacklist", authMiddleware, blacklistVendor);
 // POST endpoint to request correction from vendor
-router.post("/procurement/vendors/:requestId/request-correction", requestCorrectionFromVendor);
+router.post("/procurement/vendors/:requestId/request-correction", authMiddleware, requestCorrectionFromVendor);
 // POST endpoint for resending vendor registration link from procurement UI
-router.post("/procurement/vendors/resend", resendVendorLink);
+router.post("/procurement/vendors/resend", authMiddleware, resendVendorLink);
 
 // PATCH endpoint for admin to edit an approved vendor master record
-router.patch("/vendor-master/:id", updateVendorMasterRecord);
+router.patch("/vendor-master/:requestId", authMiddleware, updateVendorMasterRecord);
+
+// GET all vendor master records (from the Vendor table)
+router.get("/procurement/vendors/master", authMiddleware, getVendorMasters);
 
 export default router;

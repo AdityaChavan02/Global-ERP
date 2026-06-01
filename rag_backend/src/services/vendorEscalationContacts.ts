@@ -33,7 +33,7 @@ export const syncVendorEscalationContacts = async (prisma: any, registrationRequ
   await prisma.$transaction([
     prisma.$executeRaw`
       DELETE FROM "vendor_escalation_contacts"
-      WHERE "registration_request_id" = ${registrationRequestId}
+      WHERE "registration_request_id" = ${registrationRequestId}::uuid
     `,
     ...rows.map((row) =>
       prisma.$executeRaw`
@@ -46,18 +46,20 @@ export const syncVendorEscalationContacts = async (prisma: any, registrationRequ
           "designation",
           "email_id",
           "mobile_no",
-          "sort_order"
+          "sort_order",
+          "updated_at"
         )
         VALUES (
-          ${randomUUID()},
-          ${registrationRequestId},
+          ${randomUUID()}::uuid,
+          ${registrationRequestId}::uuid,
           ${row.srNo},
           ${row.department},
           ${row.nameOfPerson},
           ${row.designation},
           ${row.emailId},
           ${row.mobileNo},
-          ${row.sortOrder}
+          ${row.sortOrder},
+          NOW()
         )
       `
     ),
@@ -74,7 +76,7 @@ export const getVendorEscalationContacts = async (prisma: any, registrationReque
       "email_id" AS "emailId",
       "mobile_no" AS "mobileNo"
     FROM "vendor_escalation_contacts"
-    WHERE "registration_request_id" = ${registrationRequestId}
+    WHERE "registration_request_id" = ${registrationRequestId}::uuid
     ORDER BY "sort_order" ASC, "sr_no" ASC
   `;
 };

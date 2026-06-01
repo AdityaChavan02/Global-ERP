@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
+import prisma from "../prisma/client";
 import { randomUUID } from "crypto";
 import {
     sendEmail,
@@ -10,8 +10,6 @@ import {
     sendCandidateLinks,
     sendVendorRegistrationLinkEmail,
 } from "../services/mailService";
-
-const prisma = new PrismaClient();
 
 // Send general email
 export const sendGeneralEmail = async (req: Request, res: Response) => {

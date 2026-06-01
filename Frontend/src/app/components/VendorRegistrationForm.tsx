@@ -29,7 +29,7 @@ const SectionHeader = ({ letter, title }: { letter: string; title: string }) => 
   </div>
 );
 
-const SubHeader = ({ letter, title }: { letter: string; title: string }) => (
+export const SubHeader = ({ letter, title }: { letter: string; title: string }) => (
   <div className="flex items-center gap-2 px-4 py-2 rounded-md mb-3" style={{ backgroundColor: "#3d3d9e" }}>
     <span className="text-white font-semibold text-xs">{letter}</span>
     <span className="text-white font-medium text-xs uppercase tracking-wide">{title}</span>
@@ -240,6 +240,7 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             formData: draftPayload,
+            formToken,
             lastUpdatedAt: new Date().toISOString(),
           }),
         });
@@ -281,7 +282,7 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
   const fetchExistingRegistration = useCallback(async () => {
     if (!requestId) return;
     try {
-      const resp = await fetch(`/api/registration-data/${requestId}`);
+      const resp = await fetch(`/api/registration-data/${requestId}?token=${formToken || ""}`);
       if (!resp.ok) return;
       const result = await resp.json();
       const request = result?.data?.request;
@@ -383,7 +384,7 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
       const result = await resp.json();
       console.log("✅ Submitted registration", result);
       // Navigate to success page, passing the new registration ID if provided
-      navigate("/vendor-registration-success", { state: { registrationId: result?.data?.id } });
+      navigate("/vendor-registration-success", { state: { registrationId: requestId, formToken: resolvedFormToken } });
       submittedRef.current = true;
       return;
     } catch (err) {
@@ -431,6 +432,7 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             formData: latestFormRef.current,
+            formToken,
             lastUpdatedAt: new Date().toISOString(),
           }),
         });

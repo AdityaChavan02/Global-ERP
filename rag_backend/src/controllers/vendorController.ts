@@ -1,8 +1,6 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
+import prisma from "../prisma/client";
 import { syncVendorEscalationContacts } from "../services/vendorEscalationContacts";
-
-const prisma = new PrismaClient();
 
 export const createVendorRegistration = async (req: Request, res: Response) => {
   try {

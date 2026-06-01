@@ -1,6 +1,7 @@
 // Asset controller stub - disabled pending further development
 export {};
 
+import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();

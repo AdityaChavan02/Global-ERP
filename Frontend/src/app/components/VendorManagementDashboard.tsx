@@ -29,8 +29,9 @@ import {
   Save,
   Pencil,
 } from "lucide-react";
-import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster } from "../services/procurementApi";
+import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
 // ─────────────────────────────────────────
 // Types
@@ -139,47 +140,6 @@ const normalizeEscalationMatrix = (rows?: any[]) =>
 // ─────────────────────────────────────────
 // Static Data
 // ─────────────────────────────────────────
-const MASTER_VENDORS: MasterVendor[] = [
-  { id: "mv1", vendorId: "V-1001", vendorName: "Apex Electricals Pvt Ltd", vendorCategory: "Electrical", gstNumber: "27AAPCA1234F1Z5", contactPerson: "Ramesh Gupta", contactPhone: "+91 98201 45678", contactEmail: "ramesh@apexelec.in", vendorType: "Manufacturer", city: "Mumbai" },
-  { id: "mv2", vendorId: "V-1002", vendorName: "Shree Civil Contractors", vendorCategory: "Civil", gstNumber: "24BBBCS9876G1Z2", contactPerson: "Suresh Patil", contactPhone: "+91 97634 12345", contactEmail: "suresh@shreecivil.com", vendorType: "Contractor", city: "Pune" },
-  { id: "mv3", vendorId: "V-1003", vendorName: "TechMech Solutions", vendorCategory: "Mechanical", gstNumber: "06CCCMT4567H1Z9", contactPerson: "Anil Sharma", contactPhone: "+91 99112 67890", contactEmail: "anil@techmech.co.in", vendorType: "Service Provider", city: "Gurugram" },
-  { id: "mv4", vendorId: "V-1004", vendorName: "Blue Star Plumbing Works", vendorCategory: "Plumbing", gstNumber: "29DDDBS3210I1Z3", contactPerson: "Kiran Nair", contactPhone: "+91 98762 34567", contactEmail: "kiran@bluestarpw.com", vendorType: "Supplier & Installer", city: "Bengaluru" },
-  { id: "mv5", vendorId: "V-1005", vendorName: "AirFlow HVAC Systems", vendorCategory: "HVAC", gstNumber: "33EEEAF7654J1Z1", contactPerson: "Priya Menon", contactPhone: "+91 90001 23456", contactEmail: "priya@airflowhvac.in", vendorType: "Manufacturer", city: "Chennai" },
-  { id: "mv6", vendorId: "V-1006", vendorName: "National Supply Co", vendorCategory: "Materials", gstNumber: "07FFFNS2109K1Z7", contactPerson: "Deepak Joshi", contactPhone: "+91 91234 56789", contactEmail: "deepak@nationalsupply.in", vendorType: "Supplier", city: "Delhi" },
-  { id: "mv7", vendorId: "V-1007", vendorName: "Reliance Infra Services", vendorCategory: "Civil", gstNumber: "19GGGRI8801L1Z4", contactPerson: "Vikram Singh", contactPhone: "+91 89900 11234", contactEmail: "vikram@relianceinfra.com", vendorType: "Contractor", city: "Kolkata" },
-  { id: "mv8", vendorId: "V-1008", vendorName: "Precision Tools India", vendorCategory: "Mechanical", gstNumber: "36HHHPT6543M1Z6", contactPerson: "Meena Reddy", contactPhone: "+91 98000 77654", contactEmail: "meena@precisiontools.in", vendorType: "Manufacturer", city: "Hyderabad" },
-];
-
-const BLACKLISTED_VENDORS: VendorRegistration[] = [
-  {
-    id: "bl1", submittedAt: "2025-11-15", status: "Blacklisted", blacklistedAt: "2026-01-10", blacklistedBy: "Arjun Pillai",
-    blacklistReason: "Vendor failed to deliver on three consecutive contracts (Contract IDs: PR-2024-089, PR-2024-156, PR-2025-023). Persistent quality issues resulted in project delays totaling 120+ days and financial losses exceeding ₹15 lakhs. Escalated to procurement governance committee for permanent blacklisting per Policy Section 7.3(a).",
-    rejectionReason: null,
-    companyProfile: { legalName: "QuickFix Solutions Pvt Ltd", tradeName: "QuickFix", contactPerson: "Rohit Mehta", mobile: "+91 98100 45678", email: "rohit@quickfix.in", orgType: "Private Limited", yearEstablished: "2019", pan: "AAQFS1234C", gstin: "27AAQFS1234C1Z8" },
-    bankDetails: { bankName: "ICICI Bank", accountNumber: "001122334455", ifscCode: "ICIC0001234", branch: "Malad East" },
-    natureOfBusiness: { primaryBusiness: "Electrical Maintenance", subCategory: "Industrial Services", turnover: "₹2.8 Cr", employees: "42" },
-    experience: [{ projectName: "L&T Plant Maintenance", clientName: "L&T Ltd", value: "₹85 L", year: "2024" }],
-    financial: [{ year: "2023-24", turnover: "₹2.8 Cr", netProfit: "₹18 L", netWorth: "₹52 L" }],
-    equipmentList: [{ name: "Testing Equipment", qty: 3 }],
-    personnel: [{ name: "Rohit Mehta", role: "Director", qualification: "Diploma Electrical" }],
-    compliance: { isoApplicable: false, labourLicense: true, epfRegistered: true, gstRegistered: true },
-    category: "Electrical", city: "Mumbai", documentsUploaded: 6, totalDocuments: 8,
-  },
-  {
-    id: "bl2", submittedAt: "2025-09-20", status: "Blacklisted", blacklistedAt: "2025-12-05", blacklistedBy: "Kavitha Rajan",
-    blacklistReason: "Fraudulent documentation submitted — PAN and GST certificates were found to be forged upon verification with Income Tax and GSTN portals. Company attempted to bypass background verification by submitting falsified financial statements. Case filed with Cyber Crime Cell vide FIR No. CC/2025/4521. Permanent blacklist as per zero-tolerance fraud policy.",
-    rejectionReason: null,
-    companyProfile: { legalName: "BuildWell Infra", tradeName: "BuildWell", contactPerson: "Manoj Sharma", mobile: "+91 97001 88776", email: "manoj@buildwell.co", orgType: "Partnership", yearEstablished: "2021", pan: "AABWI9988D", gstin: "06AABWI9988D1Z2" },
-    bankDetails: { bankName: "SBI", accountNumber: "9988776655443", ifscCode: "SBIN0001122", branch: "Sector 29" },
-    natureOfBusiness: { primaryBusiness: "Civil Construction", subCategory: "Commercial Buildings", turnover: "₹5.1 Cr", employees: "78" },
-    experience: [],
-    financial: [{ year: "2023-24", turnover: "₹5.1 Cr", netProfit: "₹42 L", netWorth: "₹88 L" }],
-    equipmentList: [],
-    personnel: [{ name: "Manoj Sharma", role: "Partner", qualification: "B.Tech Civil" }],
-    compliance: null,
-    category: "Civil", city: "Gurugram", documentsUploaded: 4, totalDocuments: 8,
-  },
-];
 
 const ONBOARDING_SEED: VendorRegistration[] = [
   {
@@ -342,7 +302,7 @@ function DocumentViewerModal({ open, onClose, vendorName }: { open: boolean; onC
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">
+                <button onClick={() => alert("Document View: Currently using mock files. Backend storage integration pending.")} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">
                   <Eye className="w-3.5 h-3.5" />
                   View
                 </button>
@@ -804,6 +764,7 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const displayName = vendor.companyProfile?.legalName || masterVendor.vendorName;
 
   // Editable state — mirrors vendor data sections
@@ -1253,7 +1214,7 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
               {isEditMode && (
                 <>
                   <button
-                    onClick={handleCancel}
+                    onClick={() => setShowCancelConfirm(true)}
                     className="px-5 py-2 border border-gray-300 rounded-md text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
                   >
                     Cancel
@@ -1284,6 +1245,26 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
         onClose={() => setShowDocViewer(false)}
         vendorName={displayName}
       />
+
+      <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              All edits made in this session will be lost and the form will revert to its last saved state. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Editing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleCancel}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Discard Changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
@@ -1301,8 +1282,11 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
   const [typeFilter, setTypeFilter] = useState("All");
   const [locationFilter, setLocationFilter] = useState("All");
   const [reviewerFilter, setReviewerFilter] = useState("All");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
-  const reviewers = Array.from(new Set(vendors.map((v) => v.rejectedBy).filter(Boolean)));
+  const KNOWN_REVIEWERS = ["Kavitha Rajan", "Arjun Pillai", "Procurement Admin"];
+  const reviewers = Array.from(new Set([...KNOWN_REVIEWERS, ...vendors.map((v) => v.rejectedBy).filter(Boolean) as string[]]));
   const cities = Array.from(new Set(vendors.map((v) => v.city).filter(Boolean)));
   const rejTypes = Array.from(new Set(vendors.map((v) => v.rejectionType).filter(Boolean)));
 
@@ -1320,6 +1304,10 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
       (reviewerFilter === "All" || v.rejectedBy === reviewerFilter)
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const hasFilters = search || catFilter !== "All" || typeFilter !== "All" || locationFilter !== "All" || reviewerFilter !== "All";
 
@@ -1363,7 +1351,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                   placeholder="Search vendor name, GSTIN, contact..."
                   className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073]"
                 />
@@ -1380,7 +1368,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">{label}</label>
                 <select
                   value={value}
-                  onChange={(e) => set(e.target.value)}
+                  onChange={(e) => { set(e.target.value); setPage(1); }}
                   className="pl-3 pr-7 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] bg-white appearance-none"
                 >
                   <option value="All">All</option>
@@ -1391,7 +1379,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
 
             {hasFilters && (
               <button
-                onClick={() => { setSearch(""); setCatFilter("All"); setTypeFilter("All"); setLocationFilter("All"); setReviewerFilter("All"); }}
+                onClick={() => { setSearch(""); setCatFilter("All"); setTypeFilter("All"); setLocationFilter("All"); setReviewerFilter("All"); setPage(1); }}
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-500 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors self-end"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1444,7 +1432,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((vendor, index) => (
+                    paginated.map((vendor, index) => (
                       <tr
                         key={vendor.id}
                         className={`transition-colors hover:bg-red-50/20 ${index % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}
@@ -1536,13 +1524,33 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
             {filtered.length > 0 && (
               <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
                 <p className="text-xs text-gray-400">
-                  {filtered.length} record{filtered.length !== 1 ? "s" : ""} in rejection log
+                  Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} record{filtered.length !== 1 ? "s" : ""} in rejection log
                   {hasFilters && ` (filtered from ${vendors.length} total)`}
                 </p>
                 <div className="flex items-center gap-1">
-                  <button className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors">Previous</button>
-                  <span className="px-3 py-1 text-xs bg-[#010073] text-white rounded font-bold">1</span>
-                  <button className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors">Next</button>
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage === 1}
+                    className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setPage(p)}
+                      className={`px-3 py-1 text-xs rounded font-bold transition-colors ${p === safePage ? "bg-[#010073] text-white" : "border border-gray-300 text-gray-500 hover:bg-gray-100"}`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage === totalPages}
+                    className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
                 </div>
               </div>
             )}
@@ -1713,13 +1721,17 @@ export default function ProcurementDashboard() {
   const [vendors, setVendors] = useState<VendorRegistration[]>([]);
   const [liveOnboardingVendors, setLiveOnboardingVendors] = useState<VendorRegistration[]>([]);
   const [liveLoaded, setLiveLoaded] = useState(false);
-  const [blacklistedVendors, setBlacklistedVendors] = useState<VendorRegistration[]>(BLACKLISTED_VENDORS);
+  const [blacklistedVendors, setBlacklistedVendors] = useState<VendorRegistration[]>([]);
   const [selectedVendor, setSelectedVendor] = useState<VendorRegistration | null>(null);
   const [showDetailView, setShowDetailView] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
+  const [showCorrectionModal, setShowCorrectionModal] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [correctionReason, setCorrectionReason] = useState("");
   const [blacklistReason, setBlacklistReason] = useState("");
   const [generatedLink, setGeneratedLink] = useState("");
   const [showResendModal, setShowResendModal] = useState(false);
@@ -1746,8 +1758,9 @@ export default function ProcurementDashboard() {
 
 
 
-  const [masterVendors, setMasterVendors] = useState<MasterVendor[]>(MASTER_VENDORS);
+  const [masterVendors, setMasterVendors] = useState<MasterVendor[]>([]);
   const [masterSearch, setMasterSearch] = useState("");
+  const [masterPage, setMasterPage] = useState(1);
   const [masterCategoryFilter, setMasterCategoryFilter] = useState("All");
   const [masterTypeFilter, setMasterTypeFilter] = useState("All");
   const [masterCityFilter, setMasterCityFilter] = useState("All");
@@ -1809,7 +1822,38 @@ export default function ProcurementDashboard() {
     };
   }, [fetchLive]);
 
+  const fetchMasterVendors = useCallback(async () => {
+    try {
+      const resp: any = await getMasterVendors();
+      const data = Array.isArray(resp?.data) ? resp.data : [];
+      const mapped: MasterVendor[] = data.map((v: any) => {
+        const formData = v.createdFromRequest?.registrationData?.formData ?? {};
+        const companyProfile = formData?.companyProfile ?? {};
+        return {
+          id: v.createdFromRequestId || v.vendorId,
+          vendorId: `V-${v.vendorId.slice(-6).toUpperCase()}`,
+          vendorName: v.companyName,
+          vendorCategory: v.vendorCategory,
+          gstNumber: v.gstNumber,
+          contactPerson: v.contactPersonName,
+          contactPhone: companyProfile?.mobile || v.contactDetails || "—",
+          contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "—",
+          vendorType: formData?.natureOfBusiness?.primaryBusiness || "—",
+          city: formData?.city || companyProfile?.city || "—",
+        };
+      });
+      setMasterVendors(mapped);
+    } catch (error) {
+      console.error("❌ Failed to fetch vendor masters:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMasterVendors();
+  }, [fetchMasterVendors]);
+
   const handleApprove = async (vendor: VendorRegistration) => {
+    setIsApproving(true);
     try {
       console.log(`📝 Approving vendor ${vendor.id} (requestId)`);
       const isSeed = !isUUID(vendor.id);
@@ -1824,6 +1868,7 @@ export default function ProcurementDashboard() {
         if (resp?.success || resp?.data) {
           console.log(`✅ Vendor approved successfully`);
           await fetchLive();
+          await fetchMasterVendors();
           alert("Vendor approved successfully! They will now appear in the Master Vendor Table.");
         }
       }
@@ -1831,6 +1876,7 @@ export default function ProcurementDashboard() {
       console.error(`❌ Error approving vendor:`, error);
       alert("Failed to approve vendor. Please try again.");
     } finally {
+      setIsApproving(false);
       setShowApproveModal(false);
       setSelectedVendor(null);
     }
@@ -1838,6 +1884,7 @@ export default function ProcurementDashboard() {
 
   const handleReject = async () => {
     if (!selectedVendor || !rejectionReason.trim()) { alert("Please provide a rejection reason"); return; }
+    setIsRejecting(true);
     try {
       console.log(`📝 Rejecting vendor ${selectedVendor.id} with reason: ${rejectionReason}`);
       const isSeed = !isUUID(selectedVendor.id);
@@ -1865,9 +1912,86 @@ export default function ProcurementDashboard() {
       console.error(`❌ Error rejecting vendor:`, error);
       alert("Failed to reject vendor. Please try again.");
     } finally {
+      setIsRejecting(false);
       setShowRejectModal(false);
       setSelectedVendor(null);
       setRejectionReason("");
+    }
+  };
+
+  const handleRequestCorrection = async () => {
+    if (!selectedVendor || !correctionReason.trim()) { alert("Please provide a correction reason"); return; }
+    try {
+      console.log(`📝 Requesting correction for vendor ${selectedVendor.id} with reason: ${correctionReason}`);
+      const isSeed = !isUUID(selectedVendor.id);
+      if (isSeed) {
+        console.log(`🌱 Seed vendor detected, updating local state and localStorage`);
+        const updatedVendors = vendors.map(v => v.id === selectedVendor.id ? {
+          ...v,
+          status: "Correction Required" as const,
+          rejectionReason: correctionReason,
+        } : v);
+        setVendors(updatedVendors);
+        localStorage.setItem("vendorRegistrations", JSON.stringify(updatedVendors));
+        alert("Demo/Seed vendor status updated locally to Correction Required.");
+      } else {
+        const resp: any = await requestCorrectionFromVendor(selectedVendor.id, correctionReason, selectedVendor.companyProfile?.email || "");
+        if (resp?.success || resp?.data) {
+          console.log(`✅ Correction requested successfully`);
+          await fetchLive();
+          alert("Correction requested successfully! An email has been sent to the vendor.");
+        }
+      }
+    } catch (error) {
+      console.error(`❌ Error requesting correction:`, error);
+      alert("Failed to request correction. Please try again.");
+    } finally {
+      setShowCorrectionModal(false);
+      setSelectedVendor(null);
+      setCorrectionReason("");
+    }
+  };
+
+  const handleBlacklist = async () => {
+    if (!selectedVendor || !blacklistReason.trim()) {
+      alert("Please provide a blacklist reason");
+      return;
+    }
+    const blacklistedEntry: VendorRegistration = {
+      ...selectedVendor,
+      status: "Blacklisted" as const,
+      blacklistReason,
+      blacklistedAt: new Date().toISOString().split("T")[0],
+      blacklistedBy: "Procurement Admin",
+    };
+    try {
+      const isSeed = !isUUID(selectedVendor.id);
+      if (isSeed) {
+        // Seed vendor — update local state only
+        const updated = vendors.map((v) =>
+          v.id === selectedVendor.id ? blacklistedEntry : v
+        );
+        setVendors(updated);
+        localStorage.setItem("vendorRegistrations", JSON.stringify(updated));
+        setBlacklistedVendors((prev) => [...prev, blacklistedEntry]);
+        alert("Vendor blacklisted locally (demo data).");
+      } else {
+        const resp: any = await blacklistVendor(selectedVendor.id, blacklistReason);
+        if (resp?.success || resp?.data) {
+          await fetchLive();
+          setBlacklistedVendors((prev) => [...prev, blacklistedEntry]);
+          alert(`${selectedVendor.companyProfile?.legalName || "Vendor"} has been permanently blacklisted.`);
+        } else {
+          throw new Error("Unexpected response from server");
+        }
+      }
+    } catch (error) {
+      console.error("❌ Error blacklisting vendor:", error);
+      alert("Failed to blacklist vendor. Please try again.");
+    } finally {
+      setShowBlacklistModal(false);
+      setSelectedVendor(null);
+      setBlacklistReason("");
     }
   };
 
@@ -1891,6 +2015,16 @@ export default function ProcurementDashboard() {
     if (!vendorEmail || !requestId || !link) {
       alert('Missing existing registration data');
       return;
+    }
+    
+    if (deadline) {
+      const selectedDate = new Date(deadline);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        alert("Deadline must be a future date");
+        return;
+      }
     }
     try {
       setSendingLink(true);
@@ -1983,25 +2117,12 @@ export default function ProcurementDashboard() {
   };
 
   const baseOnboarding = liveLoaded ? liveOnboardingVendors : vendors;
-  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Expired" || v.status === "Correction Required");
+  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Correction Required");
   const pendingVendors = baseOnboarding.filter((v) => v.status === "Submitted" || v.status === "Correction Required");
   const rejectedVendors = baseOnboarding.filter((v) => v.status === "Rejected");
   const approvedOnboardingVendors = baseOnboarding.filter((v) => v.status === "Approved");
 
-  const approvedAsMaster: MasterVendor[] = approvedOnboardingVendors.map((v, idx) => ({
-    id: v.id,
-    vendorId: `V-${2001 + idx}`,
-    vendorName: v.companyProfile?.legalName || "Unknown",
-    vendorCategory: v.category || "—",
-    gstNumber: v.companyProfile?.gstin || "—",
-    contactPerson: v.companyProfile?.contactPerson || "—",
-    contactPhone: v.companyProfile?.mobile || "—",
-    contactEmail: v.companyProfile?.email || "—",
-    vendorType: "—",
-    city: v.city || "—",
-  }));
-
-  const allMasterVendors = [...masterVendors, ...approvedAsMaster];
+  const allMasterVendors = masterVendors;
 
   const filteredMasterVendors = allMasterVendors.filter((v) => {
     const q = masterSearch.toLowerCase();
@@ -2016,6 +2137,14 @@ export default function ProcurementDashboard() {
       (masterCityFilter === "All" || v.city === masterCityFilter)
     );
   });
+
+  useEffect(() => {
+    setMasterPage(1);
+  }, [masterSearch, masterCategoryFilter, masterTypeFilter, masterCityFilter]);
+
+  const MASTER_ITEMS_PER_PAGE = 10;
+  const paginatedMasterVendors = filteredMasterVendors.slice((masterPage - 1) * MASTER_ITEMS_PER_PAGE, masterPage * MASTER_ITEMS_PER_PAGE);
+  const totalMasterPages = Math.ceil(filteredMasterVendors.length / MASTER_ITEMS_PER_PAGE) || 1;
 
 
 
@@ -2365,7 +2494,7 @@ export default function ProcurementDashboard() {
                             <td className="px-4 py-3.5">
                               <div className="flex items-center justify-center gap-1.5">
                                 <button onClick={() => { setSelectedVendor(vendor); setShowDetailView(true); }} className="px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">View</button>
-                                {vendor.status === "Submitted" && (
+                                {(vendor.status === "Submitted" || vendor.status === "Correction Required") && (
                                   <>
                                     <button onClick={() => { setSelectedVendor(vendor); setShowApproveModal(true); }} className="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded hover:bg-emerald-100 transition-colors">Approve</button>
                                     <button onClick={() => { setSelectedVendor(vendor); setShowRejectModal(true); }} className="px-2.5 py-1 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded hover:bg-red-100 transition-colors">Reject</button>
@@ -2451,7 +2580,7 @@ export default function ProcurementDashboard() {
                     {filteredMasterVendors.length === 0 ? (
                       <tr><td colSpan={7} className="px-4 py-16 text-center"><Search className="w-10 h-10 text-gray-200 mx-auto mb-3" /><p className="text-sm text-gray-400">No vendors match your filters</p></td></tr>
                     ) : (
-                      filteredMasterVendors.map((vendor, index) => (
+                      paginatedMasterVendors.map((vendor, index) => (
                         <tr key={vendor.id} className={`transition-colors hover:bg-blue-50/20 ${index % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
                           <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-[#010073] bg-blue-50 px-2 py-1 rounded border border-blue-200">{vendor.vendorId}</span></td>
                           <td className="px-4 py-3.5"><div className="font-semibold text-gray-900">{vendor.vendorName}</div><div className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{vendor.city}</div></td>
@@ -2468,11 +2597,11 @@ export default function ProcurementDashboard() {
               </div>
               {filteredMasterVendors.length > 0 && (
                 <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/60 flex items-center justify-between">
-                  <p className="text-xs text-gray-400">Showing <strong className="text-gray-600">{filteredMasterVendors.length}</strong> of <strong className="text-gray-600">{allMasterVendors.length}</strong> vendors</p>
+                  <p className="text-xs text-gray-400">Showing <strong className="text-gray-600">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, filteredMasterVendors.length)}</strong> of <strong className="text-gray-600">{filteredMasterVendors.length}</strong> vendors</p>
                   <div className="flex items-center gap-1">
-                    <button className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors">Previous</button>
-                    <span className="px-3 py-1 text-xs bg-[#010073] text-white rounded font-bold">1</span>
-                    <button className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors">Next</button>
+                    <button onClick={() => setMasterPage(p => Math.max(1, p - 1))} disabled={masterPage === 1} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+                    <span className="px-3 py-1 text-xs bg-[#010073] text-white rounded font-bold">{masterPage} of {totalMasterPages}</span>
+                    <button onClick={() => setMasterPage(p => Math.min(totalMasterPages, p + 1))} disabled={masterPage === totalMasterPages} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
                   </div>
                 </div>
               )}
@@ -2658,8 +2787,9 @@ export default function ProcurementDashboard() {
             </div>
             <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-end gap-3 sticky bottom-0">
               <button onClick={() => setShowDetailView(false)} className="px-5 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">Close</button>
-              {selectedVendor.status === "Submitted" && (
+              {(selectedVendor.status === "Submitted" || selectedVendor.status === "Correction Required") && (
                 <>
+                  <button onClick={() => { setShowDetailView(false); setShowCorrectionModal(true); }} className="px-5 py-2 bg-amber-500 text-white rounded-md text-sm font-semibold hover:bg-amber-600 transition-colors">Request Correction</button>
                   <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-5 py-2 bg-red-600 text-white rounded-md text-sm font-semibold hover:bg-red-700 transition-colors">Reject</button>
                   <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-5 py-2 bg-[#0dc74b] text-white rounded-md text-sm font-semibold hover:bg-[#0ab040] transition-colors">Approve Vendor</button>
                 </>
@@ -2685,7 +2815,33 @@ export default function ProcurementDashboard() {
               <p className="text-sm text-gray-600 mb-5 leading-relaxed">Approving this vendor will add them to the Vendor Master Data as an active approved record.</p>
               <div className="flex gap-3">
                 <button onClick={() => setShowApproveModal(false)} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-                <button onClick={() => handleApprove(selectedVendor)} className="flex-1 px-4 py-2.5 bg-[#0dc74b] text-white rounded-md text-sm font-semibold hover:bg-[#0ab040]">Confirm Approval</button>
+                <button onClick={() => handleApprove(selectedVendor)} disabled={isApproving} className={`flex-1 px-4 py-2.5 bg-[#0dc74b] text-white rounded-md text-sm font-semibold hover:bg-[#0ab040] ${isApproving ? 'opacity-70 cursor-wait' : ''}`}>{isApproving ? 'Approving...' : 'Confirm Approval'}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ Correction Modal ══ */}
+      {showCorrectionModal && selectedVendor && (
+        <div className="fixed inset-0 bg-black/50 z-[210] flex items-center justify-center p-4" onClick={() => { setShowCorrectionModal(false); setCorrectionReason(""); }}>
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-amber-600">
+              <h2 className="text-sm font-semibold text-white">Request Correction</h2>
+              <button onClick={() => { setShowCorrectionModal(false); setCorrectionReason(""); }} className="text-white/70 hover:text-white"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-11 h-11 rounded-full bg-amber-100 flex items-center justify-center shrink-0"><AlertTriangle className="w-6 h-6 text-amber-600" /></div>
+                <div><p className="text-sm font-semibold text-gray-900">{selectedVendor.companyProfile?.legalName}</p><p className="text-xs text-gray-400">{selectedVendor.category}</p></div>
+              </div>
+              <div className="mb-5">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Correction Note <span className="text-red-500">*</span></label>
+                <textarea value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} rows={4} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 resize-none" placeholder="Provide a detailed note about what needs to be fixed..." />
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => { setShowCorrectionModal(false); setCorrectionReason(""); }} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
+                <button onClick={handleRequestCorrection} className="flex-1 px-4 py-2.5 bg-amber-600 text-white rounded-md text-sm font-semibold hover:bg-amber-700">Send Request</button>
               </div>
             </div>
           </div>
@@ -2711,7 +2867,7 @@ export default function ProcurementDashboard() {
               </div>
               <div className="flex gap-3">
                 <button onClick={() => { setShowRejectModal(false); setRejectionReason(""); }} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-                <button onClick={handleReject} className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-md text-sm font-semibold hover:bg-red-700">Confirm Rejection</button>
+                <button onClick={handleReject} disabled={isRejecting} className={`flex-1 px-4 py-2.5 bg-red-600 text-white rounded-md text-sm font-semibold hover:bg-red-700 ${isRejecting ? 'opacity-70 cursor-wait' : ''}`}>{isRejecting ? 'Rejecting...' : 'Confirm Rejection'}</button>
               </div>
             </div>
           </div>
@@ -2795,18 +2951,7 @@ export default function ProcurementDashboard() {
               </div>
               <div className="flex gap-3">
                 <button onClick={() => { setShowBlacklistModal(false); setBlacklistReason(""); }} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-                <button onClick={() => {
-                  if (!blacklistReason.trim()) { alert("Please provide a blacklist reason"); return; }
-                  const updated = vendors.map((v) =>
-                    v.id === selectedVendor.id ? { ...v, status: "Blacklisted" as const, blacklistReason, blacklistedAt: new Date().toISOString().split("T")[0], blacklistedBy: "Procurement Admin" } : v
-                  );
-                  setVendors(updated);
-                  setBlacklistedVendors([...blacklistedVendors, { ...selectedVendor, status: "Blacklisted" as const, blacklistReason, blacklistedAt: new Date().toISOString().split("T")[0], blacklistedBy: "Procurement Admin" }]);
-                  localStorage.setItem("vendorRegistrations", JSON.stringify(updated));
-                  setShowBlacklistModal(false);
-                  setSelectedVendor(null);
-                  setBlacklistReason("");
-                }} className="flex-1 px-4 py-2.5 bg-gray-900 text-white rounded-md text-sm font-semibold hover:bg-gray-800 flex items-center justify-center gap-1.5">
+                <button onClick={handleBlacklist} className="flex-1 px-4 py-2.5 bg-gray-900 text-white rounded-md text-sm font-semibold hover:bg-gray-800 flex items-center justify-center gap-1.5">
                   <Shield className="w-3.5 h-3.5" />
                   Confirm Blacklist
                 </button>
@@ -2859,38 +3004,56 @@ export default function ProcurementDashboard() {
               </div>
               <div className="flex gap-3">
                 <button onClick={() => { setShowBlacklistMasterModal(false); setMasterBlacklistReason(""); }} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
-                <button onClick={() => {
+                <button onClick={async () => {
                   if (!masterBlacklistReason.trim()) { alert("Please provide a blacklist reason for audit compliance"); return; }
-                  const newBlacklistedVendor: VendorRegistration = {
-                    id: selectedMasterVendor.id,
-                    submittedAt: new Date().toISOString().split("T")[0],
-                    status: "Blacklisted",
-                    blacklistReason: masterBlacklistReason,
-                    blacklistedAt: new Date().toISOString().split("T")[0],
-                    blacklistedBy: "Procurement Admin",
-                    rejectionReason: null,
-                    companyProfile: {
-                      legalName: selectedMasterVendor.vendorName,
-                      contactPerson: selectedMasterVendor.contactPerson,
-                      mobile: selectedMasterVendor.contactPhone,
-                      email: selectedMasterVendor.contactEmail,
-                      gstin: selectedMasterVendor.gstNumber,
-                    },
-                    bankDetails: {},
-                    natureOfBusiness: {},
-                    experience: [],
-                    financial: [],
-                    equipmentList: [],
-                    personnel: [],
-                    compliance: {},
-                    category: selectedMasterVendor.vendorCategory,
-                    city: selectedMasterVendor.city,
-                  };
-                  setMasterVendors(masterVendors.filter((v) => v.id !== selectedMasterVendor.id));
-                  setBlacklistedVendors([...blacklistedVendors, newBlacklistedVendor]);
-                  setShowBlacklistMasterModal(false);
-                  setSelectedMasterVendor(null);
-                  setMasterBlacklistReason("");
+                  try {
+                    const isSeed = !isUUID(selectedMasterVendor.id);
+                    if (isSeed) {
+                      const newBlacklistedVendor: VendorRegistration = {
+                        id: selectedMasterVendor.id,
+                        submittedAt: new Date().toISOString().split("T")[0],
+                        status: "Blacklisted",
+                        blacklistReason: masterBlacklistReason,
+                        blacklistedAt: new Date().toISOString().split("T")[0],
+                        blacklistedBy: "Procurement Admin",
+                        rejectionReason: null,
+                        companyProfile: {
+                          legalName: selectedMasterVendor.vendorName,
+                          contactPerson: selectedMasterVendor.contactPerson,
+                          mobile: selectedMasterVendor.contactPhone,
+                          email: selectedMasterVendor.contactEmail,
+                          gstin: selectedMasterVendor.gstNumber,
+                        },
+                        bankDetails: {},
+                        natureOfBusiness: {},
+                        experience: [],
+                        financial: [],
+                        equipmentList: [],
+                        personnel: [],
+                        compliance: {},
+                        category: selectedMasterVendor.vendorCategory,
+                        city: selectedMasterVendor.city,
+                      };
+                      setMasterVendors(masterVendors.filter((v) => v.id !== selectedMasterVendor.id));
+                      setBlacklistedVendors([...blacklistedVendors, newBlacklistedVendor]);
+                      alert("Demo/Seed master vendor blacklisted locally!");
+                    } else {
+                      const resp: any = await blacklistVendor(selectedMasterVendor.id, masterBlacklistReason);
+                      if (resp?.success || resp?.data) {
+                        console.log(`✅ Vendor blacklisted successfully`);
+                        await fetchLive();
+                        await fetchMasterVendors();
+                        alert("Vendor blacklisted successfully! They will now appear in the Rejected/Blacklisted Vendors tab.");
+                      }
+                    }
+                  } catch (error) {
+                    console.error(`❌ Error blacklisting vendor:`, error);
+                    alert("Failed to blacklist vendor. Please try again.");
+                  } finally {
+                    setShowBlacklistMasterModal(false);
+                    setSelectedMasterVendor(null);
+                    setMasterBlacklistReason("");
+                  }
                 }} className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-md text-sm font-semibold hover:bg-red-700 transition-colors flex items-center justify-center gap-1.5">
                   <Shield className="w-3.5 h-3.5" />
                   Confirm Blacklist

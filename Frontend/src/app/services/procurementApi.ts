@@ -5,9 +5,6 @@ import { request } from './apiClient';
  * API services for Procurement Department
  */
 
-export function getVendorList() {
-  return request('/procurement/vendors');
-}
 
 export interface VendorRegistrationLinkRequest {
   vendorEmail: string;
@@ -65,4 +62,15 @@ export function updateVendorMaster(vendorId: string, formData: Record<string, un
     method: 'PATCH',
     body: JSON.stringify({ formData }),
   });
+}
+
+export function blacklistVendor(requestId: string, blacklistReason: string) {
+  return request(`/procurement/vendors/${requestId}/blacklist`, {
+    method: 'POST',
+    body: JSON.stringify({ blacklistReason }),
+  });
+}
+
+export function getMasterVendors() {
+  return request('/procurement/vendors/master');
 }

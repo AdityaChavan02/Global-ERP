@@ -6,8 +6,30 @@ export default function VendorRegistrationSuccess() {
   const { state } = useLocation() as any; // state includes registrationId
   const registrationId = state?.registrationId;
 
-  const handleDownload = () => {
-    // Try to fetch registration from backend (if endpoint exists) else fallback to localStorage
+  const formToken = state?.formToken;
+
+  const handleDownload = async () => {
+    if (registrationId && formToken) {
+      try {
+        const resp = await fetch(`/api/registration-data/${registrationId}?token=${formToken}`);
+        if (resp.ok) {
+          const result = await resp.json();
+          const record = result.data || {};
+          const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `vendor_registration_${registrationId}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+      } catch (err) {
+        console.error("Failed to fetch from API, falling back to local storage", err);
+      }
+    }
+
+    // Fallback to local storage if API fails or token is missing
     const localData = localStorage.getItem("vendorRegistrations");
     const registrations = localData ? JSON.parse(localData) : [];
     const record = registrations.find((r: any) => r.id === registrationId) || {};

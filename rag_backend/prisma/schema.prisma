@@ -13,6 +13,18 @@ enum SessionStatus {
   archived
 }
 
+enum VendorRegistrationStatus {
+  DRAFT
+  SUBMITTED
+  PENDING
+  IN_REVIEW
+  CORRECTION_REQUIRED
+  APPROVED
+  REJECTED
+  BLACKLISTED
+  EXPIRED
+}
+
 enum MessageRole {
   user
   assistant
@@ -252,9 +264,14 @@ model VendorRegistrationRequest {
   vendorEmail        String                 @map("vendor_email")
   vendorCompany      String?                @map("vendor_company")
   registrationLink   String?                @map("registration_link")
-  status             String
+  status             VendorRegistrationStatus @default(DRAFT)
   submissionDeadline DateTime?              @map("submission_deadline")
   rejectionReason    String?                @map("rejection_reason")
+  rejectedBy         String?                @map("rejected_by")
+  rejectedAt         DateTime?              @map("rejected_at")
+  blacklistedBy      String?                @map("blacklisted_by")
+  blacklistedAt      DateTime?              @map("blacklisted_at")
+  blacklistReason    String?                @map("blacklist_reason")
   procurementRemarks String?                @map("procurement_remarks")
   createdAt          DateTime               @default(now()) @map("created_at")
   updatedAt          DateTime               @updatedAt @map("updated_at")
@@ -272,6 +289,7 @@ model VendorRegistrationData {
   registrationRequestId  String                   @unique @map("registration_request_id") @db.Uuid
   formData               Json                     @map("form_data")
   createdAt              DateTime                 @default(now()) @map("created_at")
+  updatedAt              DateTime                 @default(now()) @updatedAt @map("updated_at")
 
   registrationRequest    VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 

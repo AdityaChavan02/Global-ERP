@@ -562,7 +562,7 @@ const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
 `;
 };
 
-const buildESIFormHtml = (form: any) => {
+export const buildESIFormHtml = (form: any) => {
   const presentPin = ensureRows(form.presentPin, 6, () => "");
   const permanentPin = ensureRows(form.permanentPin, 6, () => "");
   const nominees = ensureRows(form.nominees, 1, () => ({ name: "", relationship: "", address: "" }));
@@ -887,7 +887,7 @@ const buildESIFormHtml = (form: any) => {
 `;
 };
 
-const buildEPFFormHtml = (form: any) => {
+export const buildEPFFormHtml = (form: any) => {
   const dob = form.dob || { day: "", month: "", year: "" };
   const prevPFAccount = form.prevPFAccount || { ap: "", hyd: "", estCode: "", extn: "", pfNo: "" };
 
@@ -1225,7 +1225,7 @@ const buildEPFFormHtml = (form: any) => {
 `;
 };
 
-const buildNominationFormHtml = (form: any) => {
+export const buildNominationFormHtml = (form: any) => {
   const epfNominees = ensureRows(form.epfNominees, 3, () => ({ nameAddress: "", relationship: "", dob: "", shareAmount: "", guardianDetails: "" }));
   const familyMembers = ensureRows(form.familyMembers, 5, () => ({ name: "", address: "", dob: "", relationship: "" }));
 
@@ -1758,7 +1758,7 @@ export default function AdminDashboard() {
       .trim()
       .toLowerCase();
     const onboardingMatch = emailKey
-      ? onboarding.find((o) => (o.email ?? "").trim().toLowerCase() === emailKey)
+      ? onboarding.find((o) => ((o as any).email ?? "").trim().toLowerCase() === emailKey)
       : undefined;
     const candId = onboardingMatch?.id ?? null;
     const esiForm = candId

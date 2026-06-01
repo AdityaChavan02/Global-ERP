@@ -280,6 +280,29 @@ export const emailTemplates = {
     `,
         text: `Your vendor registration has been reviewed. Remarks: ${reason || "Please update the required fields."}. Resume link: ${link}. Deadline: ${submissionDeadline || "N/A"}`,
     }),
+    vendorRejectionEmail: (
+        companyName: string,
+        reason: string
+    ) => ({
+        subject: `Vendor Registration Rejected - ${companyName}`,
+        html: `
+      <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #222;">
+        <h2 style="color: #d32f2f;">Vendor Registration Rejected</h2>
+        <p>Dear ${companyName},</p>
+        <p>We regret to inform you that your vendor registration has been rejected after review by the procurement team.</p>
+        <div style="background-color: #ffebee; border: 1px solid #ffcdd2; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <p style="margin: 0 0 10px; font-size: 13px; color: #b71c1c;">
+            <strong>Rejection Reason:</strong>
+          </p>
+          <p style="margin: 0; font-size: 13px; color: #333; white-space: pre-line;">${reason}</p>
+        </div>
+        <p style="font-size: 13px; color: #555;">If you have any questions, please contact the procurement team.</p>
+        <br>
+        <p>Best regards,<br><strong>Global-ERP Procurement Team</strong></p>
+      </div>
+    `,
+        text: `Your vendor registration has been rejected. Reason: ${reason}.`,
+    }),
 };
 
 // Helper function to send welcome email
@@ -380,6 +403,23 @@ export const sendVendorRegistrationLinkEmail = async (
       companyName,
       submissionDeadline,
       link,
+      reason
+    );
+    return sendEmail({
+      to: email,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+  };
+
+  export const sendVendorRejectionEmail = async (
+    email: string,
+    companyName: string,
+    reason: string
+  ) => {
+    const template = emailTemplates.vendorRejectionEmail(
+      companyName,
       reason
     );
     return sendEmail({

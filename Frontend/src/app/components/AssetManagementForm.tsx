@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Plus, Trash2, ArrowLeft } from 'lucide-react';
 
@@ -152,7 +152,7 @@ export default function AssetManagementForm() {
                 }
                 
                 alert("Form submitted and saved to database successfully!");
-                setAssetFormOpen(false);
+                goBack();
                 setItAssetFormData(initialItAssetData);
                 setGeneralAssetFormData(initialGeneralAssetData);
               } catch (err) {
