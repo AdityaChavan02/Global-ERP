@@ -149,7 +149,14 @@ export default function AssetManagementForm() {
                   const text = await res.text();
                   throw new Error(`Server returned ${res.status}: ${text}`);
                 }
-              }
+                
+                alert("Form submitted and saved to database successfully!");
+                goBack();
+                setItAssetFormData(initialItAssetData);
+                setGeneralAssetFormData(initialGeneralAssetData);
+              } catch (err) {
+                console.error("Failed to submit form to database:", err);
+                alert("Failed to submit form! Please check console.");              }
 
               import("./ui/notify").then(({ notify }) => notify.success("Form submitted and saved to database successfully!"));
               goBack();

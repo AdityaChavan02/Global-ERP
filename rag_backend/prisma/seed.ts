@@ -15,15 +15,54 @@ const usersData = [
   { email: "test@example.com", username: "Test User", employee_id: "EMP001", departmentIndex: 0, designation: "General Employee" },
   { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1, designation: "HR Manager" },
   { email: "export@example.com", username: "Export Manager", employee_id: "EMP011", departmentIndex: 2, designation: "Export Manager" },
+  { id: "dept-eng", name: "Engineering", code: "ENG" },
+  { id: "dept-fin", name: "Finance", code: "FIN" },
+  { id: "dept-sales", name: "Sales", code: "SALES" },
+  { id: "dept-marketing", name: "Marketing", code: "MKT" },
+  { id: "dept-ops", name: "Operations", code: "OPS" },
+  { id: "dept-support", name: "Support", code: "SUP" },
+  { id: "dept-legal", name: "Legal", code: "LEGAL" },
+  { id: "dept-it", name: "IT", code: "IT" },
+  { id: "dept-procurement", name: "Procurement", code: "PROC" },
 ];
 
-const employeeData = usersData.map((user, index) => ({
+const usersData = [
+  { email: "test@example.com", username: "Test User", employee_id: "EMP001", departmentIndex: 0 },
+  { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1 },
+  { email: "eng1@example.com", username: "Engineer One", employee_id: "EMP003", departmentIndex: 2 },
+  { email: "eng2@example.com", username: "Engineer Two", employee_id: "EMP004", departmentIndex: 2 },
+  { email: "fin1@example.com", username: "Finance One", employee_id: "EMP005", departmentIndex: 3 },
+  { email: "sales1@example.com", username: "Sales One", employee_id: "EMP006", departmentIndex: 4 },
+  { email: "mkt1@example.com", username: "Marketing One", employee_id: "EMP007", departmentIndex: 5 },
+  { email: "ops1@example.com", username: "Operations One", employee_id: "EMP008", departmentIndex: 6 },
+  { email: "support1@example.com", username: "Support One", employee_id: "EMP009", departmentIndex: 7 },
+  { email: "legal1@example.com", username: "Legal One", employee_id: "EMP010", departmentIndex: 8 },
+  { email: "procurement@example.com", username: "Procurement Admin", employee_id: "EMP011", departmentIndex: 10 },];
+
+const designationByDepartment: Record<string, string> = {
+  Admin: "Admin Executive",
+  HR: "HR Manager",
+  Engineering: "Software Engineer",
+  Finance: "Accountant",
+  Sales: "Sales Executive",
+  Marketing: "Marketing Specialist",
+  Operations: "Operations Specialist",
+  Support: "Support Engineer",
+  Legal: "Legal Counsel",
+  IT: "IT Specialist",
+  Procurement: "Procurement Manager",
+};
+
+const employeeData = usersData.map((user) => {
+  const departmentName = departmentsData[user.departmentIndex].name;
+  return {
   EMPNO: user.employee_id,
   name: user.username,
   nationality: "Indian",
   department: departmentsData[user.departmentIndex].name,
   designation: user.designation,
-  presentEmail: user.email,
+  department: departmentName,
+  designation: designationByDepartment[departmentName] ?? "Employee",  presentEmail: user.email,
   emergencyContactPerson: "Family Member",
   emergencyMobile: "9999999999",
   family: [{ name: "Spouse", relation: "Spouse" }],
@@ -33,7 +72,8 @@ const employeeData = usersData.map((user, index) => ({
   languages: [{ language: "English", fluency: "Fluent" }],
   references: [{ name: "Ref One", contact: "ref@example.com" }],
   created_at: new Date(),
-}));
+};
+});
 
 function buildSubmission(type: string, index: number, candidateId: string) {
   return {

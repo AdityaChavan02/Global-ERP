@@ -261,7 +261,30 @@ export const emailTemplates = {
         
         <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
         <p style="font-size: 12px; color: #999; text-align: center;">
-          This is an automated message. Please do not reply to this email.
+    vendorRegistrationLinkEmail: (
+        companyName: string,
+        submissionDeadline: string,
+        link: string
+    ) => ({
+        subject: `Vendor Registration Invitation - ${companyName}`,
+        html: `
+      <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #222;">
+        <h2 style="color: #010073;">Vendor Registration Form</h2>
+        <p>Dear ${companyName},</p>
+        <p>Please complete your vendor registration using the secure link below.</p>
+        <div style="background-color: #f5f7ff; border: 1px solid #d9e0ff; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <p style="margin: 0 0 10px; font-size: 13px; color: #555;">
+            <strong>Submission Deadline:</strong> ${submissionDeadline || "N/A"}
+          </p>
+          <a href="${link}" style="background-color: #010073; color: #fff; padding: 10px 18px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Open Vendor Registration Form
+          </a>
+        </div>
+        <p style="font-size: 13px; color: #555;">If you have questions, please contact the procurement team.</p>
+        <br>
+        <p>Best regards,<br><strong>Global-ERP Procurement Team</strong></p>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 18px 0;">
+        <p style="font-size: 11px; color: #999; text-align: center;">          This is an automated message. Please do not reply to this email.
         </p>
       </div>
     `,
@@ -294,12 +317,66 @@ export const emailTemplates = {
         
         <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
         <p style="font-size: 12px; color: #999; text-align: center;">
-          This is an automated message. Please do not reply to this email.
+        text: `Please complete vendor registration for ${companyName}. Deadline: ${submissionDeadline || "N/A"}. Link: ${link}`,
+    }),
+
+    vendorRegistrationRevisionEmail: (
+        companyName: string,
+        submissionDeadline: string,
+        link: string,
+        reason: string
+    ) => ({
+        subject: "Vendor Registration Revision Requested",
+        html: `
+      <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #222;">
+        <h2 style="color: #010073;">Vendor Registration Revision Requested</h2>
+        <p>Dear ${companyName},</p>
+        <p>Your vendor registration has been reviewed by the procurement team.</p>
+        <div style="background-color: #f5f7ff; border: 1px solid #d9e0ff; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <p style="margin: 0 0 10px; font-size: 13px; color: #555;">
+            <strong>Procurement Remarks:</strong>
+          </p>
+          <p style="margin: 0; font-size: 13px; color: #333; white-space: pre-line;">${reason || "Please review the submitted information and update the required fields."}</p>
+        </div>
+        <p>Please use the link below to continue editing your previously submitted form:</p>
+        <div style="margin: 16px 0;">
+          <a href="${link}" style="background-color: #010073; color: #fff; padding: 10px 18px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Resume Registration
+          </a>
+        </div>
+        <p style="font-size: 13px; color: #555;"><strong>Deadline:</strong> ${submissionDeadline || "N/A"}</p>
+        <br>
+        <p>Best regards,<br><strong>Global-ERP Procurement Team</strong></p>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 18px 0;">
+        <p style="font-size: 11px; color: #999; text-align: center;">          This is an automated message. Please do not reply to this email.
         </p>
       </div>
     `,
         text: `Dear ${vendorName}, please submit your export vendor registration form using this link: ${link}`,
+        text: `Your vendor registration has been reviewed. Remarks: ${reason || "Please update the required fields."}. Resume link: ${link}. Deadline: ${submissionDeadline || "N/A"}`,
     }),
+    vendorRejectionEmail: (
+        companyName: string,
+        reason: string
+    ) => ({
+        subject: `Vendor Registration Rejected - ${companyName}`,
+        html: `
+      <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #222;">
+        <h2 style="color: #d32f2f;">Vendor Registration Rejected</h2>
+        <p>Dear ${companyName},</p>
+        <p>We regret to inform you that your vendor registration has been rejected after review by the procurement team.</p>
+        <div style="background-color: #ffebee; border: 1px solid #ffcdd2; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <p style="margin: 0 0 10px; font-size: 13px; color: #b71c1c;">
+            <strong>Rejection Reason:</strong>
+          </p>
+          <p style="margin: 0; font-size: 13px; color: #333; white-space: pre-line;">${reason}</p>
+        </div>
+        <p style="font-size: 13px; color: #555;">If you have any questions, please contact the procurement team.</p>
+        <br>
+        <p>Best regards,<br><strong>Global-ERP Procurement Team</strong></p>
+      </div>
+    `,
+        text: `Your vendor registration has been rejected. Reason: ${reason}.`,    }),
 };
 
 // Helper function to send welcome email
@@ -436,5 +513,63 @@ export const sendExportVendorRejectionEmail = async (
     const text = `Registration needs more information. Reason: ${remarks}`;
     return sendEmail({ to: email, subject, html, text });
 };
+export const sendVendorRegistrationLinkEmail = async (
+    email: string,
+    companyName: string,
+    submissionDeadline: string,
+    link: string,
+    adminReason?: string
+) => {
+    const template = emailTemplates.vendorRegistrationLinkEmail(
+        companyName,
+        submissionDeadline,
+        link
+    );
+    // If adminReason is provided, prepend it to the HTML body
+    const htmlBody = adminReason ? `<p style="font-weight: bold; color: #333;">${adminReason}</p>` + template.html : template.html;
+    return sendEmail({
+        to: email,
+        subject: template.subject,
+        html: htmlBody,
+        text: template.text,
+    });
+};
 
+  export const sendVendorRegistrationRevisionEmail = async (
+    email: string,
+    companyName: string,
+    submissionDeadline: string,
+    link: string,
+    reason: string
+  ) => {
+    const template = emailTemplates.vendorRegistrationRevisionEmail(
+      companyName,
+      submissionDeadline,
+      link,
+      reason
+    );
+    return sendEmail({
+      to: email,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+  };
+
+  export const sendVendorRejectionEmail = async (
+    email: string,
+    companyName: string,
+    reason: string
+  ) => {
+    const template = emailTemplates.vendorRejectionEmail(
+      companyName,
+      reason
+    );
+    return sendEmail({
+      to: email,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+  };
 export default transporter;

@@ -1,0 +1,710 @@
+// src/controllers/procurementController.ts
+import { Request, Response } from "express";
+import prisma from "../prisma/client";
+import { sendVendorRegistrationRevisionEmail } from "../services/mailService";
+import {
+  getVendorEscalationContacts,
+  syncVendorEscalationContacts,
+  withEscalationMatrix,
+} from "../services/vendorEscalationContacts";
+
+const isUUID = (id: string) => /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id);
+
+
+// ─── Helper: check if a registration request is past its deadline ─────────────
+function isDeadlinePassed(deadline: Date | null | undefined): boolean {
+  if (!deadline) return false;
+  // Compare using UTC date strings to ensure timezone independence
+  const todayUTC = new Date().toISOString().split("T")[0] + "T00:00:00.000Z";
+  const deadlineUTC = new Date(deadline).toISOString().split("T")[0] + "T00:00:00.000Z";
+  return new Date(deadlineUTC) < new Date(todayUTC);
+}
+
+// ─── Helper: auto-expire a request if past deadline and not already terminal ──
+async function autoExpireIfNeeded(requestId: string): Promise<boolean> {
+  const reg = await prisma.vendorRegistrationRequest.findUnique({
+    where: { id: requestId },
+    select: { status: true, submissionDeadline: true },
+  });
+  if (!reg) return false;
+  const terminal = ["SUBMITTED", "APPROVED", "REJECTED", "EXPIRED", "BLACKLISTED"];
+  if (terminal.includes(reg.status)) return reg.status === "EXPIRED";
+  if (isDeadlinePassed(reg.submissionDeadline)) {
+    await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: { status: "EXPIRED" },
+    });
+    return true;
+  }
+  return false;
+}
+
+
+
+/**
+ * Save or update a draft of vendor registration form data.
+ * Expects body: { formData: any }
+ * requestId is the VendorRegistrationRequest.id (UUID)
+ */
+export const saveDraftRegistration = async (req: Request, res: Response) => {
+  const requestId = Array.isArray(req.params.requestId) ? req.params.requestId[0] : req.params.requestId;
+  const { formData, formToken } = req.body;
+
+  console.log(`📝 saveDraftRegistration called for requestId: ${requestId}`);
+
+  if (!formData) {
+    return res.status(400).json({ success: false, message: "Missing formData in request body" });
+  }
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+
+  try {
+    // Fetch current status before doing anything to prevent overwriting terminal states
+    const existing = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+      select: { status: true, formToken: true },
+    });
+
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+    }
+
+    if (existing.formToken !== formToken) {
+      return res.status(403).json({ success: false, message: "Invalid or missing form token" });
+    }
+
+    if (existing) {
+      const terminalStatuses = ["SUBMITTED", "APPROVED", "REJECTED", "EXPIRED", "BLACKLISTED"];
+      if (terminalStatuses.includes(existing.status)) {
+        console.log(`🚫 Draft save blocked — registration ${requestId} is in terminal status: ${existing.status}`);
+        return res.status(403).json({ success: false, message: `Cannot modify registration in ${existing.status} status.` });
+      }
+    }
+
+    // ── Expiry check ──────────────────────────────────────────────────────────
+    const expired = await autoExpireIfNeeded(requestId);
+    if (expired) {
+      console.log(`⏰ Draft save blocked — registration ${requestId} is EXPIRED`);
+      return res.status(410).json({ success: false, expired: true, message: "This registration link has expired. Please contact procurement." });
+    }
+    console.log(`📝 Upserting draft data for registration ${requestId}`);
+    const draft = await prisma.vendorRegistrationData.upsert({
+      where: { registrationRequestId: requestId || "" },
+      create: { registrationRequestId: requestId || "", formData },
+      update: { formData },
+    });
+    await syncVendorEscalationContacts(prisma, requestId || "", formData);
+    console.log(`✅ Draft data saved`);
+
+    // Update status to DRAFT if it was previously PENDING or CORRECTION_REQUIRED
+    if (existing?.status !== "DRAFT") {
+      console.log(`📝 Updating status to DRAFT for registration ${requestId}`);
+      await prisma.vendorRegistrationRequest.update({
+        where: { id: requestId },
+        data: { status: "DRAFT" },
+      });
+      console.log(`✅ Status updated to DRAFT`);
+    }
+
+    // Touch updatedAt timestamp
+    await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: { updatedAt: new Date() },
+    });
+
+    return res.json({ success: true, data: draft });
+  } catch (error) {
+    console.error(`❌ Error saving draft registration for ${requestId}:`, error);
+    return res.status(500).json({ success: false, message: "Failed to save draft", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};
+
+// PATCH endpoint to submit a vendor registration (finalize draft)
+export const submitRegistration = async (req: Request, res: Response) => {
+  const requestId = Array.isArray(req.params.requestId) ? req.params.requestId[0] : req.params.requestId;
+  const { formData, formToken } = req.body;
+
+  if (!requestId) {
+    return res.status(400).json({ success: false, message: "Missing requestId" });
+  }
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+
+  try {
+    const existing = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+      select: { status: true, formToken: true },
+    });
+
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+    }
+
+    if (existing.formToken !== formToken) {
+      return res.status(403).json({ success: false, message: "Invalid or missing form token" });
+    }
+    // ── Expiry check ──────────────────────────────────────────────────────────
+    const expired = await autoExpireIfNeeded(requestId);
+    if (expired) {
+      console.log(`⏰ Submit blocked — registration ${requestId} is EXPIRED`);
+      return res.status(410).json({ success: false, expired: true, message: "This registration link has expired. Please contact procurement." });
+    }
+    // Save the final form data snapshot
+    if (formData) {
+      console.log(`📝 Saving final form data for registration ${requestId}`);
+      await prisma.vendorRegistrationData.upsert({
+        where: { registrationRequestId: requestId },
+        create: { registrationRequestId: requestId, formData },
+        update: { formData },
+      });
+      await syncVendorEscalationContacts(prisma, requestId, formData);
+    }
+
+    // Update status to SUBMITTED
+    const updated = await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: { status: "SUBMITTED" },
+    });
+    console.log(`✅ Registration ${requestId} submitted`);
+
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error(`❌ Error submitting registration ${requestId}:`, error);
+    return res.status(500).json({ success: false, message: "Failed to submit registration", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};
+
+export const getVendorRegistrationByRequestId = async (req: Request, res: Response) => {
+  try {
+    const requestIdRaw = req.params.requestId;
+    const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+    const formToken = req.query.token as string;
+
+    if (!requestId) return res.status(400).json({ success: false, message: "Missing requestId" });
+    if (!isUUID(requestId)) return res.status(400).json({ success: false, message: "Invalid requestId format" });
+
+    const registration = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+    });
+
+    if (!registration) {
+      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+    }
+
+    if (registration.formToken !== formToken) {
+      return res.status(403).json({ success: false, message: "Invalid or missing form token" });
+    }
+
+    // ── Auto-expire if deadline has passed ────────────────────────────────────
+    let currentStatus = registration.status;
+    const terminal = ["SUBMITTED", "APPROVED", "REJECTED", "EXPIRED", "BLACKLISTED"];
+    if (!terminal.includes(currentStatus) && isDeadlinePassed(registration.submissionDeadline)) {
+      await prisma.vendorRegistrationRequest.update({
+        where: { id: requestId },
+        data: { status: "EXPIRED" },
+      });
+      currentStatus = "EXPIRED";
+      console.log(`⏰ Registration ${requestId} auto-expired on GET`);
+    }
+
+    if (currentStatus === "EXPIRED") {
+      return res.status(410).json({
+        success: false,
+        expired: true,
+        deadline: registration.submissionDeadline,
+        vendorCompany: registration.vendorCompany,
+        message: "This registration link has expired. Please contact procurement.",
+      });
+    }
+
+    const registrationData = await prisma.vendorRegistrationData.findUnique({
+      where: { registrationRequestId: requestId },
+    });
+    const escalationContacts = await getVendorEscalationContacts(prisma, requestId);
+
+    return res.json({
+      success: true,
+      data: {
+        request: registration,
+        registrationData: withEscalationMatrix(registrationData, escalationContacts),
+      },
+    });
+  } catch (error) {
+    console.error("❌ Error fetching vendor registration by requestId:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch vendor registration",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+};
+
+export const getOnboardingVendors = async (req: Request, res: Response) => {
+  try {
+    // ── Bulk auto-expire any overdue DRAFT/PENDING records ────────────────────
+    const today = new Date(new Date().toISOString().split("T")[0] + "T00:00:00.000Z");
+    const expireResult = await prisma.vendorRegistrationRequest.updateMany({
+      where: {
+        status: { in: ["DRAFT", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"] },
+        submissionDeadline: { lt: today },
+      },
+      data: { status: "EXPIRED" },
+    });
+    const vendors = await prisma.vendorRegistrationRequest.findMany({
+      where: {
+        status: {
+          in: ["DRAFT", "SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED", "EXPIRED", "APPROVED", "REJECTED", "BLACKLISTED"],
+        },
+      },
+    });
+    
+    // Fetch related registration data separately
+    const vendorsWithData = await Promise.all(vendors.map(async (v) => {
+      const registrationData = await prisma.vendorRegistrationData.findUnique({
+        where: { registrationRequestId: v.id },
+      });
+      const escalationContacts = await getVendorEscalationContacts(prisma, v.id);
+      return {
+        ...v,
+        registrationData: withEscalationMatrix(registrationData, escalationContacts),
+      };
+    }));
+    
+    return res.json({ success: true, data: vendorsWithData });
+  } catch (error) {
+    console.error("❌ Error fetching onboarding vendors:", error);
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    return res.status(500).json({ success: false, message: "Failed to fetch vendors", error: errorMsg });
+  }
+};
+
+// Reject a vendor registration
+export const rejectVendor = async (req: Request, res: Response) => {
+  const requestIdRaw = req.params.requestId;
+  const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+  const { rejectionReason } = req.body;
+
+
+  console.log(`📝 rejectVendor called for requestId: ${requestId}, reason: ${rejectionReason}`);
+
+  if (!rejectionReason) {
+    return res.status(400).json({ success: false, message: "Rejection reason is required" });
+  }
+
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+
+  try {
+    const existing = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+      select: { status: true, vendorEmail: true, vendorCompany: true },
+    });
+    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+    
+    if (!["SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"].includes(existing.status)) {
+      return res.status(400).json({ success: false, message: `Cannot reject vendor in ${existing.status} status.` });
+    }
+
+    const updated = await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: {
+        status: "REJECTED",
+        rejectionReason,
+        rejectedBy: "Procurement Admin",
+        rejectedAt: new Date(),
+      },
+    });
+    
+    // Issue 21: Send rejection email
+    if (existing.vendorEmail) {
+      const { sendVendorRejectionEmail } = await import("../services/mailService");
+      await sendVendorRejectionEmail(
+        existing.vendorEmail,
+        existing.vendorCompany || "Vendor",
+        rejectionReason
+      );
+    }
+
+    console.log(`✅ Vendor ${requestId} rejected with reason: ${rejectionReason}`);
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error(`❌ Error rejecting vendor ${requestId}:`, error);
+    return res.status(500).json({ success: false, message: "Failed to reject vendor", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};
+
+// Approve a vendor registration and create/update the Vendor master record
+export const approveVendor = async (req: Request, res: Response) => {
+  const requestIdRaw = req.params.requestId;
+  const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+
+  console.log(`📝 approveVendor called for requestId: ${requestId}`);
+
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+
+  try {
+    const existing = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+      select: { status: true },
+    });
+    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+
+    if (!["SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"].includes(existing.status)) {
+      return res.status(400).json({ success: false, message: `Cannot approve vendor in ${existing.status} status.` });
+    }
+
+    // 1. Mark the registration request as APPROVED
+    const updated = await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: { status: "APPROVED" },
+    });
+
+    // 2. Pull the submitted form data to populate the Vendor master table
+    const regData = await prisma.vendorRegistrationData.findUnique({
+      where: { registrationRequestId: requestId },
+    });
+
+    const formData: any = regData?.formData ?? {};
+    const companyProfile = formData?.companyProfile ?? {};
+
+    const companyName =
+      companyProfile?.legalName ||
+      (updated as any).vendorCompany ||
+      "Unknown Vendor";
+    const vendorCategory = formData?.category || "—";
+    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
+    const contactPersonName = companyProfile?.contactPerson || "—";
+    const contactDetails =
+      companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "—";
+
+    // 3. Upsert into the Vendor master table (idempotent — safe to re-approve)
+    const vendorMaster = await prisma.vendor.upsert({
+      where: { createdFromRequestId: requestId },
+      create: {
+        companyName,
+        vendorCategory,
+        gstNumber,
+        contactPersonName,
+        contactDetails,
+        createdFromRequestId: requestId,
+      },
+      update: {
+        companyName,
+        vendorCategory,
+        gstNumber,
+        contactPersonName,
+        contactDetails,
+      },
+    });
+
+    console.log(`✅ Vendor ${requestId} approved and master record upserted (vendorId: ${vendorMaster.vendorId})`);
+    return res.json({ success: true, data: updated, vendorMaster });
+  } catch (error) {
+    console.error(`❌ Error approving vendor ${requestId}:`, error);
+    return res.status(500).json({ success: false, message: "Failed to approve vendor", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};
+
+// Request correction from vendor
+export const requestCorrectionFromVendor = async (req: Request, res: Response) => {
+
+
+  const requestIdRaw = req.params.requestId;
+  const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+  const { correctionReason, vendorEmail } = req.body;
+
+
+  console.log(`📝 requestCorrectionFromVendor called for requestId: ${requestId}, reason: ${correctionReason}`);
+
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+
+  if (!correctionReason) {
+    return res.status(400).json({ success: false, message: "Correction reason is required" });
+  }
+
+  try {
+    const existing = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+      select: { status: true },
+    });
+    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+
+    if (!["SUBMITTED", "PENDING", "IN_REVIEW"].includes(existing.status)) {
+      return res.status(400).json({ success: false, message: `Cannot request correction for vendor in ${existing.status} status.` });
+    }
+
+    // Update vendor status in database
+    const updated = await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: {
+        status: "CORRECTION_REQUIRED",
+        rejectionReason: correctionReason,
+      },
+    });
+    console.log(`✅ Vendor ${requestId} marked as CORRECTION_REQUIRED`);
+
+    // Send email to vendor about correction request
+    const finalVendorEmail = vendorEmail || updated.vendorEmail;
+    const companyName = updated.vendorCompany || "Vendor";
+    const deadlineStr = updated.submissionDeadline
+      ? new Date(updated.submissionDeadline).toLocaleDateString('en-IN', { 
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        })
+      : "TBD";
+    
+    // Build registration link so vendor can re-open their form
+    const registrationLink = updated.registrationLink
+      ? updated.registrationLink
+      : `${process.env.CLIENT_URL || "http://localhost:5173"}/vendor-registration?requestId=${requestId}&token=${updated.formToken}`;
+
+    if (finalVendorEmail) {
+      try {
+        await sendVendorRegistrationRevisionEmail(
+          finalVendorEmail,
+          companyName,
+          deadlineStr,
+          registrationLink,
+          correctionReason
+        );
+        console.log(`📧 ✅ Correction email sent to ${finalVendorEmail}`);
+      } catch (emailError) {
+        console.error(`⚠️ Warning: Failed to send correction email to ${finalVendorEmail}:`, emailError);
+        // Don't fail the request if email fails - the database update was successful
+      }
+    } else {
+      console.warn(`⚠️ Warning: No vendor email found for requestId ${requestId}`);
+    }
+
+    return res.json({ success: true, data: updated, message: "Vendor marked for correction request and notified via email" });
+  } catch (error) {
+    console.error(`❌ Error requesting correction from vendor ${requestId}:`, error);
+    return res.status(500).json({ success: false, message: "Failed to request correction", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};
+
+// Update vendor master record (admin edit of approved vendor data)
+export const updateVendorMasterRecord = async (req: Request, res: Response) => {
+  const requestIdRaw = req.params.requestId;
+  const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+  const { formData } = req.body;
+
+  console.log(`📝 updateVendorMasterRecord called for requestId: ${requestId}`);
+
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+  if (!formData) {
+    return res.status(400).json({ success: false, message: "Missing formData in request body" });
+  }
+
+  try {
+    // Verify the vendor registration request exists and is APPROVED
+    const registration = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+    });
+
+    if (!registration) {
+      return res.status(404).json({ success: false, message: "Vendor record not found" });
+    }
+
+    if (registration.status !== "APPROVED") {
+      return res.status(400).json({ success: false, message: "Cannot edit master record for a vendor that is not APPROVED" });
+    }
+
+    // Upsert the form data (master record edit)
+    const updated = await prisma.vendorRegistrationData.upsert({
+      where: { registrationRequestId: requestId },
+      create: { registrationRequestId: requestId, formData },
+      update: { formData },
+    });
+    await syncVendorEscalationContacts(prisma, requestId, formData);
+
+    // Sync the Vendor master table with the updated form data
+    const companyProfile = (formData as any)?.companyProfile ?? {};
+    const companyName = companyProfile?.legalName || (registration as any).vendorCompany || "Unknown Vendor";
+    const vendorCategory = (formData as any)?.category || "—";
+    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
+    const contactPersonName = companyProfile?.contactPerson || "—";
+    const contactDetails = companyProfile?.mobile || companyProfile?.email || registration.vendorEmail || "—";
+
+    await prisma.vendor.upsert({
+      where: { createdFromRequestId: requestId },
+      create: {
+        companyName,
+        vendorCategory,
+        gstNumber,
+        contactPersonName,
+        contactDetails,
+        createdFromRequestId: requestId,
+      },
+      update: {
+        companyName,
+        vendorCategory,
+        gstNumber,
+        contactPersonName,
+        contactDetails,
+      },
+    });
+
+    // Touch updatedAt on the request record
+    await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: { updatedAt: new Date() },
+    });
+
+    console.log(`✅ Vendor master record updated for ${requestId}`);
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error(`❌ Error updating vendor master record ${requestId}:`, error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update vendor master record",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+};
+
+// GET all Vendor master records
+export const getVendorMasters = async (req: Request, res: Response) => {
+  try {
+    const vendors = await prisma.vendor.findMany({
+      orderBy: { createdAt: "asc" },
+      include: {
+        createdFromRequest: {
+          select: {
+            id: true,
+            vendorEmail: true,
+            registrationLink: true,
+            formToken: true,
+            registrationData: {
+              select: { formData: true },
+            },
+          },
+        },
+      },
+    });
+    return res.json({ success: true, data: vendors });
+  } catch (error) {
+    console.error("❌ Error fetching vendor masters:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch vendor masters",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+};
+
+// Blacklist a vendor permanently
+export const blacklistVendor = async (req: Request, res: Response) => {
+  const requestIdRaw = req.params.requestId;
+  const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+  const { blacklistReason } = req.body;
+
+  console.log(`📝 blacklistVendor called for requestId: ${requestId}, reason: ${blacklistReason}`);
+
+  if (!blacklistReason || !String(blacklistReason).trim()) {
+    return res.status(400).json({ success: false, message: "Blacklist reason is required" });
+  }
+
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+
+  try {
+    const updated = await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: {
+        status: "BLACKLISTED",
+        blacklistReason,
+        blacklistedBy: "Procurement Admin",
+        blacklistedAt: new Date(),
+      },
+    });
+    console.log(`✅ Vendor ${requestId} blacklisted`);
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error(`❌ Error blacklisting vendor ${requestId}:`, error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to blacklist vendor",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+};
+export const resendVendorLink = async (req: Request, res: Response) => {
+  try {
+    const {
+      vendorEmail,
+      vendorCompany,
+      deadline,
+      link,
+      requestId,
+      reason,
+    } = req.body;
+    const origin = req.get("origin") || process.env.CLIENT_URL || "http://localhost:5173";
+
+    console.log("📝 resendVendorLink called:", { vendorEmail, vendorCompany, requestId });
+
+    if (!requestId || !vendorEmail || !link) {
+      return res.status(400).json({ success: false, message: "Missing required fields: requestId, vendorEmail, link" });
+    }
+
+    if (!isUUID(requestId)) {
+      return res.status(400).json({ success: false, message: "Invalid requestId format" });
+    }
+
+    const registration: any = await prisma.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
+    if (!registration) {
+      return res.status(404).json({ success: false, message: "Vendor registration request not found" });
+    }
+
+    const finalLink = link;
+
+    await prisma.vendorRegistrationRequest.update({
+      where: { id: registration.id },
+      data: {
+        vendorEmail,
+        vendorCompany: vendorCompany || registration.vendorCompany,
+        procurementRemarks: reason || null,
+        registrationLink: finalLink,
+        status: (registration.status === "EXPIRED" || registration.status === "REJECTED" || registration.status === "BLACKLISTED") ? "PENDING" : registration.status,
+        submissionDeadline: deadline ? new Date(deadline) : registration.submissionDeadline,
+        updatedAt: new Date(),
+      },
+    });
+
+    const emailResult = await sendVendorRegistrationRevisionEmail(
+      vendorEmail,
+      vendorCompany || registration.vendorCompany || "Vendor",
+      deadline || registration.submissionDeadline?.toISOString().split("T")[0] || "",
+      finalLink,
+      reason || "Please review the requested revisions and resubmit the same registration form."
+    );
+
+    if (!emailResult) {
+      return res.status(500).json({ success: false, message: "Failed to send vendor registration link" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Vendor registration revision sent to ${vendorEmail}`,
+      data: {
+        link: finalLink,
+        requestId: registration.id,
+        formToken: registration.formToken,
+      },
+    });
+  } catch (error) {
+    console.error("❌ Error in resendVendorLink:", error);
+    return res.status(500).json({ success: false, message: "Server error while resending vendor link", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};

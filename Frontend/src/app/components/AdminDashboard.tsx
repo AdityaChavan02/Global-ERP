@@ -649,7 +649,7 @@ const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
 `;
 };
 
-const buildESIFormHtml = (form: any) => {
+export const buildESIFormHtml = (form: any) => {
   const presentPin = ensureRows(form.presentPin, 6, () => "");
   const permanentPin = ensureRows(form.permanentPin, 6, () => "");
   const nominees = ensureRows(form.nominees, 1, () => ({ name: "", relationship: "", address: "" }));
@@ -974,7 +974,7 @@ const buildESIFormHtml = (form: any) => {
 `;
 };
 
-const buildEPFFormHtml = (form: any) => {
+export const buildEPFFormHtml = (form: any) => {
   const dob = form.dob || { day: "", month: "", year: "" };
   const prevPFAccount = form.prevPFAccount || { ap: "", hyd: "", estCode: "", extn: "", pfNo: "" };
 
@@ -1312,7 +1312,7 @@ const buildEPFFormHtml = (form: any) => {
 `;
 };
 
-const buildNominationFormHtml = (form: any) => {
+export const buildNominationFormHtml = (form: any) => {
   const epfNominees = ensureRows(form.epfNominees, 3, () => ({ nameAddress: "", relationship: "", dob: "", shareAmount: "", guardianDetails: "" }));
   const familyMembers = ensureRows(form.familyMembers, 5, () => ({ name: "", address: "", dob: "", relationship: "" }));
 
@@ -2104,11 +2104,28 @@ export default function AdminDashboard() {
   };
 
   const resolveCandidateForms = (record: MasterRecord) => {
-    const candId = (record.candidateId || "").trim() || null;
-    const esiForm = candId ? esiForms.find((e) => e.candidateId === candId) : null;
-    const epfForm = candId ? epfForms.find((e) => e.candidateId === candId) : null;
-    const nomForm = candId ? nomForms.find((e) => e.candidateId === candId) : null;
-
+    const emailKey = (record.form.presentEmail || record.form.permanentEmail || (record.form as any).email || "")
+      .trim()
+      .toLowerCase();
+    const onboardingMatch = emailKey
+      ? onboarding.find((o) => ((o as any).email ?? "").trim().toLowerCase() === emailKey)
+      : undefined;
+    const candId = onboardingMatch?.id ?? null;
+    const esiForm = candId
+      ? esiForms.find((e) => e.candidateId === candId)
+      : emailKey
+        ? esiForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
+        : null;
+    const epfForm = candId
+      ? epfForms.find((e) => e.candidateId === candId)
+      : emailKey
+        ? epfForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
+        : null;
+    const nomForm = candId
+      ? nomForms.find((e) => e.candidateId === candId)
+      : emailKey
+        ? nomForms.find((e) => (e.email ?? "").trim().toLowerCase() === emailKey)
+        : null;
     return { candId, esiForm, epfForm, nomForm };
   };
 

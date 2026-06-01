@@ -13,6 +13,18 @@ enum SessionStatus {
   archived
 }
 
+enum VendorRegistrationStatus {
+  DRAFT
+  SUBMITTED
+  PENDING
+  IN_REVIEW
+  CORRECTION_REQUIRED
+  APPROVED
+  REJECTED
+  BLACKLISTED
+  EXPIRED
+}
+
 enum MessageRole {
   user
   assistant
@@ -29,6 +41,7 @@ model Department {
 
   users         User[]
   chat_sessions ChatSession[]
+  vendors       Vendor[]
 }
 
 model User {
@@ -367,4 +380,107 @@ model ExportInquiryPackageRecipient {
   updatedAt DateTime @updatedAt
 
   @@map("export_inquiry_package_recipients")
+}
+
+model VendorRegistrationRequest {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  formToken          String                 @unique @map("form_token")
+  vendorEmail        String                 @map("vendor_email")
+  vendorCompany      String?                @map("vendor_company")
+  registrationLink   String?                @map("registration_link")
+  status             VendorRegistrationStatus @default(DRAFT)
+  submissionDeadline DateTime?              @map("submission_deadline")
+  rejectionReason    String?                @map("rejection_reason")
+  rejectedBy         String?                @map("rejected_by")
+  rejectedAt         DateTime?              @map("rejected_at")
+  blacklistedBy      String?                @map("blacklisted_by")
+  blacklistedAt      DateTime?              @map("blacklisted_at")
+  blacklistReason    String?                @map("blacklist_reason")
+  procurementRemarks String?                @map("procurement_remarks")
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+
+  registrationData   VendorRegistrationData?
+  documents          VendorDocument[]
+  escalationContacts VendorEscalationContact[]
+  vendor             Vendor?
+
+  @@map("vendor_registration_requests")
+}
+
+model VendorRegistrationData {
+  id                     String                   @id @default(uuid()) @db.Uuid
+  registrationRequestId  String                   @unique @map("registration_request_id") @db.Uuid
+  formData               Json                     @map("form_data")
+  createdAt              DateTime                 @default(now()) @map("created_at")
+  updatedAt              DateTime                 @default(now()) @updatedAt @map("updated_at")
+
+  registrationRequest    VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+
+  @@index([registrationRequestId])
+  @@map("vendor_registration_data")
+}
+
+model VendorDocumentType {
+  id           String          @id @default(uuid()) @db.Uuid
+  documentName String          @map("document_name")
+  isMandatory  Boolean         @default(false) @map("is_mandatory")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  documents    VendorDocument[]
+
+  @@map("vendor_document_types")
+}
+
+model VendorDocument {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  registrationRequestId String                   @map("registration_request_id") @db.Uuid
+  documentTypeId        String                   @map("document_type_id") @db.Uuid
+  fileUrl               String                   @map("file_url")
+  uploadedAt            DateTime                 @default(now()) @map("uploaded_at")
+
+  registrationRequest   VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+  documentType          VendorDocumentType        @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
+
+  @@index([registrationRequestId])
+  @@index([documentTypeId])
+  @@map("vendor_documents")
+}
+
+model VendorEscalationContact {
+  id                    String                    @id @default(uuid()) @db.Uuid
+  registrationRequestId String                    @map("registration_request_id") @db.Uuid
+  srNo                  String?                   @map("sr_no")
+  department            String
+  nameOfPerson          String?                   @map("name_of_person")
+  designation           String?
+  emailId               String?                   @map("email_id")
+  mobileNo              String?                   @map("mobile_no")
+  sortOrder             Int                       @default(0) @map("sort_order")
+  createdAt             DateTime                  @default(now()) @map("created_at")
+  updatedAt             DateTime                  @updatedAt @map("updated_at")
+
+  registrationRequest   VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+
+  @@index([registrationRequestId])
+  @@map("vendor_escalation_contacts")
+}
+
+model Vendor {
+  vendorId             String                   @id @default(uuid()) @db.Uuid @map("vendor_id")
+  departmentId         String?                  @map("department_id")
+  companyName          String                   @map("company_name")
+  vendorCategory       String                   @map("vendor_category")
+  gstNumber            String                   @map("gst_number")
+  contactPersonName    String                   @map("contact_person_name")
+  contactDetails       String                   @map("contact_details")
+  createdFromRequestId String?                  @unique @map("created_from_request_id") @db.Uuid
+  createdAt            DateTime                 @default(now()) @map("created_at")
+
+  department           Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdFromRequest   VendorRegistrationRequest? @relation(fields: [createdFromRequestId], references: [id], onDelete: SetNull)
+
+  @@index([departmentId])
+  @@index([createdFromRequestId])
+  @@map("vendors")
 }

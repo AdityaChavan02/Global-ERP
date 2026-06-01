@@ -127,6 +127,23 @@ Send an onboarding email to a new employee.
 
 ---
 
+### 6. Send Vendor Registration Link (Procurement)
+**POST** `/api/mail/procurement/vendor-registration-link`
+
+Send a vendor registration form link to a supplier contact.
+
+**Request Body:**
+```json
+{
+  "vendorEmail": "vendor@example.com",
+  "vendorCompany": "Vendor Co",
+  "deadline": "2026-06-30",
+  "link": "https://yourapp.com/vendor-registration?token=..."
+}
+```
+
+---
+
 ## Usage Examples
 
 ### Using cURL
