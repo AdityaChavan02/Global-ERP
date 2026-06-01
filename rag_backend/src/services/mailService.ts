@@ -267,6 +267,39 @@ export const emailTemplates = {
     `,
         text: `Dear ${vendorName}, please submit your export inquiry form using this link: ${link}`,
     }),
+
+    exportVendorRegistrationEmail: (
+        vendorName: string,
+        link: string
+    ) => ({
+        subject: "Export Vendor Registration Form - Global-ERP",
+        html: `
+      <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
+        <h2 style="color: #010073;">Export Vendor Registration from Global-ERP</h2>
+        
+        <p>Dear ${vendorName},</p>
+        
+        <p>We are reaching out to request your vendor registration details for export. 
+        Please click the link below to access and submit your information:</p>
+        
+        <div style="margin: 20px 0; padding: 10px; background-color: #f8fafc; border-left: 4px solid #010073; border-radius: 4px;">
+          <p style="margin-bottom: 15px;"><strong>Export Vendor Registration Form</strong></p>
+          <a href="${link}" style="background-color: #010073; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Open Form</a>
+        </div>
+        
+        <p style="color: #666; font-size: 14px;">If you have any questions or face any issues accessing the form, please contact us.</p>
+        
+        <br>
+        <p>Best regards,<br><strong>Global-ERP Team</strong></p>
+        
+        <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
+        <p style="font-size: 12px; color: #999; text-align: center;">
+          This is an automated message. Please do not reply to this email.
+        </p>
+      </div>
+    `,
+        text: `Dear ${vendorName}, please submit your export vendor registration form using this link: ${link}`,
+    }),
 };
 
 // Helper function to send welcome email
@@ -345,6 +378,63 @@ export const sendExportInquiryEmail = async (
         to: email,
         ...template,
     });
+};
+
+// Helper function to send export vendor registration email
+export const sendExportVendorRegistrationEmail = async (
+    email: string,
+    vendorName: string,
+    link: string
+) => {
+    const template = emailTemplates.exportVendorRegistrationEmail(vendorName, link);
+    return sendEmail({
+        to: email,
+        ...template,
+    });
+};
+
+// Helper function to send export vendor approval email
+export const sendExportVendorApprovalEmail = async (
+    email: string,
+    vendorName: string,
+    vendorId: string
+) => {
+    const subject = "Export Vendor Registration Approved - Global-ERP";
+    const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
+      <h2 style="color: #010073;">Vendor Registration Approved</h2>
+      <p>Dear ${vendorName},</p>
+      <p>Congratulations! Your vendor registration has been approved.</p>
+      <p><strong>Your Vendor ID:</strong> ${vendorId}</p>
+      <p>Please use this ID in all future communications.</p>
+      <br>
+      <p>Best regards,<br><strong>Global-ERP Team</strong></p>
+    </div>
+  `;
+    const text = `Your vendor registration has been approved. Vendor ID: ${vendorId}`;
+    return sendEmail({ to: email, subject, html, text });
+};
+
+// Helper function to send export vendor rejection email
+export const sendExportVendorRejectionEmail = async (
+    email: string,
+    vendorName: string,
+    remarks: string
+) => {
+    const subject = "Export Vendor Registration - Additional Information Needed";
+    const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
+      <h2 style="color: #010073;">Registration Requires More Information</h2>
+      <p>Dear ${vendorName},</p>
+      <p>Your registration could not be approved at this time.</p>
+      <p><strong>Reason:</strong> ${remarks}</p>
+      <p>Please resubmit your registration with the requested changes. Your previous data is saved and will be pre-filled.</p>
+      <br>
+      <p>Best regards,<br><strong>Global-ERP Team</strong></p>
+    </div>
+  `;
+    const text = `Registration needs more information. Reason: ${remarks}`;
+    return sendEmail({ to: email, subject, html, text });
 };
 
 export default transporter;

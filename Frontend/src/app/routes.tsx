@@ -10,7 +10,8 @@ import VendorAssetProfile from "./components/VendorAssetProfile";
 
 import CandidatePortal from "./components/CandidatePortal";
 import ExportInquiryForm from "./components/ExportInquiryForm";
-import ExportInquiryDashboard from "./components/ExportInquiryDashboard";
+import ExportVendorRegistrationForm from "./components/ExportVendorRegistrationForm";
+import ExportDashboard from "./components/ExportDashboard";
 import ESIForm1 from "./components/ESIForm1";
 import EPFDeclarationForm from "./components/EPFDeclarationForm";
 import EPFForm2 from "./components/NominationandDeclarationForm";
@@ -49,12 +50,24 @@ export const router = createBrowserRouter([
         Component: CandidatePortal,
     },
     {
+        path: "/export/inquiry",
+        Component: ExportInquiryForm,
+    },
+    {
         path: "/export-inquiry-form",
         Component: ExportInquiryForm,
     },
     {
+        path: "/export/vendor-registration",
+        Component: ExportVendorRegistrationForm,
+    },
+    {
+        path: "/export-vendor-registration",
+        Component: ExportVendorRegistrationForm,
+    },
+    {
         path: "/export-dashboard",
-        Component: ExportInquiryDashboard,
+        Component: ExportDashboard,
     },
     {
         path: "/esi-form",

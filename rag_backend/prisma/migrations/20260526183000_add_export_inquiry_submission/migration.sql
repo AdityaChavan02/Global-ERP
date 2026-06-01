@@ -9,7 +9,6 @@ CREATE TABLE "ExportInquirySubmission" (
     "phone" TEXT,
     "department" TEXT NOT NULL DEFAULT 'Export',
     "formData" JSONB NOT NULL,
-    "status" TEXT NOT NULL DEFAULT 'Pending',
     "submittedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -3,11 +3,12 @@ import { request } from './apiClient';
 
 export interface LoginResponse {
   message: string;
-  user: { 
+  redirect_to?: string;
+  user: {
     id: number;
     employee_id: string;
     department_id: string;
-    email: string; 
+    email: string;
     name: string;
   };
 }
@@ -19,8 +20,8 @@ export function login(email: string, password: string): Promise<LoginResponse> {
   });
 }
 
-export function logout(): Promise<{message: string}> {
-  return request<{message: string}>('/logout', { method: 'POST' });
+export function logout(): Promise<{ message: string }> {
+  return request<{ message: string }>('/logout', { method: 'POST' });
 }
 
 export interface TestResponse {

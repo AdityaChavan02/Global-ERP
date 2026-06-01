@@ -33,6 +33,8 @@ services:
       context: ./Frontend
     ports:
       - "5173:5173"
+    environment:
+      - VITE_API_PROXY_TARGET=http://backend:5000
     volumes:
       - ./Frontend:/app
       # Exclude node_modules so it uses the container's installed modules

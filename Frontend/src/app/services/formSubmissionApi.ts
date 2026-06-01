@@ -214,7 +214,7 @@ export const submitExportInquiryFormToBackend = async (
     formData: any
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry/submit`, {
+        const response = await fetch(`${API_BASE_URL}/export/inquiry`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -244,7 +244,7 @@ export const submitExportInquiryFormToBackend = async (
 
 export const getExportInquirySubmission = async (inquiryId: string) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry/${inquiryId}`);
+        const response = await fetch(`${API_BASE_URL}/export/inquiry/${inquiryId}`);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -255,7 +255,7 @@ export const getExportInquirySubmission = async (inquiryId: string) => {
 
 export const getAllExportInquirySubmissions = async () => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry`);
+        const response = await fetch(`${API_BASE_URL}/export/inquiry`);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -266,15 +266,16 @@ export const getAllExportInquirySubmissions = async () => {
 
 export const updateExportInquiryStatus = async (
     submissionId: string,
-    status: "Pending" | "Reviewed" | "Rejected"
+    status: "Pending" | "Reviewed" | "Rejected",
+    remarks?: string
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/export-inquiry/${submissionId}/status`, {
+        const response = await fetch(`${API_BASE_URL}/export/inquiry/${submissionId}/status`, {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
             },
-            body: JSON.stringify({ status }),
+            body: JSON.stringify({ status, remarks }),
         });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
@@ -293,11 +294,26 @@ export const sendExportInquiryLinks = async (vendors: { email: string; vendorNam
             },
             body: JSON.stringify({ vendors }),
         });
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
         console.error("Error sending export inquiry links:", error);
-        throw error;
+        return { success: false, message: "Failed to send emails" };
+    }
+};
+
+export const sendExportVendorRegistrationLinks = async (vendors: { email: string; vendorName: string; link: string }[]) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/mail/export/send-registration-links`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ vendors }),
+        });
+        return await response.json();
+    } catch (error) {
+        console.error("Error sending export vendor registration links:", error);
+        return { success: false, message: "Failed to send emails" };
     }
 };
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router";
+import { useLocation, useParams, useNavigate } from "react-router";
 import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag } from "lucide-react";
 import { getEmployeeByEmpNo, updateEmployee, type EmployeeData } from "../services/adminApi";
 import { getAllESISubmissions, getAllEPFSubmissions, getAllOnboardingSubmissions } from "../services/formSubmissionApi";
@@ -41,6 +41,21 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function EmployeeProfile() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+    const chatId = (location.state as { chatId?: number } | null)?.chatId;
+
+    const handleBackToChat = () => {
+        if (chatId) {
+            navigate("/chat", { state: { restoreChatId: chatId } });
+            return;
+        }
+
+        if (window.history.length > 1) {
+            navigate(-1);
+            return;
+        }
+        navigate("/chat");
+    };
     const [employee, setEmployee] = useState<EmployeeData | null>(null);
     const [esiData, setEsiData] = useState<any>(null);
     const [epfData, setEpfData] = useState<any>(null);
@@ -164,13 +179,13 @@ export default function EmployeeProfile() {
                     <h2 className="text-2xl font-semibold mb-4" style={{ color: "#010073" }}>Employee Not Found</h2>
                     <p className="text-gray-600 mb-6">{error || "The employee profile you're looking for doesn't exist."}</p>
                     <button
-                        onClick={() => navigate("/admin-dashboard")}
+                        onClick={handleBackToChat}
                         className="px-6 py-2 rounded-lg text-white transition-colors"
                         style={{ backgroundColor: "#010073" }}
                         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#000055")}
                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#010073")}
                     >
-                        Back to Dashboard
+                        Back to Chat
                     </button>
                 </div>
             </div>
@@ -183,11 +198,11 @@ export default function EmployeeProfile() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                     <div className="flex items-center justify-between gap-4">
                         <button
-                            onClick={() => navigate("/admin-dashboard")}
+                            onClick={handleBackToChat}
                             className="flex items-center gap-2 text-white hover:text-gray-200 transition-colors"
                         >
                             <ArrowLeft size={20} />
-                            <span>Back to Dashboard</span>
+                            <span>Back to Chat</span>
                         </button>
                         <div className="flex items-center gap-3 text-white font-semibold">
                             <div className="flex items-center gap-4">

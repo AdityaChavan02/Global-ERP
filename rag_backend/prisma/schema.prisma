@@ -226,10 +226,11 @@ model ExportInquirySubmission {
   phone         String?
   department    String   @default("Export")
   formData      Json
-  status        String   @default("Pending") // Pending, Reviewed, Rejected
   submittedAt   DateTime @default(now())
   updatedAt     DateTime @updatedAt
   createdAt     DateTime @default(now())
+
+  @@map("export_inquiries")
 }
 
 model AssetAssignment {
@@ -289,4 +290,81 @@ model GeneralAssetDetail {
   warrantyDate        String?
   maintenanceDate     String?
   description         String?
+}
+
+// Master record for pending export vendor submissions
+model ExportVendorSubmission {
+  id                String   @id @default(uuid())
+  vendorEmail       String   @unique
+  vendorName        String
+  companyName       String?
+  contactPerson     String?
+  phone             String?
+  sourceInquiryId   String?
+
+  // Form fields stored as JSON for flexibility
+  companyProfile    Json?
+  bankDetails       Json?
+  serviceCapabilities Json?
+  experience        Json?
+  financial         Json?
+  personnel         Json?
+  compliance        Json?
+
+  remarks           String?
+  reviewedBy        String?
+  submittedAt       DateTime @default(now())
+  reviewedAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("export_vendor_submissions")
+}
+
+// Master record for approved export vendors
+model ExportVendor {
+  id               String   @id @default(uuid())
+  vendorId         String   @unique
+  vendorName       String
+  companyName      String?
+  contactPerson    String?
+  email            String   @unique
+  phone            String?
+  logisticsModes   String[] @default([])
+  approvedAt       DateTime?
+  remarks          String?
+  sourceInquiryId  String?
+  registrationData Json?
+  submissionId     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("export_vendors")
+}
+
+model ExportInquiryPackage {
+  id            String   @id @default(uuid())
+  packageId     String   @unique
+  selectedForms Json
+  createdBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  recipients ExportInquiryPackageRecipient[]
+
+  @@map("export_inquiry_packages")
+}
+
+model ExportInquiryPackageRecipient {
+  id        String   @id @default(uuid())
+  packageId String
+  package   ExportInquiryPackage @relation(fields: [packageId], references: [packageId], onDelete: Cascade)
+  vendorId  String?
+  vendorName String
+  vendorEmail String
+  link      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("export_inquiry_package_recipients")
 }

@@ -45,6 +45,7 @@ export const loginUser = async (req: Request, res: Response) => {
 
         return res.status(200).json({
             message: "Login successful",
+            redirect_to: user.department_id === "dept-export" ? "/export-dashboard" : "/chat",
             user: {
                 id: user.id,
                 employee_id: user.employee_id,

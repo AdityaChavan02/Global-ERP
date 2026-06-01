@@ -20,7 +20,7 @@ export default defineConfig({
     host: '0.0.0.0', // Expose to the Docker network
     proxy: {
       '/api': {
-        target: 'http://backend:5000',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:5001',
         changeOrigin: true,
       },
     },

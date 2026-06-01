@@ -7,6 +7,7 @@ import {
     sendEmployeeOnboardingEmail,
     sendCandidateLinks,
     sendExportInquiryEmail,
+    sendExportVendorRegistrationEmail,
 } from "../services/mailService";
 
 // Send general email
@@ -289,6 +290,52 @@ export const sendExportInquiryLinks = async (req: Request, res: Response) => {
         return res.status(500).json({
             success: false,
             message: "Server error while sending export inquiry emails",
+            error: error instanceof Error ? error.message : "Unknown error",
+        });
+    }
+};
+
+// Send export vendor registration links (Export Department)
+export const sendExportVendorRegistrationLinks = async (req: Request, res: Response) => {
+    try {
+        const { vendors } = req.body;
+
+        if (!vendors || !Array.isArray(vendors) || vendors.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Missing or invalid required field: vendors array",
+            });
+        }
+
+        const results = [];
+        for (const vendor of vendors) {
+            const { email, vendorName, link } = vendor;
+            if (!email || !vendorName || !link) {
+                results.push({ email, success: false, error: "Missing required fields" });
+                continue;
+            }
+
+            try {
+                const result = await sendExportVendorRegistrationEmail(email, vendorName, link);
+                results.push({ email, success: result });
+            } catch (err) {
+                results.push({ email, success: false, error: err instanceof Error ? err.message : "Unknown error" });
+            }
+        }
+
+        const allSuccess = results.every(r => r.success);
+        
+        return res.status(allSuccess ? 200 : 207).json({
+            success: allSuccess,
+            message: allSuccess ? "All export vendor registration emails sent successfully" : "Some emails failed to send",
+            results
+        });
+
+    } catch (error) {
+        console.error("Error in sendExportVendorRegistrationLinks:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Server error while sending export vendor registration emails",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }
