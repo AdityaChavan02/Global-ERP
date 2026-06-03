@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ArrowLeft, CheckCircle2, Send } from "lucide-react";
 import { notify } from "./ui/notify";
-import { submitExportInquiryFormToBackend, getExportInquirySubmission } from "../services/formSubmissionApi";
+import { submitExportInquiryFormToBackend } from "../services/formSubmissionApi";
 import {
     buildInitialInquiryResponse,
     getInquiryFormDefinition,
@@ -12,6 +12,8 @@ import {
 } from "./exportInquiryForms";
 import { computeSharedKeysForPackage, mapSharedToFormColumns } from "./sharedCharges";
 import { SharedChargesSection } from "./SharedChargesSection";
+
+const currencyOptions = ["USD", "INR"];
 
 export default function ExportInquiryForm() {
     const [searchParams] = useSearchParams();
@@ -27,7 +29,9 @@ export default function ExportInquiryForm() {
         return computeSharedKeysForPackage(selectedForms.map((f) => f.id));
     }, [selectedForms]);
 
-    const [submitted, setSubmitted] = useState(false);
+    const initialEmail = searchParams.get("email") || "";
+    const formStorageKey = `submitted_inquiry_${packageId || inquiryId}_${initialEmail}`;
+    const [submitted, setSubmitted] = useState(() => localStorage.getItem(formStorageKey) === "true");
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState({
         vendorName: searchParams.get("vendorName") || "",
@@ -45,6 +49,11 @@ export default function ExportInquiryForm() {
     );
 
     const [sharedChargeValues, setSharedChargeValues] = useState<Record<string, Record<string, string>>>({});
+    const [preferredCurrency, setPreferredCurrency] = useState(() => {
+        const currency = (searchParams.get("currency") || "USD").toUpperCase();
+        return currencyOptions.includes(currency) ? currency : "USD";
+    });
+    const [applyCurrencyToAll, setApplyCurrencyToAll] = useState(false);
 
     const handleSharedChargeChange = (chargeKey: string, column: string, value: string) => {
         setSharedChargeValues((prev) => ({
@@ -60,6 +69,45 @@ export default function ExportInquiryForm() {
 
     const updateResponse = (formId: string, response: InquiryFormResponse) => {
         setResponses((prev) => ({ ...prev, [formId]: response }));
+    };
+
+    const applyCurrencyToEveryResponse = (currency: string) => {
+        setResponses((prev) =>
+            Object.fromEntries(
+                selectedForms.map((definition) => {
+                    const current = prev[definition.id] || buildInitialInquiryResponse(definition);
+                    return [
+                        definition.id,
+                        {
+                            ...current,
+                            charges: current.charges.map((row, index) =>
+                                definition.charges[index]?.columns.includes("currency")
+                                    ? { ...row, currency }
+                                    : row
+                            ),
+                        },
+                    ];
+                })
+            )
+        );
+
+        setSharedChargeValues((prev) => {
+            const next = { ...prev };
+            sharedKeys.forEach((chargeKey) => {
+                next[chargeKey] = { ...(next[chargeKey] || {}), currency };
+            });
+            return next;
+        });
+    };
+
+    const changePreferredCurrency = (currency: string) => {
+        setPreferredCurrency(currency);
+        if (applyCurrencyToAll) applyCurrencyToEveryResponse(currency);
+    };
+
+    const toggleApplyCurrencyToAll = (checked: boolean) => {
+        setApplyCurrencyToAll(checked);
+        if (checked) applyCurrencyToEveryResponse(preferredCurrency);
     };
 
     const handleSubmit = async () => {
@@ -108,6 +156,7 @@ export default function ExportInquiryForm() {
                 destinationCharges: firstResponse?.charges || [],
             });
 
+            localStorage.setItem(formStorageKey, "true");
             setSubmitted(true);
             notify.success("Export inquiry submitted successfully.");
         } catch (error: any) {
@@ -126,8 +175,8 @@ export default function ExportInquiryForm() {
                             <CheckCircle2 className="h-6 w-6" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-semibold text-gray-900">Export inquiry submitted</h1>
-                            <p className="text-sm text-gray-500">Your quotation forms have been saved for export review.</p>
+                            <h1 className="text-xl font-semibold text-gray-900">A response is already submitted</h1>
+                            <p className="text-sm text-gray-500">Thank you. Your quotation forms have been saved for export review.</p>
                         </div>
                     </div>
                 </div>
@@ -158,7 +207,32 @@ export default function ExportInquiryForm() {
                 </div>
 
                 <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-[#010073]">Vendor Details</h2>
+                    <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 lg:flex-row lg:items-center lg:justify-between">
+                        <h2 className="text-sm font-semibold uppercase tracking-wide text-[#010073]">Vendor Details</h2>
+                        <div className="grid gap-3 sm:grid-cols-[180px_1fr] sm:items-end">
+                            <label>
+                                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Currency</span>
+                                <select
+                                    value={preferredCurrency}
+                                    onChange={(event) => changePreferredCurrency(event.target.value)}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                                >
+                                    {currencyOptions.map((currency) => (
+                                        <option key={currency} value={currency}>{currency}</option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-900">
+                                <input
+                                    type="checkbox"
+                                    checked={applyCurrencyToAll}
+                                    onChange={(event) => toggleApplyCurrencyToAll(event.target.checked)}
+                                    className="h-4 w-4 accent-[#010073]"
+                                />
+                                Apply selected currency to all inquiry forms
+                            </label>
+                        </div>
+                    </div>
                     <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                         {[
                             ["Vendor Name", "vendorName"],
@@ -202,6 +276,7 @@ export default function ExportInquiryForm() {
                         selectedForms={selectedForms}
                         values={sharedChargeValues}
                         onChange={handleSharedChargeChange}
+                        currencyOptions={currencyOptions}
                     />
                 )}
 
@@ -212,6 +287,8 @@ export default function ExportInquiryForm() {
                         response={responses[definition.id] || buildInitialInquiryResponse(definition)}
                         onChange={(response) => updateResponse(definition.id, response)}
                         sharedKeys={sharedKeys}
+                        sharedValues={sharedChargeValues}
+                        currencyOptions={currencyOptions}
                     />
                 ))}
 

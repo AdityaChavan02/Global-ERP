@@ -8,11 +8,11 @@ import {
     ClipboardList,
     Copy,
     Eye,
-    FileSearch,
     Info,
     Link2,
     Mail,
     PackageCheck,
+    Printer,
     Send,
     XCircle,
 } from "lucide-react";
@@ -25,7 +25,8 @@ import {
 } from "../services/formSubmissionApi";
 import { exportHeadApi } from "../services/apiClient";
 import { inquiryFormOptions, inquiryFormDefinitions } from "./exportInquiryForms";
-import { validatePackage, getSharedChargeEntry, computeSharedKeysForPackage } from "./sharedCharges";
+import { validatePackage, getSharedChargeEntry, computeSharedKeysForPackage, mapSharedToFormColumns } from "./sharedCharges";
+import { printVendorRegistrationForm, VendorPDFData } from "./ExportVendorRegistrationPdf";
 
 const logisticsModes = [
     "Air",
@@ -118,6 +119,11 @@ interface ExportInquirySubmission {
         }>;
         sharedCharges?: Record<string, Record<string, string>>;
         charges?: Array<Record<string, string>>;
+        inquiryForms?: Record<string, {
+            fields?: Record<string, string>;
+            charges?: Array<Record<string, string>>;
+            sharedCharges?: Record<string, Record<string, string>>;
+        }>;
     };
 }
 
@@ -141,8 +147,21 @@ const displayValue = (value: any) => {
     return String(value);
 };
 
+
+const getShadingClass = (val: string | number, allVals: (string | number)[]) => {
+    const numVals = allVals.map(v => parseFloat(String(v).replace(/[^0-9.-]/g, ""))).filter(v => !isNaN(v));
+    if (numVals.length === 0) return "px-4 py-2.5";
+    const min = Math.min(...numVals);
+    const max = Math.max(...numVals);
+    const current = parseFloat(String(val).replace(/[^0-9.-]/g, ""));
+    if (isNaN(current)) return "px-4 py-2.5";
+    if (current === min && min !== max) return "px-4 py-2.5 bg-green-100 text-green-900 font-semibold";
+    if (current === max && min !== max) return "px-4 py-2.5 bg-red-100 text-red-900 font-semibold";
+    return "px-4 py-2.5";
+};
+
 export default function ExportDashboard() {
-    const [activeTab, setActiveTab] = useState<"onboarding" | "master" | "inquiries">("onboarding");
+    const [activeTab, setActiveTab] = useState<"onboarding" | "master" | "inquiries" | "rejected">("onboarding");
     const [pendingRegistrations, setPendingRegistrations] = useState<ExportVendorSubmission[]>([]);
     const [rejectedRegistrations, setRejectedRegistrations] = useState<ExportVendorSubmission[]>([]);
     const [vendors, setVendors] = useState<ExportVendor[]>([]);
@@ -165,6 +184,8 @@ export default function ExportDashboard() {
     const [selectedFormIds, setSelectedFormIds] = useState<string[]>(["freightCost"]);
     const [packageId, setPackageId] = useState(`pkg_${Date.now()}`);
     const [sendingPackage, setSendingPackage] = useState(false);
+    const [registrationSentSuccess, setRegistrationSentSuccess] = useState(false);
+    const [packageSentSuccess, setPackageSentSuccess] = useState(false);
     const visibleServiceTypeOptions = modeFilter === "Sea" ? [...seaAirServiceOptions, ...seaOnlyServiceOptions] : seaAirServiceOptions;
 
     const loadAll = async () => {
@@ -250,7 +271,13 @@ export default function ExportDashboard() {
                 link: `${window.location.origin}/export/vendor-registration?inquiryId=${encodeURIComponent(row.inquiryId)}`,
             }));
             const result = await sendExportVendorRegistrationLinks(vendorsWithLinks);
-            result.success ? notify.success("Vendor onboarding links sent.") : notify.error(result.message || "Failed to send onboarding links.");
+            if (result.success) {
+                notify.success("Vendor onboarding links sent.");
+                setRegistrationSentSuccess(true);
+                setTimeout(() => setRegistrationSentSuccess(false), 2000);
+            } else {
+                notify.error(result.message || "Failed to send onboarding links.");
+            }
         } finally {
             setSendingRegistration(false);
         }
@@ -322,6 +349,8 @@ export default function ExportDashboard() {
             if (result.success) {
                 notify.success("Inquiry package sent to selected vendors.");
                 setPackageId(`pkg_${Date.now()}`);
+                setPackageSentSuccess(true);
+                setTimeout(() => setPackageSentSuccess(false), 2000);
             } else {
                 notify.error(result.message || "Failed to send inquiry package.");
             }
@@ -342,6 +371,20 @@ export default function ExportDashboard() {
         }
     };
 
+    const handlePrintVendor = (vendor: ExportVendor) => {
+        const pdfData: VendorPDFData = {
+            vendorId: vendor.vendorId,
+            vendorName: vendor.vendorName,
+            companyName: vendor.companyName,
+            contactPerson: vendor.contactPerson,
+            email: vendor.email,
+            phone: vendor.phone,
+            approvedAt: vendor.approvedAt || vendor.createdAt,
+            registrationData: vendor.registrationData,
+        };
+        printVendorRegistrationForm(pdfData);
+    };
+
     return (
         <div className="min-h-screen bg-gray-50">
             <div className="bg-[#010073] shadow-sm">
@@ -358,6 +401,7 @@ export default function ExportDashboard() {
                             { key: "onboarding", label: "Vendor Onboarding", icon: ClipboardList },
                             { key: "master", label: "Vendor Master Data", icon: Building2 },
                             { key: "inquiries", label: "Inquiry Packages", icon: PackageCheck },
+                            { key: "rejected", label: "Rejected Vendors", icon: Ban },
                         ].map(({ key, label, icon: Icon }) => (
                             <button
                                 key={key}
@@ -374,15 +418,12 @@ export default function ExportDashboard() {
             </div>
 
             <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+
+
+
                 {activeTab === "onboarding" && (
                     <>
-                        <div className="grid gap-4 md:grid-cols-3">
-                            <StatCard label="Pending Review" value={pendingRegistrations.length} color="yellow" icon={ClipboardList} />
-                            <StatCard label="Master Vendors" value={vendors.length} color="blue" icon={Building2} />
-                            <StatCard label="Inquiry Responses" value={inquiries.length} color="green" icon={FileSearch} />
-                        </div>
-
-                        <Panel title="Generate Vendor Onboarding Link" action={<button onClick={sendRegistrationLinks} disabled={sendingRegistration} className={primaryButtonClass}><Mail className="h-4 w-4" /> {sendingRegistration ? "Sending" : "Email Links"}</button>}>
+                        <Panel title="Generate Vendor Onboarding Link" action={<button onClick={sendRegistrationLinks} disabled={sendingRegistration} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 transition-colors ${registrationSentSuccess ? "bg-green-600 hover:bg-green-700" : "bg-[#010073] hover:bg-[#000055]"}`}><Mail className="h-4 w-4" /> {sendingRegistration ? "Sending" : registrationSentSuccess ? "Sent!" : "Email Links"}</button>}>
                             <div className="space-y-3">
                                 {registrationRows.map((row, index) => (
                                     <div key={index} className="grid gap-3 md:grid-cols-[1fr_1fr_180px_40px]">
@@ -425,6 +466,11 @@ export default function ExportDashboard() {
                             ])}
                         />
 
+                    </>
+                )}
+
+                {activeTab === "rejected" && (
+                    <>
                         <DataTable
                             title="Rejected Vendor List"
                             empty="No rejected vendor onboarding forms"
@@ -495,7 +541,7 @@ export default function ExportDashboard() {
 
                 {activeTab === "inquiries" && (
                     <>
-                        <Panel title="Create Inquiry Package" action={<button type="button" onClick={sendInquiryPackage} disabled={sendingPackage} className={primaryButtonClass}><Send className="h-4 w-4" /> {sendingPackage ? "Sending" : "Send Package"}</button>}>
+                        <Panel title="Create Inquiry Package" action={<button type="button" onClick={sendInquiryPackage} disabled={sendingPackage} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 transition-colors ${packageSentSuccess ? "bg-green-600 hover:bg-green-700" : "bg-[#010073] hover:bg-[#000055]"}`}><Send className="h-4 w-4" /> {sendingPackage ? "Sending" : packageSentSuccess ? "Sent!" : "Send Package"}</button>}>
                             <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
                                 <div>
                                     <label className={labelClass}>Package ID</label>
@@ -565,7 +611,7 @@ export default function ExportDashboard() {
             </main>
 
             {selectedVendor && (
-                <Modal title="Export Vendor Master Details" subtitle={`${selectedVendor.vendorName} / ${selectedVendor.vendorId || "-"}`} onClose={() => setSelectedVendor(null)}>
+                <Modal title="Export Vendor Master Details" subtitle={`${selectedVendor.vendorName} / ${selectedVendor.vendorId || "-"}`} onClose={() => setSelectedVendor(null)} action={<button type="button" onClick={() => handlePrintVendor(selectedVendor)} className={primaryButtonClass}><Printer className="h-4 w-4" /> Print Form</button>}>
                     <div className="grid gap-3 md:grid-cols-3">
                         <InfoField label="Vendor ID" value={selectedVendor.vendorId} />
                         <InfoField label="Company" value={selectedVendor.companyName} />
@@ -751,6 +797,87 @@ export default function ExportDashboard() {
                         );
                     })}
 
+                    {/* Total Estimated Costs Comparison */}
+                    {comparisonFormIds.length > 0 && (
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 mt-4">
+                            <div className="flex items-center gap-2 border-b border-emerald-200 bg-emerald-50 px-4 py-3 rounded-t-xl">
+                                <Info className="h-4 w-4 text-emerald-600" />
+                                <h4 className="text-sm font-bold text-emerald-900">Total Estimated Costs Comparison</h4>
+                            </div>
+                            <div className="overflow-x-auto p-1">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-emerald-100/50 text-emerald-900">
+                                        <tr>
+                                            <th className="px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wide">Form Total</th>
+                                            {selectedPackageRows.map((row) => (
+                                                <th key={row.id} className="px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wide">{row.vendorName}</th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-emerald-100">
+                                        {comparisonFormIds.map(formId => {
+                                            const formDef = inquiryFormDefinitions.find(f => f.id === formId);
+                                            if (!formDef) return null;
+
+                                            const totalRowIndex = formDef.charges.findIndex(c => c.chargeHead.toUpperCase().includes("TOTAL"));
+                                            if (totalRowIndex === -1) return null;
+
+                                            const totalCharge = formDef.charges[totalRowIndex];
+
+                                            return totalCharge.columns.filter(col => col !== "currency" && col !== "remarks" && col !== "unit" && col !== "basis" && col !== "payableTo").map((col) => {
+
+                                                const allRowVals = selectedPackageRows.map((row) => {
+                                                    let sum = 0;
+                                                    for (let i = 0; i < totalRowIndex; i++) {
+                                                        const c = formDef.charges[i];
+                                                        const formCharges = row.formData?.inquiryForms?.[formId]?.charges;
+                                                        const chargeRow = formCharges?.[i] || (row.formData as any)?.charges?.[i] || (row.formData as any)?.destinationCharges?.[i];
+                                                        let valStr = chargeRow?.[col];
+
+                                                        if (c.chargeKey && comparisonSharedKeys.has(c.chargeKey)) {
+                                                            const firstFormWithShared = comparisonFormIds.find(fId => row.formData?.inquiryForms?.[fId]?.sharedCharges?.[c.chargeKey]);
+                                                            const sharedVals = (
+                                                                firstFormWithShared
+                                                                    ? row.formData?.inquiryForms?.[firstFormWithShared]?.sharedCharges?.[c.chargeKey]
+                                                                    : row.formData?.sharedCharges?.[c.chargeKey]
+                                                            ) as Record<string, string> | undefined;
+
+                                                            const mapped = mapSharedToFormColumns(sharedVals || {}, c.columns);
+                                                            valStr = mapped[col] || valStr;
+                                                        }
+
+                                                        const val = parseFloat(String(valStr || "").replace(/[^0-9.-]/g, ""));
+                                                        if (!isNaN(val)) sum += val;
+                                                    }
+                                                    return sum > 0 ? sum.toFixed(2) : "";
+                                                });
+
+                                                const colLabel = formDef.quoteColumns[totalCharge.columns.indexOf(col)] || col;
+                                                if (allRowVals.every(v => !v)) return null;
+
+                                                return (
+                                                    <tr key={`${formId}-${col}`} className="hover:bg-emerald-50">
+                                                        <td className="px-4 py-2.5 font-bold text-emerald-800">
+                                                            {formDef.label} - {colLabel}
+                                                        </td>
+                                                        {selectedPackageRows.map((row, rIdx) => {
+                                                            const val = allRowVals[rIdx];
+                                                            return (
+                                                                <td key={row.id} className={getShadingClass(val, allRowVals)}>
+                                                                    {val}
+                                                                </td>
+                                                            );
+                                                        })}
+                                                    </tr>
+                                                );
+                                            });
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
                     <textarea value={reviewRemarks} onChange={(e) => setReviewRemarks(e.target.value)} rows={3} className={inputClass} placeholder="Review remarks" />
                 </Modal>
             )}
@@ -799,22 +926,8 @@ function DataTable({ title, headers, rows, empty, loading }: { title: string; he
     );
 }
 
-function StatCard({ color, label, value, icon: Icon }: { color: string; label: string; value: number; icon: any }) {
-    const colors: Record<string, string> = {
-        yellow: "border-yellow-200 bg-yellow-50 text-yellow-800",
-        green: "border-green-200 bg-green-50 text-green-800",
-        blue: "border-blue-200 bg-blue-50 text-blue-800",
-    };
-    return (
-        <div className={`flex items-center gap-4 rounded-lg border p-4 shadow-sm ${colors[color]}`}>
-            <Icon className="h-5 w-5" />
-            <div>
-                <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
-                <p className="text-3xl font-bold">{value}</p>
-            </div>
-        </div>
-    );
-}
+
+
 
 function ActionBtn({ icon: Icon, title, color, onClick }: { icon: any; title: string; color: "green" | "red" | "gray"; onClick: () => void }) {
     const classes = {
@@ -891,7 +1004,7 @@ function ReviewTable({ title, rows }: { title: string; rows: Array<Record<string
     );
 }
 
-function Modal({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode }) {
+function Modal({ title, subtitle, onClose, action, children }: { title: string; subtitle?: string; onClose: () => void; action?: React.ReactNode; children: React.ReactNode }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
             <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-lg bg-white shadow-2xl">
@@ -900,7 +1013,10 @@ function Modal({ title, subtitle, onClose, children }: { title: string; subtitle
                         <h3 className="text-base font-semibold text-gray-900">{title}</h3>
                         {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
                     </div>
-                    <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700">x</button>
+                    <div className="flex items-center gap-3">
+                        {action}
+                        <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700">x</button>
+                    </div>
                 </div>
                 <div className="space-y-5 p-6">{children}</div>
             </div>

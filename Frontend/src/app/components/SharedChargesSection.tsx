@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { SharedChargeEntry, getSharedChargeEntry } from "./sharedCharges";
 import { InquiryFormDefinition } from "./exportInquiryForms";
 
@@ -7,6 +6,7 @@ interface SharedChargesSectionProps {
     selectedForms: InquiryFormDefinition[];
     values: Record<string, Record<string, string>>;
     onChange: (chargeKey: string, column: string, value: string) => void;
+    currencyOptions?: string[];
 }
 
 export function SharedChargesSection({
@@ -14,6 +14,7 @@ export function SharedChargesSection({
     selectedForms,
     values,
     onChange,
+    currencyOptions = ["USD", "INR"],
 }: SharedChargesSectionProps) {
     if (sharedKeys.size === 0) return null;
 
@@ -52,7 +53,7 @@ export function SharedChargesSection({
                     <h2 className="text-lg font-bold text-gray-900">Shared Charges Registry</h2>
                 </div>
                 <p className="text-xs text-blue-700 bg-blue-100/50 px-3 py-1.5 rounded-lg max-w-md border border-blue-200/50">
-                    ℹ️ These charges are shared across multiple forms in this package. Fill them here once; they will auto-populate all referencing forms.
+                    Shared charges are entered once here and mirrored into every form that references them.
                 </p>
             </div>
             
@@ -101,7 +102,20 @@ export function SharedChargesSection({
 
                                             return (
                                                 <td key={col.key} className="px-3 py-2">
-                                                    {isSupported ? (
+                                                    {isSupported && col.key === "currency" ? (
+                                                        <select
+                                                            value={val}
+                                                            onChange={(event) =>
+                                                                onChange(entry.chargeKey, col.key, event.target.value)
+                                                            }
+                                                            className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm transition-all focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                                                        >
+                                                            <option value="">Select</option>
+                                                            {currencyOptions.map((currency) => (
+                                                                <option key={currency} value={currency}>{currency}</option>
+                                                            ))}
+                                                        </select>
+                                                    ) : isSupported ? (
                                                         <input
                                                             value={val}
                                                             onChange={(event) =>

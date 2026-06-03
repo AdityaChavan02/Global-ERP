@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 
 export interface InquiryChargeRow {
     section?: string;
@@ -61,9 +61,22 @@ export const inquiryFormDefinitions: InquiryFormDefinition[] = [
             { title: "Forwarder Details", fields: ["Company Name", "Contact Person", "Email", "Phone", "Quote Reference No.", "Rate Validity", "Payment Terms", "Free Days (Demurrage)", "Free Days (Detention)", "Special Conditions / Remarks"] },
         ],
         quoteColumns: ["Currency", "20' GP", "40' GP", "40' HC", "LCL (per CBM/WMT)"],
-        charges: rows([
+        charges: taggedRows([
             "Ocean Freight", "BAF (Bunker Adj. Factor)", "CAF (Currency Adj. Factor)", "PSS (Peak Season Surcharge)", "GRI (General Rate Increase)", "THC - Origin", "THC - Destination", "Documentation Fee", "BL Fee", "Container Deposit", "Seal Charges", "VGM", "ISPS Charge", "Port Congestion Surcharge", "War Risk Surcharge", "Piracy Surcharge", "Low Water Surcharge", "Inland Transport (Door to Port)", "Inland Transport (Port to Door)", "Demurrage (per day)", "Detention (per day)", "Insurance (if CIF/CIP)", "Agency Fee", "Other Charges", "TOTAL ESTIMATED FREIGHT COST"
-        ], ["currency", "gp20", "gp40", "hc40", "lcl"]),
+        ], ["currency", "gp20", "gp40", "hc40", "lcl"], {
+            "BAF (Bunker Adj. Factor)": "baf_caf",
+            "CAF (Currency Adj. Factor)": "baf_caf",
+            "THC - Origin": "thc_origin",
+            "THC - Destination": "thc_destination",
+            "Documentation Fee": "documentation_fee",
+            "BL Fee": "bl_fee",
+            "Seal Charges": "seal_charges",
+            "ISPS Charge": "isps_charges",
+            "Inland Transport (Door to Port)": "inland_transport_door_port",
+            "Inland Transport (Port to Door)": "inland_transport_port_door",
+            "Demurrage (per day)": "demurrage_per_day",
+            "Detention (per day)": "detention_per_day"
+        }),
     },
     {
         id: "cfs",
@@ -120,7 +133,8 @@ export const inquiryFormDefinitions: InquiryFormDefinition[] = [
         ], ["unit", "rateInr", "qtyDuration", "amountInr"], {
             "Weighment / Measurement Charges": "weighment_charges",
             "Palletization Charges": "palletization_charges",
-            "Storage Rent (per sq.ft./month)": "storage_charges"
+            "Storage Rent (per sq.ft./month)": "storage_charges",
+            "Storage Rent (per CBM/month)": "storage_charges"
         }),
     },
     {
@@ -145,6 +159,8 @@ export const inquiryFormDefinitions: InquiryFormDefinition[] = [
             "BL Fee / Express BL Fee": "bl_fee",
             "Seal Charges": "seal_charges",
             "BAF": "baf_caf",
+            "CAF": "baf_caf",
+            "Currency Adjustment Factor": "baf_caf",
             "Demurrage (per day)": "demurrage_per_day",
             "Detention (per day)": "detention_per_day"
         }),
@@ -173,7 +189,8 @@ export const inquiryFormDefinitions: InquiryFormDefinition[] = [
             "Detention (per day)": "detention_per_day",
             "Customs Clearance": "customs_clearance",
             "Inland Transport (Door-Port)": "inland_transport_door_port",
-            "Inland Transport (Port-Door)": "inland_transport_port_door"
+            "Inland Transport (Port-Door)": "inland_transport_port_door",
+            "Warehouse / Storage Charges": "storage_charges"
         }),
     },
     {
@@ -188,9 +205,17 @@ export const inquiryFormDefinitions: InquiryFormDefinition[] = [
             { title: "Agent Details", fields: ["Company Name", "Contact Person", "Phone", "IATA Agent Code", "AWB Prefix", "Airline / Flight No.", "Departure", "Arrival", "Transit Time", "Connections", "Rate Validity"] },
         ],
         quoteColumns: ["Basis", "Rate (USD)", "Rate (INR)", "Amount"],
-        charges: rows([
+        charges: taggedRows([
             "Air Freight Rate (per KG)", "Fuel Surcharge (FSC)", "Security Surcharge (SSC)", "Screening Charges", "AWB Fee", "Documentation Charges", "Terminal Handling - Origin", "Terminal Handling - Destination", "Customs Clearance - Origin", "Customs Clearance - Destination", "Warehousing / Storage", "X-Ray / Screening Charges", "Dangerous Goods Handling Fee", "Live Animal Handling Fee", "Valuable Cargo Handling Fee", "Perishable Handling Fee", "Oversize / Heavy Cargo Surcharge", "Inland Transport (Door-Airport)", "Inland Transport (Airport-Door)", "Insurance (if CIP)", "Airline Devanning / ULD Build-up", "Other Charges", "TOTAL AIR FREIGHT COST"
-        ], ["basis", "rateUsd", "rateInr", "amount"]),
+        ], ["basis", "rateUsd", "rateInr", "amount"], {
+            "Documentation Charges": "documentation_fee",
+            "Terminal Handling - Origin": "thc_origin",
+            "Terminal Handling - Destination": "thc_destination",
+            "Customs Clearance - Origin": "customs_clearance",
+            "Warehousing / Storage": "storage_charges",
+            "Inland Transport (Door-Airport)": "inland_transport_door_port",
+            "Inland Transport (Airport-Door)": "inland_transport_port_door"
+        }),
     },
     {
         id: "originDestinationCharges",
@@ -238,16 +263,22 @@ export function buildInitialInquiryResponse(definition: InquiryFormDefinition): 
     return { fields, charges };
 }
 
+import { mapSharedToFormColumns } from "./sharedCharges";
+
 export function InquiryFormRenderer({
     definition,
     response,
     onChange,
     sharedKeys,
+    sharedValues,
+    currencyOptions = ["USD", "INR"],
 }: {
     definition: InquiryFormDefinition;
     response: InquiryFormResponse;
     onChange: (response: InquiryFormResponse) => void;
     sharedKeys?: Set<string>;
+    sharedValues?: Record<string, Record<string, string>>;
+    currencyOptions?: string[];
 }) {
     const setField = (key: string, value: string) => onChange({ ...response, fields: { ...response.fields, [key]: value } });
     const setCharge = (index: number, key: string, value: string) => {
@@ -258,6 +289,45 @@ export function InquiryFormRenderer({
     const skippedCount = definition.charges.filter(
         (charge) => charge.chargeKey && sharedKeys?.has(charge.chargeKey)
     ).length;
+
+    useEffect(() => {
+        const totalIndex = definition.charges.findIndex(c => c.chargeHead.toUpperCase().includes("TOTAL"));
+        if (totalIndex === -1) return;
+
+        const totalCharge = definition.charges[totalIndex];
+        let changed = false;
+        const newCharges = [...response.charges];
+        const newRow = { ...newCharges[totalIndex] };
+
+        totalCharge.columns.forEach((col) => {
+            if (col === "currency" || col === "remarks" || col === "unit" || col === "basis" || col === "payableTo") return;
+
+            let sum = 0;
+            for (let i = 0; i < totalIndex; i++) {
+                const c = definition.charges[i];
+                let valStr = response.charges[i]?.[col];
+                
+                if (c.chargeKey && sharedKeys?.has(c.chargeKey) && sharedValues) {
+                    const mapped = mapSharedToFormColumns(sharedValues[c.chargeKey] || {}, c.columns);
+                    valStr = mapped[col] || valStr;
+                }
+                
+                const val = parseFloat(String(valStr || "").replace(/[^0-9.-]/g, ""));
+                if (!isNaN(val)) sum += val;
+            }
+
+            const sumStr = sum > 0 ? sum.toFixed(2) : "";
+            if (newRow[col] !== sumStr) {
+                newRow[col] = sumStr;
+                changed = true;
+            }
+        });
+
+        if (changed) {
+            newCharges[totalIndex] = newRow;
+            onChange({ ...response, charges: newCharges });
+        }
+    }, [response.charges, sharedKeys, sharedValues, definition]);
 
     return (
         <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -301,6 +371,7 @@ export function InquiryFormRenderer({
                                 if (charge.chargeKey && sharedKeys?.has(charge.chargeKey)) {
                                     return null;
                                 }
+                                const isTotalRow = charge.chargeHead.toUpperCase().includes("TOTAL");
                                 return (
                                     <Fragment key={`${charge.chargeHead}-${index}`}>
                                         {charge.section && (
@@ -310,15 +381,29 @@ export function InquiryFormRenderer({
                                                 </td>
                                             </tr>
                                         )}
-                                        <tr>
-                                            <td className="px-4 py-3 font-medium text-gray-900">{charge.chargeHead}</td>
+                                        <tr className={isTotalRow ? "bg-emerald-50/50" : ""}>
+                                            <td className={`px-4 py-3 text-gray-900 ${isTotalRow ? 'font-bold' : 'font-medium'}`}>{charge.chargeHead}</td>
                                             {charge.columns.map((column) => (
                                                 <td key={column} className="px-3 py-2">
-                                                    <input
-                                                        value={response.charges[index]?.[column] || ""}
-                                                        onChange={(event) => setCharge(index, column, event.target.value)}
-                                                        className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:border-[#010073] focus:outline-none"
-                                                    />
+                                                    {column === "currency" ? (
+                                                        <select
+                                                            value={response.charges[index]?.[column] || ""}
+                                                            onChange={(event) => setCharge(index, column, event.target.value)}
+                                                            className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:border-[#010073] focus:outline-none"
+                                                        >
+                                                            <option value="">Select</option>
+                                                            {currencyOptions.map((currency) => (
+                                                                <option key={currency} value={currency}>{currency}</option>
+                                                            ))}
+                                                        </select>
+                                                    ) : (
+                                                        <input
+                                                            value={response.charges[index]?.[column] || ""}
+                                                            onChange={(event) => setCharge(index, column, event.target.value)}
+                                                            readOnly={isTotalRow}
+                                                            className={`w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:border-[#010073] focus:outline-none ${isTotalRow ? 'bg-emerald-100 font-bold text-emerald-900 cursor-not-allowed' : ''}`}
+                                                        />
+                                                    )}
                                                 </td>
                                             ))}
                                         </tr>

@@ -8,75 +8,75 @@ export interface SharedChargeEntry {
 export const sharedChargesRegistry: SharedChargeEntry[] = [
     {
         chargeKey: "thc_origin",
-        label: "THC — Origin",
+        label: "THC - Origin",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation", "airFreight", "originDestinationCharges"]
     },
     {
         chargeKey: "thc_destination",
-        label: "THC — Destination",
+        label: "THC - Destination",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation", "airFreight", "originDestinationCharges"]
     },
     {
         chargeKey: "isps_charges",
         label: "ISPS Charges",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation", "originDestinationCharges"]
     },
     {
         chargeKey: "documentation_fee",
         label: "Documentation Fee",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation", "cfs", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation", "cfs", "airFreight", "originDestinationCharges"]
     },
     {
         chargeKey: "bl_fee",
         label: "BL Fee",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation", "originDestinationCharges"]
     },
     {
         chargeKey: "demurrage_per_day",
         label: "Demurrage (per day)",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation", "cfs", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation", "cfs", "originDestinationCharges"]
     },
     {
         chargeKey: "detention_per_day",
         label: "Detention (per day)",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation", "cfs", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation", "cfs", "originDestinationCharges"]
     },
     {
         chargeKey: "baf_caf",
         label: "BAF / CAF",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "lclConsolidation"]
+        appearsIn: ["freightCost", "shippingNvocc", "lclConsolidation"]
     },
     {
         chargeKey: "customs_clearance",
         label: "Customs Clearance",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["lclConsolidation", "originDestinationCharges"]
+        appearsIn: ["lclConsolidation", "airFreight", "originDestinationCharges"]
     },
     {
         chargeKey: "inland_transport_door_port",
         label: "Inland Transport (Door-Port)",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["lclConsolidation", "originDestinationCharges"]
+        appearsIn: ["freightCost", "lclConsolidation", "airFreight", "originDestinationCharges"]
     },
     {
         chargeKey: "inland_transport_port_door",
         label: "Inland Transport (Port-Door)",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["lclConsolidation", "originDestinationCharges"]
+        appearsIn: ["freightCost", "lclConsolidation", "airFreight", "originDestinationCharges"]
     },
     {
         chargeKey: "seal_charges",
         label: "Seal Charges",
         defaultColumns: ["currency", "rate", "remarks"],
-        appearsIn: ["shippingNvocc", "originDestinationCharges"]
+        appearsIn: ["freightCost", "shippingNvocc", "originDestinationCharges"]
     },
     {
         chargeKey: "weighment_charges",
@@ -100,7 +100,7 @@ export const sharedChargesRegistry: SharedChargeEntry[] = [
         chargeKey: "storage_charges",
         label: "Storage Charges",
         defaultColumns: ["unit", "rate", "qty", "amount", "remarks"],
-        appearsIn: ["cfs", "warehouse", "originDestinationCharges"]
+        appearsIn: ["cfs", "warehouse", "airFreight", "lclConsolidation", "originDestinationCharges"]
     }
 ];
 

@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Plus, Trash2, Upload, CheckCircle2, RefreshCw, Building2 } from "lucide-react";
 import { notify } from "./ui/notify";
 import { vendorRegistrationApi } from "../services/apiClient";
@@ -46,9 +46,18 @@ const logisticsModes = ["Air", "Sea", "Rail", "Road"];
 
 export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCompany, requestId }: VendorRegistrationFormProps) {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const urlInquiryId = searchParams.get("inquiryId") || requestId;
+    const formStorageKey = `submitted_registration_${urlInquiryId || vendorEmail || "default"}`;
+
     const latestFormRef = useRef<any>(null);
     const submittedRef = useRef(false);
-    const [submitted, setSubmitted] = useState(false);
+    const [submitted, setSubmitted] = useState(() => {
+        if (urlInquiryId || vendorEmail) {
+            return localStorage.getItem(formStorageKey) === "true";
+        }
+        return false;
+    });
     const [submitting, setSubmitting] = useState(false);
 
     // ── Section A ──────────────────────────────────────────────────────────────
@@ -183,6 +192,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         try {
             await vendorRegistrationApi.submitRegistration(payload);
             submittedRef.current = true;
+            localStorage.setItem(formStorageKey, "true");
             notify.success("Vendor registration submitted successfully.");
             setSubmitted(true);
         } catch (err) {
@@ -254,8 +264,8 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             <CheckCircle2 className="h-6 w-6" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-semibold text-gray-900">Vendor registration submitted</h2>
-                            <p className="mt-1 text-sm text-gray-600">Your export vendor onboarding details were saved successfully.</p>
+                            <h2 className="text-xl font-semibold text-gray-900">A response is already submitted</h2>
+                            <p className="mt-1 text-sm text-gray-600">Thank you. Your export vendor onboarding details have been saved successfully.</p>
                         </div>
                     </div>
                 </div>
