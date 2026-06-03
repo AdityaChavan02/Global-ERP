@@ -8,7 +8,8 @@ import {
     sendAdminCandidateLinks,
     sendExportInquiryLinks,
     sendExportVendorRegistrationLinks,
-} from "../controllers/mailController";
+    sendVendorRegistrationLink,} from "../controllers/mailController";
+import { authMiddleware } from "../middleware/authMiddleware";
 
 const router = express.Router();
 
@@ -28,7 +29,10 @@ router.post("/mail/offer-letter", sendOfferLetter);
 router.post("/mail/onboarding", sendOnboarding);
 
 // Route to send candidate links email (Admin Department)
-router.post("/mail/admin/send-candidate-links", sendAdminCandidateLinks);
+router.post("/mail/admin/send-candidate-links", authMiddleware, sendAdminCandidateLinks);
+
+// Route to send vendor registration link email (Procurement Department)
+router.post("/mail/procurement/vendor-registration-link", authMiddleware, sendVendorRegistrationLink);
 
 // Route to send export inquiry links (Export Department)
 router.post("/mail/export/send-inquiry-links", sendExportInquiryLinks);

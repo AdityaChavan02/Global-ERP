@@ -1,0 +1,98 @@
+import { useLocation, useNavigate } from "react-router";
+import { Download, XCircle } from "lucide-react";
+
+export default function VendorRegistrationSuccess() {
+  const navigate = useNavigate();
+  const { state } = useLocation() as any; // state includes registrationId
+  const registrationId = state?.registrationId;
+
+  const formToken = state?.formToken;
+
+  const handleDownload = async () => {
+    if (registrationId && formToken) {
+      try {
+        const resp = await fetch(`/api/registration-data/${registrationId}?token=${formToken}`);
+        if (resp.ok) {
+          const result = await resp.json();
+          const request = result.data?.request || {};
+          const registrationData = result.data?.registrationData || {};
+          
+          // Import the PDF generator dynamically to avoid circular dependencies
+          const { printVendorRegistrationForm } = await import("../utils/vendorPdfGenerator");
+          
+          // Map the backend record to the expected VendorPDFData format
+          const vendorData = {
+            vendorId: request.id,
+            vendorName: request.vendorCompany || "Vendor",
+            email: request.vendorEmail || "",
+            companyName: registrationData?.formData?.companyProfile?.legalName || request.vendorCompany,
+            contactPerson: registrationData?.formData?.companyProfile?.contactPerson || "",
+            phone: registrationData?.formData?.companyProfile?.mobile || "",
+            approvedAt: request.updatedAt || request.createdAt,
+            registrationData: registrationData?.formData || {}
+          };
+          
+          printVendorRegistrationForm(vendorData);
+          return;
+        }
+      } catch (err) {
+        console.error("Failed to fetch from API, falling back to local storage", err);
+      }
+    }
+
+    // Fallback to local storage if API fails or token is missing
+    const localData = localStorage.getItem("vendorRegistrations");
+    const registrations = localData ? JSON.parse(localData) : [];
+    const record = registrations.find((r: any) => r.id === registrationId) || {};
+    
+    // Dynamically import the PDF generator for the fallback case too
+    import("../utils/vendorPdfGenerator").then(({ printVendorRegistrationForm }) => {
+      const vendorData = {
+        vendorId: registrationId,
+        vendorName: record.companyProfile?.legalName || "Vendor",
+        email: record.companyProfile?.email || "",
+        companyName: record.companyProfile?.legalName || "",
+        contactPerson: record.companyProfile?.contactPerson || "",
+        phone: record.companyProfile?.mobile || "",
+        approvedAt: new Date().toISOString(),
+        registrationData: record || {}
+      };
+      
+      printVendorRegistrationForm(vendorData);
+    }).catch(console.error);
+  };
+
+  const handleClose = () => {
+    // Return to home or dashboard
+    navigate("/");
+  };
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-6">
+      <div className="bg-white rounded-xl shadow-lg max-w-xl w-full p-8 text-center">
+        <h2 className="text-2xl font-bold text-green-600 mb-4">✅ Registration Submitted Successfully</h2>
+        <p className="text-gray-700 mb-6">
+          Thank you for completing the vendor onboarding process.
+          <br />
+          Your submission has been sent to the procurement team for review.
+        </p>
+        <div className="flex justify-center gap-4 mb-4">
+          <button
+            onClick={handleDownload}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+          >
+            <Download className="w-4 h-4" />
+            Download Submitted Copy
+          </button>
+          <button
+            onClick={handleClose}
+            className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-800 rounded hover:bg-gray-400 transition"
+          >
+            <XCircle className="w-4 h-4" />
+            Close Page
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

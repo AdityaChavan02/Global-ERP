@@ -150,14 +150,14 @@ export default function AssetManagementForm() {
                   throw new Error(`Server returned ${res.status}: ${text}`);
                 }
               }
-
-              import("./ui/notify").then(({ notify }) => notify.success("Form submitted and saved to database successfully!"));
+                
+              alert("Form submitted and saved to database successfully!");
               goBack();
               setItAssetFormData(initialItAssetData);
               setGeneralAssetFormData(initialGeneralAssetData);
             } catch (err) {
-              console.error("Failed to submit form to database:", err);
-              import("./ui/notify").then(({ notify }) => notify.error("Failed to submit form! Please check console."));
+                console.error("Failed to submit form to database:", err);
+                alert("Failed to submit form! Please check console.");
             }
           }} className="space-y-4">
 

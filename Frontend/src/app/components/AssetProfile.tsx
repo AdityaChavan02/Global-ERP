@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Building, Calendar, Hash, ShieldCheck, User, ClipboardList, Tag, FileText } from "lucide-react";
+import { ArrowLeft, Building, Calendar, Hash, ShieldCheck, User, Tag, FileText, ClipboardList } from "lucide-react";
 import { getAssetAssignmentByEmployee } from "../services/assetApi";
 
 interface SoftwareRequirement {
