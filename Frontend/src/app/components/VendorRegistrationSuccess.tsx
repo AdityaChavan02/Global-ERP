@@ -14,14 +14,25 @@ export default function VendorRegistrationSuccess() {
         const resp = await fetch(`/api/registration-data/${registrationId}?token=${formToken}`);
         if (resp.ok) {
           const result = await resp.json();
-          const record = result.data || {};
-          const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `vendor_registration_${registrationId}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
+          const request = result.data?.request || {};
+          const registrationData = result.data?.registrationData || {};
+          
+          // Import the PDF generator dynamically to avoid circular dependencies
+          const { printVendorRegistrationForm } = await import("../utils/vendorPdfGenerator");
+          
+          // Map the backend record to the expected VendorPDFData format
+          const vendorData = {
+            vendorId: request.id,
+            vendorName: request.vendorCompany || "Vendor",
+            email: request.vendorEmail || "",
+            companyName: registrationData?.formData?.companyProfile?.legalName || request.vendorCompany,
+            contactPerson: registrationData?.formData?.companyProfile?.contactPerson || "",
+            phone: registrationData?.formData?.companyProfile?.mobile || "",
+            approvedAt: request.updatedAt || request.createdAt,
+            registrationData: registrationData?.formData || {}
+          };
+          
+          printVendorRegistrationForm(vendorData);
           return;
         }
       } catch (err) {
@@ -33,13 +44,22 @@ export default function VendorRegistrationSuccess() {
     const localData = localStorage.getItem("vendorRegistrations");
     const registrations = localData ? JSON.parse(localData) : [];
     const record = registrations.find((r: any) => r.id === registrationId) || {};
-    const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `vendor_registration_${registrationId || "submission"}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    
+    // Dynamically import the PDF generator for the fallback case too
+    import("../utils/vendorPdfGenerator").then(({ printVendorRegistrationForm }) => {
+      const vendorData = {
+        vendorId: registrationId,
+        vendorName: record.companyProfile?.legalName || "Vendor",
+        email: record.companyProfile?.email || "",
+        companyName: record.companyProfile?.legalName || "",
+        contactPerson: record.companyProfile?.contactPerson || "",
+        phone: record.companyProfile?.mobile || "",
+        approvedAt: new Date().toISOString(),
+        registrationData: record || {}
+      };
+      
+      printVendorRegistrationForm(vendorData);
+    }).catch(console.error);
   };
 
   const handleClose = () => {

@@ -169,7 +169,7 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
   const [compliance, setCompliance] = useState<Record<string, boolean>>(
     Object.fromEntries(complianceItems.map((k) => [k, false]))
   );
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, string | null>>(
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, { name: string, data: string } | null>>(
     Object.fromEntries(complianceItems.map((k) => [k, null]))
   );
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -190,8 +190,13 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
   const handleFileChange = (item: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadedFiles((prev) => ({ ...prev, [item]: file.name }));
-    setCompliance((prev) => ({ ...prev, [item]: true }));
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64String = event.target?.result as string;
+      setUploadedFiles((prev) => ({ ...prev, [item]: { name: file.name, data: base64String } }));
+      setCompliance((prev) => ({ ...prev, [item]: true }));
+    };
+    reader.readAsDataURL(file);
   };
 
   const triggerFileInput = (item: string) => {
@@ -351,6 +356,7 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
       equipmentList,
       personnel,
       compliance,
+      uploadedFiles,
       escalationMatrix,
     };
     const resolvedVendorEmail = vendorEmail || companyProfile.email;
@@ -411,12 +417,13 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
     equipmentList,
     personnel,
     compliance,
+    uploadedFiles,
     escalationMatrix,
   });
 
   useEffect(() => {
     latestFormRef.current = buildDraftPayload();
-  }, [companyProfile, bankDetails, natureOfBusiness, experience, financial, equipmentList, personnel, compliance, escalationMatrix]);
+  }, [companyProfile, bankDetails, natureOfBusiness, experience, financial, equipmentList, personnel, compliance, uploadedFiles, escalationMatrix]);
 
   useEffect(() => {
     fetchExistingRegistration();
@@ -954,13 +961,13 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
                 <p className="text-[13px] font-bold text-[#078b35]">Step 1 — Download the NDA</p>
                 <p className="mt-1 text-xs text-[#2f8f55]">Click below to download the pre-filled NDA PDF</p>
                 <a
-                  // TODO: Replace "#" with the API-provided NDA download URL when the backend field is available.
-                  href={ndaDownloadUrl || "#"}
-                  download
+                  // TODO: Replace with backend NDA template URL if available.
+                  href="/NDA.docx"
+                  download="NDA.docx"
                   className="mt-2 inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-gray-600 transition-colors hover:border-gray-400"
                 >
                   <Download className="h-3 w-3" />
-                  Download NDA.pdf
+                  Download NDA.docx
                 </a>
               </div>
             </div>
