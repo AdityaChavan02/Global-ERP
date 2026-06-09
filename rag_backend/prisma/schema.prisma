@@ -229,23 +229,6 @@ model NominationSubmission {
   createdAt   DateTime @default(now())
 }
 
-model ExportInquirySubmission {
-  id            String   @id @default(uuid())
-  inquiryId     String   @unique
-  vendorName    String
-  companyName   String?
-  contactPerson String?
-  email         String
-  phone         String?
-  department    String   @default("Export")
-  formData      Json
-  submittedAt   DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  createdAt     DateTime @default(now())
-
-  @@map("export_inquiries")
-}
-
 model AssetAssignment {
   id            String   @id @default(uuid())
   employeeId    String   @unique // Reference to Employee.EMPNO
@@ -355,33 +338,6 @@ model ExportVendor {
   @@map("export_vendors")
 }
 
-model ExportInquiryPackage {
-  id            String   @id @default(uuid())
-  packageId     String   @unique
-  selectedForms Json
-  createdBy     String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  recipients ExportInquiryPackageRecipient[]
-
-  @@map("export_inquiry_packages")
-}
-
-model ExportInquiryPackageRecipient {
-  id        String   @id @default(uuid())
-  packageId String
-  package   ExportInquiryPackage @relation(fields: [packageId], references: [packageId], onDelete: Cascade)
-  vendorId  String?
-  vendorName String
-  vendorEmail String
-  link      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("export_inquiry_package_recipients")
-}
-
 model VendorRegistrationRequest {
   id                 String                 @id @default(uuid()) @db.Uuid
   formToken          String                 @unique @map("form_token")
@@ -483,4 +439,173 @@ model Vendor {
   @@index([departmentId])
   @@index([createdFromRequestId])
   @@map("vendors")
+}
+
+enum InquiryFormType {
+  OCEAN_FREIGHT
+  AIR_FREIGHT
+  RAIL_FREIGHT
+  ROAD_FREIGHT
+  CUSTOMS_CLEARANCE
+  TRANSPORT
+  PACKING_LABELLING_WH_RFQ
+}
+
+enum InquiryStatus {
+  DRAFT
+  SENT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model InquiryReferenceSequence {
+  id        String   @id @default(uuid())
+  year      Int
+  sequence  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([year])
+  @@map("inquiry_reference_sequences")
+}
+
+model ExportInquiry {
+  id               String            @id @default(uuid())
+  referenceNumber  String            @unique
+  formType         InquiryFormType   @default(OCEAN_FREIGHT)
+  status           InquiryStatus     @default(DRAFT)
+
+  // EXIM prefilled sections
+  // Ocean Freight: sectionA (Inquiry Details), sectionB (Routing), sectionC (Cargo & Container)
+  // PL & WH RFQ:  sectionA (Inquiry Details), sectionB (Cargo & Packing), sectionC (Labelling), sectionD (Storage Requirements)
+  sectionA         Json?
+  sectionB         Json?
+  sectionC         Json?
+  sectionD         Json?             // Used by PACKING_LABELLING_WH_RFQ (Storage Requirements)
+
+  // Metadata
+  createdBy        String            // EXIM user email
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  sentAt           DateTime?
+  deletedAt        DateTime?
+  deletedBy        String?
+  deletionReason   String?
+
+  // Relations
+  vendorAssignments InquiryVendorAssignment[]
+  submissions      InquirySubmission[]
+  archives         ApprovedInquiryArchive[]
+  auditLogs        InquiryAuditLog[]
+
+  @@index([referenceNumber])
+  @@index([formType])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("export_inquiries")
+}
+
+model InquiryVendorAssignment {
+  id           String    @id @default(uuid())
+  inquiryId    String
+  vendorId     String
+  vendorEmail  String
+  accessToken  String    @unique
+  sentAt       DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  inquiry      ExportInquiry     @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  submission   InquirySubmission?
+
+  @@unique([inquiryId, vendorId])
+  @@index([accessToken])
+  @@index([vendorEmail])
+  @@map("inquiry_vendor_assignments")
+}
+
+model InquirySubmission {
+  id                  String           @id @default(uuid())
+  inquiryId           String
+  assignmentId        String           @unique
+  vendorId            String
+  vendorEmail         String
+
+  status              InquiryStatus    @default(DRAFT)
+
+  // Vendor-filled sections for Ocean Freight (D–H)
+  sectionD            Json?            // Rate Quotation (Ocean Freight)
+  sectionE            Json?            // Transit & Schedule (Ocean Freight) / Warehouse Facility Details (RFQ)
+  sectionF            Json?            // Terms & Conditions (Ocean Freight)
+  sectionG            Json?            // Freight Forwarder Details (Ocean Freight) / Vendor Details (RFQ)
+  sectionH            Json?            // Approval & Authorization (Ocean Freight)
+
+  // Vendor-filled sections specific to PACKING_LABELLING_WH_RFQ (F1, F2)
+  sectionF1           Json?            // Packing & Labelling Charges
+  sectionF2           Json?            // Warehouse Charges
+
+  // Status tracking
+  submittedAt         DateTime?
+  approvedAt          DateTime?
+  rejectedAt          DateTime?
+  reviewedBy          String?
+  remarks             String?          // Rejection remarks
+
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  inquiry             ExportInquiry    @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  assignment          InquiryVendorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  archive             ApprovedInquiryArchive?
+
+  @@index([inquiryId])
+  @@index([vendorEmail])
+  @@index([status])
+  @@map("inquiry_submissions")
+}
+
+model ApprovedInquiryArchive {
+  id                 String          @id @default(uuid())
+  inquiryId          String
+  submissionId       String          @unique
+  referenceNumber    String
+  formType           InquiryFormType
+  vendorId           String
+  vendorEmail        String
+  inquirySnapshot    Json
+  submissionSnapshot Json
+  approvalStatus     InquiryStatus
+  revisionHistory    Json?
+  approvedAt         DateTime
+  approvedBy         String?
+  createdAt          DateTime        @default(now())
+
+  inquiry            ExportInquiry    @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  submission         InquirySubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([referenceNumber])
+  @@index([formType])
+  @@index([vendorEmail])
+  @@index([approvedAt])
+  @@map("approved_inquiry_archives")
+}
+
+model InquiryAuditLog {
+  id           String   @id @default(uuid())
+  inquiryId    String
+  submissionId String?
+  action       String
+  actor        String
+  remarks      String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  inquiry      ExportInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+
+  @@index([inquiryId])
+  @@index([submissionId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("inquiry_audit_logs")
 }

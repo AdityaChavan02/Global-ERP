@@ -5,11 +5,11 @@ import authRoutes from "./routes/authRoutes";
 import personalizationRoutes from "./routes/personalizationRoutes";
 import employeeRoutes from "./routes/employeeRoutes";
 import employeeQueryRoutes from "./routes/employeeQueryRoutes";
-import exportInquiryRoutes from "./routes/exportInquiryRoutes";
 import exportVendorRoutes from "./routes/exportVendorRoutes";
 import formSubmissionRoutes from "./routes/formSubmissionRoutes";
 import mailRoutes from "./routes/mailRoutes";
 import procurementRoutes from "./routes/procurementRoutes";
+import inquiryRoutes from "./routes/inquiryRoutes";
 // import vendorRoutes from "./routes/vendorRoutes"; // Disabled: Duplicate route with expiry bypass
 import chatRoutes from "./routes/chatRoutes";
 // import assetRoutes from "./routes/assetRoutes";
@@ -36,12 +36,12 @@ app.use("/api", authRoutes);
 app.use("/api", personalizationRoutes);
 app.use("/api", employeeRoutes);
 app.use("/api", employeeQueryRoutes);
-app.use("/api", exportInquiryRoutes);
 app.use("/api", exportVendorRoutes);
 app.use("/api", formSubmissionRoutes);
 // app.use("/api", vendorRoutes); // Disabled: Duplicate route with expiry bypass
 app.use("/api", procurementRoutes);
 app.use("/api", mailRoutes);
+app.use("/api", inquiryRoutes);
 app.use("/api", chatRoutes);
 // app.use("/api", assetRoutes);
 

@@ -18,89 +18,89 @@
 import logoSrc from "../../imports/image-1.png";
 
 export interface VendorPDFData {
-    vendorId?: string;
-    vendorName: string;
-    companyName?: string | null;
-    contactPerson?: string | null;
-    email: string;
-    phone?: string | null;
-    approvedAt?: string | null;
-    registrationData?: {
-        companyProfile?: Record<string, any>;
-        bankDetails?: Record<string, any>;
-        serviceCapabilities?: Record<string, any>;
-        experience?: Array<Record<string, any>>;
-        financial?: Array<Record<string, any>>;
-        personnel?: Array<Record<string, any>>;
-        compliance?: Record<string, any>;
-    };
+  vendorId?: string;
+  vendorName: string;
+  companyName?: string | null;
+  contactPerson?: string | null;
+  email: string;
+  phone?: string | null;
+  approvedAt?: string | null;
+  registrationData?: {
+    companyProfile?: Record<string, any>;
+    bankDetails?: Record<string, any>;
+    serviceCapabilities?: Record<string, any>;
+    experience?: Array<Record<string, any>>;
+    financial?: Array<Record<string, any>>;
+    personnel?: Array<Record<string, any>>;
+    compliance?: Record<string, any>;
+  };
 }
 
 const v = (val: any): string => {
-    if (val === null || val === undefined || val === "") return "";
-    if (typeof val === "boolean") return val ? "Yes" : "No";
-    if (Array.isArray(val)) return val.filter(Boolean).join(", ");
-    return String(val);
+  if (val === null || val === undefined || val === "") return "";
+  if (typeof val === "boolean") return val ? "Yes" : "No";
+  if (Array.isArray(val)) return val.filter(Boolean).join(", ");
+  return String(val);
 };
 
 const cell = (value: any, extra = "") =>
-    `<td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;color:#1a1a2e;${extra}">${v(value)}</td>`;
+  `<td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;color:#1a1a2e;${extra}">${v(value)}</td>`;
 
 const labelCell = (text: string, extra = "") =>
-    `<td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#1a1a2e;background:#eef0f8;white-space:nowrap;${extra}">${text}</td>`;
+  `<td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#1a1a2e;background:#eef0f8;white-space:nowrap;${extra}">${text}</td>`;
 
 const sectionHeader = (letter: string, title: string) =>
-    `<tr><td colspan="100%" style="background:#010073;color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:7px 10px;">
+  `<tr><td colspan="100%" style="background:#010073;color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:7px 10px;">
         <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;background:rgba(255,255,255,0.2);border-radius:3px;font-size:10px;font-weight:800;margin-right:8px;">${letter}</span>${title}
     </td></tr>`;
 
 const checkBox = (checked: boolean) =>
-    `<span style="display:inline-block;width:11px;height:11px;border:1.5px solid #555;border-radius:2px;margin-right:3px;vertical-align:middle;background:${checked ? "#010073" : "#fff"};position:relative;">
+  `<span style="display:inline-block;width:11px;height:11px;border:1.5px solid #555;border-radius:2px;margin-right:3px;vertical-align:middle;background:${checked ? "#010073" : "#fff"};position:relative;">
         ${checked ? '<span style="position:absolute;top:-1px;left:1px;color:#fff;font-size:9px;font-weight:900;">&#10003;</span>' : ""}
     </span>`;
 
 export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
-    const cp = vendor.registrationData?.companyProfile || {};
-    const bank = vendor.registrationData?.bankDetails || {};
-    const sc = vendor.registrationData?.serviceCapabilities || {};
-    const exp: Array<Record<string, any>> = vendor.registrationData?.experience || Array(4).fill({});
-    const fin: Array<Record<string, any>> = vendor.registrationData?.financial || Array(4).fill({});
-    const personnel: Array<Record<string, any>> = vendor.registrationData?.personnel || [];
-    const compliance: Record<string, any> = vendor.registrationData?.compliance || {};
+  const cp = vendor.registrationData?.companyProfile || {};
+  const bank = vendor.registrationData?.bankDetails || {};
+  const sc = vendor.registrationData?.serviceCapabilities || {};
+  const exp: Array<Record<string, any>> = vendor.registrationData?.experience || Array(4).fill({});
+  const fin: Array<Record<string, any>> = vendor.registrationData?.financial || Array(4).fill({});
+  const personnel: Array<Record<string, any>> = vendor.registrationData?.personnel || [];
+  const compliance: Record<string, any> = vendor.registrationData?.compliance || {};
 
-    const approvedDate = vendor.approvedAt
-        ? new Date(vendor.approvedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-        : "";
+  const approvedDate = vendor.approvedAt
+    ? new Date(vendor.approvedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+    : "";
 
-    const logisticsModes = ["Air", "Sea", "Rail", "Road"];
-    const selectedModes: string[] = Array.isArray(sc.logisticsModes) ? sc.logisticsModes : [];
+  const logisticsModes = ["Air", "Sea", "Rail", "Road"];
+  const selectedModes: string[] = Array.isArray(sc.logisticsModes) ? sc.logisticsModes : [];
 
-    const financialYears = ["FY 2025-26", "FY 2024-25", "FY 2023-24", "FY 2022-23"];
+  const financialYears = ["FY 2025-26", "FY 2024-25", "FY 2023-24", "FY 2022-23"];
 
-    const complianceItems = [
-        "PAN Copy",
-        "GST Certificate",
-        "Incorporation Certificate",
-        "MSME Certificate",
-        "Audited Financials",
-        "Work Orders Attached",
-        "ISO Certification",
-        "Labour License",
-        "EPF & ESIC Registration",
-    ];
+  const complianceItems = [
+    "PAN Copy",
+    "GST Certificate",
+    "Incorporation Certificate",
+    "MSME Certificate",
+    "Audited Financials",
+    "Work Orders Attached",
+    "ISO Certification",
+    "Labour License",
+    "EPF & ESIC Registration",
+  ];
 
-    // Ensure 4 experience entries
-    const expRows = Array.from({ length: 4 }, (_, i) => exp[i] || {});
-    // Ensure 4 financial entries
-    const finRows = Array.from({ length: 4 }, (_, i) => fin[i] || {});
-    // Ensure at least 4 personnel rows
-    const personnelRows = Array.from({ length: Math.max(4, personnel.length) }, (_, i) => personnel[i] || {});
+  // Ensure 4 experience entries
+  const expRows = Array.from({ length: 4 }, (_, i) => exp[i] || {});
+  // Ensure 4 financial entries
+  const finRows = Array.from({ length: 4 }, (_, i) => fin[i] || {});
+  // Ensure at least 4 personnel rows
+  const personnelRows = Array.from({ length: Math.max(4, personnel.length) }, (_, i) => personnel[i] || {});
 
-    const tableStyle = `width:100%;border-collapse:collapse;margin-bottom:0;`;
-    const thStyle = `background:#010073;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;padding:6px 8px;border:1px solid #010073;text-align:center;`;
-    const thLeftStyle = `${thStyle}text-align:left;`;
+  const tableStyle = `width:100%;border-collapse:collapse;margin-bottom:0;`;
+  const thStyle = `background:#010073;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;padding:6px 8px;border:1px solid #010073;text-align:center;`;
+  const thLeftStyle = `${thStyle}text-align:left;`;
 
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
@@ -308,14 +308,14 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         ${["Client 1", "Client 2", "Client 3", "Client 4"].map(c => `<th style="${thStyle}">${c}</th>`).join("")}
       </tr>
       ${[
-            ["Project Name", "projectName"],
-            ["Client Name", "clientName"],
-            ["Location", "location"],
-            ["Work Description", "workDescription"],
-            ["Contract Value (INR)", "contractValue"],
-            ["Year", "year"],
-            ["Completion Status", "completionStatus"],
-        ].map(([label, key], ri) => `
+      ["Project Name", "projectName"],
+      ["Client Name", "clientName"],
+      ["Location", "location"],
+      ["Work Description", "workDescription"],
+      ["Contract Value (INR)", "contractValue"],
+      ["Year", "year"],
+      ["Completion Status", "completionStatus"],
+    ].map(([label, key], ri) => `
       <tr style="background:${ri % 2 === 0 ? "#fff" : "#f7f8fc"};">
         ${labelCell(label)}
         ${expRows.map(e => cell(e[key])).join("")}
@@ -382,9 +382,9 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         <th style="${thStyle}">Remarks / Reference</th>
       </tr>
       ${complianceItems.map((item, i) => {
-            const isAttached = compliance[item] === true || compliance[item] === "Attached";
-            const isNA = compliance[item] === false || compliance[item] === "N/A" || compliance[item] === null;
-            return `
+      const isAttached = compliance[item] === true || compliance[item] === "Attached";
+      const isNA = compliance[item] === false || compliance[item] === "N/A" || compliance[item] === null;
+      return `
       <tr style="background:${i % 2 === 0 ? "#fff" : "#f7f8fc"};">
         <td style="border:1px solid #c8cfe0;padding:9px 10px;font-size:11px;text-align:center;font-weight:700;color:#555;width:50px;">${i + 1}</td>
         <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;width:300px;">${item}</td>
@@ -393,7 +393,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         </td>
         <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;min-height:26px;"></td>
       </tr>`;
-        }).join("")}
+    }).join("")}
     </table>
   </div>
 
@@ -457,16 +457,16 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
 
 /** Opens the PDF in a new tab and triggers the browser print dialog */
 export function printVendorRegistrationForm(vendor: VendorPDFData): void {
-    const html = buildVendorRegistrationPDFHtml(vendor);
-    const win = window.open("", "_blank", "width=900,height=700");
-    if (!win) {
-        alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
-        return;
-    }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    // Small delay so styles render before print dialog opens
-    setTimeout(() => win.print(), 600);
+  const html = buildVendorRegistrationPDFHtml(vendor);
+  const win = window.open("", "_blank", "width=900,height=700");
+  if (!win) {
+    alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
+    return;
+  }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  // Small delay so styles render before print dialog opens
+  setTimeout(() => win.print(), 600);
 }

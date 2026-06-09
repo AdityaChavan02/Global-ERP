@@ -20,11 +20,6 @@ import {
     getNominationSubmission,
     getAllNominationSubmissions,
     updateNominationSubmissionStatus,
-    // Export inquiry
-    submitExportInquiryForm,
-    getExportInquirySubmission,
-    getAllExportInquirySubmissions,
-    updateExportInquirySubmissionStatus,
     // All submissions
     getCandidateAllSubmissions,
 } from "../controllers/formSubmissionController";
@@ -66,10 +61,6 @@ router.patch("/forms/nomination/:submissionId/status", updateNominationSubmissio
 // ─────────────────────────────────────────────────────────────────
 // EXPORT INQUIRY FORM ROUTES
 // ─────────────────────────────────────────────────────────────────
-router.post("/forms/export-inquiry/submit", submitExportInquiryForm);
-router.get("/forms/export-inquiry/:inquiryId", getExportInquirySubmission);
-router.get("/forms/export-inquiry", getAllExportInquirySubmissions);
-router.patch("/forms/export-inquiry/:submissionId/status", updateExportInquirySubmissionStatus);
 
 // ─────────────────────────────────────────────────────────────────
 // GET ALL CANDIDATE SUBMISSIONS

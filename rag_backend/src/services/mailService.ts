@@ -235,39 +235,6 @@ export const emailTemplates = {
         text: `Welcome ${candidateName}! Please access your onboarding forms: Portal: ${links.portal}, Onboarding: ${links.onboarding}, ESI: ${links.esi}, EPF: ${links.epf}, Nomination: ${links.nomination}`,
     }),
 
-    exportInquiryEmail: (
-        vendorName: string,
-        link: string
-    ) => ({
-        subject: "Export Inquiry Form - Global-ERP",
-        html: `
-      <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
-        <h2 style="color: #010073;">Export Inquiry from Global-ERP</h2>
-        
-        <p>Dear ${vendorName},</p>
-        
-        <p>We are reaching out to request your export inquiry details. 
-        Please click the link below to access and submit your information:</p>
-        
-        <div style="margin: 20px 0; padding: 10px; background-color: #f8fafc; border-left: 4px solid #010073; border-radius: 4px;">
-          <p style="margin-bottom: 15px;"><strong>Export Inquiry Form</strong></p>
-          <a href="${link}" style="background-color: #010073; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">Open Form</a>
-        </div>
-        
-        <p style="color: #666; font-size: 14px;">If you have any questions or face any issues accessing the form, please contact us.</p>
-        
-        <br>
-        <p>Best regards,<br><strong>Global-ERP Team</strong></p>
-        
-        <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
-        <p style="font-size: 12px; color: #999; text-align: center;">
-          This is an automated message. Please do not reply to this email.
-        </p>
-      </div>
-    `,
-        text: `Dear ${vendorName}, please submit your export inquiry form using this link: ${link}`,
-    }),
-
     vendorRegistrationLinkEmail: (
         companyName: string,
         submissionDeadline: string,
@@ -456,19 +423,6 @@ export const sendCandidateLinks = async (
     });
 };
 
-// Helper function to send export inquiry email
-export const sendExportInquiryEmail = async (
-    email: string,
-    vendorName: string,
-    link: string
-) => {
-    const template = emailTemplates.exportInquiryEmail(vendorName, link);
-    return sendEmail({
-        to: email,
-        ...template,
-    });
-};
-
 // Helper function to send export vendor registration email
 export const sendExportVendorRegistrationEmail = async (
     email: string,
@@ -584,4 +538,274 @@ export const sendVendorRegistrationLinkEmail = async (
       text: template.text,
     });
   };
+
+type InquiryMailFormType =
+  | "OCEAN_FREIGHT"
+  | "AIR_FREIGHT"
+  | "RAIL_FREIGHT"
+  | "ROAD_FREIGHT"
+  | "CUSTOMS_CLEARANCE"
+  | "TRANSPORT"
+  | "PACKING_LABELLING_WH_RFQ";
+
+const inquiryFormMailMeta: Record<string, { title: string; footer: string; description: string; editableSections: string }> = {
+  OCEAN_FREIGHT: {
+    title: "Ocean Freight Inquiry Form",
+    footer: "Ocean Freight Inquiry Form",
+    description: "We have an ocean freight inquiry for your review.",
+    editableSections: "sections D through H",
+  },
+  AIR_FREIGHT: {
+    title: "Air Freight Inquiry Form",
+    footer: "Air Freight Inquiry Form",
+    description: "We have an air freight inquiry for your review.",
+    editableSections: "sections D through H",
+  },
+  RAIL_FREIGHT: {
+    title: "Rail Freight Inquiry Form",
+    footer: "Rail Freight Inquiry Form",
+    description: "We have a rail freight inquiry for your review.",
+    editableSections: "sections D through H",
+  },
+  ROAD_FREIGHT: {
+    title: "Road Freight Inquiry Form",
+    footer: "Road Freight Inquiry Form",
+    description: "We have a road transport inquiry for your review.",
+    editableSections: "sections D through H",
+  },
+  CUSTOMS_CLEARANCE: {
+    title: "Customs Clearance Inquiry Form",
+    footer: "Customs Clearance Inquiry Form",
+    description: "We have a customs clearance inquiry for your review.",
+    editableSections: "vendor response sections",
+  },
+  TRANSPORT: {
+    title: "Transport Inquiry Form",
+    footer: "Transport Inquiry Form",
+    description: "We have a transport inquiry for your review.",
+    editableSections: "vendor response sections",
+  },
+  PACKING_LABELLING_WH_RFQ: {
+    title: "Packing, Labelling & Warehouse RFQ",
+    footer: "Packing, Labelling & Warehouse RFQ",
+    description: "We have a packing, labelling and warehouse RFQ for your review.",
+    editableSections: "vendor-filled sections E through H",
+  },
+};
+
+const getInquiryMailMeta = (formType?: string) => inquiryFormMailMeta[formType || ""] || inquiryFormMailMeta.OCEAN_FREIGHT;
+
+// INQUIRY FORMS EMAILS
+export const sendInquiryFormEmail = async (
+  vendorEmail: string,
+  vendorName: string,
+  referenceNumber: string,
+  formLink: string,
+  shipmentDetails?: string,
+  formType?: InquiryMailFormType | string
+) => {
+  const meta = getInquiryMailMeta(formType);
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background-color: #003366; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
+        <h2 style="margin: 0;">${meta.title}</h2>
+      </div>
+
+      <div style="padding: 20px; border: 1px solid #ddd; border-top: none;">
+        <p>Dear <strong>${vendorName}</strong>,</p>
+
+        <p>${meta.description} Please find the details below:</p>
+
+        <div style="background-color: #f5f5f5; padding: 15px; margin: 15px 0; border-left: 4px solid #003366;">
+          <p><strong>Inquiry Reference Number:</strong> <span style="color: #003366; font-weight: bold;">${referenceNumber}</span></p>
+          ${shipmentDetails ? `<p><strong>Shipment Details:</strong><br/>${shipmentDetails}</p>` : ''}
+        </div>
+
+        <p><strong>Action Required:</strong></p>
+        <p>Please complete the inquiry form by clicking the button below. The prefilled sections contain details already populated by our team. You will need to fill in ${meta.editableSections} with your quotation and details.</p>
+
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${formLink}" style="display: inline-block; background-color: #003366; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+            Open Inquiry Form
+          </a>
+        </div>
+
+        <p style="color: #666; font-size: 12px; margin-top: 30px; border-top: 1px solid #ddd; padding-top: 15px;">
+          <strong>Important:</strong> Please do not modify the prefilled sections (A, B, C) as they contain locked information. You can only edit sections D through H.
+        </p>
+
+        <p style="color: #666; font-size: 12px;">
+          If you have any questions regarding this inquiry, please contact our export team.
+        </p>
+
+        <p style="color: #999; font-size: 11px; margin-top: 20px;">
+          This is an automated email. Please do not reply directly to this message.
+        </p>
+      </div>
+
+      <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
+        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to: vendorEmail,
+    subject: `${meta.title} Required - Reference: ${referenceNumber}`,
+    html,
+  });
+};
+
+export const sendInquirySubmissionNotification = async (
+  eximEmail: string,
+  vendorName: string,
+  referenceNumber: string,
+  reviewLink: string,
+  formType?: InquiryMailFormType | string
+) => {
+  const meta = getInquiryMailMeta(formType);
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background-color: #003366; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
+        <h2 style="margin: 0;">Inquiry Form Submission Received</h2>
+      </div>
+
+      <div style="padding: 20px; border: 1px solid #ddd; border-top: none;">
+        <p>Hello,</p>
+
+        <p>A vendor has submitted their response to an inquiry form.</p>
+
+        <div style="background-color: #f5f5f5; padding: 15px; margin: 15px 0; border-left: 4px solid #003366;">
+          <p><strong>Inquiry Reference:</strong> <span style="color: #003366; font-weight: bold;">${referenceNumber}</span></p>
+          <p><strong>Inquiry Type:</strong> ${meta.title}</p>
+          <p><strong>Vendor Name:</strong> ${vendorName}</p>
+          <p><strong>Status:</strong> <span style="color: #28a745;">Submitted</span></p>
+        </div>
+
+        <p><strong>Next Steps:</strong></p>
+        <ol>
+          <li>Review the submitted information</li>
+          <li>Approve or request revisions</li>
+          <li>Notify the vendor of your decision</li>
+        </ol>
+
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${reviewLink}" style="display: inline-block; background-color: #003366; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+            Review Submission
+          </a>
+        </div>
+      </div>
+
+      <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
+        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to: eximEmail,
+    subject: `Inquiry Submission Received - ${referenceNumber}`,
+    html,
+  });
+};
+
+export const sendInquiryApprovalEmail = async (
+  vendorEmail: string,
+  vendorName: string,
+  referenceNumber: string,
+  formType?: InquiryMailFormType | string
+) => {
+  const meta = getInquiryMailMeta(formType);
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background-color: #28a745; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
+        <h2 style="margin: 0;">Inquiry Submission Approved</h2>
+      </div>
+
+      <div style="padding: 20px; border: 1px solid #ddd; border-top: none;">
+        <p>Dear <strong>${vendorName}</strong>,</p>
+
+        <p>We are pleased to inform you that your inquiry response has been reviewed and <strong style="color: #28a745;">approved</strong>.</p>
+
+        <div style="background-color: #f5f5f5; padding: 15px; margin: 15px 0; border-left: 4px solid #28a745;">
+          <p><strong>Inquiry Reference:</strong> <span style="color: #28a745; font-weight: bold;">${referenceNumber}</span></p>
+          <p><strong>Inquiry Type:</strong> ${meta.title}</p>
+          <p><strong>Status:</strong> <span style="color: #28a745; font-weight: bold;">APPROVED</span></p>
+        </div>
+
+        <p>Thank you for your prompt response. We will proceed with the next steps of the freight process.</p>
+
+        <p>If you have any questions, please do not hesitate to contact us.</p>
+      </div>
+
+      <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
+        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to: vendorEmail,
+    subject: `Inquiry Approved - Reference: ${referenceNumber}`,
+    html,
+  });
+};
+
+export const sendInquiryRejectionEmail = async (
+  vendorEmail: string,
+  vendorName: string,
+  referenceNumber: string,
+  remarks: string,
+  resubmitLink: string,
+  formType?: InquiryMailFormType | string
+) => {
+  const meta = getInquiryMailMeta(formType);
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background-color: #dc3545; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
+        <h2 style="margin: 0;">Inquiry Submission Requires Revision</h2>
+      </div>
+
+      <div style="padding: 20px; border: 1px solid #ddd; border-top: none;">
+        <p>Dear <strong>${vendorName}</strong>,</p>
+
+        <p>Your inquiry response has been reviewed and requires some revisions before it can be approved.</p>
+
+        <div style="background-color: #f5f5f5; padding: 15px; margin: 15px 0; border-left: 4px solid #dc3545;">
+          <p><strong>Inquiry Reference:</strong> <span style="color: #dc3545; font-weight: bold;">${referenceNumber}</span></p>
+          <p><strong>Inquiry Type:</strong> ${meta.title}</p>
+          <p><strong>Status:</strong> <span style="color: #dc3545; font-weight: bold;">REVISION REQUIRED</span></p>
+        </div>
+
+        <p><strong>Feedback from our team:</strong></p>
+        <div style="background-color: #fff3cd; padding: 12px; margin: 15px 0; border-left: 4px solid #ffc107; color: #333;">
+          <p style="margin: 0;">${remarks}</p>
+        </div>
+
+        <p><strong>Please correct the above items and resubmit:</strong></p>
+
+        <div style="text-align: center; margin: 25px 0;">
+          <a href="${resubmitLink}" style="display: inline-block; background-color: #003366; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+            Resubmit Form
+          </a>
+        </div>
+
+        <p style="color: #666; font-size: 12px;">
+          Note: Your previous submission has been saved. You can edit and resubmit the form using the link above. Sections A, B, and C remain locked and cannot be modified.
+        </p>
+      </div>
+
+      <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
+        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to: vendorEmail,
+    subject: `Inquiry Revision Required - Reference: ${referenceNumber}`,
+    html,
+  });
+};
+
 export default transporter;

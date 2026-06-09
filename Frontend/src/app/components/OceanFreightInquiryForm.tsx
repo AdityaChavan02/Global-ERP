@@ -1,0 +1,708 @@
+import React, { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { inquiryApi } from "../services/apiClient";
+import logoSrc from "../../imports/image-1.png";
+import { PortSearchInput } from "./PortSearchInput";
+import { ShippingLineInput } from "./ShippingLineInput";
+import { IncotermInput } from "./IncotermInput";
+
+/* ─── Types ──────────────────────────────────────────────────────────────── */
+interface FormData {
+  sectionD: any;
+  sectionE: any;
+  sectionF: any;
+  sectionG: any;
+  sectionH: any;
+}
+interface OceanFreightInquiryFormProps {
+  token: string;
+  onSubmitSuccess?: () => void;
+}
+
+/* ─── Charge heads ───────────────────────────────────────────────────────── */
+type RowColor = "white" | "blue" | "pink" | "yellow";
+interface ChargeHead { sno: number; name: string; color: RowColor; }
+
+const CHARGE_HEADS: ChargeHead[] = [
+  { sno: 1, name: "Base Ocean Freight", color: "white" },
+  { sno: 2, name: "BAF (Bunker Adjustment Factor)", color: "white" },
+  { sno: 3, name: "CAF (Currency Adjustment Factor)", color: "white" },
+  { sno: 4, name: "PSS (Peak Season Surcharge)", color: "white" },
+  { sno: 5, name: "GRI (General Rate Increase)", color: "white" },
+  { sno: 6, name: "EBS (Emergency Bunker Surcharge)", color: "white" },
+  { sno: 7, name: "LSS (Low Sulphur Surcharge)", color: "white" },
+  { sno: 8, name: "THC – Origin", color: "blue" },
+  { sno: 9, name: "THC – Destination", color: "blue" },
+  { sno: 10, name: "ISPS Charges", color: "white" },
+  { sno: 11, name: "Documentation Fee", color: "pink" },
+  { sno: 12, name: "BL Fee / Express BL Fee", color: "pink" },
+  { sno: 13, name: "Seal Charges", color: "pink" },
+  { sno: 14, name: "VGM Declaration Fee", color: "white" },
+  { sno: 15, name: "Container Deposit", color: "white" },
+  { sno: 16, name: "Port Surcharge / Congestion Surcharge", color: "white" },
+  { sno: 17, name: "War Risk Premium", color: "white" },
+  { sno: 18, name: "Piracy Surcharge", color: "white" },
+  { sno: 19, name: "Equipment Repositioning Surcharge", color: "white" },
+  { sno: 20, name: "Low Water Surcharge", color: "white" },
+  { sno: 21, name: "CFS Charges – Origin", color: "white" },
+  { sno: 22, name: "CFS Charges – Destination", color: "white" },
+  { sno: 23, name: "Consolidation Fee", color: "white" },
+  { sno: 24, name: "De-consolidation Fee", color: "white" },
+  { sno: 25, name: "Warehouse / Storage Charges", color: "white" },
+  { sno: 26, name: "Handling Charges", color: "yellow" },
+  { sno: 27, name: "Reefer Plug-in Charges (per day)", color: "yellow" },
+  { sno: 28, name: "Reefer Monitoring Charges", color: "yellow" },
+  { sno: 29, name: "ODC Surcharge", color: "white" },
+  { sno: 30, name: "Demurrage (per day)", color: "pink" },
+  { sno: 31, name: "Detention (per day)", color: "pink" },
+  { sno: 32, name: "Insurance (if CIF/CIP)", color: "white" },
+  { sno: 33, name: "Agency Fee", color: "white" },
+  { sno: 34, name: "Inland Transport (Door to Port)", color: "blue" },
+  { sno: 35, name: "Inland Transport (Port to Door)", color: "blue" },
+  { sno: 36, name: "Customs Clearance", color: "pink" },
+  { sno: 37, name: "Other Surcharges / Charges", color: "white" },
+];
+
+const ROW_BG: Record<RowColor, string> = {
+  white: "bg-white",
+  blue: "bg-sky-50",
+  pink: "bg-rose-50",
+  yellow: "bg-amber-50",
+};
+
+const CURRENCIES = [
+  "AED", "AUD", "BDT", "BHD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK",
+  "EGP", "EUR", "GBP", "HKD", "HUF", "IDR", "ILS", "INR", "JPY", "KES",
+  "KRW", "KWD", "LKR", "MAD", "MXN", "MYR", "NGN", "NOK", "NZD", "OMR",
+  "PHP", "PKR", "PLN", "QAR", "RUB", "SAR", "SEK", "SGD", "THB", "TRY",
+  "TWD", "UAH", "USD", "VND", "ZAR",
+];
+
+const CURRENCY_LABELS: Record<string, string> = {
+  AED: "UAE Dirham", AUD: "Australian Dollar", BDT: "Bangladeshi Taka",
+  BHD: "Bahraini Dinar", BRL: "Brazilian Real", CAD: "Canadian Dollar",
+  CHF: "Swiss Franc", CNY: "Chinese Yuan", EUR: "Euro", GBP: "British Pound",
+  HKD: "Hong Kong Dollar", INR: "Indian Rupee", JPY: "Japanese Yen",
+  KWD: "Kuwaiti Dinar", MYR: "Malaysian Ringgit", NOK: "Norwegian Krone",
+  NZD: "New Zealand Dollar", OMR: "Omani Rial", QAR: "Qatari Riyal",
+  RUB: "Russian Ruble", SAR: "Saudi Riyal", SEK: "Swedish Krona",
+  SGD: "Singapore Dollar", THB: "Thai Baht", TRY: "Turkish Lira",
+  USD: "US Dollar", ZAR: "South African Rand",
+};
+
+const PER_UNIT_OPTIONS = [
+  "Per Container", "Per B/L", "Per Shipment", "Per CBM", "Per W/M", "Per MT",
+  "Per KG", "Per Package", "Per Pallet", "Per TEU", "Per FEU",
+  "Per Container Per Day", "Flat Rate", "Per ft", "Per sq.m", "Per ton",
+  "Per HBL", "Per piece", "Per drum", "Min", "Max",
+];
+
+const CONTAINER_TYPES = ["20GP", "40GP", "40HC", "20RF", "40RF", "20OT", "40OT", "20FR", "40FR"];
+
+const PAYMENT_TERMS_OPTIONS = [
+  "Prepaid", "Collect", "Net 15 Days", "Net 30 Days", "Net 45 Days", "Net 60 Days", "Advance",
+];
+
+const SAILING_FREQ_OPTIONS = [
+  "Daily", "Weekly", "Bi-Weekly", "Twice Weekly", "Monthly", "On Request",
+];
+
+/* ─── Styles ─────────────────────────────────────────────────────────────── */
+const sectionHeaderClass = "bg-[#010073] text-white px-6 py-3";
+const roInput = "mt-1 block w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded text-gray-600 text-sm";
+const edInput = "mt-1 block w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20";
+const edSelect = "mt-1 block w-full px-3 py-2 pr-9 border border-gray-300 rounded-md text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const tblInput = "w-full px-2 py-1 border border-gray-300 rounded text-xs focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20";
+const tblSelect = "w-full px-2 py-1 pr-6 border border-gray-300 rounded text-xs bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const lbl = "text-gray-700 text-xs font-semibold uppercase tracking-wide";
+
+/* ─── Helpers ────────────────────────────────────────────────────────────── */
+const ReadOnlyField: React.FC<{
+  label: string; value?: string; colSpan?: string; multiline?: boolean;
+}> = ({ label, value, colSpan, multiline }) => (
+  <div className={colSpan || ""}>
+    <label className={lbl}>{label}</label>
+    {multiline
+      ? <textarea value={value || ""} disabled rows={2} className={roInput + " resize-none"} />
+      : <input type="text" value={value || ""} disabled className={roInput} />}
+  </div>
+);
+
+const AuthCard: React.FC<{
+  title: string; nameKey: string; sigKey: string; dateKey: string;
+  isView: boolean; register: any;
+}> = ({ title, nameKey, sigKey, dateKey, isView, register }) => (
+  <div className="border border-gray-200 rounded-lg p-4">
+    <h4 className="text-sm font-bold text-gray-800 mb-4 uppercase tracking-wide">{title}</h4>
+    <div className="space-y-3">
+      {[
+        { label: "Name", key: nameKey, type: "text" },
+        { label: "Signature", key: sigKey, type: "text" },
+        { label: "Date", key: dateKey, type: isView ? "text" : "date" },
+      ].map(({ label, key, type }) => (
+        <div key={key}>
+          <label className="text-xs text-gray-500">{label}</label>
+          <input type={type} {...register(key)} disabled={isView}
+            className={isView ? roInput : edInput} />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MAIN COMPONENT
+   ═══════════════════════════════════════════════════════════════════════════ */
+export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = ({ token, onSubmitSuccess }) => {
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [inquiryData, setInquiryData] = useState<any>(null);
+  const [formMode, setFormMode] = useState<"EDIT" | "VIEW">("EDIT");
+  const [rejectionRemarks, setRejectionRemarks] = useState<string | null>(null);
+  const [applyAllCurrency, setApplyAllCurrency] = useState(false);
+
+  const { register, handleSubmit, reset, setValue, watch } = useForm<FormData>();
+  const firstRowCurrency = watch("sectionD.charges.1.currency");
+
+  useEffect(() => {
+    if (applyAllCurrency && firstRowCurrency) {
+      CHARGE_HEADS.forEach((ch) => setValue(`sectionD.charges.${ch.sno}.currency` as any, firstRowCurrency));
+      setValue("sectionD.totalCurrency" as any, firstRowCurrency);
+    }
+  }, [firstRowCurrency, applyAllCurrency, setValue]);
+
+  /* ─── Load ────────────────────────────────────────────────────────────── */
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const res: any = await inquiryApi.getInquiryByToken(token);
+        if (!res.success) { setError(res.message || "Failed to load inquiry"); return; }
+        const { inquiry, submission: sub, formMode: mode } = res.data;
+        setInquiryData(inquiry);
+        setFormMode(mode);
+        if (sub) {
+          reset({ sectionD: sub.sectionD, sectionE: sub.sectionE, sectionF: sub.sectionF, sectionG: sub.sectionG, sectionH: sub.sectionH });
+          if (sub.remarks) setRejectionRemarks(sub.remarks);
+        }
+      } catch { setError("Failed to load inquiry form. Please try again."); }
+      finally { setLoading(false); }
+    };
+    if (token) load();
+  }, [token, reset]);
+
+  /* ─── Submit ──────────────────────────────────────────────────────────── */
+  const onSubmit = async (data: FormData) => {
+    try {
+      setSubmitting(true);
+      const res: any = await inquiryApi.submitResponse(token, {
+        sectionD: data.sectionD, sectionE: data.sectionE,
+        sectionF: data.sectionF, sectionG: data.sectionG, sectionH: data.sectionH,
+      });
+      if (res.success) { setFormMode("VIEW"); setSubmitted(true); setError(null); onSubmitSuccess?.(); }
+      else setError(res.message || "Failed to submit form");
+    } catch (err: any) { setError(err.message || "Failed to submit form"); }
+    finally { setSubmitting(false); }
+  };
+
+  /* ─── Guards ──────────────────────────────────────────────────────────── */
+  if (loading) return (
+    <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="text-center">
+        <div className="animate-spin h-10 w-10 border-4 border-[#010073] border-t-transparent rounded-full mx-auto mb-4" />
+        <p className="text-lg text-gray-600">Loading Ocean Freight Inquiry form…</p>
+      </div>
+    </div>
+  );
+  if (error && !inquiryData) return (
+    <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="bg-white rounded-lg shadow-lg p-8 text-center max-w-md">
+        <div className="text-red-500 text-5xl mb-4">⚠</div>
+        <h1 className="text-xl font-bold text-gray-900 mb-2">Error</h1>
+        <p className="text-gray-600">{error}</p>
+      </div>
+    </div>
+  );
+
+  const sA = inquiryData?.sectionA || {};
+  const sB = inquiryData?.sectionB || {};
+  const sC = inquiryData?.sectionC || {};
+  const containerRows = sC?.containerRequirements || [];
+  const dimensionRows = sC?.dimensionRows || [];
+  const isView = formMode === "VIEW";
+
+  /* ═══ RENDER ══════════════════════════════════════════════════════════════ */
+  return (
+    <div className="min-h-screen bg-gray-100 py-6">
+      <div className="max-w-[1200px] mx-auto px-4">
+
+        {/* ══ HEADER ════════════════════════════════════════════════════════ */}
+        <div className="bg-[#010073] text-white rounded-t-lg flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-5">
+            <div className="rounded bg-white p-2">
+              <img src={logoSrc} alt="COMPANY Logo" className="h-12 w-24 object-contain" />
+            </div>
+            <div className="border-l border-white/30 pl-5">
+              <h1 className="text-xl font-bold">Ocean Freight Inquiry Form</h1>
+              <p className="text-xs opacity-70">
+                [Company Name] &nbsp;|&nbsp; FCL – 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-6 text-right text-sm shrink-0">
+            <div><span className="block text-[10px] uppercase opacity-60">Form No.</span><span className="font-bold text-xs">COMPANY/EXIM/FRM-007</span></div>
+            <div><span className="block text-[10px] uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "—"}</span></div>
+            <div><span className="block text-[10px] uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
+            <div><span className="block text-[10px] uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
+          </div>
+        </div>
+
+        {/* ── Status banners ─────────────────────────────────────────────── */}
+        {(isView || submitted) && (
+          <div className="bg-green-50 border-l-4 border-green-500 p-4">
+            <p className="text-green-800 font-semibold">✓ Form submitted successfully. You can view your response below but cannot make further changes.</p>
+          </div>
+        )}
+        {rejectionRemarks && (
+          <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4">
+            <p className="text-yellow-900 font-semibold mb-1">Revision Required:</p>
+            <p className="text-yellow-800">{rejectionRemarks}</p>
+          </div>
+        )}
+        {error && (
+          <div className="bg-red-50 border-l-4 border-red-500 p-4">
+            <p className="text-red-800">{error}</p>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+
+          {/* ══ A — INQUIRY DETAILS (read-only) ═══════════════════════════ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
+            </div>
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+              <ReadOnlyField label="Inquiry Ref. No." value={sA.inquiryRefNo} />
+              <ReadOnlyField label="Service Type" value={sA.serviceType} />
+              <ReadOnlyField label="Carrier Name" value={sA.carrierName} />
+              <ReadOnlyField label="Service Contract Ref." value={sA.serviceContractRef} />
+              <ReadOnlyField label="Freight Mode" value={sA.freightMode} />
+              <ReadOnlyField
+                label="Validity Required Till"
+                value={sA.validityRequiredTill ? new Date(sA.validityRequiredTill).toLocaleDateString("en-GB") : ""}
+              />
+              <ReadOnlyField label="Shipment Direction" value={sA.shipmentDirection} colSpan="col-span-2" />
+            </div>
+          </div>
+
+          {/* ══ B — ROUTING DETAILS (read-only) ═══════════════════════════ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;ROUTING DETAILS</h2>
+            </div>
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+              <div><label className={lbl}>Place of Receipt</label><PortSearchInput value={sB.placeOfReceipt || ""} onChange={() => { }} disabled className={roInput} /></div>
+              <div><label className={lbl}>Place of Delivery</label><PortSearchInput value={sB.placeOfDelivery || ""} onChange={() => { }} disabled className={roInput} /></div>
+              <div><label className={lbl}>Port of Loading (POL)</label><PortSearchInput value={sB.portOfLoading || ""} onChange={() => { }} disabled className={roInput} /></div>
+              <div><label className={lbl}>Port of Discharge (POD)</label><PortSearchInput value={sB.portOfDischarge || ""} onChange={() => { }} disabled className={roInput} /></div>
+              <ReadOnlyField label="CFS of Origin" value={sB.cfsOrigin} />
+              <ReadOnlyField label="CFS of Destination" value={sB.cfsDestination} />
+              <div className="col-span-2"><label className={lbl}>Preferred Route (Via)</label><PortSearchInput value={sB.preferredRoute || ""} onChange={() => { }} disabled className={roInput} /></div>
+              <ReadOnlyField label="Preferred ETD" value={sB.preferredEtd ? new Date(sB.preferredEtd).toLocaleDateString("en-GB") : ""} />
+              <ReadOnlyField label="Required ETA" value={sB.requiredEta ? new Date(sB.requiredEta).toLocaleDateString("en-GB") : ""} />
+              <ReadOnlyField label="Transshipment" value={sB.transshipment} />
+              <div><label className={lbl}>Incoterm</label><IncotermInput value={sB.incoterm || ""} onChange={() => { }} disabled className={roInput} /></div>
+              <div className="col-span-2 md:col-span-4"><label className={lbl}>Preferred Shipping Line</label><ShippingLineInput value={sB.preferredShippingLine || ""} onChange={() => { }} disabled className={roInput} /></div>
+            </div>
+          </div>
+
+          {/* ══ C — CARGO & CONTAINER DETAILS (read-only) ════════════════ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;CARGO &amp; CONTAINER DETAILS</h2>
+            </div>
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+              <ReadOnlyField label="Commodity Description" value={sC.commodityDescription} colSpan="col-span-2 md:col-span-4" multiline />
+              <ReadOnlyField label="HS Code" value={sC.hsCode} />
+              <ReadOnlyField label="Total Net Weight (KG)" value={sC.totalNetWeight} />
+              <ReadOnlyField label="Total Gross Weight (KG)" value={sC.totalGrossWeight} />
+              <ReadOnlyField label="Total Volume (CBM)" value={sC.totalVolume} />
+              <ReadOnlyField label="No. of Packages" value={sC.noOfPackages} />
+              <ReadOnlyField label="Package Type" value={sC.packageType} />
+              <ReadOnlyField label="Cargo Nature" value={sC.cargoNature} />
+              <ReadOnlyField label="DG Class" value={sC.dgClass} />
+              <ReadOnlyField label="Stackable" value={sC.stackable} />
+              <ReadOnlyField label="Cargo Class" value={sC.cargoClass} />
+            </div>
+
+            {/* Container / Unit Requirements Table */}
+            <div className="px-5 pb-4">
+              <p className="text-xs font-semibold text-[#010073] underline mb-2 mt-1">Container / Unit Requirements</p>
+              <div className="overflow-x-auto border border-gray-200 rounded">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-[#010073] text-white">
+                      {["S.No.", "Container Type", "Qty", "Tare Wt (kg)", "Cargo Wt (kg)", "Commodity", "Temperature", "Special Req."].map(h => (
+                        <th key={h} className="px-3 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(containerRows.length > 0 ? containerRows : [{}]).map((row: any, i: number) => (
+                      <tr key={i} className={i % 2 === 0 ? "bg-sky-50/40" : "bg-white"}>
+                        <td className="px-3 py-1.5 text-gray-400">{i + 1}</td>
+                        {(["containerType", "qty", "tareWt", "cargoWt", "commodity", "temperature", "specialReq"] as const).map(f => (
+                          <td key={f} className="px-2 py-1.5">
+                            <input disabled value={row[f] || ""} className={roInput + " !mt-0 !py-1"} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Dimensions Table */}
+            <div className="px-5 pb-5">
+              <p className="text-xs font-semibold text-[#010073] underline mb-2">Dimensions</p>
+              <div className="overflow-x-auto border border-gray-200 rounded">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-[#010073] text-white">
+                      {["S.No.", "No. of Packages", "Length", "Width", "Height", "Unit"].map(h => (
+                        <th key={h} className="px-3 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(dimensionRows.length > 0 ? dimensionRows : [{}]).map((row: any, i: number) => (
+                      <tr key={i} className={i % 2 === 0 ? "bg-sky-50/40" : "bg-white"}>
+                        <td className="px-3 py-1.5 text-gray-400">{i + 1}</td>
+                        {(["noOfPackages", "length", "width", "height", "unit"] as const).map(f => (
+                          <td key={f} className="px-2 py-1.5">
+                            <input disabled value={row[f] || ""} className={roInput + " !mt-0 !py-1"} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {/* ══ D — RATE QUOTATION (vendor-editable) ════════════════════ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">
+                D.&nbsp;&nbsp;RATE QUOTATION&nbsp;
+                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY CHA / FREIGHT FORWARDER / NVOCC / SHIPPING LINE)</span>
+              </h2>
+            </div>
+
+            {/* Colour legend */}
+            <div className="flex flex-wrap items-center gap-4 px-6 py-2 border-b border-gray-100 bg-gray-50 text-xs text-gray-600">
+              <span className="font-semibold">Legend:</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded bg-sky-100 border border-sky-300"></span>Port / Handling Charges</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded bg-rose-100 border border-rose-300"></span>Documentation / Penalties</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded bg-amber-100 border border-amber-300"></span>Reefer Charges</span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="bg-[#010073] text-white">
+                    <th className="px-3 py-2 text-left text-xs font-semibold w-10 border border-[#010073]">S.No.</th>
+                    <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">
+                      Currency
+                      {!isView && (
+                        <div className="flex items-center justify-center gap-1 mt-1 font-normal text-[10px] normal-case">
+                          <input type="checkbox" id="apply-all-curr" checked={applyAllCurrency}
+                            onChange={(e) => setApplyAllCurrency(e.target.checked)}
+                            className="h-3 w-3 accent-white cursor-pointer" />
+                          <label htmlFor="apply-all-curr" className="cursor-pointer select-none">apply to all</label>
+                        </div>
+                      )}
+                    </th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Container Type</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Per Unit</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Validity</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-32 border border-[#010073]">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CHARGE_HEADS.map((ch, idx) => (
+                    <tr key={ch.sno} className={ROW_BG[ch.color]}>
+                      <td className="px-3 py-1.5 border border-gray-200 text-xs text-gray-400 text-center">{ch.sno}</td>
+                      <td className="px-3 py-1.5 border border-gray-200 text-xs font-medium text-gray-800">{ch.name}</td>
+                      <td className="px-1 py-1 border border-gray-200">
+                        <select {...register(`sectionD.charges.${ch.sno}.currency` as any)} disabled={isView} className={tblSelect}>
+                          <option value="">— Select —</option>
+                          {CURRENCIES.map(c => (
+                            <option key={c} value={c}>{c}{CURRENCY_LABELS[c] ? ` – ${CURRENCY_LABELS[c]}` : ""}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-1 py-1 border border-gray-200">
+                        <input {...register(`sectionD.charges.${ch.sno}.rate` as any)} disabled={isView} placeholder="0.00" className={tblInput} />
+                      </td>
+                      <td className="px-1 py-1 border border-gray-200">
+                        <select {...register(`sectionD.charges.${ch.sno}.containerType` as any)} disabled={isView} className={tblSelect}>
+                          <option value="">— Select —</option>
+                          {CONTAINER_TYPES.map(o => <option key={o} value={o}>{o}</option>)}
+                        </select>
+                      </td>
+                      <td className="px-1 py-1 border border-gray-200">
+                        <select {...register(`sectionD.charges.${ch.sno}.perUnit` as any)} disabled={isView} className={tblSelect}>
+                          <option value="">— Select —</option>
+                          {PER_UNIT_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                        </select>
+                      </td>
+                      <td className="px-1 py-1 border border-gray-200">
+                        <input type={isView ? "text" : "date"} {...register(`sectionD.charges.${ch.sno}.validity` as any)} disabled={isView} className={tblInput} />
+                      </td>
+                      <td className="px-1 py-1 border border-gray-200">
+                        <input {...register(`sectionD.charges.${ch.sno}.remarks` as any)} disabled={isView} className={tblInput} />
+                      </td>
+                    </tr>
+                  ))}
+                  {/* Total row */}
+                  <tr className="bg-[#010073] text-white font-bold">
+                    <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={2}>TOTAL ESTIMATED COST</td>
+                    <td className="px-1 py-1 border border-[#010073]">
+                      <select {...register("sectionD.totalCurrency" as any)} disabled={isView}
+                        className={tblSelect + " !bg-transparent !text-white !border-white/30 [&>option]:text-black [&>option]:bg-white"}>
+                        <option value="">— Select —</option>
+                        {CURRENCIES.map(c => <option key={c} value={c} className="text-black">{c}</option>)}
+                      </select>
+                    </td>
+                    <td className="px-1 py-1 border border-[#010073]">
+                      <input {...register("sectionD.totalRate" as any)} disabled={isView} placeholder="0.00"
+                        className={tblInput + " !bg-white/10 !text-white !border-white/30"} />
+                    </td>
+                    <td className="px-3 py-2 border border-[#010073]" colSpan={4}></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* ══ E — TRANSIT & SCHEDULE (vendor-editable) ════════════════ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">
+                E.&nbsp;&nbsp;TRANSIT &amp; SCHEDULE INFORMATION&nbsp;
+                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY SERVICE PROVIDER)</span>
+              </h2>
+            </div>
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+              <div className="col-span-2">
+                <label className={lbl}>Vessel Name / Voyage</label>
+                <input type="text" {...register("sectionE.vesselName")} disabled={isView}
+                  placeholder="e.g. MSC OSCAR – Voyage 032W"
+                  className={isView ? roInput : edInput} />
+              </div>
+              {/* Sailing Frequency dropdown */}
+              <div>
+                <label className={lbl}>Sailing Frequency</label>
+                {isView ? (
+                  <input {...register("sectionE.sailingFrequency")} disabled className={roInput} />
+                ) : (
+                  <select {...register("sectionE.sailingFrequency")} className={edSelect}>
+                    <option value="">— Select —</option>
+                    {SAILING_FREQ_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                )}
+              </div>
+              {/* Transshipment radio-style select */}
+              <div>
+                <label className={lbl}>Transshipment</label>
+                {isView ? (
+                  <input {...register("sectionE.transshipment")} disabled className={roInput} />
+                ) : (
+                  <select {...register("sectionE.transshipment")} className={edSelect}>
+                    <option value="">— Select —</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                )}
+              </div>
+              <div>
+                <label className={lbl}>ETD</label>
+                <input type={isView ? "text" : "date"} {...register("sectionE.etd")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>ETA</label>
+                <input type={isView ? "text" : "date"} {...register("sectionE.eta")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Transit Time (Days)</label>
+                <input type="text" {...register("sectionE.transitTimeDays")} disabled={isView}
+                  placeholder="e.g. 18–21" className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Transshipment Port</label>
+                <input type="text" {...register("sectionE.transshipmentPort")} disabled={isView}
+                  placeholder="e.g. Colombo, Singapore"
+                  className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Cutoff — Gate In</label>
+                <input type={isView ? "text" : "date"} {...register("sectionE.cutoffGateIn")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Cutoff — Shipping Bill</label>
+                <input type={isView ? "text" : "date"} {...register("sectionE.cutoffShippingBill")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Cutoff — SI Instructions</label>
+                <input type={isView ? "text" : "date"} {...register("sectionE.cutoffSiInstructions")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Cutoff — VGM</label>
+                <input type={isView ? "text" : "date"} {...register("sectionE.cutoffVgm")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+            </div>
+          </div>
+
+          {/* ══ F — TERMS & CONDITIONS (vendor-editable) ════════════════ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">F.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
+            </div>
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+              <div>
+                <label className={lbl}>Rate Validity</label>
+                <input type={isView ? "text" : "date"} {...register("sectionF.rateValidity")} disabled={isView}
+                  className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Payment Terms</label>
+                {isView ? (
+                  <input {...register("sectionF.paymentTerms")} disabled className={roInput} />
+                ) : (
+                  <select {...register("sectionF.paymentTerms")} className={edSelect}>
+                    <option value="">— Select —</option>
+                    {PAYMENT_TERMS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                )}
+              </div>
+              <div>
+                <label className={lbl}>Free Days — Demurrage</label>
+                <input type="number" min="0" {...register("sectionF.freeDaysDemurrage")} disabled={isView}
+                  placeholder="e.g. 5" className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Free Days — Detention</label>
+                <input type="number" min="0" {...register("sectionF.freeDaysDetention")} disabled={isView}
+                  placeholder="e.g. 7" className={isView ? roInput : edInput} />
+              </div>
+              <div className="col-span-2 md:col-span-4">
+                <label className={lbl}>Special Conditions / Remarks</label>
+                <textarea rows={3} {...register("sectionF.specialConditions")} disabled={isView}
+                  className={isView ? roInput + " resize-none" : edInput + " resize-none"} />
+              </div>
+            </div>
+          </div>
+
+          {/* ══ G — FREIGHT FORWARDER / NVOCC DETAILS (vendor-editable) ═ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">
+                G.&nbsp;&nbsp;FREIGHT FORWARDER / CONSOLIDATOR / NVOCC DETAILS&nbsp;
+                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY SERVICE PROVIDER)</span>
+              </h2>
+            </div>
+            <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+              <div>
+                <label className={lbl}>Company Name</label>
+                <input type="text" {...register("sectionG.companyName")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Contact Person</label>
+                <input type="text" {...register("sectionG.contactPerson")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Designation</label>
+                <input type="text" {...register("sectionG.designation")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Email</label>
+                <input type="email" {...register("sectionG.email")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Phone</label>
+                <input type="tel" {...register("sectionG.phone")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div>
+                <label className={lbl}>Quote Reference No.</label>
+                <input type="text" {...register("sectionG.quoteReferenceNo")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+              <div className="col-span-2 md:col-span-3">
+                <label className={lbl}>Service Contract Ref.</label>
+                <input type="text" {...register("sectionG.serviceContractRef")} disabled={isView} className={isView ? roInput : edInput} />
+              </div>
+            </div>
+          </div>
+
+          {/* ══ H — APPROVAL & AUTHORIZATION (vendor-editable) ══════════ */}
+          <div className="bg-white shadow mb-0.5 overflow-hidden">
+            <div className={sectionHeaderClass}>
+              <h2 className="text-sm font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
+            </div>
+            <div className="p-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+              <AuthCard
+                title="Requested By"
+                nameKey="sectionH.requestedByName"
+                sigKey="sectionH.requestedBySignature"
+                dateKey="sectionH.requestedByDate"
+                isView={isView} register={register}
+              />
+              <AuthCard
+                title="Checked By"
+                nameKey="sectionH.checkedByName"
+                sigKey="sectionH.checkedBySignature"
+                dateKey="sectionH.checkedByDate"
+                isView={isView} register={register}
+              />
+              <AuthCard
+                title="Approved By"
+                nameKey="sectionH.approvedByName"
+                sigKey="sectionH.approvedBySignature"
+                dateKey="sectionH.approvedByDate"
+                isView={isView} register={register}
+              />
+            </div>
+          </div>
+
+          {/* ══ SUBMIT ════════════════════════════════════════════════════ */}
+          {!isView && (
+            <div className="bg-white shadow rounded-b-lg p-5 flex items-center justify-between">
+              {error && <p className="text-red-600 text-sm">{error}</p>}
+              <div className="ml-auto">
+                <button type="submit" disabled={submitting}
+                  className="inline-flex items-center gap-2 bg-[#010073] hover:bg-[#000055] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-2.5 rounded-lg text-sm">
+                  {submitting
+                    ? <><span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" /> Submitting…</>
+                    : "Submit Ocean Freight Response"
+                  }
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+
+        {/* Footer */}
+        <div className="text-center py-4 text-xs text-gray-400 uppercase tracking-wider">
+          Confidential — [Company Name] | Mumbai, India
+        </div>
+      </div>
+    </div>
+  );
+};

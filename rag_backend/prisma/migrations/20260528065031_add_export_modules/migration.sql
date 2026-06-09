@@ -4,7 +4,6 @@
   - You are about to drop the column `assets` on the `AssetAssignment` table. All the data in the column will be lost.
   - You are about to drop the column `assets` on the `VendorAssetRecord` table. All the data in the column will be lost.
   - You are about to drop the `AssetDetail` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `ExportInquirySubmission` table. If the table is not empty, all the data it contains will be lost.
   - You are about to drop the `VendorAssetDetail` table. If the table is not empty, all the data it contains will be lost.
   - A unique constraint covering the columns `[employeeId]` on the table `AssetAssignment` will be added. If there are existing duplicate values, this will fail.
 
@@ -25,28 +24,7 @@ ALTER TABLE "VendorAssetRecord" DROP COLUMN "assets";
 DROP TABLE "AssetDetail";
 
 -- DropTable
-DROP TABLE "ExportInquirySubmission";
-
--- DropTable
 DROP TABLE "VendorAssetDetail";
-
--- CreateTable
-CREATE TABLE "export_inquiries" (
-    "id" TEXT NOT NULL,
-    "inquiryId" TEXT NOT NULL,
-    "vendorName" TEXT NOT NULL,
-    "companyName" TEXT,
-    "contactPerson" TEXT,
-    "email" TEXT NOT NULL,
-    "phone" TEXT,
-    "department" TEXT NOT NULL DEFAULT 'Export',
-    "formData" JSONB NOT NULL,
-    "submittedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "export_inquiries_pkey" PRIMARY KEY ("id")
-);
 
 -- CreateTable
 CREATE TABLE "ITAssetDetail" (
@@ -100,9 +78,6 @@ CREATE TABLE "export_vendors" (
 
     CONSTRAINT "export_vendors_pkey" PRIMARY KEY ("id")
 );
-
--- CreateIndex
-CREATE UNIQUE INDEX "export_inquiries_inquiryId_key" ON "export_inquiries"("inquiryId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "export_vendors_email_key" ON "export_vendors"("email");

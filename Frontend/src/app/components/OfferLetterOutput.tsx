@@ -253,11 +253,11 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
 
           {/* Earnings */}
           {[
-            { sno: "1", label: "Basic + DA",           pm: (data.basicSalary + data.da) / 12, pa: data.basicSalary + data.da },
-            { sno: "2", label: "HRA",                  pm: data.hra / 12,                      pa: data.hra                   },
-            { sno: "3", label: "Conveyance Allowance", pm: data.conveyance / 12,               pa: data.conveyance            },
-            { sno: "5", label: "Statutory Bonus",      pm: data.statutoryBonus / 12,           pa: data.statutoryBonus        },
-            { sno: "6", label: "Flexi Allowance",      pm: data.flexiAllowance / 12,           pa: data.flexiAllowance        },
+            { sno: "1", label: "BASIC + DA",           pm: (data.basicPlusDa ?? data.basicSalary) / 12, pa: data.basicPlusDa ?? data.basicSalary },
+            { sno: "2", label: "HRA",                  pm: data.hra / 12,                                pa: data.hra },
+            { sno: "3", label: "CONVEYANCE",           pm: data.conveyance / 12,                         pa: data.conveyance },
+            { sno: "4", label: "MEDICAL ALLOWANCE",    pm: data.medicalAllowance / 12,                   pa: data.medicalAllowance },
+            { sno: "5", label: "FLEXI ALLOWANCE",      pm: data.flexiAllowance / 12,                     pa: data.flexiAllowance },
           ].map(({ sno, label, pm, pa }) => (
             <tr key={label}>
               <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>{sno}</td>
@@ -278,33 +278,51 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
           {/* Statutory Benefits B */}
           <tr style={{ backgroundColor: "#FFD966" }}>
             <td style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>8</td>
-            <td colSpan={3} style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>Statutory Benefits B</td>
+            <td colSpan={3} style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>EMPLOYER'S CONTRIBUTION</td>
           </tr>
           <tr>
             <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>9</td>
-            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>Employer Contribution PF shall be incorporated once its applicable to establishment</td>
-            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}></td>
-            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}></td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>PF</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt(data.pfEmployer / 12)}</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt(data.pfEmployer)}</td>
           </tr>
           <tr>
             <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>10</td>
-            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>Employer Contribution ESIC shall be incorporated once its applicable to establishment</td>
-            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>–</td>
-            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>–</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>ESI</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt((data.esicEmployer ?? 0) / 12)}</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt(data.esicEmployer ?? 0)}</td>
+          </tr>
+          <tr style={{ backgroundColor: "#FFD966" }}>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>11</td>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>TOTAL EMPLOYER'S CONTRIBUTION</td>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", textAlign: "right", fontWeight: "bold" }}>{fmt((data.totalEmployerContribution ?? 0) / 12)}</td>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", textAlign: "right", fontWeight: "bold" }}>{fmt(data.totalEmployerContribution ?? 0)}</td>
           </tr>
           <tr>
-            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>11</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>12</td>
             <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>Gratuity</td>
             <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt(data.gratuity / 12)}</td>
             <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt(data.gratuity)}</td>
           </tr>
+          <tr>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>13</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>Reimbursement</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt((data.reimbursement ?? 0) / 12)}</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt(data.reimbursement ?? 0)}</td>
+          </tr>
+          <tr>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>14</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>Variable</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt((data.variable ?? 0) / 12)}</td>
+            <td style={{ border: "1px solid #ccc", padding: "5px 8px", textAlign: "right" }}>{fmt(data.variable ?? 0)}</td>
+          </tr>
 
           {/* Statutory Sub Total B */}
           <tr>
-            <td style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>12</td>
-            <td style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>Statutory Benefits (Sub Total B)</td>
-            <td style={{ border: "1px solid #000", padding: "5px 8px", textAlign: "right", fontWeight: "bold" }}>–</td>
-            <td style={{ border: "1px solid #000", padding: "5px 8px", textAlign: "right", fontWeight: "bold" }}>–</td>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>15</td>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>Total (Gratuity + Reimb + Variable)</td>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", textAlign: "right", fontWeight: "bold" }}>{fmt((data.totalBenefits ?? 0) / 12)}</td>
+            <td style={{ border: "1px solid #000", padding: "5px 8px", textAlign: "right", fontWeight: "bold" }}>{fmt(data.totalBenefits ?? 0)}</td>
           </tr>
 
           {/* Total CTC */}
@@ -320,10 +338,10 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
             <td colSpan={4} style={{ border: "1px solid #000", padding: "5px 8px", fontWeight: "bold" }}>Deductions</td>
           </tr>
           {[
-            { sno: "1", label: "PF",   pm: data.pfEmployee / 12, pa: data.pfEmployee, dash: false },
-            { sno: "2", label: "ESIC", pm: 0,                    pa: 0,               dash: true  },
-            { sno: "3", label: "PT",   pm: data.pt / 12,         pa: data.pt,         dash: false },
-            { sno: "4", label: "TDS",  pm: 0,                    pa: 0,               dash: true  },
+            { sno: "1", label: "PT",  pm: data.pt / 12,                  pa: data.pt,                  dash: false },
+            { sno: "2", label: "PF",  pm: data.pfEmployee / 12,          pa: data.pfEmployee,          dash: false },
+            { sno: "3", label: "ESI", pm: (data.esicEmployee ?? 0) / 12, pa: data.esicEmployee ?? 0,   dash: false },
+            { sno: "4", label: "TDS", pm: (data.tds ?? 0) / 12,          pa: data.tds ?? 0,            dash: false },
           ].map(({ sno, label, pm, pa, dash }) => (
             <tr key={label}>
               <td style={{ border: "1px solid #ccc", padding: "5px 8px" }}>{sno}</td>
