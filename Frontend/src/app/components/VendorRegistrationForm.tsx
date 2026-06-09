@@ -853,8 +853,8 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
                               <RefreshCw className="w-3 h-3" />
                               Replace File
                             </button>
-                            <span className="text-[10px] text-gray-400 truncate max-w-[160px]" title={uploaded}>
-                              {uploaded}
+                            <span className="text-[10px] text-gray-400 truncate max-w-[160px]" title={uploaded.name}>
+                              {uploaded.name}
                             </span>
                           </div>
                         ) : (

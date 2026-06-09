@@ -779,23 +779,6 @@ export default function Chat() {
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [loadingStatusIndex, setLoadingStatusIndex] = useState(0);
-  const loadingStatuses = [
-    "Analyzing query...",
-    "Searching company database...",
-    "Cross-referencing documents...",
-    "Generating deep insights..."
-  ];
-  useEffect(() => {
-    let interval: any;
-    if (isGenerating) {
-      setLoadingStatusIndex(0);
-      interval = setInterval(() => {
-        setLoadingStatusIndex(prev => Math.min(prev + 1, loadingStatuses.length - 1));
-      }, 1200);
-    }
-    return () => clearInterval(interval);
-  }, [isGenerating]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const handleStopGeneration = () => {
