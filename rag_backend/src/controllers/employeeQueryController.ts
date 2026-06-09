@@ -2,61 +2,75 @@ import { Request, Response } from "express";
 import { AuthRequest } from "../middleware/authMiddleware";
 import {
   isPrivilegedEmployeeDepartment,
-  sanitizeEmployeeQuestion,
-} from "../services/employeeQuery/inputSanitizer";
-import { runEmployeeQuery } from "../services/employeeQuery/employeeQueryService";
+} from "../services/rag/databaseService/queryAnalyzer";
+import { orchestrateHybridQuery } from "../services/rag/databaseService/queryOrchestratorService";
 
+(BigInt.prototype as any).toJSON = function () {
+  return this.toString();
+};
+
+/**
+ * POST /api/employee-query
+ * Auth-protected endpoint (HR/Admin departments only).
+ * Delegates to the Hybrid RAG orchestrator and returns a structured answer.
+ */
 export const handleEmployeeQuery = async (req: Request, res: Response) => {
   try {
     const authReq = req as AuthRequest;
     const departmentId = authReq.user?.department_id as string | undefined;
 
+    // Privilege check: restrict to HR, Admin, Procurement, and Export departments
     if (!isPrivilegedEmployeeDepartment(departmentId)) {
       return res.status(403).json({
-        message: "Employee queries are available to HR and Admin users only.",
+        message: "Data queries are available to HR, Admin, Procurement, and Export users only.",
       });
     }
 
-    const question = sanitizeEmployeeQuestion(req.body?.question);
-    if (!question) {
-      return res.status(400).json({
-        message: "question is required",
-      });
+    const question = req.body?.question;
+
+    const result = await orchestrateHybridQuery({
+      query: question,
+      departmentId,
+    });
+
+    let fullAnswer = result.answer || "";
+    if (result.answerStream) {
+      for await (const chunk of result.answerStream) {
+        if (chunk.type === "chunk") {
+          fullAnswer += chunk.text;
+        }
+      }
     }
 
-    const result = await runEmployeeQuery(question);
+    const questionLower = (question || "").toLowerCase();
+    const wantsTable = /(export|table|report|format|excel|csv|grid|spreadsheet|database)/.test(questionLower);
 
-    return res.status(200).json(result);
+    const rows = wantsTable ? (result.pipeline.database.rows || []) : [];
+    const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
+
+    return res.status(200).json({
+      answer: fullAnswer,
+      sql: result.pipeline.database.sql || "",
+      rowCount: result.pipeline.database.rowCount || 0,
+      rows: rows,
+      columns: columns
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to run employee query";
     console.error("Employee query error:", error);
-
-    if (
-      message.includes("does not look like an employee data query") ||
-      message.includes("Only SELECT queries are allowed") ||
-      message.includes("Nested SELECT statements are not allowed") ||
-      message.includes("CTEs are not allowed") ||
-      message.includes("Joins and set operations are not allowed") ||
-      message.includes("SQL comments are not allowed") ||
-      message.includes("Multiple SQL statements are not allowed") ||
-      message.includes("Generated SQL is too long to execute safely") ||
-      message.includes("invalid LIMIT clause") ||
-      message.includes("must read from the") ||
-      message.includes("did not return a SQL statement")
-    ) {
-      return res.status(422).json({
-        message,
-      });
-    }
-
-    if (message.includes("GEMINI_API_KEY is not configured")) {
-      return res.status(503).json({
-        message: "Employee AI query is not configured yet. Add GEMINI_API_KEY to enable it.",
-      });
-    }
 
     return res.status(500).json({
       message,
     });
   }
 };
+
+/**
+ * Checks whether a department ID represents a privileged (HR/Admin) department.
+ * The check is lenient — it looks for "hr" or "admin" anywhere in the normalized ID.
+ */
+function isPrivilegedDepartment(departmentId?: string | null): boolean {
+  if (!departmentId) return false;
+  const normalized = departmentId.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return normalized.includes("admin") || normalized.includes("hr");
+}

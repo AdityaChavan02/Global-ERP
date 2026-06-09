@@ -862,14 +862,15 @@ function ReviewSection({ title, data }: { title: string; data?: Record<string, a
     );
 }
 
-function ReviewTable({ title, rows }: { title: string; rows: Array<Record<string, any>> }) {
-    const headers = Array.from(new Set(rows.flatMap((row) => Object.keys(row || {}))));
+function ReviewTable({ title, rows }: { title: string; rows: any }) {
+    const safeRows = Array.isArray(rows) ? rows : [];
+    const headers = Array.from(new Set(safeRows.flatMap((row) => Object.keys(row || {}))));
     return (
         <section className="rounded-lg border border-gray-200">
             <div className="border-b border-gray-100 bg-gray-50 px-4 py-3">
                 <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
             </div>
-            {rows.length === 0 || headers.length === 0 ? (
+            {safeRows.length === 0 || headers.length === 0 ? (
                 <p className="px-4 py-4 text-sm text-gray-400">No information submitted.</p>
             ) : (
                 <div className="overflow-x-auto">
@@ -878,9 +879,11 @@ function ReviewTable({ title, rows }: { title: string; rows: Array<Record<string
                             <tr>{headers.map((header) => <th key={header} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">{prettifyKey(header)}</th>)}</tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {rows.map((row, index) => (
-                                <tr key={index}>
-                                    {headers.map((header) => <td key={header} className="px-4 py-3 align-top text-gray-700">{displayValue(row?.[header])}</td>)}
+                            {safeRows.map((row, i) => (
+                                <tr key={i} className="hover:bg-gray-50">
+                                    {headers.map((header) => (
+                                        <td key={header} className="px-4 py-3 text-gray-700">{displayValue(row[header])}</td>
+                                    ))}
                                 </tr>
                             ))}
                         </tbody>
