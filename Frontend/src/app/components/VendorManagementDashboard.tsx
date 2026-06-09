@@ -55,6 +55,7 @@ interface VendorRegistration {
   equipmentList: any[];
   personnel: any[];
   compliance: any;
+  uploadedFiles?: any;
   escalationMatrix?: any[];
   category?: string;
   deadline?: string;
@@ -81,6 +82,7 @@ interface MasterVendor {
   contactEmail: string;
   vendorType: string;
   city: string;
+  fullData?: any;
 }
 
 interface VendorLinkRequest {
@@ -275,8 +277,40 @@ const DOCS = [
   { name: "EPF / ESIC Registration", type: "PDF" },
 ];
 
-function DocumentViewerModal({ open, onClose, vendorName }: { open: boolean; onClose: () => void; vendorName: string }) {
+function DocumentViewerModal({ open, onClose, vendorName, vendor }: { open: boolean; onClose: () => void; vendorName: string, vendor?: any }) {
   if (!open) return null;
+  
+  const complianceItems = vendor?.compliance || {};
+  const uploadedFiles = vendor?.uploadedFiles || {};
+  
+  // Filter only attached items
+  const attachedItems = Object.keys(complianceItems).filter(key => complianceItems[key] === true || complianceItems[key] === "Attached");
+  
+  const handleView = (item: string) => {
+    const fileObj = uploadedFiles[item];
+    if (fileObj && fileObj.data) {
+      // It's a base64 string, open it in a new window
+      const win = window.open();
+      if (win) {
+        win.document.write(`<iframe src="${fileObj.data}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+      }
+    } else {
+      alert("Document View: Currently using mock files or file data not found.");
+    }
+  };
+
+  const handleDownload = (item: string) => {
+    const fileObj = uploadedFiles[item];
+    if (fileObj && fileObj.data) {
+      const a = document.createElement("a");
+      a.href = fileObj.data;
+      a.download = fileObj.name || `${item}.pdf`;
+      a.click();
+    } else {
+      alert("Document Download: Currently using mock files or file data not found.");
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-6" onClick={onClose}>
       <div className="bg-white rounded-lg shadow-2xl w-full max-w-xl" onClick={(e) => e.stopPropagation()}>
@@ -289,30 +323,34 @@ function DocumentViewerModal({ open, onClose, vendorName }: { open: boolean; onC
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-5 space-y-2">
-          {DOCS.map((doc) => (
-            <div key={doc.name} className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 hover:bg-gray-100 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-red-100 rounded flex items-center justify-center shrink-0">
-                  <FileText className="w-4 h-4 text-red-600" />
+        <div className="p-5 space-y-2 max-h-[60vh] overflow-y-auto">
+          {attachedItems.length === 0 ? (
+            <p className="text-sm text-gray-500 text-center py-4">No documents attached.</p>
+          ) : (
+            attachedItems.map((itemName) => (
+              <div key={itemName} className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 hover:bg-gray-100 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-red-100 rounded flex items-center justify-center shrink-0">
+                    <FileText className="w-4 h-4 text-red-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-800">{itemName}</p>
+                    <p className="text-[11px] text-gray-400">PDF Document</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-800">{doc.name}</p>
-                  <p className="text-[11px] text-gray-400">{doc.type} Document</p>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => handleView(itemName)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">
+                    <Eye className="w-3.5 h-3.5" />
+                    View
+                  </button>
+                  <button onClick={() => handleDownload(itemName)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors">
+                    <Download className="w-3.5 h-3.5" />
+                    Download
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button onClick={() => alert("Document View: Currently using mock files. Backend storage integration pending.")} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">
-                  <Eye className="w-3.5 h-3.5" />
-                  View
-                </button>
-                <button className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors">
-                  <Download className="w-3.5 h-3.5" />
-                  Download
-                </button>
-              </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
         <div className="px-5 pb-4 flex justify-end">
           <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
@@ -698,6 +736,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
         open={showDocViewer}
         onClose={() => setShowDocViewer(false)}
         vendorName={vendor.companyProfile?.legalName || "Vendor"}
+        vendor={vendor}
       />
     </>
   );
@@ -1244,6 +1283,7 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
         open={showDocViewer}
         onClose={() => setShowDocViewer(false)}
         vendorName={displayName}
+        vendor={vendor}
       />
 
       <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
@@ -1840,6 +1880,7 @@ export default function ProcurementDashboard() {
           contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "—",
           vendorType: formData?.natureOfBusiness?.primaryBusiness || "—",
           city: formData?.city || companyProfile?.city || "—",
+          fullData: formData,
         };
       });
       setMasterVendors(mapped);
@@ -2588,7 +2629,24 @@ export default function ProcurementDashboard() {
                           <td className="px-4 py-3.5"><span className="font-mono text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{vendor.gstNumber}</span></td>
                           <td className="px-4 py-3.5"><div className="text-xs font-medium text-gray-800">{vendor.contactPerson}</div></td>
                           <td className="px-4 py-3.5"><div className="text-xs text-gray-700">{vendor.contactPhone}</div><div className="text-[11px] text-gray-400 mt-0.5">{vendor.contactEmail}</div></td>
-                          <td className="px-4 py-3.5"><div className="flex items-center justify-center gap-1.5"><button onClick={() => openMasterVendorView(vendor)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="View"><Eye className="w-4 h-4" /></button><button className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded transition-colors" title="Download"><Download className="w-4 h-4" /></button><button onClick={() => { setSelectedMasterVendor(vendor); setShowBlacklistMasterModal(true); }} className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors" title="Blacklist Vendor"><Shield className="w-4 h-4" /></button></div></td>
+                          <td className="px-4 py-3.5"><div className="flex items-center justify-center gap-1.5"><button onClick={() => openMasterVendorView(vendor)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="View"><Eye className="w-4 h-4" /></button><button onClick={() => {
+                            import("../utils/vendorPdfGenerator").then(({ printVendorRegistrationForm }) => {
+                              const vendorData = {
+                                vendorId: vendor.vendorId,
+                                vendorName: vendor.vendorName,
+                                email: vendor.contactEmail,
+                                companyName: vendor.fullData?.companyProfile?.legalName || vendor.vendorName,
+                                contactPerson: vendor.contactPerson,
+                                phone: vendor.contactPhone,
+                                approvedAt: vendor.fullData?.approvedAt || new Date().toISOString(),
+                                registrationData: vendor.fullData || {}
+                              };
+                              printVendorRegistrationForm(vendorData);
+                            }).catch(err => {
+                              console.error(err);
+                              alert("Failed to load PDF generator.");
+                            });
+                          }} className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded transition-colors" title="Download"><Download className="w-4 h-4" /></button><button onClick={() => { setSelectedMasterVendor(vendor); setShowBlacklistMasterModal(true); }} className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors" title="Blacklist Vendor"><Shield className="w-4 h-4" /></button></div></td>
                         </tr>
                       ))
                     )}

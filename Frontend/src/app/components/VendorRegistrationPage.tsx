@@ -134,6 +134,7 @@ export default function VendorRegistrationPage() {
                   Deadline was {formattedDeadline}
                 </p>
               )}
+
               <p className="text-sm text-gray-500 leading-relaxed mb-6">
                 This vendor registration link is no longer active. The submission deadline has passed and the form can no longer be accessed or submitted.
               </p>

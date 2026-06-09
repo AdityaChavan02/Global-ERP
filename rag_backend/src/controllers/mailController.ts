@@ -8,7 +8,6 @@ import {
     sendOfferLetterEmail,
     sendEmployeeOnboardingEmail,
     sendCandidateLinks,
-    sendExportInquiryEmail,
     sendExportVendorRegistrationEmail,
     sendVendorRegistrationLinkEmail,} from "../services/mailService";
 
@@ -246,52 +245,6 @@ export const sendAdminCandidateLinks = async (req: Request, res: Response) => {
         return res.status(500).json({
             success: false,
             message: "Server error while sending candidate links email",
-            error: error instanceof Error ? error.message : "Unknown error",
-        });
-    }
-};
-
-// Send export inquiry links (Export Department)
-export const sendExportInquiryLinks = async (req: Request, res: Response) => {
-    try {
-        const { vendors } = req.body;
-
-        if (!vendors || !Array.isArray(vendors) || vendors.length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: "Missing or invalid required field: vendors array",
-            });
-        }
-
-        const results = [];
-        for (const vendor of vendors) {
-            const { email, vendorName, link } = vendor;
-            if (!email || !vendorName || !link) {
-                results.push({ email, success: false, error: "Missing required fields" });
-                continue;
-            }
-
-            try {
-                const result = await sendExportInquiryEmail(email, vendorName, link);
-                results.push({ email, success: result });
-            } catch (err) {
-                results.push({ email, success: false, error: err instanceof Error ? err.message : "Unknown error" });
-            }
-        }
-
-        const allSuccess = results.every(r => r.success);
-        
-        return res.status(allSuccess ? 200 : 207).json({
-            success: allSuccess,
-            message: allSuccess ? "All export inquiry emails sent successfully" : "Some emails failed to send",
-            results
-        });
-
-    } catch (error) {
-        console.error("Error in sendExportInquiryLinks:", error);
-        return res.status(500).json({
-            success: false,
-            message: "Server error while sending export inquiry emails",
             error: error instanceof Error ? error.message : "Unknown error",
         });
     }

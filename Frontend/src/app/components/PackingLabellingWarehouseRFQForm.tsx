@@ -1,0 +1,788 @@
+import React, { useState, useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { inquiryApi } from "../services/apiClient";
+import logoSrc from "../../imports/image-1.png";
+
+/* ─── Types ──────────────────────────────────────────────────────────────── */
+interface FormData {
+    sectionE: any;
+    sectionF1: any;
+    sectionF2: any;
+    sectionG: any;
+}
+
+interface PackingLabellingWarehouseRFQFormProps {
+    token: string;
+    onSubmitSuccess?: () => void;
+}
+
+/* ─── Dropdown option lists ──────────────────────────────────────────────── */
+const WAREHOUSE_TYPE_OPTIONS = [
+    "Open Yard", "Covered Warehouse", "Bonded Warehouse", "Temperature Controlled",
+    "Cold Storage", "Hazardous Cargo Warehouse", "Container Yard (CY)",
+    "Distribution Center", "FTWZ", "3PL Warehouse",
+];
+const WORKING_HOURS_OPTIONS = ["24x7", "Day Shift", "Two Shift Operation", "Custom Hours"];
+const QUOTE_VALIDITY_OPTIONS = ["7 Days", "15 Days", "30 Days", "45 Days", "60 Days"];
+const CARGO_NATURE_OPTIONS = [
+    "General Cargo", "Fragile", "Hazardous", "Heavy Lift", "ODC",
+    "Perishable", "High Value", "Chemical", "Engineering Equipment",
+];
+const TEMP_REQUIREMENT_OPTIONS = [
+    "Ambient", "Air Conditioned", "Cold Storage (2–8°C)", "Frozen (-20°C)", "Controlled Humidity",
+];
+const STACKING_OPTIONS = ["Yes", "No", "Limited Stacking"];
+const STORAGE_DURATION_OPTIONS = [
+    "Less than 1 Week", "1–4 Weeks", "1–3 Months",
+    "3–6 Months", "6–12 Months", "More than 1 Year",
+];
+const CHARGE_UNIT_OPTIONS = [
+    "Per KG", "Per MT", "Per CBM", "Per Sq.ft.", "Per Package",
+    "Per Pallet", "Per Hour", "Per Day", "Per Month", "Lump Sum", "Per Shipment",
+];
+const YES_NO_OPTIONS = ["Yes", "No"];
+const YES_NO_THIRD_PARTY_OPTIONS = ["Yes", "No", "Third Party Certified"];
+
+/* ─── Charge Head Definitions ─────────────────────────────────────────────── */
+const PACKING_LABELLING_CHARGES = [
+    { sno: 1, name: "Packing Material Cost" },
+    { sno: 2, name: "Packing Labor Charges" },
+    { sno: 3, name: "ISPM-15 Treatment Charges" },
+    { sno: 4, name: "VCI Packaging Charges" },
+    { sno: 5, name: "Custom Crating Charges (ODC)" },
+    { sno: 6, name: "Palletization Charges" },
+    { sno: 7, name: "Shrink / Stretch Wrap Charges" },
+    { sno: 8, name: "Foam Padding / Cushioning" },
+    { sno: 9, name: "Labelling - Material Cost" },
+    { sno: 10, name: "Labelling - Printing Charges" },
+    { sno: 11, name: "Labelling - Application Charges" },
+    { sno: 12, name: "Barcode Printing Charges" },
+    { sno: 13, name: "Metal Tag / Board Printing" },
+    { sno: 14, name: "Marking (Stenciling) Charges" },
+    { sno: 15, name: "Quality Inspection Charges" },
+    { sno: 16, name: "Transportation (Door Delivery)" },
+    { sno: 17, name: "Other Charges" },
+];
+
+const WAREHOUSE_CHARGES = [
+    { sno: 1, name: "Storage Rent (per sq.ft. / month)" },
+    { sno: 2, name: "Storage Rent (per CBM / month)" },
+    { sno: 3, name: "Handling In Charges" },
+    { sno: 4, name: "Handling Out Charges" },
+    { sno: 5, name: "Loading / Unloading Charges" },
+    { sno: 6, name: "Labor Charges (per hour)" },
+    { sno: 7, name: "Weighment / Measurement Charges" },
+    { sno: 8, name: "Palletization Charges" },
+    { sno: 9, name: "Shrink Wrapping Charges" },
+    { sno: 10, name: "Forklift Charges" },
+    { sno: 11, name: "Crane Charges (if ODC)" },
+    { sno: 12, name: "Insurance (per month)" },
+    { sno: 13, name: "Security Charges" },
+    { sno: 14, name: "Pest Control Charges" },
+    { sno: 15, name: "Fire Fighting Equipment Surcharge" },
+    { sno: 16, name: "Electricity Surcharge" },
+    { sno: 17, name: "Weekend / Holiday Handling Surcharge" },
+    { sno: 18, name: "Overtime Charges" },
+    { sno: 19, name: "Documentation / EDI Charges" },
+    { sno: 20, name: "Other Charges" },
+];
+
+/* ─── Shared style constants ─────────────────────────────────────────────── */
+const sectionHeaderClass = "bg-[#010073] text-white px-6 py-3";
+const readOnlyInputClass = "mt-1 block w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded text-gray-600 text-sm";
+const editableInputClass = "mt-1 block w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20";
+const editableSelectClass = "mt-1 block w-full px-3 py-2 pr-9 border border-gray-300 rounded-md text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const tableCellSelectClass = "w-full px-2 py-1 pr-6 border border-gray-300 rounded text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const tableCellInputClass = "w-full px-2 py-1 border border-gray-300 rounded text-sm focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20";
+const labelClass = "text-gray-700 text-xs font-semibold uppercase tracking-wide";
+
+/* ─── Read-only field ────────────────────────────────────────────────────── */
+const ReadOnlyField: React.FC<{ label: string; value?: string; colSpan?: string; multiline?: boolean }> = ({
+    label, value, colSpan, multiline,
+}) => (
+    <div className={colSpan || ""}>
+        <label className={labelClass}>{label}</label>
+        {multiline ? (
+            <textarea value={value || ""} disabled rows={2} className={readOnlyInputClass + " resize-none"} />
+        ) : (
+            <input type="text" value={value || ""} disabled className={readOnlyInputClass} />
+        )}
+    </div>
+);
+
+/* ─── Radio group (Yes/No or small fixed sets) ───────────────────────────── */
+const RadioGroup: React.FC<{
+    label: string;
+    options: string[];
+    value: string;
+    onChange: (v: string) => void;
+    disabled?: boolean;
+    colSpan?: string;
+}> = ({ label, options, value, onChange, disabled, colSpan }) => (
+    <div className={colSpan || ""}>
+        <label className={labelClass}>{label}</label>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+            {options.map((opt) => (
+                <label key={opt} className={`inline-flex items-center gap-1.5 text-sm cursor-pointer ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}>
+                    <input
+                        type="radio"
+                        value={opt}
+                        checked={value === opt}
+                        onChange={() => !disabled && onChange(opt)}
+                        disabled={disabled}
+                        className="accent-[#010073] h-3.5 w-3.5"
+                    />
+                    <span className="text-gray-700">{opt}</span>
+                </label>
+            ))}
+        </div>
+        {/* Show as read-only chip when in view mode */}
+        {disabled && value && (
+            <span className="mt-1 inline-block rounded bg-[#010073]/10 px-2 py-0.5 text-xs font-semibold text-[#010073]">{value}</span>
+        )}
+    </div>
+);
+
+/* ─── Multi-select chip picker ───────────────────────────────────────────── */
+const MultiSelect: React.FC<{
+    label: string;
+    options: string[];
+    value: string[];
+    onChange: (v: string[]) => void;
+    disabled?: boolean;
+    colSpan?: string;
+}> = ({ label, options, value, onChange, disabled, colSpan }) => {
+    const toggle = (opt: string) => {
+        if (disabled) return;
+        onChange(value.includes(opt) ? value.filter((v) => v !== opt) : [...value, opt]);
+    };
+    return (
+        <div className={colSpan || ""}>
+            <label className={labelClass}>{label}</label>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+                {options.map((opt) => {
+                    const selected = value.includes(opt);
+                    return (
+                        <button
+                            key={opt}
+                            type="button"
+                            onClick={() => toggle(opt)}
+                            disabled={disabled}
+                            className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors
+                ${selected
+                                    ? "border-[#010073] bg-[#010073] text-white"
+                                    : "border-gray-300 bg-white text-gray-600 hover:border-[#010073] hover:text-[#010073]"}
+                ${disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+                        >
+                            {opt}
+                        </button>
+                    );
+                })}
+            </div>
+            {value.length === 0 && !disabled && (
+                <p className="mt-1 text-[11px] text-gray-400">Select one or more options above</p>
+            )}
+        </div>
+    );
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MAIN COMPONENT
+   ═══════════════════════════════════════════════════════════════════════════ */
+export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehouseRFQFormProps> = ({
+    token, onSubmitSuccess,
+}) => {
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitted, setSubmitted] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [inquiryData, setInquiryData] = useState<any>(null);
+    const [formMode, setFormMode] = useState<"EDIT" | "VIEW">("EDIT");
+    const [rejectionRemarks, setRejectionRemarks] = useState<string | null>(null);
+
+    /* ── Controlled state for radio / multi-select fields ── */
+    // Section E
+    const [eWarehouseType, setEWarehouseType] = useState("");
+    const [eWorkingHours, setEWorkingHours] = useState("");
+    const [eQuoteValidity, setEQuoteValidity] = useState("");
+    const [eCctv, setECctv] = useState("");
+    const [eFireFighting, setEFireFighting] = useState("");
+    const [eAeo, setEAeo] = useState("");
+    const [eIsps, setEIsps] = useState("");
+    const [ePestControl, setEPestControl] = useState("");
+    // Section G
+    const [gPestControl, setGPestControl] = useState("");
+    const [gIsps, setGIsps] = useState("");
+    const [gAeo, setGAeo] = useState("");
+    const [gWorkingHours, setGWorkingHours] = useState("");
+    const [gCctv, setGCctv] = useState("");
+    const [gFireFighting, setGFireFighting] = useState("");
+    const [gQuoteValidity, setGQuoteValidity] = useState("");
+
+    const { register, handleSubmit, reset, control } = useForm<FormData>();
+
+    /* ─── Helpers to collect controlled fields into submission ─────────────── */
+    const collectSectionE = (data: any) => ({
+        ...data.sectionE,
+        warehouseType: eWarehouseType,
+        workingHours: eWorkingHours,
+        quoteValidity: eQuoteValidity,
+        cctvSurveillance: eCctv,
+        fireFightingSystem: eFireFighting,
+        aeoCertified: eAeo,
+        ispsCompliant: eIsps,
+        pestControl: ePestControl,
+    });
+
+    const collectSectionG = (data: any) => ({
+        ...data.sectionG,
+        pestControl: gPestControl,
+        ispsCompliant: gIsps,
+        aeoCertified: gAeo,
+        workingHours: gWorkingHours,
+        cctvSurveillance: gCctv,
+        fireFightingSystem: gFireFighting,
+        quoteValidity: gQuoteValidity,
+    });
+
+    /* ─── Load inquiry data ─────────────────────────────────────────────── */
+    useEffect(() => {
+        const loadInquiry = async () => {
+            try {
+                setLoading(true);
+                const response: any = await inquiryApi.getInquiryByToken(token);
+                if (!response.success) { setError(response.message || "Failed to load inquiry"); return; }
+                const { inquiry, submission: sub, formMode: mode } = response.data;
+                setInquiryData(inquiry);
+                setFormMode(mode);
+                if (sub) {
+                    reset({ sectionE: sub.sectionE, sectionF1: sub.sectionF1, sectionF2: sub.sectionF2, sectionG: sub.sectionG });
+                    if (sub.remarks) setRejectionRemarks(sub.remarks);
+                    // Restore controlled fields from saved submission
+                    const sE = sub.sectionE || {};
+                    setEWarehouseType(sE.warehouseType || "");
+                    setEWorkingHours(sE.workingHours || "");
+                    setEQuoteValidity(sE.quoteValidity || "");
+                    setECctv(sE.cctvSurveillance || "");
+                    setEFireFighting(sE.fireFightingSystem || "");
+                    setEAeo(sE.aeoCertified || "");
+                    setEIsps(sE.ispsCompliant || "");
+                    setEPestControl(sE.pestControl || "");
+                    const sG = sub.sectionG || {};
+                    setGPestControl(sG.pestControl || "");
+                    setGIsps(sG.ispsCompliant || "");
+                    setGAeo(sG.aeoCertified || "");
+                    setGWorkingHours(sG.workingHours || "");
+                    setGCctv(sG.cctvSurveillance || "");
+                    setGFireFighting(sG.fireFightingSystem || "");
+                    setGQuoteValidity(sG.quoteValidity || "");
+                }
+            } catch (err) {
+                setError("Failed to load inquiry form. Please try again.");
+                console.error(err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        if (token) loadInquiry();
+    }, [token, reset]);
+
+    /* ─── Submit handler ────────────────────────────────────────────────── */
+    const onSubmit = async (data: FormData) => {
+        try {
+            setSubmitting(true);
+            const response: any = await inquiryApi.submitResponse(token, {
+                sectionE: collectSectionE(data),
+                sectionF1: data.sectionF1,
+                sectionF2: data.sectionF2,
+                sectionG: collectSectionG(data),
+            });
+            if (response.success) {
+                setFormMode("VIEW"); setSubmitted(true); setError(null); onSubmitSuccess?.();
+            } else {
+                setError(response.message || "Failed to submit form");
+            }
+        } catch (err: any) {
+            setError(err.message || "Failed to submit form");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    /* ─── Loading / Error states ────────────────────────────────────────── */
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen bg-gray-50">
+                <div className="text-center">
+                    <div className="animate-spin h-10 w-10 border-4 border-[#010073] border-t-transparent rounded-full mx-auto mb-4" />
+                    <p className="text-lg text-gray-600">Loading RFQ form...</p>
+                </div>
+            </div>
+        );
+    }
+    if (error && !inquiryData) {
+        return (
+            <div className="flex items-center justify-center min-h-screen bg-gray-50">
+                <div className="bg-white rounded-lg shadow-lg p-8 text-center max-w-md">
+                    <div className="text-red-500 text-5xl mb-4">⚠</div>
+                    <h1 className="text-xl font-bold text-gray-900 mb-2">Error</h1>
+                    <p className="text-gray-600">{error}</p>
+                </div>
+            </div>
+        );
+    }
+
+    const sA = inquiryData?.sectionA || {};
+    const sB = inquiryData?.sectionB || {};
+    const sC = inquiryData?.sectionC || {};
+    const sD = inquiryData?.sectionD || {};
+    const isView = formMode === "VIEW";
+
+    /* ═══ RENDER ════════════════════════════════════════════════════════════ */
+    return (
+        <div className="min-h-screen bg-gray-100 py-6">
+            <div className="max-w-[1100px] mx-auto px-4">
+
+                {/* HEADER */}
+                <div className="bg-[#010073] text-white rounded-t-lg flex items-center justify-between px-6 py-4">
+                    <div className="flex items-center gap-5">
+                        <div className="rounded bg-white p-2">
+                            <img src={logoSrc} alt="COMPANY Logo" className="h-12 w-24 object-contain" />
+                        </div>
+                        <div className="border-l border-white/30 pl-5">
+                            <h1 className="text-xl font-bold">Packing, Labelling &amp; Warehouse RFQ</h1>
+                            <p className="text-xs opacity-70">Request for Quotation — Export Packing, Labelling &amp; Warehousing Services</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-4 text-right text-sm">
+                        <div>
+                            <span className="block text-[10px] uppercase opacity-60">Form No.</span>
+                            <span className="font-bold">{inquiryData?.referenceNumber || "—"}</span>
+                        </div>
+                        <div>
+                            <span className="block text-[10px] uppercase opacity-60">Date</span>
+                            <span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Status banners */}
+                {(isView || submitted) && (
+                    <div className="bg-green-50 border-l-4 border-green-500 p-4">
+                        <p className="text-green-800 font-semibold">✓ Form submitted successfully. You can view your response below but cannot make changes.</p>
+                    </div>
+                )}
+                {rejectionRemarks && (
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4">
+                        <p className="text-yellow-900 font-semibold mb-1">Revision Required:</p>
+                        <p className="text-yellow-800">{rejectionRemarks}</p>
+                    </div>
+                )}
+                {error && (
+                    <div className="bg-red-50 border-l-4 border-red-500 p-4">
+                        <p className="text-red-800">{error}</p>
+                    </div>
+                )}
+
+                <form onSubmit={handleSubmit(onSubmit)}>
+
+                    {/* ═══ A — INQUIRY DETAILS (read-only) ═══════════════════════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
+                        </div>
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                            <ReadOnlyField label="Inquiry Ref No." value={sA.inquiryRefNo} />
+                            <ReadOnlyField label="Shipment Reference" value={sA.shipmentReference} />
+                            <ReadOnlyField label="Warehouse Type" value={sA.warehouseType} />
+                            <ReadOnlyField label="Purpose" value={sA.purpose} />
+                            <ReadOnlyField label="Service Type" value={sA.serviceType} colSpan="col-span-2" />
+                            <ReadOnlyField
+                                label="Validity Required Till"
+                                value={sA.validityRequiredTill ? new Date(sA.validityRequiredTill).toLocaleDateString("en-GB") : ""}
+                                colSpan="col-span-2"
+                            />
+                        </div>
+                    </div>
+
+                    {/* ═══ B — CARGO & PACKING SPECIFICATIONS (read-only) ════════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;CARGO &amp; PACKING SPECIFICATIONS</h2>
+                        </div>
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+                            <ReadOnlyField label="Commodity Description" value={sB.commodityDescription} colSpan="col-span-2 md:col-span-3" multiline />
+                            <ReadOnlyField label="Total Quantity" value={sB.totalQuantity} />
+                            <ReadOnlyField label="Unit" value={sB.unit} />
+                            <ReadOnlyField label="Gross Weight (KG)" value={sB.grossWeight} />
+                            <ReadOnlyField label="Dimensions (L × W × H)" value={sB.dimensions} />
+                            <ReadOnlyField label="Packing Material Required" value={Array.isArray(sB.packingMaterial) ? sB.packingMaterial.join(", ") : sB.packingMaterial} />
+                            <ReadOnlyField label="ISPM-15 Compliance" value={sB.ispm15Compliance} />
+                            <ReadOnlyField label="UN Packaging Code" value={sB.unPackagingCode} />
+                            <ReadOnlyField label="Export Destination" value={sB.exportDestination} />
+                            <ReadOnlyField label="Special Packing Instructions" value={Array.isArray(sB.specialPackingInstructions) ? sB.specialPackingInstructions.join(", ") : sB.specialPackingInstructions} colSpan="col-span-2 md:col-span-3" multiline />
+                        </div>
+                    </div>
+
+                    {/* ═══ C — LABELLING SPECIFICATIONS (read-only) ══════════════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;LABELLING SPECIFICATIONS</h2>
+                        </div>
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+                            <ReadOnlyField label="Label Type / Format" value={sC.labelType} />
+                            <ReadOnlyField label="Label Size (mm)" value={sC.labelSize} />
+                            <ReadOnlyField label="Label Material" value={sC.labelMaterial} />
+                            <ReadOnlyField label="Total No. of Labels" value={sC.totalLabels} />
+                            <ReadOnlyField label="No. of Labels per Package" value={sC.labelsPerPackage} />
+                            <ReadOnlyField label="Colors" value={Array.isArray(sC.colors) ? sC.colors.join(", ") : sC.colors} />
+                            <ReadOnlyField label="Barcode Required" value={sC.barcodeRequired} />
+                            <ReadOnlyField label="Compliance Marks" value={Array.isArray(sC.complianceMarks) ? sC.complianceMarks.join(", ") : sC.complianceMarks} />
+                            <ReadOnlyField label="Label Content Details" value={sC.labelContentDetails} colSpan="col-span-2 md:col-span-3" multiline />
+                        </div>
+                    </div>
+
+                    {/* ═══ D — STORAGE REQUIREMENTS (read-only) ══════════════════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">D.&nbsp;&nbsp;STORAGE REQUIREMENTS</h2>
+                        </div>
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                            <ReadOnlyField label="Total Area Required (sq.ft.)" value={sD.totalArea} />
+                            <ReadOnlyField label="Total Volume (CBM)" value={sD.totalVolume} />
+                            <ReadOnlyField label="Approx. Weight (MT)" value={sD.approxWeight} />
+                            <ReadOnlyField label="No. of Packages" value={sD.noOfPackages} />
+                            <ReadOnlyField
+                                label="Storage Duration — From"
+                                value={sD.storageDurationFrom ? new Date(sD.storageDurationFrom).toLocaleDateString("en-GB") : sD.storageDuration || ""}
+                            />
+                            <ReadOnlyField
+                                label="Storage Duration — To"
+                                value={sD.storageDurationTo ? new Date(sD.storageDurationTo).toLocaleDateString("en-GB") : ""}
+                            />
+                            <ReadOnlyField label="Cargo Nature" value={sD.cargoNature} />
+                            <ReadOnlyField label="Temperature Requirement" value={sD.temperatureRequirement} />
+                            <ReadOnlyField label="Stacking Allowed" value={sD.stackingAllowed} />
+                        </div>
+                    </div>
+
+                    {/* ═══ E — WAREHOUSE FACILITY DETAILS (vendor-editable) ══════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">
+                                E.&nbsp;&nbsp;WAREHOUSE FACILITY DETAILS&nbsp;
+                                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY WAREHOUSE)</span>
+                            </h2>
+                        </div>
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
+
+                            {/* Warehouse Name & Address */}
+                            <div className="col-span-2 md:col-span-3">
+                                <label className={labelClass}>Warehouse Name &amp; Address</label>
+                                <input {...register("sectionE.warehouseNameAddress")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                            </div>
+
+                            {/* Warehouse Type — dropdown */}
+                            <div>
+                                <label className={labelClass}>Warehouse Type</label>
+                                {isView ? (
+                                    <input value={eWarehouseType} disabled className={readOnlyInputClass} />
+                                ) : (
+                                    <select value={eWarehouseType} onChange={(e) => setEWarehouseType(e.target.value)} className={editableSelectClass}>
+                                        <option value="">— Select —</option>
+                                        {WAREHOUSE_TYPE_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                )}
+                            </div>
+
+                            {/* Total Area */}
+                            <div>
+                                <label className={labelClass}>Total Area (sq.ft.)</label>
+                                <input type="number" min="0" {...register("sectionE.totalArea")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                            </div>
+
+                            {/* Covered Area */}
+                            <div>
+                                <label className={labelClass}>Covered Area (sq.ft.)</label>
+                                <input type="number" min="0" {...register("sectionE.coveredArea")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                            </div>
+
+                            {/* Working Hours — radio */}
+                            <RadioGroup
+                                label="Working Hours"
+                                options={WORKING_HOURS_OPTIONS}
+                                value={eWorkingHours}
+                                onChange={setEWorkingHours}
+                                disabled={isView}
+                            />
+
+                            {/* Quote Validity — dropdown */}
+                            <div>
+                                <label className={labelClass}>Quote Validity</label>
+                                {isView ? (
+                                    <input value={eQuoteValidity} disabled className={readOnlyInputClass} />
+                                ) : (
+                                    <select value={eQuoteValidity} onChange={(e) => setEQuoteValidity(e.target.value)} className={editableSelectClass}>
+                                        <option value="">— Select —</option>
+                                        {QUOTE_VALIDITY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                )}
+                            </div>
+
+                            {/* Lead Time */}
+                            <div>
+                                <label className={labelClass}>Lead Time (Days)</label>
+                                <input type="number" min="0" {...register("sectionE.leadTime")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                            </div>
+
+                            {/* Yes/No radios */}
+                            <RadioGroup label="CCTV Surveillance" options={YES_NO_OPTIONS} value={eCctv} onChange={setECctv} disabled={isView} />
+                            <RadioGroup label="Fire Fighting System" options={YES_NO_OPTIONS} value={eFireFighting} onChange={setEFireFighting} disabled={isView} />
+                            <RadioGroup label="AEO Certified" options={YES_NO_OPTIONS} value={eAeo} onChange={setEAeo} disabled={isView} />
+                            <RadioGroup label="ISPS Compliant" options={YES_NO_OPTIONS} value={eIsps} onChange={setEIsps} disabled={isView} />
+                            <RadioGroup label="Pest Control" options={YES_NO_THIRD_PARTY_OPTIONS} value={ePestControl} onChange={setEPestControl} disabled={isView} />
+                        </div>
+                    </div>
+
+                    {/* ═══ F1 — PACKING & LABELLING CHARGES (vendor-editable) ════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">
+                                F1.&nbsp;&nbsp;PACKING &amp; LABELLING CHARGES&nbsp;
+                                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY VENDOR)</span>
+                            </h2>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm border-collapse">
+                                <thead>
+                                    <tr className="bg-[#010073] text-white">
+                                        <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-[#010073]">S.No.</th>
+                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Unit</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Qty / Duration</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount (INR)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {PACKING_LABELLING_CHARGES.map((ch, idx) => (
+                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-white" : "bg-blue-50/30"}>
+                                            <td className="px-3 py-1.5 border border-gray-200 text-xs text-gray-500">{ch.sno}</td>
+                                            <td className="px-3 py-1.5 border border-gray-200 text-xs font-medium">{ch.name}</td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                {isView ? (
+                                                    <Controller
+                                                        control={control}
+                                                        name={`sectionF1.charges.${ch.sno}.unit`}
+                                                        render={({ field }) => <input {...field} disabled className={tableCellInputClass + " bg-gray-50"} />}
+                                                    />
+                                                ) : (
+                                                    <select {...register(`sectionF1.charges.${ch.sno}.unit`)} className={tableCellSelectClass}>
+                                                        <option value="">Select</option>
+                                                        {CHARGE_UNIT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                                                    </select>
+                                                )}
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF1.charges.${ch.sno}.rate`)} disabled={isView} placeholder="0.00" className={tableCellInputClass} />
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF1.charges.${ch.sno}.qtyDuration`)} disabled={isView} placeholder="e.g. 100" className={tableCellInputClass} />
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF1.charges.${ch.sno}.amount`)} disabled={isView} placeholder="0.00" className={tableCellInputClass} />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    <tr className="bg-[#010073] text-white font-bold">
+                                        <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={5}>TOTAL CHARGES (INR)</td>
+                                        <td className="px-1 py-1 border border-[#010073]">
+                                            <input {...register("sectionF1.totalAmount")} disabled={isView} placeholder="0.00"
+                                                className={tableCellInputClass + " !bg-white/10 !text-white !border-white/30 placeholder-white/50"} />
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {/* ═══ F2 — WAREHOUSE CHARGES (vendor-editable) ══════════════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">
+                                F2.&nbsp;&nbsp;WAREHOUSE CHARGES&nbsp;
+                                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY VENDOR / WAREHOUSE)</span>
+                            </h2>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm border-collapse">
+                                <thead>
+                                    <tr className="bg-[#010073] text-white">
+                                        <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-[#010073]">S.No.</th>
+                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Unit</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Qty / Duration</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount (INR)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {WAREHOUSE_CHARGES.map((ch, idx) => (
+                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-white" : "bg-amber-50/30"}>
+                                            <td className="px-3 py-1.5 border border-gray-200 text-xs text-gray-500">{ch.sno}</td>
+                                            <td className="px-3 py-1.5 border border-gray-200 text-xs font-medium">{ch.name}</td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                {isView ? (
+                                                    <Controller
+                                                        control={control}
+                                                        name={`sectionF2.charges.${ch.sno}.unit`}
+                                                        render={({ field }) => <input {...field} disabled className={tableCellInputClass + " bg-gray-50"} />}
+                                                    />
+                                                ) : (
+                                                    <select {...register(`sectionF2.charges.${ch.sno}.unit`)} className={tableCellSelectClass}>
+                                                        <option value="">Select</option>
+                                                        {CHARGE_UNIT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                                                    </select>
+                                                )}
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF2.charges.${ch.sno}.rate`)} disabled={isView} placeholder="0.00" className={tableCellInputClass} />
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF2.charges.${ch.sno}.qtyDuration`)} disabled={isView} placeholder="e.g. 3 months" className={tableCellInputClass} />
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF2.charges.${ch.sno}.amount`)} disabled={isView} placeholder="0.00" className={tableCellInputClass} />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    <tr className="bg-[#010073] text-white font-bold">
+                                        <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={5}>TOTAL CHARGES (INR)</td>
+                                        <td className="px-1 py-1 border border-[#010073]">
+                                            <input {...register("sectionF2.totalAmount")} disabled={isView} placeholder="0.00"
+                                                className={tableCellInputClass + " !bg-white/10 !text-white !border-white/30 placeholder-white/50"} />
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {/* ═══ G — VENDOR / WAREHOUSE DETAILS (vendor-editable) ══════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">
+                                G.&nbsp;&nbsp;VENDOR / WAREHOUSE DETAILS&nbsp;
+                                <span className="font-normal text-xs opacity-80">(TO BE FILLED BY VENDOR)</span>
+                            </h2>
+                        </div>
+                        <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
+
+                            {/* Text fields */}
+                            {[
+                                { field: "vendorName", label: "Vendor Name" },
+                                { field: "contactPerson", label: "Contact Person" },
+                                { field: "warehouseName", label: "Warehouse Name" },
+                            ].map(({ field, label }) => (
+                                <div key={field}>
+                                    <label className={labelClass}>{label}</label>
+                                    <input {...register(`sectionG.${field}`)} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                                </div>
+                            ))}
+
+                            {/* Address — full width */}
+                            <div className="col-span-2 md:col-span-3">
+                                <label className={labelClass}>Address</label>
+                                <input {...register("sectionG.address")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                            </div>
+
+                            {/* Total Area */}
+                            <div>
+                                <label className={labelClass}>Total Area (sq.ft.)</label>
+                                <input type="number" min="0" {...register("sectionG.totalArea")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                            </div>
+
+                            {/* Working Hours — radio */}
+                            <RadioGroup label="Working Hours" options={["24x7", "General Shift", "Two Shift", "Three Shift"]} value={gWorkingHours} onChange={setGWorkingHours} disabled={isView} />
+
+                            {/* Quote Validity — dropdown */}
+                            <div>
+                                <label className={labelClass}>Quote Validity</label>
+                                {isView ? (
+                                    <input value={gQuoteValidity} disabled className={readOnlyInputClass} />
+                                ) : (
+                                    <select value={gQuoteValidity} onChange={(e) => setGQuoteValidity(e.target.value)} className={editableSelectClass}>
+                                        <option value="">— Select —</option>
+                                        {["7 Days", "15 Days", "30 Days", "60 Days"].map((o) => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                )}
+                            </div>
+
+                            {/* Lead Time */}
+                            <div>
+                                <label className={labelClass}>Lead Time (Days)</label>
+                                <input type="number" min="0" {...register("sectionG.leadTime")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
+                            </div>
+
+                            {/* Radio groups */}
+                            <RadioGroup label="Pest Control" options={YES_NO_THIRD_PARTY_OPTIONS} value={gPestControl} onChange={setGPestControl} disabled={isView} />
+                            <RadioGroup label="ISPS Compliant" options={YES_NO_OPTIONS} value={gIsps} onChange={setGIsps} disabled={isView} />
+                            <RadioGroup label="AEO Certified" options={YES_NO_OPTIONS} value={gAeo} onChange={setGAeo} disabled={isView} />
+                            <RadioGroup label="CCTV Surveillance" options={YES_NO_OPTIONS} value={gCctv} onChange={setGCctv} disabled={isView} />
+                            <RadioGroup label="Fire Fighting System" options={YES_NO_OPTIONS} value={gFireFighting} onChange={setGFireFighting} disabled={isView} />
+                        </div>
+                    </div>
+
+                    {/* ═══ APPROVAL & AUTHORIZATION ══════════════════════════════════ */}
+                    <div className="bg-white shadow mb-0.5 overflow-hidden">
+                        <div className={sectionHeaderClass}>
+                            <h2 className="text-sm font-bold tracking-wide">APPROVAL &amp; AUTHORIZATION</h2>
+                        </div>
+                        <div className="p-5 overflow-x-auto">
+                            <table className="w-full text-sm border-collapse border border-gray-200">
+                                <thead>
+                                    <tr className="bg-gray-100">
+                                        <th className="px-4 py-2 text-xs font-semibold text-gray-600 border border-gray-200 w-1/4"></th>
+                                        <th className="px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-200 text-center">Requested By</th>
+                                        <th className="px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-200 text-center">Checked By</th>
+                                        <th className="px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-200 text-center">Approved By</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {["Name:", "Signature:", "Date:"].map((row) => (
+                                        <tr key={row}>
+                                            <td className="px-4 py-3 text-xs font-semibold text-gray-600 border border-gray-200 bg-gray-50">{row}</td>
+                                            <td className="px-4 py-8 border border-gray-200"></td>
+                                            <td className="px-4 py-8 border border-gray-200"></td>
+                                            <td className="px-4 py-8 border border-gray-200"></td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {/* ═══ SUBMIT ═════════════════════════════════════════════════════ */}
+                    {!isView && (
+                        <div className="bg-white shadow rounded-b-lg p-5 flex items-center justify-between">
+                            {error && <p className="text-red-600 text-sm">{error}</p>}
+                            <div className="ml-auto">
+                                <button
+                                    type="submit"
+                                    disabled={submitting}
+                                    className="inline-flex items-center gap-2 bg-[#010073] hover:bg-[#000055] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-2.5 rounded-lg text-sm"
+                                >
+                                    {submitting ? (
+                                        <><span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />Submitting...</>
+                                    ) : "Submit RFQ Response"}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </form>
+            </div>
+        </div>
+    );
+};
+
+export default PackingLabellingWarehouseRFQForm;

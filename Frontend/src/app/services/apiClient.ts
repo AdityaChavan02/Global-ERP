@@ -1,7 +1,15 @@
 /* src/app/services/apiClient.ts */
 export const API_BASE = '/api';
 
-export async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+/** Generic shaped response from every backend endpoint */
+export interface ApiResponse<T = any> {
+  success: boolean;
+  message?: string;
+  data?: T;
+  total?: number;
+}
+
+export async function request<T = ApiResponse>(url: string, options: RequestInit = {}): Promise<T> {
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
     ...(options.headers ?? {}),
@@ -10,16 +18,14 @@ export async function request<T>(url: string, options: RequestInit = {}): Promis
   const fetchOptions: RequestInit = {
     ...options,
     headers,
-    credentials: 'same-origin', // Send cookies with requests
+    credentials: 'same-origin',
   };
 
   let response = await fetch(`${API_BASE}${url}`, fetchOptions);
 
   if (response.status === 401 && url !== '/refresh' && url !== '/login') {
-    // Try to refresh token
     const refreshRes = await fetch(`${API_BASE}/refresh`, { method: 'POST', credentials: 'same-origin' });
     if (refreshRes.ok) {
-      // Retry original request
       response = await fetch(`${API_BASE}${url}`, fetchOptions);
     } else {
       localStorage.removeItem('user');
@@ -37,29 +43,44 @@ export async function request<T>(url: string, options: RequestInit = {}): Promis
   return data as T;
 }
 
-// Export vendor-related APIs
+// ─────────────────────────────────────────────────────────────────
+// Export Vendor Registration
+// ─────────────────────────────────────────────────────────────────
 export const vendorRegistrationApi = {
-  submitRegistration: (formData: any) => request('/export/vendor/registration', { method: 'POST', body: JSON.stringify(formData) }),
+  submitRegistration: (formData: any) =>
+    request<ApiResponse>('/export/vendor/registration', { method: 'POST', body: JSON.stringify(formData) }),
 };
 
+// ─────────────────────────────────────────────────────────────────
+// Export Head — Vendor Onboarding & Master Data
+// ─────────────────────────────────────────────────────────────────
 export const exportHeadApi = {
   getPendingSubmissions: (params: { limit?: number; offset?: number } = {}) => {
     const qs = new URLSearchParams();
     if (params.limit) qs.set('limit', String(params.limit));
     if (params.offset) qs.set('offset', String(params.offset));
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    return request(`/export/vendor/submissions${query}`);
+    return request<ApiResponse>(`/export/vendor/submissions${query}`);
   },
-  getSubmissionDetail: (submissionId: string) => request(`/export/vendor/submissions/${submissionId}`),
+  getSubmissionDetail: (submissionId: string) =>
+    request<ApiResponse>(`/export/vendor/submissions/${submissionId}`),
   getRejectedSubmissions: (params: { limit?: number; offset?: number } = {}) => {
     const qs = new URLSearchParams();
     if (params.limit) qs.set('limit', String(params.limit));
     if (params.offset) qs.set('offset', String(params.offset));
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    return request(`/export/vendor/submissions/rejected${query}`);
+    return request<ApiResponse>(`/export/vendor/submissions/rejected${query}`);
   },
-  approve: (submissionId: string, remarks?: string) => request(`/export/vendor/submissions/${submissionId}/approve`, { method: 'PATCH', body: JSON.stringify({ remarks }) }),
-  reject: (submissionId: string, remarks: string) => request(`/export/vendor/submissions/${submissionId}/reject`, { method: 'PATCH', body: JSON.stringify({ remarks }) }),
+  approve: (submissionId: string, remarks?: string) =>
+    request<ApiResponse>(`/export/vendor/submissions/${submissionId}/approve`, {
+      method: 'PATCH',
+      body: JSON.stringify({ remarks }),
+    }),
+  reject: (submissionId: string, remarks: string) =>
+    request<ApiResponse>(`/export/vendor/submissions/${submissionId}/reject`, {
+      method: 'PATCH',
+      body: JSON.stringify({ remarks }),
+    }),
   getVendorMaster: (params: { search?: string; mode?: string; limit?: number; offset?: number } = {}) => {
     const qs = new URLSearchParams();
     if (params.search) qs.set('search', params.search);
@@ -67,9 +88,100 @@ export const exportHeadApi = {
     if (params.limit) qs.set('limit', String(params.limit));
     if (params.offset) qs.set('offset', String(params.offset));
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    return request(`/export/vendor${query}`);
+    return request<ApiResponse>(`/export/vendor${query}`);
   },
-  createInquiryPackage: (data: { packageId: string; selectedForms: string[]; vendors: Array<{ vendorId?: string; vendorName: string; vendorEmail: string; link: string }> }) =>
-    request('/export/inquiry-packages', { method: 'POST', body: JSON.stringify(data) }),
-  getInquiryPackages: () => request('/export/inquiry-packages'),
+  createInquiryPackage: (data: {
+    packageId: string;
+    selectedForms: string[];
+    vendors: Array<{ vendorId?: string; vendorName: string; vendorEmail: string; link: string }>;
+    expiresAt?: string;
+  }) =>
+    request<ApiResponse>('/export/inquiry-packages', { method: 'POST', body: JSON.stringify(data) }),
+  getInquiryPackages: () => request<ApiResponse>('/export/inquiry-packages'),
+};
+
+// ─────────────────────────────────────────────────────────────────
+// Inquiry Forms — Ocean Freight (old token-based system)
+// ─────────────────────────────────────────────────────────────────
+export const inquiryApi = {
+  // VENDOR: Get inquiry form by access token
+  getInquiryByToken: (token: string) =>
+    request<ApiResponse>(`/inquiry/${token}`),
+
+  // VENDOR: Submit inquiry response
+  submitResponse: (token: string, formData: any) =>
+    request<ApiResponse>(`/inquiry/${token}/submit`, {
+      method: 'POST',
+      body: JSON.stringify(formData),
+    }),
+
+  // VENDOR: Get own submissions
+  getMySubmissions: () =>
+    request<ApiResponse>(`/inquiry/my-submissions`),
+
+  // EXIM: List all inquiries
+  listInquiries: (params: { limit?: number; offset?: number; formType?: string; includeDeleted?: boolean } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.limit) qs.set('limit', String(params.limit));
+    if (params.offset) qs.set('offset', String(params.offset));
+    if (params.formType) qs.set('formType', params.formType);
+    if (params.includeDeleted) qs.set('includeDeleted', 'true');
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return request<ApiResponse>(`/inquiry${query}`);
+  },
+
+  listApprovedArchives: (params: { limit?: number; offset?: number; formType?: string; search?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.limit) qs.set('limit', String(params.limit));
+    if (params.offset) qs.set('offset', String(params.offset));
+    if (params.formType) qs.set('formType', params.formType);
+    if (params.search) qs.set('search', params.search);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return request<ApiResponse>(`/inquiry/archives/approved${query}`);
+  },
+
+  compareApprovedArchive: (archiveId: string, inquiryId?: string) => {
+    const qs = new URLSearchParams();
+    if (inquiryId) qs.set('inquiryId', inquiryId);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return request<ApiResponse>(`/inquiry/archives/approved/${archiveId}/compare${query}`);
+  },
+
+  // EXIM: Create new inquiry and assign vendors
+  createInquiry: (inquiryData: any) =>
+    request<ApiResponse>('/inquiry', {
+      method: 'POST',
+      body: JSON.stringify(inquiryData),
+    }),
+
+  // EXIM: Send inquiry to vendors (generates tokens & emails)
+  sendInquiry: (inquiryId: string, vendorEmails: string[]) =>
+    request<ApiResponse>('/inquiry/send', {
+      method: 'POST',
+      body: JSON.stringify({ inquiryId, vendorEmails }),
+    }),
+
+  // EXIM: Get all vendor submissions for one inquiry
+  getInquirySubmissions: (inquiryId: string) =>
+    request<ApiResponse>(`/inquiry/submissions/${inquiryId}`),
+
+  // EXIM: Approve a vendor submission
+  approveSubmission: (submissionId: string) =>
+    request<ApiResponse>(`/inquiry/submissions/${submissionId}/approve`, {
+      method: 'PATCH',
+      body: JSON.stringify({}),
+    }),
+
+  // EXIM: Reject a vendor submission with remarks
+  rejectSubmission: (submissionId: string, remarks: string) =>
+    request<ApiResponse>(`/inquiry/submissions/${submissionId}/reject`, {
+      method: 'PATCH',
+      body: JSON.stringify({ remarks }),
+    }),
+
+  deleteInquiry: (inquiryId: string, reason: string) =>
+    request<ApiResponse>(`/inquiry/${inquiryId}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ reason }),
+    }),
 };

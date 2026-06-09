@@ -244,7 +244,8 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
 export const getOnboardingVendors = async (req: Request, res: Response) => {
   try {
     // ── Bulk auto-expire any overdue DRAFT/PENDING records ────────────────────
-    const today = new Date(new Date().toISOString().split("T")[0] + "T00:00:00.000Z");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const expireResult = await prisma.vendorRegistrationRequest.updateMany({
       where: {
         status: { in: ["DRAFT", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"] },
@@ -374,7 +375,7 @@ export const approveVendor = async (req: Request, res: Response) => {
 
     const companyName =
       companyProfile?.legalName ||
-      (updated as any).vendorCompany ||
+      updated.vendorCompany ||
       "Unknown Vendor";
     const vendorCategory = formData?.category || "—";
     const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
@@ -462,9 +463,10 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
       : "TBD";
     
     // Build registration link so vendor can re-open their form
+    const origin = req.get("origin") || process.env.CLIENT_URL || "http://localhost:5173";
     const registrationLink = updated.registrationLink
       ? updated.registrationLink
-      : `${process.env.CLIENT_URL || "http://localhost:5173"}/vendor-registration?requestId=${requestId}&token=${updated.formToken}`;
+      : `${origin}/vendor-registration?requestId=${requestId}&token=${updated.formToken}`;
 
     if (finalVendorEmail) {
       try {
@@ -667,6 +669,10 @@ export const resendVendorLink = async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Vendor registration request not found" });
     }
 
+    if (registration.status === "BLACKLISTED") {
+      return res.status(403).json({ success: false, message: "Cannot resend link to a blacklisted vendor." });
+    }
+
     const finalLink = link;
 
     await prisma.vendorRegistrationRequest.update({
@@ -676,7 +682,7 @@ export const resendVendorLink = async (req: Request, res: Response) => {
         vendorCompany: vendorCompany || registration.vendorCompany,
         procurementRemarks: reason || null,
         registrationLink: finalLink,
-        status: (registration.status === "EXPIRED" || registration.status === "REJECTED" || registration.status === "BLACKLISTED") ? "PENDING" : registration.status,
+        status: (registration.status === "EXPIRED" || registration.status === "REJECTED") ? "PENDING" : registration.status,
         submissionDeadline: deadline ? new Date(deadline) : registration.submissionDeadline,
         updatedAt: new Date(),
       },

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { PortSearchInput } from "./PortSearchInput";
+import { ShippingLineInput } from "./ShippingLineInput";
+import { IncotermInput } from "./IncotermInput";
 import {
     ArrowLeft,
     Ban,
@@ -7,25 +10,22 @@ import {
     CheckCircle2,
     ClipboardList,
     Copy,
-    Eye,
-    FileSearch,
-    Info,
+    FileText,
     Link2,
     Mail,
-    PackageCheck,
-    Send,
+    Printer,
+    Search,
+    Trash2,
     XCircle,
 } from "lucide-react";
 import { notify } from "./ui/notify";
 import {
-    getAllExportInquirySubmissions,
-    sendExportInquiryLinks,
     sendExportVendorRegistrationLinks,
-    updateExportInquiryStatus,
 } from "../services/formSubmissionApi";
-import { exportHeadApi } from "../services/apiClient";
-import { inquiryFormOptions, inquiryFormDefinitions } from "./exportInquiryForms";
-import { validatePackage, getSharedChargeEntry, computeSharedKeysForPackage } from "./sharedCharges";
+import { exportHeadApi, inquiryApi } from "../services/apiClient";
+import { printVendorRegistrationForm, VendorPDFData } from "./ExportVendorRegistrationPdf";
+import { printInquiryResponse } from "./ExportInquiryResponsePdf";
+import { AirportSearchInput } from "./AirportSearchInput";
 
 const logisticsModes = [
     "Air",
@@ -94,30 +94,33 @@ interface ExportVendorSubmission {
     submittedAt: string;
 }
 
-interface ExportInquirySubmission {
-    id: string;
-    inquiryId: string;
-    vendorName: string;
-    companyName?: string | null;
-    contactPerson?: string | null;
-    email: string;
-    phone?: string | null;
-    submittedAt: string;
-    formData: {
-        packageId?: string;
-        selectedForms?: string[];
-        country?: string;
-        notes?: string;
-        destinationCharges?: Array<{
-            section?: string;
-            label: string;
-            currency: string;
-            rate: string;
-            unit: string;
-            minimum: string;
-        }>;
-        sharedCharges?: Record<string, Record<string, string>>;
-        charges?: Array<Record<string, string>>;
+interface InquiryData {
+    referenceNumber: string;
+    formType: string;
+    sectionA: {
+        inquiryRefNo: string;
+        serviceType: string;
+        carrierName: string;
+        serviceContractRef: string;
+        freightMode: string;
+        validityRequiredTill: string;
+        shipmentDirection: string;
+    };
+    sectionB: {
+        placeOfReceipt: string;
+        placeOfDelivery: string;
+        portOfLoading: string;
+        portOfDischarge: string;
+        cfsOrigin?: string;
+        cfsDestination?: string;
+    };
+    sectionC: {
+        commodityDescription: string;
+        hsCode: string;
+        totalGrossWeight: string;
+        totalVolume: string;
+        noOfPackages?: string;
+        packageType?: string;
     };
 }
 
@@ -140,17 +143,22 @@ const displayValue = (value: any) => {
     if (typeof value === "object") return JSON.stringify(value);
     return String(value);
 };
+const inquiryTypeLabel = (formType?: string) => {
+    if (formType === "PACKING_LABELLING_WH_RFQ") return "PL & WH RFQ";
+    if (formType === "AIR_FREIGHT") return "Air Freight";
+    if (formType === "CUSTOMS_CLEARANCE") return "Customs Clearance";
+    if (formType === "TRANSPORT" || formType === "ROAD_FREIGHT") return "Transport";
+    return "Ocean Freight";
+};
 
 export default function ExportDashboard() {
-    const [activeTab, setActiveTab] = useState<"onboarding" | "master" | "inquiries">("onboarding");
+    const [activeTab, setActiveTab] = useState<"onboarding" | "master" | "rejected" | "inquiry">("onboarding");
     const [pendingRegistrations, setPendingRegistrations] = useState<ExportVendorSubmission[]>([]);
     const [rejectedRegistrations, setRejectedRegistrations] = useState<ExportVendorSubmission[]>([]);
     const [vendors, setVendors] = useState<ExportVendor[]>([]);
-    const [inquiries, setInquiries] = useState<ExportInquirySubmission[]>([]);
     const [loading, setLoading] = useState(false);
     const [selectedVendor, setSelectedVendor] = useState<ExportVendor | null>(null);
     const [selectedRegistration, setSelectedRegistration] = useState<ExportVendorSubmission | null>(null);
-    const [selectedInquiry, setSelectedInquiry] = useState<ExportInquirySubmission | null>(null);
     const [reviewRemarks, setReviewRemarks] = useState("");
 
     const [registrationRows, setRegistrationRows] = useState([{ vendorName: "", email: "", inquiryId: `reg_${Date.now()}` }]);
@@ -161,25 +169,20 @@ export default function ExportDashboard() {
     const [serviceTypeFilters, setServiceTypeFilters] = useState<string[]>([]);
     const [masterSearch, setMasterSearch] = useState("");
 
-    const [selectedVendorIds, setSelectedVendorIds] = useState<string[]>([]);
-    const [selectedFormIds, setSelectedFormIds] = useState<string[]>(["freightCost"]);
-    const [packageId, setPackageId] = useState(`pkg_${Date.now()}`);
-    const [sendingPackage, setSendingPackage] = useState(false);
+    const [registrationSentSuccess, setRegistrationSentSuccess] = useState(false);
     const visibleServiceTypeOptions = modeFilter === "Sea" ? [...seaAirServiceOptions, ...seaOnlyServiceOptions] : seaAirServiceOptions;
 
     const loadAll = async () => {
         setLoading(true);
         try {
-            const [pendingRes, rejectedRes, vendorRes, inquiryRes]: any[] = await Promise.all([
+            const [pendingRes, rejectedRes, vendorRes]: any[] = await Promise.all([
                 exportHeadApi.getPendingSubmissions({ limit: 100 }),
                 exportHeadApi.getRejectedSubmissions({ limit: 100 }),
                 exportHeadApi.getVendorMaster({ limit: 100, mode: modeFilter === "All" ? undefined : modeFilter }),
-                getAllExportInquirySubmissions(),
             ]);
             if (pendingRes?.success) setPendingRegistrations(pendingRes.data || []);
             if (rejectedRes?.success) setRejectedRegistrations(rejectedRes.data || []);
             if (vendorRes?.success) setVendors(vendorRes.data || []);
-            if (inquiryRes?.success) setInquiries(inquiryRes.data || []);
         } catch (error: any) {
             notify.error(error?.message || "Failed to load export dashboard data.");
         } finally {
@@ -213,28 +216,6 @@ export default function ExportDashboard() {
         });
     }, [vendors, modeFilter, serviceTypeFilters, masterSearch]);
 
-    const inquiryPackages = useMemo(() => {
-        const grouped = new Map<string, ExportInquirySubmission[]>();
-        inquiries.forEach((submission) => {
-            const key = submission.formData?.packageId || "Direct / Single Inquiry";
-            grouped.set(key, [...(grouped.get(key) || []), submission]);
-        });
-        return Array.from(grouped.entries()).map(([id, rows]) => ({ id, rows }));
-    }, [inquiries]);
-
-    const packageSharedInfo = useMemo(() => validatePackage(selectedFormIds), [selectedFormIds]);
-
-    const selectedPackageRows = selectedInquiry
-        ? inquiries.filter((item) => (item.formData?.packageId || item.inquiryId) === (selectedInquiry.formData?.packageId || selectedInquiry.inquiryId))
-        : [];
-
-    const comparisonFormIds = useMemo(() => {
-        if (!selectedInquiry) return [] as string[];
-        return Array.from(new Set(selectedPackageRows.flatMap((row) => row.formData?.selectedForms || ["freightCost"])));
-    }, [selectedInquiry, selectedPackageRows]);
-
-    const comparisonSharedKeys = useMemo(() => computeSharedKeysForPackage(comparisonFormIds), [comparisonFormIds]);
-
     const generateRegistrationLink = () => {
         const id = registrationRows[0]?.inquiryId || `reg_${Date.now()}`;
         setGeneratedRegistrationLink(`${window.location.origin}/export/vendor-registration?inquiryId=${encodeURIComponent(id)}`);
@@ -250,7 +231,13 @@ export default function ExportDashboard() {
                 link: `${window.location.origin}/export/vendor-registration?inquiryId=${encodeURIComponent(row.inquiryId)}`,
             }));
             const result = await sendExportVendorRegistrationLinks(vendorsWithLinks);
-            result.success ? notify.success("Vendor onboarding links sent.") : notify.error(result.message || "Failed to send onboarding links.");
+            if (result.success) {
+                notify.success("Vendor onboarding links sent.");
+                setRegistrationSentSuccess(true);
+                setTimeout(() => setRegistrationSentSuccess(false), 2000);
+            } else {
+                notify.error(result.message || "Failed to send onboarding links.");
+            }
         } finally {
             setSendingRegistration(false);
         }
@@ -292,54 +279,22 @@ export default function ExportDashboard() {
         }
     };
 
-    const toggleVendorSelection = (vendorId: string) => {
-        setSelectedVendorIds((prev) => (prev.includes(vendorId) ? prev.filter((id) => id !== vendorId) : [...prev, vendorId]));
-    };
-
-    const toggleFormSelection = (formId: string) => {
-        setSelectedFormIds((prev) => (prev.includes(formId) ? prev.filter((id) => id !== formId) : [...prev, formId]));
-    };
-
     const toggleServiceTypeFilter = (option: string) => {
         setServiceTypeFilters((prev) => (prev.includes(option) ? prev.filter((item) => item !== option) : [...prev, option]));
     };
 
-    const sendInquiryPackage = async () => {
-        const selected = vendors.filter((vendor) => selectedVendorIds.includes(vendor.id));
-        if (!selected.length) return notify.error("Select at least one registered vendor.");
-        if (!selectedFormIds.length) return notify.error("Select at least one inquiry form.");
-        const id = packageId.trim() || `pkg_${Date.now()}`;
-        setSendingPackage(true);
-        try {
-            const payload = selected.map((vendor) => ({
-                vendorId: vendor.id,
-                vendorName: vendor.vendorName,
-                vendorEmail: vendor.email,
-                link: `${window.location.origin}/export/inquiry?packageId=${encodeURIComponent(id)}&vendorName=${encodeURIComponent(vendor.vendorName)}&email=${encodeURIComponent(vendor.email)}&companyName=${encodeURIComponent(vendor.companyName || "")}&forms=${encodeURIComponent(selectedFormIds.join(","))}`,
-            }));
-            await exportHeadApi.createInquiryPackage({ packageId: id, selectedForms: selectedFormIds, vendors: payload });
-            const result = await sendExportInquiryLinks(payload.map((vendor) => ({ vendorName: vendor.vendorName, email: vendor.vendorEmail, link: vendor.link })));
-            if (result.success) {
-                notify.success("Inquiry package sent to selected vendors.");
-                setPackageId(`pkg_${Date.now()}`);
-            } else {
-                notify.error(result.message || "Failed to send inquiry package.");
-            }
-        } finally {
-            setSendingPackage(false);
-        }
-    };
-
-    const updateInquiry = async (id: string, decision: "Reviewed" | "Rejected") => {
-        try {
-            await updateExportInquiryStatus(id, decision, reviewRemarks || undefined);
-            notify.success(`Inquiry marked ${decision.toLowerCase()}.`);
-            setSelectedInquiry(null);
-            setReviewRemarks("");
-            await loadAll();
-        } catch (error: any) {
-            notify.error(error?.message || "Failed to update inquiry.");
-        }
+    const handlePrintVendor = (vendor: ExportVendor) => {
+        const pdfData: VendorPDFData = {
+            vendorId: vendor.vendorId,
+            vendorName: vendor.vendorName,
+            companyName: vendor.companyName,
+            contactPerson: vendor.contactPerson,
+            email: vendor.email,
+            phone: vendor.phone,
+            approvedAt: vendor.approvedAt || vendor.createdAt,
+            registrationData: vendor.registrationData,
+        };
+        printVendorRegistrationForm(pdfData);
     };
 
     return (
@@ -357,7 +312,8 @@ export default function ExportDashboard() {
                         {[
                             { key: "onboarding", label: "Vendor Onboarding", icon: ClipboardList },
                             { key: "master", label: "Vendor Master Data", icon: Building2 },
-                            { key: "inquiries", label: "Inquiry Packages", icon: PackageCheck },
+                            { key: "rejected", label: "Rejected Vendors", icon: Ban },
+                            { key: "inquiry", label: "Inquiry Forms", icon: FileText },
                         ].map(({ key, label, icon: Icon }) => (
                             <button
                                 key={key}
@@ -374,15 +330,12 @@ export default function ExportDashboard() {
             </div>
 
             <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+
+
+
                 {activeTab === "onboarding" && (
                     <>
-                        <div className="grid gap-4 md:grid-cols-3">
-                            <StatCard label="Pending Review" value={pendingRegistrations.length} color="yellow" icon={ClipboardList} />
-                            <StatCard label="Master Vendors" value={vendors.length} color="blue" icon={Building2} />
-                            <StatCard label="Inquiry Responses" value={inquiries.length} color="green" icon={FileSearch} />
-                        </div>
-
-                        <Panel title="Generate Vendor Onboarding Link" action={<button onClick={sendRegistrationLinks} disabled={sendingRegistration} className={primaryButtonClass}><Mail className="h-4 w-4" /> {sendingRegistration ? "Sending" : "Email Links"}</button>}>
+                        <Panel title="Generate Vendor Onboarding Link" action={<button onClick={sendRegistrationLinks} disabled={sendingRegistration} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 transition-colors ${registrationSentSuccess ? "bg-green-600 hover:bg-green-700" : "bg-[#010073] hover:bg-[#000055]"}`}><Mail className="h-4 w-4" /> {sendingRegistration ? "Sending" : registrationSentSuccess ? "Sent!" : "Email Links"}</button>}>
                             <div className="space-y-3">
                                 {registrationRows.map((row, index) => (
                                     <div key={index} className="grid gap-3 md:grid-cols-[1fr_1fr_180px_40px]">
@@ -425,6 +378,11 @@ export default function ExportDashboard() {
                             ])}
                         />
 
+                    </>
+                )}
+
+                {activeTab === "rejected" && (
+                    <>
                         <DataTable
                             title="Rejected Vendor List"
                             empty="No rejected vendor onboarding forms"
@@ -493,79 +451,13 @@ export default function ExportDashboard() {
                     </>
                 )}
 
-                {activeTab === "inquiries" && (
-                    <>
-                        <Panel title="Create Inquiry Package" action={<button type="button" onClick={sendInquiryPackage} disabled={sendingPackage} className={primaryButtonClass}><Send className="h-4 w-4" /> {sendingPackage ? "Sending" : "Send Package"}</button>}>
-                            <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
-                                <div>
-                                    <label className={labelClass}>Package ID</label>
-                                    <input value={packageId} onChange={(e) => setPackageId(e.target.value)} className={inputClass} />
-                                    <p className="mt-3 text-xs text-gray-500">Selected forms are packaged into one vendor portal link per vendor.</p>
-                                    <div className="mt-4 space-y-2">
-                                        {inquiryFormOptions.map((form) => (
-                                            <label key={form.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
-                                                <input type="checkbox" checked={selectedFormIds.includes(form.id)} onChange={() => toggleFormSelection(form.id)} className="h-4 w-4 accent-[#010073]" />
-                                                <span className="font-medium text-gray-800">{form.label}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                    {packageSharedInfo.hasSharedCharges && (
-                                        <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
-                                            <div className="flex items-start gap-2">
-                                                <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-600" />
-                                                <div>
-                                                    <p className="text-sm font-medium text-blue-800">{packageSharedInfo.message}</p>
-                                                    <div className="mt-2 flex flex-wrap gap-1">
-                                                        {packageSharedInfo.sharedKeys.map((key) => {
-                                                            const entry = getSharedChargeEntry(key);
-                                                            return entry ? (
-                                                                <span key={key} className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
-                                                                    {entry.label}
-                                                                </span>
-                                                            ) : null;
-                                                        })}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="max-h-80 overflow-y-auto rounded-lg border border-gray-200">
-                                    {vendors.length === 0 ? (
-                                        <p className="p-4 text-sm text-gray-500">Approve vendors first, then they will appear here.</p>
-                                    ) : vendors.map((vendor) => (
-                                        <label key={vendor.id} className="grid grid-cols-[24px_1fr_160px] items-center gap-3 border-b border-gray-100 px-4 py-3 text-sm last:border-b-0">
-                                            <input type="checkbox" checked={selectedVendorIds.includes(vendor.id)} onChange={() => toggleVendorSelection(vendor.id)} className="h-4 w-4 accent-[#010073]" />
-                                            <span>
-                                                <span className="font-semibold text-gray-900">{vendor.vendorName}</span>
-                                                <span className="block text-xs text-gray-500">{vendor.email}</span>
-                                            </span>
-                                            <span className="text-xs text-gray-500">{getVendorModes(vendor).join(", ") || "No mode"}</span>
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
-                        </Panel>
-
-                        <DataTable
-                            title="Inquiry Response Packages"
-                            empty="No inquiry responses yet"
-                            loading={loading}
-                            headers={["Package", "Responses", "Vendors", "Forms", "Actions"]}
-                            rows={inquiryPackages.map((pkg) => [
-                                pkg.id,
-                                String(pkg.rows.length),
-                                pkg.rows.map((row) => row.vendorName).join(", "),
-                                Array.from(new Set(pkg.rows.flatMap((row) => row.formData?.selectedForms || ["freightCost"]))).join(", "),
-                                <button key={pkg.id} className={mutedButtonClass} onClick={() => setSelectedInquiry(pkg.rows[0])}><Eye className="h-4 w-4" /> Compare</button>,
-                            ])}
-                        />
-                    </>
+                {activeTab === "inquiry" && (
+                    <InquiryDashboardSection />
                 )}
             </main>
 
             {selectedVendor && (
-                <Modal title="Export Vendor Master Details" subtitle={`${selectedVendor.vendorName} / ${selectedVendor.vendorId || "-"}`} onClose={() => setSelectedVendor(null)}>
+                <Modal title="Export Vendor Master Details" subtitle={`${selectedVendor.vendorName} / ${selectedVendor.vendorId || "-"}`} onClose={() => setSelectedVendor(null)} action={<button type="button" onClick={() => handlePrintVendor(selectedVendor)} className={primaryButtonClass}><Printer className="h-4 w-4" /> Print Form</button>}>
                     <div className="grid gap-3 md:grid-cols-3">
                         <InfoField label="Vendor ID" value={selectedVendor.vendorId} />
                         <InfoField label="Company" value={selectedVendor.companyName} />
@@ -616,144 +508,1850 @@ export default function ExportDashboard() {
                     </div>
                 </Modal>
             )}
+        </div>
+    );
+}
 
-            {selectedInquiry && (
-                <Modal title="Compare Vendor Inquiry Responses" subtitle={selectedInquiry.formData?.packageId || selectedInquiry.inquiryId} onClose={() => setSelectedInquiry(null)}>
-                    {/* Vendor overview row */}
-                    <div className="overflow-x-auto rounded-xl border border-gray-200">
-                        <table className="w-full text-sm">
-                            <thead className="bg-[#010073] text-white">
-                                <tr>
-                                    <th className="px-4 py-3 text-left">Vendor</th>
-                                    <th className="px-4 py-3 text-left">Forms</th>
-                                    <th className="px-4 py-3 text-left">Country</th>
-                                    <th className="px-4 py-3 text-left">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                                {selectedPackageRows.map((row) => (
-                                    <tr key={row.id}>
-                                        <td className="px-4 py-3 font-semibold">{row.vendorName}</td>
-                                        <td className="px-4 py-3">{(row.formData?.selectedForms || ["freightCost"]).join(", ")}</td>
-                                        <td className="px-4 py-3">{row.formData?.country || "-"}</td>
-                                        <td className="px-4 py-3">
-                                            <div className="flex gap-2">
-                                                <ActionBtn icon={CheckCircle2} title="Accept" color="green" onClick={() => updateInquiry(row.id, "Reviewed")} />
-                                                <ActionBtn icon={Ban} title="Reject" color="red" onClick={() => updateInquiry(row.id, "Rejected")} />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+function CreateInquiryModal({
+    isOpen,
+    onClose,
+    onSubmit,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+    onSubmit: (data: InquiryData, vendorIds: string[], vendorEmails: string[]) => void;
+}) {
+    const emptyRow = { containerType: '', qty: '', tareWt: '', cargoWt: '', commodity: '', temperature: '', specialReq: '' };
+    const emptyDimRow = { noOfPackages: '', length: '', width: '', height: '', unit: 'cm' };
+    const [vendors, setVendors] = useState<any[]>([]);
+    const [selectedVendors, setSelectedVendors] = useState<string[]>([]);
+    const [selectedVendorEmails, setSelectedVendorEmails] = useState<string[]>([]);
+    const [containerRows, setContainerRows] = useState([{ ...emptyRow }]);
+    const [dimensionRows, setDimensionRows] = useState([{ ...emptyDimRow }]);
+    const [selectedFormType, setSelectedFormType] = useState<'OCEAN_FREIGHT' | 'PACKING_LABELLING_WH_RFQ' | 'AIR_FREIGHT'>('OCEAN_FREIGHT');
+
+    // RFQ-specific state
+    const emptyRfqSectionA = { inquiryRefNo: '', shipmentReference: '', warehouseType: '', purpose: '', serviceType: '', validityRequiredTill: '' };
+    const emptyRfqSectionB = { commodityDescription: '', totalQuantity: '', unit: '', grossWeight: '', dimensions: '', packingMaterial: [] as string[], ispm15Compliance: '', unPackagingCode: '', exportDestination: '', specialPackingInstructions: [] as string[], specialPackingInstructionsOther: '' };
+    const emptyRfqSectionC = { labelType: '', labelSize: '', labelMaterial: '', totalLabels: '', labelsPerPackage: '', colors: [] as string[], barcodeRequired: '', complianceMarks: [] as string[], labelContentDetails: '' };
+    const emptyRfqSectionD = { totalArea: '', totalVolume: '', approxWeight: '', noOfPackages: '', storageDurationFrom: '', storageDurationTo: '', cargoNature: '', temperatureRequirement: '', stackingAllowed: '' };
+    const [rfqData, setRfqData] = useState({ sectionA: { ...emptyRfqSectionA }, sectionB: { ...emptyRfqSectionB }, sectionC: { ...emptyRfqSectionC }, sectionD: { ...emptyRfqSectionD } });
+
+    // AIR FREIGHT-specific state
+    const emptyAirSectionA = { inquiryRefNo: '', serviceType: '', direction: '', serviceLevel: '', preferredAirline: '', awbPrefix: '', iataAgentCode: '', validityRequiredTill: '' };
+    const emptyAirSectionB = { commodityDescription: '', noOfPackages: '', totalGrossWeight: '', largestPiece: '', totalVolume: '', chargeableWeight: '', dimensions: '', cargoNature: '', dgClassification: '', unitBasis: '' };
+    const emptyAirSectionC = { airportOfOrigin: '', airportOfDestination: '', placeOfReceipt: '', placeOfDelivery: '', preferredFlightDate: '', requiredDeliveryDate: '', connections: '', transitTime: '' };
+    const [airData, setAirData] = useState({ sectionA: { ...emptyAirSectionA }, sectionB: { ...emptyAirSectionB }, sectionC: { ...emptyAirSectionC } });
+
+    const emptyForm: InquiryData = {
+        referenceNumber: '',
+        formType: 'OCEAN_FREIGHT',
+        sectionA: { inquiryRefNo: '', serviceType: '', carrierName: '', serviceContractRef: '', freightMode: '', validityRequiredTill: '', shipmentDirection: '' },
+        sectionB: { placeOfReceipt: '', placeOfDelivery: '', portOfLoading: '', portOfDischarge: '', cfsOrigin: '', cfsDestination: '', preferredRoute: '', preferredEtd: '', requiredEta: '', transshipment: '', incoterm: '', preferredShippingLine: '' } as any,
+        sectionC: { commodityDescription: '', hsCode: '', totalNetWeight: '', totalGrossWeight: '', totalVolume: '', noOfPackages: '', packageType: '', cargoNature: '', dgClass: '', stackable: '', cargoClass: '' } as any,
+    };
+    const [formData, setFormData] = useState<InquiryData>(emptyForm);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const loadVendors = async () => {
+            try {
+                const response: any = await exportHeadApi.getVendorMaster({ limit: 100 });
+                if (response?.success) setVendors(response.data || []);
+            } catch {
+                notify.error('Failed to load vendors for inquiry.');
+            }
+        };
+        loadVendors();
+    }, [isOpen]);
+
+    const handleVendorToggle = (vendorId: string, vendorEmail: string) => {
+        const isSelected = selectedVendors.includes(vendorId);
+        if (isSelected) {
+            setSelectedVendors(selectedVendors.filter((id) => id !== vendorId));
+            setSelectedVendorEmails(selectedVendorEmails.filter((email) => email !== vendorEmail));
+            return;
+        }
+        setSelectedVendors([...selectedVendors, vendorId]);
+        setSelectedVendorEmails([...selectedVendorEmails, vendorEmail]);
+    };
+
+    const resetForm = () => {
+        setFormData(emptyForm);
+        setContainerRows([{ ...emptyRow }]);
+        setDimensionRows([{ ...emptyDimRow }]);
+        setSelectedVendors([]);
+        setSelectedVendorEmails([]);
+        setRfqData({ sectionA: { ...emptyRfqSectionA }, sectionB: { ...emptyRfqSectionB }, sectionC: { ...emptyRfqSectionC }, sectionD: { ...emptyRfqSectionD } });
+        setAirData({ sectionA: { ...emptyAirSectionA }, sectionB: { ...emptyAirSectionB }, sectionC: { ...emptyAirSectionC } });
+        setSelectedFormType('OCEAN_FREIGHT');
+    };
+
+    const setA = (field: string, value: string) => setFormData((f) => ({ ...f, sectionA: { ...f.sectionA, [field]: value } }));
+    const setB = (field: string, value: string) => setFormData((f) => ({ ...f, sectionB: { ...f.sectionB, [field]: value } }));
+    const setC = (field: string, value: string) => setFormData((f) => ({ ...f, sectionC: { ...f.sectionC, [field]: value } }));
+    const updateRow = (i: number, field: string, value: string) => setContainerRows((rows) => rows.map((r, idx) => idx === i ? { ...r, [field]: value } : r));
+    const setRfqA = (field: string, value: string) => setRfqData((d) => ({ ...d, sectionA: { ...d.sectionA, [field]: value } }));
+    const setRfqB = (field: string, value: string) => setRfqData((d) => ({ ...d, sectionB: { ...d.sectionB, [field]: value } }));
+    const setRfqC = (field: string, value: string) => setRfqData((d) => ({ ...d, sectionC: { ...d.sectionC, [field]: value } }));
+    const setRfqD = (field: string, value: string) => setRfqData((d) => ({ ...d, sectionD: { ...d.sectionD, [field]: value } }));
+
+    const setAirA = (field: string, value: string) => setAirData((d) => ({ ...d, sectionA: { ...d.sectionA, [field]: value } }));
+    const setAirB = (field: string, value: string) => setAirData((d) => ({ ...d, sectionB: { ...d.sectionB, [field]: value } }));
+    const setAirC = (field: string, value: string) => setAirData((d) => ({ ...d, sectionC: { ...d.sectionC, [field]: value } }));
+
+    if (!isOpen) return null;
+
+    const sA = formData.sectionA as any;
+    const sB = formData.sectionB as any;
+    const sC = formData.sectionC as any;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white">
+                <div className="sticky top-0 flex items-center justify-between bg-[#010073] px-6 py-4 text-white">
+                    <h2 className="text-xl font-bold">Create New Inquiry</h2>
+                    <button onClick={onClose} className="text-2xl text-white hover:text-gray-200">x</button>
+                </div>
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (selectedVendors.length === 0) { notify.error('Please select at least one vendor.'); return; }
+                        if (selectedFormType === 'PACKING_LABELLING_WH_RFQ') {
+                            onSubmit({ ...formData, formType: 'PACKING_LABELLING_WH_RFQ', sectionA: rfqData.sectionA as any, sectionB: rfqData.sectionB as any, sectionC: rfqData.sectionC as any, sectionD: rfqData.sectionD as any } as any, selectedVendors, selectedVendorEmails);
+                        } else if (selectedFormType === 'AIR_FREIGHT') {
+                            onSubmit({ ...formData, formType: 'AIR_FREIGHT', sectionA: airData.sectionA as any, sectionB: airData.sectionB as any, sectionC: airData.sectionC as any } as any, selectedVendors, selectedVendorEmails);
+                        } else {
+                            onSubmit({ ...formData, sectionC: { ...formData.sectionC, containerRequirements: containerRows, dimensionRows } as any }, selectedVendors, selectedVendorEmails);
+                        }
+                        resetForm();
+                        onClose();
+                    }}
+                    className="p-6 space-y-6"
+                >
+                    {/* FORM TYPE SELECTOR */}
+                    <div>
+                        <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Form / Inquiry Type</label>
+                        <div className="flex gap-3">
+                            {[
+                                { value: 'OCEAN_FREIGHT', label: 'Ocean Freight Inquiry' },
+                                { value: 'PACKING_LABELLING_WH_RFQ', label: 'Packing, Labelling & Warehouse RFQ' },
+                                { value: 'AIR_FREIGHT', label: 'Air Freight Inquiry' },
+                            ].map((opt) => (
+                                <label key={opt.value} className={`flex flex-1 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 py-3 text-sm font-semibold transition-colors ${selectedFormType === opt.value ? 'border-[#010073] bg-[#010073]/5 text-[#010073]' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'}`}>
+                                    <input type="radio" name="formType" value={opt.value} checked={selectedFormType === opt.value} onChange={() => setSelectedFormType(opt.value as any)} className="accent-[#010073]" />
+                                    {opt.label}
+                                </label>
+                            ))}
+                        </div>
                     </div>
 
-                    {/* Shared Charges Comparison Block */}
-                    {comparisonSharedKeys.size > 0 && (
-                        <div className="rounded-xl border border-blue-200 bg-blue-50/50">
-                            <div className="flex items-center gap-2 border-b border-blue-200 bg-blue-50 px-4 py-3 rounded-t-xl">
-                                <Info className="h-4 w-4 text-blue-600" />
-                                <h4 className="text-sm font-semibold text-blue-900">Shared Charges Comparison</h4>
-                                <span className="ml-auto rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">{comparisonSharedKeys.size} shared</span>
+                    {/* ─── OCEAN FREIGHT SECTIONS ───────────────────────────────────── */}
+                    {selectedFormType === 'OCEAN_FREIGHT' && (<>
+                        {/* A. INQUIRY DETAILS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">A. INQUIRY DETAILS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <input type="text" placeholder="Inquiry Ref. No. (auto-generated)" value={sA.inquiryRefNo || ''} disabled className={inputClass + ' bg-gray-100 text-gray-500 cursor-not-allowed'} />
+                                <input type="text" placeholder="Service Type (Inquiry Type)" value={sA.serviceType || ''} onChange={(e) => setA('serviceType', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="Carrier Name" value={sA.carrierName || ''} onChange={(e) => setA('carrierName', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="Service Contract Ref." value={sA.serviceContractRef || ''} onChange={(e) => setA('serviceContractRef', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="Freight Mode" value={sA.freightMode || ''} onChange={(e) => setA('freightMode', e.target.value)} className={inputClass} />
+                                <div><label className="block text-xs text-gray-500 mb-1">Validity Required Till</label><input type="date" value={sA.validityRequiredTill || ''} onChange={(e) => setA('validityRequiredTill', e.target.value)} className={inputClass} /></div>
+                                <input type="text" placeholder="Shipment Direction" value={sA.shipmentDirection || ''} onChange={(e) => setA('shipmentDirection', e.target.value)} className={`col-span-2 ${inputClass}`} />
                             </div>
-                            <div className="overflow-x-auto p-1">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-blue-100/50 text-blue-900">
-                                        <tr>
-                                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">Charge Head</th>
-                                            {selectedPackageRows.map((row) => (
-                                                <th key={row.id} className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">{row.vendorName}</th>
+                        </div>
+
+                        {/* B. ROUTING DETAILS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">B. ROUTING DETAILS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <PortSearchInput value={sB.placeOfReceipt || ''} onChange={(v) => setB('placeOfReceipt', v)} placeholder="Place of Receipt" className={inputClass} />
+                                <PortSearchInput value={sB.placeOfDelivery || ''} onChange={(v) => setB('placeOfDelivery', v)} placeholder="Place of Delivery" className={inputClass} />
+                                <PortSearchInput value={sB.portOfLoading || ''} onChange={(v) => setB('portOfLoading', v)} placeholder="Port of Loading (POL)" className={inputClass} />
+                                <PortSearchInput value={sB.portOfDischarge || ''} onChange={(v) => setB('portOfDischarge', v)} placeholder="Port of Discharge (POD)" className={inputClass} />
+                                <input type="text" placeholder="CFS of Origin" value={sB.cfsOrigin || ''} onChange={(e) => setB('cfsOrigin', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="CFS of Destination" value={sB.cfsDestination || ''} onChange={(e) => setB('cfsDestination', e.target.value)} className={inputClass} />
+                                <PortSearchInput value={sB.preferredRoute || ''} onChange={(v) => setB('preferredRoute', v)} placeholder="Preferred Route (Via)" className={`col-span-2 ${inputClass}`} />
+                                <div><label className="block text-xs text-gray-500 mb-1">Preferred ETD</label><input type="date" value={sB.preferredEtd || ''} onChange={(e) => setB('preferredEtd', e.target.value)} className={inputClass} /></div>
+                                <div><label className="block text-xs text-gray-500 mb-1">Required ETA</label><input type="date" value={sB.requiredEta || ''} onChange={(e) => setB('requiredEta', e.target.value)} className={inputClass} /></div>
+                                <select value={sB.transshipment || ''} onChange={(e) => setB('transshipment', e.target.value)} className={inputClass}>
+                                    <option value="">Transshipment</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                                <IncotermInput value={sB.incoterm || ''} onChange={(v) => setB('incoterm', v)} className={inputClass} />
+                                <ShippingLineInput value={sB.preferredShippingLine || ''} onChange={(v) => setB('preferredShippingLine', v)} className={`col-span-2 ${inputClass}`} />
+                            </div>
+                        </div>
+
+                        {/* C. CARGO & CONTAINER DETAILS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">C. CARGO {"&"} CONTAINER DETAILS</h3>
+                            <div className="grid grid-cols-2 gap-3 mb-4">
+                                <textarea placeholder="1. Commodity Description" value={sC.commodityDescription || ''} onChange={(e) => setC('commodityDescription', e.target.value)} rows={2} className={`col-span-2 ${inputClass}`} />
+                                <input type="text" placeholder="2. HS Code" value={sC.hsCode || ''} onChange={(e) => setC('hsCode', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="3. Total Net Weight (KG)" value={sC.totalNetWeight || ''} onChange={(e) => setC('totalNetWeight', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="4. Total Gross Weight (KG)" value={sC.totalGrossWeight || ''} onChange={(e) => setC('totalGrossWeight', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="5. Total Volume (CBM)" value={sC.totalVolume || ''} onChange={(e) => setC('totalVolume', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="6. No. of Packages" value={sC.noOfPackages || ''} onChange={(e) => setC('noOfPackages', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="7. Package Type" value={sC.packageType || ''} onChange={(e) => setC('packageType', e.target.value)} className={inputClass} />
+                                <select value={sC.cargoNature || ''} onChange={(e) => setC('cargoNature', e.target.value)} className={inputClass}>
+                                    <option value="">8. Cargo Nature</option>
+                                    {['Dry', 'Liquid', 'Gas', 'Solid Bulk', 'Packaged', 'Containerized', 'Loose', 'Palletized', 'Bagged', 'Crated', 'Drummed', 'Bundled', 'Refrigerated', 'Frozen', 'Temperature Controlled', 'Perishable', 'Non-Perishable', 'Fragile', 'Hazardous', 'Non-Hazardous', 'Flammable', 'Explosive', 'Corrosive', 'Toxic', 'Radioactive', 'Oversized', 'Heavy Lift', 'High Value', 'Moisture Sensitive', 'Dusty', 'Odorous', 'Hygroscopic', 'Livestock', 'Project Cargo'].map((nature) => (
+                                        <option key={nature} value={nature}>{nature}</option>
+                                    ))}
+                                </select>
+                                <select value={sC.dgClass || ''} onChange={(e) => setC('dgClass', e.target.value)} className={inputClass}>
+                                    <option value="">9. DG Class (if applicable)</option>
+                                    {[
+                                        'Non-DG',
+                                        'Class 1 - Explosives',
+                                        'Class 2.1 - Flammable Gases',
+                                        'Class 2.2 - Non-Flammable, Non-Toxic Gases',
+                                        'Class 2.3 - Toxic Gases',
+                                        'Class 3 - Flammable Liquids',
+                                        'Class 4.1 - Flammable Solids',
+                                        'Class 4.2 - Spontaneously Combustible',
+                                        'Class 4.3 - Dangerous When Wet',
+                                        'Class 5.1 - Oxidizing Substances',
+                                        'Class 5.2 - Organic Peroxides',
+                                        'Class 6.1 - Toxic Substances',
+                                        'Class 6.2 - Infectious Substances',
+                                        'Class 7 - Radioactive Material',
+                                        'Class 8 - Corrosive Substances',
+                                        'Class 9 - Miscellaneous Dangerous Goods'
+                                    ].map((dg) => (
+                                        <option key={dg} value={dg}>{dg}</option>
+                                    ))}
+                                </select>
+                                <select value={sC.stackable || ''} onChange={(e) => setC('stackable', e.target.value)} className={inputClass}>
+                                    <option value="">10. Stackable</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                                <select value={sC.cargoClass || ''} onChange={(e) => setC('cargoClass', e.target.value)} className={inputClass}>
+                                    <option value="">11. Cargo Class</option>
+                                    {['General Cargo', 'Containerized Cargo', 'Dry Bulk Cargo', 'Liquid Bulk Cargo', 'Break Bulk Cargo', 'Project Cargo', 'Heavy Lift Cargo', 'Ro-Ro (Roll-on/Roll-off) Cargo', 'Refrigerated Cargo (Reefer)', 'Dangerous Goods (DG)', 'Hazardous Cargo', 'Oversized Cargo', 'Out of Gauge (OOG) Cargo', 'Livestock Cargo', 'Perishable Cargo', 'Pharmaceutical Cargo', 'Military Cargo', 'Valuable Cargo', 'Waste Cargo', 'Transshipment Cargo'].map((cls) => (
+                                        <option key={cls} value={cls}>{cls}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            {/* Dimensions Table */}
+                            <p className="text-xs font-semibold text-[#010073] underline mt-4 mb-2">Dimensions</p>
+                            <div className="overflow-x-auto border border-gray-200 rounded">
+                                <table className="w-full text-xs">
+                                    <thead>
+                                        <tr className="bg-[#010073] text-white">
+                                            {['S.No.', 'No. of Packages', 'Length', 'Width', 'Height', 'Unit', ''].map((h) => (
+                                                <th key={h} className="px-2 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
                                             ))}
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-blue-100">
-                                        {Array.from(comparisonSharedKeys).map((chargeKey) => {
-                                            const entry = getSharedChargeEntry(chargeKey);
-                                            if (!entry) return null;
+                                    <tbody>
+                                        {dimensionRows.map((row, i) => (
+                                            <tr key={i} className={i % 2 === 0 ? 'bg-blue-50/30' : 'bg-white'}>
+                                                <td className="px-2 py-1 text-gray-400 text-center">{i + 1}</td>
+                                                {(['noOfPackages', 'length', 'width', 'height'] as const).map((field) => (
+                                                    <td key={field} className="px-1 py-1">
+                                                        <input value={row[field]} onChange={(e) => setDimensionRows(dimensionRows.map((r, idx) => idx === i ? { ...r, [field]: e.target.value } : r))} className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none" />
+                                                    </td>
+                                                ))}
+                                                <td className="px-1 py-1">
+                                                    <select value={row.unit || 'cm'} onChange={(e) => setDimensionRows(dimensionRows.map((r, idx) => idx === i ? { ...r, unit: e.target.value } : r))} className="w-full rounded border border-gray-300 px-1 py-1 text-xs focus:border-[#010073] focus:outline-none">
+                                                        <option value="mm">mm</option>
+                                                        <option value="cm">cm</option>
+                                                        <option value="m">m</option>
+                                                        <option value="feet">feet</option>
+                                                    </select>
+                                                </td>
+                                                <td className="px-1 py-1 text-center">
+                                                    <button type="button" onClick={() => setDimensionRows(dimensionRows.filter((_, idx) => idx !== i))} className="text-red-500 hover:text-red-700">&#x2715;</button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button type="button" onClick={() => setDimensionRows([...dimensionRows, { ...emptyDimRow }])} className="mt-2 inline-flex items-center gap-1 rounded border border-[#010073] px-3 py-1 text-xs font-semibold text-[#010073] hover:bg-[#010073] hover:text-white">+ Add Row</button>
+
+                            {/* Container / Unit Requirements Table */}
+                            <p className="text-xs font-semibold text-[#010073] underline mt-4 mb-2">Container / Unit Requirements</p>
+                            <div className="overflow-x-auto border border-gray-200 rounded">
+                                <table className="w-full text-xs">
+                                    <thead>
+                                        <tr className="bg-[#010073] text-white">
+                                            {['S.No.', 'Container Type', 'Qty', 'Container Tare Wt (kg)', 'Cargo Wt (kg)', 'Commodity', 'Temperature', 'Special Req.', ''].map((h) => (
+                                                <th key={h} className="px-2 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {containerRows.map((row, i) => (
+                                            <tr key={i} className={i % 2 === 0 ? 'bg-blue-50/30' : 'bg-white'}>
+                                                <td className="px-2 py-1 text-gray-400 text-center">{i + 1}</td>
+                                                {(['containerType', 'qty', 'tareWt', 'cargoWt', 'commodity', 'temperature', 'specialReq'] as const).map((field) => (
+                                                    <td key={field} className="px-1 py-1">
+                                                        {field === 'containerType' ? (
+                                                            <select
+                                                                value={row[field]}
+                                                                onChange={(e) => updateRow(i, field, e.target.value)}
+                                                                className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none bg-white"
+                                                            >
+                                                                <option value="">Select Type</option>
+                                                                {['20GP', '40GP', '40HC', '20RF', '40RF', '20OT', '40OT', '20FR', '40FR'].map((opt) => (
+                                                                    <option key={opt} value={opt}>{opt}</option>
+                                                                ))}
+                                                            </select>
+                                                        ) : (
+                                                            <input value={row[field]} onChange={(e) => updateRow(i, field, e.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none" />
+                                                        )}
+                                                    </td>
+                                                ))}
+                                                <td className="px-1 py-1 text-center">
+                                                    <button type="button" onClick={() => setContainerRows(containerRows.filter((_, idx) => idx !== i))} className="text-red-500 hover:text-red-700">&#x2715;</button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button type="button" onClick={() => setContainerRows([...containerRows, { ...emptyRow }])} className="mt-2 inline-flex items-center gap-1 rounded border border-[#010073] px-3 py-1 text-xs font-semibold text-[#010073] hover:bg-[#010073] hover:text-white">+ Add Row</button>
+                        </div>
+
+                        {/* SELECT VENDORS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">SELECT VENDORS</h3>
+                            <div className="max-h-48 overflow-y-auto rounded bg-gray-50 p-4">
+                                {vendors.length === 0 ? (
+                                    <p className="text-gray-600">No vendors available</p>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {vendors.map((vendor) => (
+                                            <label key={vendor.id} className="flex items-center">
+                                                <input type="checkbox" checked={selectedVendors.includes(vendor.id)} onChange={() => handleVendorToggle(vendor.id, vendor.email)} className="h-4 w-4 text-blue-600" />
+                                                <span className="ml-3 text-gray-700">{vendor.vendorName} ({vendor.email})</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </>)}
+
+                    {/* ─── PACKING, LABELLING & WAREHOUSE RFQ SECTIONS ─────────────── */}
+                    {selectedFormType === 'PACKING_LABELLING_WH_RFQ' && (<>
+                        {/* A. INQUIRY DETAILS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">A. INQUIRY DETAILS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <input type="text" placeholder="Shipment Reference" value={rfqData.sectionA.shipmentReference} onChange={(e) => setRfqA('shipmentReference', e.target.value)} className={inputClass} />
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Warehouse Type</label>
+                                    <select value={rfqData.sectionA.warehouseType} onChange={(e) => setRfqA('warehouseType', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Open Yard", "Covered Warehouse", "Bonded Warehouse", "Temperature Controlled", "Cold Storage", "Hazardous Cargo Warehouse", "Container Yard (CY)", "Distribution Center", "FTWZ", "3PL Warehouse"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Purpose</label>
+                                    <select value={rfqData.sectionA.purpose} onChange={(e) => setRfqA('purpose', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Export Packing", "Import Storage", "Domestic Dispatch", "Transit Storage", "Project Cargo", "Temporary Storage", "Long Term Storage", "Consolidation", "Deconsolidation"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Service Type</label>
+                                    <select value={rfqData.sectionA.serviceType} onChange={(e) => setRfqA('serviceType', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Packing", "Labelling", "Warehousing", "Transportation", "Crating", "Palletization", "VCI Packaging", "Export Compliance", "End-to-End Logistics"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div className="col-span-2">
+                                    <label className="block text-xs text-gray-500 mb-1">Validity Required Till</label>
+                                    <input type="date" value={rfqData.sectionA.validityRequiredTill || ''} onChange={(e) => setRfqA('validityRequiredTill', e.target.value)} className={inputClass} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* B. CARGO & PACKING SPECIFICATIONS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">B. CARGO &amp; PACKING SPECIFICATIONS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <textarea placeholder="Commodity Description" value={rfqData.sectionB.commodityDescription} onChange={(e) => setRfqB('commodityDescription', e.target.value)} rows={2} className={`col-span-2 ${inputClass}`} />
+                                <input type="number" min="0" placeholder="Total Quantity" value={rfqData.sectionB.totalQuantity} onChange={(e) => setRfqB('totalQuantity', e.target.value)} className={inputClass} />
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Unit</label>
+                                    <select value={rfqData.sectionB.unit} onChange={(e) => setRfqB('unit', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Nos", "Boxes", "Crates", "Pallets", "Cartons", "Bags", "Drums", "Containers", "Sets", "MT"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <input type="number" min="0" placeholder="Gross Weight (KG)" value={rfqData.sectionB.grossWeight} onChange={(e) => setRfqB('grossWeight', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="Dimensions (L × W × H in mm)" value={rfqData.sectionB.dimensions} onChange={(e) => setRfqB('dimensions', e.target.value)} className={inputClass} />
+                                {/* Packing Material — multi-select chips */}
+                                <div className="col-span-2">
+                                    <label className="block text-xs text-gray-500 mb-1">Packing Material Required</label>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {["Wooden Box", "Wooden Crate", "Plywood Box", "Corrugated Box", "Pallet", "VCI Packaging", "Bubble Wrap", "Foam Padding", "Stretch Wrap", "Shrink Wrap", "Vacuum Packing", "HDPE Cover", "Metal Crate", "Export Packing"].map(opt => {
+                                            const sel = (rfqData.sectionB.packingMaterial || []).includes(opt);
                                             return (
-                                                <tr key={chargeKey} className="hover:bg-blue-50">
-                                                    <td className="px-4 py-2.5 font-medium text-gray-800">
-                                                        {entry.label}
-                                                        <div className="mt-0.5 flex flex-wrap gap-1">
-                                                            {entry.appearsIn.filter(fId => comparisonFormIds.includes(fId)).map(fId => {
-                                                                const formDef = inquiryFormDefinitions.find(f => f.id === fId);
-                                                                return <span key={fId} className="inline-block rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-600">{formDef?.formNo || fId}</span>;
-                                                            })}
+                                                <button key={opt} type="button" onClick={() => {
+                                                    const cur = rfqData.sectionB.packingMaterial || [];
+                                                    setRfqB('packingMaterial', (sel ? cur.filter((v: string) => v !== opt) : [...cur, opt]) as any);
+                                                }} className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${sel ? 'border-[#010073] bg-[#010073] text-white' : 'border-gray-300 bg-white text-gray-600 hover:border-[#010073]'}`}>{opt}</button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">ISPM-15 Compliance</label>
+                                    <div className="flex gap-4 mt-2">
+                                        {["Yes", "No", "Not Applicable"].map(opt => (
+                                            <label key={opt} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                                                <input type="radio" name="ispm15" value={opt} checked={rfqData.sectionB.ispm15Compliance === opt} onChange={() => setRfqB('ispm15Compliance', opt)} className="accent-[#010073]" />
+                                                {opt}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                                <input type="text" placeholder="UN Packaging Code (if applicable)" value={rfqData.sectionB.unPackagingCode} onChange={(e) => setRfqB('unPackagingCode', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="Export Destination (Country)" value={rfqData.sectionB.exportDestination} onChange={(e) => setRfqB('exportDestination', e.target.value)} className={inputClass} />
+                                {/* Special Packing Instructions — multi-select */}
+                                <div className="col-span-2">
+                                    <label className="block text-xs text-gray-500 mb-1">Special Packing Instructions</label>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {["Fragile", "Keep Dry", "This Side Up", "Stack Limit", "Shock Sensitive", "Temperature Sensitive", "Hazardous Material", "Center of Gravity Marking"].map(opt => {
+                                            const sel = (rfqData.sectionB.specialPackingInstructions || []).includes(opt);
+                                            return (
+                                                <button key={opt} type="button" onClick={() => {
+                                                    const cur = rfqData.sectionB.specialPackingInstructions || [];
+                                                    setRfqB('specialPackingInstructions', (sel ? cur.filter((v: string) => v !== opt) : [...cur, opt]) as any);
+                                                }} className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${sel ? 'border-[#010073] bg-[#010073] text-white' : 'border-gray-300 bg-white text-gray-600 hover:border-[#010073]'}`}>{opt}</button>
+                                            );
+                                        })}
+                                    </div>
+                                    <input type="text" placeholder="Additional instructions..." value={rfqData.sectionB.specialPackingInstructionsOther || ''} onChange={(e) => setRfqB('specialPackingInstructionsOther', e.target.value)} className={`${inputClass} mt-2`} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* C. LABELLING SPECIFICATIONS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">C. LABELLING SPECIFICATIONS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Label Type / Format</label>
+                                    <select value={rfqData.sectionC.labelType} onChange={(e) => setRfqC('labelType', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Barcode Label", "QR Code Label", "Shipping Label", "Product Label", "Warning Label", "Hazard Label", "RFID Label", "Asset Tag", "Metal Tag", "Stencil Marking"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <input type="text" placeholder="Label Size (mm)" value={rfqData.sectionC.labelSize} onChange={(e) => setRfqC('labelSize', e.target.value)} className={inputClass} />
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Label Material</label>
+                                    <select value={rfqData.sectionC.labelMaterial} onChange={(e) => setRfqC('labelMaterial', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Paper", "Vinyl", "Polyester", "Metal", "PVC", "Reflective", "Waterproof Synthetic"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <input type="number" min="0" placeholder="Total No. of Labels" value={rfqData.sectionC.totalLabels} onChange={(e) => setRfqC('totalLabels', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" placeholder="No. of Labels per Package" value={rfqData.sectionC.labelsPerPackage} onChange={(e) => setRfqC('labelsPerPackage', e.target.value)} className={inputClass} />
+                                {/* Colors — multi-select */}
+                                <div className="col-span-2">
+                                    <label className="block text-xs text-gray-500 mb-1">Colors</label>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {["Black", "White", "Red", "Blue", "Green", "Yellow", "Orange", "Multi-color"].map(opt => {
+                                            const sel = (rfqData.sectionC.colors || []).includes(opt);
+                                            return (
+                                                <button key={opt} type="button" onClick={() => {
+                                                    const cur = rfqData.sectionC.colors || [];
+                                                    setRfqC('colors', (sel ? cur.filter((v: string) => v !== opt) : [...cur, opt]) as any);
+                                                }} className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${sel ? 'border-[#010073] bg-[#010073] text-white' : 'border-gray-300 bg-white text-gray-600 hover:border-[#010073]'}`}>{opt}</button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                {/* Barcode Required — radio */}
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Barcode Required</label>
+                                    <div className="flex gap-4 mt-2">
+                                        {["Yes", "No"].map(opt => (
+                                            <label key={opt} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                                                <input type="radio" name="barcodeRequired" value={opt} checked={rfqData.sectionC.barcodeRequired === opt} onChange={() => setRfqC('barcodeRequired', opt)} className="accent-[#010073]" />
+                                                {opt}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                                {/* Compliance Marks — multi-select */}
+                                <div className="col-span-2">
+                                    <label className="block text-xs text-gray-500 mb-1">Compliance Marks</label>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {["CE", "UL", "BIS", "RoHS", "ISO", "UN Certified", "FDA", "IP Rating", "ATEX"].map(opt => {
+                                            const sel = (rfqData.sectionC.complianceMarks || []).includes(opt);
+                                            return (
+                                                <button key={opt} type="button" onClick={() => {
+                                                    const cur = rfqData.sectionC.complianceMarks || [];
+                                                    setRfqC('complianceMarks', (sel ? cur.filter((v: string) => v !== opt) : [...cur, opt]) as any);
+                                                }} className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${sel ? 'border-[#010073] bg-[#010073] text-white' : 'border-gray-300 bg-white text-gray-600 hover:border-[#010073]'}`}>{opt}</button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                <textarea placeholder="Label Content Details" value={rfqData.sectionC.labelContentDetails} onChange={(e) => setRfqC('labelContentDetails', e.target.value)} rows={2} className={`col-span-2 ${inputClass}`} />
+                            </div>
+                        </div>
+
+                        {/* D. STORAGE REQUIREMENTS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">D. STORAGE REQUIREMENTS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <input type="number" min="0" placeholder="Total Area Required (sq.ft.)" value={rfqData.sectionD.totalArea} onChange={(e) => setRfqD('totalArea', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" placeholder="Total Volume (CBM)" value={rfqData.sectionD.totalVolume} onChange={(e) => setRfqD('totalVolume', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" placeholder="Approx. Weight (MT)" value={rfqData.sectionD.approxWeight} onChange={(e) => setRfqD('approxWeight', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" placeholder="No. of Packages" value={rfqData.sectionD.noOfPackages} onChange={(e) => setRfqD('noOfPackages', e.target.value)} className={inputClass} />
+                                {/* Storage Duration — from/to date range */}
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Storage Duration — From</label>
+                                    <input type="date" value={rfqData.sectionD.storageDurationFrom || ''} onChange={(e) => setRfqD('storageDurationFrom', e.target.value)} className={inputClass} />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Storage Duration — To</label>
+                                    <input type="date" value={rfqData.sectionD.storageDurationTo || ''} onChange={(e) => setRfqD('storageDurationTo', e.target.value)} className={inputClass} />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Cargo Nature</label>
+                                    <select value={rfqData.sectionD.cargoNature} onChange={(e) => setRfqD('cargoNature', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["General Cargo", "Fragile", "Hazardous", "Heavy Lift", "ODC", "Perishable", "High Value", "Chemical", "Engineering Equipment"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Temperature Requirement</label>
+                                    <select value={rfqData.sectionD.temperatureRequirement} onChange={(e) => setRfqD('temperatureRequirement', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Ambient", "Air Conditioned", "Cold Storage (2–8°C)", "Frozen (-20°C)", "Controlled Humidity"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Stacking Allowed</label>
+                                    <div className="flex gap-4 mt-2">
+                                        {["Yes", "No", "Limited Stacking"].map(opt => (
+                                            <label key={opt} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                                                <input type="radio" name="stackingAllowed" value={opt} checked={rfqData.sectionD.stackingAllowed === opt} onChange={() => setRfqD('stackingAllowed', opt)} className="accent-[#010073]" />
+                                                {opt}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* SELECT VENDORS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">SELECT VENDORS</h3>
+                            <div className="max-h-48 overflow-y-auto rounded bg-gray-50 p-4">
+                                {vendors.length === 0 ? (
+                                    <p className="text-gray-600">No vendors available</p>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {vendors.map((vendor) => (
+                                            <label key={vendor.id} className="flex items-center">
+                                                <input type="checkbox" checked={selectedVendors.includes(vendor.id)} onChange={() => handleVendorToggle(vendor.id, vendor.email)} className="h-4 w-4 text-blue-600" />
+                                                <span className="ml-3 text-gray-700">{vendor.vendorName} ({vendor.email})</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </>)}
+
+                    {/* ─── AIR FREIGHT INQUIRY SECTIONS ────────────────────────────── */}
+                    {selectedFormType === 'AIR_FREIGHT' && (<>
+                        {/* A. INQUIRY DETAILS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">A. INQUIRY DETAILS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <input type="text" placeholder="Inquiry Ref. No. (auto-generated)" disabled
+                                    className={inputClass + ' bg-gray-100 text-gray-500 cursor-not-allowed col-span-2'} />
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Direction</label>
+                                    <select value={airData.sectionA.direction} onChange={(e) => setAirA('direction', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Export", "Import", "Cross Trade", "Domestic Air Cargo"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Service Type</label>
+                                    <select value={airData.sectionA.serviceType} onChange={(e) => setAirA('serviceType', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Airport to Airport", "Door to Airport", "Airport to Door", "Door to Door", "Express", "Consolidation", "Charter Service"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Service Level</label>
+                                    <select value={airData.sectionA.serviceLevel} onChange={(e) => setAirA('serviceLevel', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Standard", "Express", "Priority", "Deferred", "Next Flight Out (NFO)"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                {/* Preferred Airline — searchable datalist */}
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Preferred Airline</label>
+                                    <input type="text" list="admin-airline-list"
+                                        value={airData.sectionA.preferredAirline}
+                                        onChange={(e) => setAirA('preferredAirline', e.target.value)}
+                                        placeholder="Search or type airline…" className={inputClass} />
+                                    <datalist id="admin-airline-list">
+                                        {["Emirates SkyCargo", "Qatar Airways Cargo", "Lufthansa Cargo", "Singapore Airlines Cargo", "Air India Cargo", "Turkish Cargo", "Cathay Pacific Cargo", "Ethiopian Cargo", "FedEx", "DHL Aviation", "UPS Airlines"].map(o => <option key={o} value={o} />)}
+                                    </datalist>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">AWB Prefix</label>
+                                    <select value={airData.sectionA.awbPrefix} onChange={(e) => setAirA('awbPrefix', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["098 – Air India", "157 – Qatar Airways", "176 – Emirates", "020 – Lufthansa", "160 – Cathay Pacific", "Others"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">IATA Agent Code</label>
+                                    <AirportSearchInput
+                                        value={airData.sectionA.iataAgentCode}
+                                        onChange={(v) => setAirA('iataAgentCode', v)}
+                                        placeholder="Search IATA code (e.g. BOM, DEL)…"
+                                        mode="iata"
+                                        className={inputClass}
+                                    />
+                                </div>
+                                <div className="col-span-2">
+                                    <label className="block text-xs text-gray-500 mb-1">Validity Required Till</label>
+                                    <input type="date" value={airData.sectionA.validityRequiredTill}
+                                        onChange={(e) => setAirA('validityRequiredTill', e.target.value)} className={inputClass} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* B. AIR FREIGHT CARGO DETAILS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">B. AIR FREIGHT CARGO DETAILS</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                {/* Commodity — searchable datalist */}
+                                <div className="col-span-2">
+                                    <label className="block text-xs text-gray-500 mb-1">Commodity Description</label>
+                                    <input type="text" list="commodity-list"
+                                        value={airData.sectionB.commodityDescription}
+                                        onChange={(e) => setAirB('commodityDescription', e.target.value)}
+                                        placeholder="Select category or describe cargo…" className={inputClass} />
+                                    <datalist id="commodity-list">
+                                        {["Engineering Goods", "Machinery", "Electronics", "Automobile Parts", "Pharmaceuticals", "Chemicals", "Textile Products", "Perishables", "Dangerous Goods", "Live Animals", "General Cargo"].map(o => <option key={o} value={o} />)}
+                                    </datalist>
+                                </div>
+                                <input type="number" min="0" placeholder="No. of Packages" value={airData.sectionB.noOfPackages}
+                                    onChange={(e) => setAirB('noOfPackages', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" placeholder="Total Gross Weight (KG)" value={airData.sectionB.totalGrossWeight}
+                                    onChange={(e) => setAirB('totalGrossWeight', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" placeholder="Largest Piece (KG)" value={airData.sectionB.largestPiece}
+                                    onChange={(e) => setAirB('largestPiece', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" step="0.001" placeholder="Total Volume (CBM)" value={airData.sectionB.totalVolume}
+                                    onChange={(e) => setAirB('totalVolume', e.target.value)} className={inputClass} />
+                                <input type="number" min="0" step="0.01" placeholder="Chargeable Weight (KG) — auto or manual" value={airData.sectionB.chargeableWeight}
+                                    onChange={(e) => setAirB('chargeableWeight', e.target.value)} className={inputClass} />
+                                <input type="text" placeholder="Dimensions (L × W × H cm)" value={airData.sectionB.dimensions}
+                                    onChange={(e) => setAirB('dimensions', e.target.value)} className={inputClass} />
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Unit Basis</label>
+                                    <select value={airData.sectionB.unitBasis || ''} onChange={(e) => setAirB('unitBasis', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Per KG", "Per Shipment", "Per AWB", "Per Package", "Lump Sum"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Cargo Nature</label>
+                                    <select value={airData.sectionB.cargoNature} onChange={(e) => setAirB('cargoNature', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["General Cargo", "Dangerous Goods (DG)", "Perishable", "Valuable Cargo", "Live Animals", "Heavy Lift", "Oversized Cargo", "Temperature Sensitive"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">DG Classification</label>
+                                    <select value={airData.sectionB.dgClassification} onChange={(e) => setAirB('dgClassification', e.target.value)} className={inputClass}>
+                                        <option value="">— Select (if applicable) —</option>
+                                        {["Not Applicable", "Class 1 – Explosives", "Class 2 – Gases", "Class 3 – Flammable Liquids", "Class 4 – Flammable Solids", "Class 5 – Oxidizers", "Class 6 – Toxic / Infectious", "Class 7 – Radioactive", "Class 8 – Corrosives", "Class 9 – Miscellaneous"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* C. ROUTING & SCHEDULE */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">C. ROUTING &amp; SCHEDULE</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Airport of Origin</label>
+                                    <AirportSearchInput
+                                        value={airData.sectionC.airportOfOrigin}
+                                        onChange={(v) => setAirC('airportOfOrigin', v)}
+                                        placeholder="Search origin airport (IATA, city)…"
+                                        mode="airport"
+                                        className={inputClass}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Airport of Destination</label>
+                                    <AirportSearchInput
+                                        value={airData.sectionC.airportOfDestination}
+                                        onChange={(v) => setAirC('airportOfDestination', v)}
+                                        placeholder="Search destination airport (IATA, city)…"
+                                        mode="airport"
+                                        className={inputClass}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Place of Receipt</label>
+                                    <AirportSearchInput
+                                        value={airData.sectionC.placeOfReceipt || ''}
+                                        onChange={(v) => setAirC('placeOfReceipt', v)}
+                                        placeholder="Search receipt airport / city…"
+                                        mode="airport"
+                                        className={inputClass}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Place of Delivery</label>
+                                    <AirportSearchInput
+                                        value={airData.sectionC.placeOfDelivery || ''}
+                                        onChange={(v) => setAirC('placeOfDelivery', v)}
+                                        placeholder="Search delivery airport / city…"
+                                        mode="airport"
+                                        className={inputClass}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Preferred Flight Date</label>
+                                    <input type="date" value={airData.sectionC.preferredFlightDate}
+                                        onChange={(e) => setAirC('preferredFlightDate', e.target.value)} className={inputClass} />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Required Delivery Date</label>
+                                    <input type="date" value={airData.sectionC.requiredDeliveryDate}
+                                        onChange={(e) => setAirC('requiredDeliveryDate', e.target.value)} className={inputClass} />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Connections (Via Airport)</label>
+                                    <AirportSearchInput
+                                        value={airData.sectionC.connections || ''}
+                                        onChange={(v) => setAirC('connections', v)}
+                                        placeholder="Search via / transit airport…"
+                                        mode="airport"
+                                        className={inputClass}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs text-gray-500 mb-1">Transit Time</label>
+                                    <select value={airData.sectionC.transitTime || ''} onChange={(e) => setAirC('transitTime', e.target.value)} className={inputClass}>
+                                        <option value="">— Select —</option>
+                                        {["Same Day", "1 Day", "2–3 Days", "4–7 Days", "Flexible"].map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* SELECT VENDORS */}
+                        <div>
+                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">SELECT VENDORS</h3>
+                            <div className="max-h-48 overflow-y-auto rounded bg-gray-50 p-4">
+                                {vendors.length === 0 ? (
+                                    <p className="text-gray-600">No vendors available</p>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {vendors.map((vendor) => (
+                                            <label key={vendor.id} className="flex items-center">
+                                                <input type="checkbox" checked={selectedVendors.includes(vendor.id)} onChange={() => handleVendorToggle(vendor.id, vendor.email)} className="h-4 w-4 text-blue-600" />
+                                                <span className="ml-3 text-gray-700">{vendor.vendorName} ({vendor.email})</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </>)}
+
+                    <div className="flex gap-4 pt-2">
+                        <button type="submit" className="flex-1 rounded bg-[#010073] px-4 py-2 font-bold text-white hover:bg-[#000055]">Create {"&"} Send Inquiry</button>
+                        <button type="button" onClick={onClose} className="flex-1 rounded bg-gray-300 px-4 py-2 font-bold text-gray-800 hover:bg-gray-400">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   VIEW SUBMISSION MODAL — renders the full vendor-submitted form read-only
+   ═══════════════════════════════════════════════════════════════════════════ */
+const SField: React.FC<{ label: string; value?: any; wide?: boolean }> = ({ label, value, wide }) => (
+    <div className={wide ? "col-span-2 md:col-span-4" : ""}>
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5">{label}</p>
+        <p className="text-sm text-gray-800 font-medium break-words">
+            {Array.isArray(value) ? value.join(", ") || "—" : (value ?? "—") === "" ? "—" : String(value ?? "—")}
+        </p>
+    </div>
+);
+
+const SSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+    <div className="mb-5">
+        <div className="bg-[#010073] text-white px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t mb-0">
+            {title}
+        </div>
+        <div className="border border-t-0 border-gray-200 rounded-b p-4 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+            {children}
+        </div>
+    </div>
+);
+
+const ChargeTable: React.FC<{ title: string; charges: any; heads: { sno: number; name: string }[]; extraCols?: string[] }> = ({
+    title, charges, heads, extraCols = [],
+}) => {
+    if (!charges) return null;
+    return (
+        <div className="mb-5">
+            <div className="bg-[#010073] text-white px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t">{title}</div>
+            <div className="overflow-x-auto border border-t-0 border-gray-200 rounded-b">
+                <table className="w-full text-xs">
+                    <thead className="bg-gray-50">
+                        <tr>
+                            <th className="px-3 py-2 text-left font-semibold w-8">#</th>
+                            <th className="px-3 py-2 text-left font-semibold">Charge Head</th>
+                            {extraCols.map(c => <th key={c} className="px-3 py-2 text-left font-semibold">{c}</th>)}
+                            <th className="px-3 py-2 text-left font-semibold">Currency</th>
+                            <th className="px-3 py-2 text-left font-semibold">Rate (USD)</th>
+                            <th className="px-3 py-2 text-left font-semibold">Rate (INR)</th>
+                            <th className="px-3 py-2 text-left font-semibold">Amount</th>
+                            <th className="px-3 py-2 text-left font-semibold">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {heads.map((h, idx) => {
+                            const row = charges[h.sno] || {};
+                            const hasData = Object.values(row).some(v => v !== "" && v !== undefined && v !== null);
+                            if (!hasData) return null;
+                            return (
+                                <tr key={h.sno} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                                    <td className="px-3 py-1.5 text-gray-400">{h.sno}</td>
+                                    <td className="px-3 py-1.5 font-medium text-gray-800">{h.name}</td>
+                                    {extraCols.map(c => <td key={c} className="px-3 py-1.5 text-gray-600">{row[c.toLowerCase().replace(/ /g, '')] || row[c] || "—"}</td>)}
+                                    <td className="px-3 py-1.5 text-gray-600">{row.currency || "—"}</td>
+                                    <td className="px-3 py-1.5 text-gray-600">{row.rateUsd || row.rate || "—"}</td>
+                                    <td className="px-3 py-1.5 text-gray-600">{row.rateInr || "—"}</td>
+                                    <td className="px-3 py-1.5 text-gray-600">{row.amount || "—"}</td>
+                                    <td className="px-3 py-1.5 text-gray-500 italic">{row.remarks || "—"}</td>
+                                </tr>
+                            );
+                        })}
+                        {/* totals */}
+                        {(charges.totalUsd || charges.totalInr || charges.totalAmount) && (
+                            <tr className="bg-[#010073] text-white font-bold">
+                                <td className="px-3 py-2" colSpan={2 + extraCols.length}>TOTAL</td>
+                                <td className="px-3 py-2">{charges.totalCurrency || "—"}</td>
+                                <td className="px-3 py-2">{charges.totalUsd || "—"}</td>
+                                <td className="px-3 py-2">{charges.totalInr || "—"}</td>
+                                <td className="px-3 py-2">{charges.totalAmount || "—"}</td>
+                                <td className="px-3 py-2"></td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+};
+
+const OceanChargeTable: React.FC<{ charges: any }> = ({ charges }) => {
+    if (!charges) return null;
+    const HEADS = [
+        { sno: 1, name: "Base Ocean Freight" }, { sno: 2, name: "BAF" }, { sno: 3, name: "CAF" }, { sno: 4, name: "PSS" },
+        { sno: 5, name: "GRI" }, { sno: 6, name: "EBS" }, { sno: 7, name: "LSS" }, { sno: 8, name: "THC – Origin" },
+        { sno: 9, name: "THC – Destination" }, { sno: 10, name: "ISPS Charges" }, { sno: 11, name: "Documentation Fee" },
+        { sno: 12, name: "BL Fee / Express BL Fee" }, { sno: 13, name: "Seal Charges" }, { sno: 14, name: "VGM Fee" },
+        { sno: 15, name: "Container Deposit" }, { sno: 16, name: "Port / Congestion Surcharge" }, { sno: 17, name: "War Risk" },
+        { sno: 18, name: "Piracy Surcharge" }, { sno: 19, name: "Equipment Repositioning" }, { sno: 20, name: "Low Water Surcharge" },
+        { sno: 21, name: "CFS – Origin" }, { sno: 22, name: "CFS – Destination" }, { sno: 23, name: "Consolidation Fee" },
+        { sno: 24, name: "De-consolidation Fee" }, { sno: 25, name: "Warehouse / Storage" }, { sno: 26, name: "Handling Charges" },
+        { sno: 27, name: "Reefer Plug-in (per day)" }, { sno: 28, name: "Reefer Monitoring" }, { sno: 29, name: "ODC Surcharge" },
+        { sno: 30, name: "Demurrage (per day)" }, { sno: 31, name: "Detention (per day)" }, { sno: 32, name: "Insurance" },
+        { sno: 33, name: "Agency Fee" }, { sno: 34, name: "Inland – Door to Port" }, { sno: 35, name: "Inland – Port to Door" },
+        { sno: 36, name: "Customs Clearance" }, { sno: 37, name: "Other Charges" },
+    ];
+    return (
+        <div className="mb-5">
+            <div className="bg-[#010073] text-white px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t">D. Rate Quotation</div>
+            <div className="overflow-x-auto border border-t-0 border-gray-200 rounded-b">
+                <table className="w-full text-xs">
+                    <thead className="bg-gray-50">
+                        <tr>
+                            <th className="px-3 py-2 text-left font-semibold w-8">#</th>
+                            <th className="px-3 py-2 text-left font-semibold">Charge Head</th>
+                            <th className="px-3 py-2 text-left font-semibold">Currency</th>
+                            <th className="px-3 py-2 text-left font-semibold">Rate</th>
+                            <th className="px-3 py-2 text-left font-semibold">Container Type</th>
+                            <th className="px-3 py-2 text-left font-semibold">Per Unit</th>
+                            <th className="px-3 py-2 text-left font-semibold">Validity</th>
+                            <th className="px-3 py-2 text-left font-semibold">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {HEADS.map((h, idx) => {
+                            const row = charges[h.sno] || {};
+                            const hasData = row.rate || row.currency;
+                            if (!hasData) return null;
+                            return (
+                                <tr key={h.sno} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                                    <td className="px-3 py-1.5 text-gray-400">{h.sno}</td>
+                                    <td className="px-3 py-1.5 font-medium text-gray-800">{h.name}</td>
+                                    <td className="px-3 py-1.5">{row.currency || "—"}</td>
+                                    <td className="px-3 py-1.5 font-semibold">{row.rate || "—"}</td>
+                                    <td className="px-3 py-1.5">{row.containerType || "—"}</td>
+                                    <td className="px-3 py-1.5">{row.perUnit || "—"}</td>
+                                    <td className="px-3 py-1.5">{row.validity || "—"}</td>
+                                    <td className="px-3 py-1.5 italic text-gray-500">{row.remarks || "—"}</td>
+                                </tr>
+                            );
+                        })}
+                        {(charges.totalRate || charges.totalCurrency) && (
+                            <tr className="bg-[#010073] text-white font-bold">
+                                <td className="px-3 py-2" colSpan={2}>TOTAL ESTIMATED COST</td>
+                                <td className="px-3 py-2">{charges.totalCurrency || "—"}</td>
+                                <td className="px-3 py-2">{charges.totalRate || "—"}</td>
+                                <td className="px-3 py-2" colSpan={4}></td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+};
+
+const PLChargeTable: React.FC<{ title: string; charges: any; heads: { sno: number; name: string }[] }> = ({ title, charges, heads }) => {
+    if (!charges) return null;
+    return (
+        <div className="mb-5">
+            <div className="bg-[#010073] text-white px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t">{title}</div>
+            <div className="overflow-x-auto border border-t-0 border-gray-200 rounded-b">
+                <table className="w-full text-xs">
+                    <thead className="bg-gray-50">
+                        <tr>
+                            <th className="px-3 py-2 text-left font-semibold w-8">#</th>
+                            <th className="px-3 py-2 text-left font-semibold">Charge Head</th>
+                            <th className="px-3 py-2 text-left font-semibold">Unit</th>
+                            <th className="px-3 py-2 text-left font-semibold">Rate (INR)</th>
+                            <th className="px-3 py-2 text-left font-semibold">Qty / Duration</th>
+                            <th className="px-3 py-2 text-left font-semibold">Amount (INR)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {heads.map((h, idx) => {
+                            const row = (charges.rows || charges)[h.sno] || charges[h.sno] || {};
+                            const hasData = row.rate || row.amount;
+                            if (!hasData) return null;
+                            return (
+                                <tr key={h.sno} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                                    <td className="px-3 py-1.5 text-gray-400">{h.sno}</td>
+                                    <td className="px-3 py-1.5 font-medium text-gray-800">{h.name}</td>
+                                    <td className="px-3 py-1.5">{row.unit || "—"}</td>
+                                    <td className="px-3 py-1.5 font-semibold">{row.rate || "—"}</td>
+                                    <td className="px-3 py-1.5">{row.qty || row.duration || "—"}</td>
+                                    <td className="px-3 py-1.5 font-semibold">{row.amount || "—"}</td>
+                                </tr>
+                            );
+                        })}
+                        {charges.total && (
+                            <tr className="bg-[#010073] text-white font-bold">
+                                <td className="px-3 py-2" colSpan={5}>TOTAL CHARGES (INR)</td>
+                                <td className="px-3 py-2">{charges.total}</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+};
+
+function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint }: {
+    submission: any;
+    onClose: () => void;
+    onApprove: (id: string) => void;
+    onReject: (id: string, remarks: string) => void;
+    onPrint: (submission: any) => void;
+}) {
+    const [revisionRemarks, setRevisionRemarks] = useState("");
+    const [showRevisionInput, setShowRevisionInput] = useState(false);
+    const [acting, setActing] = useState(false);
+
+    const formType: string = submission.inquiry?.formType || "OCEAN_FREIGHT";
+    const inq = submission.inquiry || {};
+    const sA = inq.sectionA || {};
+    const sB = inq.sectionB || {};
+    const sC = inq.sectionC || {};
+    const sD_inq = inq.sectionD || {}; // inquiry sectionD (RFQ storage requirements)
+
+    // vendor sections
+    const sD = submission.sectionD || {};
+    const sE = submission.sectionE || {};
+    const sF = submission.sectionF || {};
+    const sF1 = submission.sectionF1 || {};
+    const sF2 = submission.sectionF2 || {};
+    const sG = submission.sectionG || {};
+    const sH = submission.sectionH || {};
+
+    const statusBadge = submission.status === "APPROVED"
+        ? "bg-green-100 text-green-800"
+        : submission.status === "REJECTED"
+            ? "bg-red-100 text-red-800"
+            : "bg-blue-100 text-blue-800";
+
+    const PL_CHARGES = [
+        { sno: 1, name: "Packing Material Cost" }, { sno: 2, name: "Packing Labor Charges" }, { sno: 3, name: "ISPM-15 Treatment" },
+        { sno: 4, name: "VCI Packaging" }, { sno: 5, name: "Custom Crating (ODC)" }, { sno: 6, name: "Palletization" },
+        { sno: 7, name: "Shrink / Stretch Wrap" }, { sno: 8, name: "Foam Padding / Cushioning" }, { sno: 9, name: "Labelling – Material" },
+        { sno: 10, name: "Labelling – Printing" }, { sno: 11, name: "Labelling – Application" }, { sno: 12, name: "Barcode Printing" },
+        { sno: 13, name: "Metal Tag / Board Printing" }, { sno: 14, name: "Marking (Stenciling)" }, { sno: 15, name: "Quality Inspection" },
+        { sno: 16, name: "Transportation (Door)" }, { sno: 17, name: "Other Charges" },
+    ];
+    const WH_CHARGES = [
+        { sno: 1, name: "Storage Rent (sq.ft./month)" }, { sno: 2, name: "Storage Rent (CBM/month)" }, { sno: 3, name: "Handling In" },
+        { sno: 4, name: "Handling Out" }, { sno: 5, name: "Loading / Unloading" }, { sno: 6, name: "Labor (per hour)" },
+        { sno: 7, name: "Weighment / Measurement" }, { sno: 8, name: "Palletization" }, { sno: 9, name: "Shrink Wrapping" },
+        { sno: 10, name: "Forklift Charges" }, { sno: 11, name: "Crane Charges (ODC)" }, { sno: 12, name: "Insurance (per month)" },
+        { sno: 13, name: "Security Charges" }, { sno: 14, name: "Pest Control" }, { sno: 15, name: "Fire Fighting Surcharge" },
+        { sno: 16, name: "Electricity Surcharge" }, { sno: 17, name: "Weekend / Holiday Surcharge" }, { sno: 18, name: "Overtime" },
+        { sno: 19, name: "Documentation / EDI" }, { sno: 20, name: "Other Charges" },
+    ];
+    const AIR_CHARGES = [
+        { sno: 1, name: "Air Freight Rate" }, { sno: 2, name: "Fuel Surcharge (FSC)" }, { sno: 3, name: "Security Surcharge (SSC)" },
+        { sno: 4, name: "Screening Charges" }, { sno: 5, name: "AWB Fee" }, { sno: 6, name: "Documentation Charges" },
+        { sno: 7, name: "THC – Origin" }, { sno: 8, name: "THC – Destination" }, { sno: 9, name: "Customs Clearance – Origin" },
+        { sno: 10, name: "Customs Clearance – Destination" }, { sno: 11, name: "Warehousing / Storage" }, { sno: 12, name: "X-Ray / Screening" },
+        { sno: 13, name: "DG Handling Fee" }, { sno: 14, name: "Live Animal Handling" }, { sno: 15, name: "Valuable Cargo Handling" },
+        { sno: 16, name: "Perishable Handling" }, { sno: 17, name: "Oversize / Heavy Surcharge" }, { sno: 18, name: "Inland – Door to Airport" },
+        { sno: 19, name: "Inland – Airport to Door" }, { sno: 20, name: "Insurance (CIP)" }, { sno: 21, name: "Airline Devanning / ULD" },
+        { sno: 22, name: "Other Charges" },
+    ];
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 overflow-y-auto py-6 px-4">
+            <div className="w-full max-w-5xl rounded-xl bg-white shadow-2xl">
+
+                {/* ── Header ── */}
+                <div className="bg-[#010073] text-white rounded-t-xl px-6 py-4 flex items-center justify-between">
+                    <div>
+                        <h2 className="text-lg font-bold">Vendor Submission — {inq.referenceNumber || "—"}</h2>
+                        <p className="text-xs opacity-70 mt-0.5">
+                            {formType === "OCEAN_FREIGHT" ? "Ocean Freight Inquiry" : formType === "AIR_FREIGHT" ? "Air Freight Inquiry" : "Packing, Labelling & Warehouse RFQ"}
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusBadge}`}>{submission.status}</span>
+                        <button onClick={() => onPrint(submission)} className="inline-flex items-center gap-1 rounded bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20">
+                            <Printer className="h-3.5 w-3.5" /> Print
+                        </button>
+                        <button onClick={onClose} className="text-white/70 hover:text-white text-2xl leading-none">&times;</button>
+                    </div>
+                </div>
+
+                <div className="p-6 space-y-1">
+
+                    {/* ── Meta strip ── */}
+                    <div className="flex flex-wrap gap-6 bg-gray-50 rounded-lg px-4 py-3 mb-4 text-sm">
+                        <div><span className="text-gray-400 text-xs uppercase font-semibold">Vendor</span><p className="font-semibold text-gray-800">{submission.vendorEmail}</p></div>
+                        <div><span className="text-gray-400 text-xs uppercase font-semibold">Submitted</span><p className="font-semibold text-gray-800">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}</p></div>
+                        {submission.reviewedBy && <div><span className="text-gray-400 text-xs uppercase font-semibold">Reviewed By</span><p className="font-semibold text-gray-800">{submission.reviewedBy}</p></div>}
+                        {submission.remarks && <div><span className="text-gray-400 text-xs uppercase font-semibold">Remarks</span><p className="font-semibold text-amber-700">{submission.remarks}</p></div>}
+                    </div>
+
+                    {/* ════════ ADMIN-FILLED SECTIONS (inquiry data) ════════ */}
+                    {/* Section A */}
+                    <SSection title="A. Inquiry Details (Admin-Filled)">
+                        <SField label="Ref. No." value={sA.inquiryRefNo} />
+                        <SField label="Direction" value={sA.direction || sA.shipmentDirection} />
+                        <SField label="Service Type" value={sA.serviceType} />
+                        <SField label="Service Level" value={sA.serviceLevel} />
+                        {formType === "OCEAN_FREIGHT" && <>
+                            <SField label="Carrier Name" value={sA.carrierName} />
+                            <SField label="Freight Mode" value={sA.freightMode} />
+                            <SField label="Service Contract Ref." value={sA.serviceContractRef} />
+                        </>}
+                        {formType === "AIR_FREIGHT" && <>
+                            <SField label="Preferred Airline" value={sA.preferredAirline} />
+                            <SField label="AWB Prefix" value={sA.awbPrefix} />
+                            <SField label="IATA Agent Code" value={sA.iataAgentCode} />
+                        </>}
+                        {formType === "PACKING_LABELLING_WH_RFQ" && <>
+                            <SField label="Warehouse Type" value={sA.warehouseType} />
+                            <SField label="Purpose" value={sA.purpose} />
+                            <SField label="Shipment Reference" value={sA.shipmentReference} />
+                        </>}
+                        <SField label="Validity Required Till" value={sA.validityRequiredTill ? new Date(sA.validityRequiredTill).toLocaleDateString("en-GB") : "—"} />
+                    </SSection>
+
+                    {/* Section B */}
+                    <SSection title="B. Cargo Details (Admin-Filled)">
+                        <SField label="Commodity" value={sB.commodityDescription} wide />
+                        {formType === "OCEAN_FREIGHT" && <>
+                            <SField label="HS Code" value={sB.hsCode} />
+                            <SField label="Net Weight (KG)" value={sB.totalNetWeight} />
+                            <SField label="Gross Weight (KG)" value={sB.totalGrossWeight} />
+                            <SField label="Volume (CBM)" value={sB.totalVolume} />
+                            <SField label="Packages" value={sB.noOfPackages} />
+                            <SField label="Package Type" value={sB.packageType} />
+                            <SField label="Cargo Nature" value={sB.cargoNature} />
+                            <SField label="DG Class" value={sB.dgClass} />
+                            <SField label="Stackable" value={sB.stackable} />
+                        </>}
+                        {formType === "AIR_FREIGHT" && <>
+                            <SField label="No. of Packages" value={sB.noOfPackages} />
+                            <SField label="Gross Weight (KG)" value={sB.totalGrossWeight} />
+                            <SField label="Largest Piece (KG)" value={sB.largestPiece} />
+                            <SField label="Volume (CBM)" value={sB.totalVolume} />
+                            <SField label="Chargeable Weight (KG)" value={sB.chargeableWeight} />
+                            <SField label="Dimensions" value={sB.dimensions} />
+                            <SField label="Cargo Nature" value={sB.cargoNature} />
+                            <SField label="DG Classification" value={sB.dgClassification} />
+                        </>}
+                        {formType === "PACKING_LABELLING_WH_RFQ" && <>
+                            <SField label="Quantity" value={sB.totalQuantity} />
+                            <SField label="Unit" value={sB.unit} />
+                            <SField label="Gross Weight (KG)" value={sB.grossWeight} />
+                            <SField label="Dimensions" value={sB.dimensions} />
+                            <SField label="Packing Material" value={sB.packingMaterial} />
+                            <SField label="ISPM-15" value={sB.ispm15Compliance} />
+                            <SField label="Export Destination" value={sB.exportDestination} />
+                        </>}
+                    </SSection>
+
+                    {/* Section C */}
+                    <SSection title="C. Routing / Schedule (Admin-Filled)">
+                        {formType === "OCEAN_FREIGHT" && <>
+                            <SField label="Place of Receipt" value={sC.placeOfReceipt} />
+                            <SField label="Place of Delivery" value={sC.placeOfDelivery} />
+                            <SField label="POL" value={sC.portOfLoading} />
+                            <SField label="POD" value={sC.portOfDischarge} />
+                            <SField label="Preferred ETD" value={sC.preferredEtd} />
+                            <SField label="Required ETA" value={sC.requiredEta} />
+                            <SField label="Incoterm" value={sC.incoterm} />
+                            <SField label="Shipping Line" value={sC.preferredShippingLine} />
+                        </>}
+                        {formType === "AIR_FREIGHT" && <>
+                            <SField label="Airport of Origin" value={sC.airportOfOrigin} />
+                            <SField label="Airport of Destination" value={sC.airportOfDestination} />
+                            <SField label="Place of Receipt" value={sC.placeOfReceipt} />
+                            <SField label="Place of Delivery" value={sC.placeOfDelivery} />
+                            <SField label="Preferred Flight Date" value={sC.preferredFlightDate ? new Date(sC.preferredFlightDate).toLocaleDateString("en-GB") : "—"} />
+                            <SField label="Required Delivery Date" value={sC.requiredDeliveryDate ? new Date(sC.requiredDeliveryDate).toLocaleDateString("en-GB") : "—"} />
+                            <SField label="Connections" value={sC.connections} />
+                            <SField label="Transit Time" value={sC.transitTime} />
+                        </>}
+                        {formType === "PACKING_LABELLING_WH_RFQ" && <>
+                            <SField label="Label Type" value={sC.labelType} />
+                            <SField label="Label Material" value={sC.labelMaterial} />
+                            <SField label="Label Size (mm)" value={sC.labelSize} />
+                            <SField label="Total Labels" value={sC.totalLabels} />
+                            <SField label="Labels per Package" value={sC.labelsPerPackage} />
+                            <SField label="Colors" value={sC.colors} />
+                            <SField label="Barcode Required" value={sC.barcodeRequired} />
+                            <SField label="Compliance Marks" value={sC.complianceMarks} />
+                        </>}
+                    </SSection>
+
+                    {/* RFQ Storage Requirements */}
+                    {formType === "PACKING_LABELLING_WH_RFQ" && Object.keys(sD_inq).length > 0 && (
+                        <SSection title="D. Storage Requirements (Admin-Filled)">
+                            <SField label="Total Area (sq.ft.)" value={sD_inq.totalArea} />
+                            <SField label="Volume (CBM)" value={sD_inq.totalVolume} />
+                            <SField label="Approx. Weight (MT)" value={sD_inq.approxWeight} />
+                            <SField label="No. of Packages" value={sD_inq.noOfPackages} />
+                            <SField label="Storage From" value={sD_inq.storageDurationFrom ? new Date(sD_inq.storageDurationFrom).toLocaleDateString("en-GB") : "—"} />
+                            <SField label="Storage To" value={sD_inq.storageDurationTo ? new Date(sD_inq.storageDurationTo).toLocaleDateString("en-GB") : "—"} />
+                            <SField label="Cargo Nature" value={sD_inq.cargoNature} />
+                            <SField label="Temperature" value={sD_inq.temperatureRequirement} />
+                            <SField label="Stacking Allowed" value={sD_inq.stackingAllowed} />
+                        </SSection>
+                    )}
+
+                    {/* ════════ VENDOR-FILLED SECTIONS ════════ */}
+
+                    {/* Ocean Freight — D Rate Quotation table */}
+                    {formType === "OCEAN_FREIGHT" && <OceanChargeTable charges={sD.charges} />}
+
+                    {/* Ocean Freight — E Transit & Schedule */}
+                    {formType === "OCEAN_FREIGHT" && (
+                        <SSection title="E. Transit & Schedule (Vendor-Filled)">
+                            <SField label="Vessel / Voyage" value={sE.vesselName} wide />
+                            <SField label="ETD" value={sE.etd} />
+                            <SField label="ETA" value={sE.eta} />
+                            <SField label="Transit Time (Days)" value={sE.transitTimeDays} />
+                            <SField label="Sailing Frequency" value={sE.sailingFrequency} />
+                            <SField label="Transshipment" value={sE.transshipment} />
+                            <SField label="Transshipment Port" value={sE.transshipmentPort} />
+                            <SField label="Cutoff – Gate In" value={sE.cutoffGateIn} />
+                            <SField label="Cutoff – Shipping Bill" value={sE.cutoffShippingBill} />
+                            <SField label="Cutoff – SI" value={sE.cutoffSiInstructions} />
+                            <SField label="Cutoff – VGM" value={sE.cutoffVgm} />
+                        </SSection>
+                    )}
+
+                    {/* Ocean Freight — F Terms */}
+                    {formType === "OCEAN_FREIGHT" && (
+                        <SSection title="F. Terms & Conditions (Vendor-Filled)">
+                            <SField label="Rate Validity" value={sF.rateValidity} />
+                            <SField label="Payment Terms" value={sF.paymentTerms} />
+                            <SField label="Free Days – Demurrage" value={sF.freeDaysDemurrage} />
+                            <SField label="Free Days – Detention" value={sF.freeDaysDetention} />
+                            <SField label="Special Conditions" value={sF.specialConditions} wide />
+                        </SSection>
+                    )}
+
+                    {/* Ocean Freight — G Forwarder Details */}
+                    {formType === "OCEAN_FREIGHT" && (
+                        <SSection title="G. Freight Forwarder / NVOCC Details (Vendor-Filled)">
+                            <SField label="Company" value={sG.companyName} />
+                            <SField label="Contact Person" value={sG.contactPerson} />
+                            <SField label="Designation" value={sG.designation} />
+                            <SField label="Email" value={sG.email} />
+                            <SField label="Phone" value={sG.phone} />
+                            <SField label="Quote Ref. No." value={sG.quoteReferenceNo} />
+                            <SField label="Service Contract Ref." value={sG.serviceContractRef} wide />
+                        </SSection>
+                    )}
+
+                    {/* Air Freight — D Rate Quotation table */}
+                    {formType === "AIR_FREIGHT" && (
+                        <ChargeTable title="D. Air Freight Rate Quotation (Vendor-Filled)" charges={sD.charges} heads={AIR_CHARGES} />
+                    )}
+
+                    {/* Air Freight — E Flight & Schedule */}
+                    {formType === "AIR_FREIGHT" && (
+                        <SSection title="E. Flight & Schedule Details (Vendor-Filled)">
+                            <SField label="Airline / Flight No." value={sE.airlineFlightNo} wide />
+                            <SField label="AWB Prefix" value={sE.awbPrefix} />
+                            <SField label="Chargeable Weight (KG)" value={sE.chargeableWeight} />
+                            <SField label="Departure" value={sE.departure} />
+                            <SField label="Arrival" value={sE.arrival} />
+                            <SField label="Transit Time" value={sE.transitTime} />
+                            <SField label="Connections" value={sE.connections} />
+                            <SField label="Rate Validity" value={sE.rateValidity} />
+                            <SField label="Dimensions" value={sE.dimensions} />
+                        </SSection>
+                    )}
+
+                    {/* Air Freight — F Agent Details */}
+                    {formType === "AIR_FREIGHT" && (
+                        <SSection title="F. Air Freight Agent Details (Vendor-Filled)">
+                            <SField label="Company" value={sF.companyName} />
+                            <SField label="Contact Person" value={sF.contactPerson} />
+                            <SField label="Phone" value={sF.phone} />
+                            <SField label="Email" value={sF.email} />
+                            <SField label="IATA Agent Code" value={sF.iataAgentCode} />
+                            <SField label="Quote Ref. No." value={sF.quoteReferenceNo} />
+                            <SField label="DG Shipment" value={sF.dgShipment} />
+                            <SField label="Insurance Required" value={sF.insuranceRequired} />
+                            <SField label="Customs Clearance" value={sF.customsRequired} />
+                            <SField label="Screening Required" value={sF.screeningRequired} />
+                            <SField label="Additional Services" value={sF.additionalServices} wide />
+                            <SField label="Handling Requirements" value={sF.handlingRequirements} wide />
+                        </SSection>
+                    )}
+
+                    {/* Air Freight — G Terms */}
+                    {formType === "AIR_FREIGHT" && (
+                        <SSection title="G. Terms & Conditions (Vendor-Filled)">
+                            <SField label="Rate Validity" value={sG.rateValidity} />
+                            <SField label="Payment Terms" value={sG.paymentTerms} />
+                            <SField label="Free Storage Days" value={sG.freeStorageDays} />
+                            <SField label="Service Level" value={sG.serviceLevel} />
+                            <SField label="Special Conditions" value={sG.specialConditions} wide />
+                        </SSection>
+                    )}
+
+                    {/* PL & WH — E Warehouse Facility */}
+                    {formType === "PACKING_LABELLING_WH_RFQ" && (
+                        <SSection title="E. Warehouse Facility Details (Vendor-Filled)">
+                            <SField label="Warehouse Name & Address" value={sE.warehouseNameAddress} wide />
+                            <SField label="Warehouse Type" value={sE.warehouseType} />
+                            <SField label="Total Area (sq.ft.)" value={sE.totalArea} />
+                            <SField label="Covered Area (sq.ft.)" value={sE.coveredArea} />
+                            <SField label="Working Hours" value={sE.workingHours} />
+                            <SField label="Quote Validity" value={sE.quoteValidity} />
+                            <SField label="Lead Time (Days)" value={sE.leadTime} />
+                            <SField label="CCTV Surveillance" value={sE.cctvSurveillance} />
+                            <SField label="Fire Fighting System" value={sE.fireFightingSystem} />
+                            <SField label="AEO Certified" value={sE.aeoCertified} />
+                            <SField label="ISPS Compliant" value={sE.ispsCompliant} />
+                            <SField label="Pest Control" value={sE.pestControl} />
+                        </SSection>
+                    )}
+
+                    {/* PL & WH — F1 & F2 Charge Tables */}
+                    {formType === "PACKING_LABELLING_WH_RFQ" && (
+                        <>
+                            <PLChargeTable title="F1. Packing & Labelling Charges (Vendor-Filled)" charges={sF1} heads={PL_CHARGES} />
+                            <PLChargeTable title="F2. Warehouse Charges (Vendor-Filled)" charges={sF2} heads={WH_CHARGES} />
+                        </>
+                    )}
+
+                    {/* PL & WH — G Vendor Details */}
+                    {formType === "PACKING_LABELLING_WH_RFQ" && (
+                        <SSection title="G. Vendor / Warehouse Details (Vendor-Filled)">
+                            <SField label="Vendor Name" value={sG.vendorName} />
+                            <SField label="Contact Person" value={sG.contactPerson} />
+                            <SField label="Warehouse Name" value={sG.warehouseName} />
+                            <SField label="Address" value={sG.address} wide />
+                            <SField label="Total Area (sq.ft.)" value={sG.totalArea} />
+                            <SField label="Pest Control" value={sG.pestControl} />
+                            <SField label="ISPS Compliant" value={sG.ispsCompliant} />
+                            <SField label="AEO Certified" value={sG.aeoCertified} />
+                            <SField label="Working Hours" value={sG.workingHours} />
+                            <SField label="CCTV Surveillance" value={sG.cctvSurveillance} />
+                            <SField label="Fire Fighting System" value={sG.fireFightingSystem} />
+                            <SField label="Quote Validity" value={sG.quoteValidity} />
+                            <SField label="Lead Time (Days)" value={sG.leadTime} />
+                        </SSection>
+                    )}
+
+                    {/* Section H — Approval & Authorization (all forms) */}
+                    {(sH.requestedByName || sH.checkedByName || sH.approvedByName) && (
+                        <SSection title="H. Approval & Authorization (Vendor-Filled)">
+                            <SField label="Requested By" value={sH.requestedByName} />
+                            <SField label="Req. Signature" value={sH.requestedBySignature} />
+                            <SField label="Req. Date" value={sH.requestedByDate} />
+                            <SField label="" value="" />
+                            <SField label="Checked By" value={sH.checkedByName} />
+                            <SField label="Chk. Signature" value={sH.checkedBySignature} />
+                            <SField label="Chk. Date" value={sH.checkedByDate} />
+                            <SField label="" value="" />
+                            <SField label="Approved By" value={sH.approvedByName} />
+                            <SField label="Appr. Signature" value={sH.approvedBySignature} />
+                            <SField label="Appr. Date" value={sH.approvedByDate} />
+                        </SSection>
+                    )}
+
+                    {/* ── Action bar ── */}
+                    {submission.status === "SUBMITTED" && (
+                        <div className="border-t border-gray-200 pt-4 space-y-3">
+                            {showRevisionInput ? (
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">Revision Remarks <span className="text-red-500">*</span></label>
+                                    <textarea
+                                        value={revisionRemarks}
+                                        onChange={(e) => setRevisionRemarks(e.target.value)}
+                                        rows={3}
+                                        placeholder="Explain what needs to be corrected…"
+                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                                    />
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={async () => {
+                                                if (!revisionRemarks.trim()) { notify.error("Please enter revision remarks."); return; }
+                                                setActing(true);
+                                                await onReject(submission.id, revisionRemarks);
+                                                setActing(false);
+                                                onClose();
+                                            }}
+                                            disabled={acting}
+                                            className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 font-bold text-white hover:bg-red-700 disabled:opacity-60"
+                                        >
+                                            {acting ? "Sending…" : "Send for Revision"}
+                                        </button>
+                                        <button onClick={() => setShowRevisionInput(false)} className="rounded-lg border border-gray-300 px-4 py-2.5 font-semibold text-gray-600 hover:bg-gray-50">Cancel</button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={async () => { setActing(true); await onApprove(submission.id); setActing(false); onClose(); }}
+                                        disabled={acting}
+                                        className="flex-1 rounded-lg bg-green-600 px-4 py-2.5 font-bold text-white hover:bg-green-700 disabled:opacity-60"
+                                    >
+                                        {acting ? "Processing…" : "✓ Approve"}
+                                    </button>
+                                    <button
+                                        onClick={() => setShowRevisionInput(true)}
+                                        className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 font-bold text-white hover:bg-red-700"
+                                    >
+                                        ✎ Request Revision
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {submission.status !== "SUBMITTED" && (
+                        <div className="flex justify-end border-t border-gray-200 pt-4">
+                            <button onClick={onClose} className="rounded-lg border border-gray-300 px-5 py-2 font-semibold text-gray-600 hover:bg-gray-50">Close</button>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function InquiryDashboardSection() {
+    const [inquiries, setInquiries] = useState<any[]>([]);
+    const [activeInquiryTab, setActiveInquiryTab] = useState<"sent" | "submissions" | "archive">("sent");
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [loadingInquiry, setLoadingInquiry] = useState(false);
+    const [selectedInquiry, setSelectedInquiry] = useState<string | null>(null);
+    const [submissions, setSubmissions] = useState<any[]>([]);
+    const [viewingSubmission, setViewingSubmission] = useState<any | null>(null);
+    const [archives, setArchives] = useState<any[]>([]);
+    const [archiveSearch, setArchiveSearch] = useState("");
+    const [selectedArchive, setSelectedArchive] = useState<any | null>(null);
+    const [compareInquiryId, setCompareInquiryId] = useState("");
+    const [deletingInquiry, setDeletingInquiry] = useState<any | null>(null);
+    const [deleteReason, setDeleteReason] = useState("");
+
+    const loadInquiries = async () => {
+        try {
+            setLoadingInquiry(true);
+            const response: any = await inquiryApi.listInquiries({ limit: 50 });
+            if (response?.success) setInquiries(response.data || []);
+        } catch {
+            notify.error("Failed to load inquiries.");
+        } finally {
+            setLoadingInquiry(false);
+        }
+    };
+
+    useEffect(() => {
+        loadInquiries();
+    }, []);
+
+    const loadArchives = async (search = archiveSearch) => {
+        try {
+            setLoadingInquiry(true);
+            const response: any = await inquiryApi.listApprovedArchives({ limit: 50, search });
+            if (response?.success) setArchives(response.data || []);
+        } catch {
+            notify.error("Failed to load approved inquiry archive.");
+        } finally {
+            setLoadingInquiry(false);
+        }
+    };
+
+    const handleCreateInquiry = async (formData: InquiryData, vendorIds: string[], vendorEmails: string[]) => {
+        try {
+            setLoadingInquiry(true);
+            const fType = (formData as any).formType || 'OCEAN_FREIGHT';
+            const isRfq = fType === 'PACKING_LABELLING_WH_RFQ';
+            const isAir = fType === 'AIR_FREIGHT';
+            const payload: any = {
+                formType: fType,
+                vendorIds,
+                vendorEmails,
+            };
+            if (isRfq) {
+                payload.sectionA = (formData as any).sectionA;
+                payload.sectionB = (formData as any).sectionB;
+                payload.sectionC = (formData as any).sectionC;
+                payload.sectionD = (formData as any).sectionD;
+            } else if (isAir) {
+                payload.sectionA = (formData as any).sectionA;
+                payload.sectionB = (formData as any).sectionB;
+                payload.sectionC = (formData as any).sectionC;
+            } else {
+                payload.sectionA = formData.sectionA;
+                payload.sectionB = formData.sectionB;
+                payload.sectionC = formData.sectionC;
+            }
+            const response: any = await inquiryApi.createInquiry(payload);
+            if (response?.success) {
+                notify.success(`Inquiry created and sent to ${vendorIds.length} vendor(s).`);
+                await loadInquiries();
+                setIsCreateModalOpen(false);
+            }
+        } catch (error: any) {
+            notify.error(error?.message || "Failed to create inquiry.");
+        } finally {
+            setLoadingInquiry(false);
+        }
+    };
+
+    const handleViewSubmissions = async (inquiryId: string) => {
+        try {
+            setLoadingInquiry(true);
+            const response: any = await inquiryApi.getInquirySubmissions(inquiryId);
+            if (response?.success) {
+                setSubmissions(response.data || []);
+                setSelectedInquiry(inquiryId);
+                setActiveInquiryTab("submissions");
+            }
+        } catch {
+            notify.error("Failed to load inquiry submissions.");
+        } finally {
+            setLoadingInquiry(false);
+        }
+    };
+
+    const handleApprove = async (submissionId: string) => {
+        try {
+            const response: any = await inquiryApi.approveSubmission(submissionId);
+            if (response?.success && selectedInquiry) {
+                notify.success("Submission approved.");
+                await handleViewSubmissions(selectedInquiry);
+                await loadArchives();
+            }
+        } catch {
+            notify.error("Failed to approve submission.");
+        }
+    };
+
+    const handlePrintSubmission = (submission: any) => {
+        printInquiryResponse({
+            ...submission,
+            referenceNumber: submission.inquiry?.referenceNumber,
+            formType: submission.inquiry?.formType,
+            inquiry: submission.inquiry,
+            submission,
+        });
+    };
+
+    const handlePrintArchive = (archive: any) => {
+        printInquiryResponse({
+            referenceNumber: archive.referenceNumber,
+            formType: archive.formType,
+            vendorEmail: archive.vendorEmail,
+            vendorId: archive.vendorId,
+            status: archive.approvalStatus,
+            approvedAt: archive.approvedAt,
+            reviewedBy: archive.approvedBy,
+            inquiry: archive.inquirySnapshot,
+            submission: archive.submissionSnapshot,
+        });
+    };
+
+    const handleDeleteInquiry = async () => {
+        if (!deletingInquiry) return;
+        if (!deleteReason.trim()) { notify.error("Please enter a deletion reason."); return; }
+        try {
+            await inquiryApi.deleteInquiry(deletingInquiry.id, deleteReason);
+            notify.success("Inquiry deleted.");
+            setDeletingInquiry(null);
+            setDeleteReason("");
+            await loadInquiries();
+        } catch (error: any) {
+            notify.error(error?.message || "Failed to delete inquiry.");
+        }
+    };
+
+    const handleReject = async (submissionId: string, remarks: string) => {
+        if (!remarks.trim()) { notify.error("Please provide remarks for rejection."); return; }
+        try {
+            const response: any = await inquiryApi.rejectSubmission(submissionId, remarks);
+            if (response?.success && selectedInquiry) {
+                notify.success("Submission rejected and vendor notified to resubmit.");
+                await handleViewSubmissions(selectedInquiry);
+            }
+        } catch {
+            notify.error("Failed to reject submission.");
+        }
+    };
+
+    return (
+        <>
+            <Panel
+                title="Inquiry Forms Management"
+                action={<button onClick={() => setIsCreateModalOpen(true)} className={primaryButtonClass}>+ New Inquiry</button>}
+            >
+                <p className="text-sm text-gray-600">Manage Ocean Freight, Air Freight and Packing, Labelling &amp; Warehouse RFQ inquiry workflows.</p>
+            </Panel>
+
+            <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+                <div className="flex border-b border-gray-100">
+                    <button
+                        onClick={() => setActiveInquiryTab("sent")}
+                        className={`flex-1 px-6 py-4 text-center font-bold ${activeInquiryTab === "sent" ? "border-b-2 border-[#010073] text-[#010073]" : "text-gray-600"}`}
+                    >
+                        Sent Inquiries ({inquiries.length})
+                    </button>
+                    <button
+                        onClick={() => { if (selectedInquiry) handleViewSubmissions(selectedInquiry); }}
+                        className={`flex-1 px-6 py-4 text-center font-bold ${activeInquiryTab === "submissions" ? "border-b-2 border-[#010073] text-[#010073]" : "text-gray-600"}`}
+                    >
+                        Submissions ({submissions.length})
+                    </button>
+                    <button
+                        onClick={() => { setActiveInquiryTab("archive"); loadArchives(); }}
+                        className={`flex-1 px-6 py-4 text-center font-bold ${activeInquiryTab === "archive" ? "border-b-2 border-[#010073] text-[#010073]" : "text-gray-600"}`}
+                    >
+                        Approved Archive ({archives.length})
+                    </button>
+                </div>
+
+                {activeInquiryTab === "sent" && (
+                    <div className="p-6">
+                        {loadingInquiry ? (
+                            <p className="py-8 text-center text-gray-600">Loading...</p>
+                        ) : inquiries.length === 0 ? (
+                            <p className="py-8 text-center text-gray-600">No inquiries created yet.</p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-gray-100">
+                                        <tr>
+                                            <th className="px-4 py-2 text-left font-semibold">Reference</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Form Type</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Status</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Vendors</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Submissions</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Created</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {inquiries.map((inquiry) => {
+                                            const submittedCount = inquiry.vendorAssignments?.filter((va: any) => va.submission?.status === "SUBMITTED").length || 0;
+                                            const formTypeBg =
+                                                inquiry.formType === 'PACKING_LABELLING_WH_RFQ' ? 'bg-amber-100 text-amber-900' :
+                                                    inquiry.formType === 'AIR_FREIGHT' ? 'bg-sky-100 text-sky-900' :
+                                                        'bg-blue-100 text-blue-900';
+                                            return (
+                                                <tr key={inquiry.id} className="border-b hover:bg-gray-50">
+                                                    <td className="px-4 py-3 font-semibold text-[#010073]">{inquiry.referenceNumber}</td>
+                                                    <td className="px-4 py-3"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${formTypeBg}`}>{inquiryTypeLabel(inquiry.formType)}</span></td>
+                                                    <td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-900">{inquiry.status}</span></td>
+                                                    <td className="px-4 py-3">{inquiry.vendorAssignments?.length || 0}</td>
+                                                    <td className="px-4 py-3">{submittedCount} of {inquiry.vendorAssignments?.length || 0}</td>
+                                                    <td className="px-4 py-3 text-sm text-gray-600">{new Date(inquiry.createdAt).toLocaleDateString()}</td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex items-center gap-3">
+                                                            <button onClick={() => handleViewSubmissions(inquiry.id)} className="font-semibold text-[#010073] hover:underline">View Submissions</button>
+                                                            <button onClick={() => { setDeletingInquiry(inquiry); setDeleteReason(""); }} className="inline-flex items-center gap-1 font-semibold text-red-600 hover:underline">
+                                                                <Trash2 className="h-3.5 w-3.5" /> Delete
+                                                            </button>
                                                         </div>
                                                     </td>
-                                                    {selectedPackageRows.map((row) => {
-                                                        const sharedVals = row.formData?.sharedCharges?.[chargeKey] as Record<string, string> | undefined;
-                                                        const rate = sharedVals?.rate || sharedVals?.amount || "-";
-                                                        const currency = sharedVals?.currency || "";
-                                                        return (
-                                                            <td key={row.id} className="px-4 py-2.5 text-gray-700">
-                                                                {currency && <span className="mr-1 text-xs text-gray-500">{currency}</span>}
-                                                                {rate}
-                                                            </td>
-                                                        );
-                                                    })}
                                                 </tr>
                                             );
                                         })}
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
+                )}
 
-                    {/* Per-Form Charge Comparison Blocks */}
-                    {comparisonFormIds.map((formId) => {
-                        const formDef = inquiryFormDefinitions.find(f => f.id === formId);
-                        if (!formDef) return null;
-                        const nonSharedCharges = formDef.charges.filter(c => !c.chargeKey || !comparisonSharedKeys.has(c.chargeKey));
-                        if (nonSharedCharges.length === 0) return null;
-                        return (
-                            <div key={formId} className="rounded-xl border border-gray-200">
-                                <div className="flex items-center gap-2 border-b border-gray-100 bg-gray-50 px-4 py-3 rounded-t-xl">
-                                    <h4 className="text-sm font-semibold text-gray-900">{formDef.label}</h4>
-                                    <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500">{formDef.formNo}</span>
-                                </div>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead className="bg-gray-50 text-gray-600">
-                                            <tr>
-                                                <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">Charge Head</th>
-                                                {selectedPackageRows.map((row) => (
-                                                    <th key={row.id} className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">{row.vendorName}</th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-100">
-                                            {nonSharedCharges.map((charge, idx) => (
-                                                <tr key={idx} className="hover:bg-gray-50">
-                                                    <td className="px-4 py-2.5 font-medium text-gray-800">
-                                                        {charge.chargeHead}
-                                                        {charge.section && <span className="ml-2 text-[10px] font-medium uppercase text-gray-400">{charge.section}</span>}
-                                                    </td>
-                                                    {selectedPackageRows.map((row) => {
-                                                        const formResponse = row.formData as any;
-                                                        const chargeRow = formResponse?.charges?.[idx] || formResponse?.destinationCharges?.[idx];
-                                                        const rate = chargeRow?.rate || chargeRow?.rateInr || chargeRow?.gp20 || chargeRow?.amount || "-";
-                                                        const currency = chargeRow?.currency || "";
-                                                        return (
-                                                            <td key={row.id} className="px-4 py-2.5 text-gray-700">
-                                                                {currency && <span className="mr-1 text-xs text-gray-500">{currency}</span>}
-                                                                {rate}
-                                                            </td>
-                                                        );
-                                                    })}
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                {activeInquiryTab === "submissions" && (
+                    <div className="p-6">
+                        {loadingInquiry ? (
+                            <p className="py-8 text-center text-gray-600">Loading...</p>
+                        ) : submissions.length === 0 ? (
+                            <p className="py-8 text-center text-gray-600">No submissions yet for this inquiry.</p>
+                        ) : (
+                            <div className="space-y-4">
+                                {submissions.map((submission) => (
+                                    <div key={submission.id} className="rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                        {/* Card header strip */}
+                                        <div className="flex items-center justify-between px-5 py-3 bg-gray-50 border-b border-gray-200">
+                                            <div className="flex items-center gap-3">
+                                                <span className="font-bold text-[#010073] text-base">{submission.inquiry?.referenceNumber || "—"}</span>
+                                                <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${submission.status === "APPROVED" ? "bg-green-100 text-green-800" :
+                                                    submission.status === "REJECTED" ? "bg-red-100 text-red-800" :
+                                                        "bg-blue-100 text-blue-800"
+                                                    }`}>{submission.status}</span>
+                                            </div>
+                                            <button
+                                                onClick={() => setViewingSubmission(submission)}
+                                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#010073] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#000055]"
+                                            >
+                                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                View Full Form
+                                            </button>
+                                        </div>
+
+                                        {/* Card body */}
+                                        <div className="px-5 py-3">
+                                            <p className="text-sm text-gray-700"><span className="font-semibold">Vendor:</span> {submission.vendorEmail}</p>
+                                            <p className="text-sm text-gray-500 mt-0.5">
+                                                Submitted: {submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}
+                                                {submission.reviewedBy && <span className="ml-3">· Reviewed by: {submission.reviewedBy}</span>}
+                                            </p>
+                                            {submission.remarks && (
+                                                <p className="mt-1 text-xs text-amber-700 bg-amber-50 rounded px-2 py-1 border border-amber-200">
+                                                    <span className="font-semibold">Remarks:</span> {submission.remarks}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {/* Action buttons */}
+                                        {submission.status === "SUBMITTED" && (
+                                            <div className="flex border-t border-gray-200">
+                                                <button
+                                                    onClick={() => handleApprove(submission.id)}
+                                                    className="flex-1 py-2.5 font-bold text-sm text-white bg-green-600 hover:bg-green-700"
+                                                >
+                                                    ✓ Approve
+                                                </button>
+                                                <button
+                                                    onClick={() => setViewingSubmission(submission)}
+                                                    className="flex-1 py-2.5 font-bold text-sm text-white bg-red-600 hover:bg-red-700 border-l border-red-700"
+                                                >
+                                                    ✎ Request Revision
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
                             </div>
-                        );
-                    })}
+                        )}
+                    </div>
+                )}
 
-                    <textarea value={reviewRemarks} onChange={(e) => setReviewRemarks(e.target.value)} rows={3} className={inputClass} placeholder="Review remarks" />
-                </Modal>
+                {activeInquiryTab === "archive" && (
+                    <div className="p-6 space-y-5">
+                        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                            <div className="relative flex-1">
+                                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                                <input
+                                    value={archiveSearch}
+                                    onChange={(e) => setArchiveSearch(e.target.value)}
+                                    onKeyDown={(e) => { if (e.key === "Enter") loadArchives(archiveSearch); }}
+                                    placeholder="Search reference or vendor email"
+                                    className={`${inputClass} pl-9`}
+                                />
+                            </div>
+                            <button onClick={() => loadArchives(archiveSearch)} className={primaryButtonClass}>Search</button>
+                        </div>
+
+                        <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+                            <div className="overflow-hidden rounded-lg border border-gray-200">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-gray-100">
+                                        <tr>
+                                            <th className="px-4 py-2 text-left font-semibold">Reference</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Type</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Vendor</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Approved</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {loadingInquiry ? (
+                                            <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">Loading...</td></tr>
+                                        ) : archives.length === 0 ? (
+                                            <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No approved inquiries archived yet.</td></tr>
+                                        ) : archives.map((archive) => (
+                                            <tr key={archive.id} className="border-b hover:bg-gray-50">
+                                                <td className="px-4 py-3 font-semibold text-[#010073]">{archive.referenceNumber}</td>
+                                                <td className="px-4 py-3">{inquiryTypeLabel(archive.formType)}</td>
+                                                <td className="px-4 py-3">{archive.vendorEmail}</td>
+                                                <td className="px-4 py-3">{fmt(archive.approvedAt)}</td>
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center gap-3">
+                                                        <button onClick={() => setSelectedArchive(archive)} className="font-semibold text-[#010073] hover:underline">Compare</button>
+                                                        <button onClick={() => handlePrintArchive(archive)} className="inline-flex items-center gap-1 font-semibold text-[#010073] hover:underline"><Printer className="h-3.5 w-3.5" /> Print</button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                                <h3 className="mb-3 text-sm font-bold text-gray-900">ERP History Comparison</h3>
+                                {selectedArchive ? (
+                                    <div className="space-y-3">
+                                        <div className="grid grid-cols-2 gap-3 text-xs">
+                                            <InfoField label="Old Ref" value={selectedArchive.referenceNumber} />
+                                            <InfoField label="Old Type" value={inquiryTypeLabel(selectedArchive.formType)} />
+                                            <InfoField label="Old Vendor" value={selectedArchive.vendorEmail} />
+                                            <InfoField label="Approved" value={fmt(selectedArchive.approvedAt)} />
+                                        </div>
+                                        <label className={labelClass}>Compare With New Inquiry</label>
+                                        <select value={compareInquiryId} onChange={(e) => setCompareInquiryId(e.target.value)} className={inputClass}>
+                                            <option value="">Select current inquiry</option>
+                                            {inquiries.filter((inq) => inq.formType === selectedArchive.formType).map((inq) => (
+                                                <option key={inq.id} value={inq.id}>{inq.referenceNumber} - {inquiryTypeLabel(inq.formType)}</option>
+                                            ))}
+                                        </select>
+                                        <div className="grid gap-3 md:grid-cols-2">
+                                            <CompareSummary title="Archived Approved" inquiry={selectedArchive.inquirySnapshot} submission={selectedArchive.submissionSnapshot} />
+                                            <CompareSummary title="New Inquiry" inquiry={inquiries.find((inq) => inq.id === compareInquiryId)} />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-gray-600">Select an approved archive row to compare its saved pricing and vendor response with a current inquiry of the same type.</p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </section>
+
+            <CreateInquiryModal
+                isOpen={isCreateModalOpen}
+                onClose={() => setIsCreateModalOpen(false)}
+                onSubmit={handleCreateInquiry}
+            />
+
+            {viewingSubmission && (
+                <ViewSubmissionModal
+                    submission={viewingSubmission}
+                    onClose={() => setViewingSubmission(null)}
+                    onApprove={handleApprove}
+                    onReject={handleReject}
+                    onPrint={handlePrintSubmission}
+                />
             )}
+
+            {deletingInquiry && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+                        <h3 className="text-lg font-bold text-gray-900">Delete Inquiry</h3>
+                        <p className="mt-2 text-sm text-gray-600">This will soft delete {deletingInquiry.referenceNumber}. The record remains in audit history.</p>
+                        <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-gray-500">Reason for Deletion</label>
+                        <textarea value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} rows={3} className={`${inputClass} mt-1`} placeholder="Enter reason" />
+                        <div className="mt-5 flex justify-end gap-3">
+                            <button onClick={() => setDeletingInquiry(null)} className={mutedButtonClass}>Cancel</button>
+                            <button onClick={handleDeleteInquiry} className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                                <Trash2 className="h-4 w-4" /> Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
+    );
+}
+
+function CompareSummary({ title, inquiry, submission }: { title: string; inquiry?: any; submission?: any }) {
+    const sA = inquiry?.sectionA || {};
+    const sB = inquiry?.sectionB || {};
+    const sC = inquiry?.sectionC || {};
+    const charges = submission?.sectionD?.charges || submission?.sectionF1 || submission?.sectionF2 || {};
+    const total = charges?.total || Object.values(charges?.rows || charges || {}).reduce((sum: number, row: any) => {
+        const amount = Number(String(row?.amount || "").replace(/[^0-9.-]/g, ""));
+        return Number.isFinite(amount) ? sum + amount : sum;
+    }, 0);
+
+    if (!inquiry) {
+        return <div className="rounded border border-dashed border-gray-300 bg-white p-3 text-xs text-gray-500">Select an inquiry to compare.</div>;
+    }
+
+    return (
+        <div className="rounded border border-gray-200 bg-white p-3 text-xs">
+            <p className="mb-2 font-bold text-[#010073]">{title}</p>
+            <div className="space-y-1 text-gray-700">
+                <p><span className="font-semibold">Ref:</span> {inquiry.referenceNumber || sA.inquiryRefNo || "-"}</p>
+                <p><span className="font-semibold">Service:</span> {sA.serviceType || sA.purpose || "-"}</p>
+                <p><span className="font-semibold">Commodity:</span> {sB.commodityDescription || "-"}</p>
+                <p><span className="font-semibold">Route:</span> {sC.portOfLoading || sC.airportOfOrigin || sB.placeOfReceipt || "-"} to {sC.portOfDischarge || sC.airportOfDestination || sB.placeOfDelivery || "-"}</p>
+                <p><span className="font-semibold">Quoted Total:</span> {total || "-"}</p>
+            </div>
         </div>
     );
 }
@@ -799,35 +2397,7 @@ function DataTable({ title, headers, rows, empty, loading }: { title: string; he
     );
 }
 
-function StatCard({ color, label, value, icon: Icon }: { color: string; label: string; value: number; icon: any }) {
-    const colors: Record<string, string> = {
-        yellow: "border-yellow-200 bg-yellow-50 text-yellow-800",
-        green: "border-green-200 bg-green-50 text-green-800",
-        blue: "border-blue-200 bg-blue-50 text-blue-800",
-    };
-    return (
-        <div className={`flex items-center gap-4 rounded-lg border p-4 shadow-sm ${colors[color]}`}>
-            <Icon className="h-5 w-5" />
-            <div>
-                <p className="text-xs font-semibold uppercase tracking-wide">{label}</p>
-                <p className="text-3xl font-bold">{value}</p>
-            </div>
-        </div>
-    );
-}
 
-function ActionBtn({ icon: Icon, title, color, onClick }: { icon: any; title: string; color: "green" | "red" | "gray"; onClick: () => void }) {
-    const classes = {
-        green: "border-green-200 text-green-700 hover:bg-green-50",
-        red: "border-red-200 text-red-700 hover:bg-red-50",
-        gray: "border-gray-200 text-gray-700 hover:bg-gray-50",
-    };
-    return (
-        <button type="button" title={title} onClick={onClick} className={`rounded-lg border p-2 ${classes[color]}`}>
-            <Icon className="h-4 w-4" />
-        </button>
-    );
-}
 
 function Input({ value, placeholder, onChange }: { value: string; placeholder: string; onChange: (value: string) => void }) {
     return <input value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={inputClass} />;
@@ -894,7 +2464,7 @@ function ReviewTable({ title, rows }: { title: string; rows: any }) {
     );
 }
 
-function Modal({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode }) {
+function Modal({ title, subtitle, onClose, action, children }: { title: string; subtitle?: string; onClose: () => void; action?: React.ReactNode; children: React.ReactNode }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
             <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-lg bg-white shadow-2xl">
@@ -903,7 +2473,10 @@ function Modal({ title, subtitle, onClose, children }: { title: string; subtitle
                         <h3 className="text-base font-semibold text-gray-900">{title}</h3>
                         {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
                     </div>
-                    <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700">x</button>
+                    <div className="flex items-center gap-3">
+                        {action}
+                        <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700">x</button>
+                    </div>
                 </div>
                 <div className="space-y-5 p-6">{children}</div>
             </div>
