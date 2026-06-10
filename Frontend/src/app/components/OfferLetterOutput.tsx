@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import logo from "../../imports/image-1.png";
+import signatureImage from "../../imports/image-18.png";
 
 interface OfferLetterOutputProps {
   data: any;
@@ -85,11 +86,14 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
 
       <div style={{ marginBottom: "16px" }}>
         <p><strong>{data.name}</strong></p>
-        <p style={{ marginTop: "6px" }}>Ref: COMPANY/HRD/Offer/2026-27</p>
+      </div>
+      <div style={{ marginTop: "6px" }}>
+        <p><strong>Mumbai</strong></p>
+        <p><strong>Ref: COMPANY/HRD/Offer/2026-27</strong></p>
         <p><strong>Sub: Letter of Offer</strong></p>
         <p><strong>Dear {data.name},</strong></p>
       </div>
-
+      <br />
       <div style={{ textAlign: "justify" }} className="space-y-4">
         <p><strong>Congratulations!</strong></p>
 
@@ -116,7 +120,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
 
         <p>
           You will be joining on or before{" "}
-          <strong>Date of Joining,&nbsp;{formatDate(data.doj)}</strong>, only beyond which
+          <strong>&nbsp;{formatDate(data.doj)}</strong>, only beyond which
           it stands cancelled, unless either party communicates or mutually agrees to the
           said delay beforehand, in writing.
         </p>
@@ -138,9 +142,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         <p>
           We look forward to your joining our organization and are confident that you will
           play a key role in our company's expansion into national and international markets.
-        </p>
-
-        <p>Your detailed appointment letter will be issued to you at the time of your joining.</p>
+          Your detailed appointment letter will be issued to you at the time of your joining.</p>
 
         <p>
           Please sign a copy of this letter (in duplicate) and return it to us by{" "}
@@ -159,7 +161,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
 
       <div style={{ flex: 1, minHeight: "20px" }} />
       <PageFooter />
-    </div>
+    </div >
   );
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -186,16 +188,18 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         <p>On behalf of the entire team and the management, we would like to extend our warm welcome and good wishes. Welcome on board!</p>
       </div>
 
-      <div style={{ marginTop: "32px" }}>
-        <p>Yours truly,</p>
-        <p style={{ marginTop: "60px" }}><strong>For [Company Name] Private Limited,</strong></p>
-        <div style={{ marginTop: "48px" }}>
-          <p><strong>[authorised representative]</strong></p>
-          <p>CEO</p>
+      <div style={{ marginTop: "24px" }}>
+        <p style={{ margin: "0 0 8px 0" }}>Yours truly,</p>
+        <p style={{ marginBottom: "8px" }}><strong>For [Company Name] Private Limited,</strong></p>
+        <div style={{ height: "100px", marginBottom: "8px", display: "flex", alignItems: "center" }}>
+          <img src={signatureImage} alt="Signature" style={{ height: "100%", width: "auto" }} />
+        </div>
+        <div>
+          <p style={{ margin: "0 0 2px 0" }}><strong>[authorised representative]</strong></p>
+          <p style={{ margin: "0" }}>CEO</p>
         </div>
       </div>
 
-      <div style={{ flex: 1, minHeight: "20px" }} />
       <PageFooter />
     </div>
   );

@@ -30,40 +30,39 @@ export const syncVendorEscalationContacts = async (prisma: any, registrationRequ
   const rows = normalizeEscalationRows(formData);
   if (!rows) return;
 
-  await prisma.$transaction([
-    prisma.$executeRaw`
-      DELETE FROM "vendor_escalation_contacts"
-      WHERE "registration_request_id" = ${registrationRequestId}::uuid
-    `,
-    ...rows.map((row) =>
-      prisma.$executeRaw`
-        INSERT INTO "vendor_escalation_contacts" (
-          "id",
-          "registration_request_id",
-          "sr_no",
-          "department",
-          "name_of_person",
-          "designation",
-          "email_id",
-          "mobile_no",
-          "sort_order",
-          "updated_at"
-        )
-        VALUES (
-          ${randomUUID()}::uuid,
-          ${registrationRequestId}::uuid,
-          ${row.srNo},
-          ${row.department},
-          ${row.nameOfPerson},
-          ${row.designation},
-          ${row.emailId},
-          ${row.mobileNo},
-          ${row.sortOrder},
-          NOW()
-        )
-      `
-    ),
-  ]);
+  await prisma.$executeRaw`
+    DELETE FROM "vendor_escalation_contacts"
+    WHERE "registration_request_id" = ${registrationRequestId}::uuid
+  `;
+
+  for (const row of rows) {
+    await prisma.$executeRaw`
+      INSERT INTO "vendor_escalation_contacts" (
+        "id",
+        "registration_request_id",
+        "sr_no",
+        "department",
+        "name_of_person",
+        "designation",
+        "email_id",
+        "mobile_no",
+        "sort_order",
+        "updated_at"
+      )
+      VALUES (
+        ${randomUUID()}::uuid,
+        ${registrationRequestId}::uuid,
+        ${row.srNo},
+        ${row.department},
+        ${row.nameOfPerson},
+        ${row.designation},
+        ${row.emailId},
+        ${row.mobileNo},
+        ${row.sortOrder},
+        NOW()
+      )
+    `;
+  }
 };
 
 export const getVendorEscalationContacts = async (prisma: any, registrationRequestId: string): Promise<any[]> => {
