@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, Link, useLocation } from "react-router";
 import {
   LogOut,
@@ -14,8 +14,10 @@ import {
   Sparkles,
   Upload,
   Trash2,
-  LayoutDashboard,
+  LayoutDashboard
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import ThemeToggle from "../../theme/ThemeToggle";
 import { useTheme } from "../../theme/use-theme";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -33,6 +35,7 @@ import RelievingOutput from "./RelievingOutput";
 import { getPersonalization, updatePersonalization } from "@/app/services/userApi";
 import { createChatSession, getUserChatSessions, addMessage } from "@/app/services/chatApi";
 import { queryEmployeeData, type EmployeeQueryResult } from "@/app/services/employeeQueryApi";
+import { uploadDocumentToRAG, queryRAG, checkRAGHealth } from "@/app/services/ragApi";
 
 // ─── Types & Minimal Configs ─────────────────────────────────────────────────
 
@@ -99,7 +102,7 @@ const departments = [
 
 ];
 
-const departmentIdMap: Record<string, string> = {
+export const departmentIdMap: Record<string, string> = {
   "dept-architecture": "Architecture",
   "dept-structural": "Structural",
   "dept-mechanical": "Mechanical",
@@ -136,7 +139,7 @@ const resumeData: ResumeCard[] = [
 
 // ─── Department-specific example prompts ─────────────────────────────────────
 
-const departmentPrompts: Record<string, ExamplePrompt[]> = {
+export const departmentPrompts: Record<string, ExamplePrompt[]> = {
   HR: [
     { label: "Team Structure", prompt: "Show me the HR team structure and roles" },
     { label: "Resumes for Arch", prompt: "How many resumes do we have for Architecture?" },
@@ -734,6 +737,35 @@ const employeeData = [
 ];
 // ─── Component ────────────────────────────────────────────────────────────────
 
+
+const formatCellData = (cellData: any) => {
+  if (typeof cellData !== "string") return cellData;
+  const str = cellData.trim();
+  if ((str.startsWith("[") && str.endsWith("]")) || (str.startsWith("{") && str.endsWith("}"))) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        if (parsed.length === 0) return "N/A";
+        return parsed.map((item) => {
+          if (typeof item === "object" && item !== null) {
+            return Object.entries(item)
+              .map(([k, v]) => `${k.charAt(0).toUpperCase() + k.slice(1)}: ${v}`)
+              .join(" | ");
+          }
+          return String(item);
+        }).join("\n");
+      } else if (typeof parsed === "object" && parsed !== null) {
+        return Object.entries(parsed)
+          .map(([k, v]) => `${k.charAt(0).toUpperCase() + k.slice(1)}: ${v}`)
+          .join(" | ");
+      }
+    } catch (e) {
+      return cellData;
+    }
+  }
+  return cellData;
+};
+
 export default function Chat() {
   const { theme } = useTheme();
   const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -746,6 +778,15 @@ export default function Chat() {
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const handleStopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    setIsGenerating(false);
+  };
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [onboardingFormOpen, setOnboardingFormOpen] = useState(false);
@@ -766,6 +807,11 @@ export default function Chat() {
   const [genericUploadTitle, setGenericUploadTitle] = useState("");
   const [internalIssueFormOpen, setInternalIssueFormOpen] = useState(false);
   const [fileOptionsOpen, setFileOptionsOpen] = useState(false);
+  // RAG state
+  const [ragOnline, setRagOnline] = useState<boolean | null>(null); // null = checking
+  const [uploadingFiles, setUploadingFiles] = useState<Record<string, "uploading" | "done" | "error">>({});
+  const [, setIngestedSources] = useState<string[]>([]);
+  const [lastCloudinaryUrl, setLastCloudinaryUrl] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; employee_id: string; department_id: string; email: string; name: string } | null>(null);
   const [personalization, setPersonalization] = useState({
@@ -798,6 +844,11 @@ export default function Chat() {
         console.error('Error parsing personalization from localStorage:', err);
       }
     }
+  }, []);
+
+  // Check if the Python RAG backend is online
+  useEffect(() => {
+    checkRAGHealth().then(setRagOnline);
   }, []);
 
   useEffect(() => {
@@ -1242,55 +1293,28 @@ export default function Chat() {
     return { text: `Thank you for your message. I'm the ${selectedDept} AI assistant. This is a demo response — your actual AI-powered answers will appear here.` };
   };
 
-  const employeeHeaderLabels: Record<string, string> = {
-    EMPNO: "Emp ID",
-    name: "Employee Name",
-    nationality: "Nationality",
-    reportingManager: "Reporting Manager",
-    department: "Department",
-    dateOfBirth: "DOB",
-    grade: "Grade",
-    maritalStatus: "Marital Status",
-    designation: "Designation",
-    panNo: "PAN",
-    bloodGroup: "Blood Group",
-    aadhaar: "Aadhaar",
-    weddingAnniversary: "Wedding Anniversary",
-    presentAddress: "Present Address",
-    presentTelephone: "Present Telephone",
-    presentMobile: "Present Mobile",
-    presentEmail: "Present Email",
-    permanentAddress: "Permanent Address",
-    permanentTelephone: "Permanent Telephone",
-    permanentMobile: "Permanent Mobile",
-    permanentEmail: "Permanent Email",
-    emergencyContactPerson: "Emergency Contact",
-    emergencyMobile: "Emergency Mobile",
-    emergencyAddress: "Emergency Address",
-    computerProficiency: "Computer Proficiency",
-    specialTraining: "Special Training",
-    thesisProject: "Thesis Project",
-    otherInfo: "Other Info",
-    passportNo: "Passport No",
-    passportIssueDate: "Passport Issue Date",
-    passportExpiry: "Passport Expiry",
-    passportIssuedAt: "Passport Issued At",
-    licenseNo: "License No",
-    licenseIssueDate: "License Issue Date",
-    licenseExpiry: "License Expiry",
-    licenseIssuedAt: "License Issued At",
-    hobbies: "Hobbies",
-    crimeConvicted: "Crime Convicted",
-    crimeDetails: "Crime Details",
-    majorIllness: "Major Illness",
-    illnessDetails: "Illness Details",
-    appliedBefore: "Applied Before",
-    appliedForPosition: "Applied For Position",
-    place: "Place",
-    date: "Date",
-    photoDataUrl: "Photo",
-    created_at: "Created At",
-    updated_at: "Updated At",  };
+  const extractMarkdownTable = (text: string): { text: string; tableData?: TableData; employeeTable?: boolean } => {
+    const tableRegex = /(\|[^\n]+\|\r?\n\|[-:| ]+\|\r?\n(?:\|[^\n]+\|\r?\n?)*)/;
+    const match = text.match(tableRegex);
+    if (!match) return { text };
+
+    const tableStr = match[0];
+    const lines = tableStr.trim().split(/\r?\n/);
+    if (lines.length < 2) return { text };
+
+    const headers = lines[0].split('|').map(s => s.trim()).filter(s => s !== "");
+    const rows: string[][] = [];
+    
+    for (let i = 2; i < lines.length; i++) {
+      const row = lines[i].split('|').map(s => s.trim()).slice(1, -1);
+      if (row.length > 0) {
+        rows.push(row);
+      }
+    }
+
+    const remainingText = text.replace(tableRegex, '').trim();
+    return { text: remainingText, tableData: { headers, rows, rawRows: rows }, employeeTable: true };
+  };
 
   const formatEmployeeQueryCell = (value: unknown): string => {
     if (value === null || value === undefined) {
@@ -1344,7 +1368,7 @@ export default function Chat() {
     };
   };
 
-  const resolveBotResponse = async (userText: string): Promise<{
+  const resolveBotResponse = async (userText: string, signal?: AbortSignal, onChunk?: (chunk: string) => void): Promise<{
     text: string;
     tableData?: TableData;
     diagramType?: Message["diagramType"];
@@ -1371,6 +1395,18 @@ export default function Chat() {
       }
     }
 
+    try {
+      const ragResponse = await queryRAG(userText, currentUser?.department_id ?? selectedDept, 10, [], lastCloudinaryUrl ?? undefined, signal, onChunk);
+      if (ragResponse && ragResponse.answer) {
+        return extractMarkdownTable(ragResponse.answer);
+      }
+    } catch (error: any) {
+      if (error.name === "AbortError" || (error.message && error.message.includes("aborted"))) {
+        return { text: "Generation stopped by user." };
+      }
+      console.error("RAG Query Error:", error);
+    }
+
     return getBotResponse(userText);
   };
 
@@ -1378,8 +1414,14 @@ export default function Chat() {
 
   const handleSendMessage = async (e: React.FormEvent, overrideText?: string) => {
     e.preventDefault();
+    if (isGenerating) return;
+
     const textToSend = overrideText ?? inputValue;
     if (!textToSend.trim() && attachedFiles.length === 0) return;
+
+    setIsGenerating(true);
+    abortControllerRef.current = new AbortController();
+    const signal = abortControllerRef.current.signal;
 
     let messageText = textToSend;
     if (attachedFiles.length > 0) {
@@ -1419,7 +1461,27 @@ export default function Chat() {
     const finalSessionId = sessionId;
 
     setTimeout(async () => {
-      const response = await resolveBotResponse(textToSend);
+      // If the user only attached files without typing a query, show upload confirmation
+      // instead of sending an empty query to the pipeline
+      let response: {
+        text: string;
+        tableData?: TableData;
+        diagramType?: Message["diagramType"];
+        resumeCards?: ResumeCard[];
+        showPortalLinks?: boolean;
+        showExportDashboardButton?: boolean;
+        employeeTable?: boolean;
+        showVendorManagementButton?: boolean;
+      };
+
+      if (!textToSend.trim()) {
+        response = {
+          text: "✅ File uploaded and ingested successfully! You can now ask questions about the data, or say something like **\"save this data in the database\"** to import it.",
+        };
+      } else {
+        response = await resolveBotResponse(textToSend, signal);
+      }
+
       const botMessage: Message = {
         id: Date.now() + 1,
         text: response.text,
@@ -1458,6 +1520,7 @@ export default function Chat() {
         }
         return newMessages;
       });
+      setIsGenerating(false);
     }, 800);
   };
 
@@ -1468,11 +1531,48 @@ export default function Chat() {
   };
 
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) setAttachedFiles([...attachedFiles, ...Array.from(e.target.files)]);
+  /**
+   * handleFileSelect — called when the user picks files from the Plus menu.
+   * Immediately uploads each file to the Python VaultRAG backend, updating
+   * per-file status badges in the UI.
+   */
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const files = Array.from(e.target.files) as File[];
+    setAttachedFiles((prev) => [...prev, ...files]);
+
+    // Upload each file to the RAG backend immediately
+    for (const file of files) {
+      setUploadingFiles((prev) => ({ ...prev, [file.name]: "uploading" }));
+      try {
+        const deptId = currentUser?.department_id ?? undefined;
+        const uploadResult = await uploadDocumentToRAG(file, deptId);
+        setUploadingFiles((prev) => ({ ...prev, [file.name]: "done" }));
+        if (uploadResult.cloudinary_url) {
+          setLastCloudinaryUrl(uploadResult.cloudinary_url);
+        }
+        setIngestedSources((prev) =>
+          prev.includes(file.name) ? prev : [...prev, file.name]
+        );
+      } catch (err) {
+        console.error("[RAG] Upload failed for", file.name, err);
+        setUploadingFiles((prev) => ({ ...prev, [file.name]: "error" }));
+      }
+    }
+
+    // Reset the input so the same file can be re-selected if needed
+    e.target.value = "";
   };
 
   const removeFile = (index: number) => {
+    const file = attachedFiles[index];
+    if (file) {
+      setUploadingFiles((prev) => {
+        const next = { ...prev };
+        delete next[file.name];
+        return next;
+      });
+    }
     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
   };
 
@@ -2537,8 +2637,29 @@ export default function Chat() {
                 <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>globalerp</span>
                 <span style={{ fontFamily: "Montserrat, sans-serif", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by company.ai</span>
               </div>
-              <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>What's on your mind today?</h1>
-              <p className="text-sm text-gray-400 mb-3 text-center max-w-xl">Type your question below and let the backend handle your department workflow.</p>
+              <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>
+                {(() => {
+                  const hour = new Date().getHours();
+                  const firstName = currentUser?.name?.split(" ")[0] || "";
+                  const nameGreet = firstName ? `, ${firstName}` : "";
+                  
+                  if (hour >= 5 && hour < 12) return `Good Morning${nameGreet}! ☀️`;
+                  if (hour >= 12 && hour < 17) return `Good Afternoon${nameGreet}! 🌤️`;
+                  if (hour >= 17 && hour < 21) return `Good Evening${nameGreet}! 🌇`;
+                  return `Hey${nameGreet}! 🌙`;
+                })()}
+              </h1>
+              <p className="text-sm text-gray-400 mb-3 text-center max-w-xl">
+                {(() => {
+                  const msgs = [
+                    "How can I assist you today? Ask me anything about employees, vendors, policies, or company data.",
+                    "I'm here to help! Search for employee details, vendor info, or ask about company policies.",
+                    "Ready to help — just type your query and I'll find the information you need.",
+                    "What would you like to know? I can look up people, documents, and company records for you."
+                  ];
+                  return msgs[Math.floor(new Date().getMinutes() / 15) % msgs.length];
+                })()}
+              </p>
             </div>
           ) : (
             <div className="max-w-4xl mx-auto py-8 px-4 space-y-8">
@@ -2553,35 +2674,161 @@ export default function Chat() {
                   ) : (
                     <div className="flex flex-col gap-3">
                       <p className="text-sm font-semibold" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", letterSpacing: "0.02em" }}>{departmentLabel} AI</p>
-                      <p className="text-sm text-foreground leading-relaxed">{message.text}</p>
+                      <div className="text-[15px] text-foreground leading-[1.75] react-markdown-container prose prose-invert max-w-none prose-p:leading-[1.75] prose-pre:bg-secondary prose-pre:p-0" style={{ fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif", fontWeight: 400, color: 'var(--foreground)' }}>
+                        <ReactMarkdown 
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            table: ({ node, ...props }) => (
+                              <div className="w-full overflow-x-auto rounded-xl border border-border shadow-sm bg-card my-5">
+                                <table className="w-full text-[14px] border-collapse" style={{ fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif" }} {...props} />
+                              </div>
+                            ),
+                            h1: ({ node, ...props }) => (
+                              <h1 className="text-2xl font-bold text-foreground mt-4 mb-2" {...props} />
+                            ),
+                            h2: ({ node, ...props }) => (
+                              <h2 className="text-xl font-bold text-foreground mt-4 mb-2" {...props} />
+                            ),
+                            h3: ({ node, ...props }) => (
+                              <h3 className="text-lg font-semibold text-foreground mt-3 mb-1.5" {...props} />
+                            ),
+                            hr: ({ node, ...props }) => (
+                              <hr className="my-4 border-border/50" {...props} />
+                            ),
+                            thead: ({ node, ...props }) => (
+                              <thead style={{ backgroundColor: "#010073" }} {...props} />
+                            ),
+                            th: ({ node, ...props }) => (
+                              <th className="px-4 py-3 text-left text-white font-medium whitespace-nowrap" style={{ fontFamily: "Montserrat, sans-serif" }} {...props} />
+                            ),
+                            tr: ({ node, ...props }) => (
+                              <tr className="border-t border-border hover:bg-secondary transition-colors" {...props} />
+                            ),
+                            td: ({ node, ...props }) => (
+                              <td className="px-4 py-3 align-middle text-foreground/80" {...props} />
+                            ),
+                            a: ({ node, href, children, ...props }) => {
+                              const isMailto = href?.startsWith("mailto:");
+                              const isTel = href?.startsWith("tel:");
+                              return (
+                                <a
+                                  className={`hover:underline ${isMailto ? "text-blue-600" : isTel ? "text-green-600" : "text-primary"}`}
+                                  href={href}
+                                  target={isMailto || isTel ? "_self" : "_blank"}
+                                  rel="noopener noreferrer"
+                                  title={isMailto ? "Send email" : isTel ? "Call this number" : undefined}
+                                  {...props}
+                                >
+                                  {isMailto && <span className="mr-1">✉️</span>}
+                                  {isTel && <span className="mr-1">📞</span>}
+                                  {children}
+                                </a>
+                              );
+                            },
+                            p: ({ node, ...props }) => (
+                              <p className="mb-3 leading-[1.75] text-[15px]" {...props} />
+                            ),
+                            ul: ({ node, ...props }) => (
+                              <ul className="list-disc pl-6 mb-3 space-y-1" {...props} />
+                            ),
+                            ol: ({ node, ...props }) => (
+                              <ol className="list-decimal pl-6 mb-3 space-y-1" {...props} />
+                            ),
+                            li: ({ node, ...props }) => (
+                              <li className="text-[15px] leading-[1.7]" {...props} />
+                            ),
+                            strong: ({ node, ...props }) => (
+                              <strong className="font-bold text-foreground" {...props} />
+                            ),
+                            em: ({ node, ...props }) => (
+                              <em className="italic text-foreground/70" {...props} />
+                            ),
+                            blockquote: ({ node, ...props }) => (
+                              <blockquote className="border-l-4 border-primary/30 pl-4 py-1 my-3 text-foreground/80 italic" {...props} />
+                            ),
+                            code: ({ node, className, children, ...props }) => {
+                              const isInline = !className;
+                              return isInline ? (
+                                <code className="bg-secondary/80 text-foreground px-1.5 py-0.5 rounded text-[13px] font-mono" {...props}>{children}</code>
+                              ) : (
+                                <code className={className} {...props}>{children}</code>
+                              );
+                            },
+                            img: ({ node, alt, src, ...props }) => {
+                              const isProfilePhoto = alt?.toLowerCase().includes("photo");
+                              return isProfilePhoto ? (
+                                <div className="my-4 flex flex-col items-start">
+                                  <img
+                                    src={src}
+                                    alt={alt || "Photo"}
+                                    className="w-28 h-28 rounded-full object-cover border-4 shadow-lg"
+                                    style={{ borderColor: "#010073" }}
+                                    {...props}
+                                  />
+                                  {alt && alt !== "Photo" && (
+                                    <span className="text-xs text-gray-500 mt-1.5 font-medium">{alt}</span>
+                                  )}
+                                </div>
+                              ) : (
+                                <img
+                                  src={src}
+                                  alt={alt || "Image"}
+                                  className="max-w-full rounded-xl my-4 shadow-sm object-contain"
+                                  {...props}
+                                />
+                              );
+                            }
+                          }}
+                        >
+                          {(() => {
+                            let text = message.text || "";
+                            // Auto-link emails: convert plain emails to [email](mailto:email)
+                            text = text.replace(
+                              /(?<!\[)(?<!\(mailto:)\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b(?!\))/g,
+                              "[$1](mailto:$1)"
+                            );
+                            // Auto-link phone numbers: convert 10+ digit numbers to [phone](tel:phone)
+                            // Matches formats: 9876543210, +91 9876543210, +91-987-654-3210, 883-949-7368
+                            text = text.replace(
+                              /(?<!\[)(?<!\(tel:)(?<!\d)(\+?\d[\d\s\-]{8,14}\d)(?!\d)(?!\))/g,
+                              (match) => {
+                                const digits = match.replace(/[\s\-]/g, "");
+                                if (digits.length >= 10 && digits.length <= 15) {
+                                  return `[${match}](tel:${digits})`;
+                                }
+                                return match;
+                              }
+                            );
+                            return text;
+                          })()}
+                        </ReactMarkdown>
+                      </div>
 
                       {/* Table */}
                       {message.tableData && !message.showPortalLinks && (
                         <div className="flex flex-col gap-2">
                           <div className="w-full overflow-x-auto rounded-xl border border-border shadow-sm bg-card">
                             <table className="w-full text-sm border-collapse">
-                              <thead>
-                                <tr style={{ backgroundColor: "#010073" }}>
-                                  {message.tableData.headers.map((h, i) => (
-                                    <th key={i} className="px-4 py-3 text-left text-white font-medium whitespace-nowrap" style={{ fontFamily: "Montserrat, sans-serif" }}>{h}</th>
-                                  ))}
-                                </tr>
-                              </thead>
                               <tbody>
-                                {message.tableData.rows.map((row, ri) => (
-                                  <tr key={ri} className="border-t border-border hover:bg-secondary transition-colors" style={{ backgroundColor: ri % 2 === 0 ? "transparent" : "var(--secondary)" }}>
-                                    {row.map((cell, ci) => {
-                                      const headerLabel = message.tableData?.headers[ci] ?? "";
+                                {message.tableData.headers.map((h, i) => (
+                                  <tr key={i} className="border-t border-border hover:bg-secondary transition-colors" style={{ backgroundColor: i % 2 === 0 ? "transparent" : "var(--secondary)" }}>
+                                    <th className="px-4 py-3 text-left text-white font-medium whitespace-nowrap w-1/3 border-r border-border" style={{ backgroundColor: "#010073", fontFamily: "Montserrat, sans-serif" }}>
+                                      {h}
+                                    </th>
+                                    {message.tableData!.rows.map((row, ri) => {
+                                      const cell = row[i];
+                                      const headerLabel = h;
                                       const rawRow = message.tableData?.rawRows?.[ri] ?? [];
                                       const isEmployeeNameColumn = message.employeeTable && /^(employee name|name)$/i.test(headerLabel);
-                                      const idColumnIndex = message.tableData?.headers.findIndex((h) => /emp\s*no|empno|employee\s*number|employee\s*id|emp\s*id/i.test(h)) ?? -1;
+                                      const idColumnIndex = message.tableData?.headers.findIndex((hd) => /emp\s*no|empno|employee\s*number|employee\s*id|emp\s*id/i.test(hd)) ?? -1;
                                       const rawEmpId = idColumnIndex >= 0 ? rawRow[idColumnIndex] : null;
                                       const fallbackEmpId = idColumnIndex >= 0 ? row[idColumnIndex] : null;
                                       const empId = rawEmpId ?? fallbackEmpId;
                                       const safeEmpId = empId == null ? "" : String(empId).trim();
 
                                       return (
-                                        <td key={ci} className="px-4 py-3 text-foreground whitespace-nowrap">
+                                        <td key={ri} className="px-4 py-3 text-foreground whitespace-pre-wrap leading-relaxed max-w-[500px] break-words">
+
                                           {isEmployeeNameColumn && safeEmpId ? (
                                             <button
                                               type="button"
@@ -2593,12 +2840,10 @@ export default function Chat() {
                                                 })
                                               }
                                             >
-                                              {cell}
+                                              {formatCellData(formatCellData(cell))}
                                             </button>
-                                          ) : ci === 0 ? (
-                                            <span className="font-medium text-foreground">{cell}</span>
                                           ) : (
-                                            cell
+                                            formatCellData(cell)
                                           )}
                                         </td>
                                       );
@@ -2609,7 +2854,7 @@ export default function Chat() {
                             </table>
                           </div>
                           <div className="flex justify-end">
-                            <TableExportMenu tableData={message.tableData} title={message.text.split(".")[0] ?? "Export"} />
+                            <TableExportMenu tableData={message.tableData} title={(message.text || "").split(".")[0] ?? "Export"} />
                           </div>
                         </div>
                       )}
@@ -2692,23 +2937,83 @@ export default function Chat() {
                   )}
                 </div>
               ))}
+              
+              {isGenerating && (
+                <div className="flex flex-col gap-3 animate-pulse">
+                  <p className="text-sm font-semibold" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", letterSpacing: "0.02em" }}>{departmentLabel} AI</p>
+                  <div className="flex space-x-1.5 items-center bg-secondary w-16 h-8 rounded-2xl px-4">
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                  </div>
+                </div>
+              )}
+              
               <div ref={messagesEndRef} />
             </div>
           )}
         </div>
+
+        {/* Stop Button */}
+        {isGenerating && (
+          <div className="flex justify-center -mb-2 z-10 relative">
+            <button
+              onClick={handleStopGeneration}
+              className="flex items-center gap-2 px-4 py-1.5 bg-white border border-gray-300 rounded-full shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <div className="w-2.5 h-2.5 bg-gray-700 rounded-sm"></div>
+              Stop generating
+            </button>
+          </div>
+        )}
 
         {/* Input Area */}
         <div className="px-4 pb-5 pt-2" onClick={() => { setFileOptionsOpen(false); }}>
           <form onSubmit={handleSendMessage} className="max-w-4xl mx-auto">
             {attachedFiles.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2 px-1">
-                {attachedFiles.map((file, index) => (
-                  <div key={index} className="flex items-center gap-1.5 bg-gray-100 border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700">
-                    <Paperclip className="w-3 h-3 text-gray-400" />
-                    <span className="max-w-[120px] truncate">{file.name}</span>
-                    <button type="button" onClick={() => removeFile(index)} className="ml-1 text-gray-400 hover:text-gray-700 transition-colors"><X className="w-3 h-3" /></button>
-                  </div>
-                ))}
+                {attachedFiles.map((file, index) => {
+                  const status = uploadingFiles[file.name];
+                  return (
+                    <div
+                      key={index}
+                      className={[
+                        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border transition-all",
+                        status === "uploading"
+                          ? "bg-blue-50 border-blue-200 text-blue-700"
+                          : status === "done"
+                          ? "bg-green-50 border-green-200 text-green-700"
+                          : status === "error"
+                          ? "bg-red-50 border-red-200 text-red-700"
+                          : "bg-gray-100 border-gray-200 text-gray-700",
+                      ].join(" ")}
+                    >
+                      {status === "uploading" ? (
+                        <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                        </svg>
+                      ) : status === "done" ? (
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                      ) : status === "error" ? (
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                      ) : (
+                        <Paperclip className="w-3 h-3" />
+                      )}
+                      <span className="max-w-[140px] truncate font-medium">{file.name}</span>
+                      {status === "uploading" && <span className="opacity-70">Indexing…</span>}
+                      {status === "done" && <span className="opacity-70">Indexed ✓</span>}
+                      {status === "error" && <span className="opacity-70">Failed</span>}
+                      <button
+                        type="button"
+                        onClick={() => removeFile(index)}
+                        className="ml-1 opacity-60 hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
             <div className="border border-gray-300 rounded-2xl bg-white shadow-sm focus-within:border-gray-400 transition-colors">
@@ -2733,12 +3038,37 @@ export default function Chat() {
                     <Plus className="w-5 h-5" />
                   </button>
                   {fileOptionsOpen && (
-                    <div className="absolute bottom-full left-0 mb-2 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1" onClick={(e) => e.stopPropagation()}>
-                      {[{ icon: "📕", label: "Upload PDF", ref: pdfInputRef }, { icon: "📘", label: "Upload DOCS", ref: docsInputRef }, { icon: "🖼️", label: "Upload Image", ref: imageInputRef }, { icon: "📊", label: "Upload PPT", ref: pptInputRef }].map(({ icon, label, ref }) => (
-                        <button key={label} type="button" onClick={() => { ref.current?.click(); setFileOptionsOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3">
-                          <span className="text-base">{icon}</span>{label}
+                    <div className="absolute bottom-full left-0 mb-2 w-52 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                      {/* Header */}
+                      <div className="px-4 py-2.5 border-b border-gray-100 flex items-center gap-2">
+                        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Index to AI</span>
+                        <span
+                          title="Python RAG backend status"
+                          className={[
+                            "ml-auto w-2 h-2 rounded-full flex-shrink-0",
+                            ragOnline === true ? "bg-green-400 animate-pulse" : ragOnline === false ? "bg-red-400" : "bg-yellow-400 animate-pulse",
+                          ].join(" ")}
+                        />
+                      </div>
+                      {[
+                        { icon: "📕", label: "Upload PDF", ref: pdfInputRef },
+                        { icon: "📘", label: "Upload DOCX", ref: docsInputRef },
+                        { icon: "📊", label: "Upload Excel / CSV", ref: fileInputRef },
+                        { icon: "📝", label: "Upload TXT / MD", ref: fileInputRef },
+                      ].map(({ icon, label, ref }) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => { ref.current?.click(); setFileOptionsOpen(false); }}
+                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition-colors"
+                        >
+                          <span className="text-base">{icon}</span>
+                          <span>{label}</span>
                         </button>
                       ))}
+                      <div className="px-4 py-2 border-t border-gray-100">
+                        <p className="text-xs text-gray-400">Files are chunked &amp; indexed into your AI knowledge base.</p>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -2754,3 +3084,4 @@ export default function Chat() {
     </div>
   );
 }
+

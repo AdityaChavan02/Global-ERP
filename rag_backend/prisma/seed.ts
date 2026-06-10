@@ -6,15 +6,7 @@ const prisma = new PrismaClient();
 const departmentsData = [
   { id: "dept-admin", name: "Admin", code: "ADMIN" },
   { id: "dept-hr", name: "HR", code: "HR" },
-
-
   { id: "dept-export", name: "Export", code: "EXPORT" },
-];
-
-const usersData = [
-  { email: "test@example.com", username: "Test User", employee_id: "EMP001", departmentIndex: 0, designation: "General Employee" },
-  { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1, designation: "HR Manager" },
-  { email: "export@example.com", username: "Export Manager", employee_id: "EMP011", departmentIndex: 2, designation: "Export Manager" },
   { id: "dept-eng", name: "Engineering", code: "ENG" },
   { id: "dept-fin", name: "Finance", code: "FIN" },
   { id: "dept-sales", name: "Sales", code: "SALES" },
@@ -29,19 +21,22 @@ const usersData = [
 const usersData = [
   { email: "test@example.com", username: "Test User", employee_id: "EMP001", departmentIndex: 0 },
   { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1 },
-  { email: "eng1@example.com", username: "Engineer One", employee_id: "EMP003", departmentIndex: 2 },
-  { email: "eng2@example.com", username: "Engineer Two", employee_id: "EMP004", departmentIndex: 2 },
-  { email: "fin1@example.com", username: "Finance One", employee_id: "EMP005", departmentIndex: 3 },
-  { email: "sales1@example.com", username: "Sales One", employee_id: "EMP006", departmentIndex: 4 },
-  { email: "mkt1@example.com", username: "Marketing One", employee_id: "EMP007", departmentIndex: 5 },
-  { email: "ops1@example.com", username: "Operations One", employee_id: "EMP008", departmentIndex: 6 },
-  { email: "support1@example.com", username: "Support One", employee_id: "EMP009", departmentIndex: 7 },
-  { email: "legal1@example.com", username: "Legal One", employee_id: "EMP010", departmentIndex: 8 },
-  { email: "procurement@example.com", username: "Procurement Admin", employee_id: "EMP011", departmentIndex: 10 },];
+  { email: "export@example.com", username: "Export Manager", employee_id: "EMP003", departmentIndex: 2 },
+  { email: "eng1@example.com", username: "Engineer One", employee_id: "EMP004", departmentIndex: 3 },
+  { email: "fin1@example.com", username: "Finance One", employee_id: "EMP005", departmentIndex: 4 },
+  { email: "sales1@example.com", username: "Sales One", employee_id: "EMP006", departmentIndex: 5 },
+  { email: "mkt1@example.com", username: "Marketing One", employee_id: "EMP007", departmentIndex: 6 },
+  { email: "ops1@example.com", username: "Operations One", employee_id: "EMP008", departmentIndex: 7 },
+  { email: "support1@example.com", username: "Support One", employee_id: "EMP009", departmentIndex: 8 },
+  { email: "legal1@example.com", username: "Legal One", employee_id: "EMP010", departmentIndex: 9 },
+  { email: "it1@example.com", username: "IT One", employee_id: "EMP011", departmentIndex: 10 },
+  { email: "procurement@example.com", username: "Procurement Admin", employee_id: "EMP012", departmentIndex: 11 },
+];
 
 const designationByDepartment: Record<string, string> = {
   Admin: "Admin Executive",
   HR: "HR Manager",
+  Export: "Export Manager",
   Engineering: "Software Engineer",
   Finance: "Accountant",
   Sales: "Sales Executive",
@@ -56,23 +51,22 @@ const designationByDepartment: Record<string, string> = {
 const employeeData = usersData.map((user) => {
   const departmentName = departmentsData[user.departmentIndex].name;
   return {
-  EMPNO: user.employee_id,
-  name: user.username,
-  nationality: "Indian",
-  department: departmentsData[user.departmentIndex].name,
-  designation: user.designation,
-  department: departmentName,
-  designation: designationByDepartment[departmentName] ?? "Employee",  presentEmail: user.email,
-  emergencyContactPerson: "Family Member",
-  emergencyMobile: "9999999999",
-  family: [{ name: "Spouse", relation: "Spouse" }],
-  education: [{ qualification: "Bachelor's Degree", year: "2022" }],
-  training: [{ course: "Orientation", year: "2024" }],
-  employment: [{ organisation: "Previous Co", role: "Intern" }],
-  languages: [{ language: "English", fluency: "Fluent" }],
-  references: [{ name: "Ref One", contact: "ref@example.com" }],
-  created_at: new Date(),
-};
+    EMPNO: user.employee_id,
+    name: user.username,
+    nationality: "Indian",
+    department: departmentName,
+    designation: designationByDepartment[departmentName] ?? "Employee",
+    presentEmail: user.email,
+    emergencyContactPerson: "Family Member",
+    emergencyMobile: "9999999999",
+    family: [{ name: "Spouse", relation: "Spouse" }],
+    education: [{ qualification: "Bachelor's Degree", year: "2022" }],
+    training: [{ course: "Orientation", year: "2024" }],
+    employment: [{ organisation: "Previous Co", role: "Intern" }],
+    languages: [{ language: "English", fluency: "Fluent" }],
+    references: [{ name: "Ref One", contact: "ref@example.com" }],
+    created_at: new Date(),
+  };
 });
 
 function buildSubmission(type: string, index: number, candidateId: string) {

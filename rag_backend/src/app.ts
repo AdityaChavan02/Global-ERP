@@ -13,10 +13,9 @@ import inquiryRoutes from "./routes/inquiryRoutes";
 // import vendorRoutes from "./routes/vendorRoutes"; // Disabled: Duplicate route with expiry bypass
 import chatRoutes from "./routes/chatRoutes";
 // import assetRoutes from "./routes/assetRoutes";
+import ragRoutes from "./routes/ragRoutes";
 import cookieParser from "cookie-parser";
-
 const app = express();
-
 app.use(
   cors({
     origin: true,
@@ -44,5 +43,6 @@ app.use("/api", mailRoutes);
 app.use("/api", inquiryRoutes);
 app.use("/api", chatRoutes);
 // app.use("/api", assetRoutes);
+app.use("/api", ragRoutes);
 
 export default app;

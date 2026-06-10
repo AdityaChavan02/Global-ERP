@@ -1,0 +1,9 @@
+{
+  "query": "name of the resume holder",
+  "chat_history": [
+    { "role": "user", "content": "whose resume is this\n\n[Attached files: Sidhartha_resume.pdf]" },
+    { "role": "assistant", "content": "I could not find the answer to this question in the provided documents." },
+    { "role": "user", "content": "resume" },
+    { "role": "assistant", "content": "I could not find the answer to this question in the provided documents." }
+  ]
+}
