@@ -7,3 +7,8 @@ dist
 **/scratch_*.txt
 scratch_*.py
 scratch_*.txt
+cleanup_chat.py
+modify_admin.py
+modify_chat.py
+safe_chat_update.py
+safe_offer_update.py

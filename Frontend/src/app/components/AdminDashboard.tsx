@@ -21,6 +21,11 @@ import {
 import { getEmployeesPaged, approveOnboardingForm } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
 import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
+import OfferLetterForm from "./OfferLetterForm";
+import OfferLetterOutput from "./OfferLetterOutput";
+import RelievingForm from "./RelievingForm";
+import RelievingOutput from "./RelievingOutput";
+
 
 interface AssetRow {
   assetName: string;
@@ -1605,6 +1610,11 @@ export default function AdminDashboard() {
   const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [assets, setAssets] = useState<AssetAssignment[]>([]);
   const [vendorAssets, setVendorAssets] = useState<VendorAssetRecord[]>([]);
+  const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
+  const [offerLetterData, setOfferLetterData] = useState<any | null>(null);
+  const [relievingFormOpen, setRelievingFormOpen] = useState(false);
+  const [relievingData, setRelievingData] = useState<any | null>(null);
+
   const [itAssetPage, setItAssetPage] = useState(0);
   const [itAssetLimit] = useState(20);
   const [itAssetTotal, setItAssetTotal] = useState<number | null>(null);

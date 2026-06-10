@@ -27,7 +27,15 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
                     </div>
                 </div>
 
-                <div className="overflow-y-auto flex-1 bg-gray-100 p-4">
+                <div id="printable-area" className="overflow-y-auto flex-1 bg-gray-100 p-4 print:p-0 print:overflow-visible print:bg-white print:absolute print:inset-0">
+                    <style>{`
+                        @media print {
+                            body * { visibility: hidden; }
+                            #printable-area, #printable-area * { visibility: visible; }
+                            #printable-area { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; }
+                            .fixed { position: absolute !important; }
+                        }
+                    `}</style>
                     <div className="bg-white rounded-xl shadow-sm p-10 text-[14px] leading-7 text-gray-900" style={{ fontFamily: "Arial, sans-serif" }}>
                         <div className="text-right mb-8">{formatDate(data.relievingDate)}</div>
 
