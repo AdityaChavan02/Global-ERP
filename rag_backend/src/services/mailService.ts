@@ -356,6 +356,23 @@ export const emailTemplates = {
     `,
         text: `Your vendor registration has been rejected. Reason: ${reason}.`,
     }),
+    vendorApprovalEmail: (
+        companyName: string
+    ) => ({
+        subject: `Vendor Registration Approved - ${companyName}`,
+        html: `
+      <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #222;">
+        <h2 style="color: #2e7d32;">Vendor Registration Approved</h2>
+        <p>Dear ${companyName},</p>
+        <p>Congratulations! We are pleased to inform you that your vendor registration has been approved by the procurement team.</p>
+        <p>You will be contacted shortly for further steps or when opportunities arise.</p>
+        <p style="font-size: 13px; color: #555;">If you have any questions, please contact the procurement team.</p>
+        <br>
+        <p>Best regards,<br><strong>Global-ERP Procurement Team</strong></p>
+      </div>
+    `,
+        text: `Your vendor registration has been approved.`,
+    }),
 };
 
 // Helper function to send welcome email
@@ -530,6 +547,21 @@ export const sendVendorRegistrationLinkEmail = async (
     const template = emailTemplates.vendorRejectionEmail(
       companyName,
       reason
+    );
+    return sendEmail({
+      to: email,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+  };
+
+  export const sendVendorApprovalEmail = async (
+    email: string,
+    companyName: string
+  ) => {
+    const template = emailTemplates.vendorApprovalEmail(
+      companyName
     );
     return sendEmail({
       to: email,

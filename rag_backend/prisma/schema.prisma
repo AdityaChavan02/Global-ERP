@@ -430,6 +430,7 @@ model Vendor {
   gstNumber            String                   @map("gst_number")
   contactPersonName    String                   @map("contact_person_name")
   contactDetails       String                   @map("contact_details")
+  status               String                   @default("ACTIVE") @map("status")
   createdFromRequestId String?                  @unique @map("created_from_request_id") @db.Uuid
   createdAt            DateTime                 @default(now()) @map("created_at")
 
