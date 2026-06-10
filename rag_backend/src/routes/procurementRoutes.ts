@@ -12,6 +12,7 @@ import {
   resendVendorLink,
   updateVendorMasterRecord,
   getVendorMasters,
+  getBlacklistedVendors,
 } from "../controllers/procurementController";
 import { authMiddleware } from "../middleware/authMiddleware";
 
@@ -43,9 +44,12 @@ router.post("/procurement/vendors/:requestId/request-correction", authMiddleware
 router.post("/procurement/vendors/resend", authMiddleware, resendVendorLink);
 
 // PATCH endpoint for admin to edit an approved vendor master record
-router.patch("/vendor-master/:requestId", authMiddleware, updateVendorMasterRecord);
+router.patch("/procurement/vendors/master/:requestId", authMiddleware, updateVendorMasterRecord);
 
 // GET all vendor master records (from the Vendor table)
 router.get("/procurement/vendors/master", authMiddleware, getVendorMasters);
+
+// GET all blacklisted vendor registrations
+router.get("/procurement/vendors/blacklisted", authMiddleware, getBlacklistedVendors);
 
 export default router;

@@ -152,7 +152,16 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
   );
 
   // ── Section E ──────────────────────────────────────────────────────────────
-  const financialYears = ["FY 2025-26", "FY 2024-25", "FY 2023-24", "FY 2022-23"];
+  const financialYears = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth();
+    const latestFyEndYear = currentMonth >= 3 ? currentYear + 1 : currentYear;
+    return Array.from({ length: 4 }, (_, i) => {
+      const endYear = latestFyEndYear - i;
+      const startYear = endYear - 1;
+      return `FY ${startYear}-${String(endYear).slice(2)}`;
+    });
+  }, []);
   const [financial, setFinancial] = useState(
     Array.from({ length: 4 }, () => ({ turnover: "", netProfit: "", caCertified: "" }))
   );
@@ -215,6 +224,13 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
     setNdaFile(file);
     setNdaFileError("");
     setNdaSubmitWarning("");
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64String = event.target?.result as string;
+      setUploadedFiles((prev) => ({ ...prev, "NDA": { name: file.name, data: base64String } }));
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleNdaInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -230,6 +246,7 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
   const clearNdaFile = () => {
     setNdaFile(null);
     setNdaFileError("");
+    setUploadedFiles((prev) => { const next = { ...prev }; delete next["NDA"]; return next; });
     if (ndaFileInputRef.current) {
       ndaFileInputRef.current.value = "";
     }
@@ -325,6 +342,12 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
       if (form.compliance && typeof form.compliance === "object") {
         setCompliance((prev) => ({ ...prev, ...form.compliance }));
       }
+      if (form.uploadedFiles && typeof form.uploadedFiles === "object") {
+        setUploadedFiles((prev) => ({ ...prev, ...form.uploadedFiles }));
+        if (form.uploadedFiles["NDA"]) {
+          setNdaFile(new File([], form.uploadedFiles["NDA"].name || "Signed_NDA.pdf"));
+        }
+      }
       if (Array.isArray(form.escalationMatrix) && form.escalationMatrix.length > 0) {
         setEscalationMatrix(
           escalationMatrixRows.map((baseRow, index) => ({
@@ -382,11 +405,11 @@ export default function VendorRegistrationForm({ onClose, formToken, vendorEmail
           formData: vendorRegistration,
         }),
       });
-      if (!resp.ok) throw new Error("Network response was not ok");
       if (resp.status === 410) {
         alert("This registration link has expired. Please contact the Procurement Department.");
         return;
       }
+      if (!resp.ok) throw new Error("Network response was not ok");
       const result = await resp.json();
       console.log("✅ Submitted registration", result);
       // Navigate to success page, passing the new registration ID if provided
