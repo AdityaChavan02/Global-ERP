@@ -1335,8 +1335,6 @@ const ChargeTable: React.FC<{ title: string; charges: any; heads: { sno: number;
                     <tbody>
                         {heads.map((h, idx) => {
                             const row = charges[h.sno] || {};
-                            const hasData = Object.values(row).some(v => v !== "" && v !== undefined && v !== null);
-                            if (!hasData) return null;
                             return (
                                 <tr key={h.sno} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                                     <td className="px-3 py-1.5 text-gray-400">{h.sno}</td>
@@ -1404,8 +1402,6 @@ const OceanChargeTable: React.FC<{ charges: any }> = ({ charges }) => {
                     <tbody>
                         {HEADS.map((h, idx) => {
                             const row = charges[h.sno] || {};
-                            const hasData = row.rate || row.currency;
-                            if (!hasData) return null;
                             return (
                                 <tr key={h.sno} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                                     <td className="px-3 py-1.5 text-gray-400">{h.sno}</td>
@@ -1454,8 +1450,6 @@ const PLChargeTable: React.FC<{ title: string; charges: any; heads: { sno: numbe
                     <tbody>
                         {heads.map((h, idx) => {
                             const row = (charges.rows || charges)[h.sno] || charges[h.sno] || {};
-                            const hasData = row.rate || row.amount;
-                            if (!hasData) return null;
                             return (
                                 <tr key={h.sno} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                                     <td className="px-3 py-1.5 text-gray-400">{h.sno}</td>
@@ -2163,13 +2157,22 @@ function InquiryDashboardSection() {
                                                         "bg-blue-100 text-blue-800"
                                                     }`}>{submission.status}</span>
                                             </div>
-                                            <button
-                                                onClick={() => setViewingSubmission(submission)}
-                                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#010073] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#000055]"
-                                            >
-                                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                                                View Full Form
-                                            </button>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    onClick={() => setViewingSubmission(submission)}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#010073] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#000055]"
+                                                >
+                                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                    View Full Form
+                                                </button>
+                                                <button
+                                                    onClick={() => handlePrintSubmission(submission)}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#010073] bg-white px-3 py-1.5 text-xs font-semibold text-[#010073] hover:bg-[#010073]/5"
+                                                >
+                                                    <Printer className="h-3.5 w-3.5" />
+                                                    Print
+                                                </button>
+                                            </div>
                                         </div>
 
                                         {/* Card body */}
