@@ -10,6 +10,22 @@ import {
 
 const isUUID = (id: string) => /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id);
 
+function deepMerge(target: any, source: any): any {
+  if (target === null || target === undefined) return source;
+  if (source === null || source === undefined) return target;
+  if (typeof target !== "object" || typeof source !== "object") return source;
+  if (Array.isArray(target) && Array.isArray(source)) return source; // arrays are overwritten
+  
+  const result = { ...target };
+  for (const key of Object.keys(source)) {
+    if (source[key] instanceof Object && key in target && target[key] instanceof Object && !Array.isArray(source[key]) && !Array.isArray(target[key])) {
+      result[key] = deepMerge(target[key], source[key]);
+    } else {
+      result[key] = source[key];
+    }
+  }
+  return result;
+}
 
 // ─── Helper: check if a registration request is past its deadline ─────────────
 function isDeadlinePassed(deadline: Date | null | undefined): boolean {
@@ -88,17 +104,26 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
       console.log(`⏰ Draft save blocked — registration ${requestId} is EXPIRED`);
       return res.status(410).json({ success: false, expired: true, message: "This registration link has expired. Please contact procurement." });
     }
-    console.log(`📝 Upserting draft data for registration ${requestId}`);
-    const draft = await prisma.vendorRegistrationData.upsert({
-      where: { registrationRequestId: requestId || "" },
-      create: { registrationRequestId: requestId || "", formData },
-      update: { formData },
+
+    const existingData = await prisma.vendorRegistrationData.findUnique({
+      where: { registrationRequestId: requestId || "" }
     });
-    await syncVendorEscalationContacts(prisma, requestId || "", formData);
+    const mergedFormData = deepMerge(existingData?.formData || {}, formData);
+
+    console.log(`📝 Upserting draft data for registration ${requestId}`);
+    const draft = await prisma.$transaction(async (tx) => {
+      const d = await tx.vendorRegistrationData.upsert({
+        where: { registrationRequestId: requestId || "" },
+        create: { registrationRequestId: requestId || "", formData: mergedFormData },
+        update: { formData: mergedFormData },
+      });
+      await syncVendorEscalationContacts(tx as any, requestId || "", mergedFormData);
+      return d;
+    });
     console.log(`✅ Draft data saved`);
 
-    // Update status to DRAFT if it was previously PENDING or CORRECTION_REQUIRED
-    if (existing?.status !== "DRAFT") {
+    // Update status to DRAFT if it was previously PENDING or something else, but NOT CORRECTION_REQUIRED
+    if (existing?.status !== "DRAFT" && existing?.status !== "CORRECTION_REQUIRED") {
       console.log(`📝 Updating status to DRAFT for registration ${requestId}`);
       await prisma.vendorRegistrationRequest.update({
         where: { id: requestId },
@@ -142,6 +167,14 @@ export const submitRegistration = async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Vendor registration request not found" });
     }
 
+    if (existing) {
+      const terminalStatuses = ["APPROVED", "REJECTED", "BLACKLISTED"];
+      if (terminalStatuses.includes(existing.status)) {
+        console.log(`🚫 Submit blocked — registration ${requestId} is in terminal status: ${existing.status}`);
+        return res.status(403).json({ success: false, message: `Cannot modify registration in ${existing.status} status.` });
+      }
+    }
+
     if (existing.formToken !== formToken) {
       return res.status(403).json({ success: false, message: "Invalid or missing form token" });
     }
@@ -154,12 +187,19 @@ export const submitRegistration = async (req: Request, res: Response) => {
     // Save the final form data snapshot
     if (formData) {
       console.log(`📝 Saving final form data for registration ${requestId}`);
-      await prisma.vendorRegistrationData.upsert({
-        where: { registrationRequestId: requestId },
-        create: { registrationRequestId: requestId, formData },
-        update: { formData },
+      const existingData = await prisma.vendorRegistrationData.findUnique({
+        where: { registrationRequestId: requestId }
       });
-      await syncVendorEscalationContacts(prisma, requestId, formData);
+      const mergedFormData = deepMerge(existingData?.formData || {}, formData);
+
+      await prisma.$transaction(async (tx) => {
+        await tx.vendorRegistrationData.upsert({
+          where: { registrationRequestId: requestId },
+          create: { registrationRequestId: requestId, formData: mergedFormData },
+          update: { formData: mergedFormData },
+        });
+        await syncVendorEscalationContacts(tx as any, requestId, mergedFormData);
+      });
     }
 
     // Update status to SUBMITTED
@@ -244,12 +284,12 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
 export const getOnboardingVendors = async (req: Request, res: Response) => {
   try {
     // ── Bulk auto-expire any overdue DRAFT/PENDING records ────────────────────
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayUTC = new Date();
+    const todayUTCString = todayUTC.toISOString().split("T")[0] + "T00:00:00.000Z";
     const expireResult = await prisma.vendorRegistrationRequest.updateMany({
       where: {
         status: { in: ["DRAFT", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"] },
-        submissionDeadline: { lt: today },
+        submissionDeadline: { lt: new Date(todayUTCString) },
       },
       data: { status: "EXPIRED" },
     });
@@ -355,7 +395,7 @@ export const approveVendor = async (req: Request, res: Response) => {
     });
     if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
 
-    if (!["SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"].includes(existing.status)) {
+    if (!["SUBMITTED", "PENDING", "IN_REVIEW"].includes(existing.status)) {
       return res.status(400).json({ success: false, message: `Cannot approve vendor in ${existing.status} status.` });
     }
 
@@ -404,6 +444,20 @@ export const approveVendor = async (req: Request, res: Response) => {
     });
 
     console.log(`✅ Vendor ${requestId} approved and master record upserted (vendorId: ${vendorMaster.vendorId})`);
+
+    // Issue 21: Send approval email
+    if (updated.vendorEmail) {
+      try {
+        const { sendVendorApprovalEmail } = await import("../services/mailService");
+        await sendVendorApprovalEmail(
+          updated.vendorEmail,
+          updated.vendorCompany || "Vendor"
+        );
+      } catch (e) {
+        console.error("Failed to send vendor approval email:", e);
+      }
+    }
+
     return res.json({ success: true, data: updated, vendorMaster });
   } catch (error) {
     console.error(`❌ Error approving vendor ${requestId}:`, error);
@@ -437,7 +491,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
     });
     if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
 
-    if (!["SUBMITTED", "PENDING", "IN_REVIEW"].includes(existing.status)) {
+    if (!["SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"].includes(existing.status)) {
       return res.status(400).json({ success: false, message: `Cannot request correction for vendor in ${existing.status} status.` });
     }
 
@@ -446,7 +500,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
       where: { id: requestId },
       data: {
         status: "CORRECTION_REQUIRED",
-        rejectionReason: correctionReason,
+        procurementRemarks: correctionReason,
       },
     });
     console.log(`✅ Vendor ${requestId} marked as CORRECTION_REQUIRED`);
@@ -523,15 +577,23 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     }
 
     // Upsert the form data (master record edit)
-    const updated = await prisma.vendorRegistrationData.upsert({
-      where: { registrationRequestId: requestId },
-      create: { registrationRequestId: requestId, formData },
-      update: { formData },
+    const existingData = await prisma.vendorRegistrationData.findUnique({
+      where: { registrationRequestId: requestId }
     });
-    await syncVendorEscalationContacts(prisma, requestId, formData);
+    const mergedFormData = deepMerge(existingData?.formData || {}, formData);
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const u = await tx.vendorRegistrationData.upsert({
+        where: { registrationRequestId: requestId },
+        create: { registrationRequestId: requestId, formData: mergedFormData },
+        update: { formData: mergedFormData },
+      });
+      await syncVendorEscalationContacts(tx as any, requestId, mergedFormData);
+      return u;
+    });
 
     // Sync the Vendor master table with the updated form data
-    const companyProfile = (formData as any)?.companyProfile ?? {};
+    const companyProfile = (mergedFormData as any)?.companyProfile ?? {};
     const companyName = companyProfile?.legalName || (registration as any).vendorCompany || "Unknown Vendor";
     const vendorCategory = (formData as any)?.category || "—";
     const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
@@ -579,6 +641,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
 export const getVendorMasters = async (req: Request, res: Response) => {
   try {
     const vendors = await prisma.vendor.findMany({
+      where: { status: { not: "BLACKLISTED" } },
       orderBy: { createdAt: "asc" },
       include: {
         createdFromRequest: {
@@ -605,6 +668,37 @@ export const getVendorMasters = async (req: Request, res: Response) => {
   }
 };
 
+// GET all blacklisted vendor registrations
+export const getBlacklistedVendors = async (req: Request, res: Response) => {
+  try {
+    const blacklisted = await prisma.vendorRegistrationRequest.findMany({
+      where: { status: "BLACKLISTED" },
+      orderBy: { blacklistedAt: "desc" },
+    });
+    
+    // Fetch related registration data
+    const vendorsWithData = await Promise.all(blacklisted.map(async (v) => {
+      const registrationData = await prisma.vendorRegistrationData.findUnique({
+        where: { registrationRequestId: v.id },
+      });
+      const escalationContacts = await getVendorEscalationContacts(prisma, v.id);
+      return {
+        ...v,
+        registrationData: withEscalationMatrix(registrationData, escalationContacts),
+      };
+    }));
+    
+    return res.json({ success: true, data: vendorsWithData });
+  } catch (error) {
+    console.error("❌ Error fetching blacklisted vendors:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch blacklisted vendors",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+};
+
 // Blacklist a vendor permanently
 export const blacklistVendor = async (req: Request, res: Response) => {
   const requestIdRaw = req.params.requestId;
@@ -622,6 +716,9 @@ export const blacklistVendor = async (req: Request, res: Response) => {
   }
 
   try {
+    const existing = await prisma.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
+    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+
     const updated = await prisma.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: {
@@ -631,6 +728,13 @@ export const blacklistVendor = async (req: Request, res: Response) => {
         blacklistedAt: new Date(),
       },
     });
+
+    // Also update the Vendor master record if it exists
+    await prisma.vendor.updateMany({
+      where: { createdFromRequestId: requestId },
+      data: { status: "BLACKLISTED" },
+    });
+
     console.log(`✅ Vendor ${requestId} blacklisted`);
     return res.json({ success: true, data: updated });
   } catch (error) {
@@ -651,6 +755,7 @@ export const resendVendorLink = async (req: Request, res: Response) => {
       link,
       requestId,
       reason,
+      sendEmail,
     } = req.body;
     const origin = req.get("origin") || process.env.CLIENT_URL || "http://localhost:5173";
 
@@ -673,6 +778,10 @@ export const resendVendorLink = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: "Cannot resend link to a blacklisted vendor." });
     }
 
+    if (["APPROVED", "SUBMITTED"].includes(registration.status)) {
+      return res.status(403).json({ success: false, message: `Cannot resend link to a ${registration.status.toLowerCase()} vendor.` });
+    }
+
     const finalLink = link;
 
     await prisma.vendorRegistrationRequest.update({
@@ -688,13 +797,16 @@ export const resendVendorLink = async (req: Request, res: Response) => {
       },
     });
 
-    const emailResult = await sendVendorRegistrationRevisionEmail(
-      vendorEmail,
-      vendorCompany || registration.vendorCompany || "Vendor",
-      deadline || registration.submissionDeadline?.toISOString().split("T")[0] || "",
-      finalLink,
-      reason || "Please review the requested revisions and resubmit the same registration form."
-    );
+    let emailResult = true;
+    if (sendEmail !== false) {
+      emailResult = await sendVendorRegistrationRevisionEmail(
+        vendorEmail,
+        vendorCompany || registration.vendorCompany || "Vendor",
+        deadline || registration.submissionDeadline?.toISOString().split("T")[0] || "",
+        finalLink,
+        reason || "Please review the requested revisions and resubmit the same registration form."
+      );
+    }
 
     if (!emailResult) {
       return res.status(500).json({ success: false, message: "Failed to send vendor registration link" });

@@ -58,7 +58,7 @@ export function requestCorrectionFromVendor(requestId: string, correctionReason:
 }
 
 export function updateVendorMaster(vendorId: string, formData: Record<string, unknown>) {
-  return request(`/vendor-master/${vendorId}`, {
+  return request(`/procurement/vendors/master/${vendorId}`, {
     method: 'PATCH',
     body: JSON.stringify({ formData }),
   });
@@ -73,4 +73,8 @@ export function blacklistVendor(requestId: string, blacklistReason: string) {
 
 export function getMasterVendors() {
   return request('/procurement/vendors/master');
+}
+
+export function getBlacklistedVendors() {
+  return request('/procurement/vendors/blacklisted');
 }

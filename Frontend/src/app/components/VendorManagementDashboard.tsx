@@ -29,7 +29,7 @@ import {
   Save,
   Pencil,
 } from "lucide-react";
-import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor } from "../services/procurementApi";
+import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 
@@ -45,7 +45,7 @@ interface VendorRegistration {
   blacklistedAt?: string;
   blacklistedBy?: string;
   blacklistReason?: string;
-  status: "Draft" | "Submitted" | "Approved" | "Rejected" | "Expired" | "Correction Required" | "Blacklisted";
+  status: "Draft" | "Submitted" | "Approved" | "Rejected" | "Expired" | "Correction Required" | "Blacklisted" | "Pending Review" | "In Review";
   rejectionReason: string | null;
   companyProfile: any;
   bankDetails: any;
@@ -73,6 +73,7 @@ interface VendorRegistration {
 
 interface MasterVendor {
   id: string;
+  registrationRequestId?: string;
   vendorId: string;
   vendorName: string;
   vendorCategory: string;
@@ -1698,6 +1699,8 @@ const normalizeStatus = (status?: string): VendorRegistration["status"] => {
   switch ((status || "").toUpperCase()) {
     case "DRAFT": return "Draft";
     case "SUBMITTED": return "Submitted";
+    case "PENDING": return "Pending Review";
+    case "IN_REVIEW": return "In Review";
     case "CORRECTION_REQUIRED": return "Correction Required";
     case "EXPIRED": return "Expired";
     case "REJECTED": return "Rejected";
@@ -1710,6 +1713,7 @@ const normalizeStatus = (status?: string): VendorRegistration["status"] => {
 const mapLiveVendor = (req: any): VendorRegistration => {
   const formData = req?.registrationData?.formData || {};
   const compliance = formData?.compliance || {};
+  const uploadedFiles = formData?.uploadedFiles || {};
   const totalDocuments = Object.keys(compliance || {}).length || 0;
   const documentsUploaded = Object.values(compliance || {}).filter(Boolean).length || 0;
 
@@ -1732,6 +1736,7 @@ const mapLiveVendor = (req: any): VendorRegistration => {
     equipmentList: formData.equipmentList || [],
     personnel: formData.personnel || [],
     compliance: compliance || null,
+    uploadedFiles,
     escalationMatrix: normalizeEscalationMatrix(formData.escalationMatrix),
     category: formData.category || "—",
     deadline: req.submissionDeadline || undefined,
@@ -1819,10 +1824,10 @@ export default function ProcurementDashboard() {
       const parsed = JSON.parse(stored);
       base = parsed.map((v: any) => ({
         ...v,
-        category: v.category || "Electrical",
-        deadline: v.deadline || "2026-06-30",
-        documentsUploaded: v.documentsUploaded ?? 6,
-        totalDocuments: v.totalDocuments ?? 8,
+        category: v.category || "—",
+        deadline: v.deadline || null,
+        documentsUploaded: v.documentsUploaded || 0,
+        totalDocuments: v.totalDocuments || 0,
       }));
     }
     const existingIds = new Set(base.map((v) => v.id));
@@ -1870,7 +1875,8 @@ export default function ProcurementDashboard() {
         const formData = v.createdFromRequest?.registrationData?.formData ?? {};
         const companyProfile = formData?.companyProfile ?? {};
         return {
-          id: v.createdFromRequestId || v.vendorId,
+          id: v.vendorId,
+          registrationRequestId: v.createdFromRequestId || undefined,
           vendorId: `V-${v.vendorId.slice(-6).toUpperCase()}`,
           vendorName: v.companyName,
           vendorCategory: v.vendorCategory,
@@ -1889,9 +1895,20 @@ export default function ProcurementDashboard() {
     }
   }, []);
 
+  const fetchBlacklistedVendors = useCallback(async () => {
+    try {
+      const resp: any = await getBlacklistedVendors();
+      const data = Array.isArray(resp?.data) ? resp.data : [];
+      setBlacklistedVendors(data.map(mapLiveVendor));
+    } catch (error) {
+      console.error("❌ Failed to fetch blacklisted vendors:", error);
+    }
+  }, []);
+
   useEffect(() => {
     fetchMasterVendors();
-  }, [fetchMasterVendors]);
+    fetchBlacklistedVendors();
+  }, [fetchMasterVendors, fetchBlacklistedVendors]);
 
   const handleApprove = async (vendor: VendorRegistration) => {
     setIsApproving(true);
@@ -2076,7 +2093,7 @@ export default function ProcurementDashboard() {
         link,
         requestId,
         reason,
-        sendEmail: true,
+        sendEmail: resendFormData.sendEmail,
       });
       alert('Registration link resent successfully');
       setShowResendModal(false);
@@ -2158,8 +2175,8 @@ export default function ProcurementDashboard() {
   };
 
   const baseOnboarding = liveLoaded ? liveOnboardingVendors : vendors;
-  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Correction Required");
-  const pendingVendors = baseOnboarding.filter((v) => v.status === "Submitted" || v.status === "Correction Required");
+  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Correction Required" || v.status === "Pending Review" || v.status === "In Review" || v.status === "Expired");
+  const pendingVendors = baseOnboarding.filter((v) => v.status === "Submitted" || v.status === "Correction Required" || v.status === "Pending Review" || v.status === "In Review");
   const rejectedVendors = baseOnboarding.filter((v) => v.status === "Rejected");
   const approvedOnboardingVendors = baseOnboarding.filter((v) => v.status === "Approved");
 
@@ -2213,7 +2230,7 @@ export default function ProcurementDashboard() {
   });
 
   const openMasterVendorView = (master: MasterVendor) => {
-    const approvedRecord = approvedOnboardingVendors.find((v) => v.id === master.id);
+    const approvedRecord = approvedOnboardingVendors.find((v) => v.id === master.registrationRequestId);
     setMasterDetailVendor(approvedRecord ?? buildMasterVendorRecord(master));
     setMasterDetailMeta(master);
   };
@@ -2828,7 +2845,7 @@ export default function ProcurementDashboard() {
           vendor={masterDetailVendor}
           masterVendor={masterDetailMeta}
           onClose={closeMasterVendorView}
-          onSaved={fetchLive}
+          onSaved={fetchMasterVendors}
         />
       )}
 
@@ -3164,7 +3181,7 @@ export default function ProcurementDashboard() {
                   </div>
                 </div>
                 <div className="mt-3 flex items-center justify-end">
-                  <button className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors">
+                  <button onClick={() => { setSelectedVendor(vendor); setShowDetailView(true); setShowBlacklistedPanel(false); }} className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors">
                     <Eye className="w-3 h-3" />
                     View Details
                   </button>
