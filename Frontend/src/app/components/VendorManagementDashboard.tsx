@@ -45,7 +45,8 @@ interface VendorRegistration {
   blacklistedAt?: string;
   blacklistedBy?: string;
   blacklistReason?: string;
-  status: "Draft" | "Submitted" | "Approved" | "Rejected" | "Expired" | "Correction Required" | "Blacklisted" | "Pending Review" | "In Review";
+  autoSubmittedAt?: string; // Track when form was auto-submitted due to expiration
+  status: "Draft" | "Submitted" | "Approved" | "Rejected" | "Expired" | "Revisions Requested" | "Blacklisted" | "Pending Review" | "In Review";
   rejectionReason: string | null;
   companyProfile: any;
   bankDetails: any;
@@ -158,7 +159,7 @@ const ONBOARDING_SEED: VendorRegistration[] = [
     category: "Electrical", deadline: "2026-06-15", city: "Mumbai", documentsUploaded: 5, totalDocuments: 8,
   },
   {
-    id: "ov9", submittedAt: "2026-05-10", status: "Correction Required", rejectionReason: "GST number verification failed — GSTN portal shows mismatch. PAN card uploaded is blurred and illegible. Bank account IFSC code does not match stated branch. Vendor must resubmit corrected documentation.",
+    id: "ov9", submittedAt: "2026-05-10", status: "Revisions Requested", rejectionReason: "GST number verification failed — GSTN portal shows mismatch. PAN card uploaded is blurred and illegible. Bank account IFSC code does not match stated branch. Vendor must resubmit corrected documentation.",
     companyProfile: { legalName: "Sterling Mechanical Works", tradeName: "Sterling Mech", contactPerson: "Kartik Desai", mobile: "+91 98234 11223", email: "kartik@sterlingmech.in", orgType: "LLP", yearEstablished: "2020", pan: "AACSM5678F", gstin: "24AACSM5678F1Z9" },
     bankDetails: { bankName: "HDFC Bank", accountNumber: "11223344556677", ifscCode: "HDFC9999999", branch: "Kothrud" },
     natureOfBusiness: { primaryBusiness: "Mechanical Fabrication", subCategory: "Industrial Equipment", turnover: "₹3.5 Cr", employees: "62" },
@@ -170,7 +171,7 @@ const ONBOARDING_SEED: VendorRegistration[] = [
     category: "Mechanical", deadline: "2026-06-20", city: "Pune", documentsUploaded: 6, totalDocuments: 8,
   },
   {
-    id: "ov10", submittedAt: "2026-05-18", status: "Correction Required", rejectionReason: "PAN-GST name mismatch detected. Company legal name on PAN is 'BlueLine Plumbing & Co' but GST shows 'Blue Line Plumbing Services'. Financial statements are missing auditor signature and stamp. Please upload corrected and verified documents.",
+    id: "ov10", submittedAt: "2026-05-18", status: "Revisions Requested", rejectionReason: "PAN-GST name mismatch detected. Company legal name on PAN is 'BlueLine Plumbing & Co' but GST shows 'Blue Line Plumbing Services'. Financial statements are missing auditor signature and stamp. Please upload corrected and verified documents.",
     companyProfile: { legalName: "BlueLine Plumbing & Co", tradeName: "BlueLine", contactPerson: "Sunita Reddy", mobile: "+91 90123 45678", email: "sunita@blueline.com", orgType: "Partnership", yearEstablished: "2017", pan: "AABBL7890G", gstin: "36AABBL7890G1Z4" },
     bankDetails: { bankName: "Axis Bank", accountNumber: "77889900112233", ifscCode: "UTIB0001234", branch: "Banjara Hills" },
     natureOfBusiness: { primaryBusiness: "Plumbing Services", subCategory: "Commercial Plumbing", turnover: "₹2.9 Cr", employees: "48" },
@@ -1701,7 +1702,7 @@ const normalizeStatus = (status?: string): VendorRegistration["status"] => {
     case "SUBMITTED": return "Submitted";
     case "PENDING": return "Pending Review";
     case "IN_REVIEW": return "In Review";
-    case "CORRECTION_REQUIRED": return "Correction Required";
+    case "CORRECTION_REQUIRED": return "Revisions Requested";
     case "EXPIRED": return "Expired";
     case "REJECTED": return "Rejected";
     case "APPROVED": return "Approved";
@@ -1728,6 +1729,7 @@ const mapLiveVendor = (req: any): VendorRegistration => {
     submittedAt: req.createdAt,
     status: normalizeStatus(req.status),
     rejectionReason: req.rejectionReason ?? null,
+    autoSubmittedAt: req.autoSubmittedAt, // Track auto-submission due to expiration
     companyProfile: formData.companyProfile || {},
     bankDetails: formData.bankDetails || {},
     natureOfBusiness: formData.natureOfBusiness || {},
@@ -1986,12 +1988,12 @@ export default function ProcurementDashboard() {
         console.log(`🌱 Seed vendor detected, updating local state and localStorage`);
         const updatedVendors = vendors.map(v => v.id === selectedVendor.id ? {
           ...v,
-          status: "Correction Required" as const,
+          status: "Revisions Requested" as const,
           rejectionReason: correctionReason,
         } : v);
         setVendors(updatedVendors);
         localStorage.setItem("vendorRegistrations", JSON.stringify(updatedVendors));
-        alert("Demo/Seed vendor status updated locally to Correction Required.");
+        alert("Demo/Seed vendor status updated locally to Revisions Requested.");
       } else {
         const resp: any = await requestCorrectionFromVendor(selectedVendor.id, correctionReason, selectedVendor.companyProfile?.email || "");
         if (resp?.success || resp?.data) {
@@ -2074,22 +2076,30 @@ export default function ProcurementDashboard() {
       alert('Missing existing registration data');
       return;
     }
-    
+
+    // Validate and normalize deadline if provided
+    let formattedDeadline: string | undefined = undefined;
     if (deadline) {
       const selectedDate = new Date(deadline);
+      if (isNaN(selectedDate.getTime())) {
+        alert("Please enter a valid date in YYYY-MM-DD format for New Submission Deadline");
+        return;
+      }
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (selectedDate < today) {
         alert("Deadline must be a future date");
         return;
       }
+      formattedDeadline = selectedDate.toISOString().split('T')[0];
     }
+
     try {
       setSendingLink(true);
       await resendVendorLink({
         vendorEmail,
         vendorCompany,
-        deadline,
+        deadline: formattedDeadline,
         link,
         requestId,
         reason,
@@ -2097,9 +2107,10 @@ export default function ProcurementDashboard() {
       });
       alert('Registration link resent successfully');
       setShowResendModal(false);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert('Failed to resend link');
+      const msg = e?.message || (typeof e === 'string' ? e : 'Failed to resend link');
+      alert(msg);
     } finally {
       setSendingLink(false);
     }
@@ -2175,8 +2186,8 @@ export default function ProcurementDashboard() {
   };
 
   const baseOnboarding = liveLoaded ? liveOnboardingVendors : vendors;
-  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Correction Required" || v.status === "Pending Review" || v.status === "In Review" || v.status === "Expired");
-  const pendingVendors = baseOnboarding.filter((v) => v.status === "Submitted" || v.status === "Correction Required" || v.status === "Pending Review" || v.status === "In Review");
+  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Revisions Requested" || v.status === "Pending Review" || v.status === "In Review" || v.status === "Expired");
+  const pendingVendors = baseOnboarding.filter((v) => v.status === "Submitted" || v.status === "Revisions Requested" || v.status === "Pending Review" || v.status === "In Review");
   const rejectedVendors = baseOnboarding.filter((v) => v.status === "Rejected");
   const approvedOnboardingVendors = baseOnboarding.filter((v) => v.status === "Approved");
 
@@ -2240,12 +2251,17 @@ export default function ProcurementDashboard() {
     setMasterDetailMeta(null);
   };
 
-  const getOnboardingBadge = (status: string) => {
+  const getOnboardingBadge = (status: string, autoSubmittedAt?: string) => {
+    // Show special badge for auto-submitted expired forms
+    if (status === "Submitted" && autoSubmittedAt) {
+      return "bg-amber-100 text-amber-700 border border-amber-300";
+    }
+    
     switch (status) {
       case "Draft": return "bg-gray-100 text-gray-600 border border-gray-300";
       case "Submitted": return "bg-blue-100 text-blue-700 border border-blue-300";
       case "Expired": return "bg-orange-100 text-orange-700 border border-orange-300";
-      case "Correction Required": return "bg-amber-100 text-amber-700 border border-amber-300";
+      case "Revisions Requested": return "bg-amber-100 text-amber-700 border border-amber-300";
       default: return "bg-gray-100 text-gray-600 border border-gray-300";
     }
   };
@@ -2471,7 +2487,7 @@ export default function ProcurementDashboard() {
               <div className="px-5 py-3.5 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-semibold text-gray-800">Active Onboarding Workflow</h3>
-                  <p className="text-xs text-gray-400 mt-0.5">Live queue — vendors under onboarding (Draft · Submitted · Correction Required · Expired)</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Live queue — vendors under onboarding (Draft · Submitted · Revisions Requested · Expired)</p>
                 </div>
                 <span className="text-[10px] font-bold bg-[#010073]/10 text-[#010073] px-2.5 py-1 rounded-full uppercase tracking-wide">
                   {onboardingVendors.length} in queue
@@ -2519,9 +2535,16 @@ export default function ProcurementDashboard() {
                             </td>
                             <td className="px-4 py-3.5 text-gray-600">{vendor.category}</td>
                             <td className="px-4 py-3.5">
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getOnboardingBadge(vendor.status)}`}>
-                                {vendor.status}
-                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getOnboardingBadge(vendor.status, vendor.autoSubmittedAt)}`}>
+                                  {vendor.status}
+                                </span>
+                                {vendor.autoSubmittedAt && (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200" title="Auto-submitted due to form expiration">
+                                    Expired
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td className="px-4 py-3.5 text-gray-600">{vendor.deadline ? fmt(vendor.deadline) : "N/A"}</td>
                             <td className="px-4 py-3.5">
@@ -2552,7 +2575,7 @@ export default function ProcurementDashboard() {
                             <td className="px-4 py-3.5">
                               <div className="flex items-center justify-center gap-1.5">
                                 <button onClick={() => { setSelectedVendor(vendor); setShowDetailView(true); }} className="px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">View</button>
-                                {(vendor.status === "Submitted" || vendor.status === "Correction Required") && (
+                                {(vendor.status === "Submitted" || vendor.status === "Revisions Requested") && (
                                   <>
                                     <button onClick={() => { setSelectedVendor(vendor); setShowApproveModal(true); }} className="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded hover:bg-emerald-100 transition-colors">Approve</button>
                                     <button onClick={() => { setSelectedVendor(vendor); setShowRejectModal(true); }} className="px-2.5 py-1 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded hover:bg-red-100 transition-colors">Reject</button>
@@ -2703,11 +2726,11 @@ export default function ProcurementDashboard() {
                     <p className="text-xs text-gray-400 mt-0.5">{vendor.companyProfile?.contactPerson || "—"}</p>
                   </div>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                    vendor.status === "Correction Required"
+                    vendor.status === "Revisions Requested"
                       ? "bg-amber-100 text-amber-700 border-amber-200"
                       : "bg-blue-100 text-blue-700 border-blue-200"
                   }`}>
-                    {vendor.status === "Correction Required" ? "Correction Req." : "Submitted"}
+                    {vendor.status === "Revisions Requested" ? "Revisions Req." : "Submitted"}
                   </span>
                 </div>
 
@@ -2765,7 +2788,7 @@ export default function ProcurementDashboard() {
                     </p>
                   </div>
                 </div>
-                {vendor.status === "Correction Required" && vendor.rejectionReason && (
+                {vendor.status === "Revisions Requested" && vendor.rejectionReason && (
                   <div className="mb-3 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
                     <p className="text-[10px] font-bold text-amber-600 uppercase tracking-wide mb-0.5">Correction Issue</p>
                     <p className="text-xs text-amber-800 leading-relaxed line-clamp-2">{vendor.rejectionReason}</p>
@@ -2862,7 +2885,7 @@ export default function ProcurementDashboard() {
             </div>
             <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-end gap-3 sticky bottom-0">
               <button onClick={() => setShowDetailView(false)} className="px-5 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">Close</button>
-              {(selectedVendor.status === "Submitted" || selectedVendor.status === "Correction Required") && (
+              {(selectedVendor.status === "Submitted" || selectedVendor.status === "Revisions Requested") && (
                 <>
                   <button onClick={() => { setShowDetailView(false); setShowCorrectionModal(true); }} className="px-5 py-2 bg-amber-500 text-white rounded-md text-sm font-semibold hover:bg-amber-600 transition-colors">Request Correction</button>
                   <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-5 py-2 bg-red-600 text-white rounded-md text-sm font-semibold hover:bg-red-700 transition-colors">Reject</button>
@@ -3113,7 +3136,14 @@ export default function ProcurementDashboard() {
                       setBlacklistedVendors([...blacklistedVendors, newBlacklistedVendor]);
                       alert("Demo/Seed master vendor blacklisted locally!");
                     } else {
-                      const resp: any = await blacklistVendor(selectedMasterVendor.id, masterBlacklistReason);
+                      // The blacklist endpoint expects the VendorRegistrationRequest UUID
+                      // (createdFromRequestId), not the Vendor table's own vendorId.
+                      const registrationRequestId = selectedMasterVendor.registrationRequestId;
+                      if (!registrationRequestId) {
+                        alert("Cannot blacklist this vendor: no linked registration request found.");
+                        return;
+                      }
+                      const resp: any = await blacklistVendor(registrationRequestId, masterBlacklistReason);
                       if (resp?.success || resp?.data) {
                         console.log(`✅ Vendor blacklisted successfully`);
                         await fetchLive();
