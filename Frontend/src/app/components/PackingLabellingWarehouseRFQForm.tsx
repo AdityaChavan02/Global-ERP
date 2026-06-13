@@ -355,10 +355,18 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                             <p className="text-xs opacity-70">Request for Quotation — Export Packing, Labelling &amp; Warehousing Services</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-4 text-right text-sm">
+                    <div className="flex items-center gap-6 text-right text-sm">
                         <div>
                             <span className="block text-[10px] uppercase opacity-60">Form No.</span>
+                            <span className="font-bold text-xs">COMPANY/EXIM/FRM-011</span>
+                        </div>
+                        <div>
+                            <span className="block text-[10px] uppercase opacity-60">Ref. No.</span>
                             <span className="font-bold">{inquiryData?.referenceNumber || "—"}</span>
+                        </div>
+                        <div>
+                            <span className="block text-[10px] uppercase opacity-60">Revision</span>
+                            <span className="font-bold">Rev 01</span>
                         </div>
                         <div>
                             <span className="block text-[10px] uppercase opacity-60">Date</span>
