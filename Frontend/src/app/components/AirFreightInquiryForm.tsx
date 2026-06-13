@@ -337,7 +337,6 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
                     <div className="flex items-center gap-6 text-right text-sm shrink-0">
-                        <div><span className="block text-[10px] uppercase opacity-60">Form No.</span><span className="font-bold text-xs">COMPANY/EXIM/FRM-009</span></div>
                         <div><span className="block text-[10px] uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "—"}</span></div>
                         <div><span className="block text-[10px] uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
                         <div><span className="block text-[10px] uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
@@ -764,9 +763,9 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     <input type="text" {...register("sectionG.paymentTerms")} disabled className={roInput} />
                                 ) : (
                                     <PaymentTermSelect
-                                         value={(watch("sectionG.paymentTerms") as string) || ""}
-                                         onChange={(v) => setValue("sectionG.paymentTerms" as any, v)}
-                                     />
+                                        value={(watch("sectionG.paymentTerms") as string) || ""}
+                                        onChange={(v) => setValue("sectionG.paymentTerms" as any, v)}
+                                    />
                                 )}
                             </div>
                             <div>

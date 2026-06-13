@@ -236,7 +236,6 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
           <div className="flex items-center gap-6 text-right text-sm shrink-0">
-            <div><span className="block text-[10px] uppercase opacity-60">Form No.</span><span className="font-bold text-xs">COMPANY/EXIM/FRM-007</span></div>
             <div><span className="block text-[10px] uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "—"}</span></div>
             <div><span className="block text-[10px] uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
             <div><span className="block text-[10px] uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
@@ -461,7 +460,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                           readOnly
                           value={(() => {
                             const rate = parseFloat((watch(`sectionD.charges.${ch.sno}.rate` as any) as string) || "0");
-                            const qty  = parseFloat((watch(`sectionD.charges.${ch.sno}.qty`  as any) as string) || "0");
+                            const qty = parseFloat((watch(`sectionD.charges.${ch.sno}.qty` as any) as string) || "0");
                             if (!rate || !qty) return "";
                             return (rate * qty).toFixed(2);
                           })()}
@@ -523,7 +522,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                       {(() => {
                         const total = CHARGE_HEADS.reduce((sum, ch) => {
                           const rate = parseFloat((watch(`sectionD.charges.${ch.sno}.rate` as any) as string) || "0");
-                          const qty  = parseFloat((watch(`sectionD.charges.${ch.sno}.qty`  as any) as string) || "0");
+                          const qty = parseFloat((watch(`sectionD.charges.${ch.sno}.qty` as any) as string) || "0");
                           return sum + (isNaN(rate) || isNaN(qty) ? 0 : rate * qty);
                         }, 0);
                         return total > 0 ? total.toFixed(2) : "—";
