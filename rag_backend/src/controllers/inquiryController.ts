@@ -303,8 +303,12 @@ export const getVendorSubmissions = async (req: AuthRequest, res: Response) => {
 export const getInquirySubmissions = async (req: Request, res: Response) => {
   try {
     const inquiryId = String(req.params.inquiryId);
+    const status = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
     const submissions = await prisma.inquirySubmission.findMany({
-      where: { inquiryId },
+      where: {
+        inquiryId,
+        ...(status ? { status: status as any } : {}),
+      },
       include: { inquiry: true },
       orderBy: { submittedAt: "desc" },
     });
@@ -312,6 +316,42 @@ export const getInquirySubmissions = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error fetching inquiry submissions:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch submissions" });
+  }
+};
+
+export const listRejectedInquirySubmissions = async (req: Request, res: Response) => {
+  try {
+    const take = Math.max(1, Math.min(100, parseInt((req.query.limit as string) || "50", 10)));
+    const skip = Math.max(0, parseInt((req.query.offset as string) || "0", 10));
+    const formType = typeof req.query.formType === "string" && req.query.formType ? req.query.formType : undefined;
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+
+    const where: any = {
+      status: "REJECTED",
+      ...(formType ? { inquiry: { formType: formType as InquiryFormType } } : {}),
+      ...(search ? {
+        OR: [
+          { vendorEmail: { contains: search, mode: "insensitive" } },
+          { inquiry: { referenceNumber: { contains: search, mode: "insensitive" } } },
+        ],
+      } : {}),
+    };
+
+    const [submissions, total] = await Promise.all([
+      prisma.inquirySubmission.findMany({
+        where,
+        include: { inquiry: true },
+        orderBy: { rejectedAt: "desc" },
+        take,
+        skip,
+      }),
+      prisma.inquirySubmission.count({ where }),
+    ]);
+
+    return res.status(200).json({ success: true, data: submissions, pagination: { total, limit: take, offset: skip } });
+  } catch (error) {
+    console.error("Error fetching rejected inquiry submissions:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch rejected submissions" });
   }
 };
 
@@ -470,9 +510,32 @@ export const listInquiries = async (req: Request, res: Response) => {
     const take = Math.max(1, Math.min(100, parseInt((req.query.limit as string) || "20", 10)));
     const skip = Math.max(0, parseInt((req.query.offset as string) || "0", 10));
     const formTypeRaw = typeof req.query.formType === "string" ? req.query.formType : undefined;
+    const statusRaw = typeof req.query.status === "string" ? req.query.status : undefined;
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const vendorEmail = typeof req.query.vendorEmail === "string" ? req.query.vendorEmail.trim() : "";
+    const dateFrom = typeof req.query.dateFrom === "string" && req.query.dateFrom ? new Date(req.query.dateFrom) : null;
+    const dateTo = typeof req.query.dateTo === "string" && req.query.dateTo ? new Date(req.query.dateTo) : null;
     const includeDeleted = req.query.includeDeleted === "true";
+    const createdAt: any = {};
+    if (dateFrom && !Number.isNaN(dateFrom.getTime())) createdAt.gte = dateFrom;
+    if (dateTo && !Number.isNaN(dateTo.getTime())) {
+      const endOfDay = new Date(dateTo);
+      endOfDay.setHours(23, 59, 59, 999);
+      createdAt.lte = endOfDay;
+    }
+
     const where: any = {
       ...(formTypeRaw ? { formType: formTypeRaw as InquiryFormType } : {}),
+      ...(statusRaw ? { status: statusRaw.toUpperCase() as any } : {}),
+      ...(Object.keys(createdAt).length ? { createdAt } : {}),
+      ...(vendorEmail ? { vendorAssignments: { some: { vendorEmail: { contains: vendorEmail, mode: "insensitive" } } } } : {}),
+      ...(search ? {
+        OR: [
+          { referenceNumber: { contains: search, mode: "insensitive" } },
+          { createdBy: { contains: search, mode: "insensitive" } },
+          { vendorAssignments: { some: { vendorEmail: { contains: search, mode: "insensitive" } } } },
+        ],
+      } : {}),
       ...(includeDeleted ? {} : { deletedAt: null }),
     };
 

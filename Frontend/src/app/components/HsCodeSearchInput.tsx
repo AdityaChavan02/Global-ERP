@@ -135,6 +135,11 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
+        setQuery(value || "");
+    }, [value]);
+
+
+    useEffect(() => {
         let active = true;
         loadHsCodes().then((data) => {
             if (!active) return;

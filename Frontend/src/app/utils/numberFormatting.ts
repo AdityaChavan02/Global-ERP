@@ -1,14 +1,25 @@
 export function formatIntegerWithTwoDecimals(value: unknown): string {
     if (value === null || value === undefined) return "";
 
-    const text = String(value);
-    if (!text.trim()) return text;
+    const text = String(value).trim();
+    if (!text) return "";
 
-    const match = text.match(/^(\s*(?:(?:[A-Z]{3}|[$€£₹])\s*)?)([-+]?\d[\d,]*)(\s*(?:[A-Za-z%/().-].*)?)$/);
+    const match = text.match(/^(\s*(?:(?:[A-Z]{3}|[$€£₹])\s*)?)([-+]?\d[\d,]*(?:\.\d+)?)([\s\S]*)$/);
     if (!match) return text;
 
     const [, prefix, numericPart, suffix] = match;
-    return `${prefix}${numericPart}.00${suffix}`;
+    const cleanNum = numericPart.replace(/,/g, '');
+    const num = parseFloat(cleanNum);
+    if (isNaN(num)) return text;
+
+    let formattedNum = num.toFixed(2);
+    if (numericPart.includes(',')) {
+        const parts = formattedNum.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        formattedNum = parts.join('.');
+    }
+
+    return `${prefix}${formattedNum}${suffix}`;
 }
 
 export function shouldFormatFinancialOrWeightLabel(label: string): boolean {
@@ -23,3 +34,4 @@ export function formatFinancialOrWeightValue(label: string, value: unknown): str
         ? formatIntegerWithTwoDecimals(text)
         : text;
 }
+

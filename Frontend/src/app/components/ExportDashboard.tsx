@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { PortSearchInput } from "./PortSearchInput";
 import { ShippingLineInput } from "./ShippingLineInput";
 import { IncotermInput } from "./IncotermInput";
+import { HsCodeSearchInput } from "./HsCodeSearchInput";
+import { PackageTypeSelect } from "./PackageTypeSelect";
+import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
 import {
     ArrowLeft,
     Ban,
@@ -512,6 +515,41 @@ export default function ExportDashboard() {
     );
 }
 
+const convertToCm = (val: number | string, unit: string): number => {
+    const num = parseFloat(String(val)) || 0;
+    switch (unit?.toLowerCase()) {
+        case 'm':
+        case 'meter':
+            return num * 100;
+        case 'mm':
+        case 'millimeter':
+            return num * 0.1;
+        case 'inch':
+        case 'inches':
+        case 'in':
+            return num * 2.54;
+        case 'foot':
+        case 'feet':
+        case 'ft':
+            return num * 30.48;
+        case 'yard':
+        case 'yd':
+            return num * 91.44;
+        case 'cm':
+        case 'centimeter':
+        default:
+            return num;
+    }
+};
+
+const calculateRowCbm = (row: any): number => {
+    const lengthCm = convertToCm(row.length, row.unit);
+    const widthCm = convertToCm(row.width, row.unit);
+    const heightCm = convertToCm(row.height, row.unit);
+    const pkgs = parseFloat(String(row.noOfPackages)) || 0;
+    return (lengthCm * widthCm * heightCm * pkgs) / 1000000;
+};
+
 function CreateInquiryModal({
     isOpen,
     onClose,
@@ -522,7 +560,7 @@ function CreateInquiryModal({
     onSubmit: (data: InquiryData, vendorIds: string[], vendorEmails: string[]) => void;
 }) {
     const emptyRow = { containerType: '', qty: '', tareWt: '', cargoWt: '', commodity: '', temperature: '', specialReq: '' };
-    const emptyDimRow = { noOfPackages: '', length: '', width: '', height: '', unit: 'cm' };
+    const emptyDimRow = { noOfPackages: '', length: '', width: '', height: '', unit: 'cm', cbm: '' };
     const [vendors, setVendors] = useState<any[]>([]);
     const [selectedVendors, setSelectedVendors] = useState<string[]>([]);
     const [selectedVendorEmails, setSelectedVendorEmails] = useState<string[]>([]);
@@ -532,14 +570,14 @@ function CreateInquiryModal({
 
     // RFQ-specific state
     const emptyRfqSectionA = { inquiryRefNo: '', shipmentReference: '', warehouseType: '', purpose: '', serviceType: '', validityRequiredTill: '' };
-    const emptyRfqSectionB = { commodityDescription: '', totalQuantity: '', unit: '', grossWeight: '', dimensions: '', packingMaterial: [] as string[], ispm15Compliance: '', unPackagingCode: '', exportDestination: '', specialPackingInstructions: [] as string[], specialPackingInstructionsOther: '' };
+    const emptyRfqSectionB = { commodityDescription: '', totalQuantity: '', unit: '', grossWeight: '', grossWeightUnit: 'KG', dimensions: '', packingMaterial: [] as string[], ispm15Compliance: '', unPackagingCode: '', exportDestination: '', specialPackingInstructions: [] as string[], specialPackingInstructionsOther: '' };
     const emptyRfqSectionC = { labelType: '', labelSize: '', labelMaterial: '', totalLabels: '', labelsPerPackage: '', colors: [] as string[], barcodeRequired: '', complianceMarks: [] as string[], labelContentDetails: '' };
-    const emptyRfqSectionD = { totalArea: '', totalVolume: '', approxWeight: '', noOfPackages: '', storageDurationFrom: '', storageDurationTo: '', cargoNature: '', temperatureRequirement: '', stackingAllowed: '' };
+    const emptyRfqSectionD = { totalArea: '', totalVolume: '', approxWeight: '', approxWeightUnit: 'KG', noOfPackages: '', storageDurationFrom: '', storageDurationTo: '', cargoNature: '', temperatureRequirement: '', stackingAllowed: '' };
     const [rfqData, setRfqData] = useState({ sectionA: { ...emptyRfqSectionA }, sectionB: { ...emptyRfqSectionB }, sectionC: { ...emptyRfqSectionC }, sectionD: { ...emptyRfqSectionD } });
 
     // AIR FREIGHT-specific state
     const emptyAirSectionA = { inquiryRefNo: '', serviceType: '', direction: '', serviceLevel: '', preferredAirline: '', awbPrefix: '', iataAgentCode: '', validityRequiredTill: '' };
-    const emptyAirSectionB = { commodityDescription: '', noOfPackages: '', totalGrossWeight: '', largestPiece: '', totalVolume: '', chargeableWeight: '', dimensions: '', cargoNature: '', dgClassification: '', unitBasis: '' };
+    const emptyAirSectionB = { commodityDescription: '', noOfPackages: '', totalGrossWeight: '', totalGrossWeightUnit: 'KG', largestPiece: '', largestPieceUnit: 'KG', totalVolume: '', chargeableWeight: '', chargeableWeightUnit: 'KG', dimensions: '', cargoNature: '', dgClassification: '', unitBasis: '' };
     const emptyAirSectionC = { airportOfOrigin: '', airportOfDestination: '', placeOfReceipt: '', placeOfDelivery: '', preferredFlightDate: '', requiredDeliveryDate: '', connections: '', transitTime: '' };
     const [airData, setAirData] = useState({ sectionA: { ...emptyAirSectionA }, sectionB: { ...emptyAirSectionB }, sectionC: { ...emptyAirSectionC } });
 
@@ -548,7 +586,7 @@ function CreateInquiryModal({
         formType: 'OCEAN_FREIGHT',
         sectionA: { inquiryRefNo: '', serviceType: '', carrierName: '', serviceContractRef: '', freightMode: '', validityRequiredTill: '', shipmentDirection: '' },
         sectionB: { placeOfReceipt: '', placeOfDelivery: '', portOfLoading: '', portOfDischarge: '', cfsOrigin: '', cfsDestination: '', preferredRoute: '', preferredEtd: '', requiredEta: '', transshipment: '', incoterm: '', preferredShippingLine: '' } as any,
-        sectionC: { commodityDescription: '', hsCode: '', totalNetWeight: '', totalGrossWeight: '', totalVolume: '', noOfPackages: '', packageType: '', cargoNature: '', dgClass: '', stackable: '', cargoClass: '' } as any,
+        sectionC: { commodityDescription: '', hsCode: '', totalNetWeight: '', totalNetWeightUnit: 'KG', totalGrossWeight: '', totalGrossWeightUnit: 'KG', totalVolume: '', noOfPackages: '', packageType: '', cargoNature: '', dgClass: '', stackable: '', cargoClass: '' } as any,
     };
     const [formData, setFormData] = useState<InquiryData>(emptyForm);
 
@@ -564,6 +602,17 @@ function CreateInquiryModal({
         };
         loadVendors();
     }, [isOpen]);
+
+    useEffect(() => {
+        const total = dimensionRows.reduce((sum, row) => sum + calculateRowCbm(row), 0);
+        setFormData((f) => ({
+            ...f,
+            sectionC: {
+                ...f.sectionC,
+                totalVolume: total > 0 ? total.toFixed(4) : '',
+            } as any
+        }));
+    }, [dimensionRows]);
 
     const handleVendorToggle = (vendorId: string, vendorEmail: string) => {
         const isSelected = selectedVendors.includes(vendorId);
@@ -599,6 +648,16 @@ function CreateInquiryModal({
     const setAirA = (field: string, value: string) => setAirData((d) => ({ ...d, sectionA: { ...d.sectionA, [field]: value } }));
     const setAirB = (field: string, value: string) => setAirData((d) => ({ ...d, sectionB: { ...d.sectionB, [field]: value } }));
     const setAirC = (field: string, value: string) => setAirData((d) => ({ ...d, sectionC: { ...d.sectionC, [field]: value } }));
+
+    const updateDimensionRow = (i: number, field: string, val: string) => {
+        setDimensionRows((prev) => prev.map((r, idx) => {
+            if (idx !== i) return r;
+            const updated = { ...r, [field]: val };
+            const rowCbm = calculateRowCbm(updated);
+            updated.cbm = rowCbm > 0 ? rowCbm.toFixed(4) : '';
+            return updated;
+        }));
+    };
 
     if (!isOpen) return null;
 
@@ -696,12 +755,30 @@ function CreateInquiryModal({
                             <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">C. CARGO {"&"} CONTAINER DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3 mb-4">
                                 <textarea placeholder="1. Commodity Description" value={sC.commodityDescription || ''} onChange={(e) => setC('commodityDescription', e.target.value)} rows={2} className={`col-span-2 ${inputClass}`} />
-                                <input type="text" placeholder="2. HS Code" value={sC.hsCode || ''} onChange={(e) => setC('hsCode', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="3. Total Net Weight (KG)" value={sC.totalNetWeight || ''} onChange={(e) => setC('totalNetWeight', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="4. Total Gross Weight (KG)" value={sC.totalGrossWeight || ''} onChange={(e) => setC('totalGrossWeight', e.target.value)} className={inputClass} />
+                                <HsCodeSearchInput value={sC.hsCode || ''} onChange={(v) => setC('hsCode', v)} className={inputClass} />
+                                <div className="flex gap-2">
+                                    <input type="text" placeholder="3. Total Net Weight" value={sC.totalNetWeight || ''} onChange={(e) => setC('totalNetWeight', e.target.value)} onBlur={(e) => setC('totalNetWeight', formatIntegerWithTwoDecimals(e.target.value))} className={inputClass} />
+                                    <select value={sC.totalNetWeightUnit || 'KG'} onChange={(e) => setC('totalNetWeightUnit', e.target.value)} className="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-[#010073] focus:outline-none w-32 shrink-0 bg-white">
+                                        <option value="KG">KG</option>
+                                        <option value="Gram">Gram</option>
+                                        <option value="Ton">Ton</option>
+                                        <option value="Pound (lb)">Pound (lb)</option>
+                                        <option value="Ounce (oz)">Ounce (oz)</option>
+                                    </select>
+                                </div>
+                                <div className="flex gap-2">
+                                    <input type="text" placeholder="4. Total Gross Weight" value={sC.totalGrossWeight || ''} onChange={(e) => setC('totalGrossWeight', e.target.value)} onBlur={(e) => setC('totalGrossWeight', formatIntegerWithTwoDecimals(e.target.value))} className={inputClass} />
+                                    <select value={sC.totalGrossWeightUnit || 'KG'} onChange={(e) => setC('totalGrossWeightUnit', e.target.value)} className="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-[#010073] focus:outline-none w-32 shrink-0 bg-white">
+                                        <option value="KG">KG</option>
+                                        <option value="Gram">Gram</option>
+                                        <option value="Ton">Ton</option>
+                                        <option value="Pound (lb)">Pound (lb)</option>
+                                        <option value="Ounce (oz)">Ounce (oz)</option>
+                                    </select>
+                                </div>
                                 <input type="text" placeholder="5. Total Volume (CBM)" value={sC.totalVolume || ''} onChange={(e) => setC('totalVolume', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="6. No. of Packages" value={sC.noOfPackages || ''} onChange={(e) => setC('noOfPackages', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="7. Package Type" value={sC.packageType || ''} onChange={(e) => setC('packageType', e.target.value)} className={inputClass} />
+                                <PackageTypeSelect value={sC.packageType || ''} onChange={(v) => setC('packageType', v)} className={inputClass} />
                                 <select value={sC.cargoNature || ''} onChange={(e) => setC('cargoNature', e.target.value)} className={inputClass}>
                                     <option value="">8. Cargo Nature</option>
                                     {['Dry', 'Liquid', 'Gas', 'Solid Bulk', 'Packaged', 'Containerized', 'Loose', 'Palletized', 'Bagged', 'Crated', 'Drummed', 'Bundled', 'Refrigerated', 'Frozen', 'Temperature Controlled', 'Perishable', 'Non-Perishable', 'Fragile', 'Hazardous', 'Non-Hazardous', 'Flammable', 'Explosive', 'Corrosive', 'Toxic', 'Radioactive', 'Oversized', 'Heavy Lift', 'High Value', 'Moisture Sensitive', 'Dusty', 'Odorous', 'Hygroscopic', 'Livestock', 'Project Cargo'].map((nature) => (
@@ -749,7 +826,7 @@ function CreateInquiryModal({
                                 <table className="w-full text-xs">
                                     <thead>
                                         <tr className="bg-[#010073] text-white">
-                                            {['S.No.', 'No. of Packages', 'Length', 'Width', 'Height', 'Unit', ''].map((h) => (
+                                            {['S.No.', 'No. of Packages', 'Length', 'Width', 'Height', 'Unit', 'CBM', ''].map((h) => (
                                                 <th key={h} className="px-2 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
                                             ))}
                                         </tr>
@@ -760,16 +837,21 @@ function CreateInquiryModal({
                                                 <td className="px-2 py-1 text-gray-400 text-center">{i + 1}</td>
                                                 {(['noOfPackages', 'length', 'width', 'height'] as const).map((field) => (
                                                     <td key={field} className="px-1 py-1">
-                                                        <input value={row[field]} onChange={(e) => setDimensionRows(dimensionRows.map((r, idx) => idx === i ? { ...r, [field]: e.target.value } : r))} className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none" />
+                                                        <input value={row[field]} onChange={(e) => updateDimensionRow(i, field, e.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none" />
                                                     </td>
                                                 ))}
                                                 <td className="px-1 py-1">
-                                                    <select value={row.unit || 'cm'} onChange={(e) => setDimensionRows(dimensionRows.map((r, idx) => idx === i ? { ...r, unit: e.target.value } : r))} className="w-full rounded border border-gray-300 px-1 py-1 text-xs focus:border-[#010073] focus:outline-none">
+                                                    <select value={row.unit || 'cm'} onChange={(e) => updateDimensionRow(i, 'unit', e.target.value)} className="w-full rounded border border-gray-300 px-1 py-1 text-xs focus:border-[#010073] focus:outline-none">
                                                         <option value="mm">mm</option>
                                                         <option value="cm">cm</option>
                                                         <option value="m">m</option>
-                                                        <option value="feet">feet</option>
+                                                        <option value="ft">Feet (ft)</option>
+                                                        <option value="yd">Yard (yd)</option>
+                                                        <option value="in">Inches (in)</option>
                                                     </select>
+                                                </td>
+                                                <td className="px-1 py-1 font-semibold text-gray-700 vertical-middle">
+                                                    {row.cbm || '0.0000'}
                                                 </td>
                                                 <td className="px-1 py-1 text-center">
                                                     <button type="button" onClick={() => setDimensionRows(dimensionRows.filter((_, idx) => idx !== i))} className="text-red-500 hover:text-red-700">&#x2715;</button>
