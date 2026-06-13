@@ -656,7 +656,13 @@ function CreateInquiryModal({
                                 <input type="text" placeholder="Service Type (Inquiry Type)" value={sA.serviceType || ''} onChange={(e) => setA('serviceType', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="Carrier Name" value={sA.carrierName || ''} onChange={(e) => setA('carrierName', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="Service Contract Ref." value={sA.serviceContractRef || ''} onChange={(e) => setA('serviceContractRef', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="Freight Mode" value={sA.freightMode || ''} onChange={(e) => setA('freightMode', e.target.value)} className={inputClass} />
+                                <select value={sA.freightMode || ''} onChange={(e) => setA('freightMode', e.target.value)} className={inputClass}>
+                                    <option value="">Select Freight Mode</option>
+                                    <option value="OCEAN(FCL)">OCEAN(FCL)</option>
+                                    <option value="OCEAN(LCL)">OCEAN(LCL)</option>
+                                    <option value="Road Transport">Road Transport</option>
+                                    <option value="Rail Transport">Rail Transport</option>
+                                </select>
                                 <div><label className="block text-xs text-gray-500 mb-1">Validity Required Till</label><input type="date" value={sA.validityRequiredTill || ''} onChange={(e) => setA('validityRequiredTill', e.target.value)} className={inputClass} /></div>
                                 <input type="text" placeholder="Shipment Direction" value={sA.shipmentDirection || ''} onChange={(e) => setA('shipmentDirection', e.target.value)} className={`col-span-2 ${inputClass}`} />
                             </div>

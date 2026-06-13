@@ -1,4 +1,5 @@
 import logoSrc from "../../imports/image-1.png";
+import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
 
 export interface InquiryPrintData {
   id?: string;
@@ -109,9 +110,20 @@ const chargeRows = (title: string, charges: any, formType?: string) => {
   const rowCells = ([key, row]: any) => {
     const sno = Number(key);
     const head = heads[sno - 1] || row.name || `Charge ${key}`;
-    if (isOcean) return [key, head, row.currency, row.rate, row.containerType, row.perUnit, row.validity, row.remarks];
-    if (isAir) return [key, head, row.basis, row.currency, row.rateUsd || row.rate, row.rateInr, row.amount, row.remarks];
-    return [key, head, row.unit, row.rate, row.qtyDuration || row.qty || row.duration, row.amount];
+    if (isOcean) return [key, head, row.currency, formatIntegerWithTwoDecimals(row.rate), row.containerType, row.perUnit, row.validity, row.remarks];
+    if (isAir) return [
+      key, head, row.basis, row.currency,
+      formatIntegerWithTwoDecimals(row.rateUsd || row.rate),
+      formatIntegerWithTwoDecimals(row.rateInr),
+      formatIntegerWithTwoDecimals(row.amount),
+      row.remarks,
+    ];
+    return [
+      key, head, row.unit,
+      formatIntegerWithTwoDecimals(row.rate),
+      row.qtyDuration || row.qty || row.duration,
+      formatIntegerWithTwoDecimals(row.amount),
+    ];
   };
   return `
     <div class="section-wrap">
@@ -122,9 +134,9 @@ const chargeRows = (title: string, charges: any, formType?: string) => {
         ${(charges?.totalRate || charges?.totalUsd || charges?.totalInr || charges?.totalAmount || charges?.total) ? `<tr style="background:#010073;color:#fff;font-weight:700;">
           <td colspan="${Math.max(2, headerCells.length - 4)}" style="border:1px solid #010073;padding:6px 8px;font-size:10px;">TOTAL</td>
           <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalCurrency)}</td>
-          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalRate || charges.totalUsd || charges.total)}</td>
-          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalInr)}</td>
-          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalAmount)}</td>
+          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(formatIntegerWithTwoDecimals(charges.totalRate || charges.totalUsd || charges.total))}</td>
+          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(formatIntegerWithTwoDecimals(charges.totalInr))}</td>
+          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(formatIntegerWithTwoDecimals(charges.totalAmount))}</td>
         </tr>` : ""}
       </table>
     </div>`;
@@ -147,7 +159,7 @@ const pick = (data: any, keys: string[]) => {
 const displayFieldValue = (data: any, def: FieldDef) => {
   const value = pick(data, def.keys);
   if (def.date && value) return fmt(String(value));
-  return isBlank(value) ? "-" : value;
+  return isBlank(value) ? "-" : formatFinancialOrWeightValue(def.label, value);
 };
 
 const renderFieldSection = (section: SectionDef) => {

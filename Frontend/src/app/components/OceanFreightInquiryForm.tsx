@@ -5,6 +5,10 @@ import logoSrc from "../../imports/image-1.png";
 import { PortSearchInput } from "./PortSearchInput";
 import { ShippingLineInput } from "./ShippingLineInput";
 import { IncotermInput } from "./IncotermInput";
+import { ContainerTypeSelect } from "./ContainerTypeSelect";
+import { PaymentTermSelect } from "./PaymentTermSelect";
+import { CurrencySelect } from "./CurrencySelect";
+import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 interface FormData {
@@ -70,25 +74,7 @@ const ROW_BG: Record<RowColor, string> = {
   yellow: "bg-amber-50",
 };
 
-const CURRENCIES = [
-  "AED", "AUD", "BDT", "BHD", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK",
-  "EGP", "EUR", "GBP", "HKD", "HUF", "IDR", "ILS", "INR", "JPY", "KES",
-  "KRW", "KWD", "LKR", "MAD", "MXN", "MYR", "NGN", "NOK", "NZD", "OMR",
-  "PHP", "PKR", "PLN", "QAR", "RUB", "SAR", "SEK", "SGD", "THB", "TRY",
-  "TWD", "UAH", "USD", "VND", "ZAR",
-];
-
-const CURRENCY_LABELS: Record<string, string> = {
-  AED: "UAE Dirham", AUD: "Australian Dollar", BDT: "Bangladeshi Taka",
-  BHD: "Bahraini Dinar", BRL: "Brazilian Real", CAD: "Canadian Dollar",
-  CHF: "Swiss Franc", CNY: "Chinese Yuan", EUR: "Euro", GBP: "British Pound",
-  HKD: "Hong Kong Dollar", INR: "Indian Rupee", JPY: "Japanese Yen",
-  KWD: "Kuwaiti Dinar", MYR: "Malaysian Ringgit", NOK: "Norwegian Krone",
-  NZD: "New Zealand Dollar", OMR: "Omani Rial", QAR: "Qatari Riyal",
-  RUB: "Russian Ruble", SAR: "Saudi Riyal", SEK: "Swedish Krona",
-  SGD: "Singapore Dollar", THB: "Thai Baht", TRY: "Turkish Lira",
-  USD: "US Dollar", ZAR: "South African Rand",
-};
+// CURRENCIES and CURRENCY_LABELS removed as they are now handled by CurrencySelect
 
 const PER_UNIT_OPTIONS = [
   "Per Container", "Per B/L", "Per Shipment", "Per CBM", "Per W/M", "Per MT",
@@ -97,11 +83,9 @@ const PER_UNIT_OPTIONS = [
   "Per HBL", "Per piece", "Per drum", "Min", "Max",
 ];
 
-const CONTAINER_TYPES = ["20GP", "40GP", "40HC", "20RF", "40RF", "20OT", "40OT", "20FR", "40FR"];
+// CONTAINER_TYPES removed as it is now handled by ContainerTypeSelect
 
-const PAYMENT_TERMS_OPTIONS = [
-  "Prepaid", "Collect", "Net 15 Days", "Net 30 Days", "Net 45 Days", "Net 60 Days", "Advance",
-];
+// PAYMENT_TERMS_OPTIONS removed as it is now handled by PaymentTermSelect
 
 const SAILING_FREQ_OPTIONS = [
   "Daily", "Weekly", "Bi-Weekly", "Twice Weekly", "Monthly", "On Request",
@@ -124,7 +108,7 @@ const ReadOnlyField: React.FC<{
     <label className={lbl}>{label}</label>
     {multiline
       ? <textarea value={value || ""} disabled rows={2} className={roInput + " resize-none"} />
-      : <input type="text" value={value || ""} disabled className={roInput} />}
+      : <input type="text" value={formatFinancialOrWeightValue(label, value)} disabled className={roInput} />}
   </div>
 );
 
@@ -309,7 +293,6 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
               <div><label className={lbl}>Port of Loading (POL)</label><PortSearchInput value={sB.portOfLoading || ""} onChange={() => { }} disabled className={roInput} /></div>
               <div><label className={lbl}>Port of Discharge (POD)</label><PortSearchInput value={sB.portOfDischarge || ""} onChange={() => { }} disabled className={roInput} /></div>
               <ReadOnlyField label="CFS of Origin" value={sB.cfsOrigin} />
-              <ReadOnlyField label="CFS of Destination" value={sB.cfsDestination} />
               <div className="col-span-2"><label className={lbl}>Preferred Route (Via)</label><PortSearchInput value={sB.preferredRoute || ""} onChange={() => { }} disabled className={roInput} /></div>
               <ReadOnlyField label="Preferred ETD" value={sB.preferredEtd ? new Date(sB.preferredEtd).toLocaleDateString("en-GB") : ""} />
               <ReadOnlyField label="Required ETA" value={sB.requiredEta ? new Date(sB.requiredEta).toLocaleDateString("en-GB") : ""} />
@@ -430,6 +413,8 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                       )}
                     </th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-[#010073]">Qty</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Container Type</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Per Unit</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Validity</th>
@@ -442,21 +427,62 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                       <td className="px-3 py-1.5 border border-gray-200 text-xs text-gray-400 text-center">{ch.sno}</td>
                       <td className="px-3 py-1.5 border border-gray-200 text-xs font-medium text-gray-800">{ch.name}</td>
                       <td className="px-1 py-1 border border-gray-200">
-                        <select {...register(`sectionD.charges.${ch.sno}.currency` as any)} disabled={isView} className={tblSelect}>
-                          <option value="">— Select —</option>
-                          {CURRENCIES.map(c => (
-                            <option key={c} value={c}>{c}{CURRENCY_LABELS[c] ? ` – ${CURRENCY_LABELS[c]}` : ""}</option>
-                          ))}
-                        </select>
+                        <CurrencySelect
+                          value={(watch(`sectionD.charges.${ch.sno}.currency` as any) as string) || ""}
+                          onChange={(v) => setValue(`sectionD.charges.${ch.sno}.currency` as any, v)}
+                          disabled={isView}
+                          compact
+                        />
                       </td>
                       <td className="px-1 py-1 border border-gray-200">
-                        <input {...register(`sectionD.charges.${ch.sno}.rate` as any)} disabled={isView} placeholder="0.00" className={tblInput} />
+                        <input
+                          {...register(`sectionD.charges.${ch.sno}.rate` as any)}
+                          onBlur={(event) => setValue(`sectionD.charges.${ch.sno}.rate` as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
+                          disabled={isView}
+                          placeholder="0.00"
+                          className={tblInput}
+                        />
+                      </td>
+                      {/* Qty */}
+                      <td className="px-1 py-1 border border-gray-200">
+                        <input
+                          {...register(`sectionD.charges.${ch.sno}.qty` as any)}
+                          disabled={isView}
+                          placeholder="1"
+                          type="number"
+                          min="0"
+                          step="any"
+                          className={tblInput}
+                        />
+                      </td>
+                      {/* Amount = Qty × Rate (read-only, auto-calculated) */}
+                      <td className="px-1 py-1 border border-gray-200">
+                        <input
+                          readOnly
+                          value={(() => {
+                            const rate = parseFloat((watch(`sectionD.charges.${ch.sno}.rate` as any) as string) || "0");
+                            const qty  = parseFloat((watch(`sectionD.charges.${ch.sno}.qty`  as any) as string) || "0");
+                            if (!rate || !qty) return "";
+                            return (rate * qty).toFixed(2);
+                          })()}
+                          placeholder="—"
+                          className={tblInput + " bg-blue-50 text-blue-800 font-semibold cursor-default"}
+                        />
                       </td>
                       <td className="px-1 py-1 border border-gray-200">
-                        <select {...register(`sectionD.charges.${ch.sno}.containerType` as any)} disabled={isView} className={tblSelect}>
-                          <option value="">— Select —</option>
-                          {CONTAINER_TYPES.map(o => <option key={o} value={o}>{o}</option>)}
-                        </select>
+                        {isView ? (
+                          <input
+                            {...register(`sectionD.charges.${ch.sno}.containerType` as any)}
+                            disabled
+                            className={tblInput}
+                          />
+                        ) : (
+                          <ContainerTypeSelect
+                            value={(watch(`sectionD.charges.${ch.sno}.containerType` as any) as string) || ""}
+                            onChange={(v) => setValue(`sectionD.charges.${ch.sno}.containerType` as any, v)}
+                            compact
+                          />
+                        )}
                       </td>
                       <td className="px-1 py-1 border border-gray-200">
                         <select {...register(`sectionD.charges.${ch.sno}.perUnit` as any)} disabled={isView} className={tblSelect}>
@@ -476,15 +502,32 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                   <tr className="bg-[#010073] text-white font-bold">
                     <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={2}>TOTAL ESTIMATED COST</td>
                     <td className="px-1 py-1 border border-[#010073]">
-                      <select {...register("sectionD.totalCurrency" as any)} disabled={isView}
-                        className={tblSelect + " !bg-transparent !text-white !border-white/30 [&>option]:text-black [&>option]:bg-white"}>
-                        <option value="">— Select —</option>
-                        {CURRENCIES.map(c => <option key={c} value={c} className="text-black">{c}</option>)}
-                      </select>
+                      <CurrencySelect
+                        value={(watch("sectionD.totalCurrency" as any) as string) || ""}
+                        onChange={(v) => setValue("sectionD.totalCurrency" as any, v)}
+                        disabled={isView}
+                        compact
+                        className="!bg-transparent !text-white !border-white/30"
+                      />
                     </td>
                     <td className="px-1 py-1 border border-[#010073]">
-                      <input {...register("sectionD.totalRate" as any)} disabled={isView} placeholder="0.00"
+                      <input {...register("sectionD.totalRate" as any)}
+                        onBlur={(event) => setValue("sectionD.totalRate" as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
+                        disabled={isView} placeholder="0.00"
                         className={tblInput + " !bg-white/10 !text-white !border-white/30"} />
+                    </td>
+                    {/* Total Qty — blank spacer */}
+                    <td className="px-3 py-2 border border-[#010073]"></td>
+                    {/* Total Amount — sum of all row amounts */}
+                    <td className="px-2 py-1 border border-[#010073] text-right font-mono text-xs">
+                      {(() => {
+                        const total = CHARGE_HEADS.reduce((sum, ch) => {
+                          const rate = parseFloat((watch(`sectionD.charges.${ch.sno}.rate` as any) as string) || "0");
+                          const qty  = parseFloat((watch(`sectionD.charges.${ch.sno}.qty`  as any) as string) || "0");
+                          return sum + (isNaN(rate) || isNaN(qty) ? 0 : rate * qty);
+                        }, 0);
+                        return total > 0 ? total.toFixed(2) : "—";
+                      })()}
                     </td>
                     <td className="px-3 py-2 border border-[#010073]" colSpan={4}></td>
                   </tr>
@@ -587,10 +630,10 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 {isView ? (
                   <input {...register("sectionF.paymentTerms")} disabled className={roInput} />
                 ) : (
-                  <select {...register("sectionF.paymentTerms")} className={edSelect}>
-                    <option value="">— Select —</option>
-                    {PAYMENT_TERMS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-                  </select>
+                  <PaymentTermSelect
+                    value={(watch("sectionF.paymentTerms") as string) || ""}
+                    onChange={(v) => setValue("sectionF.paymentTerms" as any, v)}
+                  />
                 )}
               </div>
               <div>
