@@ -9,6 +9,7 @@ import { ContainerTypeSelect } from "./ContainerTypeSelect";
 import { PaymentTermSelect } from "./PaymentTermSelect";
 import { CurrencySelect } from "./CurrencySelect";
 import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
+import { convertCurrency } from "../utils/currencyConversion";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 interface FormData {
@@ -146,6 +147,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
   const [formMode, setFormMode] = useState<"EDIT" | "VIEW">("EDIT");
   const [rejectionRemarks, setRejectionRemarks] = useState<string | null>(null);
   const [applyAllCurrency, setApplyAllCurrency] = useState(false);
+  const [convertingRates, setConvertingRates] = useState<Set<string>>(new Set());
 
   const { register, handleSubmit, reset, setValue, watch } = useForm<FormData>();
   const firstRowCurrency = watch("sectionD.charges.1.currency");
@@ -156,6 +158,48 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
       setValue("sectionD.totalCurrency" as any, firstRowCurrency);
     }
   }, [firstRowCurrency, applyAllCurrency, setValue]);
+
+  /* ─── Handle currency change and conversion ────────────────── */
+  const handleCurrencyAndRateChange = async (chargeIndex: number, newCurrency: string, currentRate: string) => {
+    try {
+      const rateNum = parseFloat(currentRate) || 0;
+
+      if (newCurrency === "INR" || rateNum === 0) {
+        // If INR or no rate, just update rate INR with the current rate
+        setValue(`sectionD.charges.${chargeIndex}.rateInr` as any, formatIntegerWithTwoDecimals(currentRate));
+        return;
+      }
+
+      // Mark this charge as converting
+      setConvertingRates(prev => new Set([...prev, `charge-${chargeIndex}`]));
+
+      // Convert the rate to INR
+      const convertedRate = await convertCurrency(rateNum, newCurrency, "INR");
+
+      if (convertedRate > 0) {
+        setValue(`sectionD.charges.${chargeIndex}.rateInr` as any, formatIntegerWithTwoDecimals(convertedRate.toString()));
+      } else {
+        setError("Failed to fetch currency conversion rate. Please check your rate manually.");
+      }
+    } catch (err) {
+      console.error("Currency conversion error:", err);
+      setError("Error converting currency. Please try again.");
+    } finally {
+      setConvertingRates(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(`charge-${chargeIndex}`);
+        return newSet;
+      });
+    }
+  };
+
+  /* ─── Auto-calculate Amount (INR) = Qty * Rate (INR) ────────── */
+  const calculateAmount = (chargeIndex: number) => {
+    const qty = parseFloat(watch(`sectionD.charges.${chargeIndex}.qty` as any) as any) || 0;
+    const rateInr = parseFloat(watch(`sectionD.charges.${chargeIndex}.rateInr` as any) as any) || 0;
+    const amount = qty * rateInr;
+    return formatIntegerWithTwoDecimals(amount.toString());
+  };
 
   /* ─── Load ────────────────────────────────────────────────────────────── */
   useEffect(() => {
@@ -412,8 +456,9 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                       )}
                     </th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Rate (INR)</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-[#010073]">Qty</th>
-                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount</th>
+                    <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount (INR)</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Container Type</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Per Unit</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Validity</th>
@@ -428,7 +473,14 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                       <td className="px-1 py-1 border border-gray-200">
                         <CurrencySelect
                           value={(watch(`sectionD.charges.${ch.sno}.currency` as any) as string) || ""}
-                          onChange={(v) => setValue(`sectionD.charges.${ch.sno}.currency` as any, v)}
+                          onChange={(v) => {
+                            setValue(`sectionD.charges.${ch.sno}.currency` as any, v);
+                            // Auto-convert rate when currency changes
+                            const currentRate = watch(`sectionD.charges.${ch.sno}.rate` as any) as string;
+                            if (currentRate) {
+                              handleCurrencyAndRateChange(ch.sno, v, currentRate);
+                            }
+                          }}
                           disabled={isView}
                           compact
                         />
@@ -436,16 +488,48 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                       <td className="px-1 py-1 border border-gray-200">
                         <input
                           {...register(`sectionD.charges.${ch.sno}.rate` as any)}
-                          onBlur={(event) => setValue(`sectionD.charges.${ch.sno}.rate` as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
+                          onBlur={(event) => {
+                            setValue(`sectionD.charges.${ch.sno}.rate` as any, formatIntegerWithTwoDecimals(event.currentTarget.value));
+                            // Auto-convert rate when it changes
+                            const currency = watch(`sectionD.charges.${ch.sno}.currency` as any) as string;
+                            if (currency && currency !== "INR") {
+                              handleCurrencyAndRateChange(ch.sno, currency, event.currentTarget.value);
+                            } else if (currency === "INR") {
+                              setValue(`sectionD.charges.${ch.sno}.rateInr` as any, formatIntegerWithTwoDecimals(event.currentTarget.value));
+                            }
+                          }}
                           disabled={isView}
                           placeholder="0.00"
                           className={tblInput}
                         />
                       </td>
+                      {/* Rate (INR) - converted from Rate based on Currency */}
+                      <td className="px-1 py-1 border border-gray-200 relative">
+                        <input
+                          {...register(`sectionD.charges.${ch.sno}.rateInr` as any)}
+                          onBlur={(event) => setValue(`sectionD.charges.${ch.sno}.rateInr` as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
+                          disabled={isView || convertingRates.has(`charge-${ch.sno}`)}
+                          placeholder="0.00"
+                          className={tblInput + (convertingRates.has(`charge-${ch.sno}`) ? " opacity-50" : "")}
+                        />
+                        {convertingRates.has(`charge-${ch.sno}`) && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="animate-spin h-3 w-3 border-2 border-[#010073] border-t-transparent rounded-full" />
+                          </div>
+                        )}
+                      </td>
                       {/* Qty */}
                       <td className="px-1 py-1 border border-gray-200">
                         <input
                           {...register(`sectionD.charges.${ch.sno}.qty` as any)}
+                          onBlur={(event) => {
+                            setValue(`sectionD.charges.${ch.sno}.qty` as any, formatIntegerWithTwoDecimals(event.currentTarget.value));
+                            // Auto-update amount when qty changes
+                            setTimeout(() => {
+                              const amount = calculateAmount(ch.sno);
+                              setValue(`sectionD.charges.${ch.sno}.amount` as any, amount);
+                            }, 0);
+                          }}
                           disabled={isView}
                           placeholder="1"
                           type="number"
@@ -454,16 +538,11 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                           className={tblInput}
                         />
                       </td>
-                      {/* Amount = Qty × Rate (read-only, auto-calculated) */}
+                      {/* Amount (INR) = Qty × Rate (INR) (read-only, auto-calculated) */}
                       <td className="px-1 py-1 border border-gray-200">
                         <input
                           readOnly
-                          value={(() => {
-                            const rate = parseFloat((watch(`sectionD.charges.${ch.sno}.rate` as any) as string) || "0");
-                            const qty = parseFloat((watch(`sectionD.charges.${ch.sno}.qty` as any) as string) || "0");
-                            if (!rate || !qty) return "";
-                            return (rate * qty).toFixed(2);
-                          })()}
+                          value={calculateAmount(ch.sno)}
                           placeholder="—"
                           className={tblInput + " bg-blue-50 text-blue-800 font-semibold cursor-default"}
                         />
@@ -499,36 +578,18 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                   ))}
                   {/* Total row */}
                   <tr className="bg-[#010073] text-white font-bold">
-                    <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={2}>TOTAL ESTIMATED COST</td>
-                    <td className="px-1 py-1 border border-[#010073]">
-                      <CurrencySelect
-                        value={(watch("sectionD.totalCurrency" as any) as string) || ""}
-                        onChange={(v) => setValue("sectionD.totalCurrency" as any, v)}
-                        disabled={isView}
-                        compact
-                        className="!bg-transparent !text-white !border-white/30"
-                      />
-                    </td>
-                    <td className="px-1 py-1 border border-[#010073]">
-                      <input {...register("sectionD.totalRate" as any)}
-                        onBlur={(event) => setValue("sectionD.totalRate" as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                        disabled={isView} placeholder="0.00"
-                        className={tblInput + " !bg-white/10 !text-white !border-white/30"} />
-                    </td>
-                    {/* Total Qty — blank spacer */}
-                    <td className="px-3 py-2 border border-[#010073]"></td>
-                    {/* Total Amount — sum of all row amounts */}
-                    <td className="px-2 py-1 border border-[#010073] text-right font-mono text-xs">
+                    <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={9}>TOTAL ESTIMATED COST (INR)</td>
+                    <td className="px-2 py-1 border border-[#010073] text-right font-mono text-sm">
                       {(() => {
                         const total = CHARGE_HEADS.reduce((sum, ch) => {
-                          const rate = parseFloat((watch(`sectionD.charges.${ch.sno}.rate` as any) as string) || "0");
+                          const rateInr = parseFloat((watch(`sectionD.charges.${ch.sno}.rateInr` as any) as string) || "0");
                           const qty = parseFloat((watch(`sectionD.charges.${ch.sno}.qty` as any) as string) || "0");
-                          return sum + (isNaN(rate) || isNaN(qty) ? 0 : rate * qty);
+                          return sum + (isNaN(rateInr) || isNaN(qty) ? 0 : rateInr * qty);
                         }, 0);
-                        return total > 0 ? total.toFixed(2) : "—";
+                        return total > 0 ? total.toFixed(2) : "0.00";
                       })()}
                     </td>
-                    <td className="px-3 py-2 border border-[#010073]" colSpan={4}></td>
+                    <td className="px-3 py-2 border border-[#010073]"></td>
                   </tr>
                 </tbody>
               </table>

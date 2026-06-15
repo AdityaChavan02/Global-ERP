@@ -247,6 +247,20 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
     });
 
     /* ─── Auto-calculate total amounts in charge tables ─────────────────────── */
+    const calculateF1Amount = (chargeIndex: number) => {
+        const rate = parseFloat((document.querySelector(`input[name="sectionF1.charges.${chargeIndex}.rate"]`) as HTMLInputElement)?.value) || 0;
+        const qty = parseFloat((document.querySelector(`input[name="sectionF1.charges.${chargeIndex}.qty"]`) as HTMLInputElement)?.value) || 0;
+        const duration = parseFloat((document.querySelector(`input[name="sectionF1.charges.${chargeIndex}.duration"]`) as HTMLInputElement)?.value) || 1;
+        return duration > 0 ? ((rate * qty) / duration).toFixed(2) : "0.00";
+    };
+
+    const calculateF2Amount = (chargeIndex: number) => {
+        const rate = parseFloat((document.querySelector(`input[name="sectionF2.charges.${chargeIndex}.rate"]`) as HTMLInputElement)?.value) || 0;
+        const qty = parseFloat((document.querySelector(`input[name="sectionF2.charges.${chargeIndex}.qty"]`) as HTMLInputElement)?.value) || 0;
+        const duration = parseFloat((document.querySelector(`input[name="sectionF2.charges.${chargeIndex}.duration"]`) as HTMLInputElement)?.value) || 1;
+        return duration > 0 ? ((rate * qty) / duration).toFixed(2) : "0.00";
+    };
+
     const calculateF1Total = () => {
         setTimeout(() => {
             let total = 0;
@@ -591,9 +605,10 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                         <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-[#010073]">S.No.</th>
                                         <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Unit</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Rate (INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Qty / Duration</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-[#010073]">Qty</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Duration</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-32 border border-[#010073]">Amount (INR)<br /><span className="font-normal text-[9px]">Rate×Qty/Duration</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -618,32 +633,39 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                             <td className="px-1 py-1 border border-gray-200">
                                                 <input {...register(`sectionF1.charges.${ch.sno}.rate`)}
                                                     onChange={(e) => {
-                                                        const rate = parseFloat(e.target.value) || 0;
-                                                        const qtyDuration = document.querySelector(`input[name="sectionF1.charges.${ch.sno}.qtyDuration"]`) as HTMLInputElement;
-                                                        const qty = parseFloat(qtyDuration?.value) || 0;
-                                                        const amount = rate * qty;
-                                                        setValue(`sectionF1.charges.${ch.sno}.amount`, amount.toFixed(2));
+                                                        setValue(`sectionF1.charges.${ch.sno}.rate`, e.target.value);
+                                                        const amount = calculateF1Amount(ch.sno);
+                                                        setValue(`sectionF1.charges.${ch.sno}.amount`, amount);
                                                         calculateF1Total();
                                                     }}
                                                     onBlur={(event) => setValue(`sectionF1.charges.${ch.sno}.rate`, formatIntegerWithTwoDecimals(event.currentTarget.value))}
                                                     disabled={isView} placeholder="0.00" className={tableCellInputClass} />
                                             </td>
                                             <td className="px-1 py-1 border border-gray-200">
-                                                <input {...register(`sectionF1.charges.${ch.sno}.qtyDuration`)}
+                                                <input {...register(`sectionF1.charges.${ch.sno}.qty`)}
                                                     onChange={(e) => {
-                                                        const qty = parseFloat(e.target.value) || 0;
-                                                        const rateField = document.querySelector(`input[name="sectionF1.charges.${ch.sno}.rate"]`) as HTMLInputElement;
-                                                        const rate = parseFloat(rateField?.value) || 0;
-                                                        const amount = rate * qty;
-                                                        setValue(`sectionF1.charges.${ch.sno}.amount`, amount.toFixed(2));
+                                                        setValue(`sectionF1.charges.${ch.sno}.qty`, e.target.value);
+                                                        const amount = calculateF1Amount(ch.sno);
+                                                        setValue(`sectionF1.charges.${ch.sno}.amount`, amount);
                                                         calculateF1Total();
                                                     }}
                                                     disabled={isView} placeholder="e.g. 100" className={tableCellInputClass} />
                                             </td>
                                             <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF1.charges.${ch.sno}.duration`)}
+                                                    onChange={(e) => {
+                                                        setValue(`sectionF1.charges.${ch.sno}.duration`, e.target.value);
+                                                        const amount = calculateF1Amount(ch.sno);
+                                                        setValue(`sectionF1.charges.${ch.sno}.amount`, amount);
+                                                        calculateF1Total();
+                                                    }}
+                                                    disabled={isView} placeholder="e.g. 1" className={tableCellInputClass} />
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
                                                 <input {...register(`sectionF1.charges.${ch.sno}.amount`)}
-                                                    onBlur={(event) => setValue(`sectionF1.charges.${ch.sno}.amount`, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                                                    disabled={isView} placeholder="0.00" className={tableCellInputClass} />
+                                                    value={calculateF1Amount(ch.sno)}
+                                                    readOnly
+                                                    placeholder="0.00" className={tableCellInputClass + " bg-blue-50 text-blue-800 font-semibold cursor-default"} />
                                             </td>
                                         </tr>
                                     ))}
@@ -676,9 +698,10 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                         <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-[#010073]">S.No.</th>
                                         <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Unit</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Rate (INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Qty / Duration</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-[#010073]">Qty</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Duration</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-32 border border-[#010073]">Amount (INR)<br /><span className="font-normal text-[9px]">Rate×Qty/Duration</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -703,32 +726,39 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                             <td className="px-1 py-1 border border-gray-200">
                                                 <input {...register(`sectionF2.charges.${ch.sno}.rate`)}
                                                     onChange={(e) => {
-                                                        const rate = parseFloat(e.target.value) || 0;
-                                                        const qtyDuration = document.querySelector(`input[name="sectionF2.charges.${ch.sno}.qtyDuration"]`) as HTMLInputElement;
-                                                        const qty = parseFloat(qtyDuration?.value) || 0;
-                                                        const amount = rate * qty;
-                                                        setValue(`sectionF2.charges.${ch.sno}.amount`, amount.toFixed(2));
+                                                        setValue(`sectionF2.charges.${ch.sno}.rate`, e.target.value);
+                                                        const amount = calculateF2Amount(ch.sno);
+                                                        setValue(`sectionF2.charges.${ch.sno}.amount`, amount);
                                                         calculateF2Total();
                                                     }}
                                                     onBlur={(event) => setValue(`sectionF2.charges.${ch.sno}.rate`, formatIntegerWithTwoDecimals(event.currentTarget.value))}
                                                     disabled={isView} placeholder="0.00" className={tableCellInputClass} />
                                             </td>
                                             <td className="px-1 py-1 border border-gray-200">
-                                                <input {...register(`sectionF2.charges.${ch.sno}.qtyDuration`)}
+                                                <input {...register(`sectionF2.charges.${ch.sno}.qty`)}
                                                     onChange={(e) => {
-                                                        const qty = parseFloat(e.target.value) || 0;
-                                                        const rateField = document.querySelector(`input[name="sectionF2.charges.${ch.sno}.rate"]`) as HTMLInputElement;
-                                                        const rate = parseFloat(rateField?.value) || 0;
-                                                        const amount = rate * qty;
-                                                        setValue(`sectionF2.charges.${ch.sno}.amount`, amount.toFixed(2));
+                                                        setValue(`sectionF2.charges.${ch.sno}.qty`, e.target.value);
+                                                        const amount = calculateF2Amount(ch.sno);
+                                                        setValue(`sectionF2.charges.${ch.sno}.amount`, amount);
+                                                        calculateF2Total();
+                                                    }}
+                                                    disabled={isView} placeholder="e.g. 100" className={tableCellInputClass} />
+                                            </td>
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionF2.charges.${ch.sno}.duration`)}
+                                                    onChange={(e) => {
+                                                        setValue(`sectionF2.charges.${ch.sno}.duration`, e.target.value);
+                                                        const amount = calculateF2Amount(ch.sno);
+                                                        setValue(`sectionF2.charges.${ch.sno}.amount`, amount);
                                                         calculateF2Total();
                                                     }}
                                                     disabled={isView} placeholder="e.g. 3 months" className={tableCellInputClass} />
                                             </td>
                                             <td className="px-1 py-1 border border-gray-200">
                                                 <input {...register(`sectionF2.charges.${ch.sno}.amount`)}
-                                                    onBlur={(event) => setValue(`sectionF2.charges.${ch.sno}.amount`, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                                                    disabled={isView} placeholder="0.00" className={tableCellInputClass} />
+                                                    value={calculateF2Amount(ch.sno)}
+                                                    readOnly
+                                                    placeholder="0.00" className={tableCellInputClass + " bg-blue-50 text-blue-800 font-semibold cursor-default"} />
                                             </td>
                                         </tr>
                                     ))}

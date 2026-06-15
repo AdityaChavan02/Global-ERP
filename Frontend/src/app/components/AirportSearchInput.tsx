@@ -4,7 +4,7 @@
  * Loads airports.csv from /public once (cached globally), then provides
  * a fast in-memory searchable combobox.
  *
- * CSV columns used: iata_code, name, municipality, iso_country, icao_code, type
+ * CSV columns used: Continent, Region, Country/Territory, Location, Airport, IATA Code, State/Province (if any)
  *
  * Place your airports CSV at:  Frontend/public/airports.csv
  *
@@ -21,12 +21,13 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 
 /* ─── Types ────────────────────────────────────────────────────────────────── */
 interface Airport {
-    iata: string;       // e.g. "BOM"
-    icao: string;       // e.g. "VABB"
-    name: string;       // e.g. "Chhatrapati Shivaji Maharaj International Airport"
-    city: string;       // e.g. "Mumbai"
-    country: string;    // e.g. "IN"
-    type: string;       // e.g. "large_airport"
+    iata: string;           // e.g. "BOM"
+    name: string;           // e.g. "Bombay/Mumbai"
+    location: string;       // e.g. "Mumbai" (Location column)
+    country: string;        // e.g. "India"
+    continent: string;      // e.g. "Asia"
+    region: string;         // e.g. "South Asia"
+    state: string;          // e.g. "Maharashtra"
 }
 
 export type AirportMode = "airport" | "iata";
@@ -64,38 +65,43 @@ async function loadAirports(): Promise<Airport[]> {
         if (!res.ok) throw new Error("Failed to fetch airports.csv");
         const text = await res.text();
         const rows = text.split(/\r?\n/);
-        // Parse header — works with both full and slim CSV
+
+        // Parse header with new format
         const headers = rows[0].split(",").map((h) => h.replace(/"/g, "").trim());
         const idx = {
-            iata: headers.indexOf("iata_code"),
-            icao: headers.indexOf("icao_code"),
-            name: headers.indexOf("name"),
-            city: headers.indexOf("municipality"),
-            country: headers.indexOf("iso_country"),
-            type: headers.indexOf("type"),
+            continent: headers.indexOf("Continent"),
+            region: headers.indexOf("Region"),
+            country: headers.indexOf("Country/Territory"),
+            location: headers.indexOf("Location"),
+            name: headers.indexOf("Airport"),
+            iata: headers.indexOf("IATA Code"),
+            state: headers.indexOf("State/Province (if any)"),
         };
+
         const airports: Airport[] = [];
         for (let i = 1; i < rows.length; i++) {
             const row = rows[i];
             if (!row.trim()) continue;
             const cols = splitCsvRow(row);
             const iata = (cols[idx.iata] || "").replace(/"/g, "").trim();
-            if (!iata || iata.length !== 3) continue; // pre-filtered CSV already clean
+
+            // Skip if IATA code is missing or invalid
+            if (!iata || iata.length !== 3) continue;
+
             airports.push({
                 iata,
-                icao: (cols[idx.icao] || "").replace(/"/g, "").trim(),
                 name: (cols[idx.name] || "").replace(/"/g, "").trim(),
-                city: (cols[idx.city] || "").replace(/"/g, "").trim(),
+                location: (cols[idx.location] || "").replace(/"/g, "").trim(),
                 country: (cols[idx.country] || "").replace(/"/g, "").trim(),
-                type: (cols[idx.type] || "").replace(/"/g, "").trim(),
+                continent: (cols[idx.continent] || "").replace(/"/g, "").trim(),
+                region: (cols[idx.region] || "").replace(/"/g, "").trim(),
+                state: (cols[idx.state] || "").replace(/"/g, "").trim(),
             });
         }
-        // Sort: large airports first, then by IATA
-        airports.sort((a, b) => {
-            const order = { large_airport: 0, medium_airport: 1, small_airport: 2 };
-            const diff = (order[a.type as keyof typeof order] ?? 3) - (order[b.type as keyof typeof order] ?? 3);
-            return diff !== 0 ? diff : a.iata.localeCompare(b.iata);
-        });
+
+        // Sort alphabetically by IATA
+        airports.sort((a, b) => a.iata.localeCompare(b.iata));
+
         _cache = airports;
         notifyListeners();
         return airports;
@@ -124,37 +130,26 @@ function splitCsvRow(row: string): string[] {
     return result;
 }
 
-/* ─── Type badge colour ─────────────────────────────────────────────────────── */
-function typeBadge(type: string) {
-    if (type === "large_airport") return "bg-blue-100 text-blue-800";
-    if (type === "medium_airport") return "bg-sky-100 text-sky-700";
-    return "bg-gray-100 text-gray-600";
-}
-function typeLabel(type: string) {
-    if (type === "large_airport") return "Large";
-    if (type === "medium_airport") return "Medium";
-    return "Small";
-}
-
 /* ─── Score function for ranking results ────────────────────────────────────── */
 function score(airport: Airport, q: string): number {
     const ql = q.toLowerCase();
     if (airport.iata.toLowerCase() === ql) return 100;
     if (airport.iata.toLowerCase().startsWith(ql)) return 90;
-    if (airport.city.toLowerCase().startsWith(ql)) return 80;
+    if (airport.location.toLowerCase().startsWith(ql)) return 80;
     if (airport.name.toLowerCase().startsWith(ql)) return 70;
-    if (airport.city.toLowerCase().includes(ql)) return 60;
+    if (airport.location.toLowerCase().includes(ql)) return 60;
     if (airport.name.toLowerCase().includes(ql)) return 50;
     if (airport.country.toLowerCase() === ql) return 40;
-    if (airport.icao.toLowerCase().startsWith(ql)) return 30;
+    if (airport.country.toLowerCase().includes(ql)) return 35;
+    if (airport.region.toLowerCase().includes(ql)) return 30;
     return 0;
 }
 
 /* ─── Display formatter ─────────────────────────────────────────────────────── */
 function formatDisplay(a: Airport, mode: AirportMode): string {
     if (mode === "iata") return a.iata;
-    const city = a.city || a.name;
-    return `${a.iata} — ${city}${a.country ? `, ${a.country}` : ""}`;
+    // After selection: show "IATA | Airport Name | Country"
+    return `${a.iata} | ${a.name}${a.country ? ` | ${a.country}` : ""}`;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -317,25 +312,20 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
                                 ${i === highlightIdx ? "bg-white/20 text-white" : "bg-[#010073] text-white"}`}>
                                 {a.iata}
                             </span>
-                            {/* Name + city */}
+                            {/* Name + location + country */}
                             <div className="min-w-0 flex-1">
                                 <p className={`truncate font-medium text-xs ${i === highlightIdx ? "text-white" : "text-gray-800"}`}>
-                                    {a.city || a.name}
-                                    {a.city && a.name !== a.city && (
+                                    {a.name}
+                                    {a.location && a.name !== a.location && (
                                         <span className={`ml-1 font-normal ${i === highlightIdx ? "text-white/70" : "text-gray-400"}`}>
-                                            — {a.name.length > 40 ? a.name.slice(0, 40) + "…" : a.name}
+                                            ({a.location})
                                         </span>
                                     )}
                                 </p>
                                 <p className={`text-[10px] ${i === highlightIdx ? "text-white/70" : "text-gray-400"}`}>
-                                    {a.icao && a.icao !== "\\N" ? `ICAO: ${a.icao} · ` : ""}{a.country}
+                                    {a.country}{a.region ? ` · ${a.region}` : ""}{a.continent ? ` · ${a.continent}` : ""}
                                 </p>
                             </div>
-                            {/* Type badge */}
-                            <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase
-                                ${i === highlightIdx ? "bg-white/20 text-white" : typeBadge(a.type)}`}>
-                                {typeLabel(a.type)}
-                            </span>
                         </li>
                     ))}
                     <li className="px-3 py-1.5 text-[10px] text-gray-400 border-t border-gray-100 bg-gray-50 select-none">

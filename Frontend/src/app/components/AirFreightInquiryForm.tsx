@@ -6,6 +6,7 @@ import { AirportSearchInput } from "./AirportSearchInput";
 import { CurrencySelect } from "./CurrencySelect";
 import { PaymentTermSelect } from "./PaymentTermSelect";
 import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
+import { convertCurrency } from "../utils/currencyConversion";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 interface FormData {
@@ -205,6 +206,8 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
     const [formMode, setFormMode] = useState<"EDIT" | "VIEW">("EDIT");
     const [rejectionRemarks, setRejectionRemarks] = useState<string | null>(null);
     const [applyAllCurrency, setApplyAllCurrency] = useState(false);
+    const [conversionRates, setConversionRates] = useState<{ [key: string]: number }>({});
+    const [convertingRates, setConvertingRates] = useState<Set<string>>(new Set());
 
     /* vendor-side controlled state (react-hook-form doesn't handle chips/radios well) */
     const [dgShipment, setDgShipment] = useState("");
@@ -226,6 +229,49 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
             setValue("sectionD.totalCurrency" as any, firstCurrency);
         }
     }, [firstCurrency, applyAllCurrency, setValue]);
+
+    /* ─── Handle currency change and conversion ────────────────── */
+    const handleCurrencyAndRateChange = async (chargeIndex: number, newCurrency: string, currentRate: string) => {
+        try {
+            const rateNum = parseFloat(currentRate) || 0;
+
+            if (newCurrency === "INR" || rateNum === 0) {
+                // If INR or no rate, just update rate INR with the current rate
+                setValue(`sectionD.charges.${chargeIndex}.rateInr` as any, formatIntegerWithTwoDecimals(currentRate));
+                return;
+            }
+
+            // Mark this charge as converting
+            setConvertingRates(prev => new Set([...prev, `charge-${chargeIndex}`]));
+
+            // Convert the rate to INR
+            const convertedRate = await convertCurrency(rateNum, newCurrency, "INR");
+
+            if (convertedRate > 0) {
+                setValue(`sectionD.charges.${chargeIndex}.rateInr` as any, formatIntegerWithTwoDecimals(convertedRate.toString()));
+                setConversionRates(prev => ({ ...prev, [`charge-${chargeIndex}`]: convertedRate }));
+            } else {
+                setError("Failed to fetch currency conversion rate. Please check your rate manually.");
+            }
+        } catch (err) {
+            console.error("Currency conversion error:", err);
+            setError("Error converting currency. Please try again.");
+        } finally {
+            setConvertingRates(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(`charge-${chargeIndex}`);
+                return newSet;
+            });
+        }
+    };
+
+    /* ─── Auto-calculate Amount (INR) = Qty * Rate (INR) ────────── */
+    const calculateAmount = (chargeIndex: number) => {
+        const qty = parseFloat(watch(`sectionD.charges.${chargeIndex}.qty` as any) as any) || 0;
+        const rateInr = parseFloat(watch(`sectionD.charges.${chargeIndex}.rateInr` as any) as any) || 0;
+        const amount = qty * rateInr;
+        return formatIntegerWithTwoDecimals(amount.toString());
+    };
 
     /* ─── Load ────────────────────────────────────────────────────────────── */
     useEffect(() => {
@@ -448,6 +494,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                         <th className="px-3 py-2 text-left text-xs font-semibold w-10 border border-[#010073]">S.No.</th>
                                         <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Basis</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-16 border border-[#010073]">Qty</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">
                                             Currency
                                             {!isView && (
@@ -482,28 +529,65 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                                     </select>
                                                 )}
                                             </td>
+                                            {/* Qty column */}
+                                            <td className="px-1 py-1 border border-gray-200">
+                                                <input {...register(`sectionD.charges.${ch.sno}.qty` as any)}
+                                                    onBlur={(event) => {
+                                                        setValue(`sectionD.charges.${ch.sno}.qty` as any, formatIntegerWithTwoDecimals(event.currentTarget.value));
+                                                        // Auto-update amount when qty changes
+                                                        setTimeout(() => {
+                                                            const amount = calculateAmount(ch.sno);
+                                                            setValue(`sectionD.charges.${ch.sno}.amount` as any, amount);
+                                                        }, 0);
+                                                    }}
+                                                    disabled={isView} placeholder="0.00" className={tblInput} />
+                                            </td>
                                             <td className="px-1 py-1 border border-gray-200">
                                                 <CurrencySelect
                                                     value={(watch(`sectionD.charges.${ch.sno}.currency` as any) as string) || ""}
-                                                    onChange={(v) => setValue(`sectionD.charges.${ch.sno}.currency` as any, v)}
+                                                    onChange={(v) => {
+                                                        setValue(`sectionD.charges.${ch.sno}.currency` as any, v);
+                                                        // Auto-convert rate when currency changes
+                                                        const currentRate = watch(`sectionD.charges.${ch.sno}.rateUsd` as any) as string;
+                                                        if (currentRate) {
+                                                            handleCurrencyAndRateChange(ch.sno, v, currentRate);
+                                                        }
+                                                    }}
                                                     disabled={isView}
                                                     compact
                                                 />
                                             </td>
                                             <td className="px-1 py-1 border border-gray-200">
                                                 <input {...register(`sectionD.charges.${ch.sno}.rateUsd` as any)}
-                                                    onBlur={(event) => setValue(`sectionD.charges.${ch.sno}.rateUsd` as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
+                                                    onBlur={(event) => {
+                                                        setValue(`sectionD.charges.${ch.sno}.rateUsd` as any, formatIntegerWithTwoDecimals(event.currentTarget.value));
+                                                        // Auto-convert rate when it changes
+                                                        const currency = watch(`sectionD.charges.${ch.sno}.currency` as any) as string;
+                                                        if (currency && currency !== "INR") {
+                                                            handleCurrencyAndRateChange(ch.sno, currency, event.currentTarget.value);
+                                                        } else if (currency === "INR") {
+                                                            setValue(`sectionD.charges.${ch.sno}.rateInr` as any, formatIntegerWithTwoDecimals(event.currentTarget.value));
+                                                        }
+                                                    }}
                                                     disabled={isView} placeholder="0.00" className={tblInput} />
                                             </td>
-                                            <td className="px-1 py-1 border border-gray-200">
+                                            <td className="px-1 py-1 border border-gray-200 relative">
                                                 <input {...register(`sectionD.charges.${ch.sno}.rateInr` as any)}
                                                     onBlur={(event) => setValue(`sectionD.charges.${ch.sno}.rateInr` as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                                                    disabled={isView} placeholder="0.00" className={tblInput} />
+                                                    disabled={isView || convertingRates.has(`charge-${ch.sno}`)}
+                                                    placeholder="0.00"
+                                                    className={tblInput + (convertingRates.has(`charge-${ch.sno}`) ? " opacity-50" : "")} />
+                                                {convertingRates.has(`charge-${ch.sno}`) && (
+                                                    <div className="absolute inset-0 flex items-center justify-center">
+                                                        <div className="animate-spin h-3 w-3 border-2 border-[#010073] border-t-transparent rounded-full" />
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="px-1 py-1 border border-gray-200">
                                                 <input {...register(`sectionD.charges.${ch.sno}.amount` as any)}
-                                                    onBlur={(event) => setValue(`sectionD.charges.${ch.sno}.amount` as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                                                    disabled={isView} placeholder="0.00" className={tblInput} />
+                                                    value={calculateAmount(ch.sno)}
+                                                    readOnly
+                                                    placeholder="0.00" className={tblInput + " bg-blue-50 text-blue-800 font-semibold cursor-default"} />
                                             </td>
                                             <td className="px-1 py-1 border border-gray-200">
                                                 <input {...register(`sectionD.charges.${ch.sno}.remarks` as any)} disabled={isView} className={tblInput} />
@@ -512,32 +596,11 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     ))}
                                     {/* Total row */}
                                     <tr className="bg-[#010073] text-white font-bold">
-                                        <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={3}>TOTAL AIR FREIGHT COST</td>
-                                        <td className="px-1 py-1 border border-[#010073]">
-                                            <CurrencySelect
-                                                value={(watch("sectionD.totalCurrency" as any) as string) || ""}
-                                                onChange={(v) => setValue("sectionD.totalCurrency" as any, v)}
-                                                disabled={isView}
-                                                compact
-                                                className="!bg-transparent !text-white !border-white/30"
-                                            />
-                                        </td>
-                                        <td className="px-1 py-1 border border-[#010073]">
-                                            <input {...register("sectionD.totalUsd" as any)}
-                                                onBlur={(event) => setValue("sectionD.totalUsd" as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                                                disabled={isView} placeholder="0.00"
-                                                className={tblInput + " !bg-white/10 !text-white !border-white/30"} />
-                                        </td>
-                                        <td className="px-1 py-1 border border-[#010073]">
-                                            <input {...register("sectionD.totalInr" as any)}
-                                                onBlur={(event) => setValue("sectionD.totalInr" as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                                                disabled={isView} placeholder="0.00"
-                                                className={tblInput + " !bg-white/10 !text-white !border-white/30"} />
-                                        </td>
+                                        <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={9}>TOTAL ESTIMATED COST (INR)</td>
                                         <td className="px-1 py-1 border border-[#010073]">
                                             <input {...register("sectionD.totalAmount" as any)}
-                                                onBlur={(event) => setValue("sectionD.totalAmount" as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
-                                                disabled={isView} placeholder="0.00"
+                                                readOnly
+                                                placeholder="0.00"
                                                 className={tblInput + " !bg-white/10 !text-white !border-white/30"} />
                                         </td>
                                         <td className="px-3 py-2 border border-[#010073]"></td>
