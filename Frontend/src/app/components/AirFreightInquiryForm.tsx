@@ -459,9 +459,9 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                                 </div>
                                             )}
                                         </th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate (USD)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate (INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount(INR)</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Remarks</th>
                                     </tr>
                                 </thead>
