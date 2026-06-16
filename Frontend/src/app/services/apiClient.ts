@@ -120,11 +120,16 @@ export const inquiryApi = {
     request<ApiResponse>(`/inquiry/my-submissions`),
 
   // EXIM: List all inquiries
-  listInquiries: (params: { limit?: number; offset?: number; formType?: string; includeDeleted?: boolean } = {}) => {
+  listInquiries: (params: { limit?: number; offset?: number; formType?: string; status?: string; search?: string; vendorEmail?: string; dateFrom?: string; dateTo?: string; includeDeleted?: boolean } = {}) => {
     const qs = new URLSearchParams();
     if (params.limit) qs.set('limit', String(params.limit));
     if (params.offset) qs.set('offset', String(params.offset));
     if (params.formType) qs.set('formType', params.formType);
+    if (params.status) qs.set('status', params.status);
+    if (params.search) qs.set('search', params.search);
+    if (params.vendorEmail) qs.set('vendorEmail', params.vendorEmail);
+    if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
+    if (params.dateTo) qs.set('dateTo', params.dateTo);
     if (params.includeDeleted) qs.set('includeDeleted', 'true');
     const query = qs.toString() ? `?${qs.toString()}` : '';
     return request<ApiResponse>(`/inquiry${query}`);
@@ -162,8 +167,22 @@ export const inquiryApi = {
     }),
 
   // EXIM: Get all vendor submissions for one inquiry
-  getInquirySubmissions: (inquiryId: string) =>
-    request<ApiResponse>(`/inquiry/submissions/${inquiryId}`),
+  getInquirySubmissions: (inquiryId: string, params: { status?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return request<ApiResponse>(`/inquiry/submissions/${inquiryId}${query}`);
+  },
+
+  listRejectedSubmissions: (params: { limit?: number; offset?: number; formType?: string; search?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.limit) qs.set('limit', String(params.limit));
+    if (params.offset) qs.set('offset', String(params.offset));
+    if (params.formType) qs.set('formType', params.formType);
+    if (params.search) qs.set('search', params.search);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return request<ApiResponse>(`/inquiry/submissions/rejected${query}`);
+  },
 
   // EXIM: Approve a vendor submission
   approveSubmission: (submissionId: string) =>

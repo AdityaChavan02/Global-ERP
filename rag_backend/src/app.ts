@@ -14,6 +14,7 @@ import inquiryRoutes from "./routes/inquiryRoutes";
 import chatRoutes from "./routes/chatRoutes";
 // import assetRoutes from "./routes/assetRoutes";
 import ragRoutes from "./routes/ragRoutes";
+import currencyRoutes from "./routes/currencyRoutes";
 import cookieParser from "cookie-parser";
 const app = express();
 app.use(
@@ -44,5 +45,6 @@ app.use("/api", inquiryRoutes);
 app.use("/api", chatRoutes);
 // app.use("/api", assetRoutes);
 app.use("/api", ragRoutes);
+app.use("/api/currency", currencyRoutes);
 
 export default app;

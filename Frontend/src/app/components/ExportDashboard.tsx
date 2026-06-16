@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { PortSearchInput } from "./PortSearchInput";
 import { ShippingLineInput } from "./ShippingLineInput";
 import { IncotermInput } from "./IncotermInput";
+import { HsCodeSearchInput } from "./HsCodeSearchInput";
+import { PackageTypeSelect } from "./PackageTypeSelect";
+import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
 import {
     ArrowLeft,
     Ban,
@@ -26,7 +29,7 @@ import { exportHeadApi, inquiryApi } from "../services/apiClient";
 import { printVendorRegistrationForm, VendorPDFData } from "./ExportVendorRegistrationPdf";
 import { printInquiryResponse } from "./ExportInquiryResponsePdf";
 import { AirportSearchInput } from "./AirportSearchInput";
-
+import { ContainerTypeSelect } from "./ContainerTypeSelect";  // Add this line with your other imports
 const logisticsModes = [
     "Air",
     "Sea",
@@ -149,6 +152,31 @@ const inquiryTypeLabel = (formType?: string) => {
     if (formType === "CUSTOMS_CLEARANCE") return "Customs Clearance";
     if (formType === "TRANSPORT" || formType === "ROAD_FREIGHT") return "Transport";
     return "Ocean Freight";
+};
+
+// ── Rate comparison helpers ────────────────────────────────────────────────
+// Extracts a numeric quoted total from a submission, regardless of which
+// section/form-type it lives in.
+const getSubmissionQuotedTotal = (sub: any): number | null => {
+    const raw = sub?.sectionD?.charges?.total
+        ?? sub?.sectionF1?.total
+        ?? sub?.sectionF2?.total
+        ?? sub?.sectionE?.charges?.total;
+    if (raw === undefined || raw === null || raw === "") return null;
+    if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+    const num = Number(String(raw).replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(num) ? num : null;
+};
+
+// Returns a tailwind class for a rate cell based on where it falls between
+// the lowest (green = best) and highest (red = worst) quoted amounts.
+const getRateColorClass = (amount: number | null, min: number, max: number): string => {
+    if (amount === null) return "text-gray-900 font-bold";
+    if (min === max) return "bg-green-50 text-green-900 font-bold";
+    const ratio = (amount - min) / (max - min);
+    if (ratio <= 0.33) return "bg-green-50 text-green-900 font-bold";
+    if (ratio <= 0.66) return "bg-yellow-50 text-yellow-900 font-bold";
+    return "bg-red-50 text-red-900 font-bold";
 };
 
 export default function ExportDashboard() {
@@ -512,6 +540,41 @@ export default function ExportDashboard() {
     );
 }
 
+const convertToCm = (val: number | string, unit: string): number => {
+    const num = parseFloat(String(val)) || 0;
+    switch (unit?.toLowerCase()) {
+        case 'm':
+        case 'meter':
+            return num * 100;
+        case 'mm':
+        case 'millimeter':
+            return num * 0.1;
+        case 'inch':
+        case 'inches':
+        case 'in':
+            return num * 2.54;
+        case 'foot':
+        case 'feet':
+        case 'ft':
+            return num * 30.48;
+        case 'yard':
+        case 'yd':
+            return num * 91.44;
+        case 'cm':
+        case 'centimeter':
+        default:
+            return num;
+    }
+};
+
+const calculateRowCbm = (row: any): number => {
+    const lengthCm = convertToCm(row.length, row.unit);
+    const widthCm = convertToCm(row.width, row.unit);
+    const heightCm = convertToCm(row.height, row.unit);
+    const pkgs = parseFloat(String(row.noOfPackages)) || 0;
+    return (lengthCm * widthCm * heightCm * pkgs) / 1000000;
+};
+
 function CreateInquiryModal({
     isOpen,
     onClose,
@@ -522,7 +585,7 @@ function CreateInquiryModal({
     onSubmit: (data: InquiryData, vendorIds: string[], vendorEmails: string[]) => void;
 }) {
     const emptyRow = { containerType: '', qty: '', tareWt: '', cargoWt: '', commodity: '', temperature: '', specialReq: '' };
-    const emptyDimRow = { noOfPackages: '', length: '', width: '', height: '', unit: 'cm' };
+    const emptyDimRow = { noOfPackages: '', length: '', width: '', height: '', unit: 'cm', cbm: '' };
     const [vendors, setVendors] = useState<any[]>([]);
     const [selectedVendors, setSelectedVendors] = useState<string[]>([]);
     const [selectedVendorEmails, setSelectedVendorEmails] = useState<string[]>([]);
@@ -532,14 +595,14 @@ function CreateInquiryModal({
 
     // RFQ-specific state
     const emptyRfqSectionA = { inquiryRefNo: '', shipmentReference: '', warehouseType: '', purpose: '', serviceType: '', validityRequiredTill: '' };
-    const emptyRfqSectionB = { commodityDescription: '', totalQuantity: '', unit: '', grossWeight: '', dimensions: '', packingMaterial: [] as string[], ispm15Compliance: '', unPackagingCode: '', exportDestination: '', specialPackingInstructions: [] as string[], specialPackingInstructionsOther: '' };
+    const emptyRfqSectionB = { commodityDescription: '', totalQuantity: '', unit: '', grossWeight: '', grossWeightUnit: 'KG', dimensions: '', packingMaterial: [] as string[], ispm15Compliance: '', unPackagingCode: '', exportDestination: '', specialPackingInstructions: [] as string[], specialPackingInstructionsOther: '' };
     const emptyRfqSectionC = { labelType: '', labelSize: '', labelMaterial: '', totalLabels: '', labelsPerPackage: '', colors: [] as string[], barcodeRequired: '', complianceMarks: [] as string[], labelContentDetails: '' };
-    const emptyRfqSectionD = { totalArea: '', totalVolume: '', approxWeight: '', noOfPackages: '', storageDurationFrom: '', storageDurationTo: '', cargoNature: '', temperatureRequirement: '', stackingAllowed: '' };
+    const emptyRfqSectionD = { totalArea: '', totalVolume: '', approxWeight: '', approxWeightUnit: 'KG', noOfPackages: '', storageDurationFrom: '', storageDurationTo: '', cargoNature: '', temperatureRequirement: '', stackingAllowed: '' };
     const [rfqData, setRfqData] = useState({ sectionA: { ...emptyRfqSectionA }, sectionB: { ...emptyRfqSectionB }, sectionC: { ...emptyRfqSectionC }, sectionD: { ...emptyRfqSectionD } });
 
     // AIR FREIGHT-specific state
     const emptyAirSectionA = { inquiryRefNo: '', serviceType: '', direction: '', serviceLevel: '', preferredAirline: '', awbPrefix: '', iataAgentCode: '', validityRequiredTill: '' };
-    const emptyAirSectionB = { commodityDescription: '', noOfPackages: '', totalGrossWeight: '', largestPiece: '', totalVolume: '', chargeableWeight: '', dimensions: '', cargoNature: '', dgClassification: '', unitBasis: '' };
+    const emptyAirSectionB = { commodityDescription: '', noOfPackages: '', totalGrossWeight: '', totalGrossWeightUnit: 'KG', largestPiece: '', largestPieceUnit: 'KG', totalVolume: '', chargeableWeight: '', chargeableWeightUnit: 'KG', dimensions: '', cargoNature: '', dgClassification: '', unitBasis: '' };
     const emptyAirSectionC = { airportOfOrigin: '', airportOfDestination: '', placeOfReceipt: '', placeOfDelivery: '', preferredFlightDate: '', requiredDeliveryDate: '', connections: '', transitTime: '' };
     const [airData, setAirData] = useState({ sectionA: { ...emptyAirSectionA }, sectionB: { ...emptyAirSectionB }, sectionC: { ...emptyAirSectionC } });
 
@@ -548,7 +611,7 @@ function CreateInquiryModal({
         formType: 'OCEAN_FREIGHT',
         sectionA: { inquiryRefNo: '', serviceType: '', carrierName: '', serviceContractRef: '', freightMode: '', validityRequiredTill: '', shipmentDirection: '' },
         sectionB: { placeOfReceipt: '', placeOfDelivery: '', portOfLoading: '', portOfDischarge: '', cfsOrigin: '', cfsDestination: '', preferredRoute: '', preferredEtd: '', requiredEta: '', transshipment: '', incoterm: '', preferredShippingLine: '' } as any,
-        sectionC: { commodityDescription: '', hsCode: '', totalNetWeight: '', totalGrossWeight: '', totalVolume: '', noOfPackages: '', packageType: '', cargoNature: '', dgClass: '', stackable: '', cargoClass: '' } as any,
+        sectionC: { commodityDescription: '', hsCode: '', totalNetWeight: '', totalNetWeightUnit: 'KG', totalGrossWeight: '', totalGrossWeightUnit: 'KG', totalVolume: '', noOfPackages: '', packageType: '', cargoNature: '', dgClass: '', stackable: '', cargoClass: '' } as any,
     };
     const [formData, setFormData] = useState<InquiryData>(emptyForm);
 
@@ -564,6 +627,17 @@ function CreateInquiryModal({
         };
         loadVendors();
     }, [isOpen]);
+
+    useEffect(() => {
+        const total = dimensionRows.reduce((sum, row) => sum + calculateRowCbm(row), 0);
+        setFormData((f) => ({
+            ...f,
+            sectionC: {
+                ...f.sectionC,
+                totalVolume: total > 0 ? total.toFixed(4) : '',
+            } as any
+        }));
+    }, [dimensionRows]);
 
     const handleVendorToggle = (vendorId: string, vendorEmail: string) => {
         const isSelected = selectedVendors.includes(vendorId);
@@ -599,6 +673,16 @@ function CreateInquiryModal({
     const setAirA = (field: string, value: string) => setAirData((d) => ({ ...d, sectionA: { ...d.sectionA, [field]: value } }));
     const setAirB = (field: string, value: string) => setAirData((d) => ({ ...d, sectionB: { ...d.sectionB, [field]: value } }));
     const setAirC = (field: string, value: string) => setAirData((d) => ({ ...d, sectionC: { ...d.sectionC, [field]: value } }));
+
+    const updateDimensionRow = (i: number, field: string, val: string) => {
+        setDimensionRows((prev) => prev.map((r, idx) => {
+            if (idx !== i) return r;
+            const updated = { ...r, [field]: val };
+            const rowCbm = calculateRowCbm(updated);
+            updated.cbm = rowCbm > 0 ? rowCbm.toFixed(4) : '';
+            return updated;
+        }));
+    };
 
     if (!isOpen) return null;
 
@@ -656,7 +740,13 @@ function CreateInquiryModal({
                                 <input type="text" placeholder="Service Type (Inquiry Type)" value={sA.serviceType || ''} onChange={(e) => setA('serviceType', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="Carrier Name" value={sA.carrierName || ''} onChange={(e) => setA('carrierName', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="Service Contract Ref." value={sA.serviceContractRef || ''} onChange={(e) => setA('serviceContractRef', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="Freight Mode" value={sA.freightMode || ''} onChange={(e) => setA('freightMode', e.target.value)} className={inputClass} />
+                                <select value={sA.freightMode || ''} onChange={(e) => setA('freightMode', e.target.value)} className={inputClass}>
+                                    <option value="">Select Freight Mode</option>
+                                    <option value="OCEAN(FCL)">OCEAN(FCL)</option>
+                                    <option value="OCEAN(LCL)">OCEAN(LCL)</option>
+                                    <option value="Road Transport">Road Transport</option>
+                                    <option value="Rail Transport">Rail Transport</option>
+                                </select>
                                 <div><label className="block text-xs text-gray-500 mb-1">Validity Required Till</label><input type="date" value={sA.validityRequiredTill || ''} onChange={(e) => setA('validityRequiredTill', e.target.value)} className={inputClass} /></div>
                                 <input type="text" placeholder="Shipment Direction" value={sA.shipmentDirection || ''} onChange={(e) => setA('shipmentDirection', e.target.value)} className={`col-span-2 ${inputClass}`} />
                             </div>
@@ -690,12 +780,30 @@ function CreateInquiryModal({
                             <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">C. CARGO {"&"} CONTAINER DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3 mb-4">
                                 <textarea placeholder="1. Commodity Description" value={sC.commodityDescription || ''} onChange={(e) => setC('commodityDescription', e.target.value)} rows={2} className={`col-span-2 ${inputClass}`} />
-                                <input type="text" placeholder="2. HS Code" value={sC.hsCode || ''} onChange={(e) => setC('hsCode', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="3. Total Net Weight (KG)" value={sC.totalNetWeight || ''} onChange={(e) => setC('totalNetWeight', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="4. Total Gross Weight (KG)" value={sC.totalGrossWeight || ''} onChange={(e) => setC('totalGrossWeight', e.target.value)} className={inputClass} />
+                                <HsCodeSearchInput value={sC.hsCode || ''} onChange={(v) => setC('hsCode', v)} className={inputClass} />
+                                <div className="flex gap-2">
+                                    <input type="text" placeholder="3. Total Net Weight" value={sC.totalNetWeight || ''} onChange={(e) => setC('totalNetWeight', e.target.value)} onBlur={(e) => setC('totalNetWeight', formatIntegerWithTwoDecimals(e.target.value))} className={inputClass} />
+                                    <select value={sC.totalNetWeightUnit || 'KG'} onChange={(e) => setC('totalNetWeightUnit', e.target.value)} className="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-[#010073] focus:outline-none w-32 shrink-0 bg-white">
+                                        <option value="KG">KG</option>
+                                        <option value="Gram">Gram</option>
+                                        <option value="Ton">Ton</option>
+                                        <option value="Pound (lb)">Pound (lb)</option>
+                                        <option value="Ounce (oz)">Ounce (oz)</option>
+                                    </select>
+                                </div>
+                                <div className="flex gap-2">
+                                    <input type="text" placeholder="4. Total Gross Weight" value={sC.totalGrossWeight || ''} onChange={(e) => setC('totalGrossWeight', e.target.value)} onBlur={(e) => setC('totalGrossWeight', formatIntegerWithTwoDecimals(e.target.value))} className={inputClass} />
+                                    <select value={sC.totalGrossWeightUnit || 'KG'} onChange={(e) => setC('totalGrossWeightUnit', e.target.value)} className="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-[#010073] focus:outline-none w-32 shrink-0 bg-white">
+                                        <option value="KG">KG</option>
+                                        <option value="Gram">Gram</option>
+                                        <option value="Ton">Ton</option>
+                                        <option value="Pound (lb)">Pound (lb)</option>
+                                        <option value="Ounce (oz)">Ounce (oz)</option>
+                                    </select>
+                                </div>
                                 <input type="text" placeholder="5. Total Volume (CBM)" value={sC.totalVolume || ''} onChange={(e) => setC('totalVolume', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="6. No. of Packages" value={sC.noOfPackages || ''} onChange={(e) => setC('noOfPackages', e.target.value)} className={inputClass} />
-                                <input type="text" placeholder="7. Package Type" value={sC.packageType || ''} onChange={(e) => setC('packageType', e.target.value)} className={inputClass} />
+                                <PackageTypeSelect value={sC.packageType || ''} onChange={(v) => setC('packageType', v)} className={inputClass} />
                                 <select value={sC.cargoNature || ''} onChange={(e) => setC('cargoNature', e.target.value)} className={inputClass}>
                                     <option value="">8. Cargo Nature</option>
                                     {['Dry', 'Liquid', 'Gas', 'Solid Bulk', 'Packaged', 'Containerized', 'Loose', 'Palletized', 'Bagged', 'Crated', 'Drummed', 'Bundled', 'Refrigerated', 'Frozen', 'Temperature Controlled', 'Perishable', 'Non-Perishable', 'Fragile', 'Hazardous', 'Non-Hazardous', 'Flammable', 'Explosive', 'Corrosive', 'Toxic', 'Radioactive', 'Oversized', 'Heavy Lift', 'High Value', 'Moisture Sensitive', 'Dusty', 'Odorous', 'Hygroscopic', 'Livestock', 'Project Cargo'].map((nature) => (
@@ -743,7 +851,7 @@ function CreateInquiryModal({
                                 <table className="w-full text-xs">
                                     <thead>
                                         <tr className="bg-[#010073] text-white">
-                                            {['S.No.', 'No. of Packages', 'Length', 'Width', 'Height', 'Unit', ''].map((h) => (
+                                            {['S.No.', 'No. of Packages', 'Length', 'Width', 'Height', 'Unit', 'CBM', ''].map((h) => (
                                                 <th key={h} className="px-2 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
                                             ))}
                                         </tr>
@@ -754,16 +862,21 @@ function CreateInquiryModal({
                                                 <td className="px-2 py-1 text-gray-400 text-center">{i + 1}</td>
                                                 {(['noOfPackages', 'length', 'width', 'height'] as const).map((field) => (
                                                     <td key={field} className="px-1 py-1">
-                                                        <input value={row[field]} onChange={(e) => setDimensionRows(dimensionRows.map((r, idx) => idx === i ? { ...r, [field]: e.target.value } : r))} className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none" />
+                                                        <input value={row[field]} onChange={(e) => updateDimensionRow(i, field, e.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none" />
                                                     </td>
                                                 ))}
                                                 <td className="px-1 py-1">
-                                                    <select value={row.unit || 'cm'} onChange={(e) => setDimensionRows(dimensionRows.map((r, idx) => idx === i ? { ...r, unit: e.target.value } : r))} className="w-full rounded border border-gray-300 px-1 py-1 text-xs focus:border-[#010073] focus:outline-none">
+                                                    <select value={row.unit || 'cm'} onChange={(e) => updateDimensionRow(i, 'unit', e.target.value)} className="w-full rounded border border-gray-300 px-1 py-1 text-xs focus:border-[#010073] focus:outline-none">
                                                         <option value="mm">mm</option>
                                                         <option value="cm">cm</option>
                                                         <option value="m">m</option>
-                                                        <option value="feet">feet</option>
+                                                        <option value="ft">Feet (ft)</option>
+                                                        <option value="yd">Yard (yd)</option>
+                                                        <option value="in">Inches (in)</option>
                                                     </select>
+                                                </td>
+                                                <td className="px-1 py-1 font-semibold text-gray-700 vertical-middle">
+                                                    {row.cbm || '0.0000'}
                                                 </td>
                                                 <td className="px-1 py-1 text-center">
                                                     <button type="button" onClick={() => setDimensionRows(dimensionRows.filter((_, idx) => idx !== i))} className="text-red-500 hover:text-red-700">&#x2715;</button>
@@ -793,16 +906,12 @@ function CreateInquiryModal({
                                                 {(['containerType', 'qty', 'tareWt', 'cargoWt', 'commodity', 'temperature', 'specialReq'] as const).map((field) => (
                                                     <td key={field} className="px-1 py-1">
                                                         {field === 'containerType' ? (
-                                                            <select
+                                                            <ContainerTypeSelect
                                                                 value={row[field]}
-                                                                onChange={(e) => updateRow(i, field, e.target.value)}
-                                                                className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none bg-white"
-                                                            >
-                                                                <option value="">Select Type</option>
-                                                                {['20GP', '40GP', '40HC', '20RF', '40RF', '20OT', '40OT', '20FR', '40FR'].map((opt) => (
-                                                                    <option key={opt} value={opt}>{opt}</option>
-                                                                ))}
-                                                            </select>
+                                                                onChange={(v) => updateRow(i, field, v)}
+                                                                compact={true}
+                                                                className="w-full rounded border border-gray-300 px-2 py-1 text-xs"
+                                                            />
                                                         ) : (
                                                             <input value={row[field]} onChange={(e) => updateRow(i, field, e.target.value)} className="w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-[#010073] focus:outline-none" />
                                                         )}
@@ -845,6 +954,7 @@ function CreateInquiryModal({
                         <div>
                             <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">A. INQUIRY DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3">
+                                <input type="text" placeholder="Inquiry Ref. No. (auto-generated)" disabled className={inputClass + ' bg-gray-100 text-gray-500 cursor-not-allowed col-span-2'} />
                                 <input type="text" placeholder="Shipment Reference" value={rfqData.sectionA.shipmentReference} onChange={(e) => setRfqA('shipmentReference', e.target.value)} className={inputClass} />
                                 <div>
                                     <label className="block text-xs text-gray-500 mb-1">Warehouse Type</label>
@@ -1477,8 +1587,8 @@ const PLChargeTable: React.FC<{ title: string; charges: any; heads: { sno: numbe
 function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint }: {
     submission: any;
     onClose: () => void;
-    onApprove: (id: string) => void;
-    onReject: (id: string, remarks: string) => void;
+    onApprove: (id: string) => Promise<void> | void;
+    onReject: (id: string, remarks: string) => Promise<void> | void;
     onPrint: (submission: any) => void;
 }) {
     const [revisionRemarks, setRevisionRemarks] = useState("");
@@ -1850,9 +1960,14 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                                             onClick={async () => {
                                                 if (!revisionRemarks.trim()) { notify.error("Please enter revision remarks."); return; }
                                                 setActing(true);
-                                                await onReject(submission.id, revisionRemarks);
-                                                setActing(false);
-                                                onClose();
+                                                try {
+                                                    await onReject(submission.id, revisionRemarks);
+                                                    onClose();
+                                                } catch {
+                                                    notify.error("Failed to send for revision.");
+                                                } finally {
+                                                    setActing(false);
+                                                }
                                             }}
                                             disabled={acting}
                                             className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 font-bold text-white hover:bg-red-700 disabled:opacity-60"
@@ -1865,7 +1980,17 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                             ) : (
                                 <div className="flex gap-3">
                                     <button
-                                        onClick={async () => { setActing(true); await onApprove(submission.id); setActing(false); onClose(); }}
+                                        onClick={async () => {
+                                            setActing(true);
+                                            try {
+                                                await onApprove(submission.id);
+                                                onClose();
+                                            } catch {
+                                                notify.error("Failed to approve submission.");
+                                            } finally {
+                                                setActing(false);
+                                            }
+                                        }}
                                         disabled={acting}
                                         className="flex-1 rounded-lg bg-green-600 px-4 py-2.5 font-bold text-white hover:bg-green-700 disabled:opacity-60"
                                     >
@@ -1895,7 +2020,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
 
 function InquiryDashboardSection() {
     const [inquiries, setInquiries] = useState<any[]>([]);
-    const [activeInquiryTab, setActiveInquiryTab] = useState<"sent" | "submissions" | "archive">("sent");
+    const [activeInquiryTab, setActiveInquiryTab] = useState<"sent" | "submissions" | "archive" | "rejected">("sent");
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [loadingInquiry, setLoadingInquiry] = useState(false);
     const [selectedInquiry, setSelectedInquiry] = useState<string | null>(null);
@@ -1907,6 +2032,7 @@ function InquiryDashboardSection() {
     const [compareInquiryId, setCompareInquiryId] = useState("");
     const [deletingInquiry, setDeletingInquiry] = useState<any | null>(null);
     const [deleteReason, setDeleteReason] = useState("");
+    const [rejectedSubmissions, setRejectedSubmissions] = useState<any[]>([]);
 
     const loadInquiries = async () => {
         try {
@@ -1973,7 +2099,17 @@ function InquiryDashboardSection() {
             setLoadingInquiry(false);
         }
     };
-
+    const loadRejectedSubmissions = async () => {
+        try {
+            setLoadingInquiry(true);
+            const response: any = await inquiryApi.listRejectedSubmissions({ limit: 50 });
+            if (response?.success) setRejectedSubmissions(response.data || []);
+        } catch {
+            notify.error("Failed to load rejected submissions.");
+        } finally {
+            setLoadingInquiry(false);
+        }
+    };
     const handleViewSubmissions = async (inquiryId: string) => {
         try {
             setLoadingInquiry(true);
@@ -1990,16 +2126,24 @@ function InquiryDashboardSection() {
         }
     };
 
+    // Approve a vendor submission. Throws on failure so callers (e.g. the
+    // ViewSubmissionModal) can react and show feedback instead of the modal
+    // silently closing with nothing visible happening.
     const handleApprove = async (submissionId: string) => {
         try {
             const response: any = await inquiryApi.approveSubmission(submissionId);
-            if (response?.success && selectedInquiry) {
+            if (response?.success) {
                 notify.success("Submission approved.");
-                await handleViewSubmissions(selectedInquiry);
+                if (selectedInquiry) {
+                    await handleViewSubmissions(selectedInquiry);
+                }
                 await loadArchives();
+            } else {
+                throw new Error(response?.message || "Approval failed.");
             }
-        } catch {
-            notify.error("Failed to approve submission.");
+        } catch (error: any) {
+            notify.error(error?.message || "Failed to approve submission.");
+            throw error;
         }
     };
 
@@ -2027,6 +2171,35 @@ function InquiryDashboardSection() {
         });
     };
 
+    const generateComparisonReport = (inquiry: any) => {
+        if (!inquiry) {
+            notify.error("Inquiry not found");
+            return;
+        }
+
+        const reportData = {
+            inquiryRefNo: inquiry.referenceNumber,
+            formType: inquiry.formType,
+            createdDate: inquiry.createdAt,
+            commodity: inquiry.sectionB?.commodityDescription,
+            quantity: inquiry.sectionC?.noOfPackages || inquiry.sectionB?.totalQuantity,
+            weight: inquiry.sectionC?.totalGrossWeight,
+
+            vendorComparisons: submissions.map(sub => ({
+                vendorEmail: sub.vendorEmail,
+                status: sub.status,
+                quotedAmount: sub.sectionD?.charges?.total || sub.sectionF1?.total || sub.sectionF2?.total || sub.sectionE?.charges?.total,
+                currency: sub.sectionD?.charges?.totalCurrency || "INR",
+                paymentTerms: sub.sectionF?.paymentTerms || sub.sectionG?.paymentTerms,
+                rateValidity: sub.sectionF?.rateValidity || sub.sectionG?.rateValidity,
+                submittedDate: sub.submittedAt,
+            })),
+        };
+
+        printInquiryResponse(reportData);
+    };
+
+
     const handleDeleteInquiry = async () => {
         if (!deletingInquiry) return;
         if (!deleteReason.trim()) { notify.error("Please enter a deletion reason."); return; }
@@ -2041,18 +2214,37 @@ function InquiryDashboardSection() {
         }
     };
 
+    // Reject / send a vendor submission back for revision. Throws on failure
+    // so the modal can show feedback rather than closing silently.
     const handleReject = async (submissionId: string, remarks: string) => {
-        if (!remarks.trim()) { notify.error("Please provide remarks for rejection."); return; }
+        if (!remarks.trim()) {
+            notify.error("Please provide remarks for rejection.");
+            throw new Error("Remarks required");
+        }
         try {
             const response: any = await inquiryApi.rejectSubmission(submissionId, remarks);
-            if (response?.success && selectedInquiry) {
+            if (response?.success) {
                 notify.success("Submission rejected and vendor notified to resubmit.");
-                await handleViewSubmissions(selectedInquiry);
+                if (selectedInquiry) {
+                    await handleViewSubmissions(selectedInquiry);
+                }
+            } else {
+                throw new Error(response?.message || "Rejection failed.");
             }
-        } catch {
-            notify.error("Failed to reject submission.");
+        } catch (error: any) {
+            notify.error(error?.message || "Failed to reject submission.");
+            throw error;
         }
     };
+
+    // ── Rate comparison: compute min/max quoted totals across all
+    // submissions for the currently selected inquiry, so each row in the
+    // "Vendor Rate Comparison" table can be color-coded relative to the rest.
+    const submittedAmounts = submissions
+        .map((sub) => getSubmissionQuotedTotal(sub))
+        .filter((amt): amt is number => amt !== null);
+    const minQuotedAmount = submittedAmounts.length ? Math.min(...submittedAmounts) : 0;
+    const maxQuotedAmount = submittedAmounts.length ? Math.max(...submittedAmounts) : 0;
 
     return (
         <>
@@ -2072,8 +2264,10 @@ function InquiryDashboardSection() {
                         Sent Inquiries ({inquiries.length})
                     </button>
                     <button
-                        onClick={() => { if (selectedInquiry) handleViewSubmissions(selectedInquiry); }}
-                        className={`flex-1 px-6 py-4 text-center font-bold ${activeInquiryTab === "submissions" ? "border-b-2 border-[#010073] text-[#010073]" : "text-gray-600"}`}
+                        onClick={() => setActiveInquiryTab("submissions")}
+                        disabled={!selectedInquiry}
+                        className={`flex-1 px-6 py-4 text-center font-bold ${activeInquiryTab === "submissions" ? "border-b-2 border-[#010073] text-[#010073]" : "text-gray-600"
+                            } ${!selectedInquiry ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                         Submissions ({submissions.length})
                     </button>
@@ -2082,6 +2276,12 @@ function InquiryDashboardSection() {
                         className={`flex-1 px-6 py-4 text-center font-bold ${activeInquiryTab === "archive" ? "border-b-2 border-[#010073] text-[#010073]" : "text-gray-600"}`}
                     >
                         Approved Archive ({archives.length})
+                    </button>
+                    <button
+                        onClick={() => { setActiveInquiryTab("rejected"); loadRejectedSubmissions(); }}
+                        className={`flex-1 px-6 py-4 text-center font-bold ${activeInquiryTab === "rejected" ? "border-b-2 border-[#010073] text-[#010073]" : "text-gray-600"}`}
+                    >
+                        Rejected Submissions ({rejectedSubmissions.length})
                     </button>
                 </div>
 
@@ -2139,30 +2339,35 @@ function InquiryDashboardSection() {
                 )}
 
                 {activeInquiryTab === "submissions" && (
-                    <div className="p-6">
+                    <div className="p-6 space-y-5">
                         {loadingInquiry ? (
                             <p className="py-8 text-center text-gray-600">Loading...</p>
                         ) : submissions.length === 0 ? (
                             <p className="py-8 text-center text-gray-600">No submissions yet for this inquiry.</p>
                         ) : (
                             <div className="space-y-4">
+                                {/* Submissions Cards */}
                                 {submissions.map((submission) => (
                                     <div key={submission.id} className="rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                        {/* Card header strip */}
                                         <div className="flex items-center justify-between px-5 py-3 bg-gray-50 border-b border-gray-200">
                                             <div className="flex items-center gap-3">
                                                 <span className="font-bold text-[#010073] text-base">{submission.inquiry?.referenceNumber || "—"}</span>
                                                 <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${submission.status === "APPROVED" ? "bg-green-100 text-green-800" :
                                                     submission.status === "REJECTED" ? "bg-red-100 text-red-800" :
                                                         "bg-blue-100 text-blue-800"
-                                                    }`}>{submission.status}</span>
+                                                    }`}>
+                                                    {submission.status}
+                                                </span>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     onClick={() => setViewingSubmission(submission)}
                                                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#010073] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#000055]"
                                                 >
-                                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                    </svg>
                                                     View Full Form
                                                 </button>
                                                 <button
@@ -2174,8 +2379,6 @@ function InquiryDashboardSection() {
                                                 </button>
                                             </div>
                                         </div>
-
-                                        {/* Card body */}
                                         <div className="px-5 py-3">
                                             <p className="text-sm text-gray-700"><span className="font-semibold">Vendor:</span> {submission.vendorEmail}</p>
                                             <p className="text-sm text-gray-500 mt-0.5">
@@ -2188,12 +2391,16 @@ function InquiryDashboardSection() {
                                                 </p>
                                             )}
                                         </div>
-
-                                        {/* Action buttons */}
                                         {submission.status === "SUBMITTED" && (
                                             <div className="flex border-t border-gray-200">
                                                 <button
-                                                    onClick={() => handleApprove(submission.id)}
+                                                    onClick={async () => {
+                                                        try {
+                                                            await handleApprove(submission.id);
+                                                        } catch {
+                                                            // error already surfaced via notify in handleApprove
+                                                        }
+                                                    }}
                                                     className="flex-1 py-2.5 font-bold text-sm text-white bg-green-600 hover:bg-green-700"
                                                 >
                                                     ✓ Approve
@@ -2208,89 +2415,135 @@ function InquiryDashboardSection() {
                                         )}
                                     </div>
                                 ))}
+
+                                {/* Comparison Section */}
+                                <div className="mt-6 pt-6 border-t border-gray-300">
+                                    <h3 className="text-base font-bold text-[#010073] mb-4">Vendor Rate Comparison</h3>
+
+                                    {/* Color legend */}
+                                    <div className="flex items-center gap-4 mb-3 text-xs text-gray-600">
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="h-3 w-3 rounded border border-green-300 bg-green-50"></span>
+                                            Lowest / Best Rate
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="h-3 w-3 rounded border border-yellow-300 bg-yellow-50"></span>
+                                            Medium Rate
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="h-3 w-3 rounded border border-red-300 bg-red-50"></span>
+                                            Highest Rate
+                                        </span>
+                                    </div>
+
+                                    <div className="overflow-x-auto rounded-lg border border-gray-200">
+                                        <table className="w-full text-sm">
+                                            <thead className="bg-[#010073] text-white">
+                                                <tr>
+                                                    <th className="px-4 py-3 text-left font-semibold">Vendor</th>
+                                                    <th className="px-4 py-3 text-left font-semibold">Status</th>
+                                                    <th className="px-4 py-3 text-right font-semibold">Quoted Amount (INR)</th>
+                                                    <th className="px-4 py-3 text-left font-semibold">Currency</th>
+                                                    <th className="px-4 py-3 text-left font-semibold">Payment Terms</th>
+                                                    <th className="px-4 py-3 text-left font-semibold">Rate Validity</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {submissions.map((sub, idx) => {
+                                                    const amount = sub.sectionD?.charges?.total || sub.sectionF1?.total || sub.sectionF2?.total || sub.sectionE?.charges?.total || "-";
+                                                    const numericAmount = getSubmissionQuotedTotal(sub);
+                                                    const currency = sub.sectionD?.charges?.totalCurrency || "INR";
+                                                    const paymentTerms = sub.sectionF?.paymentTerms || sub.sectionG?.paymentTerms || "-";
+                                                    const validity = sub.sectionF?.rateValidity || sub.sectionG?.rateValidity || sub.sectionE?.rateValidity || "-";
+                                                    const rateColorClass = getRateColorClass(numericAmount, minQuotedAmount, maxQuotedAmount);
+
+                                                    return (
+                                                        <tr key={sub.id} className={`border-b hover:bg-gray-50 ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                                                            <td className="px-4 py-3 font-semibold text-[#010073]">{sub.vendorEmail}</td>
+                                                            <td className="px-4 py-3">
+                                                                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${sub.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
+                                                                    sub.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
+                                                                        'bg-blue-100 text-blue-800'
+                                                                    }`}>
+                                                                    {sub.status}
+                                                                </span>
+                                                            </td>
+                                                            <td className={`px-4 py-3 text-right ${rateColorClass}`}>
+                                                                {typeof amount === 'number' ? `₹ ${amount.toLocaleString()}` : amount}
+                                                            </td>
+                                                            <td className="px-4 py-3">{currency}</td>
+                                                            <td className="px-4 py-3 text-sm">{paymentTerms}</td>
+                                                            <td className="px-4 py-3 text-sm">{validity}</td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    {/* Summary Stats */}
+                                    <div className="grid grid-cols-2 gap-4 md:grid-cols-4 mt-4">
+                                        <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
+                                            <p className="text-xs font-bold text-blue-600 mb-1">TOTAL VENDORS</p>
+                                            <p className="text-2xl font-bold text-blue-900">{submissions.length}</p>
+                                        </div>
+                                        <div className="rounded-lg bg-green-50 border border-green-200 p-4">
+                                            <p className="text-xs font-bold text-green-600 mb-1">APPROVED</p>
+                                            <p className="text-2xl font-bold text-green-900">{submissions.filter(s => s.status === 'APPROVED').length}</p>
+                                        </div>
+                                        <div className="rounded-lg bg-yellow-50 border border-yellow-200 p-4">
+                                            <p className="text-xs font-bold text-yellow-600 mb-1">PENDING</p>
+                                            <p className="text-2xl font-bold text-yellow-900">{submissions.filter(s => s.status === 'SUBMITTED').length}</p>
+                                        </div>
+                                        <div className="rounded-lg bg-red-50 border border-red-200 p-4">
+                                            <p className="text-xs font-bold text-red-600 mb-1">REJECTED</p>
+                                            <p className="text-2xl font-bold text-red-900">{submissions.filter(s => s.status === 'REJECTED').length}</p>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        onClick={() => generateComparisonReport(inquiries.find(inq => inq.id === selectedInquiry))}
+                                        className={`${primaryButtonClass} mt-4`}
+                                    >
+                                        <FileText className="h-4 w-4" />
+                                        Generate Comparison Report
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>
                 )}
 
-                {activeInquiryTab === "archive" && (
-                    <div className="p-6 space-y-5">
-                        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                            <div className="relative flex-1">
-                                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                                <input
-                                    value={archiveSearch}
-                                    onChange={(e) => setArchiveSearch(e.target.value)}
-                                    onKeyDown={(e) => { if (e.key === "Enter") loadArchives(archiveSearch); }}
-                                    placeholder="Search reference or vendor email"
-                                    className={`${inputClass} pl-9`}
-                                />
-                            </div>
-                            <button onClick={() => loadArchives(archiveSearch)} className={primaryButtonClass}>Search</button>
-                        </div>
-
-                        <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-                            <div className="overflow-hidden rounded-lg border border-gray-200">
+                {activeInquiryTab === "rejected" && (
+                    <div className="p-6">
+                        {loadingInquiry ? (
+                            <p className="py-8 text-center text-gray-600">Loading...</p>
+                        ) : rejectedSubmissions.length === 0 ? (
+                            <p className="py-8 text-center text-gray-600">No rejected submissions.</p>
+                        ) : (
+                            <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead className="bg-gray-100">
                                         <tr>
-                                            <th className="px-4 py-2 text-left font-semibold">Reference</th>
-                                            <th className="px-4 py-2 text-left font-semibold">Type</th>
-                                            <th className="px-4 py-2 text-left font-semibold">Vendor</th>
-                                            <th className="px-4 py-2 text-left font-semibold">Approved</th>
-                                            <th className="px-4 py-2 text-left font-semibold">Action</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Inquiry Ref</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Vendor Email</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Rejection Reason</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Rejected On</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {loadingInquiry ? (
-                                            <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">Loading...</td></tr>
-                                        ) : archives.length === 0 ? (
-                                            <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No approved inquiries archived yet.</td></tr>
-                                        ) : archives.map((archive) => (
-                                            <tr key={archive.id} className="border-b hover:bg-gray-50">
-                                                <td className="px-4 py-3 font-semibold text-[#010073]">{archive.referenceNumber}</td>
-                                                <td className="px-4 py-3">{inquiryTypeLabel(archive.formType)}</td>
-                                                <td className="px-4 py-3">{archive.vendorEmail}</td>
-                                                <td className="px-4 py-3">{fmt(archive.approvedAt)}</td>
-                                                <td className="px-4 py-3">
-                                                    <div className="flex items-center gap-3">
-                                                        <button onClick={() => setSelectedArchive(archive)} className="font-semibold text-[#010073] hover:underline">Compare</button>
-                                                        <button onClick={() => handlePrintArchive(archive)} className="inline-flex items-center gap-1 font-semibold text-[#010073] hover:underline"><Printer className="h-3.5 w-3.5" /> Print</button>
-                                                    </div>
-                                                </td>
+                                        {rejectedSubmissions.map((sub) => (
+                                            <tr key={sub.id} className="border-b hover:bg-gray-50">
+                                                <td className="px-4 py-3 font-semibold text-[#010073]">{sub.inquiry?.referenceNumber || "-"}</td>
+                                                <td className="px-4 py-3">{sub.vendorEmail}</td>
+                                                <td className="px-4 py-3 text-sm">{sub.remarks || "-"}</td>
+                                                <td className="px-4 py-3 text-sm text-gray-600">{new Date(sub.reviewedAt || sub.submittedAt).toLocaleString()}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
-
-                            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                                <h3 className="mb-3 text-sm font-bold text-gray-900">ERP History Comparison</h3>
-                                {selectedArchive ? (
-                                    <div className="space-y-3">
-                                        <div className="grid grid-cols-2 gap-3 text-xs">
-                                            <InfoField label="Old Ref" value={selectedArchive.referenceNumber} />
-                                            <InfoField label="Old Type" value={inquiryTypeLabel(selectedArchive.formType)} />
-                                            <InfoField label="Old Vendor" value={selectedArchive.vendorEmail} />
-                                            <InfoField label="Approved" value={fmt(selectedArchive.approvedAt)} />
-                                        </div>
-                                        <label className={labelClass}>Compare With New Inquiry</label>
-                                        <select value={compareInquiryId} onChange={(e) => setCompareInquiryId(e.target.value)} className={inputClass}>
-                                            <option value="">Select current inquiry</option>
-                                            {inquiries.filter((inq) => inq.formType === selectedArchive.formType).map((inq) => (
-                                                <option key={inq.id} value={inq.id}>{inq.referenceNumber} - {inquiryTypeLabel(inq.formType)}</option>
-                                            ))}
-                                        </select>
-                                        <div className="grid gap-3 md:grid-cols-2">
-                                            <CompareSummary title="Archived Approved" inquiry={selectedArchive.inquirySnapshot} submission={selectedArchive.submissionSnapshot} />
-                                            <CompareSummary title="New Inquiry" inquiry={inquiries.find((inq) => inq.id === compareInquiryId)} />
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <p className="text-sm text-gray-600">Select an approved archive row to compare its saved pricing and vendor response with a current inquiry of the same type.</p>
-                                )}
-                            </div>
-                        </div>
+                        )}
                     </div>
                 )}
             </section>

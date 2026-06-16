@@ -1,4 +1,5 @@
 import logoSrc from "../../imports/image-1.png";
+import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
 
 export interface InquiryPrintData {
   id?: string;
@@ -109,9 +110,20 @@ const chargeRows = (title: string, charges: any, formType?: string) => {
   const rowCells = ([key, row]: any) => {
     const sno = Number(key);
     const head = heads[sno - 1] || row.name || `Charge ${key}`;
-    if (isOcean) return [key, head, row.currency, row.rate, row.containerType, row.perUnit, row.validity, row.remarks];
-    if (isAir) return [key, head, row.basis, row.currency, row.rateUsd || row.rate, row.rateInr, row.amount, row.remarks];
-    return [key, head, row.unit, row.rate, row.qtyDuration || row.qty || row.duration, row.amount];
+    if (isOcean) return [key, head, row.currency, formatIntegerWithTwoDecimals(row.rate), row.containerType, row.perUnit, row.validity, row.remarks];
+    if (isAir) return [
+      key, head, row.basis, row.currency,
+      formatIntegerWithTwoDecimals(row.rateUsd || row.rate),
+      formatIntegerWithTwoDecimals(row.rateInr),
+      formatIntegerWithTwoDecimals(row.amount),
+      row.remarks,
+    ];
+    return [
+      key, head, row.unit,
+      formatIntegerWithTwoDecimals(row.rate),
+      row.qtyDuration || row.qty || row.duration,
+      formatIntegerWithTwoDecimals(row.amount),
+    ];
   };
   return `
     <div class="section-wrap">
@@ -122,9 +134,9 @@ const chargeRows = (title: string, charges: any, formType?: string) => {
         ${(charges?.totalRate || charges?.totalUsd || charges?.totalInr || charges?.totalAmount || charges?.total) ? `<tr style="background:#010073;color:#fff;font-weight:700;">
           <td colspan="${Math.max(2, headerCells.length - 4)}" style="border:1px solid #010073;padding:6px 8px;font-size:10px;">TOTAL</td>
           <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalCurrency)}</td>
-          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalRate || charges.totalUsd || charges.total)}</td>
-          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalInr)}</td>
-          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(charges.totalAmount)}</td>
+          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(formatIntegerWithTwoDecimals(charges.totalRate || charges.totalUsd || charges.total))}</td>
+          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(formatIntegerWithTwoDecimals(charges.totalInr))}</td>
+          <td style="border:1px solid #010073;padding:6px 8px;font-size:10px;">${v(formatIntegerWithTwoDecimals(charges.totalAmount))}</td>
         </tr>` : ""}
       </table>
     </div>`;
@@ -147,7 +159,18 @@ const pick = (data: any, keys: string[]) => {
 const displayFieldValue = (data: any, def: FieldDef) => {
   const value = pick(data, def.keys);
   if (def.date && value) return fmt(String(value));
-  return isBlank(value) ? "-" : value;
+  let displayVal = isBlank(value) ? "-" : formatFinancialOrWeightValue(def.label, value);
+  if (displayVal !== "-") {
+    const isWeight = /\bweight\b/i.test(def.label) || def.label.toLowerCase().includes("largest piece");
+    if (isWeight) {
+      const mainKey = def.keys[0];
+      const unitVal = data?.[`${mainKey}Unit`] || "KG";
+      if (!displayVal.includes(unitVal)) {
+        displayVal = `${displayVal} ${unitVal}`;
+      }
+    }
+  }
+  return displayVal;
 };
 
 const renderFieldSection = (section: SectionDef) => {
@@ -198,8 +221,8 @@ const buildSections = (formType: string | undefined, inquiry: any, submission: a
       ] },
       { title: "B. Cargo Details (Admin-Filled)", data: sB, fields: [
         field("Commodity", "commodityDescription"), field("No. of Packages", "noOfPackages"),
-        field("Gross Weight (KG)", "totalGrossWeight"), field("Largest Piece (KG)", "largestPiece"),
-        field("Volume (CBM)", "totalVolume"), field("Chargeable Weight (KG)", "chargeableWeight"),
+        field("Gross Weight", "totalGrossWeight"), field("Largest Piece", "largestPiece"),
+        field("Volume (CBM)", "totalVolume"), field("Chargeable Weight", "chargeableWeight"),
         field("Dimensions", "dimensions"), field("Cargo Nature", "cargoNature"),
         field("DG Classification", "dgClassification"), field("Unit Basis", "unitBasis"),
       ] },
@@ -212,7 +235,7 @@ const buildSections = (formType: string | undefined, inquiry: any, submission: a
       { title: "D. Air Freight Rate Quotation (Vendor-Filled)", data: sD, fields: [], chargeTitle: "D. Air Freight Rate Quotation (Vendor-Filled)", chargeData: sD.charges },
       { title: "E. Flight & Schedule Details (Vendor-Filled)", data: sE, fields: [
         field("Airline / Flight No.", "airlineFlightNo"), field("AWB Prefix", "awbPrefix"),
-        field("Chargeable Weight (KG)", "chargeableWeight"), field("Departure", "departure"),
+        field("Chargeable Weight", "chargeableWeight"), field("Departure", "departure"),
         field("Arrival", "arrival"), field("Transit Time", "transitTime"),
         field("Connections", "connections"), field("Rate Validity", "rateValidity"),
         field("Dimensions", "dimensions"),
@@ -243,7 +266,7 @@ const buildSections = (formType: string | undefined, inquiry: any, submission: a
       ] },
       { title: "B. Cargo & Packing Specifications (Admin-Filled)", data: sB, fields: [
         field("Commodity", "commodityDescription"), field("Quantity", "totalQuantity"),
-        field("Unit", "unit"), field("Gross Weight (KG)", "grossWeight"),
+        field("Unit", "unit"), field("Gross Weight", "grossWeight"),
         field("Dimensions", "dimensions"), field("Packing Material", "packingMaterial"),
         field("ISPM-15", "ispm15Compliance"), field("UN Packaging Code", "unPackagingCode"),
         field("Export Destination", "exportDestination"), field("Special Packing Instructions", "specialPackingInstructions", "specialPackingInstructionsOther"),
@@ -257,7 +280,7 @@ const buildSections = (formType: string | undefined, inquiry: any, submission: a
       ] },
       { title: "D. Storage Requirements (Admin-Filled)", data: sDInq, fields: [
         field("Total Area (sq.ft.)", "totalArea"), field("Volume (CBM)", "totalVolume"),
-        field("Approx. Weight (MT)", "approxWeight"), field("No. of Packages", "noOfPackages"),
+        field("Approx. Weight", "approxWeight"), field("No. of Packages", "noOfPackages"),
         dateField("Storage From", "storageDurationFrom"), dateField("Storage To", "storageDurationTo"),
         field("Cargo Nature", "cargoNature"), field("Temperature", "temperatureRequirement"),
         field("Stacking Allowed", "stackingAllowed"),
@@ -292,16 +315,16 @@ const buildSections = (formType: string | undefined, inquiry: any, submission: a
       field("Carrier Name", "carrierName"), field("Freight Mode", "freightMode"),
       field("Service Contract Ref.", "serviceContractRef"), dateField("Validity Required Till", "validityRequiredTill"),
     ] },
-    { title: "B. Cargo Details (Admin-Filled)", data: sB, fields: [
+    { title: "B. Cargo Details (Admin-Filled)", data: sC, fields: [
       field("Commodity", "commodityDescription"), field("HS Code", "hsCode"),
-      field("Net Weight (KG)", "totalNetWeight"), field("Gross Weight (KG)", "totalGrossWeight"),
+      field("Net Weight", "totalNetWeight"), field("Gross Weight", "totalGrossWeight"),
       field("Volume (CBM)", "totalVolume"), field("Packages", "noOfPackages"),
       field("Package Type", "packageType"), field("Cargo Nature", "cargoNature"),
       field("DG Class", "dgClass"), field("Stackable", "stackable"),
       field("Cargo Class", "cargoClass"), field("Dimensions", "dimensionRows"),
       field("Container Requirements", "containerRequirements"),
     ] },
-    { title: "C. Routing / Schedule (Admin-Filled)", data: sC, fields: [
+    { title: "C. Routing / Schedule (Admin-Filled)", data: sB, fields: [
       field("Place of Receipt", "placeOfReceipt"), field("Place of Delivery", "placeOfDelivery"),
       field("POL", "portOfLoading"), field("POD", "portOfDischarge"),
       dateField("Preferred ETD", "preferredEtd"), dateField("Required ETA", "requiredEta"),

@@ -23,6 +23,7 @@ router.post("/inquiry/send", authMiddleware, isEXIM, inquiryController.sendInqui
 router.get("/inquiry/archives/approved", authMiddleware, isEXIM, inquiryController.listApprovedInquiryArchives);
 router.get("/inquiry/archives/approved/:archiveId/compare", authMiddleware, isEXIM, inquiryController.compareApprovedInquiry);
 router.delete("/inquiry/:inquiryId", authMiddleware, isEXIM, inquiryController.deleteInquiry);
+router.get("/inquiry/submissions/rejected", authMiddleware, isEXIM, inquiryController.listRejectedInquirySubmissions);
 router.get("/inquiry/submissions/:inquiryId", authMiddleware, isEXIM, inquiryController.getInquirySubmissions);
 router.patch("/inquiry/submissions/:submissionId/approve", authMiddleware, isEXIM, inquiryController.approveSubmission);
 router.patch("/inquiry/submissions/:submissionId/reject", authMiddleware, isEXIM, inquiryController.rejectSubmission);
