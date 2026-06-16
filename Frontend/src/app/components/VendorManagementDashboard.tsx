@@ -28,10 +28,15 @@ import {
   ExternalLink,
   Save,
   Pencil,
+  MoreVertical,
+  FileSpreadsheet,
+  Mail,
 } from "lucide-react";
 import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
+import { exportVendorsToExcel } from "../utils/vendorExcelGenerator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
 // ─────────────────────────────────────────
 // Types
@@ -1816,8 +1821,34 @@ export default function ProcurementDashboard() {
   const [masterBlacklistReason, setMasterBlacklistReason] = useState("");
   const [masterDetailVendor, setMasterDetailVendor] = useState<VendorRegistration | null>(null);
   const [masterDetailMeta, setMasterDetailMeta] = useState<MasterVendor | null>(null);
+  const [activeMasterDropdown, setActiveMasterDropdown] = useState<string | null>(null);
 
   const [linkFormData, setLinkFormData] = useState<VendorLinkRequest>({ vendorCompany: "", vendorEmail: "", deadline: "", includeNda: true, includeBuilder: false });
+
+  useEffect(() => {
+    const handleClickOutside = () => setActiveMasterDropdown(null);
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, []);
+
+  const handleResendUpdate = async (vendor: MasterVendor) => {
+    try {
+      await sendVendorRegistrationLink({
+        vendorEmail: vendor.contactEmail,
+        vendorCompany: vendor.vendorName,
+        deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        sendEmail: true,
+        isUpdate: true,
+        originalVendorId: vendor.vendorId,
+        reason: "Detail Change Request",
+      });
+      alert(`Update VRF link sent to ${vendor.contactEmail}`);
+    } catch (error) {
+      console.error(error);
+      alert("Failed to send update link.");
+    }
+    setActiveMasterDropdown(null);
+  };
 
   useEffect(() => {
     const stored = localStorage.getItem("vendorRegistrations");
@@ -1906,6 +1937,10 @@ export default function ProcurementDashboard() {
       console.error("❌ Failed to fetch blacklisted vendors:", error);
     }
   }, []);
+
+  const syncBlacklistedVendor = useCallback(async () => {
+    await fetchBlacklistedVendors();
+  }, [fetchBlacklistedVendors]);
 
   useEffect(() => {
     fetchMasterVendors();
@@ -2033,13 +2068,17 @@ export default function ProcurementDashboard() {
         );
         setVendors(updated);
         localStorage.setItem("vendorRegistrations", JSON.stringify(updated));
-        setBlacklistedVendors((prev) => [...prev, blacklistedEntry]);
+        setBlacklistedVendors((prev) =>
+          prev.some((item) => item.id === blacklistedEntry.id)
+            ? prev.map((item) => (item.id === blacklistedEntry.id ? blacklistedEntry : item))
+            : [...prev, blacklistedEntry]
+        );
         alert("Vendor blacklisted locally (demo data).");
       } else {
         const resp: any = await blacklistVendor(selectedVendor.id, blacklistReason);
         if (resp?.success || resp?.data) {
           await fetchLive();
-          setBlacklistedVendors((prev) => [...prev, blacklistedEntry]);
+          await syncBlacklistedVendor();
           alert(`${selectedVendor.companyProfile?.legalName || "Vendor"} has been permanently blacklisted.`);
         } else {
           throw new Error("Unexpected response from server");
@@ -2604,6 +2643,13 @@ export default function ProcurementDashboard() {
               </div>
               <div className="flex items-center gap-3">
                 <button
+                  onClick={() => exportVendorsToExcel(filteredMasterVendors)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-emerald-300 bg-emerald-50/40 rounded-md hover:bg-emerald-50 hover:border-emerald-400 transition-all text-emerald-700"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span className="text-xs font-semibold">Export</span>
+                </button>
+                <button
                   onClick={() => setShowBlacklistedPanel(true)}
                   className="flex items-center gap-2 px-3 py-1.5 border border-red-300 bg-red-50/40 rounded-md hover:bg-red-50 hover:border-red-400 transition-all group"
                 >
@@ -2669,24 +2715,56 @@ export default function ProcurementDashboard() {
                           <td className="px-4 py-3.5"><span className="font-mono text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{vendor.gstNumber}</span></td>
                           <td className="px-4 py-3.5"><div className="text-xs font-medium text-gray-800">{vendor.contactPerson}</div></td>
                           <td className="px-4 py-3.5"><div className="text-xs text-gray-700">{vendor.contactPhone}</div><div className="text-[11px] text-gray-400 mt-0.5">{vendor.contactEmail}</div></td>
-                          <td className="px-4 py-3.5"><div className="flex items-center justify-center gap-1.5"><button onClick={() => openMasterVendorView(vendor)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="View"><Eye className="w-4 h-4" /></button><button onClick={() => {
-                            import("../utils/vendorPdfGenerator").then(({ printVendorRegistrationForm }) => {
-                              const vendorData = {
-                                vendorId: vendor.vendorId,
-                                vendorName: vendor.vendorName,
-                                email: vendor.contactEmail,
-                                companyName: vendor.fullData?.companyProfile?.legalName || vendor.vendorName,
-                                contactPerson: vendor.contactPerson,
-                                phone: vendor.contactPhone,
-                                approvedAt: vendor.fullData?.approvedAt || new Date().toISOString(),
-                                registrationData: vendor.fullData || {}
-                              };
-                              printVendorRegistrationForm(vendorData);
-                            }).catch(err => {
-                              console.error(err);
-                              alert("Failed to load PDF generator.");
-                            });
-                          }} className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded transition-colors" title="Download"><Download className="w-4 h-4" /></button><button onClick={() => { setSelectedMasterVendor(vendor); setShowBlacklistMasterModal(true); }} className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors" title="Blacklist Vendor"><Shield className="w-4 h-4" /></button></div></td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button onClick={() => openMasterVendorView(vendor)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="View"><Eye className="w-4 h-4" /></button>
+                              <button onClick={() => { setSelectedMasterVendor(vendor); setShowBlacklistMasterModal(true); }} className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors" title="Blacklist Vendor"><Shield className="w-4 h-4" /></button>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button className="p-1.5 text-gray-500 hover:bg-gray-100 rounded transition-colors" title="More Actions">
+                                    <MoreVertical className="w-4 h-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48">
+                                  <DropdownMenuItem
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      import("../utils/vendorPdfGenerator").then(({ printVendorRegistrationForm }) => {
+                                        const vendorData = {
+                                          vendorId: vendor.vendorId,
+                                          vendorName: vendor.vendorName,
+                                          email: vendor.contactEmail,
+                                          companyName: vendor.fullData?.companyProfile?.legalName || vendor.vendorName,
+                                          contactPerson: vendor.contactPerson,
+                                          phone: vendor.contactPhone,
+                                          approvedAt: vendor.fullData?.approvedAt || new Date().toISOString(),
+                                          registrationData: vendor.fullData || {}
+                                        };
+                                        printVendorRegistrationForm(vendorData);
+                                      }).catch(err => {
+                                        console.error(err);
+                                        alert("Failed to load PDF generator.");
+                                      });
+                                    }}
+                                    className="cursor-pointer flex items-center gap-2 text-xs"
+                                  >
+                                    <Download className="w-3.5 h-3.5 text-emerald-600" /> Download PDF
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (window.confirm(`Are you sure you want to resend the VRF to ${vendor.vendorName} for detail updates?`)) {
+                                        handleResendUpdate(vendor);
+                                      }
+                                    }}
+                                    className="cursor-pointer flex items-center gap-2 text-xs border-t border-gray-100 mt-1 pt-1"
+                                  >
+                                    <Mail className="w-3.5 h-3.5 text-blue-600" /> Resend Update Form
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </td>
                         </tr>
                       ))
                     )}
@@ -3133,7 +3211,11 @@ export default function ProcurementDashboard() {
                         city: selectedMasterVendor.city,
                       };
                       setMasterVendors(masterVendors.filter((v) => v.id !== selectedMasterVendor.id));
-                      setBlacklistedVendors([...blacklistedVendors, newBlacklistedVendor]);
+                      setBlacklistedVendors((prev) =>
+                        prev.some((item) => item.id === newBlacklistedVendor.id)
+                          ? prev.map((item) => (item.id === newBlacklistedVendor.id ? newBlacklistedVendor : item))
+                          : [...prev, newBlacklistedVendor]
+                      );
                       alert("Demo/Seed master vendor blacklisted locally!");
                     } else {
                       // The blacklist endpoint expects the VendorRegistrationRequest UUID
@@ -3148,6 +3230,7 @@ export default function ProcurementDashboard() {
                         console.log(`✅ Vendor blacklisted successfully`);
                         await fetchLive();
                         await fetchMasterVendors();
+                        await syncBlacklistedVendor();
                         alert("Vendor blacklisted successfully! They will now appear in the Rejected/Blacklisted Vendors tab.");
                       }
                     }

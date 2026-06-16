@@ -15,6 +15,8 @@ export interface VendorRegistrationLinkRequest {
   formToken?: string;
   sendEmail?: boolean;
   reason?: string;
+  isUpdate?: boolean;
+  originalVendorId?: string;
 }
 
 export function sendVendorRegistrationLink(payload: VendorRegistrationLinkRequest) {

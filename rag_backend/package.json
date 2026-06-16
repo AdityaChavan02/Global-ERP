@@ -8,7 +8,8 @@
     "prisma": "prisma",
     "migrate:deploy": "prisma migrate deploy",
     "dev": "prisma migrate deploy && ts-node-dev src/server.ts",
-    "seed": "prisma db seed"
+    "seed": "prisma db seed",
+    "seed:pmg": "ts-node seed-pmg.ts"
   },
   "keywords": [],
   "author": "",

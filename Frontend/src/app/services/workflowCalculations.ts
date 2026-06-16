@@ -43,7 +43,7 @@ export function calculateCompletionPercentage(formData: FormData): number {
   // ── C · Nature of Business (10 pts) ──────────────────────────────────────
   const nob = formData.natureOfBusiness || {};
   // Live form: civilContractor/subcontractor/etc = "Yes"
-  const liveNobKeys = ['civilContractor', 'subcontractor', 'materialSupplier', 'equipment', 'consultant', 'serviceProvider', 'supplier'];
+  const liveNobKeys = ['civilContractor', 'subcontractor', 'materialSupplier', 'equipment', 'consultant', 'serviceProvider', 'supplier', 'labourContractor'];
   const liveAnyChecked = liveNobKeys.some(k => nob[k] === 'Yes');
   // Seed/legacy form: primaryBusiness string
   const legacyFilled = !!(nob.primaryBusiness && String(nob.primaryBusiness).trim() !== '');

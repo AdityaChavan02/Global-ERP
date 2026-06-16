@@ -86,9 +86,9 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
   const personnelRows = Array.from({ length: Math.max(4, personnel.length) }, (_, i) => personnel[i] || {});
   
   const escalationRows = escalation.length > 0 ? escalation : [
-    { srNo: "A", department: "Promoter / Director / Proprietor" },
-    { srNo: "B", department: "Operation / Execution" },
-    { srNo: "C", department: "Quality / Safety" },
+    { srNo: "A", department: "Owners" },
+    { srNo: "B", department: "Director" },
+    { srNo: "C", department: "Drawings" },
     { srNo: "D", department: "Technical Submittals" },
     { srNo: "E", department: "Billing / Payments" },
     { srNo: "F", department: "Commercials / Quotations" }
@@ -256,7 +256,8 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
           ${checkBox(nob.equipment === "Yes" || nob.equipment === true)} Equipment &nbsp;&nbsp;&nbsp;
           ${checkBox(nob.consultant === "Yes" || nob.consultant === true)} Consultant &nbsp;&nbsp;&nbsp;
           ${checkBox(nob.serviceProvider === "Yes" || nob.serviceProvider === true)} Service Provider &nbsp;&nbsp;&nbsp;
-          ${checkBox(nob.supplier === "Yes" || nob.supplier === true)} Supplier
+          ${checkBox(nob.supplier === "Yes" || nob.supplier === true)} Supplier &nbsp;&nbsp;&nbsp;
+          ${checkBox(nob.labourContractor === "Yes" || nob.labourContractor === true)} Labour Contractor
         </td>
       </tr>
     </table>

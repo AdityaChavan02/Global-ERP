@@ -353,6 +353,7 @@ model VendorRegistrationRequest {
   blacklistedAt      DateTime?              @map("blacklisted_at")
   blacklistReason    String?                @map("blacklist_reason")
   procurementRemarks String?                @map("procurement_remarks")
+  autoSubmittedAt    DateTime?              @map("auto_submitted_at") // Tracks when form was auto-submitted due to expiration
   createdAt          DateTime               @default(now()) @map("created_at")
   updatedAt          DateTime               @updatedAt @map("updated_at")
 

@@ -981,6 +981,7 @@ export default function Chat() {
     if (normalized.includes("export")) return "Export";
     if (normalized.includes("hr")) return "HR";
     if (normalized.includes("procurement")) return "Procurement";
+    if (normalized.includes("pmg")) return "PMG";
     return value || "Department";
   };
 
@@ -1209,11 +1210,11 @@ export default function Chat() {
     // ── Procurement & PMG ─────────────────────────────────────────────────
     if (selectedDept === "Procurement" || selectedDept === "PMG") {
       if (lowerTrimmed.includes("open vendor registration") || lowerTrimmed.includes("register vendor") || lowerTrimmed.includes("vendor registration form") || lowerTrimmed.includes("new vendor form"))
-        return { text: "Use the Procurement Dashboard to generate and email vendor registration links.", showVendorManagementButton: true };
+        return { text: selectedDept === "PMG" ? "PMG department does not have access to vendor registration." : "Use the Procurement Dashboard to generate and email vendor registration links.", showVendorManagementButton: selectedDept === "Procurement" };
 
       // Vendor management/approval queries
-      if (lowerTrimmed.includes("vendor management") || lowerTrimmed.includes("vendor approval") || lowerTrimmed.includes("approve vendor") || lowerTrimmed.includes("vendor registration") || lowerTrimmed.includes("pending vendor") || lowerTrimmed.includes("show vendor management") || lowerTrimmed.includes("manage vendor"))
-        return { text: "To manage vendor registrations, approvals, and blacklisting, please visit the Procurement Dashboard.", showVendorManagementButton: true };
+      if (lowerTrimmed.includes("vendor management") || lowerTrimmed.includes("vendor approval") || lowerTrimmed.includes("approve vendor") || lowerTrimmed.includes("vendor registration") || lowerTrimmed.includes("pending vendor") || lowerTrimmed.includes("show vendor management") || lowerTrimmed.includes("manage vendor") || lowerTrimmed.includes("vendor database") || lowerTrimmed.includes("vendor master"))
+        return { text: selectedDept === "PMG" ? "To access the master vendor database, please visit the PMG Dashboard." : "To manage vendor registrations, approvals, and blacklisting, please visit the Procurement Dashboard.", showVendorManagementButton: true };
 
       if (lowerTrimmed.includes("vendor list as per category") || lowerTrimmed.includes("fetch vendor list"))
         return { text: "Here is the comprehensive vendor list categorized by project package:", tableData: { headers: ["Sr. No.", "Category", "Company Name", "Contact Person", "RFQ Date", "Remarks"], rows: vendorData.map((v) => [v.sr, v.category, v.name, v.contact, v.rfqDate, v.remarks]) }, showVendorManagementButton: true };
@@ -2623,6 +2624,16 @@ export default function Chat() {
                 <span>Procurement Dashboard</span>
               </Link>
             )}
+            {departmentLabel === "PMG" && (
+              <Link
+                to="/pmg-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>PMG Dashboard</span>
+              </Link>
+            )}
             <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
               <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
             </button>
@@ -2924,13 +2935,13 @@ export default function Chat() {
                       {message.showVendorManagementButton && (
                         <div className="mt-4 flex gap-3">
                           <Link
-                            to={selectedDept === "Admin" ? "/admin-dashboard" : "/procurement-dashboard"}
+                            to={selectedDept === "Admin" ? "/admin-dashboard" : selectedDept === "PMG" ? "/pmg-dashboard" : "/procurement-dashboard"}
                             className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
                             style={{ backgroundColor: "#010073" }}
                             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#000055")}
                             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#010073")}
                           >
-                            {selectedDept === "Admin" ? "Go to Admin Dashboard" : "Go to Procurement Dashboard"}
+                            {selectedDept === "Admin" ? "Go to Admin Dashboard" : selectedDept === "PMG" ? "Go to PMG Dashboard" : "Go to Procurement Dashboard"}
                           </Link>
                         </div>
                       )}                    </div>

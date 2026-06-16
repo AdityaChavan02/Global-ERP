@@ -9,12 +9,12 @@ with open(file_path, 'r', encoding='utf-8') as f:
 
 # Find the pattern and replace
 # First, let's search for the specific section
-if 'const updated = vendors.map((v) =>' in content and 'Correction Required' in content:
+if 'const updated = vendors.map((v) =>' in content and 'Revisions Requested' in content:
     print("Found the pattern to replace")
     
     # Replace the old pattern with the new one
     old = """const updated = vendors.map((v) =>
-                     v.id === selectedVendor.id ? { ...v, status: "Correction Required" as const, rejectionReason: fullReason } : v
+                     v.id === selectedVendor.id ? { ...v, status: "Revisions Requested" as const, rejectionReason: fullReason } : v
                    );
                    setVendors(updated);
                    localStorage.setItem("vendorRegistrations", JSON.stringify(updated));
@@ -53,7 +53,7 @@ if 'const updated = vendors.map((v) =>' in content and 'Correction Required' in 
         # Try with different spacing
         import re
         # Match the pattern more flexibly
-        pattern = r'const updated = vendors\.map\(\(v\)\s*=>\s*v\.id === selectedVendor\.id \? \{[^}]+status: "Correction Required"[^}]+rejectionReason: fullReason\s*\}\s*:\s*v\s*\);\s*setVendors\(updated\);\s*localStorage\.setItem\("vendorRegistrations", JSON\.stringify\(updated\)\);\s*setShowResendModal\(false\);\s*setSelectedVendor\(null\);\s*setResendComments\("");\s*setResendIssues\(\[\]\);'
+        pattern = r'const updated = vendors\.map\(\(v\)\s*=>\s*v\.id === selectedVendor\.id \? \{[^}]+status: "Revisions Requested"[^}]+rejectionReason: fullReason\s*\}\s*:\s*v\s*\);\s*setVendors\(updated\);\s*localStorage\.setItem\("vendorRegistrations", JSON\.stringify\(updated\)\);\s*setShowResendModal\(false\);\s*setSelectedVendor\(null\);\s*setResendComments\("");\s*setResendIssues\(\[\]\);'
         
         if re.search(pattern, content, re.DOTALL):
             print("Regex pattern matched")
