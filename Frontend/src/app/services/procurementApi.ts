@@ -80,3 +80,27 @@ export function getMasterVendors() {
 export function getBlacklistedVendors() {
   return request('/procurement/vendors/blacklisted');
 }
+
+// ─────────────────────────────────────────
+// GST VERIFICATION API
+// ─────────────────────────────────────────
+
+export function startGSTVerification() {
+  return request('/gst/verify/start', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export interface GSTCaptchaVerifyRequest {
+  sessionId: string;
+  gstin: string;
+  captcha: string;
+}
+
+export function verifyCaptchaAndFetchGST(payload: GSTCaptchaVerifyRequest) {
+  return request('/gst/verify/captcha', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

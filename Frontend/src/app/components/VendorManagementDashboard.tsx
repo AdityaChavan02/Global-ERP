@@ -381,14 +381,17 @@ const VendorDetailSection = ({ icon: Icon, title, children }: { icon: any; title
   </div>
 );
 
-const VendorDetailField = ({ label, value, span = false }: { label: string; value?: string; span?: boolean }) => (
+const VendorDetailField = ({ label, value, span = false, action }: { label: string; value?: string; span?: boolean; action?: React.ReactNode }) => (
   <div className={span ? "col-span-2" : ""}>
     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-0.5">{label}</p>
-    <p className="text-sm text-gray-900 font-medium">{value || "—"}</p>
+    <div className="flex items-center gap-2">
+      <p className="text-sm text-gray-900 font-medium">{value || "—"}</p>
+      {action}
+    </div>
   </div>
 );
 
-function VendorDetailContent({ vendor, bankNote }: { vendor: VendorRegistration; bankNote?: React.ReactNode }) {
+function VendorDetailContent({ vendor, bankNote, gstAction }: { vendor: VendorRegistration; bankNote?: React.ReactNode; gstAction?: React.ReactNode }) {
   const businessCategories = [
     { label: "Civil Contractor", value: vendor.natureOfBusiness?.civilContractor },
     { label: "Subcontractor", value: vendor.natureOfBusiness?.subcontractor },
@@ -414,7 +417,7 @@ function VendorDetailContent({ vendor, bankNote }: { vendor: VendorRegistration;
             <VendorDetailField label="Email" value={vendor.companyProfile?.email} />
             <VendorDetailField label="Website" value={vendor.companyProfile?.website} />
             <VendorDetailField label="PAN Number" value={vendor.companyProfile?.pan} />
-            <VendorDetailField label="GSTIN" value={vendor.companyProfile?.gstin} />
+            <VendorDetailField label="GSTIN" value={vendor.companyProfile?.gstin} action={gstAction} />
             <VendorDetailField label="CIN" value={vendor.companyProfile?.cin} />
             <VendorDetailField label="Udyam / MSME No." value={vendor.companyProfile?.udyam} />
             <VendorDetailField label="EPF Registration No." value={vendor.companyProfile?.epf} />
@@ -612,6 +615,216 @@ function VendorDetailContent({ vendor, bankNote }: { vendor: VendorRegistration;
   );
 }
 // ─────────────────────────────────────────
+// GST Verification Flow
+// ─────────────────────────────────────────
+function GstVerificationFlow({ vendor }: { vendor?: any }) {
+  const gstin = vendor?.companyProfile?.gstin;
+  const [state, setState] = useState<'idle' | 'captcha_loading' | 'captcha_ready' | 'verifying' | 'success' | 'error'>('idle');
+  const [captchaImg, setCaptchaImg] = useState('');
+  const [sessionId, setSessionId] = useState('');
+  const [captchaInput, setCaptchaInput] = useState('');
+  const [gstData, setGstData] = useState<any>(null);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const compareField = (formValue?: string, gstValue?: string) => {
+    if (!formValue || !gstValue) return null;
+    const fv = formValue.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const gv = gstValue.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (fv === gv) return 'match';
+    if (fv.includes(gv) || gv.includes(fv)) return 'partial';
+    return 'mismatch';
+  };
+
+  const renderComparison = (label: string, formValue?: string, gstValue?: string) => {
+    const matchType = compareField(formValue, gstValue);
+    return (
+      <div className="col-span-2 sm:col-span-1">
+        <p className="text-[10px] text-gray-400 uppercase mb-1">{label}</p>
+        <div className="flex flex-col gap-1 bg-gray-50 p-2 rounded border border-gray-200">
+          <div className="flex justify-between items-start gap-2">
+             <span className="text-[10px] font-bold text-gray-400 uppercase mt-0.5">GST Portal</span>
+             <span className="text-sm font-semibold text-right">{gstValue || '—'}</span>
+          </div>
+        </div>
+        <div className="mt-1.5">
+          {matchType === 'match' && <div className="text-[10px] text-green-700 font-bold uppercase tracking-wider flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Match</div>}
+          {matchType === 'partial' && <div className="text-[10px] text-amber-600 font-bold uppercase tracking-wider flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Partial Match</div>}
+          {matchType === 'mismatch' && <div className="text-[10px] text-red-600 font-bold uppercase tracking-wider flex items-center gap-1"><XCircle className="w-3 h-3"/> Mismatch</div>}
+        </div>
+      </div>
+    );
+  };
+
+  const fetchCaptcha = async () => {
+    setState('captcha_loading');
+    setErrorMsg('');
+    try {
+      const res = await fetch('http://localhost:8000/api/gst/captcha');
+      if (!res.ok) throw new Error('Failed to fetch CAPTCHA');
+      const data = await res.json();
+      setSessionId(data.session_id);
+      setCaptchaImg(data.captcha_base64);
+      setState('captcha_ready');
+    } catch (e: any) {
+      setErrorMsg(e.message);
+      setState('error');
+    }
+  };
+
+  const verifyGst = async () => {
+    if (!captchaInput) return;
+    setState('verifying');
+    setErrorMsg('');
+    try {
+      const res = await fetch('http://localhost:8000/api/gst/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId, gstin, captcha: captchaInput })
+      });
+      const data = await res.json();
+      if (!res.ok || data.status === 'error') {
+        throw new Error(data.message || data.detail || 'Verification failed');
+      }
+      setGstData(data.data);
+      setState('success');
+    } catch (e: any) {
+      setErrorMsg(e.message);
+      if (e.message.toLowerCase().includes('captcha')) {
+        // If invalid captcha, fetch a new one
+        fetchCaptcha();
+      } else {
+        setState('error');
+      }
+    }
+  };
+
+  if (!gstin) return null;
+
+  return (
+    <>
+      <button 
+        onClick={fetchCaptcha}
+        className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded text-xs font-semibold hover:bg-blue-100 transition-colors"
+      >
+        <Shield className="w-3 h-3" />
+        Verify GSTIN
+      </button>
+
+      {/* CAPTCHA Modal */}
+      {(state === 'captcha_loading' || state === 'captcha_ready' || state === 'verifying' || state === 'error') && !gstData && (
+        <div className="fixed inset-0 bg-black/50 z-[400] flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-sm w-full overflow-hidden">
+            <div className="bg-[#010073] text-white px-4 py-3 flex justify-between items-center">
+              <h3 className="font-semibold text-sm flex items-center gap-2"><Shield className="w-4 h-4"/> GST Verification</h3>
+              <button onClick={() => setState('idle')} className="text-white/70 hover:text-white"><X className="w-4 h-4"/></button>
+            </div>
+            <div className="p-5 flex flex-col items-center">
+              <p className="text-sm text-gray-600 text-center mb-4">Please solve the CAPTCHA to fetch details for GSTIN <strong className="text-gray-900">{gstin}</strong> from the GST Portal.</p>
+              
+              {state === 'captcha_loading' ? (
+                <div className="h-12 flex items-center justify-center text-sm text-gray-500">Loading CAPTCHA...</div>
+              ) : captchaImg ? (
+                <img src={captchaImg} alt="CAPTCHA" className="border border-gray-300 rounded mb-4 max-w-full" />
+              ) : null}
+
+              {errorMsg && <p className="text-xs text-red-600 mb-3 bg-red-50 p-2 rounded w-full text-center">{errorMsg}</p>}
+
+              <input 
+                type="text" 
+                value={captchaInput}
+                onChange={(e) => setCaptchaInput(e.target.value)}
+                placeholder="Enter text from image" 
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 text-center tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={state === 'verifying' || state === 'captcha_loading'}
+                onKeyDown={(e) => e.key === 'Enter' && verifyGst()}
+              />
+
+              <button 
+                onClick={verifyGst}
+                disabled={!captchaInput || state === 'verifying'}
+                className="w-full bg-[#010073] text-white rounded py-2 text-sm font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+              >
+                {state === 'verifying' && <RefreshCcw className="w-4 h-4 animate-spin" />}
+                {state === 'verifying' ? 'Verifying...' : 'Submit'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success Details Modal (Right Pane) */}
+      {state === 'success' && gstData && (
+        <div className="fixed top-0 right-0 h-full w-[52%] bg-white z-[300] shadow-2xl flex flex-col border-l border-gray-200 animate-in slide-in-from-right duration-300">
+          <div className="bg-[#0dc74b] text-white px-5 py-4 flex justify-between items-center shrink-0">
+            <h3 className="font-semibold flex items-center gap-2"><CheckCircle className="w-5 h-5"/> GST Details Verified</h3>
+            <button onClick={() => setState('idle')} className="text-white/80 hover:text-white"><X className="w-5 h-5"/></button>
+          </div>
+          
+          <div className="p-6 overflow-y-auto bg-gray-50 flex-1">
+            <div className="bg-white rounded-lg border border-gray-200 p-5 mb-5 shadow-sm">
+              <h4 className="text-xs font-bold text-gray-500 uppercase mb-4 border-b pb-2">Taxpayer Details Comparison</h4>
+              <div className="grid grid-cols-2 gap-y-5 gap-x-6">
+                {renderComparison('GSTIN', vendor?.companyProfile?.gstin, gstData.details?.gstin)}
+                {renderComparison('PAN', vendor?.companyProfile?.pan, gstData.details?.gstin?.substring(2, 12))}
+                {renderComparison('Legal Name', vendor?.companyProfile?.legalName, gstData.details?.lgnm)}
+                {renderComparison('Trade Name', vendor?.companyProfile?.tradeName, gstData.details?.tradeNam)}
+                {renderComparison('Organization Type', vendor?.companyProfile?.orgType, gstData.details?.ctb)}
+                {renderComparison('Registered Address', vendor?.companyProfile?.registeredAddress, gstData.details?.pradr?.adr)}
+                
+                <div className="col-span-2 sm:col-span-1">
+                  <p className="text-[10px] text-gray-400 uppercase mb-1">Status</p>
+                  <p className={`text-sm font-semibold ${gstData.details?.sts === 'Active' ? 'text-green-600' : 'text-red-600'}`}>
+                    {gstData.details?.sts || '—'}
+                  </p>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <p className="text-[10px] text-gray-400 uppercase mb-1">Registration Date</p>
+                  <p className="text-sm font-medium">{gstData.details?.rgdt || '—'}</p>
+                </div>
+              </div>
+            </div>
+
+              {gstData.filing_frequency && gstData.filing_frequency.length > 0 && (
+                <div className="bg-white rounded border border-gray-200 p-4 mb-4 shadow-sm">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase mb-3 border-b pb-2">Filing Frequency</h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {gstData.filing_frequency.map((f: any, i: number) => (
+                      <div key={i} className="bg-gray-50 p-2 rounded border border-gray-100 text-center">
+                        <p className="text-[10px] text-gray-500 uppercase">{f.quarter}</p>
+                        <p className="text-xs font-semibold text-blue-800">{f.frequency}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {gstData.goods_services?.bzsdtls && gstData.goods_services.bzsdtls.length > 0 && (
+                <div className="bg-white rounded border border-gray-200 p-4 mb-4 shadow-sm">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase mb-3 border-b pb-2">Goods / Services</h4>
+                  <div className="grid grid-cols-1 gap-2">
+                    {gstData.goods_services.bzsdtls.map((item: any, i: number) => (
+                      <div key={i} className="flex gap-3 items-center border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                        <span className="shrink-0 w-20 text-[10px] font-mono text-gray-500 bg-gray-100 px-2 py-1 rounded text-center">{item.saccd || item.hsncd}</span>
+                        <span className="text-sm text-gray-800">{item.sdes || item.hdes}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+
+            </div>
+            
+            <div className="p-5 border-t border-gray-200 shrink-0 bg-white flex justify-end">
+              <button onClick={() => setState('idle')} className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold rounded-md transition-colors">Close Panel</button>
+            </div>
+          </div>
+      )}
+    </>
+  );
+}
+
+// ─────────────────────────────────────────
 // VRF Review Screen (full-screen)
 // ─────────────────────────────────────────
 function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onClose: () => void }) {
@@ -619,14 +832,21 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
 
   return (
     <>
-      <div className="fixed inset-0 bg-white z-[300] flex flex-col overflow-hidden">
+      {/* Backdrop — clicking it closes the panel */}
+      <div
+        className="fixed inset-0 bg-black/40 z-[299]"
+        onClick={onClose}
+      />
+
+      {/* Left slide-in panel */}
+      <div className="fixed top-0 left-0 h-full w-[48%] min-w-[420px] max-w-[760px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
         {/* Header */}
         <div className="bg-[#010073] text-white shrink-0">
-          <div className="max-w-[1400px] mx-auto px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
+          <div className="px-5 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
               <button onClick={onClose} className="flex items-center gap-2 text-sm text-blue-300 hover:text-white transition-colors">
                 <ArrowLeft className="w-4 h-4" />
-                Back to Rejection History
+                Back
               </button>
               <div className="w-px h-5 bg-blue-700" />
               <div>
@@ -634,13 +854,13 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
                 <p className="text-[11px] text-blue-300 mt-0.5">VRF-{vendor.id.toUpperCase()} · Read-Only Audit View</p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-white/10 border border-white/20 text-white rounded-md text-xs font-semibold hover:bg-white/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 border border-white/20 text-white rounded-md text-xs font-semibold hover:bg-white/20 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
-                View Documents
+                Docs
               </button>
               <button onClick={onClose} className="text-white/60 hover:text-white transition-colors p-1.5 rounded">
                 <X className="w-5 h-5" />
@@ -649,29 +869,29 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
           </div>
         </div>
 
-        {/* Sub-header breadcrumb bar */}
+        {/* Breadcrumb bar */}
         <div className="bg-gray-100 border-b border-gray-200 shrink-0">
-          <div className="max-w-[1400px] mx-auto px-6 py-2 flex items-center gap-2 text-xs text-gray-500">
+          <div className="px-5 py-2 flex items-center gap-2 text-xs text-gray-500">
             <span>Procurement</span>
             <ChevronRight className="w-3 h-3" />
             <span>Rejected Vendor History</span>
             <ChevronRight className="w-3 h-3" />
-            <span className="font-semibold text-gray-700">{vendor.companyProfile?.legalName}</span>
+            <span className="font-semibold text-gray-700 truncate">{vendor.companyProfile?.legalName}</span>
           </div>
         </div>
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto bg-gray-50">
-          <div className="max-w-[1400px] mx-auto px-6 py-6 space-y-4">
+          <div className="px-5 py-5 space-y-4">
 
             {/* Rejection Banner */}
-            <div className="bg-red-50 border border-red-200 rounded-lg p-5">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-red-100 border border-red-200 flex items-center justify-center shrink-0">
-                  <XCircle className="w-5 h-5 text-red-600" />
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-full bg-red-100 border border-red-200 flex items-center justify-center shrink-0">
+                  <XCircle className="w-4.5 h-4.5 text-red-600" />
                 </div>
-                <div className="flex-1">
-                  <div className="flex flex-wrap items-center gap-3 mb-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-600 text-white text-[10px] font-bold rounded-full uppercase tracking-wide">
                       <XCircle className="w-3 h-3" />
                       Rejected
@@ -682,7 +902,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
+                  <div className="grid grid-cols-2 gap-3 mb-3">
                     <div>
                       <p className="text-[10px] font-bold text-red-400 uppercase tracking-wide">Rejected Date</p>
                       <p className="text-sm font-semibold text-red-800 mt-0.5">{fmt(vendor.rejectedAt || vendor.submittedAt)}</p>
@@ -707,8 +927,10 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
                 </div>
               </div>
             </div>
+
             <VendorDetailContent
               vendor={vendor}
+              gstAction={<GstVerificationFlow vendor={vendor} />}
               bankNote={
                 <>
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -721,18 +943,18 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
 
         {/* Footer */}
         <div className="bg-white border-t border-gray-200 shrink-0">
-          <div className="max-w-[1400px] mx-auto px-6 py-3 flex items-center justify-between">
-            <p className="text-xs text-gray-400">VRF-{vendor.id.toUpperCase()} · Read-only audit view · Rejection recorded on {fmt(vendor.rejectedAt || vendor.submittedAt)}</p>
-            <div className="flex items-center gap-3">
+          <div className="px-5 py-3 flex items-center justify-between">
+            <p className="text-xs text-gray-400 truncate mr-3">VRF-{vendor.id.toUpperCase()} · Read-only</p>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#010073] border border-[#010073]/30 rounded-md hover:bg-[#010073]/5 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#010073] border border-[#010073]/30 rounded-md hover:bg-[#010073]/5 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
               </button>
-              <button onClick={onClose} className="px-5 py-2 bg-[#010073] text-white rounded-md text-xs font-semibold hover:bg-[#01006a] transition-colors">
-                Close Review
+              <button onClick={onClose} className="px-4 py-2 bg-[#010073] text-white rounded-md text-xs font-semibold hover:bg-[#01006a] transition-colors">
+                Close
               </button>
             </div>
           </div>
@@ -2950,29 +3172,40 @@ export default function ProcurementDashboard() {
         />
       )}
 
-      {/* ══ Detail Modal (onboarding view) ══ */}
+      {/* ══ Detail Modal (onboarding view - left pane) ══ */}
       {showDetailView && selectedVendor && (
-        <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4" onClick={() => setShowDetailView(false)}>
-          <div className="bg-white rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-[#010073] sticky top-0 z-10">
-              <h2 className="text-sm font-semibold text-white">Vendor Detail Review</h2>
-              <button onClick={() => setShowDetailView(false)} className="text-white/60 hover:text-white transition-colors"><X className="w-5 h-5" /></button>
+        <>
+          <div className="fixed inset-0 bg-black/40 z-[299]" onClick={() => setShowDetailView(false)} />
+          <div className="fixed top-0 left-0 h-full w-[48%] min-w-[420px] max-w-[760px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
+            <div className="bg-[#010073] text-white shrink-0">
+              <div className="px-5 py-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold">Vendor Detail Review</h2>
+                  <p className="text-[11px] text-blue-300 mt-0.5">{selectedVendor.companyProfile?.legalName}</p>
+                </div>
+                <button onClick={() => setShowDetailView(false)} className="text-white/60 hover:text-white transition-colors p-1.5"><X className="w-5 h-5" /></button>
+              </div>
             </div>
-            <div className="p-6">
-              <VendorDetailContent vendor={selectedVendor} />
+            
+            <div className="flex-1 overflow-y-auto p-6 bg-white">
+              <VendorDetailContent 
+                vendor={selectedVendor} 
+                gstAction={<GstVerificationFlow vendor={selectedVendor} />}
+              />
             </div>
-            <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-end gap-3 sticky bottom-0">
+            
+            <div className="px-5 py-4 border-t border-gray-200 bg-gray-50 shrink-0 flex items-center justify-end gap-3">
               <button onClick={() => setShowDetailView(false)} className="px-5 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">Close</button>
               {(selectedVendor.status === "Submitted" || selectedVendor.status === "Revisions Requested") && (
                 <>
-                  <button onClick={() => { setShowDetailView(false); setShowCorrectionModal(true); }} className="px-5 py-2 bg-amber-500 text-white rounded-md text-sm font-semibold hover:bg-amber-600 transition-colors">Request Correction</button>
-                  <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-5 py-2 bg-red-600 text-white rounded-md text-sm font-semibold hover:bg-red-700 transition-colors">Reject</button>
-                  <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-5 py-2 bg-[#0dc74b] text-white rounded-md text-sm font-semibold hover:bg-[#0ab040] transition-colors">Approve Vendor</button>
+                  <button onClick={() => { setShowDetailView(false); setShowCorrectionModal(true); }} className="px-4 py-2 bg-amber-500 text-white rounded-md text-xs font-semibold hover:bg-amber-600 transition-colors">Request Correction</button>
+                  <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-4 py-2 bg-red-600 text-white rounded-md text-xs font-semibold hover:bg-red-700 transition-colors">Reject</button>
+                  <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-4 py-2 bg-[#0dc74b] text-white rounded-md text-xs font-semibold hover:bg-[#0ab040] transition-colors">Approve Vendor</button>
                 </>
               )}
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* ══ Approve Modal ══ */}

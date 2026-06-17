@@ -14,6 +14,10 @@ import {
   getVendorMasters,
   getBlacklistedVendors,
 } from "../controllers/procurementController";
+import {
+  startGSTVerification,
+  verifyCaptcha,
+} from "../controllers/gstVerificationController";
 import { authMiddleware } from "../middleware/authMiddleware";
 
 
@@ -51,5 +55,15 @@ router.get("/procurement/vendors/master", authMiddleware, getVendorMasters);
 
 // GET all blacklisted vendor registrations
 router.get("/procurement/vendors/blacklisted", authMiddleware, getBlacklistedVendors);
+
+// ─────────────────────────────────────────
+// GST VERIFICATION ROUTES
+// ─────────────────────────────────────────
+
+// POST endpoint to start GST verification (initialize session and get captcha)
+router.post("/gst/verify/start", authMiddleware, startGSTVerification);
+
+// POST endpoint to verify captcha and fetch GST details
+router.post("/gst/verify/captcha", authMiddleware, verifyCaptcha);
 
 export default router;
