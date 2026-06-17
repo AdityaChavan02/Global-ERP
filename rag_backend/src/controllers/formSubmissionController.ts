@@ -101,6 +101,38 @@ export const updateOnboardingSubmissionStatus = async (req: Request, res: Respon
     }
 };
 
+export const uploadCandidateDocuments = async (req: Request, res: Response) => {
+    try {
+        const { candidateId } = req.params as { candidateId: string };
+        const { documents } = req.body;
+        
+        if (!candidateId || !documents) {
+            return res.status(400).json({ success: false, message: 'candidateId and documents are required' });
+        }
+
+        const existingSubmission = await prisma.onboardingSubmission.findUnique({ where: { id: candidateId } });
+        if (!existingSubmission) {
+            return res.status(404).json({ success: false, message: 'Onboarding submission not found' });
+        }
+
+        const currentFormData: any = existingSubmission.formData || {};
+        const updatedFormData = {
+            ...currentFormData,
+            documents: documents
+        };
+
+        const updated = await prisma.onboardingSubmission.update({
+            where: { id: candidateId },
+            data: { formData: updatedFormData }
+        });
+
+        return res.status(200).json({ success: true, data: updated });
+    } catch (error) {
+        console.error("Error uploading candidate documents:", error);
+        return res.status(500).json({ success: false, message: "Failed to upload candidate documents" });
+    }
+};
+
 // ESI FORMS
 export const submitESIForm = async (req: Request, res: Response) => {
     try {

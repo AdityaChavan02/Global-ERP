@@ -2,8 +2,9 @@ import { useEffect, useState, useCallback } from "react";
 import { useSearchParams, Link } from "react-router";
 import { CheckCircle2, Circle, ArrowRight, FileText, Landmark, Shield, User } from "lucide-react";
 import OnboardingFormModal, { StoredOnboardingForm } from "./OnboardingFormModal";
+import CandidateDocumentsModal from "./CandidateDocumentsModal";
 import { notify } from "./ui/notify";
-import { getCandidateAllSubmissions, submitOnboardingFormToBackend } from "../services/formSubmissionApi";
+import { getCandidateAllSubmissions, submitOnboardingFormToBackend, submitCandidateDocuments } from "../services/formSubmissionApi";
 import logo from "../../imports/image-1.png";
 
 interface Candidate {
@@ -24,6 +25,7 @@ export default function CandidatePortal() {
   const [esiSubmitted, setEsiSubmitted] = useState(false);
   const [epfSubmitted, setEpfSubmitted] = useState(false);
   const [nominationSubmitted, setNominationSubmitted] = useState(false);
+  const [documentsSubmitted, setDocumentsSubmitted] = useState(false);
 
   const [onboardingStatus, setOnboardingStatus] = useState("Pending");
   const [esiStatus, setEsiStatus] = useState("Pending");
@@ -32,6 +34,7 @@ export default function CandidatePortal() {
 
   // Onboarding Modal state
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [documentsOpen, setDocumentsOpen] = useState(false);
 
   const [onboardingData, setOnboardingData] = useState<any>(null);
 
@@ -52,6 +55,7 @@ export default function CandidatePortal() {
           setOnboardingData(data.onboarding.formData);
           setOnboardingSubmitted(Object.keys(data.onboarding.formData || {}).length > 5);
           setOnboardingStatus(data.onboarding.status || "Pending");
+          setDocumentsSubmitted(!!data.onboarding.formData?.documents);
         } else if (candidateId === "demo") {
           setCandidate({
             id: "demo",
@@ -94,6 +98,18 @@ export default function CandidatePortal() {
       await loadStatus();
     } catch (err: any) {
       notify.error("Failed to submit onboarding form: " + err.message);
+    }
+  };
+
+  const handleDocumentsSubmit = async (documents: { aadharUrl: string; panUrl: string; medicalInsuranceUrl: string }) => {
+    try {
+      await submitCandidateDocuments(candidateId, documents);
+      setDocumentsSubmitted(true);
+      setDocumentsOpen(false);
+      await loadStatus();
+    } catch (err: any) {
+      notify.error("Failed to submit documents: " + err.message);
+      throw err; // Re-throw to handle in modal if needed
     }
   };
 
@@ -152,6 +168,18 @@ export default function CandidatePortal() {
       isModal: false,
       isDisabled: nominationStatus === "Approved",
     },
+    {
+      id: "documents",
+      title: "Upload Documents",
+      description: "Upload your Aadhar, PAN, and Medical Insurance documents.",
+      submitted: documentsSubmitted,
+      icon: <FileText className="w-6 h-6 text-[#010073]" />,
+      action: () => {
+        setDocumentsOpen(true);
+      },
+      isModal: true,
+      isDisabled: onboardingStatus === "Approved" && documentsSubmitted,
+    },
   ];
 
   const completedCount = forms.filter(f => f.submitted).length;
@@ -183,7 +211,7 @@ export default function CandidatePortal() {
           <div className="flex justify-between items-center mb-4">
             <div>
               <h2 className="text-base font-semibold text-gray-900">Your Onboarding Checklist</h2>
-              <p className="text-xs text-gray-500 mt-0.5">Please fill and submit all the 4 forms below to complete your onboarding process.</p>
+              <p className="text-xs text-gray-500 mt-0.5">Please fill and submit all the 5 forms below to complete your onboarding process.</p>
             </div>
             <span className="text-2xl font-bold text-[#010073]">{progressPercent}%</span>
           </div>
@@ -195,8 +223,8 @@ export default function CandidatePortal() {
             />
           </div>
           <div className="flex justify-between text-xs text-gray-400 mt-2">
-            <span>{completedCount} of 4 Forms Completed</span>
-            {completedCount === 4 && <span className="text-green-600 font-semibold flex items-center gap-1">🎉 Ready for HR Review!</span>}
+            <span>{completedCount} of 5 Forms Completed</span>
+            {completedCount === 5 && <span className="text-green-600 font-semibold flex items-center gap-1">🎉 Ready for HR Review!</span>}
           </div>
         </div>
 
@@ -275,6 +303,16 @@ export default function CandidatePortal() {
               photoDataUrl: onboardingData.photoDataUrl ?? null,
             } : undefined
           }
+        />
+      )}
+
+      {documentsOpen && (
+        <CandidateDocumentsModal
+          open={documentsOpen}
+          onClose={() => setDocumentsOpen(false)}
+          candidateId={candidateId}
+          onSubmit={handleDocumentsSubmit}
+          existingDocuments={onboardingData?.documents}
         />
       )}
     </div>

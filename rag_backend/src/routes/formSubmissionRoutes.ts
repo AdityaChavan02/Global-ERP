@@ -5,6 +5,7 @@ import {
     getOnboardingSubmission,
     getAllOnboardingSubmissions,
     updateOnboardingSubmissionStatus,
+    uploadCandidateDocuments,
     // ESI
     submitESIForm,
     getESISubmission,
@@ -33,6 +34,7 @@ router.post("/forms/onboarding/submit", submitOnboardingForm);
 router.get("/forms/onboarding/:candidateId", getOnboardingSubmission);
 router.get("/forms/onboarding", getAllOnboardingSubmissions);
 router.patch("/forms/onboarding/:candidateId/status", updateOnboardingSubmissionStatus);
+router.patch("/forms/onboarding/:candidateId/documents", uploadCandidateDocuments);
 
 // ─────────────────────────────────────────────────────────────────
 // ESI FORM ROUTES

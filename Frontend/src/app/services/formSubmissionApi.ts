@@ -49,6 +49,23 @@ export const getOnboardingSubmission = async (candidateId: string) => {
     }
 };
 
+export const submitCandidateDocuments = async (candidateId: string, documents: any) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/forms/onboarding/${candidateId}/documents`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ documents }),
+        });
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.json();
+    } catch (error) {
+        console.error("Error submitting candidate documents:", error);
+        throw error;
+    }
+};
+
 // ─────────────────────────────────────────────────────────────────
 // ESI FORM SUBMISSION
 // ─────────────────────────────────────────────────────────────────

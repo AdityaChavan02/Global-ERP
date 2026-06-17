@@ -151,6 +151,7 @@ model Employee {
   employment Json?
   languages  Json?
   references Json?
+  documents  Json?
 
   // Additional Information
   computerProficiency String?

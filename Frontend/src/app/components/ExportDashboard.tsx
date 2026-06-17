@@ -20,6 +20,7 @@ import {
     Search,
     Trash2,
     XCircle,
+    ExternalLink,
 } from "lucide-react";
 import { notify } from "./ui/notify";
 import {
@@ -139,11 +140,21 @@ const matchesServiceOption = (vendor: ExportVendor, option: string) => {
     return text.includes(normalizedOption);
 };
 const prettifyKey = (key: string) => key.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
-const displayValue = (value: any) => {
+const displayValue = (value: any): React.ReactNode => {
     if (Array.isArray(value)) return value.filter(Boolean).join(", ") || "-";
     if (typeof value === "boolean") return value ? "Yes" : "No";
     if (value === null || value === undefined || value === "") return "-";
-    if (typeof value === "object") return JSON.stringify(value);
+    if (typeof value === "object") {
+        if (value.url || value.downloadURL) {
+            const url = value.url || value.downloadURL;
+            return (
+                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-[#010073] underline hover:text-[#000055]">
+                    <ExternalLink className="h-3.5 w-3.5" /> View {value.name || "Document"}
+                </a>
+            );
+        }
+        return JSON.stringify(value);
+    }
     return String(value);
 };
 const inquiryTypeLabel = (formType?: string) => {
