@@ -35,9 +35,18 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
     }
   }
 
-  const data = await response.json();
+  let data: any = {};
+  const text = await response.text();
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch (e) {
+    if (!response.ok) {
+      throw new Error(`Server error (${response.status}): ${response.statusText || 'Unavailable'}`);
+    }
+  }
+
   if (!response.ok) {
-    const err = data?.message ?? response.statusText;
+    const err = data?.message ?? `Server error (${response.status}): ${response.statusText || 'Unavailable'}`;
     throw new Error(err);
   }
   return data as T;

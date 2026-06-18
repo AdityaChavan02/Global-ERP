@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   qdrant:
     image: qdrant/qdrant:latest
@@ -73,9 +71,20 @@ services:
       - /app/node_modules
     depends_on:
       - db
-    command: ["npx", "prisma", "studio", "--port", "5555", "--hostname", "0.0.0.0"]
+    command: [ "npx", "prisma", "studio", "--port", "5555", "--hostname", "0.0.0.0" ]
 
-
+  firebase-emulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.firebase
+    init: true
+    stop_grace_period: 30s
+    ports:
+      - "9199:9199"
+      - "4000:4000"
+    volumes:
+      - ./firebase.json:/app/firebase.json
+      - ./firebase_data:/app/firebase_data
 
 volumes:
   postgres_data:

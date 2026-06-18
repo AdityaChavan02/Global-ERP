@@ -15,6 +15,9 @@ import chatRoutes from "./routes/chatRoutes";
 // import assetRoutes from "./routes/assetRoutes";
 import ragRoutes from "./routes/ragRoutes";
 import currencyRoutes from "./routes/currencyRoutes";
+import firestoreTestRoutes from "./routes/firestoreTestRoutes";
+import fileStorageRoutes from "./routes/fileStorageRoutes";
+import storageOnlyRoutes from "./routes/storageOnlyRoutes";
 import cookieParser from "cookie-parser";
 const app = express();
 app.use(
@@ -46,5 +49,8 @@ app.use("/api", chatRoutes);
 // app.use("/api", assetRoutes);
 app.use("/api", ragRoutes);
 app.use("/api/currency", currencyRoutes);
+app.use("/api", firestoreTestRoutes);
+app.use("/api", fileStorageRoutes);
+app.use("/api", storageOnlyRoutes); // Storage ONLY (no Firestore)
 
 export default app;

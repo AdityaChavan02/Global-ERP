@@ -56,6 +56,7 @@ export interface EmployeeData {
   employment?: any;
   languages?: any;
   references?: any;
+  documents?: any;
   computerProficiency?: string;
   specialTraining?: string;
   thesisProject?: string;

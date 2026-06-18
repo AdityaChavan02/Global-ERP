@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules for Global-ERP Project
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow anyone to read files (for testing)
+    // In production, add authentication checks
+    match /{allPaths=**} {
+      allow read: if true;
+      allow write: if true; // For testing - restrict in production
+    }
+    
+    // Example: Authenticated users only
+    // match /{allPaths=**} {
+    //   allow read, write: if request.auth != null;
+    // }
+    
+    // Example: Specific folder permissions
+    // match /pdfs/{filename} {
+    //   allow read: if true;
+    //   allow write: if request.auth != null;
+    // }
+  }
+}

@@ -2615,12 +2615,13 @@ export default function AdminDashboard() {
                       <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">ESI Form 1</th>
                       <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">EPF Form 11</th>
                       <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">Nomination (Form 2)</th>
+                      <th className="px-4 py-3.5 text-left text-white font-bold uppercase tracking-wider text-xs">Documents</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-150">
                     {filteredCandidateRows.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-12 text-center text-sm text-gray-400">
+                        <td colSpan={8} className="px-4 py-12 text-center text-sm text-gray-400">
                           {candidateRows.length === 0 ? "No active onboarding workflows found. Use the generator above to start!" : "No candidates match this ID."}
                         </td>
                       </tr>
@@ -2777,6 +2778,37 @@ export default function AdminDashboard() {
                               </span>
                             )}
                           </td>
+
+                          <td className="px-4 py-3">
+                            {row.submission?.form?.documents ? (
+                              <div className="flex flex-col gap-1.5">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max bg-green-50 text-green-700 border-green-200">
+                                  Uploaded
+                                </span>
+                                <div className="flex flex-col gap-1 mt-1">
+                                  {row.submission.form.documents.aadharUrl && (
+                                    <a href={row.submission.form.documents.aadharUrl} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                      <ExternalLink className="w-3 h-3" /> Aadhar
+                                    </a>
+                                  )}
+                                  {row.submission.form.documents.panUrl && (
+                                    <a href={row.submission.form.documents.panUrl} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                      <ExternalLink className="w-3 h-3" /> PAN
+                                    </a>
+                                  )}
+                                  {row.submission.form.documents.medicalInsuranceUrl && (
+                                    <a href={row.submission.form.documents.medicalInsuranceUrl} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                      <ExternalLink className="w-3 h-3" /> Medical Ins.
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-50 text-gray-400 border border-gray-150">
+                                Pending
+                              </span>
+                            )}
+                          </td>
                         </tr>
                       ))
                     )}
@@ -2852,13 +2884,14 @@ export default function AdminDashboard() {
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Designation</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Department</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Saved</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Documents</th>
                       <th className="px-4 py-3 text-center text-white uppercase tracking-wider text-xs">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees found for this department"}
                         </td>
                       </tr>
@@ -2877,6 +2910,29 @@ export default function AdminDashboard() {
                           <td className="px-4 py-3 text-gray-700">{record.form.designation || "—"}</td>
                           <td className="px-4 py-3 text-gray-700">{record.form.department || "—"}</td>
                           <td className="px-4 py-3 text-gray-700">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
+                          <td className="px-4 py-3">
+                            {record.form.documents ? (
+                              <div className="flex flex-col gap-1">
+                                {record.form.documents.aadharUrl && (
+                                  <a href={record.form.documents.aadharUrl} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                    <ExternalLink className="w-3 h-3" /> Aadhar
+                                  </a>
+                                )}
+                                {record.form.documents.panUrl && (
+                                  <a href={record.form.documents.panUrl} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                    <ExternalLink className="w-3 h-3" /> PAN
+                                  </a>
+                                )}
+                                {record.form.documents.medicalInsuranceUrl && (
+                                  <a href={record.form.documents.medicalInsuranceUrl} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                    <ExternalLink className="w-3 h-3" /> Medical Ins.
+                                  </a>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-gray-400">—</span>
+                            )}
+                          </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-center gap-2">
                               <button

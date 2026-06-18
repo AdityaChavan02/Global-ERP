@@ -154,6 +154,7 @@ export const approveOnboarding = async (req: Request, res: Response) => {
         employment: form.employment || [],
         languages: form.languages || [],
         references: form.references || [],
+        documents: form.documents || null,
 
         // Additional fields
         computerProficiency: form.computerProficiency || "",

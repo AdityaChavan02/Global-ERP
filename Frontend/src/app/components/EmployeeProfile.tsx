@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useParams, useNavigate } from "react-router";
-import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag } from "lucide-react";
+import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag, ExternalLink, FileText } from "lucide-react";
 import { getEmployeeByEmpNo, updateEmployee, type EmployeeData } from "../services/adminApi";
 import { getAllESISubmissions, getAllEPFSubmissions, getAllOnboardingSubmissions } from "../services/formSubmissionApi";
 import { getAssetAssignmentByEmployee } from "../services/assetApi";
@@ -435,6 +435,51 @@ export default function EmployeeProfile() {
                         </div>
                     </Section>
                 </div>
+
+                <Section title="Uploaded Documents">
+                    {employee.documents ? (
+                        <div className="space-y-3">
+                            {employee.documents.aadharUrl && (
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">
+                                        <FileText size={16} />Aadhar Card
+                                    </label>
+                                    <div className="col-span-2">
+                                        <a href={employee.documents.aadharUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                            <ExternalLink size={14} /> View Document
+                                        </a>
+                                    </div>
+                                </div>
+                            )}
+                            {employee.documents.panUrl && (
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">
+                                        <FileText size={16} />PAN Card
+                                    </label>
+                                    <div className="col-span-2">
+                                        <a href={employee.documents.panUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                            <ExternalLink size={14} /> View Document
+                                        </a>
+                                    </div>
+                                </div>
+                            )}
+                            {employee.documents.medicalInsuranceUrl && (
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                    <label className="text-sm font-medium text-gray-600 col-span-1 flex items-center gap-2">
+                                        <FileText size={16} />Medical Insurance
+                                    </label>
+                                    <div className="col-span-2">
+                                        <a href={employee.documents.medicalInsuranceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                            <ExternalLink size={14} /> View Document
+                                        </a>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-gray-500">No documents uploaded yet.</p>
+                    )}
+                </Section>
 
                 <Section title="Assigned Assets">
                     {assetLoading ? (
