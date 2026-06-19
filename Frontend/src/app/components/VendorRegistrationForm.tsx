@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback } from "react";
+﻿import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router";
 import {
   Plus, Trash2, Upload, CheckCircle2, RefreshCw,
@@ -746,7 +746,7 @@ export default function VendorRegistrationForm({
               <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
                 {([
                   ["name", "e.g. Excavator", "text"],
-                  ["capacity", "e.g. 1.5 m³", "text"],
+                  ["capacity", "e.g. 1.5 m┬│", "text"],
                   ["quantity", "e.g. 2", "text"],
                   ["ownedHired", "Owned / Hired", "text"],
                 ] as [string, string, string][]).map(([key, ph]) => (
@@ -1104,7 +1104,7 @@ export default function VendorRegistrationForm({
                 }`}
               >
                 <span className="text-lg leading-none flex-shrink-0">
-                  {deadlineBanner.type === "urgent" ? "🚨" : deadlineBanner.type === "warning" ? "⚠️" : "ℹ️"}
+                  {deadlineBanner.type === "urgent" ? "­ƒÜ¿" : deadlineBanner.type === "warning" ? "⚠️" : "ℹ️"}
                 </span>
                 <span>{deadlineBanner.text}</span>
               </div>

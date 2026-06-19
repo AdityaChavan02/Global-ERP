@@ -35,6 +35,8 @@ import {
 import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
 import { exportVendorsToExcel } from "../utils/vendorExcelGenerator";
+import { storage } from "../../config/firebase";
+import { getDownloadURL, listAll, ref } from "firebase/storage";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
@@ -181,6 +183,38 @@ const getVendorDocumentFile = (vendor: any, label: string) => {
     : null;
 };
 
+const getDocumentSlug = (label: string) =>
+  label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const resolveVendorDocumentFromStorage = async (vendor: any, label: string) => {
+  const slug = getDocumentSlug(label);
+  const ownerId = vendor?.id || vendor?.registrationRequestId;
+  if (!ownerId || !slug) return null;
+
+  const folderCandidates = [
+    `Procurement/Vendor Documents/${ownerId}/${slug}`,
+    `procurement/vendor-documents/${ownerId}/${slug}`,
+  ];
+
+  for (const folder of folderCandidates) {
+    try {
+      const result = await listAll(ref(storage, folder));
+      if (result.items.length > 0) {
+        const fileRef = result.items[0];
+        return {
+          name: fileRef.name,
+          downloadURL: await getDownloadURL(fileRef),
+          storagePath: fileRef.fullPath,
+        };
+      }
+    } catch (error) {
+      console.warn(`Could not resolve vendor document from ${folder}:`, error);
+    }
+  }
+
+  return null;
+};
+
 const openVendorDocument = (fileObj: any) => {
   const fileUrl = getVendorUploadedFileUrl(fileObj);
   if (!fileUrl) return false;
@@ -190,6 +224,23 @@ const openVendorDocument = (fileObj: any) => {
     win.document.write(`<iframe src="${fileUrl}" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>`);
   }
   return true;
+};
+
+const openVendorDocumentForLabel = async (vendor: any, label: string) => {
+  const directFile = getVendorDocumentFile(vendor, label);
+  if (openVendorDocument(directFile)) return;
+
+  const win = window.open();
+  const storageFile = await resolveVendorDocumentFromStorage(vendor, label);
+  const fileUrl = getVendorUploadedFileUrl(storageFile);
+
+  if (fileUrl && win) {
+    win.document.write(`<iframe src="${fileUrl}" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>`);
+    return;
+  }
+
+  win?.close();
+  alert("No uploaded file is available for this document.");
 };
 
 const escalationDisplayRows = [
@@ -351,7 +402,7 @@ const DOCS = [
   { name: "EPF / ESIC Registration", type: "PDF" },
 ];
 
-function DocumentViewerModal({ open, onClose, vendorName, vendor }: { open: boolean; onClose: () => void; vendorName: string, vendor?: any }) {
+function DocumentViewerModal({ open, onClose, vendorName, vendor, onViewDocument }: { open: boolean; onClose: () => void; vendorName: string, vendor?: any, onViewDocument?: (label: string) => void }) {
   if (!open) return null;
   
   const complianceItems = vendor?.compliance || {};
@@ -363,6 +414,10 @@ function DocumentViewerModal({ open, onClose, vendorName, vendor }: { open: bool
   ]));
   
   const handleView = (item: string) => {
+    if (onViewDocument) {
+      onViewDocument(item);
+      return;
+    }
     const fileObj = uploadedFiles[item];
     if (!openVendorDocument(fileObj)) {
       alert("Document View: Currently using mock files or file data not found.");
@@ -455,7 +510,7 @@ const VendorDetailField = ({ label, value, span = false, action }: { label: stri
   </div>
 );
 
-function VendorDetailContent({ vendor, bankNote, gstAction }: { vendor: VendorRegistration; bankNote?: React.ReactNode; gstAction?: React.ReactNode }) {
+function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { vendor: VendorRegistration; bankNote?: React.ReactNode; gstAction?: React.ReactNode; onViewDocument?: (label: string) => void }) {
   const businessCategories = [
     { label: "Civil Contractor", value: vendor.natureOfBusiness?.civilContractor },
     { label: "Subcontractor", value: vendor.natureOfBusiness?.subcontractor },
@@ -643,14 +698,9 @@ function VendorDetailContent({ vendor, bankNote, gstAction }: { vendor: VendorRe
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!openVendorDocument(uploadedFile)) {
-                      alert("No uploaded file is available for this document.");
-                    }
-                  }}
-                  disabled={!canView}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:bg-white disabled:text-gray-300 disabled:border-gray-200 disabled:cursor-not-allowed transition-colors"
-                  title={canView ? `View ${label}` : "No uploaded file available"}
+                  onClick={() => onViewDocument ? onViewDocument(label) : openVendorDocumentForLabel(vendor, label)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                  title={canView ? `View ${label}` : "Search Storage and view"}
                 >
                   <Eye className="w-3 h-3" />
                   View
@@ -698,6 +748,39 @@ function VendorDetailContent({ vendor, bankNote, gstAction }: { vendor: VendorRe
           <div className="text-center py-6 text-sm text-gray-400">No escalation contacts submitted</div>
         )}
       </VendorDetailSection>
+
+      <VendorDetailSection icon={FileText} title="Non-Disclosure Agreement (NDA)">
+        {(() => {
+          const ndaFile = getVendorDocumentFile(vendor, "NDA");
+          const canView = !!getVendorUploadedFileUrl(ndaFile);
+          return (
+            <div className={`rounded-lg border px-4 py-3 flex items-center gap-3 ${canView ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}`}>
+              {canView ? <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" /> : <FileText className="w-4 h-4 text-gray-400 shrink-0" />}
+              <div className="min-w-0 flex-1">
+                <p className={`text-xs font-semibold ${canView ? 'text-emerald-700' : 'text-gray-600'}`}>Signed NDA Document</p>
+                {canView ? (
+                  <p className="text-[10px] text-gray-500 truncate mt-0.5" title={getVendorUploadedFileName(ndaFile, "NDA")}>
+                    {getVendorUploadedFileName(ndaFile, "NDA")}
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-gray-400 truncate mt-0.5">No NDA document uploaded</p>
+                )}
+              </div>
+              {canView && (
+                <button
+                  type="button"
+                  onClick={() => onViewDocument ? onViewDocument("NDA") : openVendorDocumentForLabel(vendor, "NDA")}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                  title="View NDA"
+                >
+                  <Eye className="w-3 h-3" />
+                  View
+                </button>
+              )}
+            </div>
+          );
+        })()}
+      </VendorDetailSection>
     </>
   );
 }
@@ -726,18 +809,13 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
     const matchType = compareField(formValue, gstValue);
     return (
       <div className="col-span-2 sm:col-span-1">
-        <p className="text-[10px] text-gray-400 uppercase mb-1">{label}</p>
-        <div className="flex flex-col gap-1 bg-gray-50 p-2 rounded border border-gray-200">
-          <div className="flex justify-between items-start gap-2">
-             <span className="text-[10px] font-bold text-gray-400 uppercase mt-0.5">GST Portal</span>
-             <span className="text-sm font-semibold text-right">{gstValue || '—'}</span>
-          </div>
+        <div className="flex items-center gap-2 mb-1">
+          <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">{label}</p>
+          {matchType === 'match' && <span className="text-[10px] text-green-600 font-bold uppercase tracking-wider flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Match</span>}
+          {matchType === 'partial' && <span className="text-[10px] text-amber-600 font-bold uppercase tracking-wider flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Partial Match</span>}
+          {matchType === 'mismatch' && <span className="text-[10px] text-red-600 font-bold uppercase tracking-wider flex items-center gap-1"><XCircle className="w-3 h-3"/> Mismatch</span>}
         </div>
-        <div className="mt-1.5">
-          {matchType === 'match' && <div className="text-[10px] text-green-700 font-bold uppercase tracking-wider flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Match</div>}
-          {matchType === 'partial' && <div className="text-[10px] text-amber-600 font-bold uppercase tracking-wider flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Partial Match</div>}
-          {matchType === 'mismatch' && <div className="text-[10px] text-red-600 font-bold uppercase tracking-wider flex items-center gap-1"><XCircle className="w-3 h-3"/> Mismatch</div>}
-        </div>
+        <p className="text-sm text-gray-900 font-medium">{gstValue || '—'}</p>
       </div>
     );
   };
@@ -859,14 +937,18 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
                 {renderComparison('Registered Address', vendor?.companyProfile?.registeredAddress, gstData.details?.pradr?.adr)}
                 
                 <div className="col-span-2 sm:col-span-1">
-                  <p className="text-[10px] text-gray-400 uppercase mb-1">Status</p>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Status</p>
+                  </div>
                   <p className={`text-sm font-semibold ${gstData.details?.sts === 'Active' ? 'text-green-600' : 'text-red-600'}`}>
                     {gstData.details?.sts || '—'}
                   </p>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <p className="text-[10px] text-gray-400 uppercase mb-1">Registration Date</p>
-                  <p className="text-sm font-medium">{gstData.details?.rgdt || '—'}</p>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Registration Date</p>
+                  </div>
+                  <p className="text-sm text-gray-900 font-medium">{gstData.details?.rgdt || '—'}</p>
                 </div>
               </div>
             </div>
@@ -884,50 +966,74 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
                   </div>
                 </div>
               )}
-
-              {gstData.goods_services?.bzsdtls && gstData.goods_services.bzsdtls.length > 0 && (
-                <div className="bg-white rounded border border-gray-200 p-4 mb-4 shadow-sm">
-                  <h4 className="text-xs font-bold text-gray-500 uppercase mb-3 border-b pb-2">Goods / Services</h4>
-                  <div className="grid grid-cols-1 gap-2">
-                    {gstData.goods_services.bzsdtls.map((item: any, i: number) => (
-                      <div key={i} className="flex gap-3 items-center border-b border-gray-100 pb-2 last:border-0 last:pb-0">
-                        <span className="shrink-0 w-20 text-[10px] font-mono text-gray-500 bg-gray-100 px-2 py-1 rounded text-center">{item.saccd || item.hsncd}</span>
-                        <span className="text-sm text-gray-800">{item.sdes || item.hdes}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-
-            </div>
-            
-            <div className="p-5 border-t border-gray-200 shrink-0 bg-white flex justify-end">
-              <button onClick={() => setState('idle')} className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold rounded-md transition-colors">Close Panel</button>
-            </div>
           </div>
+        </div>
       )}
     </>
   );
 }
 
-// ─────────────────────────────────────────
-// VRF Review Screen (full-screen)
-// ─────────────────────────────────────────
+// ──────────────────────────────────────────────
+// Editable field helpers for Master Vendor Detail
+// ──────────────────────────────────────────────
+
 function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onClose: () => void }) {
   const [showDocViewer, setShowDocViewer] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewDocName, setPreviewDocName] = useState<string>("");
+  const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
+
+  const complianceItems = vendor?.compliance || {};
+  const uploadedFiles = vendor?.uploadedFiles || {};
+
+  const attachedItems = Array.from(new Set([
+    ...Object.keys(complianceItems).filter(key => complianceItems[key] === true || complianceItems[key] === "Attached"),
+    ...Object.keys(uploadedFiles).filter(key => getVendorUploadedFileUrl(uploadedFiles[key])),
+  ]));
+
+  const handleViewInPane = async (itemName: string) => {
+    setLoadingDoc(itemName);
+    const directFile = getVendorDocumentFile(vendor, itemName);
+    const directUrl = getVendorUploadedFileUrl(directFile);
+    if (directUrl) {
+      setPreviewUrl(directUrl);
+      setPreviewDocName(getVendorUploadedFileName(directFile, itemName));
+      setLoadingDoc(null);
+      return;
+    }
+    try {
+      const storageFile = await resolveVendorDocumentFromStorage(vendor, itemName);
+      const storageUrl = getVendorUploadedFileUrl(storageFile);
+      if (storageUrl) {
+        setPreviewUrl(storageUrl);
+        setPreviewDocName(getVendorUploadedFileName(storageFile, itemName));
+        setLoadingDoc(null);
+        return;
+      }
+    } catch (err) {
+      console.warn("Failed to resolve document from storage:", err);
+    }
+    setLoadingDoc(null);
+    setPreviewUrl("__NOT_FOUND__");
+    setPreviewDocName(itemName);
+  };
+
+  const handleDownloadFromPane = (itemName: string) => {
+    const fileObj = uploadedFiles[itemName] || getVendorDocumentFile(vendor, itemName);
+    const fileUrl = getVendorUploadedFileUrl(fileObj);
+    if (fileUrl) {
+      const a = document.createElement("a");
+      a.href = fileUrl;
+      a.download = getVendorUploadedFileName(fileObj, itemName);
+      a.click();
+    }
+  };
 
   return (
     <>
-      {/* Backdrop — clicking it closes the panel */}
-      <div
-        className="fixed inset-0 bg-black/40 z-[299]"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/40 z-[299]" onClick={onClose} />
 
-      {/* Left slide-in panel */}
       <div className="fixed top-0 left-0 h-full w-[48%] min-w-[420px] max-w-[760px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
-        {/* Header */}
         <div className="bg-[#010073] text-white shrink-0">
           <div className="px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -943,11 +1049,11 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 border border-white/20 text-white rounded-md text-xs font-semibold hover:bg-white/20 transition-colors"
+                onClick={() => { setShowDocViewer((v) => !v); if (!showDocViewer) { setPreviewUrl(null); setPreviewDocName(""); } }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-md text-xs font-semibold transition-colors ${showDocViewer ? "bg-white text-[#010073] border-white hover:bg-blue-50" : "bg-white/10 border-white/20 text-white hover:bg-white/20"}`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                Docs
+                {showDocViewer ? "Hide Docs" : "Docs"}
               </button>
               <button onClick={onClose} className="text-white/60 hover:text-white transition-colors p-1.5 rounded">
                 <X className="w-5 h-5" />
@@ -956,7 +1062,6 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
           </div>
         </div>
 
-        {/* Breadcrumb bar */}
         <div className="bg-gray-100 border-b border-gray-200 shrink-0">
           <div className="px-5 py-2 flex items-center gap-2 text-xs text-gray-500">
             <span>Procurement</span>
@@ -967,11 +1072,8 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
           </div>
         </div>
 
-        {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto bg-gray-50">
           <div className="px-5 py-5 space-y-4">
-
-            {/* Rejection Banner */}
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-full bg-red-100 border border-red-200 flex items-center justify-center shrink-0">
@@ -1014,10 +1116,10 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
                 </div>
               </div>
             </div>
-
             <VendorDetailContent
               vendor={vendor}
               gstAction={<GstVerificationFlow vendor={vendor} />}
+              onViewDocument={handleViewInPane}
               bankNote={
                 <>
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -1028,13 +1130,12 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
           </div>
         </div>
 
-        {/* Footer */}
         <div className="bg-white border-t border-gray-200 shrink-0">
           <div className="px-5 py-3 flex items-center justify-between">
             <p className="text-xs text-gray-400 truncate mr-3">VRF-{vendor.id.toUpperCase()} · Read-only</p>
             <div className="flex items-center gap-2 shrink-0">
               <button
-                onClick={() => setShowDocViewer(true)}
+                onClick={() => { setShowDocViewer((v) => !v); if (!showDocViewer) { setPreviewUrl(null); setPreviewDocName(""); } }}
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#010073] border border-[#010073]/30 rounded-md hover:bg-[#010073]/5 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -1048,11 +1149,41 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
         </div>
       </div>
 
+      {previewUrl && (
+        <div className="fixed top-0 right-0 h-full w-[52%] bg-gray-50 z-[300] flex flex-col shadow-2xl border-l border-gray-200 animate-in slide-in-from-right duration-300">
+          <div className="bg-white border-b border-gray-200 px-5 py-3 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-blue-50 rounded flex items-center justify-center text-blue-600">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900">{previewDocName}</h3>
+                <p className="text-xs text-gray-500">Document Preview</p>
+              </div>
+            </div>
+            <button onClick={() => { setPreviewUrl(null); setPreviewDocName(""); }} className="p-2 hover:bg-gray-100 rounded-full text-gray-500 transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="flex-1 p-0">
+            {previewUrl === "__NOT_FOUND__" ? (
+              <div className="h-full flex flex-col items-center justify-center text-gray-400">
+                <FileText className="w-12 h-12 mb-3 text-gray-300" />
+                <p>Document not found or inaccessible.</p>
+              </div>
+            ) : (
+              <iframe src={previewUrl} className="w-full h-full border-0" title={previewDocName} />
+            )}
+          </div>
+        </div>
+      )}
+
       <DocumentViewerModal
         open={showDocViewer}
         onClose={() => setShowDocViewer(false)}
         vendorName={vendor.companyProfile?.legalName || "Vendor"}
         vendor={vendor}
+        onViewDocument={handleViewInPane}
       />
     </>
   );
@@ -1115,6 +1246,9 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
   vendor: VendorRegistration; masterVendor: MasterVendor; onClose: () => void; onSaved?: () => void;
 }) {
   const [showDocViewer, setShowDocViewer] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewDocName, setPreviewDocName] = useState<string>("");
+  const [loadingDoc, setLoadingDoc] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -1132,6 +1266,31 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
   const [personnel, setPersonnel] = useState<any[]>(vendor.personnel || []);
   const [compliance, setCompliance] = useState<any>({ ...(vendor.compliance || {}) });
   const [escalationMatrix, setEscalationMatrix] = useState<any[]>(normalizeEscalationMatrix(vendor.escalationMatrix));
+
+  const handleViewInPane = async (itemName: string) => {
+    setPreviewUrl("__LOADING__");
+    setPreviewDocName(itemName);
+    const directFile = getVendorDocumentFile(vendor, itemName);
+    const directUrl = getVendorUploadedFileUrl(directFile);
+    if (directUrl) {
+      setPreviewUrl(directUrl);
+      setPreviewDocName(getVendorUploadedFileName(directFile, itemName));
+      return;
+    }
+    try {
+      const storageFile = await resolveVendorDocumentFromStorage(vendor, itemName);
+      const storageUrl = getVendorUploadedFileUrl(storageFile);
+      if (storageUrl) {
+        setPreviewUrl(storageUrl);
+        setPreviewDocName(getVendorUploadedFileName(storageFile, itemName));
+        return;
+      }
+    } catch (err) {
+      console.warn("Failed to resolve document from storage:", err);
+    }
+    setPreviewUrl("__NOT_FOUND__");
+    setPreviewDocName(itemName);
+  };
 
   const handleEdit = () => {
     setSaveError(null);
@@ -1501,14 +1660,9 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (!openVendorDocument(uploadedFile)) {
-                            alert("No uploaded file is available for this document.");
-                          }
-                        }}
-                        disabled={!canView}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:bg-white disabled:text-gray-300 disabled:border-gray-200 disabled:cursor-not-allowed transition-colors"
-                        title={canView ? `View ${label}` : "No uploaded file available"}
+                        onClick={() => handleViewInPane(label)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                        title={canView ? `View ${label}` : "Search Storage and view"}
                       >
                         <Eye className="w-3 h-3" />
                         View
@@ -1557,6 +1711,39 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
                   </tbody>
                 </table>
               </div>
+            </VendorDetailSection>
+
+            <VendorDetailSection icon={FileText} title="Non-Disclosure Agreement (NDA)">
+              {(() => {
+                const ndaFile = getVendorDocumentFile(vendor, "NDA");
+                const canView = !!getVendorUploadedFileUrl(ndaFile);
+                return (
+                  <div className={`rounded-lg border px-4 py-3 flex items-center gap-3 ${canView ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}`}>
+                    {canView ? <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" /> : <FileText className="w-4 h-4 text-gray-400 shrink-0" />}
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-xs font-semibold ${canView ? 'text-emerald-700' : 'text-gray-600'}`}>Signed NDA Document</p>
+                      {canView ? (
+                        <p className="text-[10px] text-gray-500 truncate mt-0.5" title={getVendorUploadedFileName(ndaFile, "NDA")}>
+                          {getVendorUploadedFileName(ndaFile, "NDA")}
+                        </p>
+                      ) : (
+                        <p className="text-[10px] text-gray-400 truncate mt-0.5">No NDA document uploaded</p>
+                      )}
+                    </div>
+                    {canView && (
+                      <button
+                        type="button"
+                        onClick={() => handleViewInPane("NDA")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                        title="View NDA"
+                      >
+                        <Eye className="w-3 h-3" />
+                        View
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
             </VendorDetailSection>
 
           </div>
@@ -1623,7 +1810,42 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
         onClose={() => setShowDocViewer(false)}
         vendorName={displayName}
         vendor={vendor}
+        onViewDocument={handleViewInPane}
       />
+
+      {previewUrl && (
+        <div className="fixed top-0 right-0 h-full w-[52%] bg-gray-50 z-[350] flex flex-col shadow-2xl border-l border-gray-200 animate-in slide-in-from-right duration-300">
+          <div className="bg-white border-b border-gray-200 px-5 py-3 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-blue-50 rounded flex items-center justify-center text-blue-600">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900">{previewDocName}</h3>
+                <p className="text-xs text-gray-500">Document Preview</p>
+              </div>
+            </div>
+            <button onClick={() => { setPreviewUrl(null); setPreviewDocName(""); }} className="p-2 hover:bg-gray-100 rounded-full text-gray-500 transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="flex-1 p-0 relative bg-gray-100">
+            {previewUrl === "__NOT_FOUND__" ? (
+              <div className="h-full flex flex-col items-center justify-center text-gray-400">
+                <FileText className="w-12 h-12 mb-3 text-gray-300" />
+                <p>Document not found or inaccessible.</p>
+              </div>
+            ) : previewUrl === "__LOADING__" ? (
+              <div className="h-full flex flex-col items-center justify-center text-gray-500">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#010073] mb-4"></div>
+                <p>Searching storage for document...</p>
+              </div>
+            ) : (
+              <iframe src={previewUrl} className="w-full h-full border-0" title={previewDocName} />
+            )}
+          </div>
+        </div>
+      )}
 
       <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
         <AlertDialogContent>
@@ -2110,6 +2332,35 @@ export default function ProcurementDashboard() {
   const [selectedVendor, setSelectedVendor] = useState<VendorRegistration | null>(null);
   const [showDetailView, setShowDetailView] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
+  const [dashboardPreviewUrl, setDashboardPreviewUrl] = useState<string | null>(null);
+  const [dashboardPreviewDocName, setDashboardPreviewDocName] = useState<string>("");
+
+  const handleDashboardViewInPane = async (itemName: string) => {
+    if (!selectedVendor) return;
+    setDashboardPreviewUrl("__LOADING__");
+    setDashboardPreviewDocName(itemName);
+    
+    const directFile = getVendorDocumentFile(selectedVendor, itemName);
+    const directUrl = getVendorUploadedFileUrl(directFile);
+    if (directUrl) {
+      setDashboardPreviewUrl(directUrl);
+      setDashboardPreviewDocName(getVendorUploadedFileName(directFile, itemName));
+      return;
+    }
+    try {
+      const storageFile = await resolveVendorDocumentFromStorage(selectedVendor, itemName);
+      const storageUrl = getVendorUploadedFileUrl(storageFile);
+      if (storageUrl) {
+        setDashboardPreviewUrl(storageUrl);
+        setDashboardPreviewDocName(getVendorUploadedFileName(storageFile, itemName));
+        return;
+      }
+    } catch (err) {
+      console.warn("Failed to resolve document from storage:", err);
+    }
+    setDashboardPreviewUrl("__NOT_FOUND__");
+    setDashboardPreviewDocName(itemName);
+  };
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
   const [showCorrectionModal, setShowCorrectionModal] = useState(false);
@@ -2203,10 +2454,10 @@ export default function ProcurementDashboard() {
 
   const fetchLive = useCallback(async () => {
     try {
-      console.log("📡 Fetching onboarding vendors from API...");
+      console.log("­ƒôí Fetching onboarding vendors from API...");
       const resp: any = await getOnboardingVendors();
       
-      console.log("📡 API Response:", resp);
+      console.log("­ƒôí API Response:", resp);
       const data = Array.isArray(resp?.data) ? resp.data : [];
       console.log(`✅ API returned ${data.length} vendors:`, data.map((v: any) => ({ id: v.id, email: v.vendorEmail, status: v.status })));
       
@@ -2286,10 +2537,10 @@ export default function ProcurementDashboard() {
   const handleApprove = async (vendor: VendorRegistration) => {
     setIsApproving(true);
     try {
-      console.log(`📝 Approving vendor ${vendor.id} (requestId)`);
+      console.log(`­ƒôØ Approving vendor ${vendor.id} (requestId)`);
       const isSeed = !isUUID(vendor.id);
       if (isSeed) {
-        console.log(`🌱 Seed vendor detected, updating local state and localStorage`);
+        console.log(`­ƒî▒ Seed vendor detected, updating local state and localStorage`);
         const updatedVendors = vendors.map(v => v.id === vendor.id ? { ...v, status: "Approved" as const } : v);
         setVendors(updatedVendors);
         localStorage.setItem("vendorRegistrations", JSON.stringify(updatedVendors));
@@ -2317,10 +2568,10 @@ export default function ProcurementDashboard() {
     if (!selectedVendor || !rejectionReason.trim()) { alert("Please provide a rejection reason"); return; }
     setIsRejecting(true);
     try {
-      console.log(`📝 Rejecting vendor ${selectedVendor.id} with reason: ${rejectionReason}`);
+      console.log(`­ƒôØ Rejecting vendor ${selectedVendor.id} with reason: ${rejectionReason}`);
       const isSeed = !isUUID(selectedVendor.id);
       if (isSeed) {
-        console.log(`🌱 Seed vendor detected, updating local state and localStorage`);
+        console.log(`­ƒî▒ Seed vendor detected, updating local state and localStorage`);
         const updatedVendors = vendors.map(v => v.id === selectedVendor.id ? {
           ...v,
           status: "Rejected" as const,
@@ -2353,10 +2604,10 @@ export default function ProcurementDashboard() {
   const handleRequestCorrection = async () => {
     if (!selectedVendor || !correctionReason.trim()) { alert("Please provide a correction reason"); return; }
     try {
-      console.log(`📝 Requesting correction for vendor ${selectedVendor.id} with reason: ${correctionReason}`);
+      console.log(`­ƒôØ Requesting correction for vendor ${selectedVendor.id} with reason: ${correctionReason}`);
       const isSeed = !isUUID(selectedVendor.id);
       if (isSeed) {
-        console.log(`🌱 Seed vendor detected, updating local state and localStorage`);
+        console.log(`­ƒî▒ Seed vendor detected, updating local state and localStorage`);
         const updatedVendors = vendors.map(v => v.id === selectedVendor.id ? {
           ...v,
           status: "Revisions Requested" as const,
@@ -3291,7 +3542,7 @@ export default function ProcurementDashboard() {
       {/* ══ Detail Modal (onboarding view - left pane) ══ */}
       {showDetailView && selectedVendor && (
         <>
-          <div className="fixed inset-0 bg-black/40 z-[299]" onClick={() => setShowDetailView(false)} />
+          <div className="fixed inset-0 bg-black/40 z-[299]" onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} />
           <div className="fixed top-0 left-0 h-full w-[48%] min-w-[420px] max-w-[760px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
             <div className="bg-[#010073] text-white shrink-0">
               <div className="px-5 py-4 flex items-center justify-between">
@@ -3299,7 +3550,7 @@ export default function ProcurementDashboard() {
                   <h2 className="text-sm font-semibold">Vendor Detail Review</h2>
                   <p className="text-[11px] text-blue-300 mt-0.5">{selectedVendor.companyProfile?.legalName}</p>
                 </div>
-                <button onClick={() => setShowDetailView(false)} className="text-white/60 hover:text-white transition-colors p-1.5"><X className="w-5 h-5" /></button>
+                <button onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} className="text-white/60 hover:text-white transition-colors p-1.5"><X className="w-5 h-5" /></button>
               </div>
             </div>
             
@@ -3307,11 +3558,12 @@ export default function ProcurementDashboard() {
               <VendorDetailContent 
                 vendor={selectedVendor} 
                 gstAction={<GstVerificationFlow vendor={selectedVendor} />}
+                onViewDocument={handleDashboardViewInPane}
               />
             </div>
             
             <div className="px-5 py-4 border-t border-gray-200 bg-gray-50 shrink-0 flex items-center justify-end gap-3">
-              <button onClick={() => setShowDetailView(false)} className="px-5 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">Close</button>
+              <button onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} className="px-5 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">Close</button>
               {(selectedVendor.status === "Submitted" || selectedVendor.status === "Revisions Requested") && (
                 <>
                   <button onClick={() => { setShowDetailView(false); setShowCorrectionModal(true); }} className="px-4 py-2 bg-amber-500 text-white rounded-md text-xs font-semibold hover:bg-amber-600 transition-colors">Request Correction</button>
@@ -3321,6 +3573,35 @@ export default function ProcurementDashboard() {
               )}
             </div>
           </div>
+
+          {dashboardPreviewUrl && (
+            <div className="fixed top-0 right-0 h-full w-[52%] bg-gray-50 z-[300] flex flex-col shadow-2xl border-l border-gray-200 animate-in slide-in-from-right duration-300">
+              <div className="bg-white border-b border-gray-200 px-5 py-3 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-blue-50 rounded flex items-center justify-center text-blue-600">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-900">{dashboardPreviewDocName}</h3>
+                    <p className="text-xs text-gray-500">Document Preview</p>
+                  </div>
+                </div>
+                <button onClick={() => { setDashboardPreviewUrl(null); setDashboardPreviewDocName(""); }} className="p-2 hover:bg-gray-100 rounded-full text-gray-500 transition-colors">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="flex-1 p-0">
+                {dashboardPreviewUrl === "__NOT_FOUND__" ? (
+                  <div className="h-full flex flex-col items-center justify-center text-gray-400">
+                    <FileText className="w-12 h-12 mb-3 text-gray-300" />
+                    <p>Document not found or inaccessible.</p>
+                  </div>
+                ) : (
+                  <iframe src={dashboardPreviewUrl} className="w-full h-full border-0" title={dashboardPreviewDocName} />
+                )}
+              </div>
+            </div>
+          )}
         </>
       )}
 
