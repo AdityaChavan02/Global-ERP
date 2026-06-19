@@ -1,0 +1,74 @@
+                                                                                  
+                                                                                  
+                                                                                  
+                                                                                  
+                                                      IS : 875 (Part 1) - 1987    
+                                                                                  
+                                                                                  
+                       TABLE 1 UNIT WEIGHT OF BUILDING MATERIALS — Contd          
+             MATERIAL             NOMINAL SIZE       WEIGHT/MASS                  
+                                  OR THICKNESS                                    
+                                     mm          kN           kg     per          
+              (1)                    (2)         (3)          (4)    (5)          
+          7. Asbestos Cement Gutters                                              
+              [see IS:1626 (Part 2)-1980*]                                        
+            Boundry wall gutters:                                                 
+              400 × 150 × 250 mm     12.5       0.16       16.0      m            
+              450 × 150 × 300 mm     12.5       0.16       16.0       ,,          
+              300 × 150 × 225 mm     12.5       0.13       13.0       ,,          
+              275 × 125 × 175 mm     10.0       0.085       8.5       ,,          
+            Valley gutters:                                                       
+              900 × 200 × 225 mm     12.5       0.245      24.8       ,,          
+              600 × 150 × 225 mm     12.5       0.160      16.1       ,,          
+              450 × 125 × 150 mm     12.5       0.145      14.6       ,,          
+              400 × 125 × 250 mm     12.5       0.130      13.2       ,,          
+            Half round gutters:                                                   
+              150 mm                  9.5       0.043       4.4       ,,          
+              250 mm                  9.5       0.079       8.1       ,,          
+              300 mm                  9.5       0.087       8.9       ,,          
+          8. Asbestos Cement Pressure Pipes                                       
+              (see under 41 ‘Pipes’ in this table)                                
+          9. Asbestos Cement Sheeting                                             
+              (See IS:459-1970†)                                                  
+            Corrugated (pitch = 146 mm) 6       0.118 to 0.130 12.0 to 13.3 m2    
+            Semi-corrugated (pitch = 340 mm) 6  0.118 to 0.127 12.0 to 13.0 ,,    
+            Plain                     5         0.09        9.16      ,,          
+          10. Bitumen                —          0.102      10.40     m3           
+          11. Blocks                                                              
+            Lime-based solid blocks  —          8.65 to 12.55 880 to 1 280 ,,     
+              (see IS:3115-1978‡)                                                 
+            Hollow (open and closed cavity concrete                               
+              blocks)                                                             
+              [see IS:2185 (Part 1)-1979§]                                        
+            Grade A                  —          1.41       144        ,,          
+              (load bearing)                                                      
+            Grade B                  —          1.41 to 0.94 144 to 96 ,,         
+              (load bearing)                                                      
+            Grade C                  —          1.41 to 0.94 144 to 96 ,,         
+              (non-load bearing)                                                  
+            Solid concrete blocks    —          17.65     1 800       ,,          
+          12. Boards                                                              
+            Cork boards:                                                          
+              Compressed             10         0.04        4        m2           
+              Ordinary               10         0.02        2         ,,          
+            Fibre building boards                                                 
+              (see IS:1658-1977||)                                                
+                                      6         0.028 to 0.047 2.88 to 4.80 ,,    
+                                      8         0.038 to 0.063 3.84 to 6.40 ,,    
+            Medium hardboard                                                      
+                                     10         0.047 to 0.078 4.80 to 8.00 ,,    
+                                     12         0.056 to 0.095 5.76 to 9.60 ,,    
+           *Specification for asbestos cement building pipes and pipe fittings, gutters and gutter fittings and roofing fittings:
+          Part2 Gutters and gutter fittings (first revision).                     
+           †Specification for unreinforced corrugated and semi-corrugated asbestos cement sheets (second revision).
+           ‡Specification for lime based block (first revision).                  
+           §Specification for concrete masonry units: Part 1 Hollow and solid concrete blocks (second revision).
+           ||Specification for fibre hardboards (second revision).                
+                                                                  (Continued)     
+                                         5                                        
+                                                                    
+                                                                                 
+                                                                                 
+                                                                                 
+                                                                                 
+                                                                                 

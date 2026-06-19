@@ -401,12 +401,21 @@ export const sendPasswordResetEmail = async (
 export const sendOfferLetterEmail = async (
     email: string,
     candidateName: string,
-    positionTitle: string
+    positionTitle: string,
+    pdfBase64?: string
 ) => {
     const template = emailTemplates.offerLetterEmail(candidateName, positionTitle);
+    
+    const attachments = pdfBase64 ? [{
+        filename: 'Offer_Letter.pdf',
+        content: pdfBase64.split(',')[1] || pdfBase64,
+        encoding: 'base64'
+    }] : undefined;
+
     return sendEmail({
         to: email,
         ...template,
+        attachments,
     });
 };
 

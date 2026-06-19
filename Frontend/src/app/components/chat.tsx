@@ -866,7 +866,7 @@ export default function Chat() {
 
 
         if (user.department_id) {
-          setSelectedDept(user.department_id);
+          setSelectedDept(departmentIdMap[user.department_id] || user.department_id);
         }
 
         // Fetch personalization from backend
@@ -976,13 +976,16 @@ export default function Chat() {
   };
 
   const normalizeDepartmentLabel = (value: string) => {
-    const normalized = value?.toLowerCase() ?? "";
+    if (!value) return "Department";
+    if (departmentIdMap[value]) return departmentIdMap[value];
+    const normalized = value.toLowerCase();
     if (normalized.includes("admin")) return "Admin";
     if (normalized.includes("export")) return "Export";
     if (normalized.includes("hr")) return "HR";
     if (normalized.includes("procurement")) return "Procurement";
     if (normalized.includes("pmg")) return "PMG";
-    return value || "Department";
+    if (normalized.includes("structural")) return "Structural";
+    return value;
   };
 
   const departmentLabel = normalizeDepartmentLabel(currentUser?.department_id ?? selectedDept);
@@ -1855,7 +1858,7 @@ export default function Chat() {
             </div>
             <div className="space-y-3">
               {(departmentLabel === "Admin"
-                ? [{ label: "Relieving Form", icon: "📄" }, { label: "Offer Letter Template", icon: "📝" }, { label: "Asset Management Form", icon: "💻" }]
+                ? [{ label: "Relieving Form", icon: "📄" }, { label: "Asset Management Form", icon: "💻" }]
                 : departmentLabel === "HR"
                   ? [{ label: "Upload Company Policy", icon: "🏢" }, { label: "Upload Resumes", icon: "👤" }, { label: "Internal Issue Form", icon: "📋" }]
                   : [{ label: "Upload PDF", icon: "📕" }, { label: "Upload PPT / PPTX", icon: "📊" }, { label: "Upload DOCX", icon: "📘" }, { label: "Upload Image", icon: "🖼️" }, { label: "Upload Excel / Spreadsheet", icon: "📗" }, { label: "Add new person to project", icon: "🧑‍💼" }]
@@ -2634,6 +2637,16 @@ export default function Chat() {
                 <span>PMG Dashboard</span>
               </Link>
             )}
+            {departmentLabel === "Structural" && (
+              <Link
+                to="/structural-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Structural Dashboard</span>
+              </Link>
+            )}
             <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
               <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
             </button>
@@ -2801,7 +2814,7 @@ export default function Chat() {
                             // Auto-link phone numbers: convert 10+ digit numbers to [phone](tel:phone)
                             // Matches formats: 9876543210, +91 9876543210, +91-987-654-3210, 883-949-7368
                             text = text.replace(
-                              /(?<!\[)(?<!\(tel:)(?<!\d)(\+?\d[\d\s\-]{8,14}\d)(?!\d)(?!\))/g,
+                              /(?<!\[)(?<!\(tel:)(?<![A-Za-z\d])(\+?\d[\d\s\-]{8,14}\d)(?![A-Za-z\d])(?!\))/g,
                               (match) => {
                                 const digits = match.replace(/[\s\-]/g, "");
                                 if (digits.length >= 10 && digits.length <= 15) {

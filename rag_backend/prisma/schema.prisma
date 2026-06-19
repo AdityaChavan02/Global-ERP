@@ -612,3 +612,67 @@ model InquiryAuditLog {
   @@index([createdAt])
   @@map("inquiry_audit_logs")
 }
+
+model Document {
+  id          String   @id @default(uuid())
+  name        String
+  storagePath String
+  status      String   @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+  totalPages  Int?
+  totalChunks Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  chunks      DocumentChunk[]
+  jobs        IngestionJob[]
+
+  @@map("rag_documents")
+}
+
+model DocumentChunk {
+  id          String   @id @default(uuid())
+  documentId  String
+  chunkId     String   @unique
+  pageNumber  Int
+  chapter     String?
+  section     String?
+  subsection  String?
+  contentType String   // TEXT, TABLE, IMAGE
+  
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([chunkId])
+  @@map("rag_document_chunks")
+}
+
+model IngestionJob {
+  id          String   @id @default(uuid())
+  documentId  String
+  status      String   @default("STARTED") // STARTED, IN_PROGRESS, COMPLETED, FAILED
+  progress    Int      @default(0)
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@map("rag_ingestion_jobs")
+}
+
+model OfferLetter {
+  id                  Int      @id @default(autoincrement())
+  candidate_name      String
+  candidate_email     String
+  department          String
+  designation         String
+  annual_ctc          String
+  joining_date        String
+  offer_letter_number String?
+  generated_pdf_url   String?
+  sent_status         Boolean  @default(false)
+  sent_at             DateTime?
+  created_by          String?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+}

@@ -153,3 +153,45 @@ export function deleteEmployee(empNo: string): Promise<{ message: string }> {
     method: 'DELETE',
   });
 }
+
+export interface OfferLetterData {
+  id?: number;
+  candidate_name: string;
+  candidate_email: string;
+  department: string;
+  designation: string;
+  annual_ctc: string;
+  joining_date: string;
+  offer_letter_number?: string;
+  generated_pdf_url?: string;
+  sent_status?: boolean;
+  sent_at?: string;
+  created_by?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export function getOfferLetters(): Promise<{ success: boolean; data: OfferLetterData[] }> {
+  return request('/offer-letters');
+}
+
+export function createOfferLetter(data: Partial<OfferLetterData>): Promise<{ success: boolean; data: OfferLetterData }> {
+  return request('/offer-letters', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateOfferLetterStatus(id: number, sent_status: boolean, sent_at?: string): Promise<{ success: boolean; data: OfferLetterData }> {
+  return request(`/offer-letters/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ sent_status, sent_at }),
+  });
+}
+
+export function sendOfferLetterEmail(data: { email: string; candidateName: string; positionTitle: string; pdfBase64: string }): Promise<{ success: boolean; message: string }> {
+  return request('/mail/offer-letter', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}

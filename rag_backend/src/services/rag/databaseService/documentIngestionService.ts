@@ -113,6 +113,8 @@ export async function ingestDocument(
     }
 
     // ── Step 4: Old version cleanup ───────────────────────────────
+    // Commented out to allow appending multiple files even if they have the same name
+    /*
     try {
       await qdrant.delete(qdrantCollection, {
         wait: true,
@@ -125,6 +127,7 @@ export async function ingestDocument(
     } catch (err: any) {
       console.warn("[DocumentIngestionService] Failed to clean up old vectors:", err.message);
     }
+    */
 
     // ── Step 5: Chunking ──────────────────────────────────────────
     const splitter = new RecursiveCharacterTextSplitter({

@@ -126,7 +126,7 @@ export const sendPasswordReset = async (req: Request, res: Response) => {
 // Send offer letter email
 export const sendOfferLetter = async (req: Request, res: Response) => {
     try {
-        const { email, candidateName, positionTitle } = req.body;
+        const { email, candidateName, positionTitle, pdfBase64 } = req.body;
 
         if (!email || !candidateName || !positionTitle) {
             return res.status(400).json({
@@ -139,7 +139,8 @@ export const sendOfferLetter = async (req: Request, res: Response) => {
         const result = await sendOfferLetterEmail(
             email,
             candidateName,
-            positionTitle
+            positionTitle,
+            pdfBase64
         );
 
         if (result) {

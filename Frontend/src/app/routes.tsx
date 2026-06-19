@@ -18,6 +18,7 @@ import EPFForm2 from "./components/NominationandDeclarationForm";
 import VendorRegistrationSuccess from "./components/VendorRegistrationSuccess";
 import ExportInquiryForms from "./components/ExportInquiryForms";
 import { ExportInquiryForm as ExportInquiryFormPage } from "./components/ExportInquiryForm";
+import StructuralDashboard from "./components/StructuralDashboard";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
@@ -47,4 +48,6 @@ export const router = createBrowserRouter([
   { path: "/pmg-dashboard", Component: PMGDashboard },
   { path: "/vendor-registration", Component: VendorRegistrationPage },
   { path: "/vendor-registration-success", Component: VendorRegistrationSuccess },
+  // Structural Engineering Department
+  { path: "/structural-dashboard", Component: StructuralDashboard },
 ]);

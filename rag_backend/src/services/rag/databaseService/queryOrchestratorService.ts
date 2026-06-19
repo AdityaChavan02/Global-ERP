@@ -165,12 +165,42 @@ export async function orchestrateHybridQuery(
   console.log(`[Orchestrator] Intent=${intent} | runDB=${runDB} | runVector=${runVector} — ALWAYS checking both sources`);
 
   // ── Step 2: Concurrent Pipeline Execution ─────────────────────
-  const [dbResult, vectorResult] = await Promise.all([
+  const [dbResult, vectorResult, isCodeRetrieved] = await Promise.all([
     runDB ? runDatabasePipeline(query, departmentId) : Promise.resolve(null),
-    runVector
-      ? runVectorPipeline(query, departmentId, chatHistory)
-      : Promise.resolve(null),
+    runVector ? runVectorPipeline(query, departmentId, chatHistory) : Promise.resolve({ chunks: [], error: undefined }),
+    (async () => {
+      try {
+        const { retrievalService } = require('../isCode/retrieval.service');
+        return await retrievalService.retrieveRelevantChunks(query, 12);
+      } catch (err) {
+        console.error("[Orchestrator] isCode retrieval failed:", err);
+        return [];
+      }
+    })()
   ]);
+
+  let isCodeChunks: any[] = [];
+  if (isCodeRetrieved && isCodeRetrieved.length > 0) {
+    isCodeChunks = isCodeRetrieved.map((r: any, idx: number) => ({
+      content: `[Page ${r.pageNumber}] [Chapter ${r.chapter || ''}] [Section ${r.section || ''}]\n${r.text}`,
+      source: `IS-CODE-2026.pdf (Page ${r.pageNumber})`,
+      score: 1.0 - (idx * 0.01),
+      semantic_score: 1.0,
+      lexical_score: 1.0,
+      section_path: `${r.chapter || ''} / ${r.section || ''} / ${r.subsection || ''}`,
+      content_types: [r.contentType],
+      chunk_index: idx,
+      document_id: "IS-CODE-2026",
+      images: r.cloudinary_url ? [{
+        url: r.cloudinary_url,
+        caption: `Figure/Diagram from IS-CODE-2026, Page ${r.pageNumber}`,
+        alt_text: `IS-CODE-2026 Diagram Page ${r.pageNumber}`
+      }] : undefined,
+    }));
+  }
+
+  // Combine isCode chunks with normal vector chunks
+  const allVectorChunks = [...(vectorResult?.chunks || []), ...isCodeChunks];
 
   // ── Step 3: Merge Context ─────────────────────────────────────
   console.log(`[Orchestrator] DB result:`, dbResult ? `sql=${dbResult.sql}, rows=${dbResult.context?.rows?.length || 0}, error=${dbResult.error || 'none'}` : 'null (skipped)');
@@ -178,9 +208,16 @@ export async function orchestrateHybridQuery(
 
   const mergedContext = mergeContext(
     dbResult?.context ?? null,
-    vectorResult?.chunks ?? [],
+    allVectorChunks,
     chatHistory
   );
+
+  const lowerQuery = query.toLowerCase();
+  const isisCodeQuery = lowerQuery.includes("is-code") || lowerQuery.includes("iscode") || lowerQuery.includes("is code") || lowerQuery.includes("dead-loads") || lowerQuery.includes("sp-7") || lowerQuery.includes("sp7") || lowerQuery.includes("sp 7");
+
+  if (isisCodeQuery || isCodeChunks.length > 0) {
+    mergedContext.formattedContext = `SYSTEM INSTRUCTION FOR THIS QUERY: You are an expert assistant. Rules: 1. Answer ONLY from retrieved context. 2. Never hallucinate. 3. Always cite page number. 4. Always cite section number. 5. If answer is unavailable, say: 'The requested information is not available in the provided documents.'\n\n` + mergedContext.formattedContext;
+  }
 
   console.log(`[Orchestrator] Merged context length: ${mergedContext.formattedContext.length} chars`);
 
@@ -328,3 +365,5 @@ async function runVectorPipeline(
     return { chunks: [], error: msg };
   }
 }
+
+

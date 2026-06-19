@@ -11,6 +11,7 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
   const [employmentType, setEmploymentType] = useState<"fulltime" | "consultant">("fulltime");
   const [formData, setFormData] = useState({
     name: "",
+    email: "",
     positionTitle: "",
     currentDate: new Date().toISOString().split("T")[0],
     doj: "",
@@ -87,6 +88,7 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
 
   const employeeFields = [
     { label: "Full Name *", key: "name", ph: "Enter full name", type: "text" },
+    { label: "Email *", key: "email", ph: "e.g. candidate@example.com", type: "email" },
     { label: "Designation *", key: "designation", ph: "e.g. Senior Engineer", type: "text" },
     { label: "Department *", key: "department", ph: "e.g. Engineering", type: "text" },
     { label: "Location *", key: "location", ph: "e.g. Mumbai Office", type: "text" },

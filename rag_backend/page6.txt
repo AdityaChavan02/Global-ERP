@@ -1,0 +1,198 @@
+IS : 875 (Part 1) - 1987
+5
+TABLE 1
+UNIT WEIGHT OF BUILDING MATERIALS — Contd
+MATERIAL
+NOMINAL SIZE 
+OR THICKNESS
+WEIGHT/MASS
+mm
+kN
+kg
+per
+(1)
+(2)
+(3)
+(4)
+(5)
+7. Asbestos Cement Gutters
+[ see IS : 1626 (Part 2)-1980* ]
+Boundry wall gutters:
+400 × 150 × 250 mm
+450 × 150 × 300 mm
+300 × 150 × 225 mm
+275 × 125 × 175 mm
+Valley gutters:
+900 × 200 × 225 mm
+600 × 150 × 225 mm
+450 × 125 × 150 mm
+400 × 125 × 250 mm
+Half round gutters:
+150 mm
+250 mm
+300 mm
+12.5
+12.5
+12.5
+10.0
+12.5
+12.5
+12.5
+12.5
+9.5
+9.5
+9.5
+0.16
+0.16
+0.13
+0.085
+0.245
+0.160
+0.145
+0.130
+0.043
+0.079
+0.087
+16.0
+16.0
+13.0
+8.5
+24.8
+16.1
+14.6
+13.2
+4.4
+8.1
+8.9
+m
+,,
+,,
+,,
+,,
+,,
+,,
+,,
+,,
+,,
+,,
+8. Asbestos Cement Pressure Pipes
+( see under 41 ‘Pipes’ in this table )
+9. Asbestos Cement Sheeting
+( See IS : 459-1970† )
+Corrugated (pitch = 146 mm)
+Semi-corrugated (pitch = 340 mm)
+Plain
+6
+6
+5
+0.118 to 0.130
+0.118 to 0.127
+0.09
+12.0 to 13.3
+12.0 to 13.0
+9.16
+m2
+,,
+,,
+10. Bitumen
+—
+0.102
+10.40
+m3
+11. Blocks
+Lime-based solid blocks
+( see IS : 3115-1978‡ )
+Hollow (open and closed cavity concrete 
+blocks)
+[ see IS : 2185 (Part 1)-1979§ ]
+Grade A
+(load bearing)
+Grade B
+(load bearing)
+Grade C
+(non-load bearing)
+Solid concrete blocks
+—
+—
+—
+—
+—
+8.65 to 12.55
+1.41
+1.41 to 0.94
+1.41 to 0.94
+17.65
+880 to 1 280
+144
+144 to 96
+144 to 96
+1 800
+,,
+,,
+,,
+,,
+,,
+12. Boards
+Cork boards:
+Compressed
+Ordinary
+Fibre building boards
+( see IS : 1658-1977|| )
+10
+10
+0.04
+0.02
+4
+2
+m2
+,,
+Medium hardboard
+6
+8
+10
+12
+0.028 to 0.047
+0.038 to 0.063
+0.047 to 0.078
+0.056 to 0.095
+2.88 to 4.80
+3.84 to 6.40
+4.80 to 8.00
+5.76 to 9.60
+,,
+,,
+,,
+,,
+*Specification for asbestos cement building pipes and pipe fittings, gutters and gutter fittings and roofing fittings:
+Part 2 Gutters and gutter fittings ( first revision ).
+†Specification for unreinforced corrugated and semi-corrugated asbestos cement sheets ( second revision ).
+‡Specification for lime based block ( first revision ).
+§Specification for concrete masonry units: Part 1 Hollow and solid concrete blocks ( second revision ).
+||Specification for fibre hardboards ( second revision ).
+( Continued )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+

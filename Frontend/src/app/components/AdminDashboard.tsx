@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink } from "lucide-react";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
@@ -18,13 +18,14 @@ import {
   updateEPFStatus,
   updateNominationStatus
 } from "../services/formSubmissionApi";
-import { getEmployeesPaged, approveOnboardingForm } from "../services/adminApi";
+import { getEmployeesPaged, approveOnboardingForm, getOfferLetters, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
 import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
 import OfferLetterForm from "./OfferLetterForm";
 import OfferLetterOutput from "./OfferLetterOutput";
 import RelievingForm from "./RelievingForm";
 import RelievingOutput from "./RelievingOutput";
+import { calculateCTCBreakdown } from "../utils/ctcCalculator";
 
 
 interface AssetRow {
@@ -1591,7 +1592,8 @@ void buildNominationFormHtml;
 
 export default function AdminDashboard() {
   const location = useLocation();
-  const [tab, setTab] = useState<"onboarding" | "master" | "assets">("onboarding");
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<"onboarding" | "master" | "assets" | "offer_letters">("onboarding");
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
@@ -1612,6 +1614,8 @@ export default function AdminDashboard() {
   const [vendorAssets, setVendorAssets] = useState<VendorAssetRecord[]>([]);
   const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
   const [offerLetterData, setOfferLetterData] = useState<any | null>(null);
+  const [offerLettersList, setOfferLettersList] = useState<OfferLetterData[]>([]);
+  const [offerLettersLoading, setOfferLettersLoading] = useState(false);
   const [relievingFormOpen, setRelievingFormOpen] = useState(false);
   const [relievingData, setRelievingData] = useState<any | null>(null);
 
@@ -1809,6 +1813,32 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchVendorAssetsPage(vendorAssetPage, vendorAssetLimit, vendorAssetSearch);
   }, [vendorAssetPage]);
+
+  useEffect(() => {
+    if (tab === "offer_letters") {
+      fetchOfferLetters();
+    }
+  }, [tab]);
+
+  const fetchOfferLetters = async () => {
+    setOfferLettersLoading(true);
+    try {
+      const response = await getOfferLetters();
+      if (response.success) {
+        setOfferLettersList(response.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch offer letters:", error);
+    } finally {
+      setOfferLettersLoading(false);
+    }
+  };
+
+  const handleSendOfferLetterEmail = async (letter: OfferLetterData) => {
+    // We need to wait for the user to generate PDF or capture it.
+    // For now, we will simply alert them to click the PDF generation action.
+    alert("Please preview the offer letter and click 'Send Email' from there to attach the generated PDF.");
+  };
 
   // Page change
   useEffect(() => {
@@ -2217,6 +2247,7 @@ export default function AdminDashboard() {
             { id: "onboarding", label: "Onboarding Pending" },
             { id: "master", label: "Master Emp Data" },
             { id: "assets", label: "Asset Management" },
+            { id: "offer_letters", label: "Offer Letters" },
           ].map((item) => (
             <button
               key={item.id}
@@ -2227,6 +2258,60 @@ export default function AdminDashboard() {
             </button>
           ))}
         </div>
+
+        {tab === "offer_letters" && (
+          <div className="space-y-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-xl font-semibold" style={{ color: "#010073" }}>Generated Offer Letters</h2>
+              <button
+                onClick={() => setOfferLetterFormOpen(true)}
+                className="px-4 py-2 bg-[#010073] text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
+              >
+                + Create Offer Letter
+              </button>
+            </div>
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-gray-600">
+                  <thead className="bg-gray-50 border-b border-gray-100 text-gray-700">
+                    <tr>
+                      <th className="px-6 py-4 font-semibold">Candidate Name</th>
+                      <th className="px-6 py-4 font-semibold">Email</th>
+                      <th className="px-6 py-4 font-semibold">Department</th>
+                      <th className="px-6 py-4 font-semibold">Designation</th>
+                      <th className="px-6 py-4 font-semibold">CTC</th>
+                      <th className="px-6 py-4 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {offerLettersLoading ? (
+                      <tr><td colSpan={6} className="px-6 py-4 text-center">Loading...</td></tr>
+                    ) : offerLettersList.length === 0 ? (
+                      <tr><td colSpan={6} className="px-6 py-4 text-center">No offer letters found.</td></tr>
+                    ) : (
+                      offerLettersList.map((letter) => (
+                        <tr key={letter.id} className="hover:bg-gray-50/50 transition-colors">
+                          <td className="px-6 py-4 font-medium text-gray-900">{letter.candidate_name}</td>
+                          <td className="px-6 py-4">{letter.candidate_email}</td>
+                          <td className="px-6 py-4">{letter.department}</td>
+                          <td className="px-6 py-4">{letter.designation}</td>
+                          <td className="px-6 py-4">{letter.annual_ctc}</td>
+                          <td className="px-6 py-4">
+                            {letter.sent_status ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Sent</span>
+                            ) : (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Pending</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
         {tab === "assets" && (
           <div className="space-y-6">
@@ -2259,7 +2344,7 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <button
-                  onClick={() => window.open("/asset-management", "_blank")}
+                  onClick={() => navigate("/asset-management")}
                   className="px-4 py-2 bg-[#010073] text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
                 >
                   + Add Asset Record
@@ -3036,6 +3121,42 @@ export default function AdminDashboard() {
           successTitle="Saved to Master Data"
           successDescription="Employee details have been updated and stored in Master Employee Data."
           showEmployeeNumber={true}
+        />
+      )}
+
+      {offerLetterFormOpen && (
+        <OfferLetterForm
+          onClose={() => setOfferLetterFormOpen(false)}
+          onSubmit={async (data) => {
+            // First hit backend to create a database entry
+            try {
+              const res = await createOfferLetter({
+                candidate_name: data.name,
+                candidate_email: data.email,
+                department: data.department,
+                designation: data.designation,
+                annual_ctc: data.employmentType === "fulltime" ? String(data.ctc) : String(data.monthlyGrossFee),
+                joining_date: data.doj,
+              });
+              if (res.success) {
+                // Pass the db id along with data to Output (isFromDb enables Send Email button)
+                setOfferLetterData({ ...data, id: res.data.id, isFromDb: true });
+                setOfferLetterFormOpen(false);
+                fetchOfferLetters();
+              } else {
+                console.error("Failed to create offer letter");
+              }
+            } catch (error) {
+              console.error("Error creating offer letter:", error);
+            }
+          }}
+        />
+      )}
+
+      {offerLetterData && (
+        <OfferLetterOutput
+          data={offerLetterData}
+          onClose={() => setOfferLetterData(null)}
         />
       )}
     </div>

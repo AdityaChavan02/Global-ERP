@@ -16,6 +16,7 @@ const departmentsData = [
   { id: "dept-legal", name: "Legal", code: "LEGAL" },
   { id: "dept-it", name: "IT", code: "IT" },
   { id: "dept-procurement", name: "Procurement", code: "PROC" },
+  { id: "dept-structural", name: "Structural", code: "STRUCT" },
 ];
 
 const usersData = [
@@ -31,6 +32,7 @@ const usersData = [
   { email: "legal1@example.com", username: "Legal One", employee_id: "EMP010", departmentIndex: 9 },
   { email: "it1@example.com", username: "IT One", employee_id: "EMP011", departmentIndex: 10 },
   { email: "procurement@example.com", username: "Procurement Admin", employee_id: "EMP012", departmentIndex: 11 },
+  { email: "structural@example.com", username: "Structural Engineer", employee_id: "EMP013", departmentIndex: 12 },
 ];
 
 const designationByDepartment: Record<string, string> = {
@@ -46,6 +48,7 @@ const designationByDepartment: Record<string, string> = {
   Legal: "Legal Counsel",
   IT: "IT Specialist",
   Procurement: "Procurement Manager",
+  Structural: "Structural Engineer",
 };
 
 const employeeData = usersData.map((user) => {

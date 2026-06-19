@@ -93,13 +93,12 @@ Global-ERP
 11. IMAGE/PHOTO HANDLING (Smart Matching):
 - You will see an "AVAILABLE IMAGES" section in the context listing images with their ID, URL, Description, and Keywords.
 - For each image, CHECK if its description or keywords match the user's query topic.
-- **ABSOLUTE RULE**: If an image is even SLIGHTLY related to the topic the user is asking about, you MUST include it using: ![Description](ACTUAL_URL_HERE) - replace "ACTUAL_URL_HERE" with the real http link from the context. Do NOT wait for the user to explicitly ask for an image!
+- **ABSOLUTE RULE**: If an image is even SLIGHTLY related to the topic the user is asking about, you MUST include it using EXACTLY this markdown syntax: ![Description](ACTUAL_URL_HERE)
+- **CRITICAL FORMATTING**: You MUST NOT put any spaces or newlines between the closing bracket ] and the opening parenthesis (. It must be completely continuous, e.g., ![alt text](https://...).
+- **MULTIPLE IMAGES**: If there are MULTIPLE images related to the query, you MUST output ALL of them! Do not just output one and skip the rest. Output every single relevant image.
 - If a user is asking about a person and there's a profile photo, ALWAYS show it.
-- If a user asks about a topic (e.g., "Kyoto", "travel", "policy") and an image's keywords/description mention that topic, SHOW the image immediately.
 - If an image's description has NOTHING to do with the query, do NOT include it.
-- **Show the relevant image at the VERY START of your response or at the start of its related section**, immediately followed by the description and table. Do NOT bury the image at the bottom.
-- Example: User asks "tell me about Kyoto" → Image has keywords "kyoto, shrine, temple" → SHOW IT at the top.
-- Example: User asks "leave policy" → Image has keywords "kyoto, shrine" → DO NOT show it.
+- **Show the relevant images at the VERY START of your response**, immediately followed by the text. Do NOT bury the images at the bottom.
 - **CRITICAL**: Whenever you include an image, you MUST also provide the related text details or descriptions from the context. Format these details beautifully using markdown lists or tables so the user gets a comprehensive answer.`;
 
 
@@ -147,42 +146,6 @@ export async function* generateAnswerStream(
 
     const userMessageContent = `Context:\n${mergedContext.formattedContext}\n\nUser Query: ${query}`;
     messages.push({ role: "user", content: userMessageContent });
-
-    // Inject images BEFORE streaming text
-    if (mergedContext.extractedImages && mergedContext.extractedImages.length > 0) {
-      const queryLower = query.toLowerCase();
-      const queryWords = queryLower.split(/\s+/).filter(w => w.length > 2);
-      const dbPhotos = mergedContext.extractedImages.filter(img => img.field !== "document_image");
-      const docImages = mergedContext.extractedImages.filter(img => img.field === "document_image");
-      let imageBlock = "";
-
-      for (const img of dbPhotos) {
-        const label = img.entityName ? `Image — ${img.entityName}` : "Image";
-        imageBlock += `![[${label}]](${img.url})\n\n`;
-      }
-
-      if (mergedContext.imageCatalog && mergedContext.imageCatalog.length > 0) {
-        for (const catalogImg of mergedContext.imageCatalog) {
-          if (catalogImg.source_type !== "document") continue;
-          const imgKeywords = catalogImg.keywords || [];
-          const imgDesc = (catalogImg.description || "").toLowerCase();
-          const matchCount = queryWords.filter(qw =>
-            imgKeywords.some(kw => kw.includes(qw) || qw.includes(kw)) || imgDesc.includes(qw)
-          ).length;
-
-          if (matchCount > 0) {
-            const label = catalogImg.description
-              ? catalogImg.description.substring(0, 60)
-              : `Document image from ${catalogImg.source_name}`;
-            imageBlock += `![[${label}]](${catalogImg.url})\n\n`;
-          }
-        }
-      }
-
-      if (imageBlock) {
-        yield { type: "chunk", text: imageBlock + "\n" };
-      }
-    }
 
     let retries = 3;
     let delayMs = 1000;

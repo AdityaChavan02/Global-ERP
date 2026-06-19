@@ -18,7 +18,10 @@ import currencyRoutes from "./routes/currencyRoutes";
 import firestoreTestRoutes from "./routes/firestoreTestRoutes";
 import fileStorageRoutes from "./routes/fileStorageRoutes";
 import storageOnlyRoutes from "./routes/storageOnlyRoutes";
+import ragIsCodeRoutes from "./routes/rag.routes";
+import offerLetterRoutes from "./routes/offerLetterRoutes";
 import cookieParser from "cookie-parser";
+
 const app = express();
 app.use(
   cors({
@@ -52,5 +55,8 @@ app.use("/api/currency", currencyRoutes);
 app.use("/api", firestoreTestRoutes);
 app.use("/api", fileStorageRoutes);
 app.use("/api", storageOnlyRoutes); // Storage ONLY (no Firestore)
+app.use("/api/rag", ragIsCodeRoutes);
+app.use("/api", offerLetterRoutes);
 
 export default app;
+

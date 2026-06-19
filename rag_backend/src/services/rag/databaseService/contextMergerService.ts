@@ -171,11 +171,8 @@ ${chunk.content}
             const textBefore = img.text_before || "";
             const textAfter = img.text_after || "";
 
-            // Prefer alt_text > caption > surrounding_text > chunk content
-            const description = altText
-              || caption
-              || surroundingText.substring(0, 200)
-              || chunk.content.substring(0, 200);
+            // Combine alt_text with the actual Vision AI content (chunk.content) for rich description
+            const description = `${altText ? altText + '. ' : ''}${chunk.content.trim()}`;
             
             // Build richer keywords from all available context
             const keywordSource = [
@@ -243,8 +240,8 @@ ${chunk.content}
   // 4. Image Catalog Section (for LLM to do smart matching)
   if (imageCatalog.length > 0) {
     contextParts.push("--- AVAILABLE IMAGES ---");
-    contextParts.push("Below are images found in the data. If an image's description or keywords are relevant to the user's query, include it in your response using: ![description](URL)");
-    contextParts.push("IMPORTANT: Use the EXACT URL provided below. Do NOT modify the URL or use a local path.");
+    contextParts.push("Below are images found in the data. If an image's description or keywords are relevant to the user's query, include it in your response using: `![description](URL)`");
+    contextParts.push("IMPORTANT: Use the EXACT URL provided below. Do NOT modify the URL or use a local path. Do NOT put any space or newline between the `]` and `(`.");
     contextParts.push("");
     for (const img of imageCatalog) {
       contextParts.push(`[IMAGE_ID: ${img.id}]`);

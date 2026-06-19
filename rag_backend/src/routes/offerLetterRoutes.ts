@@ -1,0 +1,73 @@
+import { Router } from "express";
+import { PrismaClient } from "@prisma/client";
+
+const router = Router();
+const prisma = new PrismaClient();
+
+// Get all offer letters
+router.get("/offer-letters", async (req, res) => {
+  try {
+    const letters = await prisma.offerLetter.findMany({
+      orderBy: { created_at: "desc" },
+    });
+    res.json({ success: true, data: letters });
+  } catch (error: any) {
+    console.error("Error fetching offer letters:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Create an offer letter
+router.post("/offer-letters", async (req, res) => {
+  try {
+    const {
+      candidate_name,
+      candidate_email,
+      department,
+      designation,
+      annual_ctc,
+      joining_date,
+      offer_letter_number,
+    } = req.body;
+
+    const newLetter = await prisma.offerLetter.create({
+      data: {
+        candidate_name,
+        candidate_email,
+        department,
+        designation,
+        annual_ctc: String(annual_ctc),
+        joining_date,
+        offer_letter_number,
+      },
+    });
+
+    res.json({ success: true, data: newLetter });
+  } catch (error: any) {
+    console.error("Error creating offer letter:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Update offer letter status (e.g., after sending email)
+router.patch("/offer-letters/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { sent_status, sent_at } = req.body;
+
+    const updated = await prisma.offerLetter.update({
+      where: { id: Number(id) },
+      data: {
+        sent_status,
+        sent_at: sent_at ? new Date(sent_at) : undefined,
+      },
+    });
+
+    res.json({ success: true, data: updated });
+  } catch (error: any) {
+    console.error("Error updating offer letter:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+export default router;

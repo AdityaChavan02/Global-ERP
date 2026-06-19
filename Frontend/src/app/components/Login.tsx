@@ -14,7 +14,11 @@ export default function Login() {
         const user = localStorage.getItem('user');
         if (user) {
             const parsedUser = JSON.parse(user);
-            navigate(parsedUser?.department_id === 'dept-export' ? '/export-dashboard' : '/chat');
+            if (parsedUser?.department_id === 'dept-export') {
+                navigate('/export-dashboard');
+            } else {
+                navigate('/chat');
+            }
         }
     }, [navigate]);
 

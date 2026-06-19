@@ -29,3 +29,5 @@ FIREBASE_QUICK_START.md
 FIRESTORE_INTEGRATION_GUIDE.md
 FIRESTORE_QUICK_START.md
 *.md
+rag_backend/scratch_check_export_counts.ts
+rag_backend/src/services/rag/isCode/extract_isCode.py
