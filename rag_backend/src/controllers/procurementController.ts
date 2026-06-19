@@ -28,6 +28,49 @@ function deepMerge(target: any, source: any): any {
 }
 
 // ─── Helper: check if a registration request is past its deadline ─────────────
+const getVendorFileUrl = (file: any) => {
+  if (typeof file === "string" && /^https?:\/\//i.test(file)) return file;
+  if (!file || typeof file !== "object") return null;
+  return file.downloadURL || file.fileUrl || file.url || null;
+};
+
+async function syncVendorDocuments(tx: any, registrationRequestId: string, formData: any) {
+  const uploadedFiles = formData?.uploadedFiles || {};
+  const documentEntries = Object.entries(uploadedFiles)
+    .map(([documentName, file]) => ({
+      documentName,
+      fileUrl: getVendorFileUrl(file),
+    }))
+    .filter((entry) => entry.fileUrl);
+
+  await tx.vendorDocument.deleteMany({ where: { registrationRequestId } });
+
+  for (const entry of documentEntries) {
+    let documentType = await tx.vendorDocumentType.findFirst({
+      where: { documentName: entry.documentName },
+      select: { id: true },
+    });
+
+    if (!documentType) {
+      documentType = await tx.vendorDocumentType.create({
+        data: {
+          documentName: entry.documentName,
+          isMandatory: entry.documentName !== "NDA",
+        },
+        select: { id: true },
+      });
+    }
+
+    await tx.vendorDocument.create({
+      data: {
+        registrationRequestId,
+        documentTypeId: documentType.id,
+        fileUrl: entry.fileUrl as string,
+      },
+    });
+  }
+}
+
 function isDeadlinePassed(deadline: Date | null | undefined): boolean {
   if (!deadline) return false;
   // Compare using UTC date strings to ensure timezone independence
@@ -230,6 +273,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
           update: { formData: mergedFormData },
         });
         await syncVendorEscalationContacts(tx as any, requestId, mergedFormData);
+        await syncVendorDocuments(tx as any, requestId, mergedFormData);
       });
     }
 
@@ -359,9 +403,14 @@ export const getOnboardingVendors = async (req: Request, res: Response) => {
         where: { registrationRequestId: v.id },
       });
       const escalationContacts = await getVendorEscalationContacts(prisma, v.id);
+      const documents = await prisma.vendorDocument.findMany({
+        where: { registrationRequestId: v.id },
+        include: { documentType: true },
+      });
       return {
         ...v,
         registrationData: withEscalationMatrix(registrationData, escalationContacts),
+        documents,
       };
     }));
     
@@ -641,6 +690,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
         update: { formData: mergedFormData },
       });
       await syncVendorEscalationContacts(tx as any, requestId, mergedFormData);
+      await syncVendorDocuments(tx as any, requestId, mergedFormData);
       return u;
     });
 
@@ -704,6 +754,9 @@ export const getVendorMasters = async (req: Request, res: Response) => {
             formToken: true,
             registrationData: {
               select: { formData: true },
+            },
+            documents: {
+              include: { documentType: true },
             },
           },
         },

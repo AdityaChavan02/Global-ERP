@@ -62,6 +62,7 @@ interface VendorRegistration {
   personnel: any[];
   compliance: any;
   uploadedFiles?: any;
+  documents?: any[];
   escalationMatrix?: any[];
   category?: string;
   deadline?: string;
@@ -123,6 +124,72 @@ const getComplianceValue = (compliance: any, label: string) => {
   if (!compliance) return false;
   if (label in compliance) return !!compliance[label];
   return (legacyComplianceKeys[label] || []).some((key) => !!compliance[key]);
+};
+
+const getVendorUploadedFileName = (fileObj: any, item: string) =>
+  typeof fileObj === "string" ? fileObj : fileObj?.name || fileObj?.filename || `${item}.pdf`;
+
+const getVendorUploadedFileUrl = (fileObj: any) =>
+  typeof fileObj === "string" && /^https?:\/\//i.test(fileObj)
+    ? fileObj
+    : fileObj?.downloadURL || fileObj?.fileUrl || fileObj?.url || fileObj?.data || "";
+
+const normalizeDocumentKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const documentLabelAliases: Record<string, string[]> = {
+  "PAN Copy": ["PAN Card", "PAN"],
+  "GST Certificate": ["GST Copy", "GST Registration", "GST"],
+  "Audited Financials": ["Financial Statements (Audited)", "Financial Statements", "Audited Financial Statements"],
+  "EPF & ESIC Registration": ["EPF / ESIC Registration", "EPF ESIC Registration", "EPF Registration", "ESIC Registration"],
+};
+
+const getVendorDocumentFile = (vendor: any, label: string) => {
+  const labels = [label, ...(documentLabelAliases[label] || [])];
+  const normalizedLabels = labels.map(normalizeDocumentKey);
+  const uploadedFiles = vendor?.uploadedFiles || {};
+
+  for (const candidate of labels) {
+    if (uploadedFiles[candidate]) return uploadedFiles[candidate];
+  }
+
+  for (const [key, value] of Object.entries(uploadedFiles)) {
+    const normalizedKey = normalizeDocumentKey(key);
+    const fileText = [
+      typeof value === "string" ? value : "",
+      typeof value === "object" && value ? (value as any).name || "" : "",
+      typeof value === "object" && value ? (value as any).filename || "" : "",
+      typeof value === "object" && value ? (value as any).storagePath || "" : "",
+      typeof value === "object" && value ? (value as any).downloadURL || "" : "",
+    ].join(" ");
+    const normalizedFileText = normalizeDocumentKey(fileText);
+    if (normalizedLabels.some((item) => normalizedKey === item || normalizedFileText.includes(item))) {
+      return value;
+    }
+  }
+
+  const documentRow = (vendor?.documents || []).find((doc: any) => {
+    const name = doc?.documentType?.documentName || doc?.documentName || "";
+    const normalizedName = normalizeDocumentKey(name);
+    return normalizedLabels.some((item) => normalizedName === item || normalizedName.includes(item));
+  });
+
+  return documentRow
+    ? {
+        name: documentRow.documentType?.documentName || documentRow.documentName || label,
+        fileUrl: documentRow.fileUrl,
+      }
+    : null;
+};
+
+const openVendorDocument = (fileObj: any) => {
+  const fileUrl = getVendorUploadedFileUrl(fileObj);
+  if (!fileUrl) return false;
+
+  const win = window.open();
+  if (win) {
+    win.document.write(`<iframe src="${fileUrl}" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>`);
+  }
+  return true;
 };
 
 const escalationDisplayRows = [
@@ -290,28 +357,25 @@ function DocumentViewerModal({ open, onClose, vendorName, vendor }: { open: bool
   const complianceItems = vendor?.compliance || {};
   const uploadedFiles = vendor?.uploadedFiles || {};
   
-  // Filter only attached items
-  const attachedItems = Object.keys(complianceItems).filter(key => complianceItems[key] === true || complianceItems[key] === "Attached");
+  const attachedItems = Array.from(new Set([
+    ...Object.keys(complianceItems).filter(key => complianceItems[key] === true || complianceItems[key] === "Attached"),
+    ...Object.keys(uploadedFiles).filter(key => getVendorUploadedFileUrl(uploadedFiles[key])),
+  ]));
   
   const handleView = (item: string) => {
     const fileObj = uploadedFiles[item];
-    if (fileObj && fileObj.data) {
-      // It's a base64 string, open it in a new window
-      const win = window.open();
-      if (win) {
-        win.document.write(`<iframe src="${fileObj.data}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
-      }
-    } else {
+    if (!openVendorDocument(fileObj)) {
       alert("Document View: Currently using mock files or file data not found.");
     }
   };
 
   const handleDownload = (item: string) => {
     const fileObj = uploadedFiles[item];
-    if (fileObj && fileObj.data) {
+    const fileUrl = getVendorUploadedFileUrl(fileObj);
+    if (fileUrl) {
       const a = document.createElement("a");
-      a.href = fileObj.data;
-      a.download = fileObj.name || `${item}.pdf`;
+      a.href = fileUrl;
+      a.download = getVendorUploadedFileName(fileObj, item);
       a.click();
     } else {
       alert("Document Download: Currently using mock files or file data not found.");
@@ -342,7 +406,7 @@ function DocumentViewerModal({ open, onClose, vendorName, vendor }: { open: bool
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-800">{itemName}</p>
-                    <p className="text-[11px] text-gray-400">PDF Document</p>
+                    <p className="text-[11px] text-gray-400">{getVendorUploadedFileName(uploadedFiles[itemName], itemName)}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -563,11 +627,34 @@ function VendorDetailContent({ vendor, bankNote, gstAction }: { vendor: VendorRe
       <VendorDetailSection icon={ClipboardCheck} title="Compliance & Declaration">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {complianceDisplayItems.map((label) => {
-            const val = getComplianceValue(vendor.compliance, label);
+            const uploadedFile = getVendorDocumentFile(vendor, label);
+            const canView = !!getVendorUploadedFileUrl(uploadedFile);
+            const val = getComplianceValue(vendor.compliance, label) || canView;
             return (
               <div key={label} className={`rounded-lg border px-4 py-3 flex items-center gap-3 ${val ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
                 {val ? <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" /> : <XCircle className="w-4 h-4 text-red-500 shrink-0" />}
-                <p className={`text-xs font-semibold ${val ? 'text-emerald-700' : 'text-red-600'}`}>{label}</p>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-xs font-semibold ${val ? 'text-emerald-700' : 'text-red-600'}`}>{label}</p>
+                  {canView && (
+                    <p className="text-[10px] text-gray-500 truncate mt-0.5" title={getVendorUploadedFileName(uploadedFile, label)}>
+                      {getVendorUploadedFileName(uploadedFile, label)}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!openVendorDocument(uploadedFile)) {
+                      alert("No uploaded file is available for this document.");
+                    }
+                  }}
+                  disabled={!canView}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:bg-white disabled:text-gray-300 disabled:border-gray-200 disabled:cursor-not-allowed transition-colors"
+                  title={canView ? `View ${label}` : "No uploaded file available"}
+                >
+                  <Eye className="w-3 h-3" />
+                  View
+                </button>
               </div>
             );
           })}
@@ -1394,7 +1481,9 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
             <VendorDetailSection icon={ClipboardCheck} title="Compliance & Declaration">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {complianceDisplayItems.map((label) => {
-                  const val = getComplianceValue(compliance, label);
+                  const uploadedFile = getVendorDocumentFile(vendor, label);
+                  const canView = !!getVendorUploadedFileUrl(uploadedFile);
+                  const val = getComplianceValue(compliance, label) || canView;
                   return (
                     <div key={label} className={`rounded-lg border px-4 py-3 flex items-center gap-3 ${val ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200"}`}>
                       {isEditMode ? (
@@ -1402,7 +1491,28 @@ function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
                       ) : (
                         val ? <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" /> : <XCircle className="w-4 h-4 text-red-500 shrink-0" />
                       )}
-                      <p className={`text-xs font-semibold ${val ? "text-emerald-700" : "text-red-600"}`}>{label}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className={`text-xs font-semibold ${val ? "text-emerald-700" : "text-red-600"}`}>{label}</p>
+                        {canView && (
+                          <p className="text-[10px] text-gray-500 truncate mt-0.5" title={getVendorUploadedFileName(uploadedFile, label)}>
+                            {getVendorUploadedFileName(uploadedFile, label)}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!openVendorDocument(uploadedFile)) {
+                            alert("No uploaded file is available for this document.");
+                          }
+                        }}
+                        disabled={!canView}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:bg-white disabled:text-gray-300 disabled:border-gray-200 disabled:cursor-not-allowed transition-colors"
+                        title={canView ? `View ${label}` : "No uploaded file available"}
+                      >
+                        <Eye className="w-3 h-3" />
+                        View
+                      </button>
                     </div>
                   );
                 })}
@@ -1966,6 +2076,7 @@ const mapLiveVendor = (req: any): VendorRegistration => {
     personnel: formData.personnel || [],
     compliance: compliance || null,
     uploadedFiles,
+    documents: req.documents || [],
     escalationMatrix: normalizeEscalationMatrix(formData.escalationMatrix),
     category: formData.category || "—",
     deadline: req.submissionDeadline || undefined,
@@ -2141,7 +2252,10 @@ export default function ProcurementDashboard() {
           contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "—",
           vendorType: formData?.natureOfBusiness?.primaryBusiness || "—",
           city: formData?.city || companyProfile?.city || "—",
-          fullData: formData,
+          fullData: {
+            ...formData,
+            documents: v.createdFromRequest?.documents || [],
+          },
         };
       });
       setMasterVendors(mapped);
@@ -2496,7 +2610,9 @@ export default function ProcurementDashboard() {
     financial: [],
     equipmentList: [],
     personnel: [],
-    compliance: null,
+    compliance: master.fullData?.compliance || null,
+    uploadedFiles: master.fullData?.uploadedFiles || {},
+    documents: master.fullData?.documents || [],
     category: master.vendorCategory,
     city: master.city,
   });
