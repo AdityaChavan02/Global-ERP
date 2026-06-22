@@ -13,6 +13,7 @@ import {
   updateVendorMasterRecord,
   getVendorMasters,
   getBlacklistedVendors,
+  sweepExpiredForms,
 } from "../controllers/procurementController";
 import {
   startGSTVerification,
@@ -35,6 +36,9 @@ router.get("/registration-data/:requestId", getVendorRegistrationByRequestId);
 
 // GET endpoint to fetch onboarding vendors — fronted calls /api/procurement/onboarding-vendors
 router.get("/procurement/onboarding-vendors", authMiddleware, getOnboardingVendors);
+
+// POST endpoint to sweep and auto-submit expired forms
+router.post("/procurement/sweep-expired", authMiddleware, sweepExpiredForms);
 
 // POST endpoint to reject a vendor
 router.post("/procurement/vendors/:requestId/reject", authMiddleware, rejectVendor);

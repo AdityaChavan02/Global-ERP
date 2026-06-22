@@ -1,4 +1,4 @@
-﻿import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router";
 import {
   Plus, Trash2, Upload, CheckCircle2, RefreshCw,
@@ -421,12 +421,11 @@ export default function VendorRegistrationForm({
       submittedRef.current = true;
     } catch (err) {
       console.error("Submit error:", err);
-      const existing = localStorage.getItem("vendorRegistrations");
-      const registrations = existing ? JSON.parse(existing) : [];
-      registrations.push(vendorRegistration);
-      localStorage.setItem("vendorRegistrations", JSON.stringify(registrations));
-      alert("Saved locally (offline). Will sync later.");
-      onClose?.();
+      // Save offline draft for this specific request
+      if (requestId) {
+        localStorage.setItem(`draft_${requestId}`, JSON.stringify(vendorRegistration));
+      }
+      alert("Network error: Failed to submit to the server. Your data has been saved as an offline draft on this device. Please check your connection and click Submit again later.");
     }
   };
 
@@ -993,7 +992,7 @@ export default function VendorRegistrationForm({
   );
 
   // ── Step content map ───────────────────────────────────────────────────────
-  const stepContent: Record<string, () => JSX.Element> = {
+  const stepContent: Record<string, () => React.ReactNode> = {
     company: renderCompanyProfile,
     bank: renderBankDetails,
     business: renderNatureOfBusiness,

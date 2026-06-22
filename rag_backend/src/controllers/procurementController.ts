@@ -96,22 +96,7 @@ async function autoExpireIfNeeded(requestId: string): Promise<boolean> {
   
   // Check if deadline has passed
   if (isDeadlinePassed(reg.submissionDeadline)) {
-    // Auto-submit if not already auto-submitted
-    if (!reg.autoSubmittedAt) {
-      console.log(`⏰ Auto-submitting form ${requestId} due to expired deadline`);
-      await prisma.vendorRegistrationRequest.update({
-        where: { id: requestId },
-        data: {
-          status: "SUBMITTED", // Auto-submit so it appears in pending review
-          autoSubmittedAt: new Date(),
-          procurementRemarks: (reg.procurementRemarks || "") + 
-            (reg.procurementRemarks ? "\n" : "") +
-            `[Auto-submitted due to form expiration on ${new Date().toLocaleDateString('en-IN')}]`
-        },
-      });
-      console.log(`✅ Auto-submitted form ${requestId} for vendor ${reg.vendorCompany || reg.vendorEmail}`);
-    }
-    return true; // Form is expired (but now submitted for review)
+    return true; // Form is expired
   }
   return false;
 }
@@ -354,41 +339,43 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
   }
 };
 
-export const getOnboardingVendors = async (req: Request, res: Response) => {
+export const sweepExpiredForms = async (req: Request, res: Response) => {
   try {
-    // ── Auto-submit any overdue DRAFT/PENDING records with partial data ─────────
-    // When form deadline passes, auto-submit with whatever data exists so it can be
-    // reviewed by procurement. Mark autoSubmittedAt to track this happened.
     const todayUTC = new Date();
     const todayUTCString = todayUTC.toISOString().split("T")[0] + "T00:00:00.000Z";
     
-    // Find all overdue forms that haven't been submitted/auto-submitted yet
     const overdueRequests = await prisma.vendorRegistrationRequest.findMany({
       where: {
         status: { in: ["DRAFT", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"] },
         submissionDeadline: { lt: new Date(todayUTCString) },
-        autoSubmittedAt: null, // Only auto-submit once
+        autoSubmittedAt: null,
       },
     });
     
-    // Auto-submit each overdue form
     if (overdueRequests.length > 0) {
-      console.log(`⏰ Auto-submitting ${overdueRequests.length} overdue vendor forms due to expired deadline`);
+      console.log(`⏰ Auto-submitting ${overdueRequests.length} overdue vendor forms`);
       for (const request of overdueRequests) {
         await prisma.vendorRegistrationRequest.update({
           where: { id: request.id },
           data: {
-            status: "SUBMITTED", // Move to SUBMITTED so it appears in pending review
-            autoSubmittedAt: new Date(), // Track when auto-submitted
+            status: "SUBMITTED",
+            autoSubmittedAt: new Date(),
             procurementRemarks: (request.procurementRemarks || "") + 
               (request.procurementRemarks ? "\n" : "") +
               `[Auto-submitted due to form expiration on ${new Date().toLocaleDateString('en-IN')}]`
           },
         });
-        console.log(`✅ Auto-submitted overdue form ${request.id} for vendor ${request.vendorCompany || request.vendorEmail}`);
       }
     }
-    
+    return res.json({ success: true, message: `Auto-submitted ${overdueRequests.length} forms.` });
+  } catch (error) {
+    console.error("❌ Error sweeping expired forms:", error);
+    return res.status(500).json({ success: false, message: "Failed to sweep expired forms" });
+  }
+};
+
+export const getOnboardingVendors = async (req: Request, res: Response) => {
+  try {
     const vendors = await prisma.vendorRegistrationRequest.findMany({
       where: {
         status: {
@@ -496,7 +483,7 @@ export const approveVendor = async (req: Request, res: Response) => {
     });
     if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
 
-    if (!["SUBMITTED", "PENDING", "IN_REVIEW"].includes(existing.status)) {
+    if (!["SUBMITTED", "PENDING", "IN_REVIEW", "APPROVED"].includes(existing.status)) {
       return res.status(400).json({ success: false, message: `Cannot approve vendor in ${existing.status} status.` });
     }
 

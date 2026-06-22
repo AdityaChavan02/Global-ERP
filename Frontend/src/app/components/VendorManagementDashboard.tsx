@@ -1242,7 +1242,7 @@ function EditableSelect({ label, value, isEdit, onChange, options }: {
   );
 }
 
-function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
+export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSaved }: {
   vendor: VendorRegistration; masterVendor: MasterVendor; onClose: () => void; onSaved?: () => void;
 }) {
   const [showDocViewer, setShowDocViewer] = useState(false);
