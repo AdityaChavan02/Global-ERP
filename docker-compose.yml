@@ -36,6 +36,14 @@ services:
       - /app/node_modules
     depends_on:
       - db
+  gst_service:
+    build:
+      context: ./gst_service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./gst_service:/app
+    restart: unless-stopped
 
   frontend:
     build:

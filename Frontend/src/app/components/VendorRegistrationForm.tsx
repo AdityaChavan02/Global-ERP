@@ -4,6 +4,7 @@ import {
   Plus, Trash2, Upload, CheckCircle2, RefreshCw,
   Building2, Download, FileText, X, Check,
 } from "lucide-react";
+import { uploadFileToFirebase } from "../utils/firebaseStorage";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -18,6 +19,15 @@ interface VendorRegistrationFormProps {
   includeTechnical?: boolean;
   deadline?: string;
 }
+
+type UploadedVendorFile = {
+  name: string;
+  downloadURL: string;
+  storagePath: string;
+  size: number;
+  type: string;
+  uploadedAt: string;
+};
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -231,9 +241,10 @@ export default function VendorRegistrationForm({
   const [compliance, setCompliance] = useState<Record<string, boolean>>(
     Object.fromEntries(complianceItems.map((k) => [k, false]))
   );
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, string | null>>(
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, UploadedVendorFile | string | null>>(
     Object.fromEntries(complianceItems.map((k) => [k, null]))
   );
+  const [uploadingFiles, setUploadingFiles] = useState<Record<string, boolean>>({});
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   // ── Section G ─────────────────────────────────────────────────────────────
@@ -260,19 +271,45 @@ export default function VendorRegistrationForm({
         typeof value === "string"
           ? value
           : value && typeof value === "object"
-          ? (value as any).name || null
+          ? value
           : null,
       ])
-    ) as Record<string, string | null>;
-
-  const handleFileChange = (item: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadedFiles((p) => ({ ...p, [item]: file.name }));
-    setCompliance((p) => ({ ...p, [item]: true }));
+    ) as Record<string, UploadedVendorFile | string | null>;
+  const getUploadedFileName = (file: UploadedVendorFile | string | null | undefined) =>
+    typeof file === "string" ? file : file?.name || null;
+  const getStorageFolder = (item: string) => {
+    const ownerId = requestId || formToken || "draft";
+    const documentSlug = item.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return `Procurement/Vendor Documents/${ownerId}/${documentSlug}`;
   };
 
-  const handleNdaFileSelection = (file?: File | null) => {
+  const handleFileChange = async (item: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const validType = /\.(pdf|jpe?g|png)$/i.test(file.name);
+    const validSize = file.size <= 10 * 1024 * 1024;
+    if (!validType || !validSize) {
+      alert("Invalid file. Please upload a PDF, JPG, or PNG under 10 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingFiles((p) => ({ ...p, [item]: true }));
+    try {
+      const result = await uploadFileToFirebase(file, getStorageFolder(item));
+      setUploadedFiles((p) => ({ ...p, [item]: result.metadata as UploadedVendorFile }));
+      setCompliance((p) => ({ ...p, [item]: true }));
+    } catch (error) {
+      console.error("Vendor document upload failed:", error);
+      alert("Could not upload the document. Please try again.");
+      setCompliance((p) => ({ ...p, [item]: false }));
+    } finally {
+      setUploadingFiles((p) => ({ ...p, [item]: false }));
+      e.target.value = "";
+    }
+  };
+
+  const handleNdaFileSelection = async (file?: File | null) => {
     if (!file) return;
     const validType = /\.(pdf|jpe?g|png)$/i.test(file.name);
     const validSize = file.size <= 10 * 1024 * 1024;
@@ -288,7 +325,22 @@ export default function VendorRegistrationForm({
     }
     setNdaFile(file);
     setNdaFileError("");
-    setUploadedFiles((p) => ({ ...p, NDA: file.name }));
+    setUploadingFiles((p) => ({ ...p, NDA: true }));
+    try {
+      const result = await uploadFileToFirebase(file, getStorageFolder("NDA"));
+      setUploadedFiles((p) => ({ ...p, NDA: result.metadata as UploadedVendorFile }));
+    } catch (error) {
+      console.error("NDA upload failed:", error);
+      setNdaFile(null);
+      setNdaFileError("Could not upload the NDA. Please try again.");
+      setUploadedFiles((p) => {
+        const next = { ...p };
+        delete next.NDA;
+        return next;
+      });
+    } finally {
+      setUploadingFiles((p) => ({ ...p, NDA: false }));
+    }
   };
 
   const buildDraftPayload = () => ({
@@ -307,6 +359,10 @@ export default function VendorRegistrationForm({
 
   const handleNext = async () => {
     if (isLastStep) {
+      if (Object.values(uploadingFiles).some(Boolean)) {
+        alert("Please wait for document uploads to finish before submitting.");
+        return;
+      }
       if (isNdaStep && !ndaFile) {
         setNdaFileError("Please upload your signed NDA before submitting.");
         return;
@@ -365,12 +421,11 @@ export default function VendorRegistrationForm({
       submittedRef.current = true;
     } catch (err) {
       console.error("Submit error:", err);
-      const existing = localStorage.getItem("vendorRegistrations");
-      const registrations = existing ? JSON.parse(existing) : [];
-      registrations.push(vendorRegistration);
-      localStorage.setItem("vendorRegistrations", JSON.stringify(registrations));
-      alert("Saved locally (offline). Will sync later.");
-      onClose?.();
+      // Save offline draft for this specific request
+      if (requestId) {
+        localStorage.setItem(`draft_${requestId}`, JSON.stringify(vendorRegistration));
+      }
+      alert("Network error: Failed to submit to the server. Your data has been saved as an offline draft on this device. Please check your connection and click Submit again later.");
     }
   };
 
@@ -401,7 +456,8 @@ export default function VendorRegistrationForm({
       if (form.uploadedFiles && typeof form.uploadedFiles === "object") {
         const normalized = normalizeUploadedFiles(form.uploadedFiles);
         setUploadedFiles((p) => ({ ...p, ...normalized }));
-        if (normalized.NDA) setNdaFile(new File([], normalized.NDA));
+        const ndaName = getUploadedFileName(normalized.NDA);
+        if (ndaName) setNdaFile(new File([], ndaName));
       }
       if (Array.isArray(form.escalationMatrix) && form.escalationMatrix.length) {
         setEscalationMatrix(
@@ -689,7 +745,7 @@ export default function VendorRegistrationForm({
               <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
                 {([
                   ["name", "e.g. Excavator", "text"],
-                  ["capacity", "e.g. 1.5 m³", "text"],
+                  ["capacity", "e.g. 1.5 m┬│", "text"],
                   ["quantity", "e.g. 2", "text"],
                   ["ownedHired", "Owned / Hired", "text"],
                 ] as [string, string, string][]).map(([key, ph]) => (
@@ -761,6 +817,8 @@ export default function VendorRegistrationForm({
         </div>
         {complianceItems.map((item, idx) => {
           const uploaded = uploadedFiles[item];
+          const uploadedName = getUploadedFileName(uploaded);
+          const isUploading = !!uploadingFiles[item];
           const isAvailable = compliance[item];
           return (
             <div key={item}
@@ -778,13 +836,14 @@ export default function VendorRegistrationForm({
                       className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-gray-300 text-gray-600 bg-white hover:border-gray-400 transition-colors">
                       <RefreshCw className="w-3 h-3" /> Replace
                     </button>
-                    <span className="text-[10px] text-gray-400 truncate max-w-[160px]" title={uploaded}>{uploaded}</span>
+                    <span className="text-[10px] text-gray-400 truncate max-w-[160px]" title={uploadedName || ""}>{uploadedName}</span>
                   </div>
                 ) : (
                   <button type="button" onClick={() => fileInputRefs.current[item]?.click()}
+                    disabled={isUploading}
                     className="flex items-center gap-1.5 px-4 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors"
                     style={{ borderColor: NAV, color: NAV }}>
-                    <Upload className="w-3 h-3" /> Attach
+                    <Upload className="w-3 h-3" /> {isUploading ? "Uploading" : "Attach"}
                   </button>
                 )}
               </div>
@@ -933,7 +992,7 @@ export default function VendorRegistrationForm({
   );
 
   // ── Step content map ───────────────────────────────────────────────────────
-  const stepContent: Record<string, () => JSX.Element> = {
+  const stepContent: Record<string, () => React.ReactNode> = {
     company: renderCompanyProfile,
     bank: renderBankDetails,
     business: renderNatureOfBusiness,
@@ -1044,7 +1103,7 @@ export default function VendorRegistrationForm({
                 }`}
               >
                 <span className="text-lg leading-none flex-shrink-0">
-                  {deadlineBanner.type === "urgent" ? "🚨" : deadlineBanner.type === "warning" ? "⚠️" : "ℹ️"}
+                  {deadlineBanner.type === "urgent" ? "­ƒÜ¿" : deadlineBanner.type === "warning" ? "⚠️" : "ℹ️"}
                 </span>
                 <span>{deadlineBanner.text}</span>
               </div>
