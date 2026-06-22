@@ -9,14 +9,14 @@ export const uploadFileToFirebase = async (
     file: File,
     folder: string = 'documents',
     onProgress?: (progress: number) => void
-): Promise<{ downloadURL: string; docId?: string; metadata?: any }> => {
+): Promise<{ downloadURL: string; storagePath: string; docId?: string; metadata?: any }> => {
     try {
         // Compress the file using Zstd before uploading
         const compressedFile = await compressFile(file);
 
         // Create unique filename
         const timestamp = Date.now();
-        const filename = `${timestamp}_${compressedFile.name}`;
+        const filename = `${timestamp}_${file.name}`;
         const storageRef = ref(storage, `${folder}/${filename}`);
 
         // Start upload with progress tracking
@@ -40,7 +40,19 @@ export const uploadFileToFirebase = async (
                     const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
 
                     console.log('✅ File uploaded:', downloadURL);
-                    resolve({ downloadURL, metadata: { filename: file.name, downloadURL } });
+                    resolve({
+                        downloadURL,
+                        storagePath,
+                        metadata: {
+                            name: file.name,
+                            filename: file.name,
+                            downloadURL,
+                            storagePath,
+                            size: file.size,
+                            type: file.type,
+                            uploadedAt: new Date().toISOString(),
+                        },
+                    });
                 }
             );
         });

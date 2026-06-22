@@ -13,7 +13,12 @@ import {
   updateVendorMasterRecord,
   getVendorMasters,
   getBlacklistedVendors,
+  sweepExpiredForms,
 } from "../controllers/procurementController";
+import {
+  startGSTVerification,
+  verifyCaptcha,
+} from "../controllers/gstVerificationController";
 import { authMiddleware } from "../middleware/authMiddleware";
 
 
@@ -31,6 +36,9 @@ router.get("/registration-data/:requestId", getVendorRegistrationByRequestId);
 
 // GET endpoint to fetch onboarding vendors — fronted calls /api/procurement/onboarding-vendors
 router.get("/procurement/onboarding-vendors", authMiddleware, getOnboardingVendors);
+
+// POST endpoint to sweep and auto-submit expired forms
+router.post("/procurement/sweep-expired", authMiddleware, sweepExpiredForms);
 
 // POST endpoint to reject a vendor
 router.post("/procurement/vendors/:requestId/reject", authMiddleware, rejectVendor);
@@ -51,5 +59,15 @@ router.get("/procurement/vendors/master", authMiddleware, getVendorMasters);
 
 // GET all blacklisted vendor registrations
 router.get("/procurement/vendors/blacklisted", authMiddleware, getBlacklistedVendors);
+
+// ─────────────────────────────────────────
+// GST VERIFICATION ROUTES
+// ─────────────────────────────────────────
+
+// POST endpoint to start GST verification (initialize session and get captcha)
+router.post("/gst/verify/start", authMiddleware, startGSTVerification);
+
+// POST endpoint to verify captcha and fetch GST details
+router.post("/gst/verify/captcha", authMiddleware, verifyCaptcha);
 
 export default router;
