@@ -17,7 +17,8 @@ export const uploadFileToFirebase = async (
         // Create unique filename
         const timestamp = Date.now();
         const filename = `${timestamp}_${file.name}`;
-        const storageRef = ref(storage, `${folder}/${filename}`);
+        const storagePath = `${folder}/${filename}`;
+        const storageRef = ref(storage, storagePath);
 
         // Start upload with progress tracking
         const uploadTask = uploadBytesResumable(storageRef, compressedFile);
