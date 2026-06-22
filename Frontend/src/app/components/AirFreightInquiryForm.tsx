@@ -389,7 +389,14 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     </div>
                 </div>
 
-                {/* ── Status banners ─────────────────────────────────────────── */}
+                {/* ── Status banners ─────────────────────────────────────────────── */}
+                {!isView && !submitted && inquiryData?.expiresAt && (
+                    <div className="bg-orange-50 border-l-4 border-orange-500 p-4">
+                        <p className="text-orange-800 font-semibold text-sm">
+                            ⚠ This form will expire on {new Date(inquiryData.expiresAt).toLocaleString("en-GB")}. Please submit your response before this deadline.
+                        </p>
+                    </div>
+                )}
                 {(isView || submitted) && (
                     <div className="bg-green-50 border-l-4 border-green-500 p-4">
                         <p className="text-green-800 font-semibold">✓ Form submitted successfully. You can view your response below but cannot make further changes.</p>

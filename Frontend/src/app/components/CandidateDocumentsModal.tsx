@@ -3,6 +3,7 @@ import { X, Upload, CheckCircle2, Loader2 } from "lucide-react";
 import { notify } from "./ui/notify";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { storage } from "../../config/firebase";
+import { compressFile } from "../utils/zstdHelper";
 
 interface CandidateDocumentsModalProps {
   open: boolean;
@@ -41,8 +42,9 @@ export default function CandidateDocumentsModal({
 
   const uploadFile = async (file: File, docType: string) => {
     // using storage from firebase
-    const storageRef = ref(storage, `candidate-documents/${candidateId}/${docType}_${file.name}`);
-    const snapshot = await uploadBytes(storageRef, file);
+    const compressedFile = await compressFile(file);
+    const storageRef = ref(storage, `candidate-documents/${candidateId}/${docType}_${compressedFile.name}`);
+    const snapshot = await uploadBytes(storageRef, compressedFile);
     const url = await getDownloadURL(snapshot.ref);
     return url;
   };

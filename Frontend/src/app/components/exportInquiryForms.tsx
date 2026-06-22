@@ -35,7 +35,13 @@ export const ExportInquiryForms: React.FC = () => {
     setLoadingType(true);
     inquiryApi.getInquiryByToken(token)
       .then((res: any) => {
-        if (active) setResolvedFormType(res?.data?.inquiry?.formType || searchParams.get("formType") || "OCEAN_FREIGHT");
+        if (active) {
+            if (res?.data?.formMode === "EXPIRED") {
+                setError("This inquiry has expired and can no longer be filled.");
+            } else {
+                setResolvedFormType(res?.data?.inquiry?.formType || searchParams.get("formType") || "OCEAN_FREIGHT");
+            }
+        }
       })
       .catch(() => {
         if (active) setError("Invalid or expired inquiry link.");

@@ -212,6 +212,7 @@ export const getEmployees = async (req: Request, res: Response) => {
           { EMPNO: { contains: search, mode: 'insensitive' as any } },
           { name: { contains: search, mode: 'insensitive' as any } },
           { presentEmail: { contains: search, mode: 'insensitive' as any } },
+          { candidateId: { contains: search, mode: 'insensitive' as any } },
         ],
       }
       : undefined;

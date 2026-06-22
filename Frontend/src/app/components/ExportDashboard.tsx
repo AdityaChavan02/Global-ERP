@@ -22,6 +22,7 @@ import {
     XCircle,
     ExternalLink,
 } from "lucide-react";
+import ZstdDocumentLink from './ZstdDocumentLink';
 import { notify } from "./ui/notify";
 import {
     sendExportVendorRegistrationLinks,
@@ -148,9 +149,9 @@ const displayValue = (value: any): React.ReactNode => {
         if (value.url || value.downloadURL) {
             const url = value.url || value.downloadURL;
             return (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-[#010073] underline hover:text-[#000055]">
+                <ZstdDocumentLink url={url} className="inline-flex items-center gap-1.5 font-semibold text-[#010073] underline hover:text-[#000055]">
                     <ExternalLink className="h-3.5 w-3.5" /> View {value.name || "Document"}
-                </a>
+                </ZstdDocumentLink>
             );
         }
         return JSON.stringify(value);

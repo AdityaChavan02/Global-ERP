@@ -14,7 +14,7 @@ import {
 // Send general email
 export const sendGeneralEmail = async (req: Request, res: Response) => {
     try {
-        const { to, subject, html, text, cc, bcc } = req.body;
+        const { to, subject, html, text, cc, bcc, department, from } = req.body;
 
         if (!to || !subject || !html) {
             return res.status(400).json({
@@ -30,6 +30,8 @@ export const sendGeneralEmail = async (req: Request, res: Response) => {
             text,
             cc,
             bcc,
+            department,
+            from,
         });
 
         if (result) {
