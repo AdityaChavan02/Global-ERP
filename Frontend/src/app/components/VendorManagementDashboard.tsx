@@ -25,6 +25,8 @@ import {
   BarChart2,
   Wrench,
   ClipboardCheck,
+  FileSearch,
+  Ban,
   ExternalLink,
   Save,
   Pencil,
@@ -53,7 +55,7 @@ interface VendorRegistration {
   blacklistedBy?: string;
   blacklistReason?: string;
   autoSubmittedAt?: string; // Track when form was auto-submitted due to expiration
-  status: "Draft" | "Submitted" | "Approved" | "Rejected" | "Expired" | "Revisions Requested" | "Blacklisted" | "Pending Review" | "In Review";
+  status: "Draft" | "Submitted" | "Approved" | "Rejected" | "Expired" | "Revise" | "Blacklisted" | "Pending Review" | "In Review";
   rejectionReason: string | null;
   companyProfile: any;
   bankDetails: any;
@@ -268,121 +270,7 @@ const normalizeEscalationMatrix = (rows?: any[]) =>
 // Static Data
 // ─────────────────────────────────────────
 
-const ONBOARDING_SEED: VendorRegistration[] = [
-  {
-    id: "ov1", submittedAt: "2026-04-10", status: "Submitted", rejectionReason: null,
-    companyProfile: { legalName: "Horizon Electrical Works", tradeName: "Horizon EW", contactPerson: "Ajay Mehta", mobile: "+91 99011 23456", email: "ajay@horizonew.in", orgType: "Private Limited", yearEstablished: "2018", pan: "AAJCH1234D", gstin: "27AAJCH1234D1Z5" },
-    bankDetails: { bankName: "HDFC Bank", accountNumber: "50100123456789", ifscCode: "HDFC0001234", branch: "Andheri West" },
-    natureOfBusiness: { primaryBusiness: "Electrical Contracting", subCategory: "LT/HT Installations", turnover: "₹4.2 Cr", employees: "85" },
-    experience: [{ projectName: "Tata Motors Plant Electrification", clientName: "Tata Motors Ltd", value: "₹1.2 Cr", year: "2024" }],
-    financial: [{ year: "2023-24", turnover: "₹4.2 Cr", netProfit: "₹38 L", netWorth: "₹92 L" }],
-    equipmentList: [{ name: "Cable Laying Machine", qty: 2 }, { name: "Transformer Testing Kit", qty: 1 }],
-    personnel: [{ name: "Ajay Mehta", role: "Director", qualification: "B.E. Electrical" }],
-    compliance: { isoApplicable: true, labourLicense: true, epfRegistered: true, gstRegistered: true },
-    category: "Electrical", deadline: "2026-06-15", city: "Mumbai", documentsUploaded: 5, totalDocuments: 8,
-  },
-  {
-    id: "ov9", submittedAt: "2026-05-10", status: "Revisions Requested", rejectionReason: "GST number verification failed — GSTN portal shows mismatch. PAN card uploaded is blurred and illegible. Bank account IFSC code does not match stated branch. Vendor must resubmit corrected documentation.",
-    companyProfile: { legalName: "Sterling Mechanical Works", tradeName: "Sterling Mech", contactPerson: "Kartik Desai", mobile: "+91 98234 11223", email: "kartik@sterlingmech.in", orgType: "LLP", yearEstablished: "2020", pan: "AACSM5678F", gstin: "24AACSM5678F1Z9" },
-    bankDetails: { bankName: "HDFC Bank", accountNumber: "11223344556677", ifscCode: "HDFC9999999", branch: "Kothrud" },
-    natureOfBusiness: { primaryBusiness: "Mechanical Fabrication", subCategory: "Industrial Equipment", turnover: "₹3.5 Cr", employees: "62" },
-    experience: [{ projectName: "Bajaj Auto Fabrication Work", clientName: "Bajaj Auto", value: "₹1.8 Cr", year: "2025" }],
-    financial: [{ year: "2023-24", turnover: "₹3.5 Cr", netProfit: "₹28 L", netWorth: "₹72 L" }],
-    equipmentList: [{ name: "CNC Machine", qty: 2 }],
-    personnel: [{ name: "Kartik Desai", role: "Managing Partner", qualification: "B.E. Mechanical" }],
-    compliance: { isoApplicable: true, labourLicense: true, epfRegistered: true, gstRegistered: true },
-    category: "Mechanical", deadline: "2026-06-20", city: "Pune", documentsUploaded: 6, totalDocuments: 8,
-  },
-  {
-    id: "ov10", submittedAt: "2026-05-18", status: "Revisions Requested", rejectionReason: "PAN-GST name mismatch detected. Company legal name on PAN is 'BlueLine Plumbing & Co' but GST shows 'Blue Line Plumbing Services'. Financial statements are missing auditor signature and stamp. Please upload corrected and verified documents.",
-    companyProfile: { legalName: "BlueLine Plumbing & Co", tradeName: "BlueLine", contactPerson: "Sunita Reddy", mobile: "+91 90123 45678", email: "sunita@blueline.com", orgType: "Partnership", yearEstablished: "2017", pan: "AABBL7890G", gstin: "36AABBL7890G1Z4" },
-    bankDetails: { bankName: "Axis Bank", accountNumber: "77889900112233", ifscCode: "UTIB0001234", branch: "Banjara Hills" },
-    natureOfBusiness: { primaryBusiness: "Plumbing Services", subCategory: "Commercial Plumbing", turnover: "₹2.9 Cr", employees: "48" },
-    experience: [{ projectName: "Prestige Mall Plumbing", clientName: "Prestige Group", value: "₹95 L", year: "2024" }],
-    financial: [{ year: "2023-24", turnover: "₹2.9 Cr", netProfit: "₹24 L", netWorth: "₹58 L" }],
-    equipmentList: [{ name: "Pipe Threading Machine", qty: 3 }],
-    personnel: [{ name: "Sunita Reddy", role: "Partner", qualification: "Diploma Plumbing" }],
-    compliance: { isoApplicable: false, labourLicense: true, epfRegistered: true, gstRegistered: true },
-    category: "Plumbing", deadline: "2026-07-05", city: "Hyderabad", documentsUploaded: 5, totalDocuments: 8,
-  },
-  {
-    id: "ov2", submittedAt: "2026-04-22", status: "Draft", rejectionReason: null,
-    companyProfile: { legalName: "Omkar Civil Builders", tradeName: "OCB", contactPerson: "Prashant Kadam", mobile: "+91 98712 34567", email: "prashant@omkarcivil.com", orgType: "Partnership", yearEstablished: "2015", pan: "AAVCP5678E", gstin: "24AAVCP5678E1Z9" },
-    bankDetails: { bankName: "SBI", accountNumber: "32100098765432", ifscCode: "SBIN0009876", branch: "Kothrud" },
-    natureOfBusiness: { primaryBusiness: "Civil Construction", subCategory: "Industrial Buildings", turnover: "₹7.8 Cr", employees: "210" },
-    experience: [], financial: [], equipmentList: [], personnel: [], compliance: null,
-    category: "Civil", deadline: "2026-06-30", city: "Pune", documentsUploaded: 2, totalDocuments: 8,
-  },
-  {
-    id: "ov3", submittedAt: "2026-03-05", status: "Expired", rejectionReason: null,
-    companyProfile: { legalName: "SwiftMech Technologies", tradeName: "SwiftMech", contactPerson: "Nisha Tiwari", mobile: "+91 90001 87654", email: "nisha@swiftmech.co.in", orgType: "LLP", yearEstablished: "2020", pan: "AAGSM3210F", gstin: "06AAGSM3210F1Z2" },
-    bankDetails: { bankName: "ICICI Bank", accountNumber: "123456789012", ifscCode: "ICIC0004321", branch: "Cyber City" },
-    natureOfBusiness: { primaryBusiness: "Mechanical Fabrication", subCategory: "Structural Steel", turnover: "₹2.1 Cr", employees: "45" },
-    experience: [], financial: [], equipmentList: [], personnel: [], compliance: null,
-    category: "Mechanical", deadline: "2026-04-30", city: "Gurugram", documentsUploaded: 6, totalDocuments: 8,
-  },
-  {
-    id: "ov4", submittedAt: "2026-05-01", status: "Submitted", rejectionReason: null,
-    companyProfile: { legalName: "PureAir Climate Control", tradeName: "PureAir", contactPerson: "Sandeep Kumar", mobile: "+91 97634 99001", email: "sandeep@pureair.in", orgType: "Private Limited", yearEstablished: "2019", pan: "AACPA7654G", gstin: "33AACPA7654G1Z7" },
-    bankDetails: { bankName: "Axis Bank", accountNumber: "9876543210001", ifscCode: "UTIB0001234", branch: "Anna Nagar" },
-    natureOfBusiness: { primaryBusiness: "HVAC Systems", subCategory: "Central AC & Ventilation", turnover: "₹5.6 Cr", employees: "120" },
-    experience: [{ projectName: "Chennai Metro HVAC", clientName: "CMRL", value: "₹2.4 Cr", year: "2025" }],
-    financial: [{ year: "2023-24", turnover: "₹5.6 Cr", netProfit: "₹52 L", netWorth: "₹1.1 Cr" }],
-    equipmentList: [{ name: "Precision HVAC Analyzer", qty: 3 }],
-    personnel: [{ name: "Sandeep Kumar", role: "CEO", qualification: "M.Tech Thermal" }],
-    compliance: { isoApplicable: true, labourLicense: true, epfRegistered: true, gstRegistered: true },
-    category: "HVAC", deadline: "2026-07-10", city: "Chennai", documentsUploaded: 7, totalDocuments: 8,
-  },
-  {
-    id: "ov5", submittedAt: "2026-02-18", rejectedAt: "2026-02-25", rejectedBy: "Kavitha Rajan", rejectionType: "Documentation",
-    status: "Rejected",
-    rejectionReason: "Incomplete GST documentation and PAN verification failed. Financials submitted do not meet the minimum annual turnover threshold of ₹2 Cr as required per Procurement Policy 4.2(b). PAN card copy was illegible and unsigned.",
-    companyProfile: { legalName: "Delta Pipe Systems", tradeName: "Delta Pipes", contactPerson: "Rajeev Iyer", mobile: "+91 99500 12345", email: "rajeev@deltapipes.com", orgType: "Sole Proprietorship", yearEstablished: "2022", pan: "AADDI9999B", gstin: "32AADDI9999B1Z1" },
-    bankDetails: { bankName: "Canara Bank", accountNumber: "0987654321", ifscCode: "CNRB0001234", branch: "Kochi Main" },
-    natureOfBusiness: { primaryBusiness: "Plumbing & Pipe Fitting", subCategory: "Industrial Plumbing", turnover: "₹0.8 Cr", employees: "18" },
-    experience: [], financial: [{ year: "2023-24", turnover: "₹0.8 Cr", netProfit: "₹4 L", netWorth: "₹12 L" }],
-    equipmentList: [], personnel: [], compliance: null,
-    category: "Plumbing", deadline: "2026-03-31", city: "Kochi", documentsUploaded: 3, totalDocuments: 8,
-  },
-  {
-    id: "ov6", submittedAt: "2026-01-30", rejectedAt: "2026-02-10", rejectedBy: "Arjun Pillai", rejectionType: "Background Check",
-    status: "Rejected",
-    rejectionReason: "Vendor failed mandatory background verification. One director (Mr. Ramesh Nair, DIN: 07654321) is listed as a defaulter in the CIBIL commercial credit registry. Additionally, the company has two pending arbitration cases filed by a prior client — NTPC Ltd — as per court records dated Jan 2026.",
-    companyProfile: { legalName: "FastBuild Materials", tradeName: "FastBuild", contactPerson: "Sanjay Verma", mobile: "+91 98001 77654", email: "sanjay@fastbuild.in", orgType: "Private Limited", yearEstablished: "2016", pan: "AAFBM7777C", gstin: "07AAFBM7777C1Z8" },
-    bankDetails: { bankName: "Punjab National Bank", accountNumber: "1234500006789", ifscCode: "PUNB0001234", branch: "Connaught Place" },
-    natureOfBusiness: { primaryBusiness: "Construction Materials", subCategory: "Cement & Steel Trading", turnover: "₹12.4 Cr", employees: "64" },
-    experience: [{ projectName: "DDA Housing Project Supply", clientName: "DDA", value: "₹3.1 Cr", year: "2023" }],
-    financial: [{ year: "2023-24", turnover: "₹12.4 Cr", netProfit: "₹78 L", netWorth: "₹2.3 Cr" }],
-    equipmentList: [], personnel: [{ name: "Sanjay Verma", role: "MD", qualification: "B.Com" }],
-    compliance: null,
-    category: "Materials", deadline: "2026-02-28", city: "Delhi", documentsUploaded: 4, totalDocuments: 8,
-  },
-  {
-    id: "ov7", submittedAt: "2026-03-12", rejectedAt: "2026-03-22", rejectedBy: "Kavitha Rajan", rejectionType: "Technical",
-    status: "Rejected",
-    rejectionReason: "Vendor does not meet minimum technical capability requirements. No valid ISO 9001:2015 certification submitted. Equipment list does not include mandatory calibrated testing instruments as per Technical Annexure B of the vendor registration policy. Site inspection conducted on 18-Mar-2026 found capacity mismatch with declared capabilities.",
-    companyProfile: { legalName: "Greenfield HVAC Solutions", tradeName: "Greenfield HVAC", contactPerson: "Divya Krishnan", mobile: "+91 90001 44322", email: "divya@greenfieldh.in", orgType: "LLP", yearEstablished: "2021", pan: "AABCG4321H", gstin: "29AABCG4321H1Z3" },
-    bankDetails: { bankName: "Kotak Mahindra Bank", accountNumber: "9988776655", ifscCode: "KKBK0001234", branch: "Indiranagar" },
-    natureOfBusiness: { primaryBusiness: "HVAC Engineering", subCategory: "Chiller Plant Systems", turnover: "₹3.2 Cr", employees: "38" },
-    experience: [], financial: [{ year: "2023-24", turnover: "₹3.2 Cr", netProfit: "₹22 L", netWorth: "₹65 L" }],
-    equipmentList: [{ name: "Basic HVAC Tools", qty: 5 }], personnel: [], compliance: null,
-    category: "HVAC", deadline: "2026-04-15", city: "Bengaluru", documentsUploaded: 5, totalDocuments: 8,
-  },
-  {
-    id: "ov8", submittedAt: "2026-04-05", rejectedAt: "2026-04-18", rejectedBy: "Arjun Pillai", rejectionType: "Compliance",
-    status: "Rejected",
-    rejectionReason: "Vendor is not registered under EPF/ESIC as mandatorily required for contractors with 20+ employees. Labour license has expired (expired on 31-Dec-2025). GST returns for Q3 2025-26 not filed — confirmed via GSTN portal. Compliance declaration submitted contains false declarations and will be escalated to the Legal team.",
-    companyProfile: { legalName: "Vijay Construction Co", tradeName: "VCC", contactPerson: "Vijay Patil", mobile: "+91 99321 54321", email: "vijay@vcc.in", orgType: "Proprietorship", yearEstablished: "2014", pan: "AABVP9876J", gstin: "24AABVP9876J1Z7" },
-    bankDetails: { bankName: "Bank of Baroda", accountNumber: "1122334455667", ifscCode: "BARB0001234", branch: "Nashik Road" },
-    natureOfBusiness: { primaryBusiness: "Civil Construction", subCategory: "RCC Structures", turnover: "₹9.1 Cr", employees: "185" },
-    experience: [{ projectName: "Nashik Industrial Estate Phase 2", clientName: "MIDC", value: "₹4.5 Cr", year: "2024" }],
-    financial: [{ year: "2023-24", turnover: "₹9.1 Cr", netProfit: "₹56 L", netWorth: "₹1.8 Cr" }],
-    equipmentList: [{ name: "Tower Crane", qty: 1 }, { name: "Concrete Mixer", qty: 4 }],
-    personnel: [{ name: "Vijay Patil", role: "Proprietor", qualification: "Diploma Civil" }],
-    compliance: null,
-    category: "Civil", deadline: "2026-05-01", city: "Nashik", documentsUploaded: 4, totalDocuments: 8,
-  },
-];
+const ONBOARDING_SEED: VendorRegistration[] = [];
 
 // ─────────────────────────────────────────
 // Utility
@@ -2261,7 +2149,7 @@ const normalizeStatus = (status?: string): VendorRegistration["status"] => {
     case "SUBMITTED": return "Submitted";
     case "PENDING": return "Pending Review";
     case "IN_REVIEW": return "In Review";
-    case "CORRECTION_REQUIRED": return "Revisions Requested";
+    case "CORRECTION_REQUIRED": return "Revise";
     case "EXPIRED": return "Expired";
     case "REJECTED": return "Rejected";
     case "APPROVED": return "Approved";
@@ -2325,7 +2213,7 @@ const buildRegistrationLink = (requestId?: string, token?: string) => {
 export default function ProcurementDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"registration" | "masterdata">("registration");
-  const [vendors, setVendors] = useState<VendorRegistration[]>([]);
+
   const [liveOnboardingVendors, setLiveOnboardingVendors] = useState<VendorRegistration[]>([]);
   const [liveLoaded, setLiveLoaded] = useState(false);
   const [blacklistedVendors, setBlacklistedVendors] = useState<VendorRegistration[]>([]);
@@ -2363,11 +2251,9 @@ export default function ProcurementDashboard() {
   };
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
-  const [showCorrectionModal, setShowCorrectionModal] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
-  const [correctionReason, setCorrectionReason] = useState("");
   const [blacklistReason, setBlacklistReason] = useState("");
   const [generatedLink, setGeneratedLink] = useState("");
   const [showResendModal, setShowResendModal] = useState(false);
@@ -2434,50 +2320,23 @@ export default function ProcurementDashboard() {
     setActiveMasterDropdown(null);
   };
 
-  useEffect(() => {
-    const stored = localStorage.getItem("vendorRegistrations");
-    let base: VendorRegistration[] = [];
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      base = parsed.map((v: any) => ({
-        ...v,
-        category: v.category || "—",
-        deadline: v.deadline || null,
-        documentsUploaded: v.documentsUploaded || 0,
-        totalDocuments: v.totalDocuments || 0,
-      }));
-    }
-    const existingIds = new Set(base.map((v) => v.id));
-    const seeded = ONBOARDING_SEED.filter((v) => !existingIds.has(v.id));
-    setVendors([...seeded, ...base]);
-  }, []);
+
 
   const fetchLive = useCallback(async () => {
     try {
-      console.log("­ƒôí Fetching onboarding vendors from API...");
       const resp: any = await getOnboardingVendors();
-      
-      console.log("­ƒôí API Response:", resp);
       const data = Array.isArray(resp?.data) ? resp.data : [];
-      console.log(`✅ API returned ${data.length} vendors:`, data.map((v: any) => ({ id: v.id, email: v.vendorEmail, status: v.status })));
-      
       const mappedVendors = data.map(mapLiveVendor);
-      console.log(`✅ Mapped vendors:`, mappedVendors.length);
-      
       setLiveOnboardingVendors(mappedVendors);
       setLiveLoaded(true);
-      console.log(`✅ Live data loaded successfully, liveLoaded set to TRUE`);
     } catch (error) {
       console.error("❌ Failed to fetch onboarding vendors:", error);
-      console.error("❌ Error details:", error instanceof Error ? error.message : String(error));
       setLiveLoaded(false);
-      console.log(`⚠️ Failed to load live data, will show seeded data instead`);
     }
   }, []);
 
   useEffect(() => {
     fetchLive();
-    // Poll every 30 seconds for live vendor workflow updates
     const interval = setInterval(fetchLive, 30000);
     return () => {
       clearInterval(interval);
@@ -2494,7 +2353,7 @@ export default function ProcurementDashboard() {
         return {
           id: v.vendorId,
           registrationRequestId: v.createdFromRequestId || undefined,
-          vendorId: `V-${v.vendorId.slice(-6).toUpperCase()}`,
+          vendorId: v.vendorId, // Already formatted as V-X from backend
           vendorName: v.companyName,
           vendorCategory: v.vendorCategory,
           gstNumber: v.gstNumber,
@@ -2537,22 +2396,13 @@ export default function ProcurementDashboard() {
   const handleApprove = async (vendor: VendorRegistration) => {
     setIsApproving(true);
     try {
-      console.log(`­ƒôØ Approving vendor ${vendor.id} (requestId)`);
-      const isSeed = !isUUID(vendor.id);
-      if (isSeed) {
-        console.log(`­ƒî▒ Seed vendor detected, updating local state and localStorage`);
-        const updatedVendors = vendors.map(v => v.id === vendor.id ? { ...v, status: "Approved" as const } : v);
-        setVendors(updatedVendors);
-        localStorage.setItem("vendorRegistrations", JSON.stringify(updatedVendors));
-        alert("Demo/Seed vendor approved locally! They will now appear in the Master Vendor Table.");
-      } else {
-        const resp: any = await approveVendor(vendor.id);
-        if (resp?.success || resp?.data) {
-          console.log(`✅ Vendor approved successfully`);
-          await fetchLive();
-          await fetchMasterVendors();
-          alert("Vendor approved successfully! They will now appear in the Master Vendor Table.");
-        }
+      console.log(`📡 Approving vendor ${vendor.id} (requestId)`);
+      const resp: any = await approveVendor(vendor.id);
+      if (resp?.success || resp?.data) {
+        console.log(`✅ Vendor approved successfully`);
+        await fetchLive();
+        await fetchMasterVendors();
+        alert("Vendor approved successfully! They will now appear in the Master Vendor Table.");
       }
     } catch (error) {
       console.error(`❌ Error approving vendor:`, error);
@@ -2560,7 +2410,6 @@ export default function ProcurementDashboard() {
     } finally {
       setIsApproving(false);
       setShowApproveModal(false);
-      setSelectedVendor(null);
     }
   };
 
@@ -2568,27 +2417,12 @@ export default function ProcurementDashboard() {
     if (!selectedVendor || !rejectionReason.trim()) { alert("Please provide a rejection reason"); return; }
     setIsRejecting(true);
     try {
-      console.log(`­ƒôØ Rejecting vendor ${selectedVendor.id} with reason: ${rejectionReason}`);
-      const isSeed = !isUUID(selectedVendor.id);
-      if (isSeed) {
-        console.log(`­ƒî▒ Seed vendor detected, updating local state and localStorage`);
-        const updatedVendors = vendors.map(v => v.id === selectedVendor.id ? {
-          ...v,
-          status: "Rejected" as const,
-          rejectionReason,
-          rejectedAt: new Date().toISOString().split("T")[0],
-          rejectedBy: "Procurement Admin"
-        } : v);
-        setVendors(updatedVendors);
-        localStorage.setItem("vendorRegistrations", JSON.stringify(updatedVendors));
-        alert("Demo/Seed vendor rejected locally! They will now appear in the Rejected Vendors tab.");
-      } else {
-        const resp: any = await rejectVendor(selectedVendor.id, rejectionReason);
-        if (resp?.success || resp?.data) {
-          console.log(`✅ Vendor rejected successfully`);
-          await fetchLive();
-          alert("Vendor rejected successfully! They will now appear in the Rejected Vendors tab.");
-        }
+      console.log(`📡 Rejecting vendor ${selectedVendor.id}`);
+      const resp: any = await rejectVendor(selectedVendor.id, rejectionReason);
+      if (resp?.success || resp?.data) {
+        console.log(`✅ Vendor rejected successfully`);
+        await fetchLive();
+        alert("Vendor rejected successfully!");
       }
     } catch (error) {
       console.error(`❌ Error rejecting vendor:`, error);
@@ -2598,39 +2432,6 @@ export default function ProcurementDashboard() {
       setShowRejectModal(false);
       setSelectedVendor(null);
       setRejectionReason("");
-    }
-  };
-
-  const handleRequestCorrection = async () => {
-    if (!selectedVendor || !correctionReason.trim()) { alert("Please provide a correction reason"); return; }
-    try {
-      console.log(`­ƒôØ Requesting correction for vendor ${selectedVendor.id} with reason: ${correctionReason}`);
-      const isSeed = !isUUID(selectedVendor.id);
-      if (isSeed) {
-        console.log(`­ƒî▒ Seed vendor detected, updating local state and localStorage`);
-        const updatedVendors = vendors.map(v => v.id === selectedVendor.id ? {
-          ...v,
-          status: "Revisions Requested" as const,
-          rejectionReason: correctionReason,
-        } : v);
-        setVendors(updatedVendors);
-        localStorage.setItem("vendorRegistrations", JSON.stringify(updatedVendors));
-        alert("Demo/Seed vendor status updated locally to Revisions Requested.");
-      } else {
-        const resp: any = await requestCorrectionFromVendor(selectedVendor.id, correctionReason, selectedVendor.companyProfile?.email || "");
-        if (resp?.success || resp?.data) {
-          console.log(`✅ Correction requested successfully`);
-          await fetchLive();
-          alert("Correction requested successfully! An email has been sent to the vendor.");
-        }
-      }
-    } catch (error) {
-      console.error(`❌ Error requesting correction:`, error);
-      alert("Failed to request correction. Please try again.");
-    } finally {
-      setShowCorrectionModal(false);
-      setSelectedVendor(null);
-      setCorrectionReason("");
     }
   };
 
@@ -2647,29 +2448,13 @@ export default function ProcurementDashboard() {
       blacklistedBy: "Procurement Admin",
     };
     try {
-      const isSeed = !isUUID(selectedVendor.id);
-      if (isSeed) {
-        // Seed vendor — update local state only
-        const updated = vendors.map((v) =>
-          v.id === selectedVendor.id ? blacklistedEntry : v
-        );
-        setVendors(updated);
-        localStorage.setItem("vendorRegistrations", JSON.stringify(updated));
-        setBlacklistedVendors((prev) =>
-          prev.some((item) => item.id === blacklistedEntry.id)
-            ? prev.map((item) => (item.id === blacklistedEntry.id ? blacklistedEntry : item))
-            : [...prev, blacklistedEntry]
-        );
-        alert("Vendor blacklisted locally (demo data).");
+      const resp: any = await blacklistVendor(selectedVendor.id, blacklistReason);
+      if (resp?.success || resp?.data) {
+        await fetchLive();
+        await syncBlacklistedVendor();
+        alert(`${selectedVendor.companyProfile?.legalName || "Vendor"} has been permanently blacklisted.`);
       } else {
-        const resp: any = await blacklistVendor(selectedVendor.id, blacklistReason);
-        if (resp?.success || resp?.data) {
-          await fetchLive();
-          await syncBlacklistedVendor();
-          alert(`${selectedVendor.companyProfile?.legalName || "Vendor"} has been permanently blacklisted.`);
-        } else {
-          throw new Error("Unexpected response from server");
-        }
+        throw new Error("Unexpected response from server");
       }
     } catch (error) {
       console.error("❌ Error blacklisting vendor:", error);
@@ -2811,9 +2596,9 @@ export default function ProcurementDashboard() {
     }
   };
 
-  const baseOnboarding = liveLoaded ? liveOnboardingVendors : vendors;
-  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Revisions Requested" || v.status === "Pending Review" || v.status === "In Review" || v.status === "Expired");
-  const pendingVendors = baseOnboarding.filter((v) => v.status === "Submitted" || v.status === "Revisions Requested" || v.status === "Pending Review" || v.status === "In Review");
+  const baseOnboarding = liveOnboardingVendors;
+  const onboardingVendors = baseOnboarding.filter((v) => v.status === "Draft" || v.status === "Submitted" || v.status === "Revise" || v.status === "Pending Review" || v.status === "In Review" || v.status === "Expired");
+  const pendingVendors = baseOnboarding.filter((v) => v.status === "Submitted" || v.status === "Pending Review" || v.status === "In Review");
   const rejectedVendors = baseOnboarding.filter((v) => v.status === "Rejected");
   const approvedOnboardingVendors = baseOnboarding.filter((v) => v.status === "Approved");
 
@@ -2889,7 +2674,7 @@ export default function ProcurementDashboard() {
       case "Draft": return "bg-gray-100 text-gray-600 border border-gray-300";
       case "Submitted": return "bg-blue-100 text-blue-700 border border-blue-300";
       case "Expired": return "bg-orange-100 text-orange-700 border border-orange-300";
-      case "Revisions Requested": return "bg-amber-100 text-amber-700 border border-amber-300";
+      case "Revise": return "bg-amber-100 text-amber-700 border border-amber-300";
       default: return "bg-gray-100 text-gray-600 border border-gray-300";
     }
   };
@@ -2909,12 +2694,6 @@ export default function ProcurementDashboard() {
           <div className="flex items-center gap-2.5">
             <Building2 className="w-4 h-4 text-blue-300" />
             <h1 className="text-sm font-semibold tracking-wide">Procurement Module</h1>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <div className="w-7 h-7 rounded-full bg-blue-900 border border-blue-700 flex items-center justify-center">
-              <User className="w-3.5 h-3.5" />
-            </div>
-            <span className="text-gray-300 text-xs">Procurement Admin</span>
           </div>
         </div>
       </nav>
@@ -3080,7 +2859,7 @@ export default function ProcurementDashboard() {
                   </div>
                   <div className="flex flex-col items-center gap-1.5">
                     <div className="w-11 h-11 rounded-lg bg-amber-100 flex items-center justify-center group-hover:bg-amber-200 transition-colors">
-                      <Clock className="w-5 h-5 text-amber-600" />
+                      <FileSearch className="w-5 h-5 text-amber-600" />
                     </div>
                     <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#010073] transition-colors" />
                   </div>
@@ -3100,7 +2879,7 @@ export default function ProcurementDashboard() {
                   </div>
                   <div className="flex flex-col items-center gap-1.5">
                     <div className="w-11 h-11 rounded-lg bg-red-100 flex items-center justify-center group-hover:bg-red-200 transition-colors">
-                      <XCircle className="w-5 h-5 text-red-500" />
+                      <Ban className="w-5 h-5 text-red-500" />
                     </div>
                     <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-red-500 transition-colors" />
                   </div>
@@ -3115,7 +2894,7 @@ export default function ProcurementDashboard() {
               <div className="px-5 py-3.5 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-semibold text-gray-800">Active Onboarding Workflow</h3>
-                  <p className="text-xs text-gray-400 mt-0.5">Live queue — vendors under onboarding (Draft · Submitted · Revisions Requested · Expired)</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Live queue — vendors under onboarding (Draft · Submitted · Revise · Expired)</p>
                 </div>
                 <span className="text-[10px] font-bold bg-[#010073]/10 text-[#010073] px-2.5 py-1 rounded-full uppercase tracking-wide">
                   {onboardingVendors.length} in queue
@@ -3203,7 +2982,7 @@ export default function ProcurementDashboard() {
                             <td className="px-4 py-3.5">
                               <div className="flex items-center justify-center gap-1.5">
                                 <button onClick={() => { setSelectedVendor(vendor); setShowDetailView(true); }} className="px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 transition-colors">View</button>
-                                {(vendor.status === "Submitted" || vendor.status === "Revisions Requested") && (
+                                {(vendor.status === "Submitted") && (
                                   <>
                                     <button onClick={() => { setSelectedVendor(vendor); setShowApproveModal(true); }} className="px-2.5 py-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded hover:bg-emerald-100 transition-colors">Approve</button>
                                     <button onClick={() => { setSelectedVendor(vendor); setShowRejectModal(true); }} className="px-2.5 py-1 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded hover:bg-red-100 transition-colors">Reject</button>
@@ -3393,11 +3172,11 @@ export default function ProcurementDashboard() {
                     <p className="text-xs text-gray-400 mt-0.5">{vendor.companyProfile?.contactPerson || "—"}</p>
                   </div>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                    vendor.status === "Revisions Requested"
+                    vendor.status === "Revise"
                       ? "bg-amber-100 text-amber-700 border-amber-200"
                       : "bg-blue-100 text-blue-700 border-blue-200"
                   }`}>
-                    {vendor.status === "Revisions Requested" ? "Revisions Req." : "Submitted"}
+                    {vendor.status === "Revise" ? "Revise" : "Submitted"}
                   </span>
                 </div>
 
@@ -3455,7 +3234,7 @@ export default function ProcurementDashboard() {
                     </p>
                   </div>
                 </div>
-                {vendor.status === "Revisions Requested" && vendor.rejectionReason && (
+                {vendor.status === "Revise" && vendor.rejectionReason && (
                   <div className="mb-3 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
                     <p className="text-[10px] font-bold text-amber-600 uppercase tracking-wide mb-0.5">Correction Issue</p>
                     <p className="text-xs text-amber-800 leading-relaxed line-clamp-2">{vendor.rejectionReason}</p>
@@ -3564,9 +3343,11 @@ export default function ProcurementDashboard() {
             
             <div className="px-5 py-4 border-t border-gray-200 bg-gray-50 shrink-0 flex items-center justify-end gap-3">
               <button onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} className="px-5 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">Close</button>
-              {(selectedVendor.status === "Submitted" || selectedVendor.status === "Revisions Requested") && (
+              {(selectedVendor.status === "Submitted" || selectedVendor.status === "Revise") && (
+                <button onClick={() => { setShowDetailView(false); openResendModal(selectedVendor); }} className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#010073] bg-white border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"><RefreshCcw className="w-3.5 h-3.5" />Resend Form</button>
+              )}
+              {selectedVendor.status === "Submitted" && (
                 <>
-                  <button onClick={() => { setShowDetailView(false); setShowCorrectionModal(true); }} className="px-4 py-2 bg-amber-500 text-white rounded-md text-xs font-semibold hover:bg-amber-600 transition-colors">Request Correction</button>
                   <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-4 py-2 bg-red-600 text-white rounded-md text-xs font-semibold hover:bg-red-700 transition-colors">Reject</button>
                   <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-4 py-2 bg-[#0dc74b] text-white rounded-md text-xs font-semibold hover:bg-[#0ab040] transition-colors">Approve Vendor</button>
                 </>
@@ -3622,32 +3403,6 @@ export default function ProcurementDashboard() {
               <div className="flex gap-3">
                 <button onClick={() => setShowApproveModal(false)} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
                 <button onClick={() => handleApprove(selectedVendor)} disabled={isApproving} className={`flex-1 px-4 py-2.5 bg-[#0dc74b] text-white rounded-md text-sm font-semibold hover:bg-[#0ab040] ${isApproving ? 'opacity-70 cursor-wait' : ''}`}>{isApproving ? 'Approving...' : 'Confirm Approval'}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ══ Correction Modal ══ */}
-      {showCorrectionModal && selectedVendor && (
-        <div className="fixed inset-0 bg-black/50 z-[210] flex items-center justify-center p-4" onClick={() => { setShowCorrectionModal(false); setCorrectionReason(""); }}>
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-amber-600">
-              <h2 className="text-sm font-semibold text-white">Request Correction</h2>
-              <button onClick={() => { setShowCorrectionModal(false); setCorrectionReason(""); }} className="text-white/70 hover:text-white"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-11 h-11 rounded-full bg-amber-100 flex items-center justify-center shrink-0"><AlertTriangle className="w-6 h-6 text-amber-600" /></div>
-                <div><p className="text-sm font-semibold text-gray-900">{selectedVendor.companyProfile?.legalName}</p><p className="text-xs text-gray-400">{selectedVendor.category}</p></div>
-              </div>
-              <div className="mb-5">
-                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Correction Note <span className="text-red-500">*</span></label>
-                <textarea value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} rows={4} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/30 focus:border-amber-400 resize-none" placeholder="Provide a detailed note about what needs to be fixed..." />
-              </div>
-              <div className="flex gap-3">
-                <button onClick={() => { setShowCorrectionModal(false); setCorrectionReason(""); }} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-                <button onClick={handleRequestCorrection} className="flex-1 px-4 py-2.5 bg-amber-600 text-white rounded-md text-sm font-semibold hover:bg-amber-700">Send Request</button>
               </div>
             </div>
           </div>
@@ -3710,10 +3465,7 @@ export default function ProcurementDashboard() {
                 <input type="date" value={resendFormData.deadline || ''} onChange={(e) => setResendFormData({ ...resendFormData, deadline: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073]" />
               </div>
 
-              <div className="flex items-center gap-3">
-                <input id="sendEmail" type="checkbox" checked={resendFormData.sendEmail} onChange={(e) => setResendFormData({ ...resendFormData, sendEmail: e.target.checked })} className="w-4 h-4" />
-                <label htmlFor="sendEmail" className="text-sm text-gray-700">Send email to vendor</label>
-              </div>
+
             </div>
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-end gap-3">
               <button onClick={() => setShowResendModal(false)} className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
@@ -3813,56 +3565,22 @@ export default function ProcurementDashboard() {
                 <button onClick={async () => {
                   if (!masterBlacklistReason.trim()) { alert("Please provide a blacklist reason for audit compliance"); return; }
                   try {
-                    const isSeed = !isUUID(selectedMasterVendor.id);
-                    if (isSeed) {
-                      const newBlacklistedVendor: VendorRegistration = {
-                        id: selectedMasterVendor.id,
-                        submittedAt: new Date().toISOString().split("T")[0],
-                        status: "Blacklisted",
-                        blacklistReason: masterBlacklistReason,
-                        blacklistedAt: new Date().toISOString().split("T")[0],
-                        blacklistedBy: "Procurement Admin",
-                        rejectionReason: null,
-                        companyProfile: {
-                          legalName: selectedMasterVendor.vendorName,
-                          contactPerson: selectedMasterVendor.contactPerson,
-                          mobile: selectedMasterVendor.contactPhone,
-                          email: selectedMasterVendor.contactEmail,
-                          gstin: selectedMasterVendor.gstNumber,
-                        },
-                        bankDetails: {},
-                        natureOfBusiness: {},
-                        experience: [],
-                        financial: [],
-                        equipmentList: [],
-                        personnel: [],
-                        compliance: {},
-                        category: selectedMasterVendor.vendorCategory,
-                        city: selectedMasterVendor.city,
-                      };
-                      setMasterVendors(masterVendors.filter((v) => v.id !== selectedMasterVendor.id));
-                      setBlacklistedVendors((prev) =>
-                        prev.some((item) => item.id === newBlacklistedVendor.id)
-                          ? prev.map((item) => (item.id === newBlacklistedVendor.id ? newBlacklistedVendor : item))
-                          : [...prev, newBlacklistedVendor]
-                      );
-                      alert("Demo/Seed master vendor blacklisted locally!");
+                    // The blacklist endpoint expects the VendorRegistrationRequest UUID
+                    // (createdFromRequestId), not the Vendor table's own vendorId.
+                    const registrationRequestId = selectedMasterVendor.registrationRequestId;
+                    if (!registrationRequestId) {
+                      alert("Cannot blacklist this vendor: no linked registration request found.");
+                      return;
+                    }
+                    const resp: any = await blacklistVendor(registrationRequestId, masterBlacklistReason);
+                    if (resp?.success || resp?.data) {
+                      console.log(`✅ Vendor blacklisted successfully`);
+                      await fetchLive();
+                      await fetchMasterVendors();
+                      await syncBlacklistedVendor();
+                      alert("Vendor blacklisted successfully.");
                     } else {
-                      // The blacklist endpoint expects the VendorRegistrationRequest UUID
-                      // (createdFromRequestId), not the Vendor table's own vendorId.
-                      const registrationRequestId = selectedMasterVendor.registrationRequestId;
-                      if (!registrationRequestId) {
-                        alert("Cannot blacklist this vendor: no linked registration request found.");
-                        return;
-                      }
-                      const resp: any = await blacklistVendor(registrationRequestId, masterBlacklistReason);
-                      if (resp?.success || resp?.data) {
-                        console.log(`✅ Vendor blacklisted successfully`);
-                        await fetchLive();
-                        await fetchMasterVendors();
-                        await syncBlacklistedVendor();
-                        alert("Vendor blacklisted successfully! They will now appear in the Rejected/Blacklisted Vendors tab.");
-                      }
+                      throw new Error("Unexpected response from server");
                     }
                   } catch (error) {
                     console.error(`❌ Error blacklisting vendor:`, error);

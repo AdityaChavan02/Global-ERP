@@ -32,6 +32,8 @@ export default function MasterVendorsTable({
 }: MasterVendorsTableProps) {
   const [masterVendors, setMasterVendors] = useState<MasterVendor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [totalVendors, setTotalVendors] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Filters
   const [masterSearch, setMasterSearch] = useState("");
@@ -41,21 +43,41 @@ export default function MasterVendorsTable({
   const [masterPage, setMasterPage] = useState(1);
 
   useEffect(() => {
-    fetchMasterData();
-  }, [refreshCounter]);
+    // Debounce the search input
+    const handler = setTimeout(() => {
+      fetchMasterData();
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [refreshCounter, masterPage, masterSearch, masterCategoryFilter, masterTypeFilter, masterCityFilter]);
+
+  // Reset to page 1 when filters change (except page change itself)
+  useEffect(() => {
+    setMasterPage(1);
+  }, [masterSearch, masterCategoryFilter, masterTypeFilter, masterCityFilter]);
 
   const fetchMasterData = async () => {
     try {
       setIsLoading(true);
-      const resp: any = await getMasterVendors();
+      const resp: any = await getMasterVendors({
+        page: masterPage,
+        limit: MASTER_ITEMS_PER_PAGE,
+        search: masterSearch,
+        category: masterCategoryFilter,
+        type: masterTypeFilter,
+        city: masterCityFilter
+      });
+      
       const data = Array.isArray(resp?.data) ? resp.data : [];
+      setTotalVendors(resp?.total || 0);
+      setTotalPages(resp?.totalPages || 1);
+
       const mapped: MasterVendor[] = data.map((v: any) => {
         const formData = v.createdFromRequest?.registrationData?.formData ?? {};
         const companyProfile = formData?.companyProfile ?? {};
         return {
           id: v.vendorId,
           registrationRequestId: v.createdFromRequestId || undefined,
-          vendorId: `V-${v.vendorId.slice(-6).toUpperCase()}`,
+          vendorId: v.vendorId, // Already formatted as V-X from backend
           vendorName: v.companyName,
           vendorCategory: v.vendorCategory,
           gstNumber: v.gstNumber,
@@ -76,27 +98,6 @@ export default function MasterVendorsTable({
     }
   };
 
-  const filteredMasterVendors = useMemo(() => {
-    return masterVendors.filter((v) => {
-      const matchSearch = masterSearch
-        ? v.vendorName?.toLowerCase().includes(masterSearch.toLowerCase()) ||
-          v.vendorId?.toLowerCase().includes(masterSearch.toLowerCase()) ||
-          v.gstNumber?.toLowerCase().includes(masterSearch.toLowerCase()) ||
-          v.contactPerson?.toLowerCase().includes(masterSearch.toLowerCase())
-        : true;
-      const matchCategory = masterCategoryFilter === "All" || v.vendorCategory === masterCategoryFilter;
-      const matchType = masterTypeFilter === "All" || v.vendorType === masterTypeFilter;
-      const matchCity = masterCityFilter === "All" || v.city === masterCityFilter;
-      return matchSearch && matchCategory && matchType && matchCity;
-    });
-  }, [masterVendors, masterSearch, masterCategoryFilter, masterTypeFilter, masterCityFilter]);
-
-  const totalMasterPages = Math.max(1, Math.ceil(filteredMasterVendors.length / MASTER_ITEMS_PER_PAGE));
-  const paginatedMasterVendors = filteredMasterVendors.slice(
-    (masterPage - 1) * MASTER_ITEMS_PER_PAGE,
-    masterPage * MASTER_ITEMS_PER_PAGE
-  );
-
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -106,14 +107,14 @@ export default function MasterVendorsTable({
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => exportVendorsToExcel(filteredMasterVendors)}
+            onClick={() => exportVendorsToExcel(masterVendors)}
             className="flex items-center gap-1.5 px-3 py-1.5 border border-emerald-300 bg-emerald-50/40 rounded-md hover:bg-emerald-50 hover:border-emerald-400 transition-all text-emerald-700"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span className="text-xs font-semibold">Export</span>
           </button>
           <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 uppercase tracking-wide">
-            {filteredMasterVendors.length} vendors
+            {totalVendors} vendors
           </span>
         </div>
       </div>
@@ -164,10 +165,10 @@ export default function MasterVendorsTable({
             <tbody className="divide-y divide-gray-100">
               {isLoading ? (
                 <tr><td colSpan={renderActions ? 7 : 6} className="px-4 py-8 text-center text-sm text-gray-500">Loading master vendors...</td></tr>
-              ) : filteredMasterVendors.length === 0 ? (
+              ) : masterVendors.length === 0 ? (
                 <tr><td colSpan={renderActions ? 7 : 6} className="px-4 py-16 text-center"><Search className="w-10 h-10 text-gray-200 mx-auto mb-3" /><p className="text-sm text-gray-400">No vendors match your filters</p></td></tr>
               ) : (
-                paginatedMasterVendors.map((vendor, index) => (
+                masterVendors.map((vendor, index) => (
                   <tr key={vendor.id} className={`transition-colors hover:bg-blue-50/20 ${index % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
                     <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-[#010073] bg-blue-50 px-2 py-1 rounded border border-blue-200">{vendor.vendorId}</span></td>
                     <td className="px-4 py-3.5"><div className="font-semibold text-gray-900">{vendor.vendorName}</div><div className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{vendor.city}</div></td>
@@ -186,13 +187,13 @@ export default function MasterVendorsTable({
             </tbody>
           </table>
         </div>
-        {filteredMasterVendors.length > 0 && (
+        {totalVendors > 0 && (
           <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/60 flex items-center justify-between">
-            <p className="text-xs text-gray-400">Showing <strong className="text-gray-600">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, filteredMasterVendors.length)}</strong> of <strong className="text-gray-600">{filteredMasterVendors.length}</strong> vendors</p>
+            <p className="text-xs text-gray-400">Showing <strong className="text-gray-600">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, totalVendors)}</strong> of <strong className="text-gray-600">{totalVendors}</strong> vendors</p>
             <div className="flex items-center gap-1">
               <button onClick={() => setMasterPage(p => Math.max(1, p - 1))} disabled={masterPage === 1} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
-              <span className="px-3 py-1 text-xs bg-[#010073] text-white rounded font-bold">{masterPage} of {totalMasterPages}</span>
-              <button onClick={() => setMasterPage(p => Math.min(totalMasterPages, p + 1))} disabled={masterPage === totalMasterPages} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+              <span className="px-3 py-1 text-xs bg-[#010073] text-white rounded font-bold">{masterPage} of {totalPages}</span>
+              <button onClick={() => setMasterPage(p => Math.min(totalPages, p + 1))} disabled={masterPage === totalPages} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
             </div>
           </div>
         )}
