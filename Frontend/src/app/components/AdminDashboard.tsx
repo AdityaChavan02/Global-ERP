@@ -2015,7 +2015,7 @@ export default function AdminDashboard() {
       await submitOnboardingFormToBackend(candId, {
         name: newCandName,
         presentEmail: newCandEmail,
-        department: newCandDept || "Engineering"
+        department: newCandDept || "HR"
       });
       await loadData();
     } catch (err) {
@@ -2062,7 +2062,7 @@ export default function AdminDashboard() {
         body: JSON.stringify({
           email: newCandEmail,
           candidateName: newCandName,
-          department: newCandDept || "Engineering",
+          department: newCandDept || "HR",
           links: generatedLinks,
         }),
       });
@@ -2651,12 +2651,16 @@ export default function AdminDashboard() {
                     onChange={(e) => setNewCandDept(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
                   >
-                    <option value="Engineering">Engineering</option>
                     <option value="HR">HR</option>
                     <option value="Admin">Admin</option>
                     <option value="Procurement">Procurement</option>
-                    <option value="Finance">Finance</option>
-                    <option value="Operations">Operations</option>
+                    <option value="Architecture">Architecture</option>
+                    <option value="Structural">Structural</option>
+                    <option value="Mechanical">Mechanical</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Plumbing">Plumbing</option>
+                    <option value="Export">Export</option>
+                    <option value="AI">AI</option>
                   </select>
                 </div>
                 <div>
@@ -2791,17 +2795,7 @@ export default function AdminDashboard() {
               )}
             </div>
 
-            {/* ── STATS SECTION ── */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4 shadow-sm">
-                <p className="text-xs font-semibold text-yellow-700 uppercase tracking-wide">Pending Review</p>
-                <p className="text-3xl font-bold text-yellow-900 mt-1">{pendingCount}</p>
-              </div>
-              <div className="bg-green-50 border-2 border-green-200 rounded-xl p-4 shadow-sm">
-                <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">Saved to Master</p>
-                <p className="text-3xl font-bold text-green-900 mt-1">{savedCount}</p>
-              </div>
-            </div>
+
 
             <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
               <div className="p-4 border-b border-gray-100">

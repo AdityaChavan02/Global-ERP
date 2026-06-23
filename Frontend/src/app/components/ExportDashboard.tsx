@@ -23,6 +23,8 @@ import {
     ExternalLink,
 } from "lucide-react";
 import ZstdDocumentLink from './ZstdDocumentLink';
+import { OCEAN_CHARGE_HEADS, AIR_CHARGE_HEADS, PL_CHARGE_HEADS, WH_CHARGE_HEADS } from "../utils/ExportChargeHeads";
+import { printComparisonReport } from "../utils/ExportComparisonReportPdf";
 import { notify } from "./ui/notify";
 import {
     sendExportVendorRegistrationLinks,
@@ -599,6 +601,7 @@ function CreateInquiryModal({
     const emptyRow = { containerType: '', qty: '', tareWt: '', cargoWt: '', commodity: '', temperature: '', specialReq: '' };
     const emptyDimRow = { noOfPackages: '', length: '', width: '', height: '', unit: 'cm', cbm: '' };
     const [vendors, setVendors] = useState<any[]>([]);
+    const [vendorModeFilter, setVendorModeFilter] = useState("All");
     const [selectedVendors, setSelectedVendors] = useState<string[]>([]);
     const [selectedVendorEmails, setSelectedVendorEmails] = useState<string[]>([]);
     const [containerRows, setContainerRows] = useState([{ ...emptyRow }]);
@@ -631,14 +634,17 @@ function CreateInquiryModal({
         if (!isOpen) return;
         const loadVendors = async () => {
             try {
-                const response: any = await exportHeadApi.getVendorMaster({ limit: 100 });
+                const response: any = await exportHeadApi.getVendorMaster({
+                    limit: 100,
+                    mode: vendorModeFilter === "All" ? undefined : vendorModeFilter
+                });
                 if (response?.success) setVendors(response.data || []);
             } catch {
                 notify.error('Failed to load vendors for inquiry.');
             }
         };
         loadVendors();
-    }, [isOpen]);
+    }, [isOpen, vendorModeFilter]);
 
     useEffect(() => {
         const total = dimensionRows.reduce((sum, row) => sum + calculateRowCbm(row), 0);
@@ -704,8 +710,8 @@ function CreateInquiryModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white">
-                <div className="sticky top-0 flex items-center justify-between bg-[#010073] px-6 py-4 text-white">
+            <div className="max-h-[95vh] w-full max-w-6xl overflow-y-auto rounded-lg bg-white shadow-2xl">
+                <div className="sticky top-0 z-10 flex items-center justify-between bg-[#010073] px-6 py-4 text-white">
                     <h2 className="text-xl font-bold">Create New Inquiry</h2>
                     <button onClick={onClose} className="text-2xl text-white hover:text-gray-200">x</button>
                 </div>
@@ -940,24 +946,7 @@ function CreateInquiryModal({
                             <button type="button" onClick={() => setContainerRows([...containerRows, { ...emptyRow }])} className="mt-2 inline-flex items-center gap-1 rounded border border-[#010073] px-3 py-1 text-xs font-semibold text-[#010073] hover:bg-[#010073] hover:text-white">+ Add Row</button>
                         </div>
 
-                        {/* SELECT VENDORS */}
-                        <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">SELECT VENDORS</h3>
-                            <div className="max-h-48 overflow-y-auto rounded bg-gray-50 p-4">
-                                {vendors.length === 0 ? (
-                                    <p className="text-gray-600">No vendors available</p>
-                                ) : (
-                                    <div className="space-y-2">
-                                        {vendors.map((vendor) => (
-                                            <label key={vendor.id} className="flex items-center">
-                                                <input type="checkbox" checked={selectedVendors.includes(vendor.id)} onChange={() => handleVendorToggle(vendor.id, vendor.email)} className="h-4 w-4 text-blue-600" />
-                                                <span className="ml-3 text-gray-700">{vendor.vendorName} ({vendor.email})</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+
                     </>)}
 
                     {/* ─── PACKING, LABELLING & WAREHOUSE RFQ SECTIONS ─────────────── */}
@@ -1170,24 +1159,7 @@ function CreateInquiryModal({
                             </div>
                         </div>
 
-                        {/* SELECT VENDORS */}
-                        <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">SELECT VENDORS</h3>
-                            <div className="max-h-48 overflow-y-auto rounded bg-gray-50 p-4">
-                                {vendors.length === 0 ? (
-                                    <p className="text-gray-600">No vendors available</p>
-                                ) : (
-                                    <div className="space-y-2">
-                                        {vendors.map((vendor) => (
-                                            <label key={vendor.id} className="flex items-center">
-                                                <input type="checkbox" checked={selectedVendors.includes(vendor.id)} onChange={() => handleVendorToggle(vendor.id, vendor.email)} className="h-4 w-4 text-blue-600" />
-                                                <span className="ml-3 text-gray-700">{vendor.vendorName} ({vendor.email})</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+
                     </>)}
 
                     {/* ─── AIR FREIGHT INQUIRY SECTIONS ────────────────────────────── */}
@@ -1380,27 +1352,42 @@ function CreateInquiryModal({
                             </div>
                         </div>
 
-                        {/* SELECT VENDORS */}
-                        <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-[#010073]">SELECT VENDORS</h3>
-                            <div className="max-h-48 overflow-y-auto rounded bg-gray-50 p-4">
-                                {vendors.length === 0 ? (
-                                    <p className="text-gray-600">No vendors available</p>
-                                ) : (
-                                    <div className="space-y-2">
-                                        {vendors.map((vendor) => (
-                                            <label key={vendor.id} className="flex items-center">
-                                                <input type="checkbox" checked={selectedVendors.includes(vendor.id)} onChange={() => handleVendorToggle(vendor.id, vendor.email)} className="h-4 w-4 text-blue-600" />
-                                                <span className="ml-3 text-gray-700">{vendor.vendorName} ({vendor.email})</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+
                     </>)}
 
-                    <div className="flex gap-4 pt-2">
+                    {/* COMMON SELECT VENDORS SECTION */}
+                    <div className="mt-6 border-t pt-6">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h3 className="text-base font-bold text-[#010073]">SELECT VENDORS</h3>
+                            <div className="flex items-center gap-2">
+                                <label className="text-sm font-medium text-gray-700">Filter by Mode:</label>
+                                <select
+                                    value={vendorModeFilter}
+                                    onChange={(e) => setVendorModeFilter(e.target.value)}
+                                    className="rounded border border-gray-300 px-3 py-1 text-sm focus:border-[#010073] focus:outline-none"
+                                >
+                                    <option value="All">All Types</option>
+                                    {logisticsModes.map((mode) => <option key={mode} value={mode}>{mode}</option>)}
+                                </select>
+                            </div>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto rounded border border-gray-200 bg-gray-50 p-4">
+                            {vendors.length === 0 ? (
+                                <p className="text-gray-600">No vendors available for this filter.</p>
+                            ) : (
+                                <div className="space-y-2">
+                                    {vendors.map((vendor) => (
+                                        <label key={vendor.id} className="flex items-center">
+                                            <input type="checkbox" checked={selectedVendors.includes(vendor.id)} onChange={() => handleVendorToggle(vendor.id, vendor.email)} className="h-4 w-4 text-blue-600" />
+                                            <span className="ml-3 text-gray-700 font-medium">{vendor.vendorName} <span className="font-normal text-gray-500">({vendor.email})</span></span>
+                                        </label>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex gap-4 pt-4 pb-2">
                         <button type="submit" className="flex-1 rounded bg-[#010073] px-4 py-2 font-bold text-white hover:bg-[#000055]">Create {"&"} Send Inquiry</button>
                         <button type="button" onClick={onClose} className="flex-1 rounded bg-gray-300 px-4 py-2 font-bold text-gray-800 hover:bg-gray-400">Cancel</button>
                     </div>
@@ -2335,6 +2322,9 @@ function InquiryDashboardSection() {
                                                     <td className="px-4 py-3">
                                                         <div className="flex items-center gap-3">
                                                             <button onClick={() => handleViewSubmissions(inquiry.id)} className="font-semibold text-[#010073] hover:underline">View Submissions</button>
+                                                            {(inquiry.vendorAssignments?.filter((va: any) => va.submission?.status === "SUBMITTED" || va.submission?.status === "APPROVED").length > 0) && (
+                                                                <button onClick={() => setCompareInquiryId(inquiry.id)} className="font-semibold text-[#010073] hover:underline">Compare Quotations</button>
+                                                            )}
                                                             <button onClick={() => { setDeletingInquiry(inquiry); setDeleteReason(""); }} className="inline-flex items-center gap-1 font-semibold text-red-600 hover:underline">
                                                                 <Trash2 className="h-3.5 w-3.5" /> Delete
                                                             </button>
@@ -2526,6 +2516,47 @@ function InquiryDashboardSection() {
                     </div>
                 )}
 
+                {activeInquiryTab === "archive" && (
+                    <div className="p-6">
+                        {loadingInquiry ? (
+                            <p className="py-8 text-center text-gray-600">Loading...</p>
+                        ) : archives.length === 0 ? (
+                            <p className="py-8 text-center text-gray-600">No approved archives.</p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-gray-100">
+                                        <tr>
+                                            <th className="px-4 py-2 text-left font-semibold">Inquiry Ref</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Form Type</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Vendor Email</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Status</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Approved On</th>
+                                            <th className="px-4 py-2 text-left font-semibold">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {archives.map((archive) => (
+                                            <tr key={archive.id} className="border-b hover:bg-gray-50">
+                                                <td className="px-4 py-3 font-semibold text-[#010073]">{archive.referenceNumber || "-"}</td>
+                                                <td className="px-4 py-3"><span className="rounded-full px-3 py-1 text-xs font-semibold bg-gray-200 text-gray-800">{inquiryTypeLabel(archive.formType)}</span></td>
+                                                <td className="px-4 py-3">{archive.vendorEmail}</td>
+                                                <td className="px-4 py-3"><span className="rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-900">{archive.approvalStatus}</span></td>
+                                                <td className="px-4 py-3 text-sm text-gray-600">{archive.approvedAt ? new Date(archive.approvedAt).toLocaleString() : "-"}</td>
+                                                <td className="px-4 py-3">
+                                                    <button onClick={() => handlePrintArchive(archive)} className="flex items-center gap-1 font-semibold text-[#010073] hover:underline">
+                                                        <Printer className="h-4 w-4" /> Print PDF
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {activeInquiryTab === "rejected" && (
                     <div className="p-6">
                         {loadingInquiry ? (
@@ -2591,6 +2622,12 @@ function InquiryDashboardSection() {
                         </div>
                     </div>
                 </div>
+            )}
+            {compareInquiryId && (
+                <CompareQuotationsModal 
+                    inquiry={inquiries.find(i => i.id === compareInquiryId)} 
+                    onClose={() => setCompareInquiryId("")} 
+                />
             )}
         </>
     );
@@ -2671,7 +2708,7 @@ function Input({ value, placeholder, onChange }: { value: string; placeholder: s
     return <input value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={inputClass} />;
 }
 
-function InfoField({ label, value }: { label: string; value?: string | null }) {
+function InfoField({ label, value }: { label: string; value?: React.ReactNode | null }) {
     return (
         <div>
             <span className={labelClass}>{label}</span>
@@ -2747,6 +2784,192 @@ function Modal({ title, subtitle, onClose, action, children }: { title: string; 
                     </div>
                 </div>
                 <div className="space-y-5 p-6">{children}</div>
+            </div>
+        </div>
+    );
+}
+
+function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: () => void }) {
+    const submissions = (inquiry.vendorAssignments || [])
+        .filter((va: any) => va.submission?.status === "SUBMITTED" || va.submission?.status === "APPROVED");
+
+    const getChargesArray = (sub: any) => {
+        if (!sub) return [];
+        if (inquiry.formType === 'OCEAN_FREIGHT' || inquiry.formType === 'AIR_FREIGHT') return sub.sectionD?.charges || [];
+        if (inquiry.formType === 'PACKING_LABELLING_WH_RFQ') {
+            return [
+                ...Object.values(sub.sectionF1?.charges || {}),
+                ...Object.values(sub.sectionF2?.charges || {}),
+                ...Object.values(sub.sectionF3?.charges || {})
+            ];
+        }
+        return [];
+    };
+
+    let chargeHeads: string[] = [];
+    if (inquiry.formType === 'OCEAN_FREIGHT') {
+        chargeHeads = OCEAN_CHARGE_HEADS.map(h => h.name);
+    } else if (inquiry.formType === 'AIR_FREIGHT') {
+        chargeHeads = AIR_CHARGE_HEADS.map(h => h.name);
+    } else if (inquiry.formType === 'PACKING_LABELLING_WH_RFQ') {
+        chargeHeads = [
+            ...PL_CHARGE_HEADS.map(h => h.name),
+            ...WH_CHARGE_HEADS.map(h => h.name)
+        ];
+    } else {
+        const allCharges = new Set<string>();
+        submissions.forEach((va: any) => {
+            const arr = getChargesArray(va.submission);
+            Object.values(arr).forEach((ch: any) => {
+                if (ch?.name) allCharges.add(ch.name);
+            });
+        });
+        chargeHeads = Array.from(allCharges);
+    }
+
+    const rows = chargeHeads.map((name, idx) => {
+        const rowRates = submissions.map((va: any) => {
+            const sub = va.submission;
+            const arr = getChargesArray(sub);
+            let charge = Object.values(arr).find((ch: any) => ch?.name === name) as any;
+            if (!charge && (inquiry.formType === 'OCEAN_FREIGHT' || inquiry.formType === 'AIR_FREIGHT')) {
+                const sno = (idx + 1).toString();
+                charge = (arr as any)[sno] || Object.values(arr).find((ch: any) => String(ch?.sno) === sno);
+            } else if (!charge && inquiry.formType === 'PACKING_LABELLING_WH_RFQ') {
+                if (idx < PL_CHARGE_HEADS.length) {
+                    const sno = (idx + 1).toString();
+                    charge = (sub?.sectionF1?.charges || {})[sno];
+                } else {
+                    const sno = (idx - PL_CHARGE_HEADS.length + 1).toString();
+                    charge = (sub?.sectionF2?.charges || {})[sno];
+                }
+            }
+            if (!charge) return null;
+            return charge.rateInr ? parseFloat(charge.rateInr) : (charge.amount ? parseFloat(charge.amount) : null);
+        });
+        return { name, rates: rowRates };
+    });
+
+    const totalRates = submissions.map((va: any) => {
+        const sub = va.submission;
+        if (!sub) return null;
+        let total = 0;
+        if (inquiry.formType === 'OCEAN_FREIGHT' || inquiry.formType === 'AIR_FREIGHT') {
+            let manualTotal = 0;
+            if (sub.sectionD?.charges) {
+                const charges = Array.isArray(sub.sectionD.charges) ? sub.sectionD.charges : Object.values(sub.sectionD.charges);
+                manualTotal = charges.reduce((sum: number, ch: any) => {
+                    const qty = parseFloat(ch?.qty || "0");
+                    const rateInr = parseFloat(ch?.rateInr || ch?.amount || "0");
+                    if (!isNaN(qty) && !isNaN(rateInr)) return sum + (qty * rateInr);
+                    return sum;
+                }, 0);
+            }
+            const parsedAmount = sub.sectionD?.totalAmount ? parseFloat(sub.sectionD.totalAmount) : NaN;
+            total = !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : manualTotal;
+        } else if (inquiry.formType === 'PACKING_LABELLING_WH_RFQ') {
+            total = (sub.sectionF1?.totalAmount ? parseFloat(sub.sectionF1.totalAmount) : 0) +
+                    (sub.sectionF2?.totalAmount ? parseFloat(sub.sectionF2.totalAmount) : 0) +
+                    (sub.sectionF3?.totalAmount ? parseFloat(sub.sectionF3.totalAmount) : 0);
+        }
+        return total || null;
+    });
+
+    if (totalRates.some(r => r !== null)) {
+        rows.push({ name: "TOTAL AMOUNT (INR)", rates: totalRates });
+    }
+
+    const getCellColor = (val: number | null, allVals: (number | null)[], isTotal: boolean = false, isEven: boolean = false) => {
+        let baseClass = isEven ? "bg-white" : "bg-gray-50";
+        if (val === null || isNaN(val)) return `${baseClass} text-gray-400 border-b border-gray-100`;
+        const validVals = allVals.filter(v => v !== null && !isNaN(v)) as number[];
+        if (validVals.length === 0) return `${baseClass} text-gray-700 border-b border-gray-100`;
+        const min = Math.min(...validVals);
+        const max = Math.max(...validVals);
+        
+        let colorClass = "";
+        if (val === min) {
+            colorClass = isEven ? "bg-gradient-to-b from-emerald-400 to-emerald-500 text-white" : "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white";
+        } else if (val === max && max > min) {
+            colorClass = isEven ? "bg-gradient-to-b from-rose-400 to-rose-500 text-white" : "bg-gradient-to-b from-rose-500 to-rose-600 text-white";
+        } else {
+            colorClass = isEven ? "bg-gradient-to-b from-amber-300 to-amber-400 text-amber-900" : "bg-gradient-to-b from-amber-400 to-amber-500 text-amber-900";
+        }
+
+        if (isTotal) {
+            colorClass += " font-extrabold text-base border-t-2 border-white shadow-md z-10 relative";
+        } else {
+            colorClass += " font-bold border-b border-white/30";
+        }
+        return colorClass;
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="flex max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+                <div className="bg-[#010073] p-6 text-white flex justify-between items-center shadow-md z-20">
+                    <div>
+                        <h2 className="text-2xl font-bold tracking-wide">Quotation Comparison Matrix</h2>
+                        <p className="mt-1 text-blue-200">Ref: {inquiry.referenceNumber}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <button onClick={() => printComparisonReport(inquiry, submissions.map((v: any) => v.submission))} className="flex items-center gap-2 rounded bg-white/10 px-4 py-2 font-semibold text-white hover:bg-white/20 transition-colors border border-white/20 shadow-sm">
+                            <Printer className="h-4 w-4" /> Export PDF
+                        </button>
+                        <button onClick={onClose} className="text-3xl leading-none text-white/70 hover:text-white transition-colors">&times;</button>
+                    </div>
+                </div>
+
+                <div className="flex-1 overflow-auto bg-gray-50/50 p-6">
+                    {submissions.length === 0 ? (
+                        <div className="flex h-64 items-center justify-center text-gray-500 font-medium bg-white rounded-lg border border-dashed border-gray-300">No submissions available for comparison.</div>
+                    ) : (
+                        <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+                            <table className="w-full text-sm text-left border-collapse">
+                                <thead>
+                                    <tr>
+                                        <th className="sticky top-0 z-20 bg-gray-100 px-5 py-4 font-bold text-gray-700 border-b border-r shadow-sm w-1/3">Charge Head</th>
+                                        {submissions.map((va: any, i: number) => (
+                                            <th key={i} className="sticky top-0 z-20 bg-gray-100 px-5 py-4 font-bold text-gray-700 text-center border-b border-r shadow-sm">
+                                                <div className="text-[#010073] mb-1">{va.vendorName || `Vendor ${i + 1}`}</div>
+                                                <div className="text-xs font-normal text-gray-500 bg-white inline-block px-2 py-0.5 rounded border">ID: {va.vendorId.slice(0, 8)}...</div>
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.map((row, rIdx) => {
+                                        const isTotal = row.name === "TOTAL AMOUNT (INR)";
+                                        const rowBg = rIdx % 2 === 0 ? "bg-white" : "bg-gray-50";
+                                        return (
+                                            <tr key={rIdx} className={`${rowBg} ${isTotal ? 'border-t-4 border-double border-gray-300' : ''}`}>
+                                                <td className={`px-5 py-3 border-r font-medium text-gray-700 align-middle ${isTotal ? 'font-extrabold text-base bg-white z-10 relative shadow-sm' : 'border-b border-gray-100'}`}>
+                                                    {row.name}
+                                                </td>
+                                                {row.rates.map((rate, cIdx) => (
+                                                    <td key={cIdx} className={`px-5 py-3 text-center border-r align-middle ${getCellColor(rate, row.rates, isTotal, rIdx % 2 === 0)}`}>
+                                                        {rate !== null && !isNaN(rate) ? formatFinancialOrWeightValue(row.name, rate) : <span className="text-gray-300">-</span>}
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+
+                {submissions.length > 0 && (
+                    <div className="bg-white border-t p-4 px-6 flex items-center justify-between text-sm shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] relative z-20">
+                        <div className="flex gap-6">
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-emerald-400 to-emerald-500 shadow-sm"></div><span className="text-gray-600 font-medium">Lowest Rate</span></div>
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-amber-300 to-amber-400 shadow-sm"></div><span className="text-gray-600 font-medium">Medium Rate</span></div>
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-rose-400 to-rose-500 shadow-sm"></div><span className="text-gray-600 font-medium">Highest Rate</span></div>
+                        </div>
+                        <button onClick={onClose} className="px-6 py-2 bg-[#010073] text-white rounded-lg font-semibold hover:bg-[#000055] transition-colors shadow-sm">Close Comparison</button>
+                    </div>
+                )}
             </div>
         </div>
     );
