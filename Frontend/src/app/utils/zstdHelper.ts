@@ -1,23 +1,11 @@
-import { init, compress, decompress } from '@bokuweb/zstd-wasm';
-
-let isInitialized = false;
-
-const ensureInit = async () => {
-    if (!isInitialized) {
-        // init() fetches and instantiates the WASM module
-        // We pass the URL pointing to the static public folder
-        await init('/zstd.wasm');
-        isInitialized = true;
-    }
-};
+import { compress, decompress } from 'zstdify';
 
 export const compressFile = async (file: File): Promise<File> => {
-    await ensureInit();
     const arrayBuffer = await file.arrayBuffer();
     const uint8Array = new Uint8Array(arrayBuffer);
     
-    // Compress the data (level 10 for good compression, default is 3)
-    const compressedData = compress(uint8Array, 10);
+    // Compress the data using zstdify (returns Promise)
+    const compressedData = await compress(uint8Array, 10);
     
     // Create a new File from the compressed data
     const newName = `${file.name}.zst`;
@@ -29,7 +17,6 @@ export const compressFile = async (file: File): Promise<File> => {
 };
 
 export const fetchAndDecompressZstd = async (url: string, originalMimeType: string): Promise<string> => {
-    await ensureInit();
     try {
         const response = await fetch(url);
         if (!response.ok) {
@@ -39,8 +26,8 @@ export const fetchAndDecompressZstd = async (url: string, originalMimeType: stri
         const arrayBuffer = await response.arrayBuffer();
         const uint8Array = new Uint8Array(arrayBuffer);
         
-        // Decompress the data
-        const decompressedData = decompress(uint8Array);
+        // Decompress the data using zstdify (returns Promise)
+        const decompressedData = await decompress(uint8Array);
         
         // Create Blob and Object URL
         const blob = new Blob([decompressedData], { type: originalMimeType });

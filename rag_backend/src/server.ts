@@ -1,7 +1,24 @@
 import app from "./app";
+import { sweepExpiredVendorRegistrations } from "./controllers/procurementController";
 
-const PORT = process.env.PORT || 5000;
+const PORT = 5000;
+const VRF_EXPIRY_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+
+async function runVrfExpirySweep() {
+    try {
+        const result = await sweepExpiredVendorRegistrations();
+        if (result.checked > 0) {
+            console.log(
+                `VRF expiry sweep processed ${result.checked} forms: ${result.autoSubmitted} auto-submitted, ${result.expired} expired.`
+            );
+        }
+    } catch (error) {
+        console.error("VRF expiry sweep failed:", error);
+    }
+}
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+    runVrfExpirySweep();
+    setInterval(runVrfExpirySweep, VRF_EXPIRY_SWEEP_INTERVAL_MS);
 });

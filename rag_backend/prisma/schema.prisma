@@ -424,8 +424,16 @@ model VendorEscalationContact {
   @@map("vendor_escalation_contacts")
 }
 
+model VendorSequence {
+  id       String   @id @default(uuid())
+  lastNum  Int      @default(0) @map("last_num")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("vendor_sequence")
+}
+
 model Vendor {
-  vendorId             String                   @id @default(uuid()) @db.Uuid @map("vendor_id")
+  vendorId             String                   @id @map("vendor_id")
   departmentId         String?                  @map("department_id")
   companyName          String                   @map("company_name")
   vendorCategory       String                   @map("vendor_category")

@@ -73,8 +73,13 @@ export function blacklistVendor(requestId: string, blacklistReason: string) {
   });
 }
 
-export function getMasterVendors() {
-  return request('/procurement/vendors/master');
+export function getMasterVendors(params?: Record<string, any>) {
+  let url = '/procurement/vendors/master';
+  if (params) {
+    const query = new URLSearchParams(params as Record<string, string>).toString();
+    if (query) url += `?${query}`;
+  }
+  return request(url);
 }
 
 export function getBlacklistedVendors() {

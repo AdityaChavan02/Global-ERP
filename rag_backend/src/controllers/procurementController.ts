@@ -10,6 +10,38 @@ import {
 
 const isUUID = (id: string) => /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id);
 
+/**
+ * Generate the next sequential vendor ID in format V-1, V-2, V-3, etc.
+ * Uses a dedicated sequence table to ensure uniqueness even under concurrent requests.
+ */
+async function generateNextVendorId(): Promise<string> {
+  // Use upsert to ensure the sequence record exists
+  const SEQUENCE_ID = "vendor-seq";
+  
+  const sequence = await prisma.$transaction(async (tx) => {
+    // Get or create the sequence record
+    let seq = await tx.vendorSequence.findFirst({
+      where: { id: SEQUENCE_ID }
+    });
+    
+    if (!seq) {
+      seq = await tx.vendorSequence.create({
+        data: { id: SEQUENCE_ID, lastNum: 0 }
+      });
+    }
+    
+    // Increment the counter
+    const updated = await tx.vendorSequence.update({
+      where: { id: SEQUENCE_ID },
+      data: { lastNum: { increment: 1 } }
+    });
+    
+    return updated;
+  });
+  
+  return `V-${sequence.lastNum}`;
+}
+
 function deepMerge(target: any, source: any): any {
   if (target === null || target === undefined) return source;
   if (source === null || source === undefined) return target;
@@ -79,26 +111,93 @@ function isDeadlinePassed(deadline: Date | null | undefined): boolean {
   return new Date(deadlineUTC) < new Date(todayUTC);
 }
 
-// ─── Helper: auto-expire a request if past deadline and not already terminal ──
-async function autoExpireIfNeeded(requestId: string): Promise<boolean> {
+function hasMeaningfulDraftValue(value: any, vendorCompany?: string | null, vendorEmail?: string | null, key?: string): boolean {
+  if (value === null || value === undefined) return false;
+  if (["submittedAt", "status", "rejectionReason"].includes(key || "")) return false;
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    if (key === "legalName" && vendorCompany && trimmed === vendorCompany.trim()) return false;
+    if (key === "email" && vendorEmail && trimmed.toLowerCase() === vendorEmail.trim().toLowerCase()) return false;
+    return true;
+  }
+
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.some((item) => hasMeaningfulDraftValue(item, vendorCompany, vendorEmail));
+  if (typeof value === "object") {
+    return Object.entries(value).some(([childKey, childValue]) =>
+      hasMeaningfulDraftValue(childValue, vendorCompany, vendorEmail, childKey)
+    );
+  }
+
+  return false;
+}
+
+type ExpiryResolution = {
+  expired: boolean;
+  autoSubmitted: boolean;
+  status?: string;
+};
+
+// ─── Helper: lock a request if past deadline and not already terminal ─────────
+async function autoExpireIfNeeded(requestId: string): Promise<ExpiryResolution> {
   const reg = await prisma.vendorRegistrationRequest.findUnique({
     where: { id: requestId },
     select: { status: true, submissionDeadline: true, autoSubmittedAt: true, procurementRemarks: true, vendorCompany: true, vendorEmail: true },
   });
-  if (!reg) return false;
+  if (!reg) return { expired: false, autoSubmitted: false };
+
+  // Auto-submitted records are expired drafts under procurement review. Keep the
+  // vendor-facing link locked until procurement resends it with a fresh deadline.
+  if (reg.status === "SUBMITTED" && reg.autoSubmittedAt) {
+    return { expired: true, autoSubmitted: true, status: reg.status };
+  }
   
-  // If already submitted (either manually or auto), it's not expired
-  if (reg.status === "SUBMITTED") return false;
+  // If already submitted manually, it's not an expiry case.
+  if (reg.status === "SUBMITTED") return { expired: false, autoSubmitted: false, status: reg.status };
   
   // Terminal statuses (can't change these)
   const terminal = ["APPROVED", "REJECTED", "EXPIRED", "BLACKLISTED"];
-  if (terminal.includes(reg.status)) return reg.status === "EXPIRED";
+  if (terminal.includes(reg.status)) {
+    return { expired: reg.status === "EXPIRED", autoSubmitted: false, status: reg.status };
+  }
   
   // Check if deadline has passed
   if (isDeadlinePassed(reg.submissionDeadline)) {
-    return true; // Form is expired
+    const registrationData = await prisma.vendorRegistrationData.findUnique({
+      where: { registrationRequestId: requestId },
+      select: { formData: true },
+    });
+    const hasMeaningfulDraft = hasMeaningfulDraftValue(
+      registrationData?.formData,
+      reg.vendorCompany,
+      reg.vendorEmail
+    );
+    const expiredOn = new Date().toLocaleDateString("en-IN");
+    const expiryNote = hasMeaningfulDraft
+      ? `[Auto-submitted due to form expiration on ${expiredOn}]`
+      : `[Expired without vendor submission on ${expiredOn}]`;
+
+    await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: {
+        status: hasMeaningfulDraft ? "SUBMITTED" : "EXPIRED",
+        autoSubmittedAt: hasMeaningfulDraft ? new Date() : null,
+        procurementRemarks: (reg.procurementRemarks || "") +
+          (reg.procurementRemarks ? "\n" : "") +
+          expiryNote,
+      },
+    });
+
+    return {
+      expired: true,
+      autoSubmitted: hasMeaningfulDraft,
+      status: hasMeaningfulDraft ? "SUBMITTED" : "EXPIRED",
+    };
   }
-  return false;
+  return { expired: false, autoSubmitted: false, status: reg.status };
 }
 
 
@@ -152,15 +251,17 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
     }
 
     // ── Expiry check and auto-submit if needed ─────────────────────────────────
-    const expired = await autoExpireIfNeeded(requestId);
-    if (expired) {
+    const expiry = await autoExpireIfNeeded(requestId);
+    if (expiry.expired) {
       console.log(`⏰ Registration ${requestId} is expired. Form data has been auto-submitted for review.`);
       // Don't block the save - just inform that it's been auto-submitted
       return res.status(410).json({ 
         success: false, 
         expired: true, 
-        autoSubmitted: true,
-        message: "This registration link has expired. Your form data has been automatically submitted for procurement review." 
+        autoSubmitted: expiry.autoSubmitted,
+        message: expiry.autoSubmitted
+          ? "This registration link has expired. Your saved form data has been automatically submitted for procurement review."
+          : "This registration link has expired. No vendor submission was recorded. Please contact procurement."
       });
     }
 
@@ -238,10 +339,17 @@ export const submitRegistration = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: "Invalid or missing form token" });
     }
     // ── Expiry check ──────────────────────────────────────────────────────────
-    const expired = await autoExpireIfNeeded(requestId);
-    if (expired) {
+    const expiry = await autoExpireIfNeeded(requestId);
+    if (expiry.expired) {
       console.log(`⏰ Submit blocked — registration ${requestId} is EXPIRED`);
-      return res.status(410).json({ success: false, expired: true, message: "This registration link has expired. Please contact procurement." });
+      return res.status(410).json({
+        success: false,
+        expired: true,
+        autoSubmitted: expiry.autoSubmitted,
+        message: expiry.autoSubmitted
+          ? "This registration link has expired. Your saved form data has been automatically submitted for procurement review."
+          : "This registration link has expired. Please contact procurement."
+      });
     }
     // Save the final form data snapshot
     if (formData) {
@@ -298,8 +406,8 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
     }
 
     // ── Auto-submit if deadline has passed ───────────────────────────────────
-    const expired = await autoExpireIfNeeded(requestId);
-    if (expired) {
+    const expiry = await autoExpireIfNeeded(requestId);
+    if (expiry.expired) {
       // Fetch updated registration after auto-submit
       const updatedReg = await prisma.vendorRegistrationRequest.findUnique({
         where: { id: requestId },
@@ -308,11 +416,11 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
       return res.status(410).json({
         success: false,
         expired: true,
-        autoSubmitted: updatedReg?.autoSubmittedAt ? true : false,
+        autoSubmitted: expiry.autoSubmitted || (updatedReg?.autoSubmittedAt ? true : false),
         deadline: registration.submissionDeadline,
         vendorCompany: registration.vendorCompany,
-        message: updatedReg?.autoSubmittedAt 
-          ? "This registration link has expired. Your form has been automatically submitted for procurement review."
+        message: expiry.autoSubmitted || updatedReg?.autoSubmittedAt
+          ? "This registration link has expired. Your saved form data has been automatically submitted for procurement review."
           : "This registration link has expired. Please contact procurement.",
       });
     }
@@ -339,35 +447,38 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
   }
 };
 
+export async function sweepExpiredVendorRegistrations(): Promise<{ checked: number; autoSubmitted: number; expired: number }> {
+  const todayUTC = new Date();
+  const todayUTCString = todayUTC.toISOString().split("T")[0] + "T00:00:00.000Z";
+
+  const overdueRequests = await prisma.vendorRegistrationRequest.findMany({
+    where: {
+      status: { in: ["DRAFT", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"] },
+      submissionDeadline: { lt: new Date(todayUTCString) },
+    },
+    select: { id: true },
+  });
+
+  let autoSubmitted = 0;
+  let expired = 0;
+
+  for (const request of overdueRequests) {
+    const expiry = await autoExpireIfNeeded(request.id);
+    if (expiry.autoSubmitted) autoSubmitted += 1;
+    else if (expiry.expired) expired += 1;
+  }
+
+  return { checked: overdueRequests.length, autoSubmitted, expired };
+}
+
 export const sweepExpiredForms = async (req: Request, res: Response) => {
   try {
-    const todayUTC = new Date();
-    const todayUTCString = todayUTC.toISOString().split("T")[0] + "T00:00:00.000Z";
-    
-    const overdueRequests = await prisma.vendorRegistrationRequest.findMany({
-      where: {
-        status: { in: ["DRAFT", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED"] },
-        submissionDeadline: { lt: new Date(todayUTCString) },
-        autoSubmittedAt: null,
-      },
+    const result = await sweepExpiredVendorRegistrations();
+    return res.json({
+      success: true,
+      message: `Processed ${result.checked} expired forms: ${result.autoSubmitted} auto-submitted, ${result.expired} marked expired.`,
+      data: result,
     });
-    
-    if (overdueRequests.length > 0) {
-      console.log(`⏰ Auto-submitting ${overdueRequests.length} overdue vendor forms`);
-      for (const request of overdueRequests) {
-        await prisma.vendorRegistrationRequest.update({
-          where: { id: request.id },
-          data: {
-            status: "SUBMITTED",
-            autoSubmittedAt: new Date(),
-            procurementRemarks: (request.procurementRemarks || "") + 
-              (request.procurementRemarks ? "\n" : "") +
-              `[Auto-submitted due to form expiration on ${new Date().toLocaleDateString('en-IN')}]`
-          },
-        });
-      }
-    }
-    return res.json({ success: true, message: `Auto-submitted ${overdueRequests.length} forms.` });
   } catch (error) {
     console.error("❌ Error sweeping expired forms:", error);
     return res.status(500).json({ success: false, message: "Failed to sweep expired forms" });
@@ -511,25 +622,39 @@ export const approveVendor = async (req: Request, res: Response) => {
     const contactDetails =
       companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "—";
 
-    // 3. Upsert into the Vendor master table (idempotent — safe to re-approve)
-    const vendorMaster = await prisma.vendor.upsert({
+    // 3. Check if vendor already exists (for re-approval scenario)
+    const existingVendor = await prisma.vendor.findUnique({
       where: { createdFromRequestId: requestId },
-      create: {
-        companyName,
-        vendorCategory,
-        gstNumber,
-        contactPersonName,
-        contactDetails,
-        createdFromRequestId: requestId,
-      },
-      update: {
-        companyName,
-        vendorCategory,
-        gstNumber,
-        contactPersonName,
-        contactDetails,
-      },
     });
+
+    let vendorMaster;
+    if (existingVendor) {
+      // Re-approval: update existing vendor
+      vendorMaster = await prisma.vendor.update({
+        where: { createdFromRequestId: requestId },
+        data: {
+          companyName,
+          vendorCategory,
+          gstNumber,
+          contactPersonName,
+          contactDetails,
+        },
+      });
+    } else {
+      // First-time approval: generate new vendor ID
+      const vendorId = await generateNextVendorId();
+      vendorMaster = await prisma.vendor.create({
+        data: {
+          vendorId,
+          companyName,
+          vendorCategory,
+          gstNumber,
+          contactPersonName,
+          contactDetails,
+          createdFromRequestId: requestId,
+        },
+      });
+    }
 
     console.log(`✅ Vendor ${requestId} approved and master record upserted (vendorId: ${vendorMaster.vendorId})`);
 
@@ -689,24 +814,38 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     const contactPersonName = companyProfile?.contactPerson || "—";
     const contactDetails = companyProfile?.mobile || companyProfile?.email || registration.vendorEmail || "—";
 
-    await prisma.vendor.upsert({
+    // Check if vendor exists, if not create with new ID
+    const existingVendor = await prisma.vendor.findUnique({
       where: { createdFromRequestId: requestId },
-      create: {
-        companyName,
-        vendorCategory,
-        gstNumber,
-        contactPersonName,
-        contactDetails,
-        createdFromRequestId: requestId,
-      },
-      update: {
-        companyName,
-        vendorCategory,
-        gstNumber,
-        contactPersonName,
-        contactDetails,
-      },
     });
+
+    if (existingVendor) {
+      // Update existing vendor
+      await prisma.vendor.update({
+        where: { createdFromRequestId: requestId },
+        data: {
+          companyName,
+          vendorCategory,
+          gstNumber,
+          contactPersonName,
+          contactDetails,
+        },
+      });
+    } else {
+      // Create new vendor with sequential ID
+      const vendorId = await generateNextVendorId();
+      await prisma.vendor.create({
+        data: {
+          vendorId,
+          companyName,
+          vendorCategory,
+          gstNumber,
+          contactPersonName,
+          contactDetails,
+          createdFromRequestId: requestId,
+        },
+      });
+    }
 
     // Touch updatedAt on the request record
     await prisma.vendorRegistrationRequest.update({
@@ -729,8 +868,34 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
 // GET all Vendor master records
 export const getVendorMasters = async (req: Request, res: Response) => {
   try {
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const search = (req.query.search as string) || "";
+    const category = (req.query.category as string) || "All";
+    const type = (req.query.type as string) || "All";
+    const city = (req.query.city as string) || "All";
+
+    // 1. Build DB Where Clause (for fields present in the Vendor model)
+    const whereClause: any = { status: { not: "BLACKLISTED" } };
+
+    if (search) {
+      // Note: Frontend searches against a formatted vendorId (e.g., 'V-A1B2C3'), 
+      // but in DB it's a UUID. We'll search by the other fields in DB, 
+      // and do a secondary filter for vendorId in memory.
+      whereClause.OR = [
+        { companyName: { contains: search, mode: "insensitive" } },
+        { gstNumber: { contains: search, mode: "insensitive" } },
+        { contactPersonName: { contains: search, mode: "insensitive" } },
+      ];
+    }
+
+    if (category && category !== "All") {
+      whereClause.vendorCategory = category;
+    }
+
+    // 2. Fetch from DB
     const vendors = await prisma.vendor.findMany({
-      where: { status: { not: "BLACKLISTED" } },
+      where: whereClause,
       orderBy: { createdAt: "asc" },
       include: {
         createdFromRequest: {
@@ -749,7 +914,41 @@ export const getVendorMasters = async (req: Request, res: Response) => {
         },
       },
     });
-    return res.json({ success: true, data: vendors });
+
+    // 3. In-memory filtering for JSON-nested fields (type, city) & vendorId search
+    const filteredVendors = vendors.filter((v: any) => {
+      const formData = v.createdFromRequest?.registrationData?.formData || {};
+      const companyProfile = formData.companyProfile || {};
+      const vendorType = formData.natureOfBusiness?.primaryBusiness || "—";
+      const vendorCity = formData.city || companyProfile.city || "—";
+      const formattedVendorId = `V-${v.vendorId.slice(-6).toUpperCase()}`;
+
+      // Check specific search match against vendorId if a search string is active
+      if (search && !whereClause.OR.some((cond: any) => 
+          Object.keys(cond).some(key => String(v[key]).toLowerCase().includes(search.toLowerCase()))
+      )) {
+        if (!formattedVendorId.toLowerCase().includes(search.toLowerCase())) {
+          return false;
+        }
+      }
+
+      if (type !== "All" && vendorType !== type) return false;
+      if (city !== "All" && vendorCity !== city) return false;
+      return true;
+    });
+
+    // 4. Pagination
+    const total = filteredVendors.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const paginatedVendors = filteredVendors.slice((page - 1) * limit, page * limit);
+
+    return res.json({ 
+      success: true, 
+      data: paginatedVendors,
+      total,
+      page,
+      totalPages
+    });
   } catch (error) {
     console.error("❌ Error fetching vendor masters:", error);
     return res.status(500).json({
@@ -893,9 +1092,12 @@ export const resendVendorLink = async (req: Request, res: Response) => {
         vendorCompany: vendorCompany || registration.vendorCompany,
         procurementRemarks: reason || null,
         registrationLink: finalLink,
-        // Reset to PENDING when resending from EXPIRED, REJECTED, or SUBMITTED (revision request)
-        status: (["EXPIRED", "REJECTED", "SUBMITTED"].includes(registration.status)) ? "PENDING" : registration.status,
+        // Set to CORRECTION_REQUIRED if previously SUBMITTED, otherwise reset to PENDING if EXPIRED/REJECTED
+        status: registration.status === "SUBMITTED" 
+          ? "CORRECTION_REQUIRED" 
+          : (["EXPIRED", "REJECTED"].includes(registration.status) ? "PENDING" : registration.status),
         submissionDeadline: parsedDeadline ? parsedDeadline : registration.submissionDeadline,
+        autoSubmittedAt: null,
         updatedAt: new Date(),
       },
     });

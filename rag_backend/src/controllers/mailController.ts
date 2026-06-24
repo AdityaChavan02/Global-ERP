@@ -328,6 +328,8 @@ export const sendVendorRegistrationLink = async (req: Request, res: Response) =>
                         vendorEmail,
                         vendorCompany,
                         submissionDeadline: deadline ? new Date(deadline) : undefined,
+                        status: ["EXPIRED", "REJECTED"].includes(registration.status) ? "PENDING" : registration.status,
+                        autoSubmittedAt: null,
                     },
                 });
             }
