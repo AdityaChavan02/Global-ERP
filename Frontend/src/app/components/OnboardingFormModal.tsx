@@ -117,7 +117,13 @@ export interface FormState {
 
 export interface StoredOnboardingForm extends Omit<FormState, "photo"> {
   photoDataUrl?: string | null;
+  documents?: {
+    aadharUrl?: string | null;
+    panUrl?: string | null;
+    medicalInsuranceUrl?: string | null;
+  } | null;
 }
+
 
 export interface OnboardingSubmission {
   id: string;

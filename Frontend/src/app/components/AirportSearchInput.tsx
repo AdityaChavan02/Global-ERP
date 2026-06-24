@@ -206,9 +206,8 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
                 .filter(({ s }) => s > 0)
                 .sort((x, y) => {
                     if (y.s !== x.s) return y.s - x.s;
-                    // Secondary: large airports first
-                    const order = { large_airport: 0, medium_airport: 1, small_airport: 2 };
-                    return (order[x.a.type as keyof typeof order] ?? 3) - (order[y.a.type as keyof typeof order] ?? 3);
+                    // Secondary: alphabetical by name
+                    return x.a.name.localeCompare(y.a.name);
                 })
                 .slice(0, 12)
                 .map(({ a }) => a);
