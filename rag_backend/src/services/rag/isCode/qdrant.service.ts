@@ -7,19 +7,17 @@ const qdrantApiKey = process.env.QDRANT_API_KEY || "";
 
 export class QdrantService {
   private client: QdrantClient;
-  public readonly collectionName = 'is_code_2026';
-
   constructor() {
     this.client = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
   }
 
-  async ensureCollection(vectorSize: number = 1024) { // OpenRouter embeddings might be 1024 or 1536 depending on the model. Using 1536 for common sizes or 1024. Wait, Voyage-3 is 1024, Llama is typically 1024. Let's make it 1024 by default but it can be recreated.
+  async ensureCollection(collectionName: string, vectorSize: number = 2048) { 
     try {
       const collections = await this.client.getCollections();
-      const exists = collections.collections.some(c => c.name === this.collectionName);
+      const exists = collections.collections.some(c => c.name === collectionName);
 
       if (!exists) {
-        await this.client.createCollection(this.collectionName, {
+        await this.client.createCollection(collectionName, {
           vectors: {
             size: vectorSize,
             distance: 'Cosine'
@@ -27,19 +25,19 @@ export class QdrantService {
         });
 
         // Create Payload Index for BM25-like full text search
-        await this.client.createPayloadIndex(this.collectionName, {
+        await this.client.createPayloadIndex(collectionName, {
           field_name: "text",
           field_schema: "text"
         });
         
-        console.log(`[QdrantService] Created collection ${this.collectionName}`);
+        console.log(`[QdrantService] Created collection ${collectionName}`);
       }
     } catch (error) {
       console.error('[QdrantService] Failed to ensure collection:', error);
     }
   }
 
-  async upsertChunks(chunks: ChunkMetadata[], vectors: number[][]) {
+  async upsertChunks(collectionName: string, chunks: ChunkMetadata[], vectors: number[][]) {
     if (chunks.length !== vectors.length) {
       throw new Error('Mismatched chunks and vectors length');
     }
@@ -56,11 +54,11 @@ export class QdrantService {
     const batchSize = 100;
     for (let i = 0; i < points.length; i += batchSize) {
       const batch = points.slice(i, i + batchSize);
-      await this.client.upsert(this.collectionName, {
+      await this.client.upsert(collectionName, {
         wait: true,
         points: batch
       });
-      console.log(`[QdrantService] Upserted batch ${i / batchSize + 1}`);
+      console.log(`[QdrantService] Upserted batch ${i / batchSize + 1} to ${collectionName}`);
     }
   }
 
@@ -68,16 +66,16 @@ export class QdrantService {
    * Hybrid Search: Performs dense vector search and full text keyword search,
    * then merges and reranks using Reciprocal Rank Fusion (RRF).
    */
-  async hybridSearch(queryVector: number[], queryText: string, topK: number = 20) {
+  async hybridSearch(collectionName: string, queryVector: number[], queryText: string, topK: number = 20) {
     // 1. Dense Search
-    const denseResults = await this.client.search(this.collectionName, {
+    const denseResults = await this.client.search(collectionName, {
       vector: queryVector,
       limit: topK,
       with_payload: true,
     });
 
     // 2. Keyword Search (BM25 equivalent using payload text index)
-    const keywordResults = await this.client.scroll(this.collectionName, {
+    const keywordResults = await this.client.scroll(collectionName, {
       filter: {
         must: [
           {

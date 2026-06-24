@@ -17,7 +17,7 @@ cloudinary.config({
 const prisma = new PrismaClient();
 
 export class IngestionService {
-  async processDocument(jobId: string, documentId: string, storagePath: string) {
+  async processDocument(jobId: string, documentId: string, storagePath: string, collectionName: string) {
     try {
       await this.updateJobStatus(jobId, 'IN_PROGRESS', 5);
 
@@ -94,8 +94,8 @@ export class IngestionService {
       // 6. Store in Qdrant
       // Assume vector dimension based on the first vector
       if (vectors.length > 0) {
-        await qdrantService.ensureCollection(vectors[0].length);
-        await qdrantService.upsertChunks(chunks, vectors);
+        await qdrantService.ensureCollection(collectionName, vectors[0].length);
+        await qdrantService.upsertChunks(collectionName, chunks, vectors);
       }
       
       // Update Document total chunks

@@ -500,6 +500,7 @@ model ExportInquiry {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   sentAt           DateTime?
+  expiresAt        DateTime?
   deletedAt        DateTime?
   deletedBy        String?
   deletionReason   String?

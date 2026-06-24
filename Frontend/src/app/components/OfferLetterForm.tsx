@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X, Briefcase, UserCheck } from "lucide-react";
 import { calculateCTCBreakdown } from "../utils/ctcCalculator";
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 interface OfferLetterFormProps {
   onClose: () => void;
@@ -8,6 +9,9 @@ interface OfferLetterFormProps {
 }
 
 export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormProps) {
+  const containerRef = useRef<any>(null);
+  useFormNavigation(containerRef);
+
   const [employmentType, setEmploymentType] = useState<"fulltime" | "consultant">("fulltime");
   const [formData, setFormData] = useState({
     name: "",
@@ -119,7 +123,7 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto">
+    <div ref={containerRef} className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl my-8" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 rounded-t-2xl" style={{ backgroundColor: "#010073" }}>
           <h2 className="text-lg font-semibold text-white">Offer Letter Template</h2>

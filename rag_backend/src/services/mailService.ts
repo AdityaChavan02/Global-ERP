@@ -1,65 +1,62 @@
-import nodemailer from "nodemailer";
+import axios from "axios";
 import dotenv from "dotenv";
 
 dotenv.config();
 
-// Read credentials from env
-const MAIL_USER = process.env.MAIL_USER;
-const MAIL_PASSWORD = process.env.MAIL_PASSWORD;
+// ─── MICROSOFT GRAPH API TOKEN CACHE ────────────────────────────────────────
 
-let transporter: any;
-if (MAIL_USER && MAIL_PASSWORD) {
-    // Create transporter for Gmail SMTP with improved configuration
-    transporter = nodemailer.createTransport({
-        service: "gmail",
-        host: "smtp.gmail.com",
-        port: 587,
-        secure: false, // true for 465, false for other ports
-        auth: {
-            user: MAIL_USER,
-            pass: MAIL_PASSWORD, // Use App Password for Gmail
-        },
-        // Add connection pooling and timeout settings
-        pool: true, // Use connection pooling
-        maxConnections: 5,
-        maxMessages: 100,
-        rateDelta: 1000, // 1 second between messages
-        rateLimit: 5, // Max 5 messages per second
-        // Connection timeout settings
-        connectionTimeout: 10000, // 10 seconds
-        greetingTimeout: 10000, // 10 seconds
-        socketTimeout: 30000, // 30 seconds
-        // TLS options
-        tls: {
-            rejectUnauthorized: false, // Allow self-signed certificates (use with caution)
-            minVersion: 'TLSv1.2'
-        },
-        // Debug logging
-        debug: process.env.NODE_ENV === 'development',
-        logger: process.env.NODE_ENV === 'development'
-    });
-
-    // Verify connection configuration
-    transporter.verify((error: any, success: any) => {
-        if (error) {
-            console.error("Mail service configuration error:", error);
-        } else {
-            console.log("Mail service is ready to send emails");
-        }
-    });
-} else {
-    console.warn("Mail service not fully configured: MAIL_USER or MAIL_PASSWORD is missing. Emails will not be sent.");
-    // Create a stub transporter that logs emails instead of sending them.
-    transporter = {
-        sendMail: async (options: any) => {
-            console.warn("[MAIL STUB] Email not sent (missing credentials). Email contents:", options);
-            return { messageId: "stub" };
-        },
-        verify: (cb: any) => cb(null, true),
-    } as any;
+interface TokenCache {
+    token: string;
+    expiresAt: number; // Unix ms timestamp
 }
 
-// Interface for email options
+let tokenCache: TokenCache | null = null;
+
+/**
+ * Returns a valid OAuth2 access token using the client credentials flow.
+ * Token is cached in memory and refreshed 60 seconds before it expires.
+ */
+const getGraphAccessToken = async (): Promise<string> => {
+    // Return cached token if still valid
+    if (tokenCache && Date.now() < tokenCache.expiresAt - 60_000) {
+        return tokenCache.token;
+    }
+
+    const tenantId = process.env.MICROSOFT_TENANT_ID;
+    const clientId = process.env.MICROSOFT_CLIENT_ID;
+    const clientSecret = process.env.MICROSOFT_CLIENT_SECRET;
+
+    if (!tenantId || !clientId || !clientSecret) {
+        throw new Error(
+            "[MailService] Microsoft Graph API credentials are not configured. " +
+            "Set MICROSOFT_TENANT_ID, MICROSOFT_CLIENT_ID, and MICROSOFT_CLIENT_SECRET in .env"
+        );
+    }
+
+    const tokenUrl = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`;
+
+    const params = new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: clientId,
+        client_secret: clientSecret,
+        scope: "https://graph.microsoft.com/.default",
+    });
+
+    const response = await axios.post(tokenUrl, params.toString(), {
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    });
+
+    tokenCache = {
+        token: response.data.access_token,
+        expiresAt: Date.now() + response.data.expires_in * 1000,
+    };
+
+    console.log("[MailService] Microsoft Graph API token acquired successfully.");
+    return tokenCache.token;
+};
+
+// ─── EMAIL OPTIONS INTERFACE ─────────────────────────────────────────────────
+
 interface EmailOptions {
     to: string;
     subject: string;
@@ -67,76 +64,154 @@ interface EmailOptions {
     text?: string;
     cc?: string;
     bcc?: string;
+    department?: string;
+    from?: string;
+    replyTo?: string;
     attachments?: Array<{
         filename: string;
         content: Buffer | string;
+        encoding?: string;
     }>;
 }
 
-// Send email function with retry logic
-export const sendEmail = async (options: EmailOptions, retries: number = 3): Promise<boolean> => {
+// ─── DEPARTMENT → MAILBOX RESOLVER ───────────────────────────────────────────
+
+/**
+ * Resolves the sender email address for a given department.
+ * Reads MAIL_FROM_<DEPT> env vars, with MAIL_FROM as the global fallback.
+ */
+export const getSenderEmailForDepartment = (department?: string): string => {
+    const fallback = process.env.MAIL_FROM || "company@company.in";
+
+    if (!department) return fallback;
+
+    const deptKey = department.trim().toUpperCase();
+
+    switch (deptKey) {
+        // ── Active Departments ──────────────────────────────────────────
+        case "ADMIN":
+        case "ADMINISTRATION":
+            return process.env.MAIL_FROM_ADMIN || fallback;
+        case "HR":
+        case "HUMAN RESOURCES":
+            return process.env.MAIL_FROM_HR || fallback;
+        case "PROCUREMENT":
+        case "PURCHASING":
+            return process.env.MAIL_FROM_PROCUREMENT || fallback;
+        case "EXPORT":
+        case "EXIM":
+        case "LOGISTICS":
+            return process.env.MAIL_FROM_EXPORT || fallback;
+        case "STRUCTURAL":
+            return process.env.MAIL_FROM_STRUCTURAL || fallback;
+
+        // ── Future Departments ──────────────────────────────────────────
+        case "ARCHITECTURAL":
+            return process.env.MAIL_FROM_ARCHITECTURAL || fallback;
+        case "MECHANICAL":
+            return process.env.MAIL_FROM_MECHANICAL || fallback;
+        case "ELECTRICAL":
+            return process.env.MAIL_FROM_ELECTRICAL || fallback;
+        case "PLUMBING":
+            return process.env.MAIL_FROM_PLUMBING || fallback;
+        case "PMC":
+            return process.env.MAIL_FROM_PMC || fallback;
+        case "PMG":
+            return process.env.MAIL_FROM_PMG || fallback;
+
+        default:
+            // Dynamic lookup: e.g. MAIL_FROM_FINANCE, MAIL_FROM_LEGAL
+            return (
+                process.env[`MAIL_FROM_${deptKey.replace(/\s+/g, "_")}`] || fallback
+            );
+    }
+};
+
+// ─── CORE SEND FUNCTION ───────────────────────────────────────────────────────
+
+/**
+ * Sends an email via Microsoft Graph API.
+ *
+ * Authentication: OAuth2 client credentials (app-level, not user-level).
+ * Sending: Calls /users/{fromEmail}/sendMail — requires Mail.Send
+ *          application permission granted in Azure AD App Registration.
+ *
+ * The "from" address is resolved from the department mapping, so each
+ * department sends from its own mailbox with replies going back there.
+ */
+export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
     try {
-        if (!MAIL_USER || !MAIL_PASSWORD) {
-            console.error("Cannot send email: MAIL_USER or MAIL_PASSWORD not configured in environment.");
-            return false;
-        }
-        const mailOptions = {
-            from: process.env.MAIL_FROM || "ramsingh69929@gmail.com",
-            to: options.to,
+        const fromAddress = options.from || getSenderEmailForDepartment(options.department);
+        const replyToAddress = options.replyTo || fromAddress;
+
+        const token = await getGraphAccessToken();
+
+        // Build Microsoft Graph API message body
+        const message: any = {
             subject: options.subject,
-            text: options.text || "",
-            html: options.html,
-            cc: options.cc,
-            bcc: options.bcc,
-            attachments: options.attachments,
+            body: {
+                contentType: "HTML",
+                content: options.html,
+            },
+            from: {
+                emailAddress: { address: fromAddress },
+            },
+            toRecipients: options.to
+                .split(",")
+                .map((e) => ({ emailAddress: { address: e.trim() } })),
+            replyTo: [{ emailAddress: { address: replyToAddress } }],
         };
 
-        // Retry logic for failed connections
-        for (let attempt = 1; attempt <= retries; attempt++) {
-            try {
-                const info = await transporter.sendMail(mailOptions);
-                console.log(`✅ Email sent successfully on attempt ${attempt}:`, info.messageId);
-                return true;
-            } catch (error: any) {
-                console.error(`❌ Email sending attempt ${attempt}/${retries} failed:`, error.message);
-                
-                // If it's a connection error and we have retries left, wait and try again
-                if (attempt < retries && (error.code === 'ECONNECTION' || error.code === 'ETIMEDOUT' || error.code === 'ECONNRESET')) {
-                    const waitTime = attempt * 2000; // Exponential backoff: 2s, 4s, 6s
-                    console.log(`⏳ Waiting ${waitTime}ms before retry...`);
-                    await new Promise(resolve => setTimeout(resolve, waitTime));
-                    continue;
-                }
-                
-                // If it's the last attempt or a non-retryable error, throw
-                if (attempt === retries) {
-                    throw error;
-                }
+        if (options.cc) {
+            message.ccRecipients = options.cc
+                .split(",")
+                .map((e) => ({ emailAddress: { address: e.trim() } }));
+        }
+
+        if (options.bcc) {
+            message.bccRecipients = options.bcc
+                .split(",")
+                .map((e) => ({ emailAddress: { address: e.trim() } }));
+        }
+
+        if (options.attachments && options.attachments.length > 0) {
+            message.attachments = options.attachments.map((att) => ({
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                name: att.filename,
+                contentBytes:
+                    typeof att.content === "string"
+                        ? att.content
+                        : att.content.toString("base64"),
+            }));
+        }
+
+        await axios.post(
+            `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(fromAddress)}/sendMail`,
+            { message, saveToSentItems: true },
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
             }
-        }
-        
-        return false;
+        );
+
+        console.log(
+            `[MailService] Email sent | From: ${fromAddress} | To: ${options.to} | Subject: "${options.subject}"`
+        );
+        return true;
     } catch (error: any) {
-        console.error("❌ Final error sending email after all retries:", error);
-        
-        // Provide helpful error messages
-        if (error.code === 'ECONNECTION') {
-            console.error("💡 SMTP connection failed. Please check:");
-            console.error("   1. Gmail App Password is correct");
-            console.error("   2. 2-Factor Authentication is enabled in Gmail");
-            console.error("   3. 'Less secure app access' is enabled (if not using App Password)");
-            console.error("   4. Network/firewall allows outbound connections on port 587");
-        } else if (error.code === 'EAUTH') {
-            console.error("💡 Authentication failed. Please verify:");
-            console.error("   1. MAIL_USER matches your Gmail address");
-            console.error("   2. MAIL_PASSWORD is a valid Gmail App Password");
-        }
-        
+        const detail =
+            error?.response?.data?.error?.message ||
+            error?.message ||
+            "Unknown error";
+        console.error("[MailService] Failed to send email:", detail);
         return false;
     }
 };
 
-// Email templates
+// ─── EMAIL TEMPLATES ──────────────────────────────────────────────────────────
+
 export const emailTemplates = {
     welcomeEmail: (name: string, email: string) => ({
         subject: "Welcome to Global-ERP - Account Created",
@@ -429,11 +504,14 @@ export const emailTemplates = {
     }),
 };
 
+// ─── EMAIL HELPER FUNCTIONS ───────────────────────────────────────────────────
+
 // Helper function to send welcome email
-export const sendWelcomeEmail = async (name: string, email: string) => {
+export const sendWelcomeEmail = async (name: string, email: string, department?: string) => {
     const template = emailTemplates.welcomeEmail(name, email);
     return sendEmail({
         to: email,
+        department: department || "HR",
         ...template,
     });
 };
@@ -442,11 +520,13 @@ export const sendWelcomeEmail = async (name: string, email: string) => {
 export const sendPasswordResetEmail = async (
     email: string,
     resetLink: string,
-    name: string
+    name: string,
+    department?: string
 ) => {
     const template = emailTemplates.passwordResetEmail(resetLink, name);
     return sendEmail({
         to: email,
+        department: department || "Admin",
         ...template,
     });
 };
@@ -456,18 +536,24 @@ export const sendOfferLetterEmail = async (
     email: string,
     candidateName: string,
     positionTitle: string,
-    pdfBase64?: string
+    pdfBase64?: string,
+    department?: string
 ) => {
     const template = emailTemplates.offerLetterEmail(candidateName, positionTitle);
-    
-    const attachments = pdfBase64 ? [{
-        filename: 'Offer_Letter.pdf',
-        content: pdfBase64.split(',')[1] || pdfBase64,
-        encoding: 'base64'
-    }] : undefined;
+
+    const attachments = pdfBase64
+        ? [
+              {
+                  filename: "Offer_Letter.pdf",
+                  content: pdfBase64.split(",")[1] || pdfBase64,
+                  encoding: "base64",
+              },
+          ]
+        : undefined;
 
     return sendEmail({
         to: email,
+        department: department || "HR",
         ...template,
         attachments,
     });
@@ -477,14 +563,13 @@ export const sendOfferLetterEmail = async (
 export const sendEmployeeOnboardingEmail = async (
     email: string,
     employeeName: string,
-    designation: string
+    designation: string,
+    department?: string
 ) => {
-    const template = emailTemplates.employeeOnboardingEmail(
-        employeeName,
-        designation
-    );
+    const template = emailTemplates.employeeOnboardingEmail(employeeName, designation);
     return sendEmail({
         to: email,
+        department: department || "HR",
         ...template,
     });
 };
@@ -494,11 +579,13 @@ export const sendCandidateLinks = async (
     email: string,
     candidateName: string,
     department: string,
-    links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string }
+    links: { portal: string; onboarding: string; esi: string; epf: string; nomination: string },
+    senderDepartment?: string
 ) => {
     const template = emailTemplates.candidateLinkEmail(candidateName, department, links);
     return sendEmail({
         to: email,
+        department: senderDepartment || "Admin",
         ...template,
     });
 };
@@ -507,11 +594,13 @@ export const sendCandidateLinks = async (
 export const sendExportVendorRegistrationEmail = async (
     email: string,
     vendorName: string,
-    link: string
+    link: string,
+    department?: string
 ) => {
     const template = emailTemplates.exportVendorRegistrationEmail(vendorName, link);
     return sendEmail({
         to: email,
+        department: department || "Export",
         ...template,
     });
 };
@@ -520,7 +609,8 @@ export const sendExportVendorRegistrationEmail = async (
 export const sendExportVendorApprovalEmail = async (
     email: string,
     vendorName: string,
-    vendorId: string
+    vendorId: string,
+    department?: string
 ) => {
     const subject = "Export Vendor Registration Approved - Global-ERP";
     const html = `
@@ -535,14 +625,15 @@ export const sendExportVendorApprovalEmail = async (
     </div>
   `;
     const text = `Your vendor registration has been approved. Vendor ID: ${vendorId}`;
-    return sendEmail({ to: email, subject, html, text });
+    return sendEmail({ to: email, subject, html, text, department: department || "Export" });
 };
 
 // Helper function to send export vendor rejection email
 export const sendExportVendorRejectionEmail = async (
     email: string,
     vendorName: string,
-    remarks: string
+    remarks: string,
+    department?: string
 ) => {
     const subject = "Export Vendor Registration - Additional Information Needed";
     const html = `
@@ -557,150 +648,161 @@ export const sendExportVendorRejectionEmail = async (
     </div>
   `;
     const text = `Registration needs more information. Reason: ${remarks}`;
-    return sendEmail({ to: email, subject, html, text });
+    return sendEmail({ to: email, subject, html, text, department: department || "Export" });
 };
+
 export const sendVendorRegistrationLinkEmail = async (
     email: string,
     companyName: string,
     submissionDeadline: string,
     link: string,
-    adminReason?: string
+    adminReason?: string,
+    department?: string
 ) => {
     const template = emailTemplates.vendorRegistrationLinkEmail(
         companyName,
         submissionDeadline,
         link
     );
-    // If adminReason is provided, prepend it to the HTML body
-    const htmlBody = adminReason ? `<p style="font-weight: bold; color: #333;">${adminReason}</p>` + template.html : template.html;
+    const htmlBody = adminReason
+        ? `<p style="font-weight: bold; color: #333;">${adminReason}</p>` + template.html
+        : template.html;
     return sendEmail({
         to: email,
         subject: template.subject,
         html: htmlBody,
         text: template.text,
+        department: department || "Procurement",
     });
 };
 
-  export const sendVendorRegistrationRevisionEmail = async (
+export const sendVendorRegistrationRevisionEmail = async (
     email: string,
     companyName: string,
     submissionDeadline: string,
     link: string,
-    reason: string
-  ) => {
+    reason: string,
+    department?: string
+) => {
     const template = emailTemplates.vendorRegistrationRevisionEmail(
-      companyName,
-      submissionDeadline,
-      link,
-      reason
+        companyName,
+        submissionDeadline,
+        link,
+        reason
     );
     return sendEmail({
-      to: email,
-      subject: template.subject,
-      html: template.html,
-      text: template.text,
+        to: email,
+        subject: template.subject,
+        html: template.html,
+        text: template.text,
+        department: department || "Procurement",
     });
-  };
-
-  export const sendVendorRejectionEmail = async (
-    email: string,
-    companyName: string,
-    reason: string
-  ) => {
-    const template = emailTemplates.vendorRejectionEmail(
-      companyName,
-      reason
-    );
-    return sendEmail({
-      to: email,
-      subject: template.subject,
-      html: template.html,
-      text: template.text,
-    });
-  };
-
-  export const sendVendorApprovalEmail = async (
-    email: string,
-    companyName: string
-  ) => {
-    const template = emailTemplates.vendorApprovalEmail(
-      companyName
-    );
-    return sendEmail({
-      to: email,
-      subject: template.subject,
-      html: template.html,
-      text: template.text,
-    });
-  };
-
-type InquiryMailFormType =
-  | "OCEAN_FREIGHT"
-  | "AIR_FREIGHT"
-  | "RAIL_FREIGHT"
-  | "ROAD_FREIGHT"
-  | "CUSTOMS_CLEARANCE"
-  | "TRANSPORT"
-  | "PACKING_LABELLING_WH_RFQ";
-
-const inquiryFormMailMeta: Record<string, { title: string; footer: string; description: string; editableSections: string }> = {
-  OCEAN_FREIGHT: {
-    title: "Ocean Freight Inquiry Form",
-    footer: "Ocean Freight Inquiry Form",
-    description: "We have an ocean freight inquiry for your review.",
-    editableSections: "sections D through H",
-  },
-  AIR_FREIGHT: {
-    title: "Air Freight Inquiry Form",
-    footer: "Air Freight Inquiry Form",
-    description: "We have an air freight inquiry for your review.",
-    editableSections: "sections D through H",
-  },
-  RAIL_FREIGHT: {
-    title: "Rail Freight Inquiry Form",
-    footer: "Rail Freight Inquiry Form",
-    description: "We have a rail freight inquiry for your review.",
-    editableSections: "sections D through H",
-  },
-  ROAD_FREIGHT: {
-    title: "Road Freight Inquiry Form",
-    footer: "Road Freight Inquiry Form",
-    description: "We have a road transport inquiry for your review.",
-    editableSections: "sections D through H",
-  },
-  CUSTOMS_CLEARANCE: {
-    title: "Customs Clearance Inquiry Form",
-    footer: "Customs Clearance Inquiry Form",
-    description: "We have a customs clearance inquiry for your review.",
-    editableSections: "vendor response sections",
-  },
-  TRANSPORT: {
-    title: "Transport Inquiry Form",
-    footer: "Transport Inquiry Form",
-    description: "We have a transport inquiry for your review.",
-    editableSections: "vendor response sections",
-  },
-  PACKING_LABELLING_WH_RFQ: {
-    title: "Packing, Labelling & Warehouse RFQ",
-    footer: "Packing, Labelling & Warehouse RFQ",
-    description: "We have a packing, labelling and warehouse RFQ for your review.",
-    editableSections: "vendor-filled sections E through H",
-  },
 };
 
-const getInquiryMailMeta = (formType?: string) => inquiryFormMailMeta[formType || ""] || inquiryFormMailMeta.OCEAN_FREIGHT;
-
-// INQUIRY FORMS EMAILS
-export const sendInquiryFormEmail = async (
-  vendorEmail: string,
-  vendorName: string,
-  referenceNumber: string,
-  formLink: string,
-  shipmentDetails?: string,
-  formType?: InquiryMailFormType | string
+export const sendVendorRejectionEmail = async (
+    email: string,
+    companyName: string,
+    reason: string,
+    department?: string
 ) => {
-  const meta = getInquiryMailMeta(formType);
-  const html = `
+    const template = emailTemplates.vendorRejectionEmail(companyName, reason);
+    return sendEmail({
+        to: email,
+        subject: template.subject,
+        html: template.html,
+        text: template.text,
+        department: department || "Procurement",
+    });
+};
+
+export const sendVendorApprovalEmail = async (
+    email: string,
+    companyName: string,
+    department?: string
+) => {
+    const template = emailTemplates.vendorApprovalEmail(companyName);
+    return sendEmail({
+        to: email,
+        subject: template.subject,
+        html: template.html,
+        text: template.text,
+        department: department || "Procurement",
+    });
+};
+
+// ─── INQUIRY FORM EMAILS ──────────────────────────────────────────────────────
+
+type InquiryMailFormType =
+    | "OCEAN_FREIGHT"
+    | "AIR_FREIGHT"
+    | "RAIL_FREIGHT"
+    | "ROAD_FREIGHT"
+    | "CUSTOMS_CLEARANCE"
+    | "TRANSPORT"
+    | "PACKING_LABELLING_WH_RFQ";
+
+const inquiryFormMailMeta: Record<
+    string,
+    { title: string; footer: string; description: string; editableSections: string }
+> = {
+    OCEAN_FREIGHT: {
+        title: "Ocean Freight Inquiry Form",
+        footer: "Ocean Freight Inquiry Form",
+        description: "We have an ocean freight inquiry for your review.",
+        editableSections: "sections D through H",
+    },
+    AIR_FREIGHT: {
+        title: "Air Freight Inquiry Form",
+        footer: "Air Freight Inquiry Form",
+        description: "We have an air freight inquiry for your review.",
+        editableSections: "sections D through H",
+    },
+    RAIL_FREIGHT: {
+        title: "Rail Freight Inquiry Form",
+        footer: "Rail Freight Inquiry Form",
+        description: "We have a rail freight inquiry for your review.",
+        editableSections: "sections D through H",
+    },
+    ROAD_FREIGHT: {
+        title: "Road Freight Inquiry Form",
+        footer: "Road Freight Inquiry Form",
+        description: "We have a road transport inquiry for your review.",
+        editableSections: "sections D through H",
+    },
+    CUSTOMS_CLEARANCE: {
+        title: "Customs Clearance Inquiry Form",
+        footer: "Customs Clearance Inquiry Form",
+        description: "We have a customs clearance inquiry for your review.",
+        editableSections: "vendor response sections",
+    },
+    TRANSPORT: {
+        title: "Transport Inquiry Form",
+        footer: "Transport Inquiry Form",
+        description: "We have a transport inquiry for your review.",
+        editableSections: "vendor response sections",
+    },
+    PACKING_LABELLING_WH_RFQ: {
+        title: "Packing, Labelling & Warehouse RFQ",
+        footer: "Packing, Labelling & Warehouse RFQ",
+        description: "We have a packing, labelling and warehouse RFQ for your review.",
+        editableSections: "vendor-filled sections E through H",
+    },
+};
+
+const getInquiryMailMeta = (formType?: string) =>
+    inquiryFormMailMeta[formType || ""] || inquiryFormMailMeta.OCEAN_FREIGHT;
+
+export const sendInquiryFormEmail = async (
+    vendorEmail: string,
+    vendorName: string,
+    referenceNumber: string,
+    formLink: string,
+    shipmentDetails?: string,
+    formType?: InquiryMailFormType | string,
+    department?: string
+) => {
+    const meta = getInquiryMailMeta(formType);
+    const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
       <div style="background-color: #003366; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
         <h2 style="margin: 0;">${meta.title}</h2>
@@ -713,7 +815,7 @@ export const sendInquiryFormEmail = async (
 
         <div style="background-color: #f5f5f5; padding: 15px; margin: 15px 0; border-left: 4px solid #003366;">
           <p><strong>Inquiry Reference Number:</strong> <span style="color: #003366; font-weight: bold;">${referenceNumber}</span></p>
-          ${shipmentDetails ? `<p><strong>Shipment Details:</strong><br/>${shipmentDetails}</p>` : ''}
+          ${shipmentDetails ? `<p><strong>Shipment Details:</strong><br/>${shipmentDetails}</p>` : ""}
         </div>
 
         <p><strong>Action Required:</strong></p>
@@ -744,22 +846,24 @@ export const sendInquiryFormEmail = async (
     </div>
   `;
 
-  return sendEmail({
-    to: vendorEmail,
-    subject: `${meta.title} Required - Reference: ${referenceNumber}`,
-    html,
-  });
+    return sendEmail({
+        to: vendorEmail,
+        subject: `${meta.title} Required - Reference: ${referenceNumber}`,
+        html,
+        department: department || "Export",
+    });
 };
 
 export const sendInquirySubmissionNotification = async (
-  eximEmail: string,
-  vendorName: string,
-  referenceNumber: string,
-  reviewLink: string,
-  formType?: InquiryMailFormType | string
+    eximEmail: string,
+    vendorName: string,
+    referenceNumber: string,
+    reviewLink: string,
+    formType?: InquiryMailFormType | string,
+    department?: string
 ) => {
-  const meta = getInquiryMailMeta(formType);
-  const html = `
+    const meta = getInquiryMailMeta(formType);
+    const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
       <div style="background-color: #003366; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
         <h2 style="margin: 0;">Inquiry Form Submission Received</h2>
@@ -797,21 +901,23 @@ export const sendInquirySubmissionNotification = async (
     </div>
   `;
 
-  return sendEmail({
-    to: eximEmail,
-    subject: `Inquiry Submission Received - ${referenceNumber}`,
-    html,
-  });
+    return sendEmail({
+        to: eximEmail,
+        subject: `Inquiry Submission Received - ${referenceNumber}`,
+        html,
+        department: department || "Export",
+    });
 };
 
 export const sendInquiryApprovalEmail = async (
-  vendorEmail: string,
-  vendorName: string,
-  referenceNumber: string,
-  formType?: InquiryMailFormType | string
+    vendorEmail: string,
+    vendorName: string,
+    referenceNumber: string,
+    formType?: InquiryMailFormType | string,
+    department?: string
 ) => {
-  const meta = getInquiryMailMeta(formType);
-  const html = `
+    const meta = getInquiryMailMeta(formType);
+    const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
       <div style="background-color: #28a745; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
         <h2 style="margin: 0;">Inquiry Submission Approved</h2>
@@ -839,23 +945,25 @@ export const sendInquiryApprovalEmail = async (
     </div>
   `;
 
-  return sendEmail({
-    to: vendorEmail,
-    subject: `Inquiry Approved - Reference: ${referenceNumber}`,
-    html,
-  });
+    return sendEmail({
+        to: vendorEmail,
+        subject: `Inquiry Approved - Reference: ${referenceNumber}`,
+        html,
+        department: department || "Export",
+    });
 };
 
 export const sendInquiryRejectionEmail = async (
-  vendorEmail: string,
-  vendorName: string,
-  referenceNumber: string,
-  remarks: string,
-  resubmitLink: string,
-  formType?: InquiryMailFormType | string
+    vendorEmail: string,
+    vendorName: string,
+    referenceNumber: string,
+    remarks: string,
+    resubmitLink: string,
+    formType?: InquiryMailFormType | string,
+    department?: string
 ) => {
-  const meta = getInquiryMailMeta(formType);
-  const html = `
+    const meta = getInquiryMailMeta(formType);
+    const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
       <div style="background-color: #dc3545; color: white; padding: 20px; border-radius: 5px 5px 0 0;">
         <h2 style="margin: 0;">Inquiry Submission Requires Revision</h2>
@@ -896,11 +1004,13 @@ export const sendInquiryRejectionEmail = async (
     </div>
   `;
 
-  return sendEmail({
-    to: vendorEmail,
-    subject: `Inquiry Revision Required - Reference: ${referenceNumber}`,
-    html,
-  });
+    return sendEmail({
+        to: vendorEmail,
+        subject: `Inquiry Revision Required - Reference: ${referenceNumber}`,
+        html,
+        department: department || "Export",
+    });
 };
 
-export default transporter;
+// ─── STARTUP LOG ─────────────────────────────────────────────────────────────
+console.log("[MailService] Initialised — using Microsoft Graph API for all email delivery.");

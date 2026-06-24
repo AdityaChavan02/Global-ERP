@@ -10,7 +10,7 @@ export class RetrievalService {
    * Given a user query, generates variations, creates embeddings,
    * performs hybrid search in Qdrant, and returns the top K chunks.
    */
-  async retrieveRelevantChunks(userQuery: string, topK: number = 8) {
+  async retrieveRelevantChunks(collectionName: string, userQuery: string, topK: number = 8) {
     // 1. Generate Query Variations
     const variations = await this.generateQueryVariations(userQuery);
     const allQueries = [userQuery, ...variations];
@@ -20,7 +20,7 @@ export class RetrievalService {
     for (const query of allQueries) {
       const vector = await embeddingService.embedText(query);
       // Fetch more than topK to allow good merging
-      const results = await qdrantService.hybridSearch(vector, query, 20);
+      const results = await qdrantService.hybridSearch(collectionName, vector, query, 20);
       allResults.push(...results);
     }
 

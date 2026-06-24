@@ -4,6 +4,7 @@ import { SharedLogo } from "./SharedLogo";
 import { FormSubmitHeader } from "./FormSubmitHeader";
 import { getNominationSubmission } from "../services/formSubmissionApi";
 import "./NominationandDeclarationForm.css";
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -132,6 +133,9 @@ function YellowTh({ children, style = {} }: { children: React.ReactNode; style?:
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function EPFForm2() {
+  const containerRef = useRef<any>(null);
+  useFormNavigation(containerRef);
+
   const [searchParams] = useSearchParams();
   const candidateId = searchParams.get("candidateId");
   const autoPrint = searchParams.get("autoPrint") === "true";
@@ -178,7 +182,7 @@ export default function EPFForm2() {
   const handlePrint = () => window.print();
 
   return (
-    <div className="min-h-screen bg-[#d0d0d0] flex flex-col items-center pb-6 gap-5">
+    <div ref={containerRef} className="min-h-screen bg-[#d0d0d0] flex flex-col items-center pb-6 gap-5">
       <FormSubmitHeader
         formTitle="Nomination and Declaration"
         storageKeyPrefix="nomination_submission_"

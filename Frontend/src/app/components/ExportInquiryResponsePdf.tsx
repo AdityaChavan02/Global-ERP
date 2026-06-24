@@ -103,16 +103,16 @@ const chargeRows = (title: string, charges: any, formType?: string) => {
     return [key, { ...((rows as any)[index + 1] || {}), name: head }];
   });
   const headerCells = isOcean
-    ? ["S.No.", "Charge Head", "Currency", "Rate", "Container Type", "Per Unit", "Validity", "Remarks"]
+    ? ["S.No.", "Charge Head", "Currency", "Rate", "Rate (INR)", "Qty", "Amount (INR)", "Container Type", "Per Unit", "Validity", "Remarks"]
     : isAir
-      ? ["S.No.", "Charge Head", "Basis", "Currency", "Rate (USD)", "Rate (INR)", "Amount", "Remarks"]
+      ? ["S.No.", "Charge Head", "Basis", "Qty", "Currency", "Rate (USD)", "Rate (INR)", "Amount", "Remarks"]
       : ["S.No.", "Charge Head", "Unit", "Rate (INR)", "Qty / Duration", "Amount (INR)"];
   const rowCells = ([key, row]: any) => {
     const sno = Number(key);
     const head = heads[sno - 1] || row.name || `Charge ${key}`;
-    if (isOcean) return [key, head, row.currency, formatIntegerWithTwoDecimals(row.rate), row.containerType, row.perUnit, row.validity, row.remarks];
+    if (isOcean) return [key, head, row.currency, formatIntegerWithTwoDecimals(row.rate), formatIntegerWithTwoDecimals(row.rateInr), row.qty, formatIntegerWithTwoDecimals(row.amount), row.containerType, row.perUnit, row.validity, row.remarks];
     if (isAir) return [
-      key, head, row.basis, row.currency,
+      key, head, row.basis, row.qty, row.currency,
       formatIntegerWithTwoDecimals(row.rateUsd || row.rate),
       formatIntegerWithTwoDecimals(row.rateInr),
       formatIntegerWithTwoDecimals(row.amount),

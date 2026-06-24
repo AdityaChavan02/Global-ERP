@@ -28,8 +28,31 @@ export async function getExchangeRate(fromCurrency: string, toCurrency: string =
     }
 
     try {
-        // Using exchangerate-api.com (no API key needed for basic usage)
-        // For production, consider using a paid API or backend endpoint
+        // 1. Try fetching from local backend microservice (yfinance + 1hr cache)
+        console.log(`[Currency] Fetching rate for ${fromCurrency}/${toCurrency} from backend...`);
+        const response = await fetch(
+            `/api/currency/exchange-rate?from=${fromCurrency.toUpperCase()}&to=${toCurrency.toUpperCase()}`
+        );
+
+        if (response.ok) {
+            const data = await response.json();
+            if (data.status === 'success' && data.rate) {
+                console.log(`[Currency] Backend rate: ${fromCurrency}/${toCurrency} = ${data.rate}`);
+                exchangeRateCache[cacheKey] = {
+                    rate: data.rate,
+                    timestamp: Date.now(),
+                };
+                return data.rate;
+            }
+        }
+        
+        console.warn(`[Currency] Backend service failed, falling back to public ExchangeRate-API`);
+    } catch (backendError) {
+        console.warn(`[Currency] Backend connection error:`, backendError);
+    }
+
+    try {
+        // 2. Fallback to public exchangerate-api.com
         const response = await fetch(
             `https://api.exchangerate-api.com/v4/latest/${fromCurrency.toUpperCase()}`
         );
@@ -53,7 +76,7 @@ export async function getExchangeRate(fromCurrency: string, toCurrency: string =
 
         return rate;
     } catch (error) {
-        console.error("Currency conversion error:", error);
+        console.error("Currency conversion fallback error:", error);
         // Return a fallback rate (should be handled by UI)
         return 0;
     }

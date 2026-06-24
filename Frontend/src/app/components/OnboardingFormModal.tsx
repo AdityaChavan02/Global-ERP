@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Check, Upload } from 'lucide-react';
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 // ─── Stepper Steps ────────────────────────────────────────────────────────────
 
@@ -707,6 +708,9 @@ export default function OnboardingFormModal({
   successDescription = "The employee information form has been submitted successfully. HR will review and confirm.",
   showEmployeeNumber = false,
 }: OnboardingFormModalProps) {
+  const containerRef = useRef<any>(null);
+  useFormNavigation(containerRef);
+
   const [step, setStep] = useState(0);
   const getSafeForm = (data?: FormState) => {
     if (!data) return initialForm;
@@ -773,7 +777,7 @@ export default function OnboardingFormModal({
   if (!open) return null;
 
   return (
-    <div
+    <div ref={containerRef}
       className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center"
       onClick={handleClose}
     >

@@ -76,7 +76,7 @@ const recordInquiryAudit = async (
 
 export const createInquiry = async (req: AuthRequest, res: Response) => {
   try {
-    const { formType, sectionA, sectionB, sectionC, sectionD, vendorIds, vendorEmails } = req.body;
+    const { formType, sectionA, sectionB, sectionC, sectionD, vendorIds, vendorEmails, expiresAt } = req.body;
     const userEmail = (req.user?.email as string | undefined) || "system";
 
     const normalizedFormType = String(formType || "").trim().toUpperCase();
@@ -110,6 +110,7 @@ export const createInquiry = async (req: AuthRequest, res: Response) => {
         createdBy: userEmail,
         status: "SENT",
         sentAt: new Date(),
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
         vendorAssignments: {
           create: (vendorIds as string[]).map((vendorId: string, index: number) => ({
             vendorId,
@@ -173,7 +174,10 @@ export const getInquiryByToken = async (req: Request, res: Response) => {
     }
 
     const { inquiry, submission } = assignment;
-    const formMode = submission && submission.status !== "REJECTED" ? "VIEW" : "EDIT";
+    let formMode = submission && submission.status !== "REJECTED" ? "VIEW" : "EDIT";
+    if (inquiry.expiresAt && new Date() > new Date(inquiry.expiresAt)) {
+      formMode = "EXPIRED";
+    }
 
     return res.status(200).json({
       success: true,
@@ -186,6 +190,7 @@ export const getInquiryByToken = async (req: Request, res: Response) => {
           sectionB: inquiry.sectionB,
           sectionC: inquiry.sectionC,
           sectionD: inquiry.sectionD,   // Storage Requirements for PACKING_LABELLING_WH_RFQ
+          expiresAt: inquiry.expiresAt,
         },
         submission: submission
           ? {
@@ -220,11 +225,14 @@ export const submitInquiryResponse = async (req: Request, res: Response) => {
 
     const assignment = await prisma.inquiryVendorAssignment.findUnique({
       where: { accessToken: token },
-      include: { submission: true },
+      include: { submission: true, inquiry: true },
     });
 
     if (!assignment) {
       return res.status(404).json({ success: false, message: "Invalid or expired access token" });
+    }
+    if (assignment.inquiry.expiresAt && new Date() > new Date(assignment.inquiry.expiresAt)) {
+      return res.status(400).json({ success: false, message: "This inquiry has expired and can no longer be submitted." });
     }
     if (assignment.submission?.status === "SUBMITTED" || assignment.submission?.status === "APPROVED") {
       return res.status(400).json({ success: false, message: "Form has already been submitted. You cannot resubmit." });

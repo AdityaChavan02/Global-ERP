@@ -1,5 +1,6 @@
 import { storage } from '../../config/firebase';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
+import { compressFile } from './zstdHelper';
 
 /**
  * Upload a file (PDF, image, etc.) to Firebase Storage
@@ -10,6 +11,9 @@ export const uploadFileToFirebase = async (
     onProgress?: (progress: number) => void
 ): Promise<{ downloadURL: string; storagePath: string; docId?: string; metadata?: any }> => {
     try {
+        // Compress the file using Zstd before uploading
+        const compressedFile = await compressFile(file);
+
         // Create unique filename
         const timestamp = Date.now();
         const filename = `${timestamp}_${file.name}`;
@@ -17,7 +21,7 @@ export const uploadFileToFirebase = async (
         const storageRef = ref(storage, storagePath);
 
         // Start upload with progress tracking
-        const uploadTask = uploadBytesResumable(storageRef, file);
+        const uploadTask = uploadBytesResumable(storageRef, compressedFile);
 
         return new Promise((resolve, reject) => {
             uploadTask.on(

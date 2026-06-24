@@ -1,3 +1,4 @@
+import ZstdDocumentLink from './ZstdDocumentLink';
 import { useEffect, useState } from "react";
 import { useLocation, useParams, useNavigate } from "react-router";
 import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag, ExternalLink, FileText } from "lucide-react";
@@ -445,9 +446,9 @@ export default function EmployeeProfile() {
                                         <FileText size={16} />Aadhar Card
                                     </label>
                                     <div className="col-span-2">
-                                        <a href={employee.documents.aadharUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                        <ZstdDocumentLink url={employee.documents.aadharUrl} className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
                                             <ExternalLink size={14} /> View Document
-                                        </a>
+                                        </ZstdDocumentLink>
                                     </div>
                                 </div>
                             )}
@@ -457,9 +458,9 @@ export default function EmployeeProfile() {
                                         <FileText size={16} />PAN Card
                                     </label>
                                     <div className="col-span-2">
-                                        <a href={employee.documents.panUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                        <ZstdDocumentLink url={employee.documents.panUrl} className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
                                             <ExternalLink size={14} /> View Document
-                                        </a>
+                                        </ZstdDocumentLink>
                                     </div>
                                 </div>
                             )}
@@ -469,9 +470,9 @@ export default function EmployeeProfile() {
                                         <FileText size={16} />Medical Insurance
                                     </label>
                                     <div className="col-span-2">
-                                        <a href={employee.documents.medicalInsuranceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                        <ZstdDocumentLink url={employee.documents.medicalInsuranceUrl} className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
                                             <ExternalLink size={14} /> View Document
-                                        </a>
+                                        </ZstdDocumentLink>
                                     </div>
                                 </div>
                             )}

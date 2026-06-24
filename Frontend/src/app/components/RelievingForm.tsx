@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Briefcase, X } from "lucide-react";
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 interface RelievingFormProps {
     onClose: () => void;
@@ -7,6 +8,9 @@ interface RelievingFormProps {
 }
 
 export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps) {
+  const containerRef = useRef<any>(null);
+  useFormNavigation(containerRef);
+
     const [formData, setFormData] = useState({
         name: "",
         employeeId: "",
@@ -26,7 +30,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
     };
 
     return (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto">
+        <div ref={containerRef} className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto">
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-3xl my-8" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 rounded-t-2xl" style={{ backgroundColor: "#010073" }}>
                     <h2 className="text-xl font-semibold text-white">Relieving Letter Template</h2>
