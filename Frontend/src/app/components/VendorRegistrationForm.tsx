@@ -413,6 +413,13 @@ export default function VendorRegistrationForm({
           vendorEmail: resolvedVendorEmail, formData: vendorRegistration,
         }),
       });
+      if (resp.status === 410) {
+        const body = await resp.json().catch(() => null);
+        submittedRef.current = true;
+        alert(body?.message || "This registration link has expired. Please contact procurement.");
+        navigate(`/vendor-registration?requestId=${encodeURIComponent(requestId)}&token=${encodeURIComponent(resolvedFormToken)}`);
+        return;
+      }
       if (!resp.ok) throw new Error("Network response was not ok");
       const result = await resp.json();
       navigate("/vendor-registration-success", {
@@ -432,7 +439,7 @@ export default function VendorRegistrationForm({
   const fetchExistingRegistration = useCallback(async () => {
     if (!requestId) return;
     try {
-      const resp = await fetch(`/api/registration-data/${requestId}`);
+      const resp = await fetch(`/api/registration-data/${requestId}?token=${encodeURIComponent(formToken || "")}`);
       if (!resp.ok) return;
       const result = await resp.json();
       const request = result?.data?.request;
@@ -473,7 +480,7 @@ export default function VendorRegistrationForm({
     } finally {
       initialLoadCompleteRef.current = true;
     }
-  }, [requestId, vendorCompany, vendorEmail]);
+  }, [requestId, formToken, vendorCompany, vendorEmail]);
 
   useEffect(() => { latestFormRef.current = buildDraftPayload(); },
     [companyProfile, bankDetails, natureOfBusiness, experience, financial, equipmentList, personnel, compliance, uploadedFiles, escalationMatrix]);
@@ -488,14 +495,14 @@ export default function VendorRegistrationForm({
         await fetch(`/api/registration-data/${requestId}/draft`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ formData: latestFormRef.current, lastUpdatedAt: new Date().toISOString() }),
+          body: JSON.stringify({ formData: latestFormRef.current, formToken, lastUpdatedAt: new Date().toISOString() }),
         });
       } catch (e) { console.error("Auto-save failed:", e); }
     };
     saveDraft();
     const interval = setInterval(saveDraft, 60000);
     return () => clearInterval(interval);
-  }, [requestId, companyProfile, bankDetails, natureOfBusiness, experience, financial, equipmentList, personnel, compliance, uploadedFiles, escalationMatrix]);
+  }, [requestId, formToken, companyProfile, bankDetails, natureOfBusiness, experience, financial, equipmentList, personnel, compliance, uploadedFiles, escalationMatrix]);
 
   const progressPct = Math.round(((currentStep + 1) / steps.length) * 100);
 

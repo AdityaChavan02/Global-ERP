@@ -9,7 +9,7 @@ const MAIL_PASSWORD = process.env.MAIL_PASSWORD;
 
 let transporter: any;
 if (MAIL_USER && MAIL_PASSWORD) {
-    // Create transporter for Gmail SMTP
+    // Create transporter for Gmail SMTP with improved configuration
     transporter = nodemailer.createTransport({
         service: "gmail",
         host: "smtp.gmail.com",
@@ -19,6 +19,24 @@ if (MAIL_USER && MAIL_PASSWORD) {
             user: MAIL_USER,
             pass: MAIL_PASSWORD, // Use App Password for Gmail
         },
+        // Add connection pooling and timeout settings
+        pool: true, // Use connection pooling
+        maxConnections: 5,
+        maxMessages: 100,
+        rateDelta: 1000, // 1 second between messages
+        rateLimit: 5, // Max 5 messages per second
+        // Connection timeout settings
+        connectionTimeout: 10000, // 10 seconds
+        greetingTimeout: 10000, // 10 seconds
+        socketTimeout: 30000, // 30 seconds
+        // TLS options
+        tls: {
+            rejectUnauthorized: false, // Allow self-signed certificates (use with caution)
+            minVersion: 'TLSv1.2'
+        },
+        // Debug logging
+        debug: process.env.NODE_ENV === 'development',
+        logger: process.env.NODE_ENV === 'development'
     });
 
     // Verify connection configuration
@@ -55,8 +73,8 @@ interface EmailOptions {
     }>;
 }
 
-// Send email function
-export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
+// Send email function with retry logic
+export const sendEmail = async (options: EmailOptions, retries: number = 3): Promise<boolean> => {
     try {
         if (!MAIL_USER || !MAIL_PASSWORD) {
             console.error("Cannot send email: MAIL_USER or MAIL_PASSWORD not configured in environment.");
@@ -73,11 +91,47 @@ export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
             attachments: options.attachments,
         };
 
-        const info = await transporter.sendMail(mailOptions);
-        console.log("Email sent successfully:", info.messageId);
-        return true;
-    } catch (error) {
-        console.error("Error sending email:", error);
+        // Retry logic for failed connections
+        for (let attempt = 1; attempt <= retries; attempt++) {
+            try {
+                const info = await transporter.sendMail(mailOptions);
+                console.log(`✅ Email sent successfully on attempt ${attempt}:`, info.messageId);
+                return true;
+            } catch (error: any) {
+                console.error(`❌ Email sending attempt ${attempt}/${retries} failed:`, error.message);
+                
+                // If it's a connection error and we have retries left, wait and try again
+                if (attempt < retries && (error.code === 'ECONNECTION' || error.code === 'ETIMEDOUT' || error.code === 'ECONNRESET')) {
+                    const waitTime = attempt * 2000; // Exponential backoff: 2s, 4s, 6s
+                    console.log(`⏳ Waiting ${waitTime}ms before retry...`);
+                    await new Promise(resolve => setTimeout(resolve, waitTime));
+                    continue;
+                }
+                
+                // If it's the last attempt or a non-retryable error, throw
+                if (attempt === retries) {
+                    throw error;
+                }
+            }
+        }
+        
+        return false;
+    } catch (error: any) {
+        console.error("❌ Final error sending email after all retries:", error);
+        
+        // Provide helpful error messages
+        if (error.code === 'ECONNECTION') {
+            console.error("💡 SMTP connection failed. Please check:");
+            console.error("   1. Gmail App Password is correct");
+            console.error("   2. 2-Factor Authentication is enabled in Gmail");
+            console.error("   3. 'Less secure app access' is enabled (if not using App Password)");
+            console.error("   4. Network/firewall allows outbound connections on port 587");
+        } else if (error.code === 'EAUTH') {
+            console.error("💡 Authentication failed. Please verify:");
+            console.error("   1. MAIL_USER matches your Gmail address");
+            console.error("   2. MAIL_PASSWORD is a valid Gmail App Password");
+        }
+        
         return false;
     }
 };
