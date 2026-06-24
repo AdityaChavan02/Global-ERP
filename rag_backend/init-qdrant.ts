@@ -1,11 +1,12 @@
 import { QdrantClient } from "@qdrant/js-client-rest";
 import "dotenv/config";
+import { pcaService } from "./src/services/rag/databaseService/pcaService";
 
 const qdrantUrl = process.env.QDRANT_URL || "http://localhost:6333";
 const qdrantCollection = process.env.QDRANT_COLLECTION || "rag_documents_v3";
 const qdrantApiKey = process.env.QDRANT_API_KEY || "";
 const qdrant = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
-const VECTOR_SIZE = parseInt(process.env.VECTOR_SIZE || "768", 10);
+const VECTOR_SIZE = pcaService.isEnabled() ? pcaService.getTargetDimensions() : pcaService.getOriginalDimensions();
 
 async function initQdrant() {
   try {

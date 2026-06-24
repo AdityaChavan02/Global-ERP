@@ -7,7 +7,7 @@ const client = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
 
 async function checkQdrant() {
   try {
-    const res = await client.scroll('is_code_2026', {
+    const res = await client.scroll('is_code', {
       filter: {
         must: [
           { key: "contentType", match: { value: "IMAGE" } },

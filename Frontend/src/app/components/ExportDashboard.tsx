@@ -185,16 +185,7 @@ const getSubmissionQuotedTotal = (sub: any): number | null => {
     return Number.isFinite(num) ? num : null;
 };
 
-// Returns a tailwind class for a rate cell based on where it falls between
-// the lowest (green = best) and highest (red = worst) quoted amounts.
-const getRateColorClass = (amount: number | null, min: number, max: number): string => {
-    if (amount === null) return "text-gray-900 font-bold";
-    if (min === max) return "bg-green-50 text-green-900 font-bold";
-    const ratio = (amount - min) / (max - min);
-    if (ratio <= 0.33) return "bg-green-50 text-green-900 font-bold";
-    if (ratio <= 0.66) return "bg-yellow-50 text-yellow-900 font-bold";
-    return "bg-red-50 text-red-900 font-bold";
-};
+
 
 export default function ExportDashboard() {
     const [activeTab, setActiveTab] = useState<"onboarding" | "master" | "rejected" | "inquiry">("onboarding");
@@ -2243,14 +2234,7 @@ function InquiryDashboardSection() {
         }
     };
 
-    // ── Rate comparison: compute min/max quoted totals across all
-    // submissions for the currently selected inquiry, so each row in the
-    // "Vendor Rate Comparison" table can be color-coded relative to the rest.
-    const submittedAmounts = submissions
-        .map((sub) => getSubmissionQuotedTotal(sub))
-        .filter((amt): amt is number => amt !== null);
-    const minQuotedAmount = submittedAmounts.length ? Math.min(...submittedAmounts) : 0;
-    const maxQuotedAmount = submittedAmounts.length ? Math.max(...submittedAmounts) : 0;
+
 
     return (
         <>
@@ -2429,22 +2413,6 @@ function InquiryDashboardSection() {
                                 <div className="mt-6 pt-6 border-t border-gray-300">
                                     <h3 className="text-base font-bold text-[#010073] mb-4">Vendor Rate Comparison</h3>
 
-                                    {/* Color legend */}
-                                    <div className="flex items-center gap-4 mb-3 text-xs text-gray-600">
-                                        <span className="inline-flex items-center gap-1.5">
-                                            <span className="h-3 w-3 rounded border border-green-300 bg-green-50"></span>
-                                            Lowest / Best Rate
-                                        </span>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            <span className="h-3 w-3 rounded border border-yellow-300 bg-yellow-50"></span>
-                                            Medium Rate
-                                        </span>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            <span className="h-3 w-3 rounded border border-red-300 bg-red-50"></span>
-                                            Highest Rate
-                                        </span>
-                                    </div>
-
                                     <div className="overflow-x-auto rounded-lg border border-gray-200">
                                         <table className="w-full text-sm">
                                             <thead className="bg-[#010073] text-white">
@@ -2460,11 +2428,9 @@ function InquiryDashboardSection() {
                                             <tbody>
                                                 {submissions.map((sub, idx) => {
                                                     const amount = sub.sectionD?.charges?.total || sub.sectionF1?.total || sub.sectionF2?.total || sub.sectionE?.charges?.total || "-";
-                                                    const numericAmount = getSubmissionQuotedTotal(sub);
                                                     const currency = sub.sectionD?.charges?.totalCurrency || "INR";
                                                     const paymentTerms = sub.sectionF?.paymentTerms || sub.sectionG?.paymentTerms || "-";
                                                     const validity = sub.sectionF?.rateValidity || sub.sectionG?.rateValidity || sub.sectionE?.rateValidity || "-";
-                                                    const rateColorClass = getRateColorClass(numericAmount, minQuotedAmount, maxQuotedAmount);
 
                                                     return (
                                                         <tr key={sub.id} className={`border-b hover:bg-gray-50 ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
@@ -2477,7 +2443,7 @@ function InquiryDashboardSection() {
                                                                     {sub.status}
                                                                 </span>
                                                             </td>
-                                                            <td className={`px-4 py-3 text-right ${rateColorClass}`}>
+                                                            <td className="px-4 py-3 text-right font-bold text-gray-900">
                                                                 {typeof amount === 'number' ? `₹ ${amount.toLocaleString()}` : amount}
                                                             </td>
                                                             <td className="px-4 py-3">{currency}</td>
@@ -2490,23 +2456,26 @@ function InquiryDashboardSection() {
                                         </table>
                                     </div>
 
-                                    {/* Summary Stats */}
-                                    <div className="grid grid-cols-2 gap-4 md:grid-cols-4 mt-4">
-                                        <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
-                                            <p className="text-xs font-bold text-blue-600 mb-1">TOTAL VENDORS</p>
-                                            <p className="text-2xl font-bold text-blue-900">{submissions.length}</p>
+                                    {/* Summary Stats Row */}
+                                    <div className="flex flex-wrap items-center gap-6 mt-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Total Vendors:</span>
+                                            <span className="font-extrabold text-[#010073] text-lg">{submissions.length}</span>
                                         </div>
-                                        <div className="rounded-lg bg-green-50 border border-green-200 p-4">
-                                            <p className="text-xs font-bold text-green-600 mb-1">APPROVED</p>
-                                            <p className="text-2xl font-bold text-green-900">{submissions.filter(s => s.status === 'APPROVED').length}</p>
+                                        <div className="h-4 w-px bg-gray-300 hidden sm:block"></div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Approved:</span>
+                                            <span className="font-extrabold text-green-700 text-lg">{submissions.filter(s => s.status === 'APPROVED').length}</span>
                                         </div>
-                                        <div className="rounded-lg bg-yellow-50 border border-yellow-200 p-4">
-                                            <p className="text-xs font-bold text-yellow-600 mb-1">PENDING</p>
-                                            <p className="text-2xl font-bold text-yellow-900">{submissions.filter(s => s.status === 'SUBMITTED').length}</p>
+                                        <div className="h-4 w-px bg-gray-300 hidden sm:block"></div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Pending:</span>
+                                            <span className="font-extrabold text-yellow-700 text-lg">{submissions.filter(s => s.status === 'SUBMITTED').length}</span>
                                         </div>
-                                        <div className="rounded-lg bg-red-50 border border-red-200 p-4">
-                                            <p className="text-xs font-bold text-red-600 mb-1">REJECTED</p>
-                                            <p className="text-2xl font-bold text-red-900">{submissions.filter(s => s.status === 'REJECTED').length}</p>
+                                        <div className="h-4 w-px bg-gray-300 hidden sm:block"></div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Rejected:</span>
+                                            <span className="font-extrabold text-red-700 text-lg">{submissions.filter(s => s.status === 'REJECTED').length}</span>
                                         </div>
                                     </div>
 

@@ -32,7 +32,7 @@ async function run() {
     console.log(`Created Job ID: ${job.id}`);
     
     // Run pipeline synchronously for the script so it doesn't exit prematurely
-    await ingestionService.processDocument(job.id, doc.id, documentPath);
+    await ingestionService.processDocument(job.id, doc.id, documentPath, "is_code");
     
     console.log("Ingestion fully completed!");
   } catch (error) {

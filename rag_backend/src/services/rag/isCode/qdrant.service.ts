@@ -1,6 +1,7 @@
 require('dotenv').config();
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { ChunkMetadata } from './chunking.service';
+import { pcaService } from '../databaseService/pcaService';
 
 const qdrantUrl = process.env.QDRANT_URL || "http://localhost:6333";
 const qdrantApiKey = process.env.QDRANT_API_KEY || "";
@@ -11,7 +12,7 @@ export class QdrantService {
     this.client = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
   }
 
-  async ensureCollection(collectionName: string, vectorSize: number = 2048) { 
+  async ensureCollection(collectionName: string, vectorSize: number = pcaService.isEnabled() ? pcaService.getTargetDimensions() : pcaService.getOriginalDimensions()) { 
     try {
       const collections = await this.client.getCollections();
       const exists = collections.collections.some(c => c.name === collectionName);

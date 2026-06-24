@@ -8,12 +8,13 @@ import { v4 as uuidv4 } from "uuid";
 import { v2 as cloudinary } from "cloudinary";
 import { registerUpload } from "./uploadRegistry";
 import { extractPdfImages, ExtractedPdfImage } from "./pdfImageExtractor";
+import { pcaService } from "./pcaService";
 
 const qdrantUrl = process.env.QDRANT_URL || "http://localhost:6333";
 const qdrantCollection = process.env.QDRANT_COLLECTION || "rag_documents_v3";
 const qdrantApiKey = process.env.QDRANT_API_KEY || "";
 const qdrant = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
-const VECTOR_SIZE = parseInt(process.env.VECTOR_SIZE || "768", 10);
+const getVectorSize = () => pcaService.isEnabled() ? pcaService.getTargetDimensions() : pcaService.getOriginalDimensions();
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -179,8 +180,8 @@ export async function ingestDocument(
       const chunkText = chunks[i].pageContent;
       const embedding = await generateEmbedding(chunkText);
       
-      if (embedding.length !== VECTOR_SIZE) {
-        throw new Error(`Embedding dimension mismatch. Expected ${VECTOR_SIZE}, got ${embedding.length}`);
+      if (embedding.length !== getVectorSize()) {
+        throw new Error(`Embedding dimension mismatch. Expected ${getVectorSize()}, got ${embedding.length}`);
       }
 
       const chunkId = uuidv4();
@@ -247,8 +248,8 @@ export async function ingestDocument(
       try {
         const embedding = await generateEmbedding(imageDescription);
         
-        if (embedding.length !== VECTOR_SIZE) {
-          console.warn(`[DocumentIngestionService] Skipping image point — embedding size mismatch`);
+        if (embedding.length !== getVectorSize()) {
+          console.warn(`[DocumentIngestionService] Skipping image point — embedding size mismatch (expected ${getVectorSize()}, got ${embedding.length})`);
           continue;
         }
 

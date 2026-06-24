@@ -11,7 +11,7 @@ async function search() {
     let totalImages = 0;
     
     do {
-      const res = await client.scroll('is_code_2026', {
+      const res = await client.scroll('is_code', {
         filter: {
           must: [
             { key: "contentType", match: { value: "IMAGE" } }

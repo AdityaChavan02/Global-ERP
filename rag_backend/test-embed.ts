@@ -1,5 +1,6 @@
-import { generateEmbedding } from "./src/services/rag/databaseService/embeddingService";
 import "dotenv/config";
+import { generateEmbedding } from "./src/services/rag/databaseService/embeddingService";
+
 
 async function main() {
   const result = await generateEmbedding("hello world");

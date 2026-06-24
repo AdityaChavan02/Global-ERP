@@ -55,7 +55,7 @@ async function runBatch() {
 
         // 3. Process Document
         console.log(`[BatchIngest] Starting ingestion for Job: ${job.id} | File: ${file.name}`);
-        await ingestionService.processDocument(job.id, doc.id, fullGsPath);
+        await ingestionService.processDocument(job.id, doc.id, fullGsPath, "sp7_2026");
         console.log(`[BatchIngest] Finished ingestion for: ${file.name}`);
       });
 

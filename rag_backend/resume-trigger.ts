@@ -72,8 +72,8 @@ async function resumeIngestion(localPdfPath: string, documentPath: string) {
 
     console.log('[Resume] 5/5 Upserting vectors and metadata into Qdrant...');
     if (vectors.length > 0) {
-      await qdrantService.ensureCollection(vectors[0].length);
-      await qdrantService.upsertChunks(chunks, vectors);
+      await qdrantService.ensureCollection("is_code", vectors[0].length);
+      await qdrantService.upsertChunks("is_code", chunks, vectors);
     }
     
     await prisma.document.update({

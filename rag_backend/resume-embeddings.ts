@@ -33,8 +33,8 @@ async function embedExistingChunks(documentPath: string) {
 
     console.log('[Resume Embeddings] Upserting vectors and metadata into Qdrant...');
     if (vectors.length > 0) {
-      await qdrantService.ensureCollection(vectors[0].length);
-      await qdrantService.upsertChunks(chunksFromDb as any, vectors);
+      await qdrantService.ensureCollection("is_code", vectors[0].length);
+      await qdrantService.upsertChunks("is_code", chunksFromDb as any, vectors);
     }
     
     await prisma.document.update({
