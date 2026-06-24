@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { useFormNavigation } from '../hooks/useFormNavigation';
 
 interface ITAsset {
   assetName: string;
@@ -44,6 +45,8 @@ const initialGeneralAssetData = {
 };
 
 export default function AssetManagementForm() {
+  const containerRef = useRef<HTMLFormElement>(null);
+  useFormNavigation(containerRef);
   const navigate = useNavigate();
   const [assetFormTab, setAssetFormTab] = useState<"Vendor Appliance" | "IT Asset">("IT Asset");
   const [itAssetFormData, setItAssetFormData] = useState(initialItAssetData);
@@ -85,7 +88,7 @@ export default function AssetManagementForm() {
             </button>
           </div>
 
-          <form onSubmit={async (e) => {
+          <form ref={containerRef} onSubmit={async (e) => {
             e.preventDefault();
             try {
               if (assetFormTab === "IT Asset") {

@@ -4,6 +4,7 @@ import { FormSubmitHeader } from "./FormSubmitHeader";
 import { getESISubmission } from "../services/formSubmissionApi";
 import esicLogo from "../../imports/image-17.jpg";
 import "./ESIForm1.css";
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -189,6 +190,9 @@ function SigLine({ width = 180 }: { width?: number }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function ESIForm1() {
+  const containerRef = useRef<any>(null);
+  useFormNavigation(containerRef);
+
   const [searchParams] = useSearchParams();
   const candidateId = searchParams.get("candidateId");
   const autoPrint = searchParams.get("autoPrint") === "true";
@@ -242,7 +246,7 @@ export default function ESIForm1() {
   };
 
   return (
-    <div
+    <div ref={containerRef}
       className="min-h-screen flex flex-col items-center pb-5 gap-4"
       style={{ background: "#d0d0d0", fontFamily: "'Times New Roman', Times, serif" }}
     >

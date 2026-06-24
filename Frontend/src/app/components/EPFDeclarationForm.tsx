@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { SharedLogo } from './SharedLogo';
 import { FormSubmitHeader } from './FormSubmitHeader';
 import { getEPFSubmission } from '../services/formSubmissionApi';
+import { useFormNavigation } from '../hooks/useFormNavigation';
 import './EPFDeclarationForm.css';
 
 interface FormData {
@@ -48,6 +49,8 @@ interface FormData {
 }
 
 const EPFDeclarationForm: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  useFormNavigation(containerRef);
   const [searchParams] = useSearchParams();
   const candidateId = searchParams.get("candidateId");
   const autoPrint = searchParams.get("autoPrint") === "true";
@@ -154,7 +157,7 @@ const EPFDeclarationForm: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col items-center min-h-screen bg-[#d0d0d0]">
+    <div ref={containerRef} className="flex flex-col items-center min-h-screen bg-[#d0d0d0]">
       <FormSubmitHeader
         formTitle="EPF New Form No. 11"
         storageKeyPrefix="epf_submission_"

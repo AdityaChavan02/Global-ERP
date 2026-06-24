@@ -37,7 +37,7 @@ export async function runIngestionWorker(documentPath: string) {
 
     // Run ingestion asynchronously in the background
     setImmediate(() => {
-      ingestionService.processDocument(job.id, doc!.id, documentPath)
+      ingestionService.processDocument(job.id, doc!.id, documentPath, process.env.QDRANT_COLLECTION || 'vault_rag_openrouter')
         .catch(err => console.error('[Worker] Fatal error:', err));
     });
 

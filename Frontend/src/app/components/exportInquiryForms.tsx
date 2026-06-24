@@ -4,6 +4,7 @@ import { OceanFreightInquiryForm } from "./OceanFreightInquiryForm";
 import { PackingLabellingWarehouseRFQForm } from "./PackingLabellingWarehouseRFQForm";
 import { AirFreightInquiryForm } from "./AirFreightInquiryForm";
 import { inquiryApi } from "../services/apiClient";
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 /**
  * ExportInquiryForms — Router/wrapper component for all export inquiry form types.
@@ -81,53 +82,58 @@ export const ExportInquiryForms: React.FC = () => {
     );
   }
 
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  useFormNavigation(containerRef);
+
   // Route to the correct form component based on formType
-  switch (formType) {
-    case "PACKING_LABELLING_WH_RFQ":
-      return (
-        <PackingLabellingWarehouseRFQForm
-          token={token}
-          onSubmitSuccess={() => {
-            console.log("Packing/Labelling/Warehouse RFQ submitted successfully");
-          }}
-        />
-      );
+  const formComponent = (() => {
+    switch (formType) {
+      case "PACKING_LABELLING_WH_RFQ":
+        return (
+          <PackingLabellingWarehouseRFQForm
+            token={token}
+            onSubmitSuccess={() => {
+              console.log("Packing/Labelling/Warehouse RFQ submitted successfully");
+            }}
+          />
+        );
 
-    case "AIR_FREIGHT":
-      return (
-        <AirFreightInquiryForm
-          token={token}
-          onSubmitSuccess={() => {
-            console.log("Air Freight Inquiry submitted successfully");
-          }}
-        />
-      );
+      case "AIR_FREIGHT":
+        return (
+          <AirFreightInquiryForm
+            token={token}
+            onSubmitSuccess={() => {
+              console.log("Air Freight Inquiry submitted successfully");
+            }}
+          />
+        );
 
-    case "OCEAN_FREIGHT":
-      return (
-        <OceanFreightInquiryForm
-          token={token}
-          onSubmitSuccess={() => {
-            console.log("Form submitted successfully");
-          }}
-        />
-      );
-    default:
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-gray-50">
-          <div className="max-w-md rounded-lg bg-white p-8 text-center shadow-lg">
-            <h1 className="mb-2 text-2xl font-bold text-gray-900">Unsupported Inquiry Form</h1>
-            <p className="text-gray-600">This inquiry type is not mapped to an active vendor form. Please contact the export team.</p>
+      case "OCEAN_FREIGHT":
+        return (
+          <OceanFreightInquiryForm
+            token={token}
+            onSubmitSuccess={() => {
+              console.log("Form submitted successfully");
+            }}
+          />
+        );
+      default:
+        return (
+          <div className="flex min-h-screen items-center justify-center bg-gray-50">
+            <div className="max-w-md rounded-lg bg-white p-8 text-center shadow-lg">
+              <h1 className="mb-2 text-2xl font-bold text-gray-900">Unsupported Inquiry Form</h1>
+              <p className="text-gray-600">This inquiry type is not mapped to an active vendor form. Please contact the export team.</p>
+            </div>
           </div>
-        </div>
-      );
+        );
+    }
+  })();
 
-    // Future form types:
-    // case "RAIL_FREIGHT":
-    //   return <RailFreightInquiryForm token={token} />;
-    // case "ROAD_FREIGHT":
-    //   return <RoadFreightInquiryForm token={token} />;
-  }
+  return (
+    <div ref={containerRef} className="w-full h-full">
+      {formComponent}
+    </div>
+  );
 };
 
 export default ExportInquiryForms;

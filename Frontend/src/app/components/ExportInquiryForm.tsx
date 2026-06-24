@@ -4,6 +4,7 @@ import { OceanFreightInquiryForm } from "./OceanFreightInquiryForm";
 import { PackingLabellingWarehouseRFQForm } from "./PackingLabellingWarehouseRFQForm";
 import { AirFreightInquiryForm } from "./AirFreightInquiryForm";
 import { inquiryApi } from "../services/apiClient";
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 export const ExportInquiryForm: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -69,43 +70,54 @@ export const ExportInquiryForm: React.FC = () => {
     );
   }
 
-  if (formType === "PACKING_LABELLING_WH_RFQ") {
-    return (
-      <PackingLabellingWarehouseRFQForm
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  useFormNavigation(containerRef);
+
+  const formComponent = (() => {
+    if (formType === "PACKING_LABELLING_WH_RFQ") {
+      return (
+        <PackingLabellingWarehouseRFQForm
+          token={token}
+          onSubmitSuccess={() => {
+            console.log("Packing/Labelling/Warehouse RFQ submitted successfully");
+          }}
+        />
+      );
+    }
+
+    if (formType === "AIR_FREIGHT") {
+      return (
+        <AirFreightInquiryForm
+          token={token}
+          onSubmitSuccess={() => {
+            console.log("Air Freight Inquiry submitted successfully");
+          }}
+        />
+      );
+    }
+
+    if (formType === "OCEAN_FREIGHT") return (
+      <OceanFreightInquiryForm
         token={token}
         onSubmitSuccess={() => {
-          console.log("Packing/Labelling/Warehouse RFQ submitted successfully");
+          console.log("Form submitted successfully");
         }}
       />
     );
-  }
 
-  if (formType === "AIR_FREIGHT") {
     return (
-      <AirFreightInquiryForm
-        token={token}
-        onSubmitSuccess={() => {
-          console.log("Air Freight Inquiry submitted successfully");
-        }}
-      />
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="max-w-md rounded-lg bg-white p-8 text-center shadow">
+          <h1 className="mb-2 text-2xl font-bold text-gray-900">Unsupported Inquiry Form</h1>
+          <p className="text-gray-700">This inquiry type is not mapped to an active vendor form. Please contact the export team.</p>
+        </div>
+      </div>
     );
-  }
-
-  if (formType === "OCEAN_FREIGHT") return (
-    <OceanFreightInquiryForm
-      token={token}
-      onSubmitSuccess={() => {
-        console.log("Form submitted successfully");
-      }}
-    />
-  );
+  })();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="max-w-md rounded-lg bg-white p-8 text-center shadow">
-        <h1 className="mb-2 text-2xl font-bold text-gray-900">Unsupported Inquiry Form</h1>
-        <p className="text-gray-700">This inquiry type is not mapped to an active vendor form. Please contact the export team.</p>
-      </div>
+    <div ref={containerRef} className="w-full h-full">
+      {formComponent}
     </div>
   );
 };

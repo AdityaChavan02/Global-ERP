@@ -4,6 +4,7 @@ import { Plus, Trash2, Upload, CheckCircle2, RefreshCw, Building2 } from "lucide
 import { notify } from "./ui/notify";
 import { vendorRegistrationApi } from "../services/apiClient";
 import { uploadFileToFirebase } from "../utils/firebaseStorage";
+import { useFormNavigation } from "../hooks/useFormNavigation";
 
 interface VendorRegistrationFormProps {
     onClose?: () => void;
@@ -60,6 +61,8 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         return false;
     });
     const [submitting, setSubmitting] = useState(false);
+    const containerRef = useRef<HTMLDivElement>(null);
+    useFormNavigation(containerRef);
 
     // ── Section A ──────────────────────────────────────────────────────────────
     const [companyProfile, setCompanyProfile] = useState({
@@ -292,7 +295,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
     }
 
     return (
-        <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+        <div ref={containerRef} className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
             {/* ── Top Navigation Bar ── */}
             <header className="sticky top-0 z-40 border-b border-white/10 bg-[#010073] shadow-[0_10px_35px_rgba(1,0,115,0.18)]">
                 <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-4">

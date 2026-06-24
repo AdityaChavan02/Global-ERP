@@ -33,7 +33,10 @@ import { exportHeadApi, inquiryApi } from "../services/apiClient";
 import { printVendorRegistrationForm, VendorPDFData } from "./ExportVendorRegistrationPdf";
 import { printInquiryResponse } from "./ExportInquiryResponsePdf";
 import { AirportSearchInput } from "./AirportSearchInput";
-import { ContainerTypeSelect } from "./ContainerTypeSelect";  // Add this line with your other imports
+import { ContainerTypeSelect } from "./ContainerTypeSelect";
+import { useFormNavigation } from "../hooks/useFormNavigation";
+import React, { useRef } from 'react';
+
 const logisticsModes = [
     "Air",
     "Sea",
@@ -608,6 +611,9 @@ function CreateInquiryModal({
     const [dimensionRows, setDimensionRows] = useState([{ ...emptyDimRow }]);
     const [selectedFormType, setSelectedFormType] = useState<'OCEAN_FREIGHT' | 'PACKING_LABELLING_WH_RFQ' | 'AIR_FREIGHT'>('OCEAN_FREIGHT');
 
+    const containerRef = useRef<HTMLFormElement>(null);
+    useFormNavigation(containerRef);
+
     // RFQ-specific state
     const emptyRfqSectionA = { inquiryRefNo: '', shipmentReference: '', warehouseType: '', purpose: '', serviceType: '', validityRequiredTill: '' };
     const emptyRfqSectionB = { commodityDescription: '', totalQuantity: '', unit: '', grossWeight: '', grossWeightUnit: 'KG', dimensions: '', packingMaterial: [] as string[], ispm15Compliance: '', unPackagingCode: '', exportDestination: '', specialPackingInstructions: [] as string[], specialPackingInstructionsOther: '' };
@@ -716,6 +722,7 @@ function CreateInquiryModal({
                     <button onClick={onClose} className="text-2xl text-white hover:text-gray-200">x</button>
                 </div>
                 <form
+                    ref={containerRef}
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (selectedVendors.length === 0) { notify.error('Please select at least one vendor.'); return; }
