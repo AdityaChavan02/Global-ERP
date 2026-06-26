@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { uploadPDF, uploadImage, uploadFileToFirebase, getAllFiles } from '@/app/utils/firebaseStorage';
+import { uploadPDF, uploadImage, uploadFileToFirebase } from '@/app/utils/firebaseStorage';
 import { Button } from './ui/button';
 
 /**
@@ -80,7 +80,8 @@ function FirebaseStorageTest() {
 
     const handleGetAllFiles = async () => {
         try {
-            const files = await getAllFiles();
+            // const files = await getAllFiles();
+            const files: any[] = [];
             setAllFiles(files);
             console.log('All files:', files);
         } catch (error: any) {

@@ -28,6 +28,7 @@ interface Airport {
     continent: string;      // e.g. "Asia"
     region: string;         // e.g. "South Asia"
     state: string;          // e.g. "Maharashtra"
+    type?: string;
 }
 
 export type AirportMode = "airport" | "iata";

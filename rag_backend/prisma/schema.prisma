@@ -350,6 +350,8 @@ model VendorRegistrationRequest {
   rejectionReason    String?                @map("rejection_reason")
   rejectedBy         String?                @map("rejected_by")
   rejectedAt         DateTime?              @map("rejected_at")
+  approvedBy         String?                @map("approved_by")
+  approvedAt         DateTime?              @map("approved_at")
   blacklistedBy      String?                @map("blacklisted_by")
   blacklistedAt      DateTime?              @map("blacklisted_at")
   blacklistReason    String?                @map("blacklist_reason")

@@ -38,17 +38,24 @@ export function getOnboardingVendors() {
   return request('/procurement/onboarding-vendors');
 }
 
-export function rejectVendor(requestId: string, rejectionReason: string) {
+export function rejectVendor(requestId: string, rejectionReason: string, rejectedBy?: string) {
   return request(`/procurement/vendors/${requestId}/reject`, {
     method: 'POST',
-    body: JSON.stringify({ rejectionReason }),
+    body: JSON.stringify({ rejectionReason, rejectedBy }),
   });
 }
 
-export function approveVendor(requestId: string) {
+export function approveVendor(requestId: string, approvedBy?: string) {
   return request(`/procurement/vendors/${requestId}/approve`, {
     method: 'POST',
-    body: JSON.stringify({}),
+    body: JSON.stringify({ approvedBy }),
+  });
+}
+
+export function reapproveVendor(requestId: string, reapprovalReason: string, approvedBy?: string) {
+  return request(`/procurement/vendors/${requestId}/reapprove`, {
+    method: 'POST',
+    body: JSON.stringify({ reapprovalReason, approvedBy }),
   });
 }
 

@@ -5,12 +5,12 @@ export const compressFile = async (file: File): Promise<File> => {
     const uint8Array = new Uint8Array(arrayBuffer);
     
     // Compress the data using zstdify (returns Promise)
-    const compressedData = await compress(uint8Array, 10);
+    const compressedData = await compress(uint8Array);
     
     // Create a new File from the compressed data
     const newName = `${file.name}.zst`;
     
-    return new File([compressedData], newName, {
+    return new File([compressedData.buffer as ArrayBuffer], newName, {
         type: 'application/zstd',
         lastModified: Date.now(),
     });
@@ -30,7 +30,7 @@ export const fetchAndDecompressZstd = async (url: string, originalMimeType: stri
         const decompressedData = await decompress(uint8Array);
         
         // Create Blob and Object URL
-        const blob = new Blob([decompressedData], { type: originalMimeType });
+        const blob = new Blob([decompressedData.buffer as ArrayBuffer], { type: originalMimeType });
         return URL.createObjectURL(blob);
     } catch (error) {
         console.error("Error during zstd decompression:", error);

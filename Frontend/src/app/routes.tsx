@@ -16,7 +16,7 @@ import ESIForm1 from "./components/ESIForm1";
 import EPFDeclarationForm from "./components/EPFDeclarationForm";
 import EPFForm2 from "./components/NominationandDeclarationForm";
 import VendorRegistrationSuccess from "./components/VendorRegistrationSuccess";
-import ExportInquiryForms from "./components/ExportInquiryForms";
+import ExportInquiryForms from "./components/exportInquiryForms";
 import { ExportInquiryForm as ExportInquiryFormPage } from "./components/ExportInquiryForm";
 import StructuralDashboard from "./components/StructuralDashboard";
 

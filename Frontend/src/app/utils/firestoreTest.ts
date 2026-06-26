@@ -1,4 +1,6 @@
-import { db } from '@/config/firebase';
+import { app } from '@/config/firebase';
+import { getFirestore } from 'firebase/firestore';
+const db = getFirestore(app);
 import {
     collection,
     addDoc,

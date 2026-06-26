@@ -524,10 +524,10 @@ export const getOnboardingVendors = async (req: Request, res: Response) => {
 export const rejectVendor = async (req: Request, res: Response) => {
   const requestIdRaw = req.params.requestId;
   const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
-  const { rejectionReason } = req.body;
+  const { rejectionReason, rejectedBy } = req.body;
 
 
-  console.log(`📝 rejectVendor called for requestId: ${requestId}, reason: ${rejectionReason}`);
+  console.log(`📝 rejectVendor called for requestId: ${requestId}, reason: ${rejectionReason}, rejectedBy: ${rejectedBy}`);
 
   if (!rejectionReason) {
     return res.status(400).json({ success: false, message: "Rejection reason is required" });
@@ -553,7 +553,7 @@ export const rejectVendor = async (req: Request, res: Response) => {
       data: {
         status: "REJECTED",
         rejectionReason,
-        rejectedBy: "Procurement Admin",
+        rejectedBy: rejectedBy || "Procurement Admin",
         rejectedAt: new Date(),
       },
     });
@@ -580,8 +580,9 @@ export const rejectVendor = async (req: Request, res: Response) => {
 export const approveVendor = async (req: Request, res: Response) => {
   const requestIdRaw = req.params.requestId;
   const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+  const { approvedBy } = req.body;
 
-  console.log(`📝 approveVendor called for requestId: ${requestId}`);
+  console.log(`📝 approveVendor called for requestId: ${requestId}, approvedBy: ${approvedBy}`);
 
   if (!isUUID(requestId)) {
     return res.status(400).json({ success: false, message: "Invalid requestId format" });
@@ -601,7 +602,11 @@ export const approveVendor = async (req: Request, res: Response) => {
     // 1. Mark the registration request as APPROVED
     const updated = await prisma.vendorRegistrationRequest.update({
       where: { id: requestId },
-      data: { status: "APPROVED" },
+      data: { 
+        status: "APPROVED",
+        approvedBy: approvedBy || "Procurement Admin",
+        approvedAt: new Date()
+      },
     });
 
     // 2. Pull the submitted form data to populate the Vendor master table
@@ -671,10 +676,110 @@ export const approveVendor = async (req: Request, res: Response) => {
       }
     }
 
-    return res.json({ success: true, data: updated, vendorMaster });
+    return res.json({ success: true, data: vendorMaster, registrationStatus: updated.status });
   } catch (error) {
     console.error(`❌ Error approving vendor ${requestId}:`, error);
     return res.status(500).json({ success: false, message: "Failed to approve vendor", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};
+
+// Re-approve a previously rejected vendor registration
+export const reapproveVendor = async (req: Request, res: Response) => {
+  const requestIdRaw = req.params.requestId;
+  const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
+  const { reapprovalReason, approvedBy } = req.body;
+
+  console.log(`📝 reapproveVendor called for requestId: ${requestId}, reapprovalReason: ${reapprovalReason}, approvedBy: ${approvedBy}`);
+
+  if (!isUUID(requestId)) {
+    return res.status(400).json({ success: false, message: "Invalid requestId format" });
+  }
+
+  try {
+    const existing = await prisma.vendorRegistrationRequest.findUnique({
+      where: { id: requestId },
+      select: { status: true, procurementRemarks: true },
+    });
+    if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
+
+    if (existing.status !== "REJECTED") {
+      return res.status(400).json({ success: false, message: `Cannot reapprove vendor in ${existing.status} status. Only rejected vendors can be reapproved.` });
+    }
+
+    // Append reapproval reason to procurementRemarks
+    const existingRemarks = existing.procurementRemarks ? existing.procurementRemarks + '\n' : '';
+    const newRemarks = `${existingRemarks}[Re-approved by ${approvedBy || "Admin"}]: ${reapprovalReason || "No reason provided"}`;
+
+    // 1. Mark the registration request as APPROVED
+    const updated = await prisma.vendorRegistrationRequest.update({
+      where: { id: requestId },
+      data: { 
+        status: "APPROVED",
+        approvedBy: approvedBy || "Procurement Admin",
+        approvedAt: new Date(),
+        procurementRemarks: newRemarks
+      },
+    });
+
+    // 2. Pull the submitted form data to populate the Vendor master table
+    const regData = await prisma.vendorRegistrationData.findUnique({
+      where: { registrationRequestId: requestId },
+    });
+
+    const formData: any = regData?.formData ?? {};
+    const companyProfile = formData?.companyProfile ?? {};
+
+    const companyName =
+      companyProfile?.legalName ||
+      updated.vendorCompany ||
+      "Unknown Vendor";
+    const vendorCategory = formData?.category || "—";
+    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
+    const contactPersonName = companyProfile?.contactPerson || "—";
+    const contactDetails =
+      companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "—";
+
+    // 3. Check if vendor already exists
+    const existingVendor = await prisma.vendor.findUnique({
+      where: { createdFromRequestId: requestId },
+    });
+
+    let vendorMaster;
+    if (existingVendor) {
+      // Re-approval: update existing vendor
+      vendorMaster = await prisma.vendor.update({
+        where: { createdFromRequestId: requestId },
+        data: {
+          companyName,
+          vendorCategory,
+          gstNumber,
+          contactPersonName,
+          contactDetails,
+          status: "ACTIVE"
+        },
+      });
+    } else {
+      // Create new vendor if they don't exist yet
+      const { generateNextVendorId } = await import("../utils/vendorSequence");
+      const vendorId = await generateNextVendorId();
+      vendorMaster = await prisma.vendor.create({
+        data: {
+          vendorId,
+          companyName,
+          vendorCategory,
+          gstNumber,
+          contactPersonName,
+          contactDetails,
+          createdFromRequestId: requestId,
+        },
+      });
+    }
+
+    console.log(`✅ Vendor ${requestId} re-approved successfully, assigned to Vendor ID ${vendorMaster.vendorId}`);
+    return res.json({ success: true, data: vendorMaster, registrationStatus: updated.status });
+  } catch (error) {
+    console.error(`❌ Error reapproving vendor ${requestId}:`, error);
+    return res.status(500).json({ success: false, message: "Failed to reapprove vendor", error: error instanceof Error ? error.message : "Unknown error" });
   }
 };
 

@@ -62,7 +62,7 @@ export default function PMGDashboard() {
       {masterDetailVendor && masterDetailMeta && (
         <MasterVendorDetailScreen
           vendor={masterDetailVendor}
-          masterVendor={masterDetailMeta}
+          masterVendor={masterDetailMeta as any}
           onClose={closeMasterVendorView}
         />
       )}

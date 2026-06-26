@@ -55,7 +55,28 @@ const escalationMatrixRows = [
   { srNo: "F", department: "Commercials / Quotations" },
 ];
 
-const financialYears = ["FY 2025-26", "FY 2024-25", "FY 2023-24", "FY 2022-23"];
+// Generate last 4 fiscal years dynamically based on current date
+const generateFinancialYears = (): string[] => {
+  const currentDate = new Date();
+  const currentMonth = currentDate.getMonth(); // 0-11 (Jan=0, Dec=11)
+  const currentYear = currentDate.getFullYear();
+  
+  // Indian FY runs April-March (April = month 3)
+  // If current month is April or later (3-11), we're in FY starting this year
+  // If current month is Jan-Mar (0-2), we're in FY that started last year
+  const currentFYStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
+  
+  const years: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const startYear = currentFYStartYear - i;
+    const endYear = startYear + 1;
+    years.push(`FY ${startYear}-${String(endYear).slice(-2)}`);
+  }
+  
+  return years;
+};
+
+const financialYears = generateFinancialYears();
 
 const CORE_STEPS = [
   { id: "company",    letter: "A", title: "Company profile",       sub: "Legal & contact info" },
@@ -200,8 +221,7 @@ export default function VendorRegistrationForm({
     accountName: "",
     accountNumber: "",
     ifscCode: "",
-    micrCode: "",
-    cancelledCheque: "",
+    micrCode: ""
   });
 
   // ── Section C ──────────────────────────────────────────────────────────────
@@ -390,6 +410,11 @@ export default function VendorRegistrationForm({
   };
 
   const handleSubmit = async () => {
+    if (!uploadedFiles["CancelledCheque"]) {
+      alert("A cancelled cheque must be uploaded to submit the registration.");
+      return;
+    }
+
     const vendorRegistration = {
       submittedAt: new Date().toISOString(),
       status: "Submitted",
@@ -573,14 +598,32 @@ export default function VendorRegistrationForm({
               className={inputCls} placeholder={`Enter ${label.toLowerCase()}`} />
           </FieldGroup>
         ))}
-        <FieldGroup label="Cancelled cheque submitted">
-          <select value={bankDetails.cancelledCheque}
-            onChange={(e) => setBank("cancelledCheque", e.target.value)}
-            className={`${inputCls} bg-white`}>
-            <option value="">Select…</option>
-            <option value="Yes">Yes</option>
-            <option value="No">No</option>
-          </select>
+        <FieldGroup label="Cancelled Cheque Copy">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between p-2.5 border border-gray-200 rounded-lg bg-gray-50/50">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-gray-500" />
+                <span className="text-xs font-semibold text-gray-700">Cheque Copy <span className="text-red-500">*</span></span>
+              </div>
+              <div className="flex items-center gap-3">
+                {uploadedFiles["CancelledCheque"] && (
+                  <span className="text-[10px] text-gray-500 truncate max-w-[120px]" title={getUploadedFileName(uploadedFiles["CancelledCheque"]) || ""}>
+                    {getUploadedFileName(uploadedFiles["CancelledCheque"])}
+                  </span>
+                )}
+                <button type="button" onClick={() => fileInputRefs.current["CancelledCheque"]?.click()}
+                  disabled={uploadingFiles["CancelledCheque"]}
+                  className="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold rounded border bg-white hover:bg-gray-50 transition-colors"
+                  style={{ borderColor: NAV, color: NAV }}>
+                  {uploadedFiles["CancelledCheque"] ? <RefreshCw className="w-3 h-3" /> : <Upload className="w-3 h-3" />}
+                  {uploadingFiles["CancelledCheque"] ? "..." : (uploadedFiles["CancelledCheque"] ? "Replace" : "Upload")}
+                </button>
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
+                  ref={(el) => { fileInputRefs.current["CancelledCheque"] = el; }}
+                  onChange={(e) => handleFileChange("CancelledCheque", e)} />
+              </div>
+            </div>
+          </div>
         </FieldGroup>
       </div>
     </>

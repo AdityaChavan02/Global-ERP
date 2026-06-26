@@ -34,7 +34,7 @@ import {
   FileSpreadsheet,
   Mail,
 } from "lucide-react";
-import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
+import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, reapproveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
 import { exportVendorsToExcel } from "../utils/vendorExcelGenerator";
 import { storage } from "../../config/firebase";
@@ -445,7 +445,21 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
             <VendorDetailField label="Account Number" value={vendor.bankDetails?.accountNumber} />
             <VendorDetailField label="IFSC Code" value={vendor.bankDetails?.ifscCode} />
             <VendorDetailField label="MICR Code" value={vendor.bankDetails?.micrCode} />
-            <VendorDetailField label="Cancelled Cheque Submitted" value={vendor.bankDetails?.cancelledCheque ? "Yes" : "No"} />
+            <div className="flex flex-col">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Cancelled Cheque Submitted</span>
+              <div className="flex items-center justify-between mt-0.5">
+                <span className="text-sm font-semibold text-gray-800">{vendor.bankDetails?.cancelledCheque === "Yes" ? "Yes" : "No"}</span>
+                {vendor.bankDetails?.cancelledCheque === "Yes" && !!getVendorDocumentFile(vendor, "CancelledCheque") && (
+                  <button
+                    type="button"
+                    onClick={() => openVendorDocumentForLabel(vendor, "CancelledCheque")}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                  >
+                    <Eye className="w-3 h-3" /> View
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
           {bankNote && (
             <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
@@ -1380,7 +1394,20 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <EditableField label="Branch Name" value={bank?.branch || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, branch: v }))} />
                   <EditableField label="Account Name" value={bank?.accountName || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, accountName: v }))} />
                   <EditableField label="MICR Code" value={bank?.micrCode || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, micrCode: v }))} />
+                <div className="flex flex-col">
                   <EditableSelect label="Cancelled Cheque Submitted" value={bank?.cancelledCheque || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, cancelledCheque: v }))} options={["Yes", "No"]} />
+                  {!isEditMode && bank?.cancelledCheque === "Yes" && !!getVendorDocumentFile(vendor, "CancelledCheque") && (
+                    <div className="mt-2">
+                      <button
+                        type="button"
+                        onClick={() => openVendorDocumentForLabel(vendor, "CancelledCheque")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                      >
+                        <Eye className="w-3 h-3" /> View Cheque
+                      </button>
+                    </div>
+                  )}
+                </div>
                 </div>
               </VendorDetailSection>
             </div>
@@ -1761,10 +1788,11 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
 // ─────────────────────────────────────────
 // Rejected History Full-Screen Overlay
 // ─────────────────────────────────────────
-function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
+function RejectedHistoryScreen({ vendors, onClose, onViewDetails, onReapprove }: {
   vendors: VendorRegistration[];
   onClose: () => void;
   onViewDetails: (v: VendorRegistration) => void;
+  onReapprove: (v: VendorRegistration) => void;
 }) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
@@ -1892,7 +1920,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                       "Contact Person",
                       "Rejected Date",
                       "Rejection Reason",
-                      "Status",
+                      "Rejected By",
                       "Actions",
                     ].map((col) => (
                       <th
@@ -1955,7 +1983,6 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                         {/* Rejected Date */}
                         <td className="px-4 py-4">
                           <div className="text-sm text-gray-700 font-medium">{fmt(vendor.rejectedAt || vendor.submittedAt)}</div>
-                          <div className="text-[11px] text-gray-400 mt-0.5">Submitted {fmt(vendor.submittedAt)}</div>
                         </td>
 
                         {/* Rejection Reason */}
@@ -1967,23 +1994,31 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                           </div>
                         </td>
 
-                        {/* Status */}
+                        {/* Rejected By */}
                         <td className="px-4 py-4">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-100 text-red-700 border border-red-200 rounded-full text-[10px] font-bold uppercase tracking-wide">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
-                            Rejected
+                          <span className="text-[11px] font-medium text-gray-800 bg-gray-100 px-2 py-1 rounded-md">
+                            {vendor.rejectedBy || "System / Unknown"}
                           </span>
                         </td>
 
                         {/* Actions */}
                         <td className="px-4 py-4 text-center">
-                          <button
-                            onClick={() => onViewDetails(vendor)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors whitespace-nowrap"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            View Details
-                          </button>
+                          <div className="flex flex-col items-start gap-2">
+                            <button
+                              onClick={() => onViewDetails(vendor)}
+                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              View Details
+                            </button>
+                            <button
+                              onClick={() => onReapprove(vendor)}
+                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-green-600 hover:text-green-800 transition-colors whitespace-nowrap"
+                            >
+                              <CheckCircle className="w-3.5 h-3.5" />
+                              Re-approve
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -2238,6 +2273,30 @@ export default function ProcurementDashboard() {
   const [isRejecting, setIsRejecting] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [blacklistReason, setBlacklistReason] = useState("");
+  const [showReapproveModal, setShowReapproveModal] = useState(false);
+  const [isReapproving, setIsReapproving] = useState(false);
+  const [reapprovalReason, setReapprovalReason] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+
+  useEffect(() => {
+    try {
+      const userStr = localStorage.getItem('user');
+      if (userStr) {
+        const userObj = JSON.parse(userStr);
+        if (userObj.email) setUserEmail(userObj.email);
+      }
+    } catch (e) {}
+  }, []);
+
+  const [approvedBy, setApprovedBy] = useState(userEmail);
+  const [rejectedBy, setRejectedBy] = useState(userEmail);
+
+  useEffect(() => {
+    if (userEmail) {
+      setApprovedBy(userEmail);
+      setRejectedBy(userEmail);
+    }
+  }, [userEmail]);
   const [generatedLink, setGeneratedLink] = useState("");
   const [showResendModal, setShowResendModal] = useState(false);
   const [resendFormData, setResendFormData] = useState<any>({
@@ -2377,10 +2436,11 @@ export default function ProcurementDashboard() {
   }, [fetchMasterVendors, fetchBlacklistedVendors]);
 
   const handleApprove = async (vendor: VendorRegistration) => {
+    const finalApprover = approvedBy.trim() || userEmail || "System";
     setIsApproving(true);
     try {
-      console.log(`📡 Approving vendor ${vendor.id} (requestId)`);
-      const resp: any = await approveVendor(vendor.id);
+      console.log(`📡 Approving vendor ${vendor.id} (requestId) by ${finalApprover}`);
+      const resp: any = await approveVendor(vendor.id, finalApprover);
       if (resp?.success || resp?.data) {
         console.log(`✅ Vendor approved successfully`);
         await fetchLive();
@@ -2393,15 +2453,17 @@ export default function ProcurementDashboard() {
     } finally {
       setIsApproving(false);
       setShowApproveModal(false);
+      setApprovedBy(userEmail);
     }
   };
 
   const handleReject = async () => {
     if (!selectedVendor || !rejectionReason.trim()) { alert("Please provide a rejection reason"); return; }
+    const finalRejecter = rejectedBy.trim() || userEmail || "System";
     setIsRejecting(true);
     try {
-      console.log(`📡 Rejecting vendor ${selectedVendor.id}`);
-      const resp: any = await rejectVendor(selectedVendor.id, rejectionReason);
+      console.log(`📡 Rejecting vendor ${selectedVendor.id} by ${finalRejecter}`);
+      const resp: any = await rejectVendor(selectedVendor.id, rejectionReason, finalRejecter);
       if (resp?.success || resp?.data) {
         console.log(`✅ Vendor rejected successfully`);
         await fetchLive();
@@ -2415,6 +2477,32 @@ export default function ProcurementDashboard() {
       setShowRejectModal(false);
       setSelectedVendor(null);
       setRejectionReason("");
+      setRejectedBy(userEmail);
+    }
+  };
+
+  const handleReapprove = async () => {
+    if (!selectedVendor || !reapprovalReason.trim()) { alert("Please provide a re-approval reason"); return; }
+    const finalApprover = approvedBy.trim() || userEmail || "System";
+    setIsReapproving(true);
+    try {
+      console.log(`📡 Re-approving vendor ${selectedVendor.id} by ${finalApprover}`);
+      const resp: any = await reapproveVendor(selectedVendor.id, reapprovalReason, finalApprover);
+      if (resp?.success || resp?.data) {
+        console.log(`✅ Vendor re-approved successfully`);
+        await fetchLive();
+        await fetchMasterVendors();
+        alert("Vendor re-approved successfully! They will now appear in the Master Vendor Table.");
+      }
+    } catch (error) {
+      console.error(`❌ Error re-approving vendor:`, error);
+      alert("Failed to re-approve vendor. Please try again.");
+    } finally {
+      setIsReapproving(false);
+      setShowReapproveModal(false);
+      setSelectedVendor(null);
+      setReapprovalReason("");
+      setApprovedBy(userEmail);
     }
   };
 
@@ -2452,8 +2540,8 @@ export default function ProcurementDashboard() {
   const openResendModal = (vendor: any) => {
     const existingLink = vendor.registrationLink || buildRegistrationLink(vendor.id, vendor.formToken);
     setResendFormData({
-      vendorEmail: vendor.vendorEmail || vendor.companyProfile?.email || '',
-      vendorCompany: vendor.vendorCompany || vendor.companyProfile?.legalName || '',
+      vendorEmail: vendor.vendorEmail || vendor.contactEmail || vendor.companyProfile?.email || '',
+      vendorCompany: vendor.vendorCompany || vendor.vendorName || vendor.companyProfile?.legalName || '',
       deadline: vendor.deadline || '',
       link: existingLink,
       requestId: vendor.id,
@@ -3280,6 +3368,7 @@ export default function ProcurementDashboard() {
           vendors={rejectedVendors}
           onClose={() => setShowRejectedScreen(false)}
           onViewDetails={(v) => setVfrVendor(v)}
+          onReapprove={(v) => { setSelectedVendor(v); setShowReapproveModal(true); }}
         />
       )}
 
@@ -3412,6 +3501,32 @@ export default function ProcurementDashboard() {
               <div className="flex gap-3">
                 <button onClick={() => { setShowRejectModal(false); setRejectionReason(""); }} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
                 <button onClick={handleReject} disabled={isRejecting} className={`flex-1 px-4 py-2.5 bg-red-600 text-white rounded-md text-sm font-semibold hover:bg-red-700 ${isRejecting ? 'opacity-70 cursor-wait' : ''}`}>{isRejecting ? 'Rejecting...' : 'Confirm Rejection'}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ Re-approve Modal ══ */}
+      {showReapproveModal && selectedVendor && (
+        <div className="fixed inset-0 bg-black/50 z-[210] flex items-center justify-center p-4" onClick={() => { setShowReapproveModal(false); setReapprovalReason(""); }}>
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-green-600">
+              <h2 className="text-sm font-semibold text-white">Re-approve Vendor</h2>
+              <button onClick={() => { setShowReapproveModal(false); setReapprovalReason(""); }} className="text-white/70 hover:text-white"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-11 h-11 rounded-full bg-green-100 flex items-center justify-center shrink-0"><CheckCircle className="w-6 h-6 text-green-600" /></div>
+                <div><p className="text-sm font-semibold text-gray-900">{selectedVendor.companyProfile?.legalName}</p><p className="text-xs text-gray-400">{selectedVendor.category}</p></div>
+              </div>
+              <div className="mb-5">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Re-approval Reason <span className="text-red-500">*</span></label>
+                <textarea value={reapprovalReason} onChange={(e) => setReapprovalReason(e.target.value)} rows={4} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-400/30 focus:border-green-400 resize-none" placeholder="Provide a detailed reason for re-approval..." />
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => { setShowReapproveModal(false); setReapprovalReason(""); }} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
+                <button onClick={handleReapprove} disabled={isReapproving} className={`flex-1 px-4 py-2.5 bg-green-600 text-white rounded-md text-sm font-semibold hover:bg-green-700 ${isReapproving ? 'opacity-70 cursor-wait' : ''}`}>{isReapproving ? 'Re-approving...' : 'Confirm Re-approval'}</button>
               </div>
             </div>
           </div>

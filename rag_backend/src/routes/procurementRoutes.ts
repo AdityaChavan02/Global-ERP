@@ -14,6 +14,7 @@ import {
   getVendorMasters,
   getBlacklistedVendors,
   sweepExpiredForms,
+  reapproveVendor,
 } from "../controllers/procurementController";
 import {
   startGSTVerification,
@@ -42,6 +43,7 @@ router.post("/procurement/sweep-expired", authMiddleware, sweepExpiredForms);
 
 // POST endpoint to reject a vendor
 router.post("/procurement/vendors/:requestId/reject", authMiddleware, rejectVendor);
+router.post("/procurement/vendors/:requestId/reapprove", authMiddleware, reapproveVendor);
 // POST endpoint to approve a vendor
 router.post("/procurement/vendors/:requestId/approve", authMiddleware, approveVendor);
 // POST endpoint to blacklist a vendor permanently
