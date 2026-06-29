@@ -364,6 +364,7 @@ model VendorRegistrationRequest {
   documents          VendorDocument[]
   escalationContacts VendorEscalationContact[]
   vendor             Vendor?
+  auditLogs          VendorAuditLog[]
 
   @@map("vendor_registration_requests")
 }
@@ -686,4 +687,19 @@ model OfferLetter {
   created_by          String?
   created_at          DateTime @default(now())
   updated_at          DateTime @updatedAt
+}
+
+
+model VendorAuditLog {
+  id                    String   @id @default(uuid()) @db.Uuid
+  registrationRequestId String   @db.Uuid
+  action                String
+  actor                 String
+  remarks               String?
+  metadata              Json?
+  createdAt             DateTime @default(now())
+
+  registrationRequest   VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+
+  @@map("vendor_audit_logs")
 }

@@ -85,6 +85,9 @@ def verify_gst(req: VerifyRequest):
         
     if details.get("errorCode") == "SWEB_9000":
         return {"status": "error", "message": "Invalid Captcha"}
+    elif details.get("errorCode") or details.get("errorMsg"):
+        msg = details.get("errorMsg") or details.get("message") or "Invalid GSTIN or Taxpayer Details not found."
+        return {"status": "error", "message": msg}
         
     # Success on details, fetch profile
     filing_data = []

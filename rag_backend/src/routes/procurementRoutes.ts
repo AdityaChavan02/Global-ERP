@@ -15,6 +15,8 @@ import {
   getBlacklistedVendors,
   sweepExpiredForms,
   reapproveVendor,
+  getVendorAuditLogs,
+  getAllVendorAuditLogs,
 } from "../controllers/procurementController";
 import {
   startGSTVerification,
@@ -61,6 +63,12 @@ router.get("/procurement/vendors/master", authMiddleware, getVendorMasters);
 
 // GET all blacklisted vendor registrations
 router.get("/procurement/vendors/blacklisted", authMiddleware, getBlacklistedVendors);
+
+// GET vendor audit logs
+router.get("/procurement/vendors/:requestId/audit-logs", authMiddleware, getVendorAuditLogs);
+
+// GET all audit logs globally
+router.get("/procurement/audit-logs", authMiddleware, getAllVendorAuditLogs);
 
 // ─────────────────────────────────────────
 // GST VERIFICATION ROUTES

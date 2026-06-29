@@ -5,9 +5,11 @@ import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import * as random from 'crypto';
 
+import * as https from 'https';
+
 interface GSTSession {
   sessionId: string;
-  axiosInstance: AxiosInstance;
+  cookies: string;
   createdAt: Date;
 }
 
@@ -36,6 +38,23 @@ const GST_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
 };
 
+const httpsAgent = new https.Agent({
+  rejectUnauthorized: false,
+  keepAlive: true,
+});
+
+const withRetry = async <T>(fn: () => Promise<T>, retries = 3): Promise<T> => {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      if (i === retries - 1) throw err;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  }
+  throw new Error("Max retries reached");
+};
+
 /**
  * Create a new GST verification session with fresh captcha
  */
@@ -50,20 +69,33 @@ export async function initializeGSTSession(): Promise<{
   const axiosInstance = axios.create({
     withCredentials: true,
     validateStatus: () => true, // Don't throw on any status
+    httpsAgent,
+    timeout: 15000, // 15 seconds timeout
   });
 
   try {
+    let currentCookies = '';
+    const extractCookies = (headers: any) => {
+      const setCookies = headers['set-cookie'];
+      if (setCookies) {
+        const newCookies = setCookies.map((c: string) => c.split(';')[0]).join('; ');
+        currentCookies = currentCookies ? `${currentCookies}; ${newCookies}` : newCookies;
+      }
+    };
+
     // Open GST page first to get cookies
-    await axiosInstance.get('https://services.gst.gov.in/services/searchtp', {
+    const resp1 = await withRetry(() => axiosInstance.get('https://services.gst.gov.in/services/searchtp', {
       headers: GST_HEADERS,
-    });
+    }));
+    extractCookies(resp1.headers);
 
     // Fetch captcha
     const randomVal = Math.random().toString();
-    const captchaResp = await axiosInstance.get(
+    const captchaResp = await withRetry(() => axiosInstance.get(
       `https://services.gst.gov.in/services/captcha?rnd=${randomVal}`,
-      { headers: GST_HEADERS, responseType: 'arraybuffer' }
-    );
+      { headers: { ...GST_HEADERS, Cookie: currentCookies }, responseType: 'arraybuffer' }
+    ));
+    extractCookies(captchaResp.headers);
 
     if (captchaResp.status !== 200) {
       throw new Error(`Failed to fetch captcha: ${captchaResp.status}`);
@@ -79,7 +111,7 @@ export async function initializeGSTSession(): Promise<{
     // Store session
     const session: GSTSession = {
       sessionId,
-      axiosInstance,
+      cookies: currentCookies,
       createdAt: new Date(),
     };
     SESSIONS.set(sessionId, session);
@@ -123,12 +155,29 @@ export async function verifyCaptchaAndFetchDetails(
   }
 
   try {
+    const axiosInstance = axios.create({
+      withCredentials: true,
+      validateStatus: () => true,
+      httpsAgent,
+      timeout: 15000,
+    });
+
+    let currentCookies = session.cookies;
+    const extractCookies = (headers: any) => {
+      const setCookies = headers['set-cookie'];
+      if (setCookies) {
+        const newCookies = setCookies.map((c: string) => c.split(';')[0]).join('; ');
+        currentCookies = currentCookies ? `${currentCookies}; ${newCookies}` : newCookies;
+      }
+    };
+
     const payload = { gstin, captcha };
-    const response = await session.axiosInstance.post(
+    const response = await withRetry(() => axiosInstance.post(
       'https://services.gst.gov.in/services/api/search/taxpayerDetails',
       payload,
-      { headers: GST_HEADERS }
-    );
+      { headers: { ...GST_HEADERS, Cookie: currentCookies } }
+    ));
+    extractCookies(response.headers);
 
     const details = response.data;
 
@@ -136,10 +185,11 @@ export async function verifyCaptchaAndFetchDetails(
     if (details.errorCode === 'SWEB_9000') {
       try {
         const randomVal = Math.random().toString();
-        const captchaResp = await session.axiosInstance.get(
+        const captchaResp = await withRetry(() => axiosInstance.get(
           `https://services.gst.gov.in/services/captcha?rnd=${randomVal}`,
-          { headers: GST_HEADERS, responseType: 'arraybuffer' }
-        );
+          { headers: { ...GST_HEADERS, Cookie: currentCookies }, responseType: 'arraybuffer' }
+        ));
+        extractCookies(captchaResp.headers);
 
         if (captchaResp.status === 200) {
           const newCaptchaBuffer = captchaResp.data;
@@ -148,6 +198,9 @@ export async function verifyCaptchaAndFetchDetails(
           // Save new captcha
           const captchaPath = path.join(CAPTCHA_DIR, `${sessionId}.png`);
           fs.writeFileSync(captchaPath, newCaptchaBuffer);
+          
+          session.cookies = currentCookies;
+          SESSIONS.set(sessionId, session);
 
           return {
             success: false,
@@ -171,8 +224,8 @@ export async function verifyCaptchaAndFetchDetails(
     }
 
     // Success - fetch additional details
-    const profileData = await fetchProfileDetails(session.axiosInstance, gstin);
-    const goodsData = await fetchGoodsDetails(session.axiosInstance, gstin);
+    const profileData = await fetchProfileDetails(axiosInstance, gstin, currentCookies);
+    const goodsData = await fetchGoodsDetails(axiosInstance, gstin, currentCookies);
 
     // Cleanup session
     SESSIONS.delete(sessionId);
@@ -186,9 +239,9 @@ export async function verifyCaptchaAndFetchDetails(
     return {
       success: true,
       data: {
-        taxpayerDetails: details,
-        profile: profileData,
-        goods: goodsData,
+        details: details,
+        filing_frequency: profileData,
+        goods_services: goodsData,
       },
     };
   } catch (error: any) {
@@ -203,13 +256,27 @@ export async function verifyCaptchaAndFetchDetails(
 /**
  * Fetch taxpayer profile details
  */
-async function fetchProfileDetails(axiosInstance: AxiosInstance, gstin: string): Promise<any> {
+async function fetchProfileDetails(axiosInstance: AxiosInstance, gstin: string, cookies: string): Promise<any> {
   try {
-    const response = await axiosInstance.get(
+    const response = await withRetry(() => axiosInstance.get(
       `https://services.gst.gov.in/services/api/search/taxpayerProfileDetails?fy=2026&gstin=${gstin}`,
-      { headers: GST_HEADERS }
-    );
-    return response.data || {};
+      { headers: { ...GST_HEADERS, Cookie: cookies } }
+    ));
+    
+    const profileJson = response.data || {};
+    const quarterMap: Record<string, string> = { "Q1": "Apr-Jun", "Q2": "Jul-Sep", "Q3": "Oct-Dec", "Q4": "Jan-Mar" };
+    const frequencyMap: Record<string, string> = { "M": "Monthly", "Q": "Quarterly" };
+    
+    const filingData: any[] = [];
+    const responseArray = profileJson?.data?.response || [];
+    
+    for (const row of responseArray) {
+      const quarter = quarterMap[row.quarter] || row.quarter;
+      const frequency = frequencyMap[row.preference] || row.preference;
+      filingData.push({ quarter, frequency });
+    }
+    
+    return filingData;
   } catch (error: any) {
     console.error('Error fetching profile details:', error.message);
     return { error: 'Failed to fetch profile details' };
@@ -219,12 +286,12 @@ async function fetchProfileDetails(axiosInstance: AxiosInstance, gstin: string):
 /**
  * Fetch goods/services details
  */
-async function fetchGoodsDetails(axiosInstance: AxiosInstance, gstin: string): Promise<any> {
+async function fetchGoodsDetails(axiosInstance: AxiosInstance, gstin: string, cookies: string): Promise<any> {
   try {
-    const response = await axiosInstance.get(
+    const response = await withRetry(() => axiosInstance.get(
       `https://services.gst.gov.in/services/api/search/goodservice?gstin=${gstin}`,
-      { headers: GST_HEADERS }
-    );
+      { headers: { ...GST_HEADERS, Cookie: cookies } }
+    ));
     return response.data || {};
   } catch (error: any) {
     console.error('Error fetching goods details:', error.message);

@@ -24,6 +24,7 @@ export interface VendorPDFData {
     personnel?: Array<Record<string, any>>;
     compliance?: Record<string, any>;
     escalationMatrix?: Array<Record<string, any>>;
+    uploadedFiles?: Record<string, any>;
   };
 }
 
@@ -68,7 +69,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
 
   const financialYears = ["FY 2025-26", "FY 2024-25", "FY 2023-24", "FY 2022-23"];
 
-  const complianceItems = [
+  const allComplianceItems = Array.from(new Set([
     "PAN Copy",
     "GST Certificate",
     "Incorporation Certificate",
@@ -78,7 +79,9 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     "ISO Certification",
     "Labour License",
     "EPF & ESIC Registration",
-  ];
+    ...Object.keys(compliance).filter(k => k !== 'NDA'),
+    ...Object.keys(vendor.registrationData?.uploadedFiles || {}).filter(k => k !== 'NDA')
+  ]));
 
   const expRows = Array.from({ length: 4 }, (_, i) => exp[i] || {});
   const finRows = Array.from({ length: 4 }, (_, i) => fin[i] || {});
@@ -187,7 +190,11 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         ${labelCell("PAN Number")}
         ${cell(cp.pan)}
         ${labelCell("GSTIN")}
-        ${cell(cp.gstin)}
+        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;width:220px;">
+          ${cp.gstDetails && cp.gstDetails.length > 0 
+            ? cp.gstDetails.map((g: any, i: number) => `<div>${i > 0 ? i + 1 + '. ' : ''}${v(g.gstin)} ${g.location ? `(${v(g.location)})` : ""}</div>`).join('') 
+            : v(cp.gstin)}
+        </td>
       </tr>
       <tr>
         ${labelCell("CIN (if applicable)")}
@@ -258,6 +265,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
           ${checkBox(nob.serviceProvider === "Yes" || nob.serviceProvider === true)} Service Provider &nbsp;&nbsp;&nbsp;
           ${checkBox(nob.supplier === "Yes" || nob.supplier === true)} Supplier &nbsp;&nbsp;&nbsp;
           ${checkBox(nob.labourContractor === "Yes" || nob.labourContractor === true)} Labour Contractor
+          ${nob.otherCategories && nob.otherCategories.length > 0 ? `<br/><br/><strong>Other Categories:</strong> ${nob.otherCategories.join(", ")}` : ""}
         </td>
       </tr>
     </table>
@@ -391,7 +399,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         <th style="${thStyle}width:140px;">Status</th>
         <th style="${thStyle}">Remarks / Reference</th>
       </tr>
-      ${complianceItems.map((item, i) => {
+      ${allComplianceItems.map((item, i) => {
       const isAttached = compliance[item] === true || compliance[item] === "Attached";
       const isNA = compliance[item] === false || compliance[item] === "N/A" || compliance[item] === null;
       return `

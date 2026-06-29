@@ -28,8 +28,12 @@ export function calculateCompletionPercentage(formData: FormData): number {
   // ── A · Company Profile (25 pts) ──────────────────────────────────────────
   const cp = formData.companyProfile || {};
   // Accept both form keys and legacy keys
-  const cpFields = ['legalName', 'orgType', 'pan', 'gstin', 'email', 'mobile', 'contactPerson'];
-  const cpFilled = cpFields.filter(f => cp[f] && String(cp[f]).trim() !== '').length;
+  const cpFields = ['legalName', 'orgType', 'pan', 'email', 'mobile', 'contactPerson'];
+  let cpFilled = cpFields.filter(f => cp[f] && String(cp[f]).trim() !== '').length;
+  // Check GST (either legacy string or new details array)
+  if ((cp.gstin && String(cp.gstin).trim() !== '') || (cp.gstDetails && cp.gstDetails.length > 0 && cp.gstDetails[0]?.gstin?.trim() !== '')) {
+    cpFilled++;
+  }
   // Also give credit for registeredAddress OR any address-like field
   const hasAddress = !!(cp.registeredAddress || cp.corporateAddress || cp.address);
   score += ((cpFilled + (hasAddress ? 1 : 0)) / (cpFields.length + 1)) * 25;

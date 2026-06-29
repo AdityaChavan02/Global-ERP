@@ -558,17 +558,8 @@ export const rejectVendor = async (req: Request, res: Response) => {
       },
     });
     
-    // Issue 21: Send rejection email
-    if (existing.vendorEmail) {
-      const { sendVendorRejectionEmail } = await import("../services/mailService");
-      await sendVendorRejectionEmail(
-        existing.vendorEmail,
-        existing.vendorCompany || "Vendor",
-        rejectionReason
-      );
-    }
-
     console.log(`✅ Vendor ${requestId} rejected with reason: ${rejectionReason}`);
+    await logVendorAction(requestId, 'REJECTED', rejectedBy || 'Procurement Admin', rejectionReason);
     return res.json({ success: true, data: updated });
   } catch (error) {
     console.error(`❌ Error rejecting vendor ${requestId}:`, error);
@@ -663,18 +654,7 @@ export const approveVendor = async (req: Request, res: Response) => {
 
     console.log(`✅ Vendor ${requestId} approved and master record upserted (vendorId: ${vendorMaster.vendorId})`);
 
-    // Issue 21: Send approval email
-    if (updated.vendorEmail) {
-      try {
-        const { sendVendorApprovalEmail } = await import("../services/mailService");
-        await sendVendorApprovalEmail(
-          updated.vendorEmail,
-          updated.vendorCompany || "Vendor"
-        );
-      } catch (e) {
-        console.error("Failed to send vendor approval email:", e);
-      }
-    }
+    await logVendorAction(requestId, 'APPROVED', approvedBy || 'Procurement Admin', 'Vendor Approved');
 
     return res.json({ success: true, data: vendorMaster, registrationStatus: updated.status });
   } catch (error) {
@@ -858,6 +838,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
       console.warn(`⚠️ Warning: No vendor email found for requestId ${requestId}`);
     }
 
+    await logVendorAction(requestId, 'CORRECTION_REQUIRED', (req as any).user?.email || 'Procurement Admin', correctionReason);
     return res.json({ success: true, data: updated, message: "Vendor marked for correction request and notified via email" });
   } catch (error) {
     console.error(`❌ Error requesting correction from vendor ${requestId}:`, error);
@@ -1132,6 +1113,7 @@ export const blacklistVendor = async (req: Request, res: Response) => {
     });
 
     console.log(`✅ Vendor ${requestId} blacklisted`);
+    await logVendorAction(requestId, 'BLACKLISTED', (req as any).body?.blacklistedBy || 'Procurement Admin', blacklistReason);
     return res.json({ success: true, data: updated });
   } catch (error) {
     console.error(`❌ Error blacklisting vendor ${requestId}:`, error);
@@ -1234,5 +1216,44 @@ export const resendVendorLink = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("❌ Error in resendVendorLink:", error);
     return res.status(500).json({ success: false, message: "Server error while resending vendor link", error: error instanceof Error ? error.message : "Unknown error" });
+  }
+};
+
+
+// --- AUDIT LOG HELPER ---
+export const logVendorAction = async (requestId: string, action: string, actor: string, remarks?: string, metadata?: any) => {
+  try {
+    await prisma.vendorAuditLog.create({
+      data: { registrationRequestId: requestId, action, actor, remarks, metadata }
+    });
+  } catch (err) {
+    console.error('Failed to log vendor action:', err);
+  }
+};
+
+export const getVendorAuditLogs = async (req: Request, res: Response) => {
+  try {
+    const { requestId } = req.params;
+    const logs = await prisma.vendorAuditLog.findMany({
+      where: { registrationRequestId: String(requestId) },
+      orderBy: { createdAt: 'desc' }
+    });
+    res.status(200).json({ success: true, data: logs });
+  } catch (error) {
+    console.error('Error fetching audit logs:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch logs' });
+  }
+};
+
+export const getAllVendorAuditLogs = async (req: Request, res: Response) => {
+  try {
+    const logs = await prisma.vendorAuditLog.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { registrationRequest: { select: { vendorCompany: true, vendorEmail: true } } }
+    });
+    res.status(200).json({ success: true, data: logs });
+  } catch (error) {
+    console.error('Error fetching all audit logs:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch logs' });
   }
 };

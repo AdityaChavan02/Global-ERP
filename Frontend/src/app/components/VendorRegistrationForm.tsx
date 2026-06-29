@@ -208,6 +208,7 @@ export default function VendorRegistrationForm({
     website: "",
     pan: "",
     gstin: "",
+    gstDetails: [{ gstin: "", location: "" }] as { gstin: string; location: string }[],
     cin: "",
     udyam: "",
     epf: "",
@@ -234,6 +235,7 @@ export default function VendorRegistrationForm({
     serviceProvider: "",
     supplier: "",
     labourContractor: "",
+    otherCategories: [] as string[],
   });
 
   // ── Section D ──────────────────────────────────────────────────────────────
@@ -258,6 +260,11 @@ export default function VendorRegistrationForm({
   ]);
 
   // ── Section F ─────────────────────────────────────────────────────────────
+  const [customComplianceItems, setCustomComplianceItems] = useState<string[]>([]);
+  const [newDocumentName, setNewDocumentName] = useState("");
+
+  const allComplianceItems = [...complianceItems, ...customComplianceItems];
+
   const [compliance, setCompliance] = useState<Record<string, boolean>>(
     Object.fromEntries(complianceItems.map((k) => [k, false]))
   );
@@ -470,12 +477,19 @@ export default function VendorRegistrationForm({
       const request = result?.data?.request;
       const form = result?.data?.registrationData?.formData;
 
-      if (request) {
-        setCompanyProfile((prev) => ({
-          ...prev, ...form?.companyProfile,
-          legalName: request.vendorCompany || vendorCompany || form?.companyProfile?.legalName || prev.legalName,
-          email: request.vendorEmail || vendorEmail || form?.companyProfile?.email || prev.email,
-        }));
+      if (request || form) {
+        setCompanyProfile((prev) => {
+          let newCp = { ...prev, ...form?.companyProfile };
+          if (form?.companyProfile?.gstin && (!form?.companyProfile?.gstDetails || form.companyProfile.gstDetails.length === 0)) {
+            newCp.gstDetails = [{ gstin: form.companyProfile.gstin, location: "" }];
+          }
+          if (!newCp.gstDetails || newCp.gstDetails.length === 0) {
+            newCp.gstDetails = [{ gstin: "", location: "" }];
+          }
+          newCp.legalName = request?.vendorCompany || vendorCompany || form?.companyProfile?.legalName || prev.legalName;
+          newCp.email = request?.vendorEmail || vendorEmail || form?.companyProfile?.email || prev.email;
+          return newCp;
+        });
       }
       if (!form) { initialLoadCompleteRef.current = true; return; }
       setBankDetails((p) => ({ ...p, ...form.bankDetails }));
@@ -484,7 +498,13 @@ export default function VendorRegistrationForm({
       if (Array.isArray(form.financial) && form.financial.length) setFinancial(form.financial);
       if (Array.isArray(form.equipmentList) && form.equipmentList.length) setEquipmentList(form.equipmentList);
       if (Array.isArray(form.personnel) && form.personnel.length) setPersonnel(form.personnel);
-      if (form.compliance) setCompliance((p) => ({ ...p, ...form.compliance }));
+      if (form.compliance) {
+        setCompliance((p) => ({ ...p, ...form.compliance }));
+        const customKeys = Object.keys(form.compliance).filter(k => !complianceItems.includes(k) && k !== 'NDA');
+        if (customKeys.length > 0) {
+          setCustomComplianceItems(prev => [...new Set([...prev, ...customKeys])]);
+        }
+      }
       if (form.uploadedFiles && typeof form.uploadedFiles === "object") {
         const normalized = normalizeUploadedFiles(form.uploadedFiles);
         setUploadedFiles((p) => ({ ...p, ...normalized }));
@@ -550,7 +570,6 @@ export default function VendorRegistrationForm({
           ["Email ID", "email", "email"],
           ["Website", "website", "text"],
           ["PAN number", "pan", "text"],
-          ["GSTIN", "gstin", "text"],
           ["CIN (if applicable)", "cin", "text"],
           ["Udyam / MSME no.", "udyam", "text"],
           ["EPF registration no.", "epf", "text"],
@@ -562,6 +581,33 @@ export default function VendorRegistrationForm({
               className={inputCls} placeholder={`Enter ${label.toLowerCase()}`} />
           </FieldGroup>
         ))}
+        {companyProfile.gstDetails.map((gst, idx) => (
+          <div key={idx} className="md:col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-5 relative border p-4 rounded-xl bg-gray-50/50 border-gray-200">
+            {idx > 0 && (
+              <button type="button" onClick={() => setCompanyProfile(prev => ({ ...prev, gstDetails: prev.gstDetails.filter((_, i) => i !== idx) }))}
+                className="absolute -top-3 -right-3 w-7 h-7 bg-white rounded-full border shadow flex items-center justify-center text-red-500 hover:bg-red-50">
+                &times;
+              </button>
+            )}
+            <FieldGroup label={`GSTIN ${idx > 0 ? idx + 1 : '(Primary)'}`}>
+              <input type="text" value={gst.gstin}
+                onChange={(e) => setCompanyProfile(prev => ({ ...prev, gstDetails: prev.gstDetails.map((g, i) => i === idx ? { ...g, gstin: e.target.value } : g) }))}
+                className={inputCls} placeholder="Enter GSTIN" />
+            </FieldGroup>
+            <FieldGroup label={`Location for GSTIN ${idx > 0 ? idx + 1 : ''}`}>
+              <input type="text" value={gst.location}
+                onChange={(e) => setCompanyProfile(prev => ({ ...prev, gstDetails: prev.gstDetails.map((g, i) => i === idx ? { ...g, location: e.target.value } : g) }))}
+                className={inputCls} placeholder="e.g. Maharashtra, Delhi" />
+            </FieldGroup>
+          </div>
+        ))}
+        <div className="md:col-span-2 xl:col-span-3 flex justify-start -mt-2">
+           <button type="button" onClick={() => setCompanyProfile(prev => ({ ...prev, gstDetails: [...prev.gstDetails, { gstin: "", location: "" }] }))}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-colors hover:bg-gray-50"
+              style={{ borderColor: ACCENT, color: ACCENT }}>
+              <Plus className="w-3 h-3" /> Add another GSTIN
+           </button>
+        </div>
         <div className="md:col-span-2 xl:col-span-3">
           <FieldGroup label="Registered address">
             <textarea rows={2} value={companyProfile.registeredAddress}
@@ -667,6 +713,27 @@ export default function VendorRegistrationForm({
               </label>
             );
           })}
+        </div>
+        <div className="mt-4">
+          <label className="text-xs font-semibold text-gray-700 mb-2 block">Other Categories</label>
+          <div className="space-y-3">
+            {natureOfBusiness.otherCategories.map((cat, idx) => (
+              <div key={idx} className="flex items-center gap-3 w-full max-w-md">
+                <input type="text" value={cat}
+                  onChange={(e) => setNatureOfBusiness(prev => ({ ...prev, otherCategories: prev.otherCategories.map((c, i) => i === idx ? e.target.value : c) }))}
+                  className={inputCls} placeholder="Specify other nature of business" />
+                <button type="button" onClick={() => setNatureOfBusiness(prev => ({ ...prev, otherCategories: prev.otherCategories.filter((_, i) => i !== idx) }))}
+                  className="w-8 h-8 rounded border border-red-200 text-red-500 hover:bg-red-50 flex items-center justify-center flex-shrink-0 transition-colors">
+                  &times;
+                </button>
+              </div>
+            ))}
+            <button type="button" onClick={() => setNatureOfBusiness(prev => ({ ...prev, otherCategories: [...prev.otherCategories, ""] }))}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-colors hover:bg-gray-50"
+              style={{ borderColor: ACCENT, color: ACCENT }}>
+              <Plus className="w-3 h-3" /> Add Other Category
+            </button>
+          </div>
         </div>
       </>
     );
@@ -777,10 +844,10 @@ export default function VendorRegistrationForm({
 
   const renderTechnical = () => (
     <>
-      <SectionHead letter="T" title="Technical capability" desc="For civil vendors — list key equipment and personnel on your rolls." accent="#3d3d9e" />
+      <SectionHead letter="T" title="Technical capability" desc="For civil vendors — list key equipment on your rolls." accent="#3d3d9e" />
 
       {/* Equipment */}
-      <SubHead title="a — Equipment list" />
+      <SubHead title="Equipment list" />
       <div className="overflow-x-auto rounded-xl border border-gray-200 mb-8">
         <table className="w-full text-sm border-collapse">
           <thead>
@@ -815,42 +882,6 @@ export default function VendorRegistrationForm({
         </table>
       </div>
 
-      {/* Personnel */}
-      <SubHead title="b — Key personnel" />
-      <div className="space-y-3">
-        {personnel.map((p, idx) => (
-          <div key={idx} className="relative grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-gray-50 border border-gray-200 rounded-xl">
-            {personnel.length > 1 && (
-              <button type="button" onClick={() => setPersonnel(personnel.filter((_, i) => i !== idx))}
-                className="absolute top-3 right-3 w-6 h-6 flex items-center justify-center rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {([
-              ["Designation", "designation"],
-              ["Qualification", "qualification"],
-              ["Years of experience", "experience"],
-              ["Certification", "certification"],
-            ] as [string, string][]).map(([label, key]) => (
-              <FieldGroup key={key} label={label}>
-                <input type="text" value={(p as any)[key]} placeholder={label}
-                  onChange={(e) => {
-                    const updated = [...personnel];
-                    updated[idx] = { ...updated[idx], [key]: e.target.value };
-                    setPersonnel(updated);
-                  }}
-                  className={inputCls} />
-              </FieldGroup>
-            ))}
-          </div>
-        ))}
-        <button type="button"
-          onClick={() => setPersonnel([...personnel, { designation: "", qualification: "", experience: "", certification: "" }])}
-          className="flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg border transition-colors mt-1"
-          style={{ borderColor: ACCENT, color: ACCENT }}>
-          <Plus className="w-3.5 h-3.5" /> Add personnel
-        </button>
-      </div>
     </>
   );
 
@@ -865,7 +896,7 @@ export default function VendorRegistrationForm({
           <span className="text-center">Upload</span>
           <span className="text-center">Status</span>
         </div>
-        {complianceItems.map((item, idx) => {
+        {allComplianceItems.map((item, idx) => {
           const uploaded = uploadedFiles[item];
           const uploadedName = getUploadedFileName(uploaded);
           const isUploading = !!uploadingFiles[item];
@@ -911,6 +942,21 @@ export default function VendorRegistrationForm({
             </div>
           );
         })}
+        <div className="p-4 bg-gray-50/50 border-t border-gray-100 flex items-center gap-3">
+          <input type="text" value={newDocumentName} onChange={e => setNewDocumentName(e.target.value)}
+            className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#010073] focus:border-[#010073] max-w-sm" placeholder="Document Name (e.g. ISO 9001)" />
+          <button type="button" onClick={() => {
+            const name = newDocumentName.trim();
+            if (name && !allComplianceItems.includes(name)) {
+              setCustomComplianceItems(prev => [...prev, name]);
+              setNewDocumentName("");
+            }
+          }}
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-colors hover:bg-gray-50"
+            style={{ borderColor: ACCENT, color: ACCENT }}>
+            <Plus className="w-3 h-3" /> Add Document
+          </button>
+        </div>
       </div>
     </>
   );

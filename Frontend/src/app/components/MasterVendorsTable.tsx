@@ -80,7 +80,7 @@ export default function MasterVendorsTable({
           vendorId: v.vendorId, // Already formatted as V-X from backend
           vendorName: v.companyName,
           vendorCategory: v.vendorCategory,
-          gstNumber: v.gstNumber,
+          gstNumber: companyProfile?.gstDetails?.[0]?.gstin || companyProfile?.gstin || v.gstNumber,
           contactPerson: v.contactPersonName,
           contactPhone: companyProfile?.mobile || v.contactDetails || "—",
           contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "—",

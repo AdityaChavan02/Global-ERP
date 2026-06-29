@@ -46,7 +46,7 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
   }
 
   if (!response.ok) {
-    const err = data?.message ?? `Server error (${response.status}): ${response.statusText || 'Unavailable'}`;
+    const err = data?.error ?? data?.message ?? `Server error (${response.status}): ${response.statusText || 'Unavailable'}`;
     throw new Error(err);
   }
   return data as T;

@@ -8,7 +8,9 @@ export const exportVendorsToExcel = (vendors: any[]) => {
     "Vendor Category": vendor.vendorCategory || vendor.category,
     "Vendor Type": vendor.vendorType,
     "City": vendor.city,
-    "GST Number": vendor.gstNumber,
+    "GST Number": vendor.fullData?.companyProfile?.gstDetails 
+                    ? vendor.fullData.companyProfile.gstDetails.map((g: any) => g.gstin).join(", ") 
+                    : (vendor.fullData?.companyProfile?.gstin || vendor.gstNumber),
     "Contact Person": vendor.contactPerson,
     "Contact Phone": vendor.contactPhone,
     "Contact Email": vendor.contactEmail,
