@@ -248,7 +248,7 @@ export default function VendorRegistrationForm({
 
   // ── Section E ──────────────────────────────────────────────────────────────
   const [financial, setFinancial] = useState(
-    Array.from({ length: 4 }, () => ({ turnover: "", netProfit: "", caCertified: "" }))
+    Array.from({ length: 4 }, (_, i) => ({ year: financialYears[i], turnover: "", netProfit: "", caCertified: "" }))
   );
 
   // ── Technical ─────────────────────────────────────────────────────────────

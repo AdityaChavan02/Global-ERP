@@ -2536,10 +2536,10 @@ export default function ProcurementDashboard() {
     const finalApprover = approvedBy.trim() || userEmail || "System";
     setIsApproving(true);
     try {
-      console.log(`📡 Approving vendor ${vendor.id} (requestId) by ${finalApprover}`);
+
       const resp: any = await approveVendor(vendor.id, finalApprover);
       if (resp?.success || resp?.data) {
-        console.log(`✅ Vendor approved successfully`);
+
         await fetchLive();
         await fetchMasterVendors();
           await fetchAuditLogs();
@@ -2560,10 +2560,10 @@ export default function ProcurementDashboard() {
     const finalRejecter = rejectedBy.trim() || userEmail || "System";
     setIsRejecting(true);
     try {
-      console.log(`📡 Rejecting vendor ${selectedVendor.id} by ${finalRejecter}`);
+
       const resp: any = await rejectVendor(selectedVendor.id, rejectionReason, finalRejecter);
       if (resp?.success || resp?.data) {
-        console.log(`✅ Vendor rejected successfully`);
+
         await fetchLive();
           await fetchAuditLogs();
           alert("Vendor rejected successfully!");
@@ -3679,7 +3679,7 @@ export default function ProcurementDashboard() {
             </div>
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-end gap-3">
               <button onClick={() => setShowResendModal(false)} className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-              <button onClick={handleResend} className={`px-4 py-2 bg-[#010073] text-white rounded-md text-sm font-semibold hover:bg-[#01006a] ${sendingLink ? 'opacity-70 cursor-wait' : ''}`}>
+              <button onClick={handleResend} disabled={sendingLink} className={`px-4 py-2 bg-[#010073] text-white rounded-md text-sm font-semibold hover:bg-[#01006a] ${sendingLink ? 'opacity-70 cursor-wait' : ''}`}>
                 <Send className="w-4 h-4 inline-block mr-2" />
                 {sendingLink ? 'Sending...' : 'Resend'}
               </button>
@@ -3784,7 +3784,7 @@ export default function ProcurementDashboard() {
                     }
                     const resp: any = await blacklistVendor(registrationRequestId, masterBlacklistReason);
                     if (resp?.success || resp?.data) {
-                      console.log(`✅ Vendor blacklisted successfully`);
+
                       await fetchLive();
                       await fetchMasterVendors();
                       await syncBlacklistedVendor();
