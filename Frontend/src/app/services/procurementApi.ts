@@ -117,11 +117,7 @@ export function verifyCaptchaAndFetchGST(payload: GSTCaptchaVerifyRequest) {
   });
 }
 
-export const getAllVendorAuditLogs = async () => {
-  const res = await fetch(`/api/procurement/audit-logs`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-  });
-  if (!res.ok) throw new Error('Failed to fetch audit logs');
-  return res.json();
-};
+export function getAllVendorAuditLogs() {
+  return request('/procurement/audit-logs');
+}
 

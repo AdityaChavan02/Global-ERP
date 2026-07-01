@@ -975,11 +975,7 @@ export const getVendorMasters = async (req: Request, res: Response) => {
       ];
     }
 
-    if (category && category !== "All") {
-      whereClause.vendorCategory = category;
-    }
-
-    // 2. Fetch from DB
+    // 2. Fetch from DB (fetch all matching search term, do exact filters in memory to get full filter lists)
     const vendors = await prisma.vendor.findMany({
       where: whereClause,
       orderBy: { createdAt: "asc" },
@@ -1001,10 +997,36 @@ export const getVendorMasters = async (req: Request, res: Response) => {
       },
     });
 
-    // 3. In-memory filtering for JSON-nested fields (type, city) & vendorId search
+    // 3. Extract unique filters dynamically
+    const availableCategories = new Set<string>();
+    const availableTypes = new Set<string>();
+    const availableCities = new Set<string>();
+
+    vendors.forEach((v: any) => {
+      const formData = v.createdFromRequest?.registrationData?.formData || {};
+      const companyProfile = formData.companyProfile || {};
+      
+      const vendorCategory = v.vendorCategory || "—";
+      const vendorType = formData.natureOfBusiness?.primaryBusiness || "—";
+      const vendorCity = formData.city || companyProfile.city || "—";
+
+      if (vendorCategory && vendorCategory !== "—") availableCategories.add(vendorCategory);
+      if (vendorType && vendorType !== "—") availableTypes.add(vendorType);
+      if (vendorCity && vendorCity !== "—") availableCities.add(vendorCity);
+    });
+
+    const availableFilters = {
+      categories: Array.from(availableCategories).sort(),
+      types: Array.from(availableTypes).sort(),
+      cities: Array.from(availableCities).sort(),
+    };
+
+    // 4. In-memory filtering for JSON-nested fields (type, city), category, & vendorId search
     const filteredVendors = vendors.filter((v: any) => {
       const formData = v.createdFromRequest?.registrationData?.formData || {};
       const companyProfile = formData.companyProfile || {};
+      
+      const vendorCategory = v.vendorCategory || "—";
       const vendorType = formData.natureOfBusiness?.primaryBusiness || "—";
       const vendorCity = formData.city || companyProfile.city || "—";
       const formattedVendorId = `V-${v.vendorId.slice(-6).toUpperCase()}`;
@@ -1018,12 +1040,13 @@ export const getVendorMasters = async (req: Request, res: Response) => {
         }
       }
 
+      if (category !== "All" && vendorCategory !== category) return false;
       if (type !== "All" && vendorType !== type) return false;
       if (city !== "All" && vendorCity !== city) return false;
       return true;
     });
 
-    // 4. Pagination
+    // 5. Pagination
     const total = filteredVendors.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const paginatedVendors = filteredVendors.slice((page - 1) * limit, page * limit);
@@ -1031,6 +1054,7 @@ export const getVendorMasters = async (req: Request, res: Response) => {
     return res.json({ 
       success: true, 
       data: paginatedVendors,
+      availableFilters,
       total,
       page,
       totalPages

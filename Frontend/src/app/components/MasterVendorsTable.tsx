@@ -35,6 +35,11 @@ export default function MasterVendorsTable({
   const [totalVendors, setTotalVendors] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
+  // Available filter options (populated dynamically from backend, with fallbacks)
+  const [availableCategories, setAvailableCategories] = useState<string[]>(["Electrical", "Civil", "Mechanical", "Plumbing", "HVAC", "Materials"]);
+  const [availableTypes, setAvailableTypes] = useState<string[]>(["Manufacturer", "Supplier", "Supplier & Installer", "Contractor", "Service Provider", "Trader"]);
+  const [availableCities, setAvailableCities] = useState<string[]>(["Mumbai", "Pune", "Bengaluru", "Chennai", "Delhi", "Kolkata", "Hyderabad", "Gurugram"]);
+
   // Filters
   const [masterSearch, setMasterSearch] = useState("");
   const [masterCategoryFilter, setMasterCategoryFilter] = useState("All");
@@ -70,6 +75,12 @@ export default function MasterVendorsTable({
       const data = Array.isArray(resp?.data) ? resp.data : [];
       setTotalVendors(resp?.total || 0);
       setTotalPages(resp?.totalPages || 1);
+
+      if (resp?.availableFilters) {
+        if (resp.availableFilters.categories?.length) setAvailableCategories(resp.availableFilters.categories);
+        if (resp.availableFilters.types?.length) setAvailableTypes(resp.availableFilters.types);
+        if (resp.availableFilters.cities?.length) setAvailableCities(resp.availableFilters.cities);
+      }
 
       const mapped: MasterVendor[] = data.map((v: any) => {
         const formData = v.createdFromRequest?.registrationData?.formData ?? {};
@@ -129,9 +140,9 @@ export default function MasterVendorsTable({
             </div>
           </div>
           {[
-            { label: "Category", value: masterCategoryFilter, set: setMasterCategoryFilter, options: ["Electrical", "Civil", "Mechanical", "Plumbing", "HVAC", "Materials"] },
-            { label: "Vendor Type", value: masterTypeFilter, set: setMasterTypeFilter, options: ["Manufacturer", "Supplier", "Supplier & Installer", "Contractor", "Service Provider", "Trader"] },
-            { label: "City", value: masterCityFilter, set: setMasterCityFilter, options: ["Mumbai", "Pune", "Bengaluru", "Chennai", "Delhi", "Kolkata", "Hyderabad", "Gurugram"] },
+            { label: "Category", value: masterCategoryFilter, set: setMasterCategoryFilter, options: availableCategories },
+            { label: "Vendor Type", value: masterTypeFilter, set: setMasterTypeFilter, options: availableTypes },
+            { label: "City", value: masterCityFilter, set: setMasterCityFilter, options: availableCities },
           ].map(({ label, value, set, options }) => (
             <div key={label}>
               <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">{label}</label>
