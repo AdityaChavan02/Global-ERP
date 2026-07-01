@@ -36,6 +36,8 @@
     "groq-sdk": "^0.15.0",
     "jsonwebtoken": "^9.0.3",
     "mammoth": "^1.12.0",
+    "ml-matrix": "^6.13.0",
+    "ml-pca": "^4.1.1",
     "multer": "^2.1.1",
     "nodemailer": "^6.10.0",
     "openai": "^6.42.0",

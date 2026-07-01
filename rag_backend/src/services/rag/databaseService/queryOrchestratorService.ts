@@ -171,7 +171,7 @@ export async function orchestrateHybridQuery(
     (async () => {
       try {
         const { retrievalService } = require('../isCode/retrieval.service');
-        return await retrievalService.retrieveRelevantChunks(query, 12);
+        return await retrievalService.retrieveRelevantChunks("is_code", query, 12);
       } catch (err) {
         console.error("[Orchestrator] isCode retrieval failed:", err);
         return [];
