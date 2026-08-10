@@ -120,7 +120,7 @@ export interface StoredOnboardingForm extends Omit<FormState, "photo"> {
   documents?: {
     aadharUrl?: string | null;
     panUrl?: string | null;
-    medicalInsuranceUrl?: string | null;
+    cancelledCheckUrl?: string | null;
   } | null;
 }
 

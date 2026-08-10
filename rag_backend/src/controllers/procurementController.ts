@@ -20,18 +20,18 @@ async function generateNextVendorId(): Promise<string> {
   
   const sequence = await prisma.$transaction(async (tx) => {
     // Get or create the sequence record
-    let seq = await tx.vendorSequence.findFirst({
+    let seq = await (tx as any).vendorSequence.findFirst({
       where: { id: SEQUENCE_ID }
     });
     
     if (!seq) {
-      seq = await tx.vendorSequence.create({
+      seq = await (tx as any).vendorSequence.create({
         data: { id: SEQUENCE_ID, lastNum: 0 }
       });
     }
     
     // Increment the counter
-    const updated = await tx.vendorSequence.update({
+    const updated = await (tx as any).vendorSequence.update({
       where: { id: SEQUENCE_ID },
       data: { lastNum: { increment: 1 } }
     });

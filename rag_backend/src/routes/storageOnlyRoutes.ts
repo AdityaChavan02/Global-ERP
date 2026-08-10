@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { storage } from '../config/firebase-storage';
+import { uploadToR2, deleteFromR2, listR2Files, r2DocumentsBucket, r2DocumentsPublicUrl } from '../config/r2-storage';
 import { PrismaClient } from '@prisma/client';
 
 const router = Router();
@@ -11,8 +11,7 @@ const upload = multer({
 });
 
 /**
- * Upload file to Firebase Storage
- * Save metadata to PostgreSQL (not Firestore)
+ * Upload file to Cloudflare R2 Bucket (documents-received-via-form)
  */
 router.post('/storage-only/upload', upload.single('file'), async (req, res) => {
     try {
@@ -22,107 +21,91 @@ router.post('/storage-only/upload', upload.single('file'), async (req, res) => {
 
         const file = req.file;
         const folder = req.body.folder || 'documents';
-        const timestamp = Date.now();
-        const filename = `${timestamp}_${file.originalname}`;
 
-        console.log(`📤 Uploading file: ${filename} to folder: ${folder}`);
+        console.log(`📤 Uploading file to Cloudflare R2: ${file.originalname} (folder: ${folder})`);
 
-        // Upload to Firebase Storage
-        const bucket = storage.bucket();
-        const fileRef = bucket.file(`${folder}/${filename}`);
+        const result = await uploadToR2(
+            file.buffer,
+            file.originalname,
+            file.mimetype,
+            folder
+        );
 
-        await fileRef.save(file.buffer, {
-            metadata: {
-                contentType: file.mimetype,
-            }
-        });
-
-        console.log('✅ File uploaded to Firebase Storage');
-
-        // Get download URL (for emulator, use local URL)
-        const downloadURL = process.env.FIREBASE_STORAGE_EMULATOR_HOST
-            ? `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}/v0/b/${bucket.name}/o/${encodeURIComponent(`${folder}/${filename}`)}?alt=media`
-            : `https://storage.googleapis.com/${bucket.name}/${folder}/${filename}`;
-
-        // TODO: Save metadata to PostgreSQL using Prisma
-        // Example (you'll need to create a File model in your Prisma schema):
-        /*
-        const savedFile = await prisma.file.create({
-          data: {
-            filename: file.originalname,
-            storagePath: `${folder}/${filename}`,
-            downloadURL,
-            size: file.size,
-            type: file.mimetype,
-            folder,
-          }
-        });
-        */
+        console.log('✅ File successfully uploaded to Cloudflare R2:', result.downloadURL);
 
         res.json({
             success: true,
-            downloadURL,
-            storagePath: `${folder}/${filename}`,
-            filename: file.originalname,
-            size: file.size,
-            type: file.mimetype,
-            folder,
-            message: 'File uploaded to Firebase Storage. Metadata can be saved to PostgreSQL.'
+            downloadURL: result.downloadURL,
+            storagePath: result.storagePath,
+            filename: result.filename,
+            size: result.size,
+            type: result.type,
+            folder: result.folder,
+            bucket: result.bucket,
+            message: 'File successfully stored in Cloudflare R2 (documents-received-via-form)'
         });
     } catch (error: any) {
-        console.error('❌ Upload error:', error);
+        console.error('❌ Cloudflare R2 Upload error:', error);
         res.status(500).json({ error: error.message });
     }
 });
 
 /**
- * Test Storage connection
+ * Test Cloudflare R2 Storage Connection
  */
 router.get('/storage-only/test', async (req, res) => {
     try {
-        const bucket = storage.bucket();
-        console.log('🔥 Testing Firebase Storage connection...');
-        console.log('Bucket name:', bucket.name);
-        console.log('Emulator host:', process.env.FIREBASE_STORAGE_EMULATOR_HOST);
+        console.log('⚡ Testing Cloudflare R2 Storage connection...');
 
         res.json({
             success: true,
-            message: 'Firebase Storage connected! (No Firestore)',
-            bucket: bucket.name,
-            emulator: process.env.FIREBASE_STORAGE_EMULATOR_HOST || 'Not using emulator',
-            note: 'This setup uses Firebase Storage ONLY. Metadata is saved to PostgreSQL.'
+            message: 'Cloudflare R2 Storage connected! ',
+            bucket: r2DocumentsBucket,
+            publicUrl: r2DocumentsPublicUrl,
+            note: 'Form documents are now stored in Cloudflare R2.'
         });
     } catch (error: any) {
-        console.error('❌ Storage test failed:', error);
+        console.error('❌ R2 Storage test failed:', error);
         res.status(500).json({ error: error.message });
     }
 });
 
 /**
- * Delete file from Storage
+ * List files from Cloudflare R2
  */
-router.delete('/storage-only/files/:storagePath', async (req, res) => {
+router.get('/storage-only/files', async (req, res) => {
     try {
-        const storagePath = decodeURIComponent(req.params.storagePath);
-
-        // Delete from Storage
-        const bucket = storage.bucket();
-        await bucket.file(storagePath).delete();
-        console.log('✅ File deleted from Storage:', storagePath);
-
-        // TODO: Delete metadata from PostgreSQL
-        /*
-        await prisma.file.delete({
-          where: { storagePath }
-        });
-        */
+        const folder = (req.query.folder as string) || '';
+        const files = await listR2Files(folder);
 
         res.json({
             success: true,
-            message: 'File deleted from Firebase Storage'
+            count: files.length,
+            files
         });
     } catch (error: any) {
-        console.error('❌ Error deleting file:', error);
+        console.error('❌ Error listing R2 files:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * Delete file from Cloudflare R2 Storage
+ */
+router.delete('/storage-only/files/*path', async (req, res) => {
+    try {
+        const rawPath = (req.params as any).path || (req.params as any)[0] || '';
+        const storagePath = decodeURIComponent(rawPath);
+
+        await deleteFromR2(storagePath);
+        console.log('✅ File deleted from Cloudflare R2:', storagePath);
+
+        res.json({
+            success: true,
+            message: 'File deleted from Cloudflare R2 Storage'
+        });
+    } catch (error: any) {
+        console.error('❌ Error deleting file from R2:', error);
         res.status(500).json({ error: error.message });
     }
 });

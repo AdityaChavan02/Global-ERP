@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { X, Plus, Trash2, ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useFormNavigation } from '../hooks/useFormNavigation';
 
 interface ITAsset {
@@ -44,6 +44,8 @@ const initialGeneralAssetData = {
   assets: [] as GeneralAsset[]
 };
 
+type EmpLookupStatus = 'idle' | 'loading' | 'found' | 'not_found' | 'error';
+
 export default function AssetManagementForm() {
   const containerRef = useRef<HTMLFormElement>(null);
   useFormNavigation(containerRef);
@@ -51,6 +53,50 @@ export default function AssetManagementForm() {
   const [assetFormTab, setAssetFormTab] = useState<"Vendor Appliance" | "IT Asset">("IT Asset");
   const [itAssetFormData, setItAssetFormData] = useState(initialItAssetData);
   const [generalAssetFormData, setGeneralAssetFormData] = useState(initialGeneralAssetData);
+  const [empLookup, setEmpLookup] = useState<{ status: EmpLookupStatus; message: string }>({
+    status: 'idle',
+    message: '',
+  });
+
+  // Debounced employee lookup — fires 500ms after user stops typing
+  const lookupEmployee = useCallback(
+    (() => {
+      let timer: ReturnType<typeof setTimeout>;
+      return (empNo: string) => {
+        clearTimeout(timer);
+        if (!empNo.trim()) {
+          setEmpLookup({ status: 'idle', message: '' });
+          setItAssetFormData(prev => ({ ...prev, employeeName: '' }));
+          return;
+        }
+        setEmpLookup({ status: 'loading', message: 'Looking up employee...' });
+        timer = setTimeout(async () => {
+          try {
+            const res = await fetch(`/api/employee/${encodeURIComponent(empNo.trim())}`);
+            if (res.ok) {
+              const data = await res.json();
+              const emp = data?.data || data;
+              const name = emp?.name || emp?.employeeName || emp?.EMPNAME || '';
+              if (name) {
+                setItAssetFormData(prev => ({ ...prev, employeeName: name }));
+                setEmpLookup({ status: 'found', message: `Found: ${name}` });
+              } else {
+                setItAssetFormData(prev => ({ ...prev, employeeName: '' }));
+                setEmpLookup({ status: 'not_found', message: 'Employee not found in master records' });
+              }
+            } else {
+              setItAssetFormData(prev => ({ ...prev, employeeName: '' }));
+              setEmpLookup({ status: 'not_found', message: 'Employee not found in master records' });
+            }
+          } catch {
+            setItAssetFormData(prev => ({ ...prev, employeeName: '' }));
+            setEmpLookup({ status: 'error', message: 'Network error. Please try again.' });
+          }
+        }, 500);
+      };
+    })(),
+    []
+  );
 
   const goBack = () => {
     navigate('/admin-dashboard?tab=assets', { replace: true });
@@ -59,8 +105,8 @@ export default function AssetManagementForm() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* ════════ ASSET MANAGEMENT FORM ════════ */}
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 overflow-y-auto transition-opacity" onClick={goBack}>
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-auto p-6 border border-gray-200 transform transition-all duration-300" onClick={(e) => e.stopPropagation()}>
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-start p-4 md:pl-16 lg:pl-24 overflow-y-auto transition-opacity" onClick={goBack}>
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl my-auto p-8 border border-gray-200 transform transition-all duration-300" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
               <button onClick={goBack} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors" title="Back">
@@ -172,24 +218,51 @@ export default function AssetManagementForm() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee No.</label>
-                      <input
-                        type="text"
-                        required
-                        value={itAssetFormData.employeeId}
-                        onChange={(e) => setItAssetFormData({ ...itAssetFormData, employeeId: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                        placeholder="Enter Employee No."
-                      />
+                      <div className="relative">
+                        <input
+                          type="text"
+                          required
+                          value={itAssetFormData.employeeId}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setItAssetFormData(prev => ({ ...prev, employeeId: val }));
+                            lookupEmployee(val);
+                          }}
+                          className={`w-full px-3 py-2 pr-9 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent text-sm transition-colors ${
+                            empLookup.status === 'found'
+                              ? 'border-green-400 focus:ring-green-400'
+                              : empLookup.status === 'not_found' || empLookup.status === 'error'
+                              ? 'border-red-400 focus:ring-red-400'
+                              : 'border-gray-300 focus:ring-[#010073]'
+                          }`}
+                          placeholder="e.g. EMP-001"
+                        />
+                        {empLookup.status === 'loading' && (
+                          <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 animate-spin" />
+                        )}
+                        {empLookup.status === 'found' && (
+                          <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />
+                        )}
+                        {(empLookup.status === 'not_found' || empLookup.status === 'error') && (
+                          <AlertCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />
+                        )}
+                      </div>
+                      {empLookup.status !== 'idle' && empLookup.status !== 'loading' && (
+                        <p className={`mt-1 text-xs font-medium ${
+                          empLookup.status === 'found' ? 'text-green-600' : 'text-red-500'
+                        }`}>
+                          {empLookup.message}
+                        </p>
+                      )}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee Name</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1.5">Employee Name <span className="text-xs text-gray-400">(auto-filled)</span></label>
                       <input
                         type="text"
-                        required
+                        readOnly
                         value={itAssetFormData.employeeName}
-                        onChange={(e) => setItAssetFormData({ ...itAssetFormData, employeeName: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] focus:border-transparent text-sm"
-                        placeholder="Enter employee name"
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
+                        placeholder="Will auto-fill when Employee No. is found"
                       />
                     </div>
                   </div>
@@ -389,7 +462,7 @@ export default function AssetManagementForm() {
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Warranty(optional)</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Warranty Date</label>
                             <input
                               type="date"
                               required
@@ -599,7 +672,7 @@ export default function AssetManagementForm() {
                             />
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Warranty(optional)</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">Warranty Date</label>
                             <input
                               type="date"
                               required
@@ -657,8 +730,10 @@ export default function AssetManagementForm() {
               </button>
               <button
                 type="submit"
-                className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors hover:opacity-90"
+                disabled={assetFormTab === "IT Asset" && empLookup.status !== 'found'}
+                className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: "#010073" }}
+                title={assetFormTab === "IT Asset" && empLookup.status !== 'found' ? 'Enter a valid Employee No. first' : undefined}
               >
                 Assign {assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length} Asset{(assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length) > 1 ? 's' : ''}
               </button>

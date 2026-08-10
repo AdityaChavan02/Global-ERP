@@ -611,6 +611,36 @@ export const sendExportVendorRejectionEmail = async (
     return sendEmail({ to: email, subject, html, text, department: department || "Export" });
 };
 
+export const sendExportVendorRevisionEmail = async (
+    email: string,
+    vendorName: string,
+    remarks: string,
+    highlightedSections: string[],
+    department?: string
+) => {
+    const subject = "Export Vendor Registration - Revision Requested";
+    const sectionList = highlightedSections.length > 0 
+        ? `<ul>${highlightedSections.map(s => `<li>Section ${s}</li>`).join('')}</ul>` 
+        : "<p>Please review the entire form.</p>";
+    
+    const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
+      <h2 style="color: #010073;">Revision Requested for Vendor Registration</h2>
+      <p>Dear ${vendorName},</p>
+      <p>Your registration requires some revisions before it can be approved.</p>
+      <p><strong>Remarks from Admin:</strong> ${remarks}</p>
+      <p><strong>Sections to Review:</strong></p>
+      ${sectionList}
+      <p>Please click the link below to resubmit your registration. The sections needing revision will be highlighted.</p>
+      <p><a href="http://localhost:3000/export-vendor-registration?email=${encodeURIComponent(email)}">Click here to edit your form</a></p>
+      <br>
+      <p>Best regards,<br><strong>Global-ERP Team</strong></p>
+    </div>
+  `;
+    const text = `Revision Requested. Reason: ${remarks}. Sections: ${highlightedSections.join(", ")}`;
+    return sendEmail({ to: email, subject, html, text, department: department || "Export" });
+};
+
 export const sendVendorRegistrationLinkEmail = async (
     email: string,
     companyName: string,

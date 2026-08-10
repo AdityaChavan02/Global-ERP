@@ -21,8 +21,12 @@ import {
     Trash2,
     XCircle,
     ExternalLink,
+    ShieldCheck,
+    AlertCircle
 } from "lucide-react";
 import ZstdDocumentLink from './ZstdDocumentLink';
+import AuditLogsViewer from './AuditLogsViewer';
+import ActivityTimeline from './ActivityTimeline';
 import { OCEAN_CHARGE_HEADS, AIR_CHARGE_HEADS, PL_CHARGE_HEADS, WH_CHARGE_HEADS } from "../utils/ExportChargeHeads";
 import { printComparisonReport } from "../utils/ExportComparisonReportPdf";
 import { notify } from "./ui/notify";
@@ -80,6 +84,7 @@ interface ExportVendor {
         personnel?: Array<Record<string, any>>;
         compliance?: Record<string, any>;
         sourceInquiryId?: string | null;
+        revisionCount?: number;
     };
 }
 
@@ -102,6 +107,7 @@ interface ExportVendorSubmission {
     reviewedAt?: string | null;
     status?: "Pending" | "Approved" | "Rejected";
     submittedAt: string;
+    revisionCount?: number;
 }
 
 interface InquiryData {
@@ -145,9 +151,21 @@ const matchesServiceOption = (vendor: ExportVendor, option: string) => {
     if (normalizedOption === "cha cum freight-forwarder") return text.includes("cha cum freight") || text.includes("cha-cum-freight") || text.includes("cha & freight") || (text.includes("cha") && matchesServiceOption(vendor, "Freight Forwarder"));
     return text.includes(normalizedOption);
 };
-const prettifyKey = (key: string) => key.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
+const prettifyKey = (key: string) => {
+    if (key === 'geographicCoverage') return 'Country Serve';
+    return key.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
+};
 const displayValue = (value: any): React.ReactNode => {
-    if (Array.isArray(value)) return value.filter(Boolean).join(", ") || "-";
+    if (Array.isArray(value)) {
+        const strValues = value.map(v => {
+            if (v && typeof v === 'object' && ('state' in v || 'gstin' in v)) {
+                return `${v.state ? v.state + ': ' : ''}${v.gstin || ''}`;
+            }
+            if (v && typeof v === 'object') return JSON.stringify(v);
+            return v;
+        }).filter(Boolean);
+        return strValues.join(", ") || "-";
+    }
     if (typeof value === "boolean") return value ? "Yes" : "No";
     if (value === null || value === undefined || value === "") return "-";
     if (typeof value === "object") {
@@ -188,7 +206,7 @@ const getSubmissionQuotedTotal = (sub: any): number | null => {
 
 
 export default function ExportDashboard() {
-    const [activeTab, setActiveTab] = useState<"onboarding" | "master" | "rejected" | "inquiry">("onboarding");
+    const [activeTab, setActiveTab] = useState<"onboarding" | "master" | "rejected" | "inquiry" | "audit_logs">("onboarding");
     const [pendingRegistrations, setPendingRegistrations] = useState<ExportVendorSubmission[]>([]);
     const [rejectedRegistrations, setRejectedRegistrations] = useState<ExportVendorSubmission[]>([]);
     const [vendors, setVendors] = useState<ExportVendor[]>([]);
@@ -196,6 +214,10 @@ export default function ExportDashboard() {
     const [selectedVendor, setSelectedVendor] = useState<ExportVendor | null>(null);
     const [selectedRegistration, setSelectedRegistration] = useState<ExportVendorSubmission | null>(null);
     const [reviewRemarks, setReviewRemarks] = useState("");
+    const [showRevisionsModal, setShowRevisionsModal] = useState(false);
+    const [vendorRevisions, setVendorRevisions] = useState<any[]>([]);
+    const [showRequestRevisionModal, setShowRequestRevisionModal] = useState(false);
+    const [revisionSections, setRevisionSections] = useState<string[]>([]);
 
     const [registrationRows, setRegistrationRows] = useState([{ vendorName: "", email: "", inquiryId: `reg_${Date.now()}` }]);
     const [generatedRegistrationLink, setGeneratedRegistrationLink] = useState("");
@@ -305,6 +327,43 @@ export default function ExportDashboard() {
         }
     };
 
+    const requestRevision = async () => {
+        if (!reviewRemarks) {
+            notify.error("Please enter remarks before requesting revision.");
+            return;
+        }
+        try {
+            await exportHeadApi.requestRevision(selectedRegistration!.id, reviewRemarks, revisionSections);
+            notify.success("Vendor revision requested.");
+            setShowRequestRevisionModal(false);
+            setSelectedRegistration(null);
+            setReviewRemarks("");
+            setRevisionSections([]);
+            await loadAll();
+        } catch (error: any) {
+            notify.error(error?.message || "Failed to request revision.");
+        }
+    };
+
+    const toggleRevisionSection = (section: string) => {
+        setRevisionSections(prev => 
+            prev.includes(section) ? prev.filter(s => s !== section) : [...prev, section]
+        );
+    };
+
+    const fetchRevisions = async (submissionId: string) => {
+        try {
+            const res = await exportHeadApi.getVendorRevisions(submissionId);
+            if (res.success) {
+                setVendorRevisions(res.data || []);
+                setShowRevisionsModal(true);
+            }
+        } catch (err) {
+            console.error("Failed to fetch revisions", err);
+            alert("Failed to fetch revision history.");
+        }
+    };
+
     const reviewRegistration = async (registration: ExportVendorSubmission) => {
         try {
             const response: any = await exportHeadApi.getSubmissionDetail(registration.id);
@@ -328,6 +387,7 @@ export default function ExportDashboard() {
             email: vendor.email,
             phone: vendor.phone,
             approvedAt: vendor.approvedAt || vendor.createdAt,
+            revisionCount: vendor.registrationData?.revisionCount,
             registrationData: vendor.registrationData,
         };
         printVendorRegistrationForm(pdfData);
@@ -350,6 +410,7 @@ export default function ExportDashboard() {
                             { key: "master", label: "Vendor Master Data", icon: Building2 },
                             { key: "rejected", label: "Rejected Vendors", icon: Ban },
                             { key: "inquiry", label: "Inquiry Forms", icon: FileText },
+                            { key: "audit_logs", label: "Audit Logs", icon: ShieldCheck },
                         ].map(({ key, label, icon: Icon }) => (
                             <button
                                 key={key}
@@ -367,7 +428,9 @@ export default function ExportDashboard() {
 
             <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
 
-
+                {activeTab === "audit_logs" && (
+                    <AuditLogsViewer fixedDepartment="Export" />
+                )}
 
                 {activeTab === "onboarding" && (
                     <>
@@ -509,10 +572,14 @@ export default function ExportDashboard() {
                     <ReviewSection title="A. Company Profile" data={selectedVendor.registrationData?.companyProfile} />
                     <ReviewSection title="B. Bank Details" data={selectedVendor.registrationData?.bankDetails} />
                     <ReviewSection title="C. Service Capabilities" data={selectedVendor.registrationData?.serviceCapabilities} />
-                    <ReviewTable title="D. Experience" rows={selectedVendor.registrationData?.experience || []} />
+                    <ReviewTable title="D. Experience Details (if you have any experience in project)" rows={selectedVendor.registrationData?.experience || []} />
                     <ReviewTable title="E. Financials" rows={selectedVendor.registrationData?.financial || []} />
                     <ReviewTable title="F. Key Personnel" rows={selectedVendor.registrationData?.personnel || []} />
                     <ReviewSection title="G. Compliance" data={selectedVendor.registrationData?.compliance} />
+                    
+                    <div className="mt-8 pt-4 border-t border-gray-200">
+                        <ActivityTimeline recordId={selectedVendor.vendorId} />
+                    </div>
                 </Modal>
             )}
 
@@ -525,7 +592,7 @@ export default function ExportDashboard() {
                     <ReviewSection title="A. Company Profile" data={selectedRegistration.companyProfile} />
                     <ReviewSection title="B. Bank Details" data={selectedRegistration.bankDetails} />
                     <ReviewSection title="C. Service Capabilities" data={selectedRegistration.serviceCapabilities} />
-                    <ReviewTable title="D. Experience" rows={selectedRegistration.experience || []} />
+                    <ReviewTable title="D. Experience Details (if you have any experience in project)" rows={selectedRegistration.experience || []} />
                     <ReviewTable title="E. Financials" rows={selectedRegistration.financial || []} />
                     <ReviewTable title="F. Key Personnel" rows={selectedRegistration.personnel || []} />
                     <ReviewSection title="G. Compliance" data={selectedRegistration.compliance} />
@@ -535,12 +602,45 @@ export default function ExportDashboard() {
                     </div>
                     <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">
                         <button type="button" className={mutedButtonClass} onClick={() => setSelectedRegistration(null)}>Close</button>
+                        {(selectedRegistration.revisionCount || 0) > 0 && (
+                            <button type="button" className={mutedButtonClass} onClick={() => fetchRevisions(selectedRegistration.id)}>
+                                View {selectedRegistration.revisionCount} Revision{selectedRegistration.revisionCount === 1 ? '' : 's'}
+                            </button>
+                        )}
+                        <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-yellow-200 bg-white px-4 py-2 text-sm font-semibold text-yellow-700 hover:bg-yellow-50" onClick={() => setShowRequestRevisionModal(true)}>
+                            <AlertCircle className="h-4 w-4" /> Request Revision
+                        </button>
                         <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50" onClick={() => rejectRegistration(selectedRegistration.id, reviewRemarks)}>
                             <XCircle className="h-4 w-4" /> Reject
                         </button>
                         <button type="button" className={primaryButtonClass} onClick={() => approveRegistration(selectedRegistration.id)}>
                             <CheckCircle2 className="h-4 w-4" /> Approve into Master
                         </button>
+                    </div>
+                </Modal>
+            )}
+
+            {showRevisionsModal && (
+                <Modal title="Revision History" subtitle="Previous iterations of this vendor application" onClose={() => setShowRevisionsModal(false)}>
+                    <div className="space-y-6">
+                        {vendorRevisions.map((rev) => (
+                            <div key={rev.id} className="border border-gray-200 rounded-lg p-4">
+                                <h3 className="font-semibold text-[#010073] mb-2">Revision {rev.revisionNumber}</h3>
+                                <div className="grid gap-2 text-sm text-gray-700 mb-4">
+                                    <p><strong>Submitted:</strong> {fmt(rev.submittedAt)}</p>
+                                    <p><strong>Reviewed:</strong> {fmt(rev.reviewedAt)} by {rev.reviewedBy}</p>
+                                    <p><strong>Rejection Remarks:</strong> {rev.remarks}</p>
+                                </div>
+                                <ReviewSection title="Company Profile (Historical)" data={rev.companyProfile} />
+                                <ReviewSection title="Bank Details (Historical)" data={rev.bankDetails} />
+                            </div>
+                        ))}
+                        {vendorRevisions.length === 0 && (
+                            <p className="text-gray-500">No revisions found.</p>
+                        )}
+                    </div>
+                    <div className="flex justify-end pt-4">
+                        <button type="button" className={mutedButtonClass} onClick={() => setShowRevisionsModal(false)}>Close</button>
                     </div>
                 </Modal>
             )}
@@ -2338,156 +2438,64 @@ function InquiryDashboardSection() {
                         ) : submissions.length === 0 ? (
                             <p className="py-8 text-center text-gray-600">No submissions yet for this inquiry.</p>
                         ) : (
-                            <div className="space-y-4">
-                                {/* Submissions Cards */}
-                                {submissions.map((submission) => (
-                                    <div key={submission.id} className="rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                        <div className="flex items-center justify-between px-5 py-3 bg-gray-50 border-b border-gray-200">
-                                            <div className="flex items-center gap-3">
-                                                <span className="font-bold text-[#010073] text-base">{submission.inquiry?.referenceNumber || "—"}</span>
-                                                <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${submission.status === "APPROVED" ? "bg-green-100 text-green-800" :
-                                                    submission.status === "REJECTED" ? "bg-red-100 text-red-800" :
-                                                        "bg-blue-100 text-blue-800"
-                                                    }`}>
-                                                    {submission.status}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <button
-                                                    onClick={() => setViewingSubmission(submission)}
-                                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#010073] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#000055]"
-                                                >
-                                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                    </svg>
-                                                    View Full Form
-                                                </button>
-                                                <button
-                                                    onClick={() => handlePrintSubmission(submission)}
-                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#010073] bg-white px-3 py-1.5 text-xs font-semibold text-[#010073] hover:bg-[#010073]/5"
-                                                >
-                                                    <Printer className="h-3.5 w-3.5" />
-                                                    Print
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div className="px-5 py-3">
-                                            <p className="text-sm text-gray-700"><span className="font-semibold">Vendor:</span> {submission.vendorEmail}</p>
-                                            <p className="text-sm text-gray-500 mt-0.5">
-                                                Submitted: {submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}
-                                                {submission.reviewedBy && <span className="ml-3">· Reviewed by: {submission.reviewedBy}</span>}
-                                            </p>
-                                            {submission.remarks && (
-                                                <p className="mt-1 text-xs text-amber-700 bg-amber-50 rounded px-2 py-1 border border-amber-200">
-                                                    <span className="font-semibold">Remarks:</span> {submission.remarks}
-                                                </p>
-                                            )}
-                                        </div>
-                                        {submission.status === "SUBMITTED" && (
-                                            <div className="flex border-t border-gray-200">
-                                                <button
-                                                    onClick={async () => {
-                                                        try {
-                                                            await handleApprove(submission.id);
-                                                        } catch {
-                                                            // error already surfaced via notify in handleApprove
-                                                        }
-                                                    }}
-                                                    className="flex-1 py-2.5 font-bold text-sm text-white bg-green-600 hover:bg-green-700"
-                                                >
-                                                    ✓ Approve
-                                                </button>
-                                                <button
-                                                    onClick={() => setViewingSubmission(submission)}
-                                                    className="flex-1 py-2.5 font-bold text-sm text-white bg-red-600 hover:bg-red-700 border-l border-red-700"
-                                                >
-                                                    ✎ Request Revision
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
-
-                                {/* Comparison Section */}
-                                <div className="mt-6 pt-6 border-t border-gray-300">
-                                    <h3 className="text-base font-bold text-[#010073] mb-4">Vendor Rate Comparison</h3>
-
-                                    <div className="overflow-x-auto rounded-lg border border-gray-200">
-                                        <table className="w-full text-sm">
-                                            <thead className="bg-[#010073] text-white">
-                                                <tr>
-                                                    <th className="px-4 py-3 text-left font-semibold">Vendor</th>
-                                                    <th className="px-4 py-3 text-left font-semibold">Status</th>
-                                                    <th className="px-4 py-3 text-right font-semibold">Quoted Amount (INR)</th>
-                                                    <th className="px-4 py-3 text-left font-semibold">Currency</th>
-                                                    <th className="px-4 py-3 text-left font-semibold">Payment Terms</th>
-                                                    <th className="px-4 py-3 text-left font-semibold">Rate Validity</th>
+                            <>
+                                {/* Submissions Table */}
+                                <div className="overflow-x-auto rounded-lg border border-gray-200">
+                                    <table className="w-full text-sm">
+                                        <thead className="bg-[#010073] text-white">
+                                            <tr>
+                                                <th className="px-4 py-3 text-left font-semibold">Ref No.</th>
+                                                <th className="px-4 py-3 text-left font-semibold">Vendor</th>
+                                                <th className="px-4 py-3 text-left font-semibold">Status</th>
+                                                <th className="px-4 py-3 text-left font-semibold">Submitted At</th>
+                                                <th className="px-4 py-3 text-left font-semibold">Reviewed By</th>
+                                                <th className="px-4 py-3 text-left font-semibold">Remarks</th>
+                                                <th className="px-4 py-3 text-left font-semibold">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {submissions.map((submission, idx) => (
+                                                <tr key={submission.id} className={`border-b hover:bg-gray-50 ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                                                    <td className="px-4 py-3 font-semibold text-[#010073] whitespace-nowrap">{submission.inquiry?.referenceNumber || "—"}</td>
+                                                    <td className="px-4 py-3 text-gray-800">{submission.vendorEmail}</td>
+                                                    <td className="px-4 py-3">
+                                                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${submission.status === "APPROVED" ? "bg-green-100 text-green-800" : submission.status === "REJECTED" ? "bg-red-100 text-red-800" : "bg-blue-100 text-blue-800"}`}>
+                                                            {submission.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}</td>
+                                                    <td className="px-4 py-3 text-gray-500">{submission.reviewedBy || "—"}</td>
+                                                    <td className="px-4 py-3 text-gray-500 text-xs">{submission.remarks || "—"}</td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex items-center gap-2">
+                                                            <button
+                                                                onClick={() => setViewingSubmission(submission)}
+                                                                className="text-xs font-semibold text-[#010073] hover:underline"
+                                                            >View Form</button>
+                                                            <button
+                                                                onClick={() => handlePrintSubmission(submission)}
+                                                                className="text-xs font-semibold text-gray-600 hover:underline"
+                                                            >Print</button>
+                                                            {submission.status === "SUBMITTED" && (<>
+                                                                <button
+                                                                    onClick={async () => { try { await handleApprove(submission.id); } catch {} }}
+                                                                    className="text-xs font-semibold text-green-700 hover:underline"
+                                                                >Approve</button>
+                                                                <button
+                                                                    onClick={() => setViewingSubmission(submission)}
+                                                                    className="text-xs font-semibold text-red-600 hover:underline"
+                                                                >Revision</button>
+                                                            </>)}
+                                                        </div>
+                                                    </td>
                                                 </tr>
-                                            </thead>
-                                            <tbody>
-                                                {submissions.map((sub, idx) => {
-                                                    const amount = sub.sectionD?.charges?.total || sub.sectionF1?.total || sub.sectionF2?.total || sub.sectionE?.charges?.total || "-";
-                                                    const currency = sub.sectionD?.charges?.totalCurrency || "INR";
-                                                    const paymentTerms = sub.sectionF?.paymentTerms || sub.sectionG?.paymentTerms || "-";
-                                                    const validity = sub.sectionF?.rateValidity || sub.sectionG?.rateValidity || sub.sectionE?.rateValidity || "-";
-
-                                                    return (
-                                                        <tr key={sub.id} className={`border-b hover:bg-gray-50 ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
-                                                            <td className="px-4 py-3 font-semibold text-[#010073]">{sub.vendorEmail}</td>
-                                                            <td className="px-4 py-3">
-                                                                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${sub.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
-                                                                    sub.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
-                                                                        'bg-blue-100 text-blue-800'
-                                                                    }`}>
-                                                                    {sub.status}
-                                                                </span>
-                                                            </td>
-                                                            <td className="px-4 py-3 text-right font-bold text-gray-900">
-                                                                {typeof amount === 'number' ? `₹ ${amount.toLocaleString()}` : amount}
-                                                            </td>
-                                                            <td className="px-4 py-3">{currency}</td>
-                                                            <td className="px-4 py-3 text-sm">{paymentTerms}</td>
-                                                            <td className="px-4 py-3 text-sm">{validity}</td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    {/* Summary Stats Row */}
-                                    <div className="flex flex-wrap items-center gap-6 mt-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700">
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Total Vendors:</span>
-                                            <span className="font-extrabold text-[#010073] text-lg">{submissions.length}</span>
-                                        </div>
-                                        <div className="h-4 w-px bg-gray-300 hidden sm:block"></div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Approved:</span>
-                                            <span className="font-extrabold text-green-700 text-lg">{submissions.filter(s => s.status === 'APPROVED').length}</span>
-                                        </div>
-                                        <div className="h-4 w-px bg-gray-300 hidden sm:block"></div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Pending:</span>
-                                            <span className="font-extrabold text-yellow-700 text-lg">{submissions.filter(s => s.status === 'SUBMITTED').length}</span>
-                                        </div>
-                                        <div className="h-4 w-px bg-gray-300 hidden sm:block"></div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-gray-500 text-xs tracking-wider uppercase">Rejected:</span>
-                                            <span className="font-extrabold text-red-700 text-lg">{submissions.filter(s => s.status === 'REJECTED').length}</span>
-                                        </div>
-                                    </div>
-
-                                    <button
-                                        onClick={() => generateComparisonReport(inquiries.find(inq => inq.id === selectedInquiry))}
-                                        className={`${primaryButtonClass} mt-4`}
-                                    >
-                                        <FileText className="h-4 w-4" />
-                                        Generate Comparison Report
-                                    </button>
+                                            ))}
+                                        </tbody>
+                                    </table>
                                 </div>
-                            </div>
+
+
+                            </>
                         )}
                     </div>
                 )}

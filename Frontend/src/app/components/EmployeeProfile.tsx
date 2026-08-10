@@ -5,6 +5,7 @@ import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, Shi
 import { getEmployeeByEmpNo, updateEmployee, type EmployeeData } from "../services/adminApi";
 import { getAllESISubmissions, getAllEPFSubmissions, getAllOnboardingSubmissions } from "../services/formSubmissionApi";
 import { getAssetAssignmentByEmployee } from "../services/assetApi";
+import ActivityTimeline from "./ActivityTimeline";
 const formatValue = (value?: string) => value?.trim() || "Not available";
 
 const initialsFromName = (name?: string) =>
@@ -208,6 +209,12 @@ export default function EmployeeProfile() {
                         <div className="flex items-center gap-3 text-white font-semibold">
                             <div className="flex items-center gap-4">
                                 <div>Employee Profile</div>
+                                {(employee?.createdBy || employee?.updatedBy) && (
+                                    <div className="text-xs font-normal text-blue-200 hidden md:block border-l border-blue-400 pl-4 ml-2">
+                                        {employee.createdBy && <div>Created by: {employee.createdBy}</div>}
+                                        {employee.updatedBy && <div>Last updated by: {employee.updatedBy}</div>}
+                                    </div>
+                                )}
                                 {!isEditing ? (
                                     <button
                                         onClick={() => {
@@ -507,6 +514,8 @@ export default function EmployeeProfile() {
                         <p className="text-sm text-gray-500">No assets assigned.</p>
                     )}
                 </Section>
+
+                <ActivityTimeline recordId={employee.EMPNO} />
 
                 {/* Profile Snapshot removed per UX request */}
             </div>

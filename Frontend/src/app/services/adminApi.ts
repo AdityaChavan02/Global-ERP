@@ -23,6 +23,8 @@ export interface EmployeeData {
   EMPNO: string;
   name: string;
   email?: string;
+  createdBy?: string;
+  updatedBy?: string;
   nationality?: string;
   reportingManager?: string;
   department?: string;

@@ -210,22 +210,26 @@ export const getRagSources = async (_req: Request, res: Response) => {
 
 export const getRagStats = async (_req: Request, res: Response) => {
   try {
-    const collectionInfo = await qdrant.getCollection(qdrantCollection);
+    const targetCollection = process.env.QDRANT_COLLECTION || "vault_rag_openrouter";
+    const collectionInfo = await qdrant.getCollection(targetCollection);
     res.status(200).json({
       success: true,
       data: {
-        points_count: collectionInfo.points_count,
+        points_count: collectionInfo.points_count ?? 0,
         status: collectionInfo.status,
         vectors_count: (collectionInfo as any).vectors_count || (collectionInfo as any).indexed_vectors_count || 0,
         segments_count: (collectionInfo as any).segments_count || 0
       }
     });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error);
-    res.status(500).json({
-      success: false,
-      error: "Failed to fetch collection stats.",
-      detail: process.env.NODE_ENV === "development" ? msg : undefined,
+    res.status(200).json({
+      success: true,
+      data: {
+        points_count: 0,
+        status: "not_created",
+        vectors_count: 0,
+        segments_count: 0
+      }
     });
   }
 };

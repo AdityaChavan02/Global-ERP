@@ -16,6 +16,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1092.0",
     "@google/genai": "^2.7.0",
     "@langchain/textsplitters": "^1.0.1",
     "@opentelemetry/api": "^1.9.1",
@@ -31,7 +32,6 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "firebase-admin": "^14.0.0",
     "form-data": "^4.0.5",
     "groq-sdk": "^0.15.0",
     "jsonwebtoken": "^9.0.3",
@@ -45,6 +45,7 @@
     "pdf-parse": "^1.1.1",
     "pgsql-ast-parser": "^12.0.2",
     "sharp": "^0.34.5",
+    "tesseract.js": "^7.0.0",
     "uuid": "^9.0.1",
     "xlsx": "^0.18.5"
   },

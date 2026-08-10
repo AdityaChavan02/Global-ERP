@@ -16,6 +16,16 @@ export default function Login() {
             const parsedUser = JSON.parse(user);
             if (parsedUser?.department_id === 'dept-export') {
                 navigate('/export-dashboard');
+            } else if (parsedUser?.department_id === 'dept-admin') {
+                navigate('/admin-dashboard');
+            } else if (parsedUser?.department_id === 'dept-procurement') {
+                navigate('/procurement-dashboard');
+            } else if (parsedUser?.department_id === 'dept-finance' || parsedUser?.department_id === 'dept-fin') {
+                navigate('/finance-dashboard');
+            } else if (parsedUser?.department_id === 'dept-structural') {
+                navigate('/structural-dashboard');
+            } else if (parsedUser?.department_id === 'dept-pmg') {
+                navigate('/pmg-dashboard');
             } else {
                 navigate('/chat');
             }

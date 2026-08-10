@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { PrismaClient } from "@prisma/client";
+import { AuditService } from "../services/audit.service";
+import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -18,7 +20,7 @@ router.get("/offer-letters", async (req, res) => {
 });
 
 // Create an offer letter
-router.post("/offer-letters", async (req, res) => {
+router.post("/offer-letters", authMiddleware, async (req: AuthRequest, res) => {
   try {
     const {
       candidate_name,
@@ -42,6 +44,16 @@ router.post("/offer-letters", async (req, res) => {
       },
     });
 
+    await AuditService.logAction({
+      userId: req.user?.id,
+      action: "Generated Offer Letter",
+      moduleName: "OfferLetters",
+      recordId: newLetter.offer_letter_number || undefined,
+      newValue: newLetter,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+    });
+
     res.json({ success: true, data: newLetter });
   } catch (error: any) {
     console.error("Error creating offer letter:", error);
@@ -50,7 +62,7 @@ router.post("/offer-letters", async (req, res) => {
 });
 
 // Update offer letter status (e.g., after sending email)
-router.patch("/offer-letters/:id", async (req, res) => {
+router.patch("/offer-letters/:id", authMiddleware, async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
     const { sent_status, sent_at } = req.body;
@@ -61,6 +73,16 @@ router.patch("/offer-letters/:id", async (req, res) => {
         sent_status,
         sent_at: sent_at ? new Date(sent_at) : undefined,
       },
+    });
+
+    await AuditService.logAction({
+      userId: req.user?.id,
+      action: "Updated Offer Letter Status",
+      moduleName: "OfferLetters",
+      recordId: updated.offer_letter_number || undefined,
+      newValue: updated,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
     });
 
     res.json({ success: true, data: updated });

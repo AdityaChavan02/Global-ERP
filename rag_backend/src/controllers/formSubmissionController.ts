@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import { AuditService } from "../services/audit.service";
 
 const prisma = new PrismaClient();
 
@@ -18,6 +19,7 @@ const buildRegistrationData = (submission: any) => ({
     personnel: Array.isArray(submission.personnel) ? submission.personnel : [],
     compliance: submission.compliance || {},
     sourceInquiryId: submission.sourceInquiryId || null,
+    revisionCount: submission.revisionCount || 0,
 });
 
 const extractLogisticsModes = (serviceCapabilities: any) => {
@@ -343,6 +345,32 @@ export const submitExportVendorRegistration = async (req: Request, res: Response
 
         let submission;
         if (existing) {
+            if (existing.reviewedAt && existing.remarks) {
+                if (existing.revisionCount >= 2) {
+                    return res.status(403).json({ success: false, message: "Maximum revision limit (2) reached. Registration blocked." });
+                }
+
+                await prisma.exportVendorSubmissionRevision.create({
+                    data: {
+                        submissionId: existing.id,
+                        vendorEmail: existing.vendorEmail,
+                        revisionNumber: existing.revisionCount + 1,
+                        companyProfile: existing.companyProfile as any,
+                        bankDetails: existing.bankDetails as any,
+                        serviceCapabilities: existing.serviceCapabilities as any,
+                        experience: existing.experience as any,
+                        financial: existing.financial as any,
+                        personnel: existing.personnel as any,
+                        compliance: existing.compliance as any,
+                        highlightedSections: existing.highlightedSections as any,
+                        remarks: existing.remarks,
+                        reviewedBy: existing.reviewedBy,
+                        reviewedAt: existing.reviewedAt,
+                        submittedAt: existing.submittedAt,
+                    }
+                });
+            }
+
             submission = await prisma.exportVendorSubmission.update({
                 where: { vendorEmail: email },
                 data: {
@@ -361,6 +389,8 @@ export const submitExportVendorRegistration = async (req: Request, res: Response
                     reviewedAt: null,
                     reviewedBy: null,
                     remarks: null,
+                    highlightedSections: [],
+                    revisionCount: (existing.reviewedAt && existing.remarks) ? existing.revisionCount + 1 : existing.revisionCount,
                 },
             });
         } else {
@@ -451,8 +481,19 @@ export const getExportVendorSubmission = async (req: Request, res: Response) => 
         const submission = await prisma.exportVendorSubmission.findUnique({ where: { id: submissionId } });
         return submission ? res.status(200).json({ success: true, data: submission }) : res.status(404).json({ success: false, message: "Submission not found" });
     } catch (error) {
-        console.error("Error fetching submission:", error);
-        return res.status(500).json({ success: false, message: "Server error" });
+        console.error("Error fetching export vendor submission:", error);
+        return res.status(500).json({ success: false, message: "Failed to fetch submission" });
+    }
+};
+
+export const getExportVendorSubmissionByEmail = async (req: Request, res: Response) => {
+    try {
+        const { email } = req.params as { email: string };
+        const submission = await prisma.exportVendorSubmission.findUnique({ where: { vendorEmail: email } });
+        return submission ? res.status(200).json({ success: true, data: submission }) : res.status(404).json({ success: false, message: "Submission not found" });
+    } catch (error) {
+        console.error("Error fetching export vendor submission by email:", error);
+        return res.status(500).json({ success: false, message: "Failed to fetch submission by email" });
     }
 };
 
@@ -482,6 +523,7 @@ export const approveExportVendorSubmission = async (req: Request, res: Response)
                     registrationData,
                     sourceInquiryId: submission.sourceInquiryId || null,
                     approvedAt: new Date(),
+                    approvedBy: (req as any).user?.email || "system",
                     submissionId: submission.id,
                 },
             });
@@ -497,6 +539,7 @@ export const approveExportVendorSubmission = async (req: Request, res: Response)
                     registrationData,
                     sourceInquiryId: submission.sourceInquiryId || existingVendor.sourceInquiryId,
                     approvedAt: new Date(),
+                    approvedBy: (req as any).user?.email || "system",
                     submissionId: submission.id,
                 },
             });
@@ -514,6 +557,18 @@ export const approveExportVendorSubmission = async (req: Request, res: Response)
 
         // send approval email
         const { sendExportVendorApprovalEmail } = require("../services/mailService");
+        
+        await AuditService.logAction({
+            userId: (req as any).user?.id,
+            ipAddress: req.ip,
+            userAgent: req.headers["user-agent"],
+            action: "Approved Export Vendor",
+            moduleName: "ExportVendor",
+            recordId: vendor.vendorId,
+            previousValue: existingVendor,
+            newValue: vendor,
+        });
+
         try { await sendExportVendorApprovalEmail(submission.vendorEmail, submission.vendorName, vendor.vendorId); } catch (e) { console.error("Error sending approval email", e); }
 
         return res.status(200).json({ success: true, data: { submission: updated, vendor }, message: `Vendor approved. Vendor ID: ${vendor.vendorId}` });
@@ -572,13 +627,61 @@ export const rejectExportVendorSubmission = async (req: Request, res: Response) 
             },
         });
 
-        // send rejection email
-        const { sendExportVendorRejectionEmail } = require("../services/mailService");
-        try { await sendExportVendorRejectionEmail(submission.vendorEmail, submission.vendorName, remarks); } catch (e) { console.error("Error sending rejection email", e); }
+        // Rejection email should not be sent for export vendors as per requirement
+        // const { sendExportVendorRejectionEmail } = require("../services/mailService");
+        // try { await sendExportVendorRejectionEmail(submission.vendorEmail, submission.vendorName, remarks); } catch (e) { console.error("Error sending rejection email", e); }
 
         return res.status(200).json({ success: true, data: updated, message: "Submission rejected and vendor notified" });
     } catch (error) {
         console.error("Error rejecting export vendor submission:", error);
         return res.status(500).json({ success: false, message: "Failed to reject submission" });
+    }
+};
+
+export const requestRevisionExportVendorSubmission = async (req: Request, res: Response) => {
+    try {
+        const { submissionId } = req.params as { submissionId: string };
+        const { remarks, highlightedSections } = req.body as { remarks: string, highlightedSections: string[] };
+        if (!remarks) return res.status(400).json({ success: false, message: "remarks is required for revision request" });
+
+        const submission = await prisma.exportVendorSubmission.findUnique({ where: { id: submissionId } });
+        if (!submission) return res.status(404).json({ success: false, message: "Submission not found" });
+
+        if (submission.revisionCount >= 2) {
+            return res.status(403).json({ success: false, message: "Maximum revision limit (2) reached." });
+        }
+
+        const updated = await prisma.exportVendorSubmission.update({
+            where: { id: submissionId },
+            data: {
+                reviewedAt: new Date(),
+                reviewedBy: (req as any).user?.email || "system",
+                remarks,
+                highlightedSections: highlightedSections || [],
+            },
+        });
+
+        // send revision email
+        const { sendExportVendorRevisionEmail } = require("../services/mailService");
+        try { await sendExportVendorRevisionEmail(submission.vendorEmail, submission.vendorName, remarks, highlightedSections || []); } catch (e) { console.error("Error sending revision email", e); }
+
+        return res.status(200).json({ success: true, data: updated, message: "Revision requested and vendor notified" });
+    } catch (error) {
+        console.error("Error requesting revision for export vendor submission:", error);
+        return res.status(500).json({ success: false, message: "Failed to request revision" });
+    }
+};
+
+export const getExportVendorSubmissionsRevisions = async (req: Request, res: Response) => {
+    try {
+        const submissionId = req.params.submissionId as string;
+        const revisions = await prisma.exportVendorSubmissionRevision.findMany({
+            where: { submissionId },
+            orderBy: { revisionNumber: 'desc' }
+        });
+        return res.status(200).json({ success: true, data: revisions });
+    } catch (error) {
+        console.error("Error fetching export vendor submission revisions:", error);
+        return res.status(500).json({ success: false, message: "Failed to fetch revisions" });
     }
 };

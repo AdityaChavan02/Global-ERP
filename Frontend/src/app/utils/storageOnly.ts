@@ -1,9 +1,6 @@
-import { storage } from '@/config/firebase';
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
-
 /**
- * Upload a file to Firebase Storage ONLY
- * No Firestore - metadata handled by your backend/PostgreSQL
+ * Upload a file to Cloudflare R2 via Backend API
+ * Uses Cloudflare R2 Storage exclusively
  */
 export const uploadToStorage = async (
     file: File,
@@ -11,49 +8,44 @@ export const uploadToStorage = async (
     onProgress?: (progress: number) => void
 ): Promise<{ downloadURL: string; storagePath: string; filename: string }> => {
     try {
-        // Create unique filename
-        const timestamp = Date.now();
-        const filename = `${timestamp}_${file.name}`;
-        const storagePath = `${folder}/${filename}`;
-        const storageRef = ref(storage, storagePath);
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', folder);
 
-        // Start upload with progress tracking
-        const uploadTask = uploadBytesResumable(storageRef, file);
+        // Track initial upload start
+        if (onProgress) onProgress(10);
 
-        return new Promise((resolve, reject) => {
-            uploadTask.on(
-                'state_changed',
-                (snapshot) => {
-                    // Track upload progress
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    console.log(`Upload is ${progress.toFixed(2)}% done`);
-                    if (onProgress) onProgress(progress);
-                },
-                (error) => {
-                    console.error('Upload error:', error);
-                    reject(error);
-                },
-                async () => {
-                    // Upload completed successfully
-                    const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-
-                    console.log('✅ File uploaded to Storage:', downloadURL);
-                    resolve({
-                        downloadURL,
-                        storagePath,
-                        filename: file.name
-                    });
-                }
-            );
+        const response = await fetch('/api/storage-only/upload', {
+            method: 'POST',
+            body: formData,
         });
+
+        if (onProgress) onProgress(90);
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || `Upload failed with status ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (onProgress) onProgress(100);
+
+        console.log('✅ File uploaded to Cloudflare R2:', data.downloadURL);
+
+        return {
+            downloadURL: data.downloadURL,
+            storagePath: data.storagePath,
+            filename: data.filename || file.name,
+        };
     } catch (error) {
-        console.error('❌ Upload failed:', error);
+        console.error('❌ Cloudflare R2 Upload failed:', error);
         throw error;
     }
 };
 
 /**
- * Upload PDF to Storage
+ * Upload PDF to Cloudflare R2 Storage
  */
 export const uploadPDFToStorage = async (
     file: File,
@@ -66,7 +58,7 @@ export const uploadPDFToStorage = async (
 };
 
 /**
- * Upload Image to Storage
+ * Upload Image to Cloudflare R2 Storage
  */
 export const uploadImageToStorage = async (
     file: File,
@@ -79,13 +71,19 @@ export const uploadImageToStorage = async (
 };
 
 /**
- * Delete file from Storage
+ * Delete file from Cloudflare R2 Storage
  */
 export const deleteFromStorage = async (storagePath: string) => {
     try {
-        const storageRef = ref(storage, storagePath);
-        await deleteObject(storageRef);
-        console.log('✅ File deleted from Storage:', storagePath);
+        const response = await fetch(`/api/storage-only/files/${encodeURIComponent(storagePath)}`, {
+            method: 'DELETE',
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to delete file from R2');
+        }
+
+        console.log('✅ File deleted from R2 Storage:', storagePath);
     } catch (error) {
         console.error('❌ Delete failed:', error);
         throw error;

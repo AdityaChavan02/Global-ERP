@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { storage, db } from '../config/firebase-admin';
+import { uploadToR2, deleteFromR2, listR2Files, r2DocumentsBucket, r2DocumentsPublicUrl } from '../config/r2-storage';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } }); // 50MB limit
 
 /**
- * Upload file to Firebase Storage
+ * Upload file to Cloudflare R2 Storage (documents-received-via-form)
  */
 router.post('/storage/upload', upload.single('file'), async (req, res) => {
     try {
@@ -16,46 +16,32 @@ router.post('/storage/upload', upload.single('file'), async (req, res) => {
 
         const file = req.file;
         const folder = req.body.folder || 'documents';
-        const timestamp = Date.now();
-        const filename = `${timestamp}_${file.originalname}`;
 
-        console.log(`📤 Uploading file: ${filename} to folder: ${folder}`);
+        console.log(`📤 Uploading file to Cloudflare R2: ${file.originalname} to folder: ${folder}`);
 
-        // Upload to Storage
-        const bucket = storage.bucket();
-        const fileRef = bucket.file(`${folder}/${filename}`);
+        const result = await uploadToR2(
+            file.buffer,
+            file.originalname,
+            file.mimetype,
+            folder
+        );
 
-        await fileRef.save(file.buffer, {
-            metadata: {
-                contentType: file.mimetype,
-            }
-        });
+        console.log('✅ File uploaded to Cloudflare R2:', result.downloadURL);
 
-        console.log('✅ File uploaded to Storage');
-
-        // Get download URL (for emulator, use local URL)
-        const downloadURL = process.env.FIREBASE_STORAGE_EMULATOR_HOST
-            ? `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}/v0/b/${bucket.name}/o/${encodeURIComponent(`${folder}/${filename}`)}?alt=media`
-            : `https://storage.googleapis.com/${bucket.name}/${folder}/${filename}`;
-
-        // Save metadata to Firestore
         const metadata = {
             filename: file.originalname,
-            storagePath: `${folder}/${filename}`,
-            downloadURL,
+            storagePath: result.storagePath,
+            downloadURL: result.downloadURL,
             size: file.size,
             type: file.mimetype,
             uploadedAt: new Date().toISOString(),
             folder
         };
 
-        const docRef = await db.collection('files').add(metadata);
-        console.log('✅ Metadata saved to Firestore:', docRef.id);
-
         res.json({
             success: true,
-            downloadURL,
-            docId: docRef.id,
+            downloadURL: result.downloadURL,
+            storagePath: result.storagePath,
             metadata
         });
     } catch (error: any) {
@@ -65,18 +51,12 @@ router.post('/storage/upload', upload.single('file'), async (req, res) => {
 });
 
 /**
- * Get all files metadata
+ * Get all files metadata from Cloudflare R2
  */
 router.get('/storage/files', async (req, res) => {
     try {
-        const snapshot = await db.collection('files')
-            .where('deleted', '!=', true)
-            .get();
-
-        const files = snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        }));
+        const folder = (req.query.folder as string) || '';
+        const files = await listR2Files(folder);
 
         res.json({
             success: true,
@@ -90,61 +70,17 @@ router.get('/storage/files', async (req, res) => {
 });
 
 /**
- * Get file by ID
+ * Delete file from Cloudflare R2
  */
-router.get('/storage/files/:docId', async (req, res) => {
+router.delete('/storage/files/*path', async (req, res) => {
     try {
-        const doc = await db.collection('files').doc(req.params.docId).get();
+        const rawPath = (req.params as any).path || (req.params as any)[0] || '';
+        const storagePath = decodeURIComponent(rawPath);
 
-        if (!doc.exists) {
-            return res.status(404).json({ error: 'File not found' });
-        }
+        await deleteFromR2(storagePath);
+        console.log('✅ File deleted from Cloudflare R2:', storagePath);
 
-        res.json({
-            success: true,
-            file: {
-                id: doc.id,
-                ...doc.data()
-            }
-        });
-    } catch (error: any) {
-        console.error('❌ Error getting file:', error);
-        res.status(500).json({ error: error.message });
-    }
-});
-
-/**
- * Delete file
- */
-router.delete('/storage/files/:docId', async (req, res) => {
-    try {
-        const doc = await db.collection('files').doc(req.params.docId).get();
-
-        if (!doc.exists) {
-            return res.status(404).json({ error: 'File not found' });
-        }
-
-        const data = doc.data();
-        const storagePath = data?.storagePath;
-
-        // Delete from Storage
-        if (storagePath) {
-            try {
-                const bucket = storage.bucket();
-                await bucket.file(storagePath).delete();
-                console.log('✅ File deleted from Storage:', storagePath);
-            } catch (error) {
-                console.warn('⚠️ Could not delete from Storage:', error);
-            }
-        }
-
-        // Mark as deleted in Firestore
-        await doc.ref.update({
-            deleted: true,
-            deletedAt: new Date().toISOString()
-        });
-
-        res.json({ success: true, message: 'File deleted' });
+        res.json({ success: true, message: 'File deleted from Cloudflare R2' });
     } catch (error: any) {
         console.error('❌ Error deleting file:', error);
         res.status(500).json({ error: error.message });
@@ -156,16 +92,13 @@ router.delete('/storage/files/:docId', async (req, res) => {
  */
 router.get('/storage/test', async (req, res) => {
     try {
-        const bucket = storage.bucket();
-        console.log('🔥 Testing Firebase Storage connection...');
-        console.log('Bucket name:', bucket.name);
-        console.log('Emulator host:', process.env.FIREBASE_STORAGE_EMULATOR_HOST);
+        console.log('⚡ Testing Cloudflare R2 Storage connection...');
 
         res.json({
             success: true,
-            message: 'Firebase Storage connected!',
-            bucket: bucket.name,
-            emulator: process.env.FIREBASE_STORAGE_EMULATOR_HOST || 'Not using emulator'
+            message: 'Cloudflare R2 Storage connected! ',
+            bucket: r2DocumentsBucket,
+            publicUrl: r2DocumentsPublicUrl
         });
     } catch (error: any) {
         console.error('❌ Storage test failed:', error);

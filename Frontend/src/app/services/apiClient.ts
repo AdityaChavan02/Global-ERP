@@ -58,6 +58,8 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
 export const vendorRegistrationApi = {
   submitRegistration: (formData: any) =>
     request<ApiResponse>('/export/vendor/registration', { method: 'POST', body: JSON.stringify(formData) }),
+  getSubmissionByEmail: (email: string) =>
+    request<ApiResponse>(`/export/vendor/submissions/by-email/${encodeURIComponent(email)}`),
 };
 
 // ─────────────────────────────────────────────────────────────────
@@ -87,8 +89,13 @@ export const exportHeadApi = {
     }),
   reject: (submissionId: string, remarks: string) =>
     request<ApiResponse>(`/export/vendor/submissions/${submissionId}/reject`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify({ remarks }),
+    }),
+  requestRevision: (submissionId: string, remarks: string, highlightedSections: string[]) =>
+    request<ApiResponse>(`/export/vendor/submissions/${submissionId}/request-revision`, {
+      method: "PATCH",
+      body: JSON.stringify({ remarks, highlightedSections }),
     }),
   getVendorMaster: (params: { search?: string; mode?: string; limit?: number; offset?: number } = {}) => {
     const qs = new URLSearchParams();
@@ -107,6 +114,8 @@ export const exportHeadApi = {
   }) =>
     request<ApiResponse>('/export/inquiry-packages', { method: 'POST', body: JSON.stringify(data) }),
   getInquiryPackages: () => request<ApiResponse>('/export/inquiry-packages'),
+  getVendorRevisions: (submissionId: string) =>
+    request<ApiResponse>(`/export/vendor/submissions/${submissionId}/revisions`),
 };
 
 // ─────────────────────────────────────────────────────────────────

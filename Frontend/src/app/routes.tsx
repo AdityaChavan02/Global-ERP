@@ -19,6 +19,11 @@ import VendorRegistrationSuccess from "./components/VendorRegistrationSuccess";
 import ExportInquiryForms from "./components/exportInquiryForms";
 import { ExportInquiryForm as ExportInquiryFormPage } from "./components/ExportInquiryForm";
 import StructuralDashboard from "./components/StructuralDashboard";
+import FinanceDashboard from "./components/FinanceDashboard";
+import ArchitectureDashboard from "./components/ArchitectureDashboard";
+import MechanicalDashboard from "./components/MechanicalDashboard";
+import ElectricalDashboard from "./components/ElectricalDashboard";
+import PlumbingDashboard from "./components/PlumbingDashboard";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
@@ -50,4 +55,15 @@ export const router = createBrowserRouter([
   { path: "/vendor-registration-success", Component: VendorRegistrationSuccess },
   // Structural Engineering Department
   { path: "/structural-dashboard", Component: StructuralDashboard },
+  // Finance & Accounts Department
+  { path: "/finance-dashboard", Component: FinanceDashboard },
+  // Architectural Department
+  { path: "/architecture-dashboard", Component: ArchitectureDashboard },
+  // Mechanical Department
+  { path: "/mechanical-dashboard", Component: MechanicalDashboard },
+  // Electrical Department
+  { path: "/electrical-dashboard", Component: ElectricalDashboard },
+  // Plumbing & FF Department
+  { path: "/plumbing-dashboard", Component: PlumbingDashboard },
 ]);
+

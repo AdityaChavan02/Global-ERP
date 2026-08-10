@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { PrismaClient, InquiryFormType } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { AuthRequest } from "../middleware/authMiddleware";
+import { AuditService } from "../services/audit.service";
 import {
   sendInquiryFormEmail,
   sendInquirySubmissionNotification,
@@ -125,6 +126,16 @@ export const createInquiry = async (req: AuthRequest, res: Response) => {
     await recordInquiryAudit(inquiry.id, "CREATED", userEmail, null, null, {
       formType: inquiry.formType,
       vendorCount: inquiry.vendorAssignments.length,
+    });
+    
+    await AuditService.logAction({
+      userId: req.user?.id,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+      action: "Created Export Inquiry",
+      moduleName: "ExportInquiry",
+      recordId: inquiry.id,
+      newValue: inquiry,
     });
 
     // Send email to each vendor with their unique form link
@@ -410,10 +421,16 @@ export const approveSubmission = async (req: AuthRequest, res: Response) => {
   try {
     const submissionId = String(req.params.submissionId);
     const userEmail = (req.user?.email as string | undefined) || "system";
-    const submission = await prisma.inquirySubmission.update({
+    
+    const submission = await prisma.inquirySubmission.findUnique({
+      where: { id: submissionId },
+      include: { inquiry: true },
+    });
+    if (!submission) return res.status(404).json({ success: false, message: "Submission not found" });
+
+    const updated = await prisma.inquirySubmission.update({
       where: { id: submissionId },
       data: { status: "APPROVED", approvedAt: new Date(), reviewedBy: userEmail },
-      include: { inquiry: true },
     });
 
     const revisionHistory = await (prisma as any).inquiryAuditLog.findMany({
@@ -429,10 +446,10 @@ export const approveSubmission = async (req: AuthRequest, res: Response) => {
       where: { submissionId: submission.id },
       update: {
         inquirySnapshot: submission.inquiry,
-        submissionSnapshot: submission,
+        submissionSnapshot: updated,
         approvalStatus: "APPROVED",
         revisionHistory,
-        approvedAt: submission.approvedAt || new Date(),
+        approvedAt: new Date(),
         approvedBy: userEmail,
       },
       create: {
@@ -443,12 +460,23 @@ export const approveSubmission = async (req: AuthRequest, res: Response) => {
         vendorId: submission.vendorId,
         vendorEmail: submission.vendorEmail,
         inquirySnapshot: submission.inquiry,
-        submissionSnapshot: submission,
+        submissionSnapshot: updated,
         approvalStatus: "APPROVED",
         revisionHistory,
-        approvedAt: submission.approvedAt || new Date(),
+        approvedAt: new Date(),
         approvedBy: userEmail,
       },
+    });
+
+    await AuditService.logAction({
+      userId: req.user?.id,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+      action: "Approved Export Inquiry Submission",
+      moduleName: "ExportInquiry",
+      recordId: submission.inquiryId,
+      previousValue: submission,
+      newValue: updated,
     });
 
     await recordInquiryAudit(submission.inquiryId, "APPROVED", userEmail, submission.id, null, { archiveCreated: true });
@@ -639,6 +667,17 @@ export const deleteInquiry = async (req: AuthRequest, res: Response) => {
       data: { deletedAt: new Date(), deletedBy: userEmail, deletionReason: reason.trim() },
     });
     await recordInquiryAudit(inquiryId, "DELETED", userEmail, null, reason.trim(), { previousStatus: inquiry.status });
+    
+    await AuditService.logAction({
+      userId: req.user?.id,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+      action: "Deleted Export Inquiry",
+      moduleName: "ExportInquiry",
+      recordId: inquiryId,
+      previousValue: inquiry,
+      newValue: deleted,
+    });
 
     return res.status(200).json({ success: true, data: deleted, message: "Inquiry deleted" });
   } catch (error) {

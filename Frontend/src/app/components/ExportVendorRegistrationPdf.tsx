@@ -1,4 +1,4 @@
-﻿/**
+/**
  * VendorRegistrationPDF
  * Renders the COMPANY Vendor Registration Form (VRF/EXP/01) as a printable HTML page
  * that exactly matches the official form layout shown in the design screenshots.
@@ -25,6 +25,7 @@ export interface VendorPDFData {
   email: string;
   phone?: string | null;
   approvedAt?: string | null;
+  revisionCount?: number;
   registrationData?: {
     companyProfile?: Record<string, any>;
     bankDetails?: Record<string, any>;
@@ -75,11 +76,18 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
   const logisticsModes = ["Air", "Sea", "Rail", "Road"];
   const selectedModes: string[] = Array.isArray(sc.logisticsModes) ? sc.logisticsModes : [];
 
-  const financialYears = ["FY 2025-26", "FY 2024-25", "FY 2023-24", "FY 2022-23"];
+  const date = new Date();
+  const currentYear = date.getFullYear();
+  const startYear = date.getMonth() < 3 ? currentYear - 1 : currentYear;
+  const financialYears = Array.from({ length: 4 }, (_, i) => {
+      const yr = startYear - i;
+      return `FY ${yr}-${(yr + 1).toString().slice(-2)}`;
+  });
 
   const complianceItems = [
     "PAN Copy",
     "GST Certificate",
+    "Cancelled Cheque",
     "Incorporation Certificate",
     "MSME Certificate",
     "Audited Financials",
@@ -87,6 +95,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     "ISO Certification",
     "Labour License",
     "EPF & ESIC Registration",
+    "Other Documents",
   ];
 
   // Ensure 4 experience entries
@@ -163,7 +172,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
       </td>
       <td style="width:160px;text-align:right;vertical-align:top;font-size:10px;color:#333;line-height:1.8;">
         <div><strong>Form No:</strong> VRF/EXP/01</div>
-        <div><strong>Rev:</strong> 00</div>
+        <div><strong>Rev:</strong> 0${vendor.revisionCount || 0}</div>
         <div><strong>Date:</strong> ${approvedDate || "___________"}</div>
         <div><strong>Ref ID:</strong> ${vendor.vendorId || "___________"}</div>
       </td>
@@ -207,7 +216,11 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         ${labelCell("PAN Number")}
         ${cell(cp.pan)}
         ${labelCell("GSTIN")}
-        ${cell(cp.gstin)}
+        <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;font-weight:600;">
+          ${cp.gstDetails && cp.gstDetails.length > 0 
+            ? cp.gstDetails.map((g: any) => `${g.state ? g.state + ': ' : ''}${g.gstin || ''}`).filter(Boolean).join('<br/>') || '—' 
+            : v(cp.gstin)}
+        </td>
       </tr>
       <tr>
         ${labelCell("CIN (if applicable)")}
@@ -254,12 +267,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
       </tr>
       <tr>
         ${labelCell("MICR Code", "width:160px;")}
-        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;width:220px;">${v(bank.micrCode)}</td>
-        ${labelCell("Cancelled Cheque", "width:120px;")}
-        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">
-          ${checkBox(bank.cancelledCheque === "Yes" || bank.cancelledCheque === true)} Attached &nbsp;&nbsp;
-          ${checkBox(bank.cancelledCheque === "No" || bank.cancelledCheque === false)} Not Attached
-        </td>
+        <td colspan="3" style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">${v(bank.micrCode)}</td>
       </tr>
     </table>
   </div>
@@ -279,22 +287,20 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         <td colspan="3" style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">${v(sc.servicesOffered)}</td>
       </tr>
       <tr>
-        ${labelCell("Geographic Coverage", "width:160px;")}
+        ${labelCell("Country Serve", "width:160px;")}
         <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;width:220px;">${v(sc.geographicCoverage)}</td>
         ${labelCell("Warehouse Capacity (sq.ft.)", "width:160px;")}
         <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">${v(sc.warehouseCapacity)}</td>
       </tr>
       <tr>
-        ${labelCell("Fleet / Equipment Details", "width:160px;")}
-        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;width:220px;">${v(sc.fleetDetails)}</td>
         ${labelCell("Payment Terms", "width:160px;")}
-        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">${v(sc.paymentTerms)}</td>
+        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;width:220px;">${v(sc.paymentTerms)}</td>
+        ${labelCell("Credit Limit (INR)", "width:160px;")}
+        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">${v(sc.creditLimit)}</td>
       </tr>
       <tr>
-        ${labelCell("Credit Limit (INR)", "width:160px;")}
-        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;width:220px;">${v(sc.creditLimit)}</td>
         ${labelCell("Major Clients / References", "width:160px;")}
-        <td style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">${v(sc.majorClients)}</td>
+        <td colspan="3" style="border:1px solid #c8cfe0;padding:5px 8px;font-size:11px;">${v(sc.majorClients)}</td>
       </tr>
     </table>
   </div>
@@ -302,7 +308,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
   <!-- D - EXPERIENCE DETAILS -->
   <div class="section-wrap" style="page-break-inside:avoid;">
     <table style="${tableStyle}">
-      ${sectionHeader("D", "Experience Details")}
+      ${sectionHeader("D", "Experience Details (if you have any experience in project)")}
       <tr>
         <th style="${thLeftStyle}width:160px;">Field</th>
         ${["Client 1", "Client 2", "Client 3", "Client 4"].map(c => `<th style="${thStyle}">${c}</th>`).join("")}
@@ -358,7 +364,6 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         <th style="${thStyle}width:170px;">Designation</th>
         <th style="${thStyle}width:150px;">Qualification</th>
         <th style="${thStyle}width:100px;">Experience</th>
-        <th style="${thStyle}">Certifications</th>
       </tr>
       ${personnelRows.map((p, i) => `
       <tr style="background:${i % 2 === 0 ? "#fff" : "#f7f8fc"};">
@@ -366,7 +371,6 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;width:170px;">${v(p.designation)}</td>
         <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;width:150px;">${v(p.qualification)}</td>
         <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;text-align:center;width:100px;">${v(p.experience)}</td>
-        <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;">${v(p.certification)}</td>
       </tr>`).join("")}
     </table>
   </div>

@@ -17,6 +17,7 @@ const departmentsData = [
   { id: "dept-it", name: "IT", code: "IT" },
   { id: "dept-procurement", name: "Procurement", code: "PROC" },
   { id: "dept-structural", name: "Structural", code: "STRUCT" },
+  { id: "dept-pmg", name: "PMG", code: "PMG" },
 ];
 
 const usersData = [
@@ -33,6 +34,7 @@ const usersData = [
   { email: "it1@example.com", username: "IT One", employee_id: "EMP011", departmentIndex: 10 },
   { email: "procurement@example.com", username: "Procurement Admin", employee_id: "EMP012", departmentIndex: 11 },
   { email: "structural@example.com", username: "Structural Engineer", employee_id: "EMP013", departmentIndex: 12 },
+  { email: "pmg@example.com", username: "PMG Manager", employee_id: "EMP_PMG_01", departmentIndex: 13 },
 ];
 
 const designationByDepartment: Record<string, string> = {
@@ -49,6 +51,7 @@ const designationByDepartment: Record<string, string> = {
   IT: "IT Specialist",
   Procurement: "Procurement Manager",
   Structural: "Structural Engineer",
+  PMG: "PMG Manager",
 };
 
 const employeeData = usersData.map((user) => {
@@ -120,17 +123,21 @@ async function main() {
     usersData.map((user) =>
       prisma.user.upsert({
         where: { email: user.email },
-        update: {},
+        update: {
+          employee_id: user.employee_id,
+          password_hash: passwordHash,
+        },
         create: {
           email: user.email,
           username: user.username,
           employee_id: user.employee_id,
-          department_id: departments[user.departmentIndex].id,
+          department_id: departmentsData[user.departmentIndex]?.id,
           password_hash: passwordHash,
         },
       })
     )
   );
+
 
   await Promise.all(
     users.map((user, index) =>
@@ -270,6 +277,47 @@ async function main() {
     )
   );
 
+  const initialProjects = [
+    { srNo: 1, projectId: "1002", projectName: "CEAT Nagpur", architecture: 51, structural: 164, mechanical: 141, electrical: 74, pheFf: 15, totalDrawings: 445 },
+    { srNo: 2, projectId: "1007", projectName: "M&M Nagpur", architecture: 27, structural: 39, mechanical: 30, electrical: 75, pheFf: 20, totalDrawings: 191 },
+    { srNo: 3, projectId: "1006", projectName: "M&M Chakan", architecture: 16, structural: 28, mechanical: 7, electrical: 35, pheFf: 16, totalDrawings: 102 },
+    { srNo: 4, projectId: "1008", projectName: "Prologis KV", architecture: 22, structural: 45, mechanical: 18, electrical: 30, pheFf: 12, totalDrawings: 127 },
+  ];
+
+  console.log("Seeding PMG Projects...");
+  for (const p of initialProjects) {
+    await prisma.pmgProject.upsert({
+      where: { projectId: p.projectId },
+      update: {},
+      create: p,
+    });
+  }
+
+  // Ensure HOD users exist
+  const hodUsers = [
+    { email: "pmg@globalerp.com", username: "PMG Manager", employee_id: "HOD_PMG", department_id: "dept-pmg" },
+    { email: "arch@globalerp.com", username: "Architecture HOD", employee_id: "HOD_ARCH", department_id: "dept-architecture" },
+    { email: "structural@globalerp.com", username: "Structural HOD", employee_id: "HOD_STRUCT", department_id: "dept-structural" },
+    { email: "mechanical@globalerp.com", username: "Mechanical HOD", employee_id: "HOD_MECH", department_id: "dept-mechanical" },
+    { email: "electrical@globalerp.com", username: "Electrical HOD", employee_id: "HOD_ELEC", department_id: "dept-electrical" },
+    { email: "plumbing@globalerp.com", username: "Plumbing & FF HOD", employee_id: "HOD_PHE", department_id: "dept-plumbing" },
+  ];
+
+  for (const u of hodUsers) {
+    await prisma.user.upsert({
+      where: { email: u.email },
+      update: {},
+      create: {
+        email: u.email,
+        username: u.username,
+        employee_id: u.employee_id,
+        department_id: u.department_id,
+        password_hash: passwordHash,
+      },
+    });
+  }
+
+
   console.log("Resetting auto-increment sequences for ChatSession and Message...");
   await prisma.$executeRawUnsafe(
     `SELECT setval(pg_get_serial_sequence('\"ChatSession\"', 'id'), coalesce(max(id), 0) + 1, false) FROM \"ChatSession\"`
@@ -280,6 +328,7 @@ async function main() {
 
   console.log("Seeding finished.");
 }
+
 
 main()
   .then(async () => {

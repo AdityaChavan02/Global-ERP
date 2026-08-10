@@ -110,6 +110,7 @@ export const departmentIdMap: Record<string, string> = {
   "dept-plumbing": "Plumbing",
   "dept-hr": "HR",
   "dept-admin": "Admin",
+  "dept-fin": "Finance",
   "dept-finance": "Finance",
   "dept-accounting": "Accounting",
   "dept-procurement": "Procurement",
@@ -146,34 +147,38 @@ export const departmentPrompts: Record<string, ExamplePrompt[]> = {
     { label: "Shortlisted", prompt: "Who is shortlisted so far?" },
   ],
   Architecture: [
-    { label: "NBC Door Sizes", prompt: "Show NBC door size requirements" },
-    { label: "Door Elevation Diagram", prompt: "Show door elevation diagram" },
-    { label: "Setback Plan Diagram", prompt: "Show setback diagram" },
-    { label: "Room Layout Diagram", prompt: "Show room layout diagram" },
+    { label: "Concept Drawings", prompt: "Show architectural concept drawings and elevation plans" },
+    { label: "BIM Models", prompt: "List active BIM LOD 300/400 models" },
+    { label: "Door & Room Layout", prompt: "Show room layout and door elevation diagram" },
+    { label: "Design Specs", prompt: "Show facade and interior specification details" },
   ],
-  Structural: [
-    { label: "Staircase Section Diagram", prompt: "Show staircase diagram" },
-    { label: "Structural Load Table", prompt: "Show structural load requirements as per IS 875" },
-    { label: "Industrial Layout Diagram", prompt: "Show industrial layout diagram" },
-    { label: "Window Elevation Diagram", prompt: "Show window elevation diagram" },
+  Architectural: [
+    { label: "Concept Drawings", prompt: "Show architectural concept drawings and elevation plans" },
+    { label: "BIM Models", prompt: "List active BIM LOD 300/400 models" },
+    { label: "Design Specs", prompt: "Show facade and interior specification details" },
   ],
   Mechanical: [
-    { label: "MEP Team", prompt: "Show the MEP team breakdown by discipline" },
-    { label: "System Specifications", prompt: "List MEP system specifications by project" },
-    { label: "Inspection Checklist", prompt: "Show MEP site inspection checklist" },
-    { label: "Equipment Schedule", prompt: "Show MEP equipment schedule" },
+    { label: "HVAC Systems", prompt: "List active HVAC cooling and VRF systems" },
+    { label: "Equipment Register", prompt: "Show chiller, AHU and cooling tower equipment" },
+    { label: "Energy Efficiency", prompt: "Show mechanical plant energy efficiency metrics" },
+    { label: "Duct Inspections", prompt: "List ductwork and ventilation inspection logs" },
   ],
   Electrical: [
-    { label: "MEP Team", prompt: "Show the MEP team breakdown by discipline" },
-    { label: "System Specifications", prompt: "List MEP system specifications by project" },
-    { label: "Inspection Checklist", prompt: "Show MEP site inspection checklist" },
-    { label: "Equipment Schedule", prompt: "Show MEP equipment schedule" },
+    { label: "Substation Status", prompt: "Show substation transformer capacities and ratings" },
+    { label: "SLD Drawings", prompt: "List single line diagrams (SLD) and revision history" },
+    { label: "Power Factor", prompt: "Show power factor and APFC capacitor status" },
+    { label: "Cable Schedule", prompt: "Show HT/LT cable schedules and ratings" },
   ],
   Plumbing: [
-    { label: "MEP Team", prompt: "Show the MEP team breakdown by discipline" },
-    { label: "System Specifications", prompt: "List MEP system specifications by project" },
-    { label: "Inspection Checklist", prompt: "Show MEP site inspection checklist" },
-    { label: "Equipment Schedule", prompt: "Show MEP equipment schedule" },
+    { label: "Piping Networks", prompt: "Show potable water supply and STP plant capacity" },
+    { label: "Firefighting Systems", prompt: "List wet riser, hydrant and sprinkler readiness" },
+    { label: "Hydro-Test Logs", prompt: "Show piping pressure and hydro-test results" },
+    { label: "Drainage Status", prompt: "Show storm water and sewage drainage plans" },
+  ],
+  "Plumbing & FF": [
+    { label: "Piping Networks", prompt: "Show potable water supply and STP plant capacity" },
+    { label: "Firefighting Systems", prompt: "List wet riser, hydrant and sprinkler readiness" },
+    { label: "Hydro-Test Logs", prompt: "Show piping pressure and hydro-test results" },
   ],
   Finance: [
     { label: "Budget Summary", prompt: "Show departmental budget summary" },
@@ -363,6 +368,20 @@ const genericFallback: Record<string, { intro: string; tableData: TableData }> =
         ["Export Compliance Docs", "Show export compliance checklist for UAE", "DGFT / ICEGATE / Factory Act"],
         ["Duty Rates", "Show HS code list for construction materials", "Customs Tariff India"],
         ["Shipment Documents", "Show export compliance checklist", "DGFT / Shipping Line"],
+      ],
+    },
+  },
+  Finance: {
+    intro: "I can help you query departmental budgets, outstanding invoices, expenses, and tax compliance. Here are the available topics for the Finance department:",
+    tableData: {
+      headers: ["Query Topic", "Example Prompt", "Data Source"],
+      rows: [
+        ["Departmental Budgets", "Show departmental budget summary", "Finance Control System"],
+        ["Expenses by Category", "List monthly expenses by category", "Accounts Ledger"],
+        ["Outstanding Invoices", "List outstanding invoices and due dates", "Accounts Receivable"],
+        ["Accounts Payable", "Show pending vendor bills and due dates", "Accounts Payable"],
+        ["Tax Compliance & Returns", "Show tax compliance and GST status", "Tax & GST Records"],
+        ["Financial Dashboard", "Open Finance Dashboard", "Finance Control Centre"],
       ],
     },
   },
@@ -773,6 +792,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [selectedDept, setSelectedDept] = useState("Department");
+  const [structuralCollection, setStructuralCollection] = useState<string | null>(null);
   const [chatSessionId, setChatSessionId] = useState<number | null>(null);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
@@ -1287,6 +1307,13 @@ export default function Chat() {
         return { text: "Here are the complete employee details including bank and identification information:", tableData: { headers: ["Emp ID", "Name", "Designation", "DOJ", "Contact", "PAN", "Aadhar", "Bank", "Account No", "IFSC"], rows: employeeData.map((e) => [e.empId, e.empName, e.designation, e.doj, e.contactNo, e.pan, e.aadharNo, e.bankName, e.accountNumber, e.ifscCode]) }, employeeTable: true };
     }
 
+    // ── Finance Department ────────────────────────────────────────────────
+    if (selectedDept === "Finance") {
+      if (lowerTrimmed.includes("dashboard") || lowerTrimmed.includes("overview") || lowerTrimmed.includes("finance dashboard") || lowerTrimmed.includes("budget") || lowerTrimmed.includes("analytics")) {
+        return { text: "To view complete financial analytics, revenue metrics, expense breakdowns, accounts receivable/payable, and budget vs actual reports, please visit the Finance Dashboard.", showVendorManagementButton: true };
+      }
+    }
+
     if (predefinedResponses[trimmed]) {
       const r = predefinedResponses[trimmed];
       return { text: r.intro, tableData: r.tableData };
@@ -1400,7 +1427,11 @@ export default function Chat() {
     }
 
     try {
-      const ragResponse = await queryRAG(userText, currentUser?.department_id ?? selectedDept, 10, [], lastCloudinaryUrl ?? undefined, signal, onChunk);
+      let queryDept = currentUser?.department_id ?? selectedDept;
+      if (departmentLabel === "Structural" && structuralCollection) {
+        queryDept = structuralCollection;
+      }
+      const ragResponse = await queryRAG(userText, queryDept, 10, [], lastCloudinaryUrl ?? undefined, signal, onChunk);
       if (ragResponse && ragResponse.answer) {
         return extractMarkdownTable(ragResponse.answer);
       }
@@ -2647,6 +2678,56 @@ export default function Chat() {
                 <span>Structural Dashboard</span>
               </Link>
             )}
+            {(departmentLabel === "Finance" || departmentLabel === "dept-fin" || departmentLabel === "dept-finance") && (
+              <Link
+                to="/finance-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Finance Dashboard</span>
+              </Link>
+            )}
+            {(departmentLabel === "Architecture" || departmentLabel === "Architectural") && (
+              <Link
+                to="/architecture-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Architecture Dashboard</span>
+              </Link>
+            )}
+            {departmentLabel === "Mechanical" && (
+              <Link
+                to="/mechanical-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Mechanical Dashboard</span>
+              </Link>
+            )}
+            {departmentLabel === "Electrical" && (
+              <Link
+                to="/electrical-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Electrical Dashboard</span>
+              </Link>
+            )}
+            {(departmentLabel === "Plumbing" || departmentLabel === "Plumbing & FF") && (
+              <Link
+                to="/plumbing-dashboard"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+                style={{ backgroundColor: "#0dc74b" }}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Plumbing & FF Dashboard</span>
+              </Link>
+            )}
             <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
               <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
             </button>
@@ -2944,17 +3025,17 @@ export default function Chat() {
 
 
 
-                      {/* Admin/Procurement Dashboard Button */}
+                      {/* Dashboard Navigation Button */}
                       {message.showVendorManagementButton && (
                         <div className="mt-4 flex gap-3">
                           <Link
-                            to={selectedDept === "Admin" ? "/admin-dashboard" : selectedDept === "PMG" ? "/pmg-dashboard" : "/procurement-dashboard"}
+                            to={selectedDept === "Admin" ? "/admin-dashboard" : selectedDept === "PMG" ? "/pmg-dashboard" : selectedDept === "Finance" ? "/finance-dashboard" : selectedDept === "Structural" ? "/structural-dashboard" : "/procurement-dashboard"}
                             className="inline-block px-6 py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
                             style={{ backgroundColor: "#010073" }}
                             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#000055")}
                             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#010073")}
                           >
-                            {selectedDept === "Admin" ? "Go to Admin Dashboard" : selectedDept === "PMG" ? "Go to PMG Dashboard" : "Go to Procurement Dashboard"}
+                            {selectedDept === "Admin" ? "Go to Admin Dashboard" : selectedDept === "PMG" ? "Go to PMG Dashboard" : selectedDept === "Finance" ? "Go to Finance Dashboard" : selectedDept === "Structural" ? "Go to Structural Dashboard" : "Go to Procurement Dashboard"}
                           </Link>
                         </div>
                       )}                    </div>
@@ -2993,6 +3074,30 @@ export default function Chat() {
 
         {/* Input Area */}
         <div className="px-4 pb-5 pt-2" onClick={() => { setFileOptionsOpen(false); }}>
+          {departmentLabel === "Structural" && (
+            <div className="max-w-4xl mx-auto mb-3">
+              <div className="flex flex-wrap gap-2">
+                {["ACI", "BS Codes_Str", "Euro Codes", "IS CODE 2", "sp-7"].map(folder => (
+                  <button
+                    key={folder}
+                    type="button"
+                    onClick={() => setStructuralCollection(folder === structuralCollection ? null : folder)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+                      structuralCollection === folder
+                        ? "bg-primary text-white shadow-md"
+                        : "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-primary/50"
+                    }`}
+                    style={structuralCollection === folder ? { backgroundColor: "#0dc74b" } : undefined}
+                  >
+                    <svg className="w-4 h-4 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M2 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                    </svg>
+                    {folder}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <form onSubmit={handleSendMessage} className="max-w-4xl mx-auto">
             {attachedFiles.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2 px-1">
@@ -3040,25 +3145,14 @@ export default function Chat() {
                 })}
               </div>
             )}
-            <div className="border border-gray-300 rounded-2xl bg-white shadow-sm focus-within:border-gray-400 transition-colors">
-              <textarea
-                ref={textareaRef}
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendMessage(e as unknown as React.FormEvent); } }}
-                placeholder="Ask anything..."
-                rows={1}
-                className="w-full px-4 pt-3.5 pb-1 resize-none outline-none bg-transparent text-sm text-foreground placeholder-muted-foreground leading-relaxed"
-                style={{ minHeight: "52px", maxHeight: "200px", fontFamily: "Montserrat, sans-serif" }}
-              />
-              <div className="flex items-center justify-between px-3 pb-3 pt-1">
-                <div className="flex items-center gap-1 relative">
-                  <input ref={fileInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" />
-                  <input ref={pdfInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".pdf" />
-                  <input ref={docsInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".doc,.docx" />
-                  <input ref={imageInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept="image/*" />
-                  <input ref={pptInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".ppt,.pptx" />
-                  <button type="button" onClick={(e) => { e.stopPropagation(); setFileOptionsOpen(!fileOptionsOpen); }} title="Attach files" className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+            <div className="flex items-end border border-gray-300 rounded-full bg-white shadow-sm focus-within:border-gray-400 transition-colors pl-2 pr-3 py-1.5 relative">
+              <div className="flex items-center flex-shrink-0 self-end mb-0.5 relative">
+                <input ref={fileInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" />
+                <input ref={pdfInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".pdf" />
+                <input ref={docsInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".doc,.docx" />
+                <input ref={imageInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept="image/*" />
+                <input ref={pptInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".ppt,.pptx" />
+                <button type="button" onClick={(e) => { e.stopPropagation(); setFileOptionsOpen(!fileOptionsOpen); }} title="Attach files" className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors">
                     <Plus className="w-5 h-5" />
                   </button>
                   {fileOptionsOpen && (
@@ -3096,8 +3190,19 @@ export default function Chat() {
                     </div>
                   )}
                 </div>
-                <button type="submit" disabled={!inputValue.trim() && attachedFiles.length === 0} className="w-8 h-8 flex items-center justify-center rounded-full text-white transition-all disabled:opacity-25" style={{ backgroundColor: inputValue.trim() || attachedFiles.length > 0 ? "#010073" : "#9ca3af" }} title="Send">
-                  <ArrowUp className="w-4 h-4" />
+              <textarea
+                ref={textareaRef}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendMessage(e as unknown as React.FormEvent); } }}
+                placeholder="Ask anything..."
+                rows={1}
+                className="flex-1 px-3 py-1.5 resize-none outline-none bg-transparent text-[15px] text-foreground placeholder-gray-400 self-center leading-relaxed"
+                style={{ maxHeight: "150px", fontFamily: "Montserrat, sans-serif" }}
+              />
+              <div className="flex items-center pl-1 flex-shrink-0 self-end mb-0.5">
+                <button type="submit" disabled={!inputValue.trim() && attachedFiles.length === 0} className="w-9 h-9 flex items-center justify-center rounded-full text-white transition-all disabled:opacity-25" style={{ backgroundColor: inputValue.trim() || attachedFiles.length > 0 ? "#010073" : "#e5e7eb" }} title="Send">
+                  <ArrowUp className="w-5 h-5" />
                 </button>
               </div>
             </div>

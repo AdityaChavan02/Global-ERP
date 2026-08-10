@@ -26,17 +26,31 @@ export const getPersonalization = async (req: Request, res: Response) => {
 export const updatePersonalization = async (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
-    const data = req.body;
-    const userIdStr = Array.isArray(userId) ? userId[0] : userId;
+    const data = req.body || {};
+    const userIdInt = parseInt(Array.isArray(userId) ? userId[0] : userId, 10);
+
+    const allowedKeys = [
+      "base_style", "warm", "enthusiastic", "headers_and_lists", "emoji",
+      "fast_answers", "custom_instructions", "nickname", "occupation",
+      "more_about_me", "save_memories", "reference_history"
+    ];
+
+    const sanitizedData: Record<string, any> = {};
+    for (const key of allowedKeys) {
+      if (data[key] !== undefined) {
+        sanitizedData[key] = data[key];
+      }
+    }
 
     const updated = await prisma.personalization.upsert({
-      where: { user_id: parseInt(userIdStr, 10) },
-      update: data,
-      create: { ...data, user_id: parseInt(userIdStr, 10) }
+      where: { user_id: userIdInt },
+      update: sanitizedData,
+      create: { ...sanitizedData, user_id: userIdInt }
     });
 
     return res.status(200).json(updated);
   } catch (error) {
+    console.error("Error updating personalization:", error);
     return res.status(500).json({ message: "Server error" });
   }
 };

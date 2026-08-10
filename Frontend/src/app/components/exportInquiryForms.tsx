@@ -27,6 +27,9 @@ export const ExportInquiryForms: React.FC = () => {
   const token = searchParams.get("token");
   const formType = resolvedFormType || searchParams.get("formType") || "OCEAN_FREIGHT";
 
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  useFormNavigation(containerRef);
+
   useEffect(() => {
     if (!token) {
       setError("Invalid inquiry link. Token is missing.");
@@ -82,8 +85,6 @@ export const ExportInquiryForms: React.FC = () => {
     );
   }
 
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  useFormNavigation(containerRef);
 
   // Route to the correct form component based on formType
   const formComponent = (() => {

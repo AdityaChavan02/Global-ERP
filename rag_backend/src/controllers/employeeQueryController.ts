@@ -26,10 +26,16 @@ export const handleEmployeeQuery = async (req: Request, res: Response) => {
       });
     }
 
-    const question = req.body?.question;
+    const question = req.body?.question || req.body?.query;
+
+    if (!question || typeof question !== "string" || question.trim().length === 0) {
+      return res.status(400).json({
+        message: "A non-empty 'question' or 'query' string is required.",
+      });
+    }
 
     const result = await orchestrateHybridQuery({
-      query: question,
+      query: question.trim(),
       departmentId,
     });
 

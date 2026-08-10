@@ -101,7 +101,7 @@ export default function CandidatePortal() {
     }
   };
 
-  const handleDocumentsSubmit = async (documents: { aadharUrl: string; panUrl: string; medicalInsuranceUrl: string }) => {
+  const handleDocumentsSubmit = async (documents: { aadharUrl: string; panUrl: string; cancelledCheckUrl: string }) => {
     try {
       await submitCandidateDocuments(candidateId, documents);
       setDocumentsSubmitted(true);
@@ -171,7 +171,7 @@ export default function CandidatePortal() {
     {
       id: "documents",
       title: "Upload Documents",
-      description: "Upload your Aadhar, PAN, and Medical Insurance documents.",
+      description: "Upload your Aadhar, PAN, and Cancelled Check documents.",
       submitted: documentsSubmitted,
       icon: <FileText className="w-6 h-6 text-[#010073]" />,
       action: () => {
@@ -224,7 +224,7 @@ export default function CandidatePortal() {
           </div>
           <div className="flex justify-between text-xs text-gray-400 mt-2">
             <span>{completedCount} of 5 Forms Completed</span>
-            {completedCount === 5 && <span className="text-green-600 font-semibold flex items-center gap-1">🎉 Ready for HR Review!</span>}
+
           </div>
         </div>
 
@@ -311,6 +311,7 @@ export default function CandidatePortal() {
           open={documentsOpen}
           onClose={() => setDocumentsOpen(false)}
           candidateId={candidateId}
+          department={candidate.department}
           onSubmit={handleDocumentsSubmit}
           existingDocuments={onboardingData?.documents}
         />

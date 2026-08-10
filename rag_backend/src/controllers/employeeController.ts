@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { Prisma } from "@prisma/client";
 import prisma from "../prisma/client";
+import { AuditService } from "../services/audit.service";
+import { AuthRequest } from "../middleware/authMiddleware";
 
 // ─── Onboarding Submissions ──────────────────────────────────────────────────
 
@@ -90,7 +92,7 @@ export const getOnboardingSubmissionById = async (req: Request, res: Response) =
 // ─── Master Employee Data ─────────────────────────────────────────────────────
 
 // Admin reviews, provides EMPNO, and promotes candidate to Master Employee table
-export const approveOnboarding = async (req: Request, res: Response) => {
+export const approveOnboarding = async (req: AuthRequest, res: Response) => {
   try {
     const { submissionId, EMPNO } = req.body;
 
@@ -179,6 +181,7 @@ export const approveOnboarding = async (req: Request, res: Response) => {
         place: form.place || "",
         date: form.date || "",
         photoDataUrl: form.photoDataUrl || "",
+        createdBy: req.user?.email || "Admin",
       },
     });
 
@@ -186,6 +189,16 @@ export const approveOnboarding = async (req: Request, res: Response) => {
     await prisma.onboardingSubmission.update({
       where: { id: submissionId },
       data: { status: "Approved" },
+    });
+
+    await AuditService.logAction({
+      userId: req.user?.id,
+      action: "Approved Employee Onboarding",
+      moduleName: "EmployeeMaster",
+      recordId: EMPNO,
+      newValue: newEmployee,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
     });
 
     return res.status(200).json({
@@ -249,7 +262,7 @@ export const getEmployeeByEmpNo = async (req: Request, res: Response) => {
 };
 
 // Update an employee record by EMPNO
-export const updateEmployee = async (req: Request, res: Response) => {
+export const updateEmployee = async (req: AuthRequest, res: Response) => {
   try {
     const { empNo } = req.params;
     const updateData = req.body;
@@ -264,10 +277,23 @@ export const updateEmployee = async (req: Request, res: Response) => {
 
     // Do not allow changing the EMPNO primary key directly
     delete updateData.EMPNO;
+    
+    updateData.updatedBy = req.user?.email || "Admin";
 
     const updatedEmployee = await prisma.employee.update({
       where: { EMPNO: empNo as string },
       data: updateData,
+    });
+
+    await AuditService.logAction({
+      userId: req.user?.id,
+      action: "Updated Employee Details",
+      moduleName: "EmployeeMaster",
+      recordId: empNo as string,
+      previousValue: existing,
+      newValue: updatedEmployee,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
     });
 
     return res.status(200).json({
@@ -281,7 +307,7 @@ export const updateEmployee = async (req: Request, res: Response) => {
 };
 
 // Delete employee record by EMPNO
-export const deleteEmployee = async (req: Request, res: Response) => {
+export const deleteEmployee = async (req: AuthRequest, res: Response) => {
   try {
     const { empNo } = req.params;
 
@@ -295,6 +321,16 @@ export const deleteEmployee = async (req: Request, res: Response) => {
 
     await prisma.employee.delete({
       where: { EMPNO: empNo as string },
+    });
+
+    await AuditService.logAction({
+      userId: req.user?.id,
+      action: "Deleted Employee",
+      moduleName: "EmployeeMaster",
+      recordId: empNo as string,
+      previousValue: existing,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
     });
 
     return res.status(200).json({ message: `Employee with EMPNO '${empNo}' deleted successfully.` });

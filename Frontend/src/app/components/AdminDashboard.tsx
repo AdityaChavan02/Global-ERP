@@ -20,11 +20,13 @@ import {
   updateNominationStatus
 } from "../services/formSubmissionApi";
 import { generatePdfFromHtml } from '../utils/pdfGenerator';
-import { uploadFileToFirebase } from '../utils/firebaseStorage';
+import { uploadFileToR2 } from '../utils/r2Storage';
 import { getEmployeesPaged, approveOnboardingForm, getOfferLetters, updateEmployee, getEmployeeByEmpNo, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
 import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
+import VendorAssetProfile from "./VendorAssetProfile";
 import OfferLetterForm from "./OfferLetterForm";
+import AuditLogsViewer from "./AuditLogsViewer";
 import OfferLetterOutput from "./OfferLetterOutput";
 import RelievingForm from "./RelievingForm";
 import RelievingOutput from "./RelievingOutput";
@@ -1596,7 +1598,7 @@ void buildNominationFormHtml;
 export default function AdminDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"onboarding" | "master" | "assets" | "offer_letters">("onboarding");
+  const [tab, setTab] = useState<"onboarding" | "master" | "assets" | "offer_letters" | "audit_logs">("onboarding");
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
@@ -1974,16 +1976,17 @@ export default function AdminDashboard() {
     );
   }, [vendorAssetRows, vendorAssetSearch]);
 
-  const masterDepartments = useMemo(() => {
-    const departments = Array.from(
-      new Set(
-        masterData
-          .map((record) => (record.form.department || "").trim())
-          .filter(Boolean)
-      )
-    );
-    return ["All Departments", ...departments.sort((a, b) => a.localeCompare(b))];
-  }, [masterData]);
+  const masterDepartments = [
+    "All Departments",
+    "HR/ADMIN",
+    "ARCHITECTURE",
+    "STRUCTURAL",
+    "MECHANICAL",
+    "ELECTRICAL",
+    "PLUMBING",
+    "PROCUREMENT",
+    "EXPORT"
+  ];
 
   const filteredMasterData = useMemo(
     () => {
@@ -2015,7 +2018,7 @@ export default function AdminDashboard() {
       await submitOnboardingFormToBackend(candId, {
         name: newCandName,
         presentEmail: newCandEmail,
-        department: newCandDept || "HR"
+        department: newCandDept || "HR/ADMIN"
       });
       await loadData();
     } catch (err) {
@@ -2062,7 +2065,7 @@ export default function AdminDashboard() {
         body: JSON.stringify({
           email: newCandEmail,
           candidateName: newCandName,
-          department: newCandDept || "HR",
+          department: newCandDept || "HR/ADMIN",
           links: generatedLinks,
         }),
       });
@@ -2139,7 +2142,7 @@ export default function AdminDashboard() {
       try {
         const html = buildEmployeeFormHtml(storedForm);
         const pdfFile = await generatePdfFromHtml(html, 'onboarding-form.pdf');
-        const { downloadURL } = await uploadFileToFirebase(pdfFile, 'pdfs');
+        const { downloadURL } = await uploadFileToR2(pdfFile, 'pdfs');
         const emp = await getEmployeeByEmpNo(empNo);
         const docs = (emp as any).documents || {};
         await updateEmployee(empNo, { documents: { ...docs, onboardingPdfUrl: downloadURL } });
@@ -2215,8 +2218,8 @@ export default function AdminDashboard() {
       const html = buildEmployeeFormHtml(form);
       const file = await generatePdfFromHtml(html, 'onboarding-form.pdf');
 
-      // Upload compressed copy to Firebase
-      const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+      // Upload compressed copy to R2 storage
+      const { downloadURL } = await uploadFileToR2(file, 'pdfs');
 
       // Save URL to employee record
       const emp = await getEmployeeByEmpNo(empNo);
@@ -2375,6 +2378,7 @@ export default function AdminDashboard() {
             { id: "master", label: "Master Emp Data" },
             { id: "assets", label: "Asset Management" },
             { id: "offer_letters", label: "Offer Letters" },
+            { id: "audit_logs", label: "Audit Logs" },
           ].map((item) => (
             <button
               key={item.id}
@@ -2385,6 +2389,10 @@ export default function AdminDashboard() {
             </button>
           ))}
         </div>
+
+        {tab === "audit_logs" && (
+          <AuditLogsViewer />
+        )}
 
         {tab === "offer_letters" && (
           <div className="space-y-6">
@@ -2651,16 +2659,14 @@ export default function AdminDashboard() {
                     onChange={(e) => setNewCandDept(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
                   >
-                    <option value="HR">HR</option>
-                    <option value="Admin">Admin</option>
-                    <option value="Procurement">Procurement</option>
-                    <option value="Architecture">Architecture</option>
-                    <option value="Structural">Structural</option>
-                    <option value="Mechanical">Mechanical</option>
-                    <option value="Electrical">Electrical</option>
-                    <option value="Plumbing">Plumbing</option>
-                    <option value="Export">Export</option>
-                    <option value="AI">AI</option>
+                    <option value="HR/ADMIN">HR/ADMIN</option>
+                    <option value="ARCHITECTURE">ARCHITECTURE</option>
+                    <option value="STRUCTURAL">STRUCTURAL</option>
+                    <option value="MECHANICAL">MECHANICAL</option>
+                    <option value="ELECTRICAL">ELECTRICAL</option>
+                    <option value="PLUMBING">PLUMBING</option>
+                    <option value="PROCUREMENT">PROCUREMENT</option>
+                    <option value="EXPORT">EXPORT</option>
                   </select>
                 </div>
                 <div>
@@ -2901,7 +2907,7 @@ export default function AdminDashboard() {
                                           }
                                           const html = buildESIFormHtml(row.esiForm.formData);
                                           const file = await generatePdfFromHtml(html, 'esi-form.pdf');
-                                          const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+                                          const { downloadURL } = await uploadFileToR2(file, 'pdfs');
                                           const emp = await getEmployeeByEmpNo(empNo);
                                           const docs = emp.documents || {};
                                           await updateEmployee(empNo, { documents: { ...docs, esiPdfUrl: downloadURL }});
@@ -2953,7 +2959,7 @@ export default function AdminDashboard() {
                                           }
                                           const html = buildEPFFormHtml(row.epfForm.formData);
                                           const file = await generatePdfFromHtml(html, 'epf-form.pdf');
-                                          const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+                                          const { downloadURL } = await uploadFileToR2(file, 'pdfs');
                                           const emp = await getEmployeeByEmpNo(empNo);
                                           const docs = emp.documents || {};
                                           await updateEmployee(empNo, { documents: { ...docs, epfPdfUrl: downloadURL }});
@@ -3005,7 +3011,7 @@ export default function AdminDashboard() {
                                           }
                                           const html = buildNominationFormHtml(row.nomForm.formData);
                                           const file = await generatePdfFromHtml(html, 'nomination-form.pdf');
-                                          const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+                                          const { downloadURL } = await uploadFileToR2(file, 'pdfs');
                                           const emp = await getEmployeeByEmpNo(empNo);
                                           const docs = emp.documents || {};
                                           await updateEmployee(empNo, { documents: { ...docs, nominationPdfUrl: downloadURL }});
@@ -3047,9 +3053,9 @@ export default function AdminDashboard() {
                                       <ExternalLink className="w-3 h-3" /> PAN
                                     </ZstdDocumentLink>
                                   )}
-                                  {row.submission.form.documents.medicalInsuranceUrl && (
-                                    <ZstdDocumentLink url={row.submission.form.documents.medicalInsuranceUrl} className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
-                                      <ExternalLink className="w-3 h-3" /> Medical Ins.
+                                  {row.submission.form.documents.cancelledCheckUrl && (
+                                    <ZstdDocumentLink url={row.submission.form.documents.cancelledCheckUrl} className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                      <ExternalLink className="w-3 h-3" /> Cancelled Check
                                     </ZstdDocumentLink>
                                   )}
                                 </div>
@@ -3174,9 +3180,9 @@ export default function AdminDashboard() {
                                     <ExternalLink className="w-3 h-3" /> PAN
                                   </ZstdDocumentLink>
                                 )}
-                                {record.form.documents.medicalInsuranceUrl && (
-                                  <ZstdDocumentLink url={record.form.documents.medicalInsuranceUrl} className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
-                                    <ExternalLink className="w-3 h-3" /> Medical Ins.
+                                {record.form.documents.cancelledCheckUrl && (
+                                  <ZstdDocumentLink url={record.form.documents.cancelledCheckUrl} className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                    <ExternalLink className="w-3 h-3" /> Cancelled Check
                                   </ZstdDocumentLink>
                                 )}
                               </div>
@@ -3249,7 +3255,7 @@ export default function AdminDashboard() {
                         notify.info("Generating and saving Onboarding PDF...");
                         const html = buildEmployeeFormHtml(formsModalRecord.form);
                         const file = await generatePdfFromHtml(html, 'onboarding-form.pdf');
-                        const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
                         const empNo = formsModalRecord.id;
                         const emp = await getEmployeeByEmpNo(empNo);
                         const docs = emp.documents || {};
@@ -3291,7 +3297,7 @@ export default function AdminDashboard() {
                         notify.info("Generating and saving ESI PDF...");
                         const html = buildESIFormHtml(formsModalSubmissions.esi.formData);
                         const file = await generatePdfFromHtml(html, 'esi-form.pdf');
-                        const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
                         const empNo = formsModalRecord.id;
                         const emp = await getEmployeeByEmpNo(empNo);
                         const docs = emp.documents || {};
@@ -3335,7 +3341,7 @@ export default function AdminDashboard() {
                         notify.info("Generating and saving EPF PDF...");
                         const html = buildEPFFormHtml(formsModalSubmissions.epf.formData);
                         const file = await generatePdfFromHtml(html, 'epf-form.pdf');
-                        const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
                         const empNo = formsModalRecord.id;
                         const emp = await getEmployeeByEmpNo(empNo);
                         const docs = emp.documents || {};
@@ -3379,7 +3385,7 @@ export default function AdminDashboard() {
                         notify.info("Generating and saving Nomination PDF...");
                         const html = buildNominationFormHtml(formsModalSubmissions.nomination.formData);
                         const file = await generatePdfFromHtml(html, 'nomination-form.pdf');
-                        const { downloadURL } = await uploadFileToFirebase(file, 'pdfs');
+                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
                         const empNo = formsModalRecord.id;
                         const emp = await getEmployeeByEmpNo(empNo);
                         const docs = emp.documents || {};

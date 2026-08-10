@@ -3,6 +3,7 @@ import * as bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import prisma from "../prisma/client";
+import { AuditService } from "../services/audit.service";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your_very_secret_key_123";
 
@@ -43,11 +44,30 @@ export const loginUser = async (req: Request, res: Response) => {
             maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
         });
 
+        await AuditService.logAction({
+            userId: user.id,
+            action: "User Logged In",
+            moduleName: "Authentication",
+            recordId: user.email,
+            ipAddress: req.ip,
+            userAgent: req.headers["user-agent"],
+        });
+
         return res.status(200).json({
             message: "Login successful",
             redirect_to:
                 user.department_id === "dept-export"
                     ? "/export-dashboard"
+                    : user.department_id === "dept-admin"
+                    ? "/admin-dashboard"
+                    : user.department_id === "dept-procurement"
+                    ? "/procurement-dashboard"
+                    : (user.department_id === "dept-finance" || user.department_id === "dept-fin")
+                    ? "/finance-dashboard"
+                    : user.department_id === "dept-structural"
+                    ? "/structural-dashboard"
+                    : user.department_id === "dept-pmg"
+                    ? "/pmg-dashboard"
                     : "/chat",
             user: {
                 id: user.id,
@@ -65,11 +85,31 @@ export const loginUser = async (req: Request, res: Response) => {
 
 export const logoutUser = async (req: Request, res: Response) => {
     const refreshToken = req.cookies.refresh_token;
+    
+    let user_id = undefined;
+
     if (refreshToken) {
-        await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+        const tokenRecord = await prisma.refreshToken.findUnique({
+            where: { token: refreshToken }
+        });
+        if (tokenRecord) {
+            user_id = tokenRecord.user_id;
+            await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+        }
     }
     res.clearCookie('access_token');
     res.clearCookie('refresh_token');
+
+    if (user_id) {
+        await AuditService.logAction({
+            userId: user_id,
+            action: "User Logged Out",
+            moduleName: "Authentication",
+            ipAddress: req.ip,
+            userAgent: req.headers["user-agent"],
+        });
+    }
+
     return res.status(200).json({ message: "Logged out" });
 };
 

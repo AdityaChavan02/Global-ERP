@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import authRoutes from "./routes/authRoutes";
 import personalizationRoutes from "./routes/personalizationRoutes";
 import employeeRoutes from "./routes/employeeRoutes";
@@ -10,17 +11,17 @@ import formSubmissionRoutes from "./routes/formSubmissionRoutes";
 import mailRoutes from "./routes/mailRoutes";
 import procurementRoutes from "./routes/procurementRoutes";
 import inquiryRoutes from "./routes/inquiryRoutes";
-// import vendorRoutes from "./routes/vendorRoutes"; // Disabled: Duplicate route with expiry bypass
 import chatRoutes from "./routes/chatRoutes";
-// import assetRoutes from "./routes/assetRoutes";
+import assetRoutes from "./routes/assetRoutes";
 import ragRoutes from "./routes/ragRoutes";
 import currencyRoutes from "./routes/currencyRoutes";
-import firestoreTestRoutes from "./routes/firestoreTestRoutes";
 import fileStorageRoutes from "./routes/fileStorageRoutes";
 import storageOnlyRoutes from "./routes/storageOnlyRoutes";
 import ragIsCodeRoutes from "./routes/rag.routes";
 import offerLetterRoutes from "./routes/offerLetterRoutes";
-import cookieParser from "cookie-parser";
+import auditRoutes from "./routes/audit.routes";
+import financeRoutes from "./routes/financeRoutes";
+import pmgRoutes from "./routes/pmg.routes";
 
 const app = express();
 app.use(
@@ -44,19 +45,19 @@ app.use("/api", employeeRoutes);
 app.use("/api", employeeQueryRoutes);
 app.use("/api", exportVendorRoutes);
 app.use("/api", formSubmissionRoutes);
-// app.use("/api", vendorRoutes); // Disabled: Duplicate route with expiry bypass
 app.use("/api", procurementRoutes);
 app.use("/api", mailRoutes);
 app.use("/api", inquiryRoutes);
 app.use("/api", chatRoutes);
-// app.use("/api", assetRoutes);
+app.use("/api", assetRoutes);
 app.use("/api", ragRoutes);
 app.use("/api/currency", currencyRoutes);
-app.use("/api", firestoreTestRoutes);
 app.use("/api", fileStorageRoutes);
-app.use("/api", storageOnlyRoutes); // Storage ONLY (no Firestore)
+app.use("/api", storageOnlyRoutes);
 app.use("/api/rag", ragIsCodeRoutes);
 app.use("/api", offerLetterRoutes);
+app.use("/api/audit-logs", auditRoutes);
+app.use("/api/pmg", pmgRoutes);
+app.use("/api/finance", financeRoutes);
 
 export default app;
-

@@ -1,10 +1,12 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Plus, Trash2, Upload, CheckCircle2, RefreshCw, Building2 } from "lucide-react";
+import { Plus, Trash2, Upload, CheckCircle2, RefreshCw, AlertCircle } from "lucide-react";
 import { notify } from "./ui/notify";
 import { vendorRegistrationApi } from "../services/apiClient";
-import { uploadFileToFirebase } from "../utils/firebaseStorage";
+import { uploadFileToR2 } from "../utils/r2Storage";
 import { useFormNavigation } from "../hooks/useFormNavigation";
+import { PaymentTermSelect } from "./PaymentTermSelect";
+import companyLogo from "../../imports/Image-11.png";
 
 interface VendorRegistrationFormProps {
     onClose?: () => void;
@@ -35,6 +37,7 @@ const SectionHeader = ({ letter, title }: { letter: string; title: string }) => 
 const complianceItems = [
     "PAN Copy",
     "GST Certificate",
+    "Cancelled Cheque",
     "Incorporation Certificate",
     "MSME Certificate",
     "Audited Financials",
@@ -42,6 +45,7 @@ const complianceItems = [
     "ISO Certification",
     "Labour License",
     "EPF & ESIC Registration",
+    "Other Documents",
 ];
 
 const logisticsModes = ["Air", "Sea", "Rail", "Road"];
@@ -50,19 +54,52 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const urlInquiryId = searchParams.get("inquiryId") || requestId;
-    const formStorageKey = `submitted_registration_${urlInquiryId || vendorEmail || "default"}`;
+    const urlEmail = searchParams.get("email") || vendorEmail || "";
+    const formStorageKey = `submitted_registration_${urlInquiryId || urlEmail || "default"}`;
 
     const latestFormRef = useRef<any>(null);
     const submittedRef = useRef(false);
     const [submitted, setSubmitted] = useState(() => {
-        if (urlInquiryId || vendorEmail) {
+        if (urlInquiryId || urlEmail) {
             return localStorage.getItem(formStorageKey) === "true";
         }
         return false;
     });
+    
+    const [adminRemarks, setAdminRemarks] = useState<string | null>(null);
+    const [highlightedSections, setHighlightedSections] = useState<string[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     useFormNavigation(containerRef);
+
+    const [activeSection, setActiveSection] = useState("A");
+
+    useEffect(() => {
+        const handleScroll = () => {
+            const sections = ["A", "B", "C", "D", "E", "F", "G"];
+            let current = activeSection;
+            for (let i = sections.length - 1; i >= 0; i--) {
+                const el = document.getElementById(`section-${sections[i]}`);
+                if (el) {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.top <= window.innerHeight / 2) {
+                        current = sections[i];
+                        break;
+                    }
+                }
+            }
+            if (current !== activeSection) setActiveSection(current);
+        };
+        window.addEventListener("scroll", handleScroll, true);
+        return () => window.removeEventListener("scroll", handleScroll, true);
+    }, [activeSection]);
+    
+    const scrollToSection = (id: string) => {
+        const el = document.getElementById(`section-${id}`);
+        if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    };
 
     // ── Section A ──────────────────────────────────────────────────────────────
     const [companyProfile, setCompanyProfile] = useState({
@@ -74,16 +111,54 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         corporateAddress: "",
         contactPerson: "",
         designation: "",
+        mobileCountryCode: "+91",
         mobile: "",
-        email: vendorEmail || "",
+        landline: "",
+        email: urlEmail || "",
         website: "",
         pan: "",
-        gstin: "",
+        vat: "",
+        gstDetails: [{ state: "", gstin: "" }],
         cin: "",
         udyam: "",
         epf: "",
         esic: "",
     });
+
+    // Country codes for mobile dropdown
+    const countryCodes = [
+        { code: "+91",  flag: "🇮🇳", label: "India" },
+        { code: "+1",   flag: "🇺🇸", label: "USA / Canada" },
+        { code: "+44",  flag: "🇬🇧", label: "UK" },
+        { code: "+971", flag: "🇦🇪", label: "UAE" },
+        { code: "+966", flag: "🇸🇦", label: "Saudi Arabia" },
+        { code: "+65",  flag: "🇸🇬", label: "Singapore" },
+        { code: "+60",  flag: "🇲🇾", label: "Malaysia" },
+        { code: "+86",  flag: "🇨🇳", label: "China" },
+        { code: "+49",  flag: "🇩🇪", label: "Germany" },
+        { code: "+33",  flag: "🇫🇷", label: "France" },
+        { code: "+39",  flag: "🇮🇹", label: "Italy" },
+        { code: "+81",  flag: "🇯🇵", label: "Japan" },
+        { code: "+82",  flag: "🇰🇷", label: "South Korea" },
+        { code: "+61",  flag: "🇦🇺", label: "Australia" },
+        { code: "+55",  flag: "🇧🇷", label: "Brazil" },
+        { code: "+27",  flag: "🇿🇦", label: "South Africa" },
+        { code: "+234", flag: "🇳🇬", label: "Nigeria" },
+        { code: "+254", flag: "🇰🇪", label: "Kenya" },
+        { code: "+7",   flag: "🇷🇺", label: "Russia" },
+        { code: "+90",  flag: "🇹🇷", label: "Turkey" },
+        { code: "+92",  flag: "🇵🇰", label: "Pakistan" },
+        { code: "+880", flag: "🇧🇩", label: "Bangladesh" },
+        { code: "+94",  flag: "🇱🇰", label: "Sri Lanka" },
+        { code: "+977", flag: "🇳🇵", label: "Nepal" },
+        { code: "+98",  flag: "🇮🇷", label: "Iran" },
+        { code: "+962", flag: "🇯🇴", label: "Jordan" },
+        { code: "+964", flag: "🇮🇶", label: "Iraq" },
+        { code: "+20",  flag: "🇪🇬", label: "Egypt" },
+        { code: "+212", flag: "🇲🇦", label: "Morocco" },
+        { code: "+31",  flag: "🇳🇱", label: "Netherlands" },
+        { code: "+34",  flag: "🇪🇸", label: "Spain" },
+    ];
 
     // ── Section B ──────────────────────────────────────────────────────────────
     const [bankDetails, setBankDetails] = useState({
@@ -93,7 +168,6 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         accountNumber: "",
         ifscCode: "",
         micrCode: "",
-        cancelledCheque: "",
     });
 
     // ── Section C ──────────────────────────────────────────────────────────────
@@ -102,7 +176,6 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         logisticsModes: [] as string[],
         geographicCoverage: "",
         warehouseCapacity: "",
-        fleetDetails: "",
         paymentTerms: "",
         creditLimit: "",
         majorClients: "",
@@ -122,14 +195,23 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
     );
 
     // ── Section E ──────────────────────────────────────────────────────────────
-    const financialYears = ["FY 2025-26", "FY 2024-25", "FY 2023-24", "FY 2022-23"];
+    const financialYears = useMemo(() => {
+        const date = new Date();
+        const currentYear = date.getFullYear();
+        const startYear = (date.getMonth() < 3 ? currentYear - 1 : currentYear) - 1;
+        return Array.from({ length: 4 }, (_, i) => {
+            const yr = startYear - i;
+            return `FY ${yr}-${(yr + 1).toString().slice(-2)}`;
+        });
+    }, []);
     const [financial, setFinancial] = useState(
-        Array.from({ length: 4 }, () => ({ turnover: "", netProfit: "", caCertified: "" }))
+        Array.from({ length: 4 }, () => ({ turnover: "", netProfit: "", caCertified: "", caProof: "" }))
     );
+    const [uploadingFinancialProof, setUploadingFinancialProof] = useState<Record<number, boolean>>({});
 
     // ── Personnel ─────────────────────────────────────────────────────────────
     const [personnel, setPersonnel] = useState([
-        { designation: "", qualification: "", experience: "", certification: "" },
+        { designation: "", qualification: "", experience: "" },
     ]);
 
     // ── Section G — Compliance with upload state ───────────────────────────────
@@ -148,7 +230,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         
         try {
             setUploadingFiles((prev) => ({ ...prev, [item]: true }));
-            const response = await uploadFileToFirebase(file, 'export_vendor_docs');
+            const response = await uploadFileToR2(file, 'export_vendor_docs');
             setUploadedFiles((prev) => ({ ...prev, [item]: file.name }));
             setCompliance((prev) => ({ ...prev, [item]: { url: response.downloadURL, name: file.name } as any }));
             notify.success(`${item} attached successfully.`);
@@ -165,7 +247,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         fileInputRefs.current[item]?.click();
     };
 
-    const setCP = (k: string, v: string) => setCompanyProfile((p) => ({ ...p, [k]: v }));
+    const setCP = (k: string, v: any) => setCompanyProfile((p) => ({ ...p, [k]: v }));
     const setBank = (k: string, v: string) => setBankDetails((p) => ({ ...p, [k]: v }));
     const setSC = (k: string, v: string) => setServiceCapabilities((p) => ({ ...p, [k]: v }));
     const toggleLogisticsMode = (mode: string) => {
@@ -216,8 +298,15 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
             localStorage.setItem(formStorageKey, "true");
             notify.success("Vendor registration submitted successfully.");
             setSubmitted(true);
-        } catch (err) {
+        } catch (err: any) {
             console.error("❌ Submit error:", err);
+            
+            if (err.message && err.message.includes("Maximum revision limit")) {
+                notify.error(err.message);
+                setSubmitting(false);
+                return;
+            }
+
             // fallback to local storage
             const vendorRegistration = {
                 submittedAt: new Date().toISOString(),
@@ -276,6 +365,37 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         return () => clearInterval(interval);
     }, [requestId]);
 
+    useEffect(() => {
+        const fetchExisting = async () => {
+            if (!urlEmail) return;
+            try {
+                const res: any = await vendorRegistrationApi.getSubmissionByEmail(urlEmail);
+                if (res?.success && res.data) {
+                    const data = res.data;
+                    setAdminRemarks(data.remarks || null);
+                    setHighlightedSections(data.highlightedSections || []);
+                    if (data.companyProfile) setCompanyProfile(data.companyProfile);
+                    if (data.bankDetails) setBankDetails(data.bankDetails);
+                    if (data.serviceCapabilities) setServiceCapabilities(data.serviceCapabilities);
+                    if (data.experience && Array.isArray(data.experience)) setExperience(data.experience);
+                    if (data.financial && Array.isArray(data.financial)) setFinancial(data.financial);
+                    if (data.personnel && Array.isArray(data.personnel)) setPersonnel(data.personnel);
+                    if (data.compliance) {
+                        setCompliance(data.compliance);
+                        const files: Record<string, string | null> = {};
+                        for (const key of Object.keys(data.compliance)) {
+                            if (data.compliance[key]?.name) files[key] = data.compliance[key].name;
+                        }
+                        setUploadedFiles(prev => ({...prev, ...files}));
+                    }
+                }
+            } catch (e) {
+                console.log("No existing submission found or error fetching", e);
+            }
+        };
+        fetchExisting();
+    }, [urlEmail]);
+
     if (submitted) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-10">
@@ -300,15 +420,12 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
             <header className="sticky top-0 z-40 border-b border-white/10 bg-[#010073] shadow-[0_10px_35px_rgba(1,0,115,0.18)]">
                 <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 shadow-inner">
-                            <Building2 className="w-4.5 h-4.5 text-white" />
-                        </div>
-                        <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-200">
-                                [Company Name]
-                            </p>
-                            <h1 className="text-base font-bold tracking-wide text-white">Vendor Onboarding Portal</h1>
-                        </div>
+                        <img
+                            src={companyLogo}
+                            alt="COMPANY Logo"
+                            className="h-10 w-auto object-contain"
+                        />
+                        <h1 className="text-base font-bold tracking-wide text-white">Vendor Onboarding Portal</h1>
                     </div>
                     <div className="hidden md:flex items-center gap-2 text-xs text-blue-200">
                         <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 font-semibold">Vendor Registration Form</span>
@@ -327,14 +444,24 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             "E · Financials",
                             "F · Key Personnel",
                             "G · Compliance",
-                        ].map((s) => (
-                            <span
-                                key={s}
-                                className="flex-shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-semibold tracking-wide text-blue-200"
-                            >
-                                {s}
-                            </span>
-                        ))}
+                        ].map((s) => {
+                            const sectionId = s.charAt(0);
+                            const isActive = activeSection === sectionId;
+                            return (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    onClick={() => scrollToSection(sectionId)}
+                                    className={`flex-shrink-0 rounded-full border px-3 py-1 text-[10px] font-semibold tracking-wide transition-colors ${
+                                        isActive 
+                                            ? "border-emerald-500 bg-emerald-600 text-white shadow-sm" 
+                                            : "border-white/10 bg-white/5 text-blue-200 hover:bg-white/10"
+                                    }`}
+                                >
+                                    {s}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
             </header>
@@ -342,8 +469,19 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
             {/* ── Form Body ── */}
             <main className="flex-1 w-full">
                 <form id="vendor-registration-form" onSubmit={handleSubmit} className="mx-auto max-w-[1120px] space-y-8 px-6 py-8">
+                    
+                    {adminRemarks && (
+                        <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4 shadow-sm mb-6 flex items-start gap-3">
+                            <AlertCircle className="w-6 h-6 text-yellow-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                                <h3 className="font-bold text-yellow-800 text-sm mb-1">Revision Requested</h3>
+                                <p className="text-sm text-yellow-700">{adminRemarks}</p>
+                            </div>
+                        </div>
+                    )}
+
                     {/* ══════ A — COMPANY PROFILE ══════ */}
-                    <section className={sectionCls}>
+                    <section id="section-A" className={`${sectionCls} ${highlightedSections.includes("A") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="A" title="Company Profile" />
                         </div>
@@ -355,15 +493,63 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                 { label: "Year of Establishment", key: "yearEstablished", type: "text" },
                                 { label: "Contact Person", key: "contactPerson", type: "text" },
                                 { label: "Designation", key: "designation", type: "text" },
-                                { label: "Mobile Number", key: "mobile", type: "tel" },
+                            ].map(({ label, key, type }) => (
+                                <div key={key}>
+                                    <label className={labelCls}>{label}</label>
+                                    <input
+                                        type={type}
+                                        value={(companyProfile as any)[key]}
+                                        onChange={(e) => setCP(key, e.target.value)}
+                                        className={inputCls}
+                                        placeholder={`Enter ${label.toLowerCase()}`}
+                                    />
+                                </div>
+                            ))}
+
+                            {/* Mobile Number with Country Code dropdown */}
+                            <div>
+                                <label className={labelCls}>Mobile Number</label>
+                                <div className="flex gap-2">
+                                    <select
+                                        value={companyProfile.mobileCountryCode}
+                                        onChange={(e) => setCP("mobileCountryCode", e.target.value)}
+                                        className="rounded-lg border border-slate-200 bg-white px-2 py-2.5 text-sm text-slate-900 shadow-sm focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/15 min-w-[110px]"
+                                    >
+                                        {countryCodes.map(({ code, flag, label }) => (
+                                            <option key={code} value={code}>{flag} {code} ({label})</option>
+                                        ))}
+                                    </select>
+                                    <input
+                                        type="tel"
+                                        value={companyProfile.mobile}
+                                        onChange={(e) => setCP("mobile", e.target.value)}
+                                        className={`${inputCls} flex-1`}
+                                        placeholder="Enter mobile number"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Landline Number */}
+                            <div>
+                                <label className={labelCls}>Landline No</label>
+                                <input
+                                    type="tel"
+                                    value={companyProfile.landline}
+                                    onChange={(e) => setCP("landline", e.target.value)}
+                                    className={inputCls}
+                                    placeholder="e.g. 022-12345678"
+                                />
+                            </div>
+
+                            {[
                                 { label: "Email ID", key: "email", type: "email" },
                                 { label: "Website", key: "website", type: "text" },
                                 { label: "PAN Number", key: "pan", type: "text" },
-                                { label: "GSTIN", key: "gstin", type: "text" },
+                                { label: "VAT No (If Applicable)", key: "vat", type: "text" },
                                 { label: "CIN (if applicable)", key: "cin", type: "text" },
-                                { label: "Udyam (MSME) No", key: "udyam", type: "text" },
-                                { label: "EPF Registration No", key: "epf", type: "text" },
-                                { label: "ESIC Registration No", key: "esic", type: "text" },
+                                { label: "Udyam (MSME) No (If Applicable)", key: "udyam", type: "text" },
+                                { label: "EPF Registration No (If Applicable)", key: "epf", type: "text" },
+                                { label: "ESIC Registration No (If Applicable)", key: "esic", type: "text" },
                             ].map(({ label, key, type }) => (
                                 <div key={key}>
                                     <label className={labelCls}>{label}</label>
@@ -396,11 +582,38 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     placeholder="Enter corporate address"
                                 />
                             </div>
+                            <div className="md:col-span-2 border-t border-slate-100 pt-5 mt-2">
+                                <div className="flex items-center justify-between mb-3">
+                                    <label className={labelCls} style={{ marginBottom: 0 }}>GST Details (State-wise)</label>
+                                    <button type="button" onClick={() => setCP("gstDetails", [...(companyProfile.gstDetails || []), { state: "", gstin: "" }])} className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition-colors hover:bg-emerald-700">
+                                        <Plus className="w-3.5 h-3.5" /> Add GSTIN
+                                    </button>
+                                </div>
+                                <div className="space-y-3">
+                                    {(companyProfile.gstDetails || [{ state: "", gstin: "" }]).map((gst: any, idx: number) => (
+                                        <div key={idx} className="relative grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                            {(companyProfile.gstDetails?.length > 1) && (
+                                                <button type="button" onClick={() => { const newGst = [...companyProfile.gstDetails]; newGst.splice(idx, 1); setCP("gstDetails", newGst); }} className="absolute right-2 top-2 text-red-400 hover:text-red-500 bg-white p-1 rounded-md shadow-sm border border-slate-200">
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
+                                            <div>
+                                                <label className={labelCls}>State</label>
+                                                <input type="text" value={gst.state} onChange={(e) => { const newGst = [...companyProfile.gstDetails]; newGst[idx].state = e.target.value; setCP("gstDetails", newGst); }} className={inputCls} placeholder="e.g. Maharashtra" />
+                                            </div>
+                                            <div>
+                                                <label className={labelCls}>GSTIN</label>
+                                                <input type="text" value={gst.gstin} onChange={(e) => { const newGst = [...companyProfile.gstDetails]; newGst[idx].gstin = e.target.value; setCP("gstDetails", newGst); }} className={inputCls} placeholder="Enter GSTIN" />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
                     </section>
 
                     {/* ══════ B — BANK DETAILS ══════ */}
-                    <section className={sectionCls}>
+                    <section id="section-B" className={`${sectionCls} ${highlightedSections.includes("B") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="B" title="Bank Details" />
                         </div>
@@ -424,23 +637,11 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     />
                                 </div>
                             ))}
-                            <div>
-                                <label className={labelCls}>Cancelled Cheque Submitted</label>
-                                <select
-                                    value={bankDetails.cancelledCheque}
-                                    onChange={(e) => setBank("cancelledCheque", e.target.value)}
-                                    className={`${inputCls} bg-white`}
-                                >
-                                    <option value="">Select...</option>
-                                    <option value="Yes">Yes</option>
-                                    <option value="No">No</option>
-                                </select>
-                            </div>
                         </div>
                     </section>
 
                     {/* ══════ C — SERVICE CAPABILITIES ══════ */}
-                    <section className={sectionCls}>
+                    <section id="section-C" className={`${sectionCls} ${highlightedSections.includes("C") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="C" title="Service Capabilities" />
                         </div>
@@ -463,10 +664,8 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             </div>
                             {[
                                 { label: "Services Offered", key: "servicesOffered" },
-                                { label: "Geographic Coverage (Ports/Cities)", key: "geographicCoverage" },
+                                { label: "Country Serve (Ports/Cities)", key: "geographicCoverage" },
                                 { label: "Warehouse Capacity (sq.ft.)", key: "warehouseCapacity" },
-                                { label: "Fleet / Equipment Details", key: "fleetDetails" },
-                                { label: "Payment Terms Offered", key: "paymentTerms" },
                                 { label: "Credit Limit Offered (INR)", key: "creditLimit" },
                                 { label: "Major Clients / References", key: "majorClients" },
                             ].map(({ label, key }) => (
@@ -481,13 +680,21 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     />
                                 </div>
                             ))}
+                            {/* Payment Terms — searchable dropdown (same as inquiry forms) */}
+                            <div>
+                                <label className={labelCls}>Payment Terms Offered</label>
+                                <PaymentTermSelect
+                                    value={serviceCapabilities.paymentTerms || ""}
+                                    onChange={(v) => setSC("paymentTerms", v)}
+                                />
+                            </div>
                         </div>
                     </section>
 
                     {/* ══════ D — EXPERIENCE DETAILS ══════ */}
-                    <section className={sectionCls}>
+                    <section id="section-D" className={`${sectionCls} ${highlightedSections.includes("D") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
-                            <SectionHeader letter="D" title="Experience Details" />
+                            <SectionHeader letter="D" title="Experience Details (if you have any experience in project)" />
                         </div>
                         <div className="px-6 pb-6 overflow-x-auto">
                             <table className="w-full overflow-hidden rounded-xl border border-slate-200 text-sm">
@@ -534,7 +741,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ E — FINANCIAL DETAILS ══════ */}
-                    <section className={sectionCls}>
+                    <section id="section-E" className={`${sectionCls} ${highlightedSections.includes("E") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="E" title="Financial Details" />
                         </div>
@@ -573,9 +780,9 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                         </tr>
                                     ))}
                                     <tr className="bg-white">
-                                        <td className="border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700">CA Certified</td>
+                                        <td className="border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 align-top">CA Certified</td>
                                         {financial.map((fin, fi) => (
-                                            <td key={fi} className="border border-slate-200 px-2 py-2">
+                                            <td key={fi} className="border border-slate-200 px-2 py-2 align-top">
                                                 <select
                                                     value={fin.caCertified}
                                                     onChange={(e) => {
@@ -589,6 +796,43 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                                     <option value="Yes">Yes</option>
                                                     <option value="No">No</option>
                                                 </select>
+                                                {fin.caCertified === "Yes" && (
+                                                    <div className="mt-2 text-[10px]">
+                                                        {fin.caProof ? (
+                                                            <div className="flex items-center justify-between bg-emerald-50 text-emerald-700 px-2 py-1 rounded border border-emerald-100">
+                                                                <span className="truncate max-w-[80px]" title={fin.caProof as string}>{fin.caProof}</span>
+                                                                <button type="button" onClick={() => { const u = [...financial]; u[fi].caProof = ""; setFinancial(u); }} className="text-red-500 hover:text-red-600"><Trash2 className="w-3 h-3" /></button>
+                                                            </div>
+                                                        ) : (
+                                                            <div>
+                                                                <label className="flex items-center justify-center gap-1 w-full bg-blue-50 text-blue-700 px-2 py-1 rounded border border-blue-100 cursor-pointer hover:bg-blue-100 transition-colors">
+                                                                    {uploadingFinancialProof[fi] ? "Uploading..." : <><Upload className="w-3 h-3"/> Upload Proof</>}
+                                                                    <input 
+                                                                        type="file" 
+                                                                        className="hidden" 
+                                                                        disabled={uploadingFinancialProof[fi]}
+                                                                        onChange={async (e) => {
+                                                                            const file = e.target.files?.[0];
+                                                                            if (!file) return;
+                                                                            setUploadingFinancialProof(prev => ({...prev, [fi]: true}));
+                                                                            try {
+                                                                                await uploadFileToR2(file, 'export_vendor_docs');
+                                                                                const updated = [...financial];
+                                                                                updated[fi] = { ...updated[fi], caProof: file.name };
+                                                                                setFinancial(updated);
+                                                                                notify.success(`Proof uploaded for ${financialYears[fi]}`);
+                                                                            } catch(err) {
+                                                                                notify.error(`Failed to upload proof`);
+                                                                            } finally {
+                                                                                setUploadingFinancialProof(prev => ({...prev, [fi]: false}));
+                                                                            }
+                                                                        }} 
+                                                                    />
+                                                                </label>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </td>
                                         ))}
                                     </tr>
@@ -598,7 +842,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ F — KEY PERSONNEL ══════ */}
-                    <section className={sectionCls}>
+                    <section id="section-F" className={`${sectionCls} ${highlightedSections.includes("F") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="F" title="Key Personnel" />
                         </div>
@@ -622,7 +866,6 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                             { label: "Designation", key: "designation" },
                                             { label: "Qualification", key: "qualification" },
                                             { label: "Years of Experience", key: "experience" },
-                                            { label: "Certification", key: "certification" },
                                         ].map(({ label, key }) => (
                                             <div key={key}>
                                                 <label className={labelCls}>
@@ -648,7 +891,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     onClick={() =>
                                         setPersonnel([
                                             ...personnel,
-                                            { designation: "", qualification: "", experience: "", certification: "" },
+                                            { designation: "", qualification: "", experience: "" },
                                         ])
                                     }
                                     className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
@@ -660,7 +903,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ G — COMPLIANCE & DECLARATION ══════ */}
-                    <section className={sectionCls}>
+                    <section id="section-G" className={`${sectionCls} ${highlightedSections.includes("G") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="G" title="Compliance & Declaration" />
                             <p className="text-xs text-gray-500 -mt-2 mb-4">
@@ -779,7 +1022,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <button
                             type="submit"
                             form="vendor-registration-form"
-                            disabled={submitting || Object.values(uploadingFiles).some(Boolean)}
+                            disabled={submitting || Object.values(uploadingFiles).some(Boolean) || Object.values(uploadingFinancialProof).some(Boolean)}
                             className="rounded-lg bg-[#010073] px-8 py-2.5 text-sm font-bold text-white shadow-[0_10px_25px_rgba(1,0,115,0.20)] transition-colors hover:bg-[#000055] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {submitting ? "Submitting..." : "Submit Registration"}

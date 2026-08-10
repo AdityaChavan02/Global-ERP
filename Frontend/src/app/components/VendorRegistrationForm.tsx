@@ -4,7 +4,7 @@ import {
   Plus, Trash2, Upload, CheckCircle2, RefreshCw,
   Building2, Download, FileText, X, Check,
 } from "lucide-react";
-import { uploadFileToFirebase } from "../utils/firebaseStorage";
+import { uploadFileToR2 } from "../utils/r2Storage";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,6 +44,7 @@ const complianceItems = [
   "ISO Certification",
   "Labour License",
   "EPF & ESIC Registration",
+  "Other Documents",
 ];
 
 const escalationMatrixRows = [
@@ -323,7 +324,7 @@ export default function VendorRegistrationForm({
 
     setUploadingFiles((p) => ({ ...p, [item]: true }));
     try {
-      const result = await uploadFileToFirebase(file, getStorageFolder(item));
+      const result = await uploadFileToR2(file, getStorageFolder(item));
       setUploadedFiles((p) => ({ ...p, [item]: result.metadata as UploadedVendorFile }));
       setCompliance((p) => ({ ...p, [item]: true }));
     } catch (error) {
@@ -354,7 +355,7 @@ export default function VendorRegistrationForm({
     setNdaFileError("");
     setUploadingFiles((p) => ({ ...p, NDA: true }));
     try {
-      const result = await uploadFileToFirebase(file, getStorageFolder("NDA"));
+      const result = await uploadFileToR2(file, getStorageFolder("NDA"));
       setUploadedFiles((p) => ({ ...p, NDA: result.metadata as UploadedVendorFile }));
     } catch (error) {
       console.error("NDA upload failed:", error);

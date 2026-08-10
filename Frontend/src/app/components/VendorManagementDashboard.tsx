@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate, Link } from "react-router";
 import {
   ArrowLeft,
   User,
@@ -33,12 +33,13 @@ import {
   MoreVertical,
   FileSpreadsheet,
   Mail,
+  Trash2,
+  MessageSquare,
 } from "lucide-react";
-import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors, getAllVendorAuditLogs } from "../services/procurementApi";
+import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
 import { exportVendorsToExcel } from "../utils/vendorExcelGenerator";
-import { storage } from "../../config/firebase";
-import { getDownloadURL, listAll, ref } from "firebase/storage";
+import { getAllFiles } from "../utils/r2Storage";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
@@ -200,13 +201,12 @@ const resolveVendorDocumentFromStorage = async (vendor: any, label: string) => {
 
   for (const folder of folderCandidates) {
     try {
-      const result = await listAll(ref(storage, folder));
-      if (result.items.length > 0) {
-        const fileRef = result.items[0];
+      const files = await getAllFiles(folder);
+      if (files.length > 0) {
         return {
-          name: fileRef.name,
-          downloadURL: await getDownloadURL(fileRef),
-          storagePath: fileRef.fullPath,
+          name: files[0].key,
+          downloadURL: files[0].downloadURL,
+          storagePath: files[0].key,
         };
       }
     } catch (error) {
@@ -223,7 +223,7 @@ const openVendorDocument = (fileObj: any) => {
 
   const win = window.open();
   if (win) {
-    win.location.href = fileUrl;
+    win.document.write(`<iframe src="${fileUrl}" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>`);
   }
   return true;
 };
@@ -237,7 +237,7 @@ const openVendorDocumentForLabel = async (vendor: any, label: string) => {
   const fileUrl = getVendorUploadedFileUrl(storageFile);
 
   if (fileUrl && win) {
-    win.location.href = fileUrl;
+    win.document.write(`<iframe src="${fileUrl}" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>`);
     return;
   }
 
@@ -398,7 +398,7 @@ const VendorDetailField = ({ label, value, span = false, action }: { label: stri
   </div>
 );
 
-function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { vendor: VendorRegistration; bankNote?: React.ReactNode; gstAction?: React.ReactNode | ((gstin: string) => React.ReactNode); onViewDocument?: (label: string) => void }) {
+function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { vendor: VendorRegistration; bankNote?: React.ReactNode; gstAction?: React.ReactNode; onViewDocument?: (label: string) => void }) {
   const businessCategories = [
     { label: "Civil Contractor", value: vendor.natureOfBusiness?.civilContractor },
     { label: "Subcontractor", value: vendor.natureOfBusiness?.subcontractor },
@@ -408,11 +408,6 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
     { label: "Service Provider", value: vendor.natureOfBusiness?.serviceProvider },
     { label: "Supplier", value: vendor.natureOfBusiness?.supplier },
   ];
-  if (vendor.natureOfBusiness?.otherCategories && vendor.natureOfBusiness.otherCategories.length > 0) {
-    vendor.natureOfBusiness.otherCategories.forEach((cat: string) => {
-      businessCategories.push({ label: cat, value: "Yes" });
-    });
-  }
 
   return (
     <>
@@ -429,13 +424,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
             <VendorDetailField label="Email" value={vendor.companyProfile?.email} />
             <VendorDetailField label="Website" value={vendor.companyProfile?.website} />
             <VendorDetailField label="PAN Number" value={vendor.companyProfile?.pan} />
-            {vendor.companyProfile?.gstDetails && vendor.companyProfile.gstDetails.length > 0 ? (
-              vendor.companyProfile.gstDetails.map((gst: any, idx: number) => (
-                <VendorDetailField key={idx} label={`GSTIN ${idx > 0 ? idx + 1 : '(Primary)'} ${gst.location ? `(${gst.location})` : ''}`} value={gst.gstin} action={typeof gstAction === 'function' ? gstAction(gst.gstin) : gstAction} />
-              ))
-            ) : (
-              <VendorDetailField label="GSTIN" value={vendor.companyProfile?.gstin} action={typeof gstAction === 'function' ? gstAction(vendor.companyProfile?.gstin || "") : gstAction} />
-            )}
+            <VendorDetailField label="GSTIN" value={vendor.companyProfile?.gstDetails?.length > 0 ? vendor.companyProfile.gstDetails.map((g:any) => `${g.state ? g.state + ': ' : ''}${g.gstin}`).join(' | ') : vendor.companyProfile?.gstin} action={gstAction} />
             <VendorDetailField label="CIN" value={vendor.companyProfile?.cin} />
             <VendorDetailField label="Udyam / MSME No." value={vendor.companyProfile?.udyam} />
             <VendorDetailField label="EPF Registration No." value={vendor.companyProfile?.epf} />
@@ -456,21 +445,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
             <VendorDetailField label="Account Number" value={vendor.bankDetails?.accountNumber} />
             <VendorDetailField label="IFSC Code" value={vendor.bankDetails?.ifscCode} />
             <VendorDetailField label="MICR Code" value={vendor.bankDetails?.micrCode} />
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Cancelled Cheque Submitted</span>
-              <div className="flex items-center justify-between mt-0.5">
-                <span className="text-sm font-semibold text-gray-800">{vendor.bankDetails?.cancelledCheque === "Yes" ? "Yes" : "No"}</span>
-                {vendor.bankDetails?.cancelledCheque === "Yes" && !!getVendorDocumentFile(vendor, "CancelledCheque") && (
-                  <button
-                    type="button"
-                    onClick={() => openVendorDocumentForLabel(vendor, "CancelledCheque")}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
-                  >
-                    <Eye className="w-3 h-3" /> View
-                  </button>
-                )}
-              </div>
-            </div>
+            <VendorDetailField label="Cancelled Cheque Submitted" value={vendor.bankDetails?.cancelledCheque ? "Yes" : "No"} />
           </div>
           {bankNote && (
             <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
@@ -594,11 +569,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
 
       <VendorDetailSection icon={ClipboardCheck} title="Compliance & Declaration">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {Array.from(new Set([
-            ...complianceDisplayItems,
-            ...Object.keys(vendor?.compliance || {}).filter(k => k !== 'NDA' && typeof vendor.compliance[k] !== 'undefined'),
-            ...Object.keys(vendor?.uploadedFiles || {}).filter(k => k !== 'NDA')
-          ])).map((label) => {
+          {complianceDisplayItems.map((label) => {
             const uploadedFile = getVendorDocumentFile(vendor, label);
             const canView = !!getVendorUploadedFileUrl(uploadedFile);
             const val = getComplianceValue(vendor.compliance, label) || canView;
@@ -704,8 +675,8 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
 // ─────────────────────────────────────────
 // GST Verification Flow
 // ─────────────────────────────────────────
-function GstVerificationFlow({ vendor, gstinToVerify }: { vendor?: any, gstinToVerify?: string }) {
-  const gstin = gstinToVerify || vendor?.companyProfile?.gstin;
+function GstVerificationFlow({ vendor }: { vendor?: any }) {
+  const gstin = vendor?.companyProfile?.gstDetails?.[0]?.gstin || vendor?.companyProfile?.gstin;
   const [state, setState] = useState<'idle' | 'captcha_loading' | 'captcha_ready' | 'verifying' | 'success' | 'error'>('idle');
   const [captchaImg, setCaptchaImg] = useState('');
   const [sessionId, setSessionId] = useState('');
@@ -741,16 +712,14 @@ function GstVerificationFlow({ vendor, gstinToVerify }: { vendor?: any, gstinToV
     setState('captcha_loading');
     setErrorMsg('');
     try {
-      const response = await fetch('http://localhost:8000/api/gst/captcha');
-      if (!response.ok) {
-        throw new Error('Failed to fetch CAPTCHA');
-      }
-      const data = await response.json();
+      const res = await fetch('http://localhost:8000/api/gst/captcha');
+      if (!res.ok) throw new Error('Failed to fetch CAPTCHA');
+      const data = await res.json();
       setSessionId(data.session_id);
       setCaptchaImg(data.captcha_base64);
       setState('captcha_ready');
-    } catch (error) {
-      setErrorMsg('Failed to initialize GST verification');
+    } catch (e: any) {
+      setErrorMsg(e.message);
       setState('error');
     }
   };
@@ -760,27 +729,20 @@ function GstVerificationFlow({ vendor, gstinToVerify }: { vendor?: any, gstinToV
     setState('verifying');
     setErrorMsg('');
     try {
-      const response = await fetch('http://localhost:8000/api/gst/verify', {
+      const res = await fetch('http://localhost:8000/api/gst/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: sessionId,
-          gstin: gstin,
-          captcha: captchaInput
-        })
+        body: JSON.stringify({ session_id: sessionId, gstin, captcha: captchaInput })
       });
-
-      const result = await response.json();
-
-      if (!response.ok || result.status === 'error') {
-        throw new Error(result.message || result.detail || 'Verification failed');
+      const data = await res.json();
+      if (!res.ok || data.status === 'error') {
+        throw new Error(data.message || data.detail || 'Verification failed');
       }
-
-      setGstData(result.data);
+      setGstData(data.data);
       setState('success');
-    } catch (error: any) {
-      setErrorMsg(error.message);
-      if (error.message.toLowerCase().includes('captcha')) {
+    } catch (e: any) {
+      setErrorMsg(e.message);
+      if (e.message.toLowerCase().includes('captcha')) {
         // If invalid captcha, fetch a new one
         fetchCaptcha();
       } else {
@@ -788,6 +750,7 @@ function GstVerificationFlow({ vendor, gstinToVerify }: { vendor?: any, gstinToV
       }
     }
   };
+
   if (!gstin) return null;
 
   return (
@@ -832,23 +795,11 @@ function GstVerificationFlow({ vendor, gstinToVerify }: { vendor?: any, gstinToV
               <button 
                 onClick={verifyGst}
                 disabled={!captchaInput || state === 'verifying'}
-                className="w-full bg-[#010073] text-white rounded py-2 text-sm font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 mb-3"
+                className="w-full bg-[#010073] text-white rounded py-2 text-sm font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
                 {state === 'verifying' && <RefreshCcw className="w-4 h-4 animate-spin" />}
                 {state === 'verifying' ? 'Verifying...' : 'Submit'}
               </button>
-
-              {state === 'error' && (
-                <a 
-                  href="https://services.gst.gov.in/services/searchtp" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="w-full bg-blue-50 text-blue-700 border border-blue-200 rounded py-2 text-sm font-semibold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Verify on GST Portal
-                </a>
-              )}
             </div>
           </div>
         </div>
@@ -1055,7 +1006,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
             </div>
             <VendorDetailContent
               vendor={vendor}
-              gstAction={(gstinToVerify) => <GstVerificationFlow vendor={vendor} gstinToVerify={gstinToVerify} />}
+              gstAction={<GstVerificationFlow vendor={vendor} />}
               onViewDocument={handleViewInPane}
               bankNote={
                 <>
@@ -1408,44 +1359,26 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <EditableField label="Email Address" value={cp?.email || ""} isEdit={isEditMode} onChange={(v) => setCp((p: any) => ({ ...p, email: v }))} type="email" />
                   <EditableField label="Website" value={cp?.website || ""} isEdit={isEditMode} onChange={(v) => setCp((p: any) => ({ ...p, website: v }))} />
                   <EditableField label="PAN Number" value={cp?.pan || ""} isEdit={isEditMode} onChange={(v) => setCp((p: any) => ({ ...p, pan: v }))} />
-                  {isEditMode ? (
-                    <div className="col-span-2 border p-4 rounded-xl border-gray-200">
-                      <div className="flex justify-between items-center mb-3">
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide">GST Details</p>
-                        <button type="button" onClick={() => setCp((p: any) => ({ ...p, gstDetails: [...(p.gstDetails || []), { gstin: "", location: "" }] }))}
-                          className="text-xs font-semibold px-2 py-1 rounded border bg-white hover:bg-gray-50 flex items-center gap-1 text-[#0dc74b] border-[#0dc74b]">
-                          <Plus className="w-3 h-3" /> Add GSTIN
-                        </button>
-                      </div>
-                      <div className="space-y-4">
-                        {(cp?.gstDetails || [{ gstin: cp?.gstin || "", location: "" }]).map((gst: any, idx: number) => (
-                          <div key={idx} className="grid grid-cols-2 gap-4 relative bg-gray-50/50 p-3 rounded-lg border border-gray-100">
-                            {idx > 0 && (
-                              <button type="button" onClick={() => setCp((p: any) => ({ ...p, gstDetails: p.gstDetails.filter((_: any, i: number) => i !== idx) }))}
-                                className="absolute -top-2 -right-2 w-5 h-5 bg-white rounded-full border shadow flex items-center justify-center text-red-500 hover:bg-red-50">
-                                &times;
-                              </button>
+                  {cp?.gstDetails && cp.gstDetails.length > 0 ? (
+                    <div className="col-span-2">
+                      <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">GST Details (State-wise)</label>
+                      <div className="space-y-2">
+                        {cp.gstDetails.map((g: any, i: number) => (
+                          <div key={i} className="flex gap-2">
+                            <input type="text" value={g.state || ""} onChange={(e) => { const n = [...cp.gstDetails]; n[i].state = e.target.value; setCp((p: any) => ({ ...p, gstDetails: n })); }} disabled={!isEditMode} className="flex-1 bg-white border border-gray-200 rounded text-sm px-2 py-1" placeholder="State" />
+                            <input type="text" value={g.gstin || ""} onChange={(e) => { const n = [...cp.gstDetails]; n[i].gstin = e.target.value; setCp((p: any) => ({ ...p, gstDetails: n })); }} disabled={!isEditMode} className="flex-1 bg-white border border-gray-200 rounded text-sm px-2 py-1" placeholder="GSTIN" />
+                            {isEditMode && cp.gstDetails.length > 1 && (
+                              <button onClick={() => { const n = [...cp.gstDetails]; n.splice(i, 1); setCp((p: any) => ({ ...p, gstDetails: n })); }} className="text-red-500 hover:text-red-600 p-1"><Trash2 className="w-3.5 h-3.5" /></button>
                             )}
-                            <EditableField label={`GSTIN ${idx > 0 ? idx + 1 : '(Primary)'}`} value={gst.gstin} isEdit={true}
-                              onChange={(v) => setCp((p: any) => ({ ...p, gstDetails: p.gstDetails.map((g: any, i: number) => i === idx ? { ...g, gstin: v } : g) }))} />
-                            <EditableField label="Location" value={gst.location} isEdit={true}
-                              onChange={(v) => setCp((p: any) => ({ ...p, gstDetails: p.gstDetails.map((g: any, i: number) => i === idx ? { ...g, location: v } : g) }))} />
                           </div>
                         ))}
+                        {isEditMode && (
+                          <button onClick={() => setCp((p: any) => ({ ...p, gstDetails: [...(p.gstDetails || []), { state: "", gstin: "" }] }))} className="text-xs text-blue-600 font-semibold">+ Add GSTIN</button>
+                        )}
                       </div>
                     </div>
                   ) : (
-                    <>
-                      {cp?.gstDetails && cp.gstDetails.length > 0 ? (
-                        cp.gstDetails.map((gst: any, idx: number) => (
-                          <React.Fragment key={idx}>
-                            <EditableField label={`GSTIN ${idx > 0 ? idx + 1 : '(Primary)'} ${gst.location ? `(${gst.location})` : ''}`} value={gst.gstin || ""} isEdit={false} onChange={() => {}} />
-                          </React.Fragment>
-                        ))
-                      ) : (
-                        <EditableField label="GSTIN" value={cp?.gstin || ""} isEdit={false} onChange={() => {}} />
-                      )}
-                    </>
+                    <EditableField label="GSTIN" value={cp?.gstin || ""} isEdit={isEditMode} onChange={(v) => setCp((p: any) => ({ ...p, gstin: v }))} />
                   )}
                   <EditableField label="CIN" value={cp?.cin || ""} isEdit={isEditMode} onChange={(v) => setCp((p: any) => ({ ...p, cin: v }))} />
                   <EditableField label="Udyam (MSME) No" value={cp?.udyam || ""} isEdit={isEditMode} onChange={(v) => setCp((p: any) => ({ ...p, udyam: v }))} />
@@ -1467,20 +1400,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <EditableField label="Branch Name" value={bank?.branch || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, branch: v }))} />
                   <EditableField label="Account Name" value={bank?.accountName || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, accountName: v }))} />
                   <EditableField label="MICR Code" value={bank?.micrCode || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, micrCode: v }))} />
-                <div className="flex flex-col">
                   <EditableSelect label="Cancelled Cheque Submitted" value={bank?.cancelledCheque || ""} isEdit={isEditMode} onChange={(v) => setBank((p: any) => ({ ...p, cancelledCheque: v }))} options={["Yes", "No"]} />
-                  {!isEditMode && bank?.cancelledCheque === "Yes" && !!getVendorDocumentFile(vendor, "CancelledCheque") && (
-                    <div className="mt-2">
-                      <button
-                        type="button"
-                        onClick={() => openVendorDocumentForLabel(vendor, "CancelledCheque")}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
-                      >
-                        <Eye className="w-3 h-3" /> View Cheque
-                      </button>
-                    </div>
-                  )}
-                </div>
                 </div>
               </VendorDetailSection>
             </div>
@@ -1605,7 +1525,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                       </div>
                       {isEditMode ? (
                         <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-2">
-                          {["designation", "qualification", "experience", "certification"].map((key) => (
+                          {["designation", "qualification", "experience", ...(masterVendor.vendorCategory === "Export" ? [] : ["certification"])].map((key) => (
                             <div key={key}>
                               <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-0.5">{key}</label>
                               <input type="text" value={p[key] || p.name || ""} onChange={(e) => { const u = [...personnel]; u[i] = { ...u[i], [key]: e.target.value }; setPersonnel(u); }} className={editInputCls} />
@@ -1627,12 +1547,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
             {/* Compliance */}
             <VendorDetailSection icon={ClipboardCheck} title="Compliance & Declaration">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {Array.from(new Set([
-                  ...complianceDisplayItems,
-                  ...Object.keys(vendor?.compliance || {}).filter(k => k !== 'NDA'),
-                  ...Object.keys(vendor?.uploadedFiles || {}).filter(k => k !== 'NDA'),
-                  ...Object.keys(compliance || {}).filter(k => k !== 'NDA')
-                ])).map((label) => {
+                {complianceDisplayItems.map((label) => {
                   const uploadedFile = getVendorDocumentFile(vendor, label);
                   const canView = !!getVendorUploadedFileUrl(uploadedFile);
                   const val = getComplianceValue(compliance, label) || canView;
@@ -1866,13 +1781,11 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
 // ─────────────────────────────────────────
 // Rejected History Full-Screen Overlay
 // ─────────────────────────────────────────
-function RejectedHistoryScreen({ vendors, onClose, onViewDetails, onResendForm }: {
+function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
   vendors: VendorRegistration[];
   onClose: () => void;
   onViewDetails: (v: VendorRegistration) => void;
-  onResendForm: (v: VendorRegistration) => void;
 }) {
-  const [viewedVendor, setViewedVendor] = useState<VendorRegistration | null>(null);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
@@ -1886,14 +1799,8 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails, onResendForm }
     const q = search.toLowerCase();
     const name = v.companyProfile?.legalName?.toLowerCase() || "";
     const gstin = v.companyProfile?.gstin?.toLowerCase() || "";
-    const gstDetails = v.companyProfile?.gstDetails || [];
     const contact = v.companyProfile?.contactPerson?.toLowerCase() || "";
-    
-    const matchSearch = !q || 
-      name.includes(q) || 
-      gstin.includes(q) || 
-      contact.includes(q) ||
-      gstDetails.some((gst: any) => gst.gstin?.toLowerCase().includes(q) || gst.location?.toLowerCase().includes(q));
+    const matchSearch = !q || name.includes(q) || gstin.includes(q) || contact.includes(q);
     return (
       matchSearch &&
       (catFilter === "All" || v.category === catFilter) &&
@@ -2005,7 +1912,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails, onResendForm }
                       "Contact Person",
                       "Rejected Date",
                       "Rejection Reason",
-                      "Rejected By",
+                      "Status",
                       "Actions",
                     ].map((col) => (
                       <th
@@ -2055,8 +1962,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails, onResendForm }
                         {/* GST */}
                         <td className="px-4 py-4">
                           <span className="font-mono text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded">
-                            {vendor.companyProfile?.gstDetails?.[0]?.gstin || vendor.companyProfile?.gstin || "—"}
-                            {vendor.companyProfile?.gstDetails?.length > 1 && ` (+${vendor.companyProfile.gstDetails.length - 1} more)`}
+                            {vendor.companyProfile?.gstin || "—"}
                           </span>
                         </td>
 
@@ -2069,6 +1975,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails, onResendForm }
                         {/* Rejected Date */}
                         <td className="px-4 py-4">
                           <div className="text-sm text-gray-700 font-medium">{fmt(vendor.rejectedAt || vendor.submittedAt)}</div>
+                          <div className="text-[11px] text-gray-400 mt-0.5">Submitted {fmt(vendor.submittedAt)}</div>
                         </td>
 
                         {/* Rejection Reason */}
@@ -2080,31 +1987,23 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails, onResendForm }
                           </div>
                         </td>
 
-                        {/* Rejected By */}
+                        {/* Status */}
                         <td className="px-4 py-4">
-                          <span className="text-[11px] font-medium text-gray-800 bg-gray-100 px-2 py-1 rounded-md">
-                            {vendor.rejectedBy || "System / Unknown"}
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-100 text-red-700 border border-red-200 rounded-full text-[10px] font-bold uppercase tracking-wide">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                            Rejected
                           </span>
                         </td>
 
                         {/* Actions */}
                         <td className="px-4 py-4 text-center">
-                          <div className="flex flex-col items-start gap-2">
-                            <button
-                              onClick={() => onViewDetails(vendor)}
-                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              View Details
-                            </button>
-                            <button
-                              onClick={() => onResendForm(vendor)}
-                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#010073] hover:text-blue-800 transition-colors whitespace-nowrap"
-                            >
-                              <RefreshCcw className="w-3.5 h-3.5" />
-                              Resend Form
-                            </button>
-                          </div>
+                          <button
+                            onClick={() => onViewDetails(vendor)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors whitespace-nowrap"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            View Details
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -2316,7 +2215,7 @@ const buildRegistrationLink = (requestId?: string, token?: string) => {
 // ─────────────────────────────────────────
 export default function ProcurementDashboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"registration" | "masterdata" | "auditlogs">("registration");
+  const [activeTab, setActiveTab] = useState<"registration" | "masterdata">("registration");
 
   const [liveOnboardingVendors, setLiveOnboardingVendors] = useState<VendorRegistration[]>([]);
   const [liveLoaded, setLiveLoaded] = useState(false);
@@ -2355,49 +2254,10 @@ export default function ProcurementDashboard() {
   };
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
-  const [masterVendors, setMasterVendors] = useState<MasterVendor[]>([]);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [masterSearch, setMasterSearch] = useState("");
-  const [masterPage, setMasterPage] = useState(1);
-  const [masterTypeFilter, setMasterTypeFilter] = useState("All");
-
-
-
-  const fetchAuditLogs = useCallback(async () => {
-    try {
-      const resp: any = await getAllVendorAuditLogs();
-      setAuditLogs(resp.data || []);
-    } catch (err) {
-      console.error("Failed to fetch audit logs", err);
-    }
-  }, []);
-
-
   const [isApproving, setIsApproving] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [blacklistReason, setBlacklistReason] = useState("");
-  const [userEmail, setUserEmail] = useState("");
-
-  useEffect(() => {
-    try {
-      const userStr = localStorage.getItem('user');
-      if (userStr) {
-        const userObj = JSON.parse(userStr);
-        if (userObj.email) setUserEmail(userObj.email);
-      }
-    } catch (e) {}
-  }, []);
-
-  const [approvedBy, setApprovedBy] = useState(userEmail);
-  const [rejectedBy, setRejectedBy] = useState(userEmail);
-
-  useEffect(() => {
-    if (userEmail) {
-      setApprovedBy(userEmail);
-      setRejectedBy(userEmail);
-    }
-  }, [userEmail]);
   const [generatedLink, setGeneratedLink] = useState("");
   const [showResendModal, setShowResendModal] = useState(false);
   const [resendFormData, setResendFormData] = useState<any>({
@@ -2419,10 +2279,15 @@ export default function ProcurementDashboard() {
   const [showPendingPanel, setShowPendingPanel] = useState(false);
   const [showRejectedScreen, setShowRejectedScreen] = useState(false);
   const [showBlacklistedPanel, setShowBlacklistedPanel] = useState(false);
+  const [vfrVendor, setVfrVendor] = useState<VendorRegistration | null>(null);
 
 
 
+  const [masterVendors, setMasterVendors] = useState<MasterVendor[]>([]);
+  const [masterSearch, setMasterSearch] = useState("");
+  const [masterPage, setMasterPage] = useState(1);
   const [masterCategoryFilter, setMasterCategoryFilter] = useState("All");
+  const [masterTypeFilter, setMasterTypeFilter] = useState("All");
   const [masterCityFilter, setMasterCityFilter] = useState("All");
   const [showBlacklistMasterModal, setShowBlacklistMasterModal] = useState(false);
   const [selectedMasterVendor, setSelectedMasterVendor] = useState<MasterVendor | null>(null);
@@ -2529,21 +2394,18 @@ export default function ProcurementDashboard() {
   useEffect(() => {
     fetchMasterVendors();
     fetchBlacklistedVendors();
-    fetchAuditLogs();
-  }, [fetchMasterVendors, fetchBlacklistedVendors, fetchAuditLogs]);
+  }, [fetchMasterVendors, fetchBlacklistedVendors]);
 
   const handleApprove = async (vendor: VendorRegistration) => {
-    const finalApprover = approvedBy.trim() || userEmail || "System";
     setIsApproving(true);
     try {
-
-      const resp: any = await approveVendor(vendor.id, finalApprover);
+      console.log(`📡 Approving vendor ${vendor.id} (requestId)`);
+      const resp: any = await approveVendor(vendor.id);
       if (resp?.success || resp?.data) {
-
+        console.log(`✅ Vendor approved successfully`);
         await fetchLive();
         await fetchMasterVendors();
-          await fetchAuditLogs();
-          alert("Vendor approved successfully! They will now appear in the Master Vendor Table.");
+        alert("Vendor approved successfully! They will now appear in the Master Vendor Table.");
       }
     } catch (error) {
       console.error(`❌ Error approving vendor:`, error);
@@ -2551,22 +2413,19 @@ export default function ProcurementDashboard() {
     } finally {
       setIsApproving(false);
       setShowApproveModal(false);
-      setApprovedBy(userEmail);
     }
   };
 
   const handleReject = async () => {
     if (!selectedVendor || !rejectionReason.trim()) { alert("Please provide a rejection reason"); return; }
-    const finalRejecter = rejectedBy.trim() || userEmail || "System";
     setIsRejecting(true);
     try {
-
-      const resp: any = await rejectVendor(selectedVendor.id, rejectionReason, finalRejecter);
+      console.log(`📡 Rejecting vendor ${selectedVendor.id}`);
+      const resp: any = await rejectVendor(selectedVendor.id, rejectionReason);
       if (resp?.success || resp?.data) {
-
+        console.log(`✅ Vendor rejected successfully`);
         await fetchLive();
-          await fetchAuditLogs();
-          alert("Vendor rejected successfully!");
+        alert("Vendor rejected successfully!");
       }
     } catch (error) {
       console.error(`❌ Error rejecting vendor:`, error);
@@ -2576,7 +2435,6 @@ export default function ProcurementDashboard() {
       setShowRejectModal(false);
       setSelectedVendor(null);
       setRejectionReason("");
-      setRejectedBy(userEmail);
     }
   };
 
@@ -2614,8 +2472,8 @@ export default function ProcurementDashboard() {
   const openResendModal = (vendor: any) => {
     const existingLink = vendor.registrationLink || buildRegistrationLink(vendor.id, vendor.formToken);
     setResendFormData({
-      vendorEmail: vendor.vendorEmail || vendor.contactEmail || vendor.companyProfile?.email || '',
-      vendorCompany: vendor.vendorCompany || vendor.vendorName || vendor.companyProfile?.legalName || '',
+      vendorEmail: vendor.vendorEmail || vendor.companyProfile?.email || '',
+      vendorCompany: vendor.vendorCompany || vendor.companyProfile?.legalName || '',
       deadline: vendor.deadline || '',
       link: existingLink,
       requestId: vendor.id,
@@ -2698,9 +2556,9 @@ export default function ProcurementDashboard() {
       setGeneratedFormToken(resp?.data?.formToken || null);
       setShowLinkPanel(true);
       setLinkCopied(false);
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      alert("Failed to generate vendor link. Error: " + error.message);
+      alert("Failed to generate vendor link. Please try again.");
     } finally {
       setSendingLink(false);
     }
@@ -2832,10 +2690,16 @@ export default function ProcurementDashboard() {
       {/* ── Top Nav ── */}
       <nav className="bg-[#010073] text-white shadow-md">
         <div className="max-w-[1600px] mx-auto px-6 py-3.5 flex items-center justify-between">
-          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm hover:text-blue-200 transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Dashboard
-          </button>
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm hover:text-blue-200 transition-colors">
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+            <Link to="/chat" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-xs font-semibold transition-all">
+              <MessageSquare className="w-3.5 h-3.5" />
+              AI Chat Space
+            </Link>
+          </div>
           <div className="flex items-center gap-2.5">
             <Building2 className="w-4 h-4 text-blue-300" />
             <h1 className="text-sm font-semibold tracking-wide">Procurement Module</h1>
@@ -2850,7 +2714,6 @@ export default function ProcurementDashboard() {
             {[
               { key: "registration", label: "Vendor Registration", count: onboardingVendors.length },
               { key: "masterdata", label: "Vendor Master Data", count: allMasterVendors.length },
-              { key: "auditlogs", label: "Audit Logs", count: auditLogs.length },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -3298,59 +3161,6 @@ export default function ProcurementDashboard() {
             </div>
           </div>
         )}
-
-        {activeTab === "auditlogs" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-gray-900">Global Audit Trail</h3>
-                <p className="text-xs text-gray-400 mt-0.5">Automated tracking of status changes and approvals</p>
-              </div>
-            </div>
-            
-            <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-[#010073]">
-                    <th className="px-5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider">Date & Time</th>
-                    <th className="px-5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider">Vendor</th>
-                    <th className="px-5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider">Action</th>
-                    <th className="px-5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider">Performed By</th>
-                    <th className="px-5 py-3.5 text-left text-xs font-bold text-white uppercase tracking-wider">Remarks</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {auditLogs.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-10 text-center">
-                        <p className="text-gray-500 font-medium">No audit logs recorded yet.</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-5 py-3.5 whitespace-nowrap"><div className="text-xs font-semibold text-gray-900">{new Date(log.createdAt).toLocaleDateString()}</div><div className="text-[10px] text-gray-400 mt-0.5">{new Date(log.createdAt).toLocaleTimeString()}</div></td>
-                        <td className="px-5 py-3.5"><div className="text-xs font-bold text-[#010073]">{log.registrationRequest?.vendorCompany || "Unknown"}</div><div className="text-[10px] text-gray-500 mt-0.5">{log.registrationRequest?.vendorEmail}</div></td>
-                        <td className="px-5 py-3.5">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            log.action === 'APPROVED' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' :
-                            log.action === 'REJECTED' || log.action === 'BLACKLISTED' ? 'bg-red-100 text-red-700 border-red-200' :
-                            log.action === 'SUBMITTED' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                            'bg-amber-100 text-amber-700 border-amber-200'
-                          }`}>
-                            {log.action}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap"><div className="text-xs text-gray-700 font-medium">{log.actor}</div></td>
-                        <td className="px-5 py-3.5 max-w-[200px] truncate"><div className="text-xs text-gray-600" title={log.remarks || ""}>{log.remarks || "—"}</div></td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ══ Pending Review Slide-Over ══ */}
@@ -3491,12 +3301,19 @@ export default function ProcurementDashboard() {
       </SlideOver>
 
       {/* ══ Rejected History Full-Screen ══ */}
-      {showRejectedScreen && (
+      {showRejectedScreen && !vfrVendor && (
         <RejectedHistoryScreen
           vendors={rejectedVendors}
           onClose={() => setShowRejectedScreen(false)}
-          onViewDetails={(v) => { setSelectedVendor(v); setShowDetailView(true); }}
-          onResendForm={(v) => { openResendModal(v); }}
+          onViewDetails={(v) => setVfrVendor(v)}
+        />
+      )}
+
+      {/* ══ VRF Review Full-Screen ══ */}
+      {vfrVendor && (
+        <VRFReviewScreen
+          vendor={vfrVendor}
+          onClose={() => setVfrVendor(null)}
         />
       )}
 
@@ -3514,7 +3331,7 @@ export default function ProcurementDashboard() {
       {showDetailView && selectedVendor && (
         <>
           <div className="fixed inset-0 bg-black/40 z-[299]" onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} />
-          <div className="fixed top-0 left-0 h-full w-[65%] min-w-[500px] max-w-[1000px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
+          <div className="fixed top-0 left-0 h-full w-[48%] min-w-[420px] max-w-[760px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
             <div className="bg-[#010073] text-white shrink-0">
               <div className="px-5 py-4 flex items-center justify-between">
                 <div>
@@ -3525,27 +3342,10 @@ export default function ProcurementDashboard() {
               </div>
             </div>
             
-            {(() => {
-              const duplicateMaster = masterVendors.find(mv => mv.gstNumber && selectedVendor.companyProfile?.gstin && mv.gstNumber.toLowerCase() === selectedVendor.companyProfile.gstin.toLowerCase());
-              if (!duplicateMaster) return null;
-              return (
-                <div className="bg-amber-50 border-b border-amber-200 px-6 py-4 flex items-start gap-3 shrink-0">
-                  <div className="text-amber-600 mt-0.5 text-lg">⚠️</div>
-                  <div>
-                    <h3 className="text-sm font-bold text-amber-800">Potential Duplicate Detected</h3>
-                    <p className="text-xs text-amber-700 mt-1">
-                      A vendor with GSTIN <strong className="font-semibold">{duplicateMaster.gstNumber}</strong> is already present in the Master Database as <strong className="font-semibold">{duplicateMaster.companyProfile?.legalName || 'Master Vendor'}</strong>.
-                    </p>
-                    <p className="text-xs text-amber-700 mt-1">Please compare details before approving this registration.</p>
-                  </div>
-                </div>
-              );
-            })()}
-            
             <div className="flex-1 overflow-y-auto p-6 bg-white">
               <VendorDetailContent 
                 vendor={selectedVendor} 
-                gstAction={(gstinToVerify) => <GstVerificationFlow vendor={selectedVendor} gstinToVerify={gstinToVerify} />}
+                gstAction={<GstVerificationFlow vendor={selectedVendor} />}
                 onViewDocument={handleDashboardViewInPane}
               />
             </div>
@@ -3644,7 +3444,6 @@ export default function ProcurementDashboard() {
         </div>
       )}
 
-
       {/* ══ Resend Modal ══ */}
       {showResendModal && (
         <div className="fixed inset-0 bg-black/50 z-[210] flex items-center justify-center p-4" onClick={() => setShowResendModal(false)}>
@@ -3679,7 +3478,7 @@ export default function ProcurementDashboard() {
             </div>
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-end gap-3">
               <button onClick={() => setShowResendModal(false)} className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-              <button onClick={handleResend} disabled={sendingLink} className={`px-4 py-2 bg-[#010073] text-white rounded-md text-sm font-semibold hover:bg-[#01006a] ${sendingLink ? 'opacity-70 cursor-wait' : ''}`}>
+              <button onClick={handleResend} className={`px-4 py-2 bg-[#010073] text-white rounded-md text-sm font-semibold hover:bg-[#01006a] ${sendingLink ? 'opacity-70 cursor-wait' : ''}`}>
                 <Send className="w-4 h-4 inline-block mr-2" />
                 {sendingLink ? 'Sending...' : 'Resend'}
               </button>
@@ -3784,7 +3583,7 @@ export default function ProcurementDashboard() {
                     }
                     const resp: any = await blacklistVendor(registrationRequestId, masterBlacklistReason);
                     if (resp?.success || resp?.data) {
-
+                      console.log(`✅ Vendor blacklisted successfully`);
                       await fetchLive();
                       await fetchMasterVendors();
                       await syncBlacklistedVendor();

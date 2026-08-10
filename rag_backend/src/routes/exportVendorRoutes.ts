@@ -6,7 +6,10 @@ import {
     getExportVendorSubmission,
     approveExportVendorSubmission,
     rejectExportVendorSubmission,
+    requestRevisionExportVendorSubmission,
     getAllExportVendors,
+    getExportVendorSubmissionsRevisions,
+    getExportVendorSubmissionByEmail,
 } from "../controllers/formSubmissionController";
 
 const router = express.Router();
@@ -23,11 +26,16 @@ router.get("/export/vendor/submissions/rejected", getRejectedExportVendorSubmiss
 // View a single submission
 router.get("/export/vendor/submissions/:submissionId", getExportVendorSubmission);
 
-// Approve a submission (Export Head)
-router.patch("/export/vendor/submissions/:submissionId/approve", approveExportVendorSubmission);
+// View a single submission by email
+router.get("/export/vendor/submissions/by-email/:email", getExportVendorSubmissionByEmail);
 
-// Reject a submission (Export Head)
+// View revisions of a single submission
+router.get("/export/vendor/submissions/:submissionId/revisions", getExportVendorSubmissionsRevisions);
+
+// Approvals, Rejections and Revisions
+router.patch("/export/vendor/submissions/:submissionId/approve", approveExportVendorSubmission);
 router.patch("/export/vendor/submissions/:submissionId/reject", rejectExportVendorSubmission);
+router.patch("/export/vendor/submissions/:submissionId/request-revision", requestRevisionExportVendorSubmission);
 
 // Export vendor master database: approved/active vendors live here.
 router.get("/export/vendor", getAllExportVendors);

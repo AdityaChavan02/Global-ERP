@@ -1,33 +1,33 @@
 import React, { useState } from "react";
 import { X, Upload, CheckCircle2, Loader2 } from "lucide-react";
 import { notify } from "./ui/notify";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { storage } from "../../config/firebase";
-import { compressFile } from "../utils/zstdHelper";
+import { uploadToStorage } from "../utils/storageOnly";
 
 interface CandidateDocumentsModalProps {
   open: boolean;
   onClose: () => void;
   candidateId: string;
-  onSubmit: (documents: { aadharUrl: string; panUrl: string; medicalInsuranceUrl: string }) => Promise<void>;
+  onSubmit: (documents: { aadharUrl: string; panUrl: string; cancelledCheckUrl: string }) => Promise<void>;
   existingDocuments?: any;
+  department?: string;
 }
 
 export default function CandidateDocumentsModal({
   open,
   onClose,
   candidateId,
+  department,
   onSubmit,
   existingDocuments
 }: CandidateDocumentsModalProps) {
   const [files, setFiles] = useState<{
     aadhar: File | null;
     pan: File | null;
-    medicalInsurance: File | null;
+    cancelledCheck: File | null;
   }>({
     aadhar: null,
     pan: null,
-    medicalInsurance: null,
+    cancelledCheck: null,
   });
 
   const [loading, setLoading] = useState(false);
@@ -41,33 +41,31 @@ export default function CandidateDocumentsModal({
   };
 
   const uploadFile = async (file: File, docType: string) => {
-    // using storage from firebase
-    const compressedFile = await compressFile(file);
-    const storageRef = ref(storage, `candidate-documents/${candidateId}/${docType}_${compressedFile.name}`);
-    const snapshot = await uploadBytes(storageRef, compressedFile);
-    const url = await getDownloadURL(snapshot.ref);
-    return url;
+    const safeDept = department ? department.replace(/[^a-zA-Z0-9-]/g, '_') : 'General';
+    const folderPath = `candidate-documents/${safeDept}/${candidateId}`;
+    const result = await uploadToStorage(file, folderPath);
+    return result.downloadURL;
   };
 
   const handleSubmit = async () => {
-    if (!files.aadhar || !files.pan || !files.medicalInsurance) {
+    if (!files.aadhar || !files.pan || !files.cancelledCheck) {
       notify.error("Please select all three required documents.");
       return;
     }
 
     setLoading(true);
     try {
-      // Upload all to firebase
-      const [aadharUrl, panUrl, medicalInsuranceUrl] = await Promise.all([
+      // Upload all to R2 storage
+      const [aadharUrl, panUrl, cancelledCheckUrl] = await Promise.all([
         uploadFile(files.aadhar, "aadhar"),
         uploadFile(files.pan, "pan"),
-        uploadFile(files.medicalInsurance, "medical_insurance"),
+        uploadFile(files.cancelledCheck, "cancelled_check"),
       ]);
 
       await onSubmit({
         aadharUrl,
         panUrl,
-        medicalInsuranceUrl
+        cancelledCheckUrl
       });
       
       notify.success("Documents uploaded successfully!");
@@ -134,17 +132,17 @@ export default function CandidateDocumentsModal({
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Medical Insurance *</label>
+            <label className="block text-sm font-medium text-gray-700">Cancelled Check *</label>
             <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:bg-gray-50 transition-colors">
               <div className="space-y-1 text-center">
                 <Upload className="mx-auto h-12 w-12 text-gray-400" />
                 <div className="flex text-sm text-gray-600 justify-center">
                   <label className="relative cursor-pointer bg-white rounded-md font-medium text-[#010073] hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[#010073]">
                     <span>Upload a file</span>
-                    <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'medicalInsurance')} accept=".pdf,image/*" />
+                    <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'cancelledCheck')} accept=".pdf,image/*" />
                   </label>
                 </div>
-                <p className="text-xs text-gray-500">{files.medicalInsurance ? files.medicalInsurance.name : "PNG, JPG, PDF up to 10MB"}</p>
+                <p className="text-xs text-gray-500">{files.cancelledCheck ? files.cancelledCheck.name : "PNG, JPG, PDF up to 10MB"}</p>
               </div>
             </div>
           </div>
@@ -164,7 +162,7 @@ export default function CandidateDocumentsModal({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={loading || !files.aadhar || !files.pan || !files.medicalInsurance}
+            disabled={loading || !files.aadhar || !files.pan || !files.cancelledCheck}
             className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-[#010073] border border-transparent rounded-lg hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#010073] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {loading ? (

@@ -202,18 +202,24 @@ export const QUERYABLE_SCHEMA: SchemaTableInfo[] = [
     ],
   },
   {
-    modelName: "ExportInquirySubmission",
+    modelName: "ExportInquiry",
     tableName: "export_inquiries",
-    description: "Export inquiry forms submitted by vendors.",
+    description: "Export inquiry/RFQ forms created by the EXIM department and sent to vendors for quotation. formType: OCEAN_FREIGHT | AIR_FREIGHT | RAIL_FREIGHT | ROAD_FREIGHT | CUSTOMS_CLEARANCE | TRANSPORT | PACKING_LABELLING_WH_RFQ. status: DRAFT | SENT | SUBMITTED | APPROVED | REJECTED.",
     columns: [
       { name: "id", type: "UUID", notes: "PRIMARY KEY" },
-      { name: "inquiryId", type: "TEXT", notes: "UNIQUE" },
-      { name: "vendorName", type: "TEXT" },
-      { name: "companyName", type: "TEXT", notes: "NULLABLE" },
-      { name: "email", type: "TEXT" },
-      { name: "phone", type: "TEXT", notes: "NULLABLE" },
-      { name: "department", type: "TEXT", notes: "default: Export" },
-      { name: "submittedAt", type: "TIMESTAMPTZ" },
+      { name: "referenceNumber", type: "TEXT", notes: "UNIQUE — auto-generated e.g. REF-2025-001" },
+      { name: "formType", type: "TEXT", notes: "Enum: OCEAN_FREIGHT | AIR_FREIGHT | RAIL_FREIGHT | ROAD_FREIGHT | CUSTOMS_CLEARANCE | TRANSPORT | PACKING_LABELLING_WH_RFQ" },
+      { name: "status", type: "TEXT", notes: "Enum: DRAFT | SENT | SUBMITTED | APPROVED | REJECTED" },
+      { name: "sectionA", type: "JSON", notes: "NULLABLE — Inquiry details" },
+      { name: "sectionB", type: "JSON", notes: "NULLABLE — Routing / Cargo & Packing" },
+      { name: "sectionC", type: "JSON", notes: "NULLABLE — Cargo & Container / Labelling" },
+      { name: "sectionD", type: "JSON", notes: "NULLABLE — Storage Requirements (PACKING_LABELLING_WH_RFQ only)" },
+      { name: "createdBy", type: "TEXT", notes: "EXIM user email who created the inquiry" },
+      { name: "createdAt", type: "TIMESTAMPTZ" },
+      { name: "updatedAt", type: "TIMESTAMPTZ" },
+      { name: "sentAt", type: "TIMESTAMPTZ", notes: "NULLABLE — when sent to vendors" },
+      { name: "expiresAt", type: "TIMESTAMPTZ", notes: "NULLABLE — inquiry deadline" },
+      { name: "deletedAt", type: "TIMESTAMPTZ", notes: "NULLABLE — soft delete timestamp" },
     ],
   },
   {
@@ -261,6 +267,198 @@ export const QUERYABLE_SCHEMA: SchemaTableInfo[] = [
       { name: "submittedAt", type: "TIMESTAMPTZ" },
     ],
   },
+
+  // ── PROCUREMENT: VENDOR REGISTRATION ADDITIONAL TABLES ────────────────────
+  {
+    modelName: "VendorRegistrationData",
+    tableName: "vendor_registration_data",
+    description: "Detailed form data submitted by vendors during registration. Linked 1:1 to vendor_registration_requests.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "registration_request_id", type: "UUID", notes: "FK → vendor_registration_requests.id (UNIQUE)" },
+      { name: "form_data", type: "JSON", notes: "Complete vendor registration form payload as JSON" },
+      { name: "created_at", type: "TIMESTAMPTZ" },
+      { name: "updated_at", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "VendorDocumentType",
+    tableName: "vendor_document_types",
+    description: "Catalogue of document types required for vendor registration (e.g. GST certificate, PAN card, bank statement).",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "document_name", type: "TEXT" },
+      { name: "is_mandatory", type: "BOOLEAN", notes: "Whether this document is mandatory for registration" },
+      { name: "created_at", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "VendorDocument",
+    tableName: "vendor_documents",
+    description: "Documents uploaded by vendors during the registration process. Each row links a file to a registration request and a document type.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "registration_request_id", type: "UUID", notes: "FK → vendor_registration_requests.id" },
+      { name: "document_type_id", type: "UUID", notes: "FK → vendor_document_types.id" },
+      { name: "file_url", type: "TEXT", notes: "URL to the uploaded document file" },
+      { name: "uploaded_at", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "VendorEscalationContact",
+    tableName: "vendor_escalation_contacts",
+    description: "Escalation contact persons provided by a vendor during registration. Multiple contacts per registration request.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "registration_request_id", type: "UUID", notes: "FK → vendor_registration_requests.id" },
+      { name: "sr_no", type: "TEXT", notes: "NULLABLE — serial number" },
+      { name: "department", type: "TEXT", notes: "Vendor's department for escalation" },
+      { name: "name_of_person", type: "TEXT", notes: "NULLABLE" },
+      { name: "designation", type: "TEXT", notes: "NULLABLE" },
+      { name: "email_id", type: "TEXT", notes: "NULLABLE" },
+      { name: "mobile_no", type: "TEXT", notes: "NULLABLE" },
+      { name: "sort_order", type: "INT", notes: "Default 0 — display order" },
+      { name: "created_at", type: "TIMESTAMPTZ" },
+      { name: "updated_at", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "VendorAssetRecord",
+    tableName: "VendorAssetRecord",
+    description: "Asset records submitted by external/physical vendors (non-IT). Parent record linked to GeneralAssetDetail for individual assets.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "vendorName", type: "TEXT" },
+      { name: "vendorPhone", type: "TEXT", notes: "NULLABLE" },
+      { name: "vendorAddress", type: "TEXT", notes: "NULLABLE" },
+      { name: "status", type: "TEXT", notes: "Active | Inactive" },
+      { name: "submittedAt", type: "TIMESTAMPTZ" },
+      { name: "updatedAt", type: "TIMESTAMPTZ" },
+      { name: "createdAt", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "GeneralAssetDetail",
+    tableName: "GeneralAssetDetail",
+    description: "Individual general/physical assets linked to a VendorAssetRecord. Covers non-IT assets like machinery, vehicles, furniture.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "vendorAssetRecordId", type: "UUID", notes: "FK → VendorAssetRecord.id" },
+      { name: "assetType", type: "TEXT", notes: "Category of asset (e.g. Machinery, Vehicle)" },
+      { name: "assetName", type: "TEXT" },
+      { name: "modelName", type: "TEXT" },
+      { name: "serialNumber", type: "TEXT", notes: "NULLABLE" },
+      { name: "assetId", type: "TEXT", notes: "Business asset ID" },
+      { name: "dateAssigned", type: "TEXT", notes: "NULLABLE" },
+      { name: "dateExpires", type: "TEXT", notes: "NULLABLE" },
+      { name: "warrantyDate", type: "TEXT", notes: "NULLABLE" },
+      { name: "maintenanceDate", type: "TEXT", notes: "NULLABLE — last/next maintenance" },
+      { name: "description", type: "TEXT", notes: "NULLABLE" },
+    ],
+  },
+
+  // ── EXPORT: INQUIRY WORKFLOW TABLES ───────────────────────────────────────
+  {
+    modelName: "InquiryVendorAssignment",
+    tableName: "inquiry_vendor_assignments",
+    description: "Tracks which vendors were assigned/invited for each export inquiry. One row per vendor per inquiry. Contains access tokens sent to vendors.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "inquiryId", type: "UUID", notes: "FK → export_inquiries.id" },
+      { name: "vendorId", type: "TEXT", notes: "Vendor business ID" },
+      { name: "vendorEmail", type: "TEXT" },
+      { name: "accessToken", type: "TEXT", notes: "UNIQUE — token sent to vendor for secure form access" },
+      { name: "sentAt", type: "TIMESTAMPTZ", notes: "When the invitation was sent" },
+      { name: "createdAt", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "InquirySubmission",
+    tableName: "inquiry_submissions",
+    description: "Vendor-filled quotation/submission for an export inquiry. Contains rate quotes and vendor details split across JSON sections.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "inquiryId", type: "UUID", notes: "FK → export_inquiries.id" },
+      { name: "assignmentId", type: "UUID", notes: "FK → inquiry_vendor_assignments.id (UNIQUE)" },
+      { name: "vendorId", type: "TEXT" },
+      { name: "vendorEmail", type: "TEXT" },
+      { name: "status", type: "TEXT", notes: "Enum: DRAFT | SENT | SUBMITTED | APPROVED | REJECTED" },
+      { name: "sectionD", type: "JSON", notes: "NULLABLE — Rate Quotation (Ocean Freight)" },
+      { name: "sectionE", type: "JSON", notes: "NULLABLE — Transit & Schedule / Warehouse Facility Details" },
+      { name: "sectionF", type: "JSON", notes: "NULLABLE — Terms & Conditions" },
+      { name: "sectionG", type: "JSON", notes: "NULLABLE — Freight Forwarder / Vendor Details" },
+      { name: "sectionH", type: "JSON", notes: "NULLABLE — Approval & Authorization" },
+      { name: "sectionF1", type: "JSON", notes: "NULLABLE — Packing & Labelling Charges (RFQ only)" },
+      { name: "sectionF2", type: "JSON", notes: "NULLABLE — Warehouse Charges (RFQ only)" },
+      { name: "submittedAt", type: "TIMESTAMPTZ", notes: "NULLABLE" },
+      { name: "approvedAt", type: "TIMESTAMPTZ", notes: "NULLABLE" },
+      { name: "rejectedAt", type: "TIMESTAMPTZ", notes: "NULLABLE" },
+      { name: "reviewedBy", type: "TEXT", notes: "NULLABLE — reviewer email" },
+      { name: "remarks", type: "TEXT", notes: "NULLABLE — rejection remarks" },
+      { name: "createdAt", type: "TIMESTAMPTZ" },
+      { name: "updatedAt", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "ApprovedInquiryArchive",
+    tableName: "approved_inquiry_archives",
+    description: "Immutable archive of approved export inquiry submissions. Stores full snapshots of both the inquiry and vendor submission at time of approval.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "inquiryId", type: "UUID", notes: "FK → export_inquiries.id" },
+      { name: "submissionId", type: "UUID", notes: "FK → inquiry_submissions.id (UNIQUE)" },
+      { name: "referenceNumber", type: "TEXT", notes: "Inquiry reference number" },
+      { name: "formType", type: "TEXT", notes: "Enum: OCEAN_FREIGHT | AIR_FREIGHT | etc." },
+      { name: "vendorId", type: "TEXT" },
+      { name: "vendorEmail", type: "TEXT" },
+      { name: "inquirySnapshot", type: "JSON", notes: "Full inquiry data captured at time of approval" },
+      { name: "submissionSnapshot", type: "JSON", notes: "Full vendor submission data captured at time of approval" },
+      { name: "approvalStatus", type: "TEXT", notes: "Enum: APPROVED | REJECTED" },
+      { name: "revisionHistory", type: "JSON", notes: "NULLABLE — history of any revisions" },
+      { name: "approvedAt", type: "TIMESTAMPTZ" },
+      { name: "approvedBy", type: "TEXT", notes: "NULLABLE — admin email who approved" },
+      { name: "createdAt", type: "TIMESTAMPTZ" },
+    ],
+  },
+  {
+    modelName: "InquiryAuditLog",
+    tableName: "inquiry_audit_logs",
+    description: "Audit trail for all actions on export inquiries (created, sent, submitted, approved, rejected). Use to trace history of an inquiry.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "inquiryId", type: "UUID", notes: "FK → export_inquiries.id" },
+      { name: "submissionId", type: "UUID", notes: "NULLABLE — linked submission if action is submission-related" },
+      { name: "action", type: "TEXT", notes: "e.g. CREATED | SENT | SUBMITTED | APPROVED | REJECTED | DELETED" },
+      { name: "actor", type: "TEXT", notes: "Email/user who performed the action" },
+      { name: "remarks", type: "TEXT", notes: "NULLABLE" },
+      { name: "metadata", type: "JSON", notes: "NULLABLE — additional action metadata" },
+      { name: "createdAt", type: "TIMESTAMPTZ" },
+    ],
+  },
+
+  // ── ADMIN/HR: OFFER LETTERS ────────────────────────────────────────────────
+  {
+    modelName: "OfferLetter",
+    tableName: "OfferLetter",
+    description: "Offer letters generated and sent to candidates by HR/Admin. Tracks generation status and PDF delivery. Admin/HR only.",
+    authorizedDepartments: ["admin"],
+    columns: [
+      { name: "id", type: "INT", notes: "PRIMARY KEY (auto-increment)" },
+      { name: "candidate_name", type: "TEXT" },
+      { name: "candidate_email", type: "TEXT" },
+      { name: "department", type: "TEXT", notes: "Department the candidate is joining" },
+      { name: "designation", type: "TEXT", notes: "Job title/designation" },
+      { name: "annual_ctc", type: "TEXT", notes: "Annual CTC package offered" },
+      { name: "joining_date", type: "TEXT", notes: "Expected date of joining" },
+      { name: "offer_letter_number", type: "TEXT", notes: "NULLABLE — unique offer letter reference number" },
+      { name: "generated_pdf_url", type: "TEXT", notes: "NULLABLE — URL to the generated PDF offer letter" },
+      { name: "sent_status", type: "BOOLEAN", notes: "Whether the offer letter was emailed to the candidate" },
+      { name: "sent_at", type: "TIMESTAMPTZ", notes: "NULLABLE — when the email was sent" },
+      { name: "created_by", type: "TEXT", notes: "NULLABLE — admin/HR user who generated the letter" },
+      { name: "created_at", type: "TIMESTAMPTZ" },
+      { name: "updated_at", type: "TIMESTAMPTZ" },
+    ],
+  },
 ];
 
 /**
@@ -279,9 +477,26 @@ export function getSchemaAsPromptContext(departmentId?: string): string {
     }
     
     // Define table types
-    const isExportTable = table.tableName.toLowerCase().includes("export");
-    const isProcurementVendorTable = table.tableName.toLowerCase().includes("vendor") && !isExportTable || table.modelName === "GeneralAssetDetail";
-    const isEmployeeTable = table.tableName === "Employee" || table.tableName === "AssetAssignment" || table.tableName === "ITAssetDetail" || table.tableName.toLowerCase().includes("submission") && !isExportTable;
+    // Export: export_* tables + all inquiry_* tables + approved_inquiry_archives
+    const isExportTable =
+      table.tableName.toLowerCase().includes("export") ||
+      table.tableName.toLowerCase().includes("inquiry") ||
+      table.modelName.toLowerCase().includes("inquiry");
+
+    // Procurement: vendor_* tables + VendorAssetRecord + GeneralAssetDetail
+    // NOTE: inquiry_vendor_assignments has "vendor" but is already caught by isExportTable above
+    const isProcurementVendorTable =
+      (table.tableName.toLowerCase().includes("vendor") && !isExportTable) ||
+      table.tableName === "VendorAssetRecord" ||
+      table.modelName === "GeneralAssetDetail";
+
+    // Admin/HR: employee records, asset assignments, form submissions, offer letters
+    const isEmployeeTable =
+      table.tableName === "Employee" ||
+      table.tableName === "AssetAssignment" ||
+      table.tableName === "ITAssetDetail" ||
+      table.tableName === "OfferLetter" ||
+      (table.tableName.toLowerCase().includes("submission") && !isExportTable);
     
     // Apply access control based on department
     if (isExport && !isExportTable) {

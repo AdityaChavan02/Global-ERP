@@ -16,7 +16,7 @@ export default function ZstdDocumentLink({ url, className, children }: ZstdDocum
     e.preventDefault();
     
     // Check if the URL is a zstd compressed file
-    // Firebase storage URLs encode paths, so we look for .zst before query parameters
+    // R2 storage URLs encode paths, so we look for .zst before query parameters
     const urlWithoutParams = url.split('?')[0];
     const isZstd = urlWithoutParams.endsWith('.zst') || url.includes('.zst?alt=media');
     

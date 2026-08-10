@@ -1,7 +1,7 @@
 import app from "./app";
 import { sweepExpiredVendorRegistrations } from "./controllers/procurementController";
 
-const PORT = 5000;
+const PORT = parseInt(process.env.PORT || "5000", 10);
 const VRF_EXPIRY_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 async function runVrfExpirySweep() {

@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router";
+import DepartmentDeliverablesSchedule from "./DepartmentDeliverablesSchedule";
+import DepartmentScrumBoard from "./DepartmentScrumBoard";
 import {
   Building2,
   ChevronRight,
@@ -22,6 +24,7 @@ import {
   Filter,
   RefreshCw,
   MessageSquare,
+  Kanban,
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -164,26 +167,67 @@ function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; l
 type Tab = "projects" | "drawings" | "inspections" | "materials";
 
 export default function StructuralDashboard() {
+  const [activeMainTab, setActiveMainTab] = useState<'overview' | 'deliverables' | 'scrum'>('overview');
   const [activeTab, setActiveTab] = useState<Tab>("projects");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [lastRefresh] = useState(new Date().toLocaleTimeString());
 
+  // PMG Projects Dynamic State
+  const [pmgProjects, setPmgProjects] = useState<any[]>([]);
+
+  // Fetch Projects from Backend API
+  useEffect(() => {
+    fetch("/api/pmg/projects")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {
+          setPmgProjects(data.projects);
+        }
+      })
+      .catch((err) => console.warn("Error fetching projects in structural HOD dashboard:", err));
+  }, []);
+
+  const realProjects = useMemo(() => {
+    return pmgProjects.map((p) => {
+      const nameLower = p.projectName.toLowerCase();
+      const isVilla = nameLower.includes("villa");
+      const isChakan = nameLower.includes("chakan");
+      const isNagpur = nameLower.includes("nagpur");
+      const isGuyana = nameLower.includes("guyana");
+      const isCEAT = nameLower.includes("ceat");
+
+      return {
+        id: p.projectId,
+        projectName: p.projectName,
+        type: isVilla ? "Residential" : "Commercial",
+        location: isChakan ? "Chakan" : isNagpur ? "Nagpur" : isGuyana ? "Guyana" : "Mumbai",
+        progress: p.totalDrawings > 0 ? Math.min(100, Math.ceil((p.structural / p.totalDrawings) * 100)) : 70,
+        status: isCEAT ? "Active" : "Review" as any,
+        priority: isCEAT || isChakan ? "High" as any : "Medium" as any,
+        engineer: isCEAT ? "Arjun Mehta" : "Vikram Malhotra",
+        startDate: "2026-03-01",
+        endDate: "2026-12-31",
+        budget: isCEAT ? "₹45 Cr" : "₹18 Cr"
+      };
+    });
+  }, [pmgProjects]);
+
   // Derived counts
-  const activeProjects = demoProjects.filter((p) => p.status === "Active").length;
+  const activeProjects = realProjects.filter((p) => p.status === "Active").length;
   const pendingInspections = demoInspections.filter((i) => i.result === "Conditional" || i.result === "Fail").length;
   const approvedDrawings = demoDrawings.filter((d) => d.status === "Approved").length;
   const inTransitMaterials = demoMaterials.filter((m) => m.status === "In Transit" || m.status === "Ordered").length;
 
   // ── Filtered projects ──
   const filteredProjects = useMemo(() => {
-    return demoProjects.filter((p) => {
+    return realProjects.filter((p) => {
       const q = search.toLowerCase();
       const matchSearch = !q || p.projectName.toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || p.engineer.toLowerCase().includes(q);
       const matchStatus = statusFilter === "All" || p.status === statusFilter;
       return matchSearch && matchStatus;
     });
-  }, [search, statusFilter]);
+  }, [realProjects, search, statusFilter]);
 
   // ── Filtered drawings ──
   const filteredDrawings = useMemo(() => {
@@ -303,67 +347,71 @@ export default function StructuralDashboard() {
             />
           </div>
 
-          {/* ── Tabs + Filters ── */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            {/* Tab bar */}
-            <div className="border-b border-gray-100 px-5 flex items-center gap-1 pt-1">
-              {tabs.map((t) => (
-                <button
-                  key={t.key}
-                  onClick={() => { setActiveTab(t.key); setSearch(""); setStatusFilter("All"); }}
-                  className={`flex items-center gap-1.5 px-4 py-3 text-xs font-semibold rounded-t-lg transition-all -mb-px border-b-2 ${
-                    activeTab === t.key
-                      ? "border-[#010073] text-[#010073] bg-[#010073]/4"
-                      : "border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50"
-                  }`}
-                >
-                  {t.icon}
-                  {t.label}
-                </button>
-              ))}
-            </div>
+          {/* Tab Navigation */}
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-1.5 flex items-center gap-1">
+            {[
+              { key: 'overview', label: 'Overview', icon: <Building2 className="w-4 h-4" /> },
+              { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
+              { key: 'scrum', label: 'Weekly Scrum', icon: <Kanban className="w-4 h-4" /> },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setActiveMainTab(tab.key as any)}
+                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  activeMainTab === tab.key
+                    ? 'bg-[#010073] text-white shadow-md'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
 
-            {/* Toolbar */}
-            <div className="px-5 py-3 flex flex-wrap items-center gap-3 border-b border-gray-50 bg-gray-50/40">
-              <div className="relative flex-1 min-w-[220px]">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search…"
-                  className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] bg-white"
-                />
+          {/* ── Toolbar & Projects Table ── */}
+          {activeMainTab === 'overview' && (
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+              {/* Toolbar */}
+              <div className="px-5 py-4 flex flex-wrap items-center gap-3 border-b border-gray-100 bg-gray-50/10">
+                <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#010073]" /> Structural Projects
+                </h3>
+                <div className="relative flex-1 min-w-[220px] ml-4">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search projects..."
+                    className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] bg-white"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Filter className="w-3.5 h-3.5 text-gray-400" />
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="pl-3 pr-8 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] bg-white"
+                  >
+                    <option value="All">All Status</option>
+                    {["Active", "On Hold", "Completed", "Review"].map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+                {(search || statusFilter !== "All") && (
+                  <button
+                    onClick={() => { setSearch(""); setStatusFilter("All"); }}
+                    className="flex items-center gap-1 px-3 py-2 text-xs text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" /> Clear
+                  </button>
+                )}
+                <span className="ml-auto text-[11px] text-gray-400 font-medium">
+                  {filteredProjects.length} projects
+                </span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-gray-400" />
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="pl-3 pr-8 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] bg-white"
-                >
-                  <option value="All">All Status</option>
-                  {statusOptions[activeTab].map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-              {(search || statusFilter !== "All") && (
-                <button
-                  onClick={() => { setSearch(""); setStatusFilter("All"); }}
-                  className="flex items-center gap-1 px-3 py-2 text-xs text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" /> Clear
-                </button>
-              )}
-              <span className="ml-auto text-[11px] text-gray-400 font-medium">
-                {activeTab === "projects" && `${filteredProjects.length} projects`}
-                {activeTab === "drawings" && `${filteredDrawings.length} drawings`}
-                {activeTab === "inspections" && `${filteredInspections.length} records`}
-                {activeTab === "materials" && `${filteredMaterials.length} items`}
-              </span>
-            </div>
 
-            {/* ── PROJECTS TABLE ── */}
-            {activeTab === "projects" && (
+              {/* ── PROJECTS TABLE ── */}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -401,110 +449,22 @@ export default function StructuralDashboard() {
                   </tbody>
                 </table>
               </div>
-            )}
 
-            {/* ── DRAWINGS TABLE ── */}
-            {activeTab === "drawings" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-[#010073]">
-                      {["Drawing No.", "Title", "Type", "Rev", "Status", "Uploaded By", "Date", "Action"].map((col) => (
-                        <th key={col} className="px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-left">{col}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {filteredDrawings.length === 0 ? (
-                      <tr><td colSpan={8} className="px-4 py-16 text-center text-sm text-gray-400">No drawings match your filters</td></tr>
-                    ) : filteredDrawings.map((d, i) => (
-                      <tr key={d.id} className={`transition-colors hover:bg-blue-50/30 ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                        <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-[#010073] bg-blue-50 px-2 py-1 rounded border border-blue-200">{d.drawingNo}</span></td>
-                        <td className="px-4 py-3.5 max-w-[240px]"><div className="text-xs font-semibold text-gray-900">{d.title}</div></td>
-                        <td className="px-4 py-3.5"><span className="text-[11px] bg-[#010073]/8 text-[#010073] font-bold px-2 py-0.5 rounded">{d.type}</span></td>
-                        <td className="px-4 py-3.5"><span className="font-mono text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{d.revision}</span></td>
-                        <td className="px-4 py-3.5">{statusBadge(d.status)}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-700">{d.uploadedBy}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-500">{d.date}</td>
-                        <td className="px-4 py-3.5">
-                          <button className="flex items-center gap-1 text-[11px] font-semibold text-[#010073] hover:text-blue-800 transition-colors">
-                            <Eye className="w-3.5 h-3.5" /> View
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              {/* Footer row */}
+              <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/60 flex items-center justify-between">
+                <p className="text-[11px] text-gray-400">Structural Engineering — Project Control Centre</p>
+                <p className="text-[11px] text-gray-400 font-mono">dept-structural · STRUCT</p>
               </div>
-            )}
-
-            {/* ── INSPECTIONS TABLE ── */}
-            {activeTab === "inspections" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-[#010073]">
-                      {["ID", "Project", "Inspection Type", "Result", "Inspector", "Date", "Notes"].map((col) => (
-                        <th key={col} className="px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-left">{col}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {filteredInspections.length === 0 ? (
-                      <tr><td colSpan={7} className="px-4 py-16 text-center text-sm text-gray-400">No inspection records match your filters</td></tr>
-                    ) : filteredInspections.map((ins, i) => (
-                      <tr key={ins.id} className={`transition-colors hover:bg-blue-50/30 ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                        <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded">{ins.id}</span></td>
-                        <td className="px-4 py-3.5 max-w-[200px]"><div className="text-xs font-semibold text-gray-900 leading-snug">{ins.projectName}</div></td>
-                        <td className="px-4 py-3.5 text-xs text-gray-700">{ins.inspectionType}</td>
-                        <td className="px-4 py-3.5">{statusBadge(ins.result)}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-700">{ins.inspector}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-500">{ins.date}</td>
-                        <td className="px-4 py-3.5 max-w-[300px]"><div className="text-[11px] text-gray-500 leading-snug">{ins.notes}</div></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* ── MATERIALS TABLE ── */}
-            {activeTab === "materials" && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-[#010073]">
-                      {["ID", "Material", "Grade", "Quantity", "Unit", "Supplier", "Delivery Date", "Status"].map((col) => (
-                        <th key={col} className="px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-left">{col}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {filteredMaterials.length === 0 ? (
-                      <tr><td colSpan={8} className="px-4 py-16 text-center text-sm text-gray-400">No materials match your filters</td></tr>
-                    ) : filteredMaterials.map((m, i) => (
-                      <tr key={m.id} className={`transition-colors hover:bg-blue-50/30 ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                        <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded">{m.id}</span></td>
-                        <td className="px-4 py-3.5"><div className="text-xs font-semibold text-gray-900">{m.materialName}</div></td>
-                        <td className="px-4 py-3.5"><span className="font-mono text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{m.grade}</span></td>
-                        <td className="px-4 py-3.5 text-xs font-bold text-gray-800">{m.quantity}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-500">{m.unit}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-700">{m.supplier}</td>
-                        <td className="px-4 py-3.5 text-xs text-gray-500">{m.deliveryDate}</td>
-                        <td className="px-4 py-3.5">{statusBadge(m.status)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Footer row */}
-            <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/60 flex items-center justify-between">
-              <p className="text-[11px] text-gray-400">Structural Engineering — Project Control Centre</p>
-              <p className="text-[11px] text-gray-400 font-mono">dept-structural · STRUCT</p>
             </div>
-          </div>
+          )}
+
+          {activeMainTab === 'deliverables' && (
+            <DepartmentDeliverablesSchedule department="Structural" themeColor="blue" />
+          )}
+
+          {activeMainTab === 'scrum' && (
+            <DepartmentScrumBoard department="Structural" themeColor="blue" />
+          )}
 
           {/* ── Bottom Row: Site Activity + Team ── */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

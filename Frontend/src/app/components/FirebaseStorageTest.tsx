@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { uploadPDF, uploadImage, uploadFileToFirebase } from '@/app/utils/firebaseStorage';
+import { uploadPDF, uploadImage, uploadFileToR2, getAllFiles } from '@/app/utils/r2Storage';
 import { Button } from './ui/button';
 
 /**
- * Firebase Storage Test Component
- * Use this to test PDF and image uploads
+ * Cloudflare R2 Storage Test Component
+ * Use this to test PDF and image uploads to R2
  */
-function FirebaseStorageTest() {
+function R2StorageTest() {
     const [uploading, setUploading] = useState(false);
     const [progress, setProgress] = useState(0);
     const [uploadedFile, setUploadedFile] = useState<any>(null);
@@ -63,7 +63,7 @@ function FirebaseStorageTest() {
         setUploading(true);
         setProgress(0);
         try {
-            const result = await uploadFileToFirebase(file, 'documents', (prog) => {
+            const result = await uploadFileToR2(file, 'documents', (prog) => {
                 setProgress(prog);
             });
             setUploadedFile(result);
@@ -80,8 +80,7 @@ function FirebaseStorageTest() {
 
     const handleGetAllFiles = async () => {
         try {
-            // const files = await getAllFiles();
-            const files: any[] = [];
+            const files = await getAllFiles();
             setAllFiles(files);
             console.log('All files:', files);
         } catch (error: any) {
@@ -93,7 +92,7 @@ function FirebaseStorageTest() {
     return (
         <div className="p-6 max-w-4xl mx-auto bg-white rounded-lg shadow-lg">
             <h2 className="text-2xl font-bold mb-6 text-gray-800">
-                🔥 Firebase Storage Test
+                ⚡ Cloudflare R2 Document Storage Test
             </h2>
 
             {/* Upload Section */}
@@ -138,7 +137,7 @@ function FirebaseStorageTest() {
             {uploading && (
                 <div className="mb-6">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-gray-700">Uploading...</span>
+                        <span className="text-sm font-medium text-gray-700">Uploading to R2...</span>
                         <span className="text-sm font-medium text-gray-700">{progress.toFixed(0)}%</span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-4">
@@ -176,7 +175,7 @@ function FirebaseStorageTest() {
             {/* Get All Files Button */}
             <div className="mb-6">
                 <Button onClick={handleGetAllFiles} className="w-full">
-                    📋 Get All Files from Firestore
+                    📋 Get All Files from R2
                 </Button>
             </div>
 
@@ -210,19 +209,19 @@ function FirebaseStorageTest() {
             )}
 
             {/* Instructions */}
-            <div className="mt-6 p-4 border rounded-lg bg-yellow-50 border-yellow-200">
-                <h3 className="font-semibold mb-2 text-yellow-800">📝 Instructions:</h3>
-                <ol className="text-sm space-y-1 text-yellow-900">
-                    <li>1. Make sure Firebase emulators are running: <code className="bg-yellow-100 px-1 rounded">firebase emulators:start</code></li>
+            <div className="mt-6 p-4 border rounded-lg bg-blue-50 border-blue-200">
+                <h3 className="font-semibold mb-2 text-blue-800">📝 Instructions:</h3>
+                <ol className="text-sm space-y-1 text-blue-900">
+                    <li>1. Make sure the backend is running and R2 credentials are configured in <code className="bg-blue-100 px-1 rounded">.env</code></li>
                     <li>2. Select a file using one of the upload buttons above</li>
                     <li>3. Watch the progress bar while uploading</li>
                     <li>4. View the uploaded file details and download link</li>
-                    <li>5. Click "Get All Files" to see all uploaded files</li>
-                    <li>6. Open <a href="http://localhost:4000/storage" target="_blank" className="text-blue-600 hover:underline">Emulator UI</a> to browse files visually</li>
+                    <li>5. Click "Get All Files" to see all uploaded files in R2</li>
+                    <li>6. Check your <a href="https://dash.cloudflare.com" target="_blank" className="text-blue-600 hover:underline">Cloudflare R2 Dashboard</a> to browse files visually</li>
                 </ol>
             </div>
         </div>
     );
 }
 
-export default FirebaseStorageTest;
+export default R2StorageTest;
