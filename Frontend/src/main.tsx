@@ -9,7 +9,7 @@ class ErrorBoundary extends React.Component {
   static getDerivedStateFromError(error: any) { return { hasError: true, error }; }
   render() {
     if (this.state.hasError) return <div style={{background:'red',color:'white',padding:'20px'}}><h1>Runtime Error!</h1><pre>{String(this.state.error?.stack || this.state.error)}</pre></div>;
-    return this.props.children;
+    return (this.props as any).children;
   }
 }
 

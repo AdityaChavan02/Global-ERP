@@ -177,6 +177,13 @@ model Employee {
   date                String?
   photoDataUrl        String?
 
+  createdBy  String?
+  updatedBy  String?
+  approvedBy String?
+  rejectedBy String?
+  deletedBy  String?
+  deletedAt  DateTime?
+
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
   // Relation to asset assignments
@@ -307,15 +314,47 @@ model ExportVendorSubmission {
   financial         Json?
   personnel         Json?
   compliance        Json?
+  highlightedSections Json?
 
   remarks           String?
   reviewedBy        String?
   submittedAt       DateTime @default(now())
   reviewedAt        DateTime?
+  revisionCount     Int      @default(0)
+  revisions         ExportVendorSubmissionRevision[]
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
   @@map("export_vendor_submissions")
+}
+
+model ExportVendorSubmissionRevision {
+  id                String   @id @default(uuid())
+  submissionId      String
+  vendorEmail       String
+  revisionNumber    Int
+
+  // Historical form data
+  companyProfile    Json?
+  bankDetails       Json?
+  serviceCapabilities Json?
+  experience        Json?
+  financial         Json?
+  personnel         Json?
+  compliance        Json?
+  highlightedSections Json?
+
+  remarks           String?
+  reviewedBy        String?
+  reviewedAt        DateTime?
+  submittedAt       DateTime
+
+  createdAt         DateTime @default(now())
+
+  submission        ExportVendorSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@map("export_vendor_submission_revisions")
 }
 
 // Master record for approved export vendors
@@ -335,6 +374,12 @@ model ExportVendor {
   submissionId     String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  createdBy        String?
+  updatedBy        String?
+  approvedBy       String?
+  rejectedBy       String?
+  deletedBy        String?
+  deletedAt        DateTime?
 
   @@map("export_vendors")
 }
@@ -350,8 +395,6 @@ model VendorRegistrationRequest {
   rejectionReason    String?                @map("rejection_reason")
   rejectedBy         String?                @map("rejected_by")
   rejectedAt         DateTime?              @map("rejected_at")
-  approvedBy         String?                @map("approved_by")
-  approvedAt         DateTime?              @map("approved_at")
   blacklistedBy      String?                @map("blacklisted_by")
   blacklistedAt      DateTime?              @map("blacklisted_at")
   blacklistReason    String?                @map("blacklist_reason")
@@ -364,6 +407,8 @@ model VendorRegistrationRequest {
   documents          VendorDocument[]
   escalationContacts VendorEscalationContact[]
   vendor             Vendor?
+  approvedBy         String?                @map("approved_by")
+  approvedAt         DateTime?              @map("approved_at")
   auditLogs          VendorAuditLog[]
 
   @@map("vendor_registration_requests")
@@ -500,6 +545,7 @@ model ExportInquiry {
 
   // Metadata
   createdBy        String            // EXIM user email
+  updatedBy        String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   sentAt           DateTime?
@@ -688,6 +734,144 @@ model OfferLetter {
   created_at          DateTime @default(now())
   updated_at          DateTime @updatedAt
 }
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  userId        Int?
+  employeeName  String?
+  department    String?
+  designation   String?
+  action        String
+  moduleName    String
+  recordId      String?
+  previousValue Json?
+  newValue      Json?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([moduleName])
+  @@index([recordId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model TravelClaim {
+  id              String   @id @default(uuid())
+  employeeCode    String   @map("employee_code")
+  employeeName    String   @map("employee_name")
+  projectCode     String   @map("project_code")
+  projectName     String   @map("project_name")
+  department      String
+  expenseDate     String   @map("expense_date")
+  expenseType     String   @map("expense_type")
+  fromLocation    String   @map("from_location")
+  toLocation      String   @map("to_location")
+  purpose         String
+  expenseAmount   Float    @map("expense_amount")
+  clientBillable  String   @default("Yes") @map("client_billable")
+  status          String   @default("Approved")
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@map("travel_claims")
+}
+
+model PmgProject {
+  id               String   @id @default(uuid())
+  srNo             Int      @default(1)
+  projectId        String   @unique
+  projectName      String
+  architecture     Int      @default(0)
+  structural       Int      @default(0)
+  mechanical       Int      @default(0)
+  electrical       Int      @default(0)
+  pheFf            Int      @default(0)
+  totalDrawings    Int      @default(0)
+  leadArchitecture String?  @default("Rohit Sharma")
+  leadStructural   String?  @default("Arjun Mehta")
+  leadMechanical   String?  @default("Karan Singh")
+  leadElectrical   String?  @default("Pooja Nair")
+  leadPheFf        String?  @default("Amit Patel")
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  @@map("pmg_projects")
+}
+
+model PmgScrumTask {
+  id          String   @id @default(uuid())
+  projectId   String   @map("project_id")
+  projectName String   @map("project_name")
+  task        String
+  department  String
+  assignedTo  String   @map("assigned_to")
+  dueDate     String?  @map("due_date")
+  status      String   @default("TO DO")
+  source      String   @default("manual") @map("source")       // "manual" | "auto_deadline"
+  deliverableId String? @map("deliverable_id")                  // Link to PmgDeliverable if auto-generated
+  movedBy     String?  @map("moved_by")                         // "Architecture HOD", "Structural HOD", etc.
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("pmg_scrum_tasks")
+}
+
+model PmgPremortem {
+  id                   String   @id @default(uuid())
+  srNo                 Int      @default(1)
+  projectId            String   @map("project_id")
+  projectName          String   @map("project_name")
+  riskDescription      String   @map("risk_description")
+  potentialFailureMode String   @map("potential_failure_mode")
+  severity             String   @default("Medium")
+  mitigationPlan       String   @map("mitigation_plan")
+  owner                String
+  targetDate           String?  @map("target_date")
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  @@map("pmg_premortems")
+}
+
+model PmgWwwItem {
+  id          String   @id @default(uuid())
+  srNo        Int      @default(1)
+  projectId   String   @map("project_id")
+  projectName String   @map("project_name")
+  what        String
+  byWhen      String   @map("by_when")
+  byWho       String   @map("by_who")
+  status      String   @default("Pending")
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("pmg_www_items")
+}
+
+model PmgDeliverable {
+  id          String   @id @default(uuid())
+  srNo        Int      @default(1)
+  drawingNo   String   @map("drawing_no")
+  description String
+  department  String   // 'Architecture' | 'Structural' | 'Mechanical' | 'Electrical' | 'PHE&FF'
+  projectId   String   @map("project_id")
+  projectName String   @map("project_name")
+  deadline    String?  @map("deadline")
+  deadlineSetBy String? @map("deadline_set_by")   // e.g. "Architecture HOD", "Structural HOD"
+  status      String   @default("Pending")
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("pmg_deliverables")
+}
+
+
+
+
+
 
 
 model VendorAuditLog {

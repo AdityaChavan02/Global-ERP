@@ -1,0 +1,799 @@
+import { Router, Request, Response } from 'express';
+import { PrismaClient } from '@prisma/client';
+
+const router = Router();
+
+const isWithinCurrentWeek = (dateStr: string | undefined | null): boolean => {
+  if (!dateStr) return false;
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return false;
+  
+  const now = new Date();
+  const dayOfWeek = now.getDay();
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + mondayOffset);
+  monday.setHours(0, 0, 0, 0);
+  
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+  
+  return date >= monday && date <= sunday;
+};
+
+const prisma = new PrismaClient();
+
+/**
+ * GET /api/pmg/projects
+ * Returns all PMG Projects stored in PostgreSQL database
+ */
+router.get('/projects', async (req: Request, res: Response) => {
+  try {
+    const projects = await prisma.pmgProject.findMany({
+      orderBy: { projectId: 'asc' }
+    });
+    return res.json({ success: true, projects });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching projects:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/projects
+ * Auto-generates a 4-digit project ID starting from 1001 (or max+1) and creates a project
+ */
+router.post('/projects', async (req: Request, res: Response) => {
+  try {
+    const { projectName } = req.body;
+    if (!projectName || !projectName.trim()) {
+      return res.status(400).json({ success: false, error: 'Project name is required' });
+    }
+
+    // Auto-generate 4-digit numeric Project ID
+    const allProjects = await prisma.pmgProject.findMany({ select: { projectId: true } });
+    let maxId = 1000;
+    allProjects.forEach((p: { projectId: string }) => {
+      const num = parseInt(p.projectId, 10);
+      if (!isNaN(num) && num > maxId) {
+        maxId = num;
+      }
+    });
+
+
+    const newProjectId = String(maxId + 1);
+    const count = await prisma.pmgProject.count();
+
+    const newProject = await prisma.pmgProject.create({
+      data: {
+        srNo: count + 1,
+        projectId: newProjectId,
+        projectName: projectName.trim(),
+        architecture: 0,
+        structural: 0,
+        mechanical: 0,
+        electrical: 0,
+        pheFf: 0,
+        totalDrawings: 0,
+      }
+    });
+
+    return res.status(201).json({ success: true, project: newProject });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating project:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/projects/:projectId
+ * Updates department drawing count for a specific project
+ */
+router.patch('/projects/:projectId', async (req: Request, res: Response) => {
+  try {
+    const projectIdStr = Array.isArray(req.params.projectId) ? req.params.projectId[0] : req.params.projectId;
+    const { 
+      architecture, 
+      structural, 
+      mechanical, 
+      electrical, 
+      pheFf,
+      leadArchitecture,
+      leadStructural,
+      leadMechanical,
+      leadElectrical,
+      leadPheFf
+    } = req.body;
+
+    const existing = await prisma.pmgProject.findUnique({
+      where: { projectId: projectIdStr }
+    });
+
+    if (!existing) {
+      return res.status(404).json({ success: false, error: `Project ${projectIdStr} not found` });
+    }
+
+    const newArch = architecture !== undefined ? parseInt(architecture, 10) : existing.architecture;
+    const newStruct = structural !== undefined ? parseInt(structural, 10) : existing.structural;
+    const newMech = mechanical !== undefined ? parseInt(mechanical, 10) : existing.mechanical;
+    const newElec = electrical !== undefined ? parseInt(electrical, 10) : existing.electrical;
+    const newPhe = pheFf !== undefined ? parseInt(pheFf, 10) : existing.pheFf;
+
+    const totalDrawings = newArch + newStruct + newMech + newElec + newPhe;
+
+    const updated = await prisma.pmgProject.update({
+      where: { projectId: projectIdStr },
+      data: {
+        architecture: newArch,
+        structural: newStruct,
+        mechanical: newMech,
+        electrical: newElec,
+        pheFf: newPhe,
+        totalDrawings,
+        leadArchitecture: leadArchitecture !== undefined ? leadArchitecture : existing.leadArchitecture,
+        leadStructural: leadStructural !== undefined ? leadStructural : existing.leadStructural,
+        leadMechanical: leadMechanical !== undefined ? leadMechanical : existing.leadMechanical,
+        leadElectrical: leadElectrical !== undefined ? leadElectrical : existing.leadElectrical,
+        leadPheFf: leadPheFf !== undefined ? leadPheFf : existing.leadPheFf,
+      }
+    });
+
+    return res.json({ success: true, project: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating project deliverables:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/scrum-tasks
+ * Retrieves all scrum tasks from database
+ */
+router.get('/scrum-tasks', async (req: Request, res: Response) => {
+  try {
+    const { department } = req.query;
+
+    // 1. Fetch all deliverables matching department if filtered
+    const deliverableWhere: any = {};
+    if (department && typeof department === 'string') {
+      deliverableWhere.department = department;
+    }
+    const deliverables = await prisma.pmgDeliverable.findMany({
+      where: deliverableWhere
+    });
+
+    // 2. Filter deliverables falling in the current week
+    const weeklyDeliverables = deliverables.filter(d => isWithinCurrentWeek(d.deadline));
+
+    // 3. For each weekly deliverable, ensure it exists in the scrum tasks
+    for (const del of weeklyDeliverables) {
+      const existing = await prisma.pmgScrumTask.findFirst({
+        where: { deliverableId: del.id }
+      });
+      const expectedTaskText = `${del.drawingNo}: ${del.description}`;
+
+      if (!existing) {
+        // Create auto-deadline task
+        await prisma.pmgScrumTask.create({
+          data: {
+            projectId: del.projectId,
+            projectName: del.projectName,
+            task: expectedTaskText,
+            department: del.department,
+            assignedTo: 'Unassigned',
+            dueDate: del.deadline || '',
+            status: 'TO DO',
+            source: 'auto_deadline',
+            deliverableId: del.id,
+            movedBy: ''
+          }
+        });
+      } else {
+        // Sync description or deadline if changed
+        if (existing.task !== expectedTaskText || existing.dueDate !== del.deadline) {
+          await prisma.pmgScrumTask.update({
+            where: { id: existing.id },
+            data: {
+              task: expectedTaskText,
+              dueDate: del.deadline || ''
+            }
+          });
+        }
+      }
+    }
+
+    // 4. Garbage collect auto_deadline scrum tasks that are no longer in the current week (and not started)
+    const autoTasks = await prisma.pmgScrumTask.findMany({
+      where: { source: 'auto_deadline' }
+    });
+    for (const task of autoTasks) {
+      if (task.deliverableId) {
+        const del = await prisma.pmgDeliverable.findUnique({
+          where: { id: task.deliverableId }
+        });
+        if (!del || !isWithinCurrentWeek(del.deadline)) {
+          if (task.status === 'TO DO' && task.assignedTo === 'Unassigned') {
+            await prisma.pmgScrumTask.delete({
+              where: { id: task.id }
+            });
+          }
+        }
+      }
+    }
+
+    // 5. Query and return all scrum tasks
+    const whereClause: any = {};
+    if (department && typeof department === 'string') {
+      whereClause.department = department;
+    }
+    const tasks = await prisma.pmgScrumTask.findMany({
+      where: whereClause,
+      orderBy: { created_at: 'desc' }
+    });
+
+    return res.json({ success: true, tasks });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching scrum tasks:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/scrum-tasks
+ * Creates a new scrum task in database
+ */
+router.post('/scrum-tasks', async (req: Request, res: Response) => {
+  try {
+    const { projectId, projectName, task, department, assignedTo, dueDate, status, source, deliverableId, movedBy } = req.body;
+    if (!task || !task.trim()) {
+      return res.status(400).json({ success: false, error: 'Task description is required' });
+    }
+
+    const newTask = await prisma.pmgScrumTask.create({
+      data: {
+        projectId: projectId || '1000',
+        projectName: projectName || 'General Project',
+        task: task.trim(),
+        department: department || 'Structural',
+        assignedTo: assignedTo || 'Unassigned',
+        dueDate: dueDate || '',
+        status: status || 'TO DO',
+        source: source || 'manual',
+        deliverableId: deliverableId || null,
+        movedBy: movedBy || null,
+      }
+    });
+
+    return res.status(201).json({ success: true, task: newTask });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating scrum task:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/scrum-tasks/:id
+ * Updates an existing scrum task in database
+ */
+router.patch('/scrum-tasks/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { task, department, assignedTo, dueDate, status, projectId, projectName, source, deliverableId, movedBy } = req.body;
+
+    const existing = await prisma.pmgScrumTask.findUnique({ where: { id: idStr } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: `Task ${idStr} not found` });
+    }
+
+    const updated = await prisma.pmgScrumTask.update({
+      where: { id: idStr },
+      data: {
+        task: task !== undefined ? task : existing.task,
+        department: department !== undefined ? department : existing.department,
+        assignedTo: assignedTo !== undefined ? assignedTo : existing.assignedTo,
+        dueDate: dueDate !== undefined ? dueDate : existing.dueDate,
+        status: status !== undefined ? status : existing.status,
+        projectId: projectId !== undefined ? projectId : existing.projectId,
+        projectName: projectName !== undefined ? projectName : existing.projectName,
+        source: source !== undefined ? source : existing.source,
+        deliverableId: deliverableId !== undefined ? deliverableId : existing.deliverableId,
+        movedBy: movedBy !== undefined ? movedBy : existing.movedBy,
+      }
+    });
+
+    return res.json({ success: true, task: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating scrum task:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/pmg/scrum-tasks/:id
+ * Deletes a scrum task from database
+ */
+router.delete('/scrum-tasks/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await prisma.pmgScrumTask.delete({ where: { id: idStr } });
+    return res.json({ success: true, message: `Task ${idStr} deleted successfully` });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting scrum task:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/premortems
+ * Retrieves all premortem risk items from database
+ */
+router.get('/premortems', async (req: Request, res: Response) => {
+  try {
+    const premortems = await prisma.pmgPremortem.findMany({
+      orderBy: { srNo: 'asc' }
+    });
+    return res.json({ success: true, premortems });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching premortems:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/premortems
+ * Creates a new premortem risk item in database
+ */
+router.post('/premortems', async (req: Request, res: Response) => {
+  try {
+    const { projectId, projectName, riskDescription, potentialFailureMode, severity, mitigationPlan, owner, targetDate } = req.body;
+    if (!riskDescription || !riskDescription.trim()) {
+      return res.status(400).json({ success: false, error: 'Risk description is required' });
+    }
+
+    const count = await prisma.pmgPremortem.count();
+
+    const newPremortem = await prisma.pmgPremortem.create({
+      data: {
+        srNo: count + 1,
+        projectId: projectId || '1000',
+        projectName: projectName || 'General Project',
+        riskDescription: riskDescription.trim(),
+        potentialFailureMode: potentialFailureMode || 'Potential Delay',
+        severity: severity || 'Medium',
+        mitigationPlan: mitigationPlan || 'Standard Monitoring',
+        owner: owner || 'PMG Lead',
+        targetDate: targetDate || '',
+      }
+    });
+
+    return res.status(201).json({ success: true, premortem: newPremortem });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating premortem:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/premortems/:id
+ * Updates an existing premortem risk item in database
+ */
+router.patch('/premortems/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { riskDescription, potentialFailureMode, severity, mitigationPlan, owner, targetDate, projectId, projectName } = req.body;
+
+    const existing = await prisma.pmgPremortem.findUnique({ where: { id: idStr } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: `Premortem ${idStr} not found` });
+    }
+
+    const updated = await prisma.pmgPremortem.update({
+      where: { id: idStr },
+      data: {
+        riskDescription: riskDescription !== undefined ? riskDescription : existing.riskDescription,
+        potentialFailureMode: potentialFailureMode !== undefined ? potentialFailureMode : existing.potentialFailureMode,
+        severity: severity !== undefined ? severity : existing.severity,
+        mitigationPlan: mitigationPlan !== undefined ? mitigationPlan : existing.mitigationPlan,
+        owner: owner !== undefined ? owner : existing.owner,
+        targetDate: targetDate !== undefined ? targetDate : existing.targetDate,
+        projectId: projectId !== undefined ? projectId : existing.projectId,
+        projectName: projectName !== undefined ? projectName : existing.projectName,
+      }
+    });
+
+    return res.json({ success: true, premortem: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating premortem:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/pmg/premortems/:id
+ * Deletes a premortem risk item from database
+ */
+router.delete('/premortems/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await prisma.pmgPremortem.delete({ where: { id: idStr } });
+    return res.json({ success: true, message: `Premortem ${idStr} deleted successfully` });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting premortem:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/www-items
+ * Retrieves all WWW action tracker items from database
+ */
+router.get('/www-items', async (req: Request, res: Response) => {
+  try {
+    const wwwItems = await prisma.pmgWwwItem.findMany({
+      orderBy: { srNo: 'asc' }
+    });
+    return res.json({ success: true, wwwItems });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching WWW items:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/www-items
+ * Creates a new WWW action item in database
+ */
+router.post('/www-items', async (req: Request, res: Response) => {
+  try {
+    const { projectId, projectName, what, byWhen, byWho, status } = req.body;
+    if (!what || !what.trim()) {
+      return res.status(400).json({ success: false, error: 'WHAT deliverable/action is required' });
+    }
+
+    const count = await prisma.pmgWwwItem.count();
+
+    const newWwwItem = await prisma.pmgWwwItem.create({
+      data: {
+        srNo: count + 1,
+        projectId: projectId || '1000',
+        projectName: projectName || 'General Project',
+        what: what.trim(),
+        byWhen: byWhen || '',
+        byWho: byWho || 'Unassigned',
+        status: status || 'Pending',
+      }
+    });
+
+    return res.status(201).json({ success: true, wwwItem: newWwwItem });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating WWW item:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/www-items/:id
+ * Updates an existing WWW action item in database
+ */
+router.patch('/www-items/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { what, byWhen, byWho, status, projectId, projectName } = req.body;
+
+    const existing = await prisma.pmgWwwItem.findUnique({ where: { id: idStr } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: `WWW item ${idStr} not found` });
+    }
+
+    const updated = await prisma.pmgWwwItem.update({
+      where: { id: idStr },
+      data: {
+        what: what !== undefined ? what : existing.what,
+        byWhen: byWhen !== undefined ? byWhen : existing.byWhen,
+        byWho: byWho !== undefined ? byWho : existing.byWho,
+        status: status !== undefined ? status : existing.status,
+        projectId: projectId !== undefined ? projectId : existing.projectId,
+        projectName: projectName !== undefined ? projectName : existing.projectName,
+      }
+    });
+
+    return res.json({ success: true, wwwItem: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating WWW item:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/pmg/www-items/:id
+ * Deletes a WWW action item from database
+ */
+router.delete('/www-items/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await prisma.pmgWwwItem.delete({ where: { id: idStr } });
+    return res.json({ success: true, message: `WWW item ${idStr} deleted successfully` });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting WWW item:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/deliverables/weekly
+ */
+router.get('/deliverables/weekly', async (req: Request, res: Response) => {
+  try {
+    const { department } = req.query;
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + mondayOffset);
+    monday.setHours(0, 0, 0, 0);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    sunday.setHours(23, 59, 59, 999);
+
+    const mondayStr = monday.toISOString().split('T')[0];
+    const sundayStr = sunday.toISOString().split('T')[0];
+
+    const whereClause: any = {
+      deadline: { gte: mondayStr, lte: sundayStr }
+    };
+    if (department && typeof department === 'string') {
+      whereClause.department = department;
+    }
+
+    const deliverables = await prisma.pmgDeliverable.findMany({
+      where: whereClause,
+      orderBy: { deadline: 'asc' }
+    });
+
+    return res.json({ success: true, deliverables, weekRange: { start: mondayStr, end: sundayStr } });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching weekly deliverables:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/deliverables/30-day
+ */
+router.get('/deliverables/30-day', async (req: Request, res: Response) => {
+  try {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const future = new Date(now);
+    future.setDate(now.getDate() + 30);
+    const futureStr = future.toISOString().split('T')[0];
+
+    const deliverables = await prisma.pmgDeliverable.findMany({
+      where: {
+        deadline: { gte: todayStr, lte: futureStr }
+      },
+      orderBy: { deadline: 'asc' }
+    });
+
+    return res.json({ success: true, deliverables, range: { start: todayStr, end: futureStr } });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching 30-day deliverables:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/deliverables/90-day
+ */
+router.get('/deliverables/90-day', async (req: Request, res: Response) => {
+  try {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const future = new Date(now);
+    future.setDate(now.getDate() + 90);
+    const futureStr = future.toISOString().split('T')[0];
+
+    const deliverables = await prisma.pmgDeliverable.findMany({
+      where: {
+        deadline: { gte: todayStr, lte: futureStr }
+      },
+      orderBy: { deadline: 'asc' }
+    });
+
+    return res.json({ success: true, deliverables, range: { start: todayStr, end: futureStr } });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching 90-day deliverables:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/deliverables
+ * Retrieves deliverables/drawings from database (optional filters: projectId, department)
+ */
+router.get('/deliverables', async (req: Request, res: Response) => {
+  try {
+    const { projectId, department } = req.query;
+    const whereClause: any = {};
+
+    if (projectId && typeof projectId === 'string') {
+      whereClause.projectId = projectId;
+    }
+    if (department && typeof department === 'string') {
+      whereClause.department = department;
+    }
+
+    const deliverables = await prisma.pmgDeliverable.findMany({
+      where: whereClause,
+      orderBy: { srNo: 'asc' }
+    });
+
+    return res.json({ success: true, deliverables });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching deliverables:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/deliverables
+ * Creates a new deliverable/drawing item in database
+ */
+router.post('/deliverables', async (req: Request, res: Response) => {
+  try {
+    const { drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy } = req.body;
+
+    if (!drawingNo || !drawingNo.trim() || !description || !description.trim()) {
+      return res.status(400).json({ success: false, error: 'Drawing number and description are required' });
+    }
+
+    const count = await prisma.pmgDeliverable.count();
+
+    const newDeliverable = await prisma.pmgDeliverable.create({
+      data: {
+        srNo: count + 1,
+        drawingNo: drawingNo.trim(),
+        description: description.trim(),
+        department: department || 'Architecture',
+        projectId: projectId || '1007',
+        projectName: projectName || 'M&M Nagpur',
+        deadline: deadline || '',
+        status: status || 'Pending',
+        deadlineSetBy: deadlineSetBy || null,
+      }
+    });
+
+    return res.status(201).json({ success: true, deliverable: newDeliverable });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating deliverable:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/deliverables/:id
+ * Updates an existing deliverable/drawing item in database (e.g. setting deadlines)
+ */
+router.patch('/deliverables/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy } = req.body;
+
+    const existing = await prisma.pmgDeliverable.findUnique({ where: { id: idStr } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: `Deliverable ${idStr} not found` });
+    }
+
+    const updated = await prisma.pmgDeliverable.update({
+      where: { id: idStr },
+      data: {
+        drawingNo: drawingNo !== undefined ? drawingNo : existing.drawingNo,
+        description: description !== undefined ? description : existing.description,
+        department: department !== undefined ? department : existing.department,
+        projectId: projectId !== undefined ? projectId : existing.projectId,
+        projectName: projectName !== undefined ? projectName : existing.projectName,
+        deadline: deadline !== undefined ? deadline : existing.deadline,
+        status: status !== undefined ? status : existing.status,
+        deadlineSetBy: deadlineSetBy !== undefined ? deadlineSetBy : existing.deadlineSetBy,
+      }
+    });
+
+    return res.json({ success: true, deliverable: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating deliverable:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/deliverables/:id/deadline
+ * specifically for HODs to set deadlines with ownership tracking
+ */
+router.patch('/deliverables/:id/deadline', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { deadline, deadlineSetBy } = req.body;
+
+    const existing = await prisma.pmgDeliverable.findUnique({ where: { id: idStr } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: `Deliverable ${idStr} not found` });
+    }
+
+    const updated = await prisma.pmgDeliverable.update({
+      where: { id: idStr },
+      data: {
+        deadline: deadline !== undefined ? deadline : existing.deadline,
+        deadlineSetBy: deadlineSetBy || existing.deadlineSetBy,
+      }
+    });
+
+    return res.json({ success: true, deliverable: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating deliverable deadline:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/pmg/deliverables/:id
+ * Deletes a deliverable from database
+ */
+router.delete('/deliverables/:id', async (req: Request, res: Response) => {
+  try {
+    const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await prisma.pmgDeliverable.delete({ where: { id: idStr } });
+    return res.json({ success: true, message: `Deliverable ${idStr} deleted successfully` });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting deliverable:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/deliverables/seed
+ * Seeds initial deliverable drawings matching the user's photo if database is empty
+ */
+router.post('/deliverables/seed', async (_req: Request, res: Response) => {
+  try {
+    const count = await prisma.pmgDeliverable.count();
+    if (count > 0) {
+      const all = await prisma.pmgDeliverable.findMany({ orderBy: { srNo: 'asc' } });
+      return res.json({ success: true, message: 'Already seeded', deliverables: all });
+    }
+
+    const initialDrawings = [
+      { srNo: 1, drawingNo: '1007-CLT-00-AR-001', description: 'MASTER PLAN', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-15', status: 'Approved' },
+      { srNo: 2, drawingNo: '1007-CLT-00-AR-002', description: 'PARKING LAYOUT', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-18', status: 'In Progress' },
+      { srNo: 3, drawingNo: '1007-CLT-00-AR-003', description: 'COMPOUND WALL & RETAINING WALL DETAIL', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-20', status: 'Pending' },
+      { srNo: 4, drawingNo: '1007-CLT-10-AR-001', description: 'DIESEL YARD', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-22', status: 'Approved' },
+      { srNo: 5, drawingNo: '1007-CLT-10-AR-002', description: 'OIL STORAGE YARD', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-25', status: 'Pending' },
+      { srNo: 6, drawingNo: '1007-CLT-10-AR-003', description: 'ROAD LAYOUT & SECTION', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-28', status: 'Pending' },
+      { srNo: 7, drawingNo: '1007-CLT-01-AR-001', description: 'CHCE _GROUND FLOOR PLAN', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-30', status: 'In Progress' },
+      { srNo: 8, drawingNo: '1007-CLT-01-AR-002', description: 'CHCE _MEZZANINE FLOOR PLAN', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-09-02', status: 'Pending' },
+      { srNo: 9, drawingNo: '1007-CLT-01-AR-003', description: 'CHCE _ROOF PLAN', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-09-05', status: 'Pending' },
+      { srNo: 10, drawingNo: '1007-CLT-01-AR-004', description: 'CHCE _SECTIONS', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-09-08', status: 'Pending' },
+      { srNo: 11, drawingNo: '1007-CLT-01-AR-005', description: 'CHCE _ELEVATIONS', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-09-10', status: 'Pending' },
+      { srNo: 12, drawingNo: '1007-CLT-01-AR-006', description: 'CHCE _TOILET DETAILS', department: 'Architecture', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-09-12', status: 'Pending' },
+      { srNo: 13, drawingNo: '1006-CLT-00-AR-001', description: 'MASTER PLAN', department: 'Architecture', projectId: '1006', projectName: 'M&M Chakan', deadline: '2026-08-20', status: 'Approved' },
+      { srNo: 14, drawingNo: '1006-CLT-00-AR-002', description: 'PARKING LAYOUT', department: 'Architecture', projectId: '1006', projectName: 'M&M Chakan', deadline: '2026-08-22', status: 'In Progress' },
+      { srNo: 15, drawingNo: '1007-CLT-00-ST-001', description: 'FOUNDATION LAYOUT & BOLT DETAILS', department: 'Structural', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-16', status: 'Approved' },
+      { srNo: 16, drawingNo: '1007-CLT-00-ME-001', description: 'HVAC DUCT LAYOUT & CHILLER PIPE ROUTING', department: 'Mechanical', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-24', status: 'Pending' },
+      { srNo: 17, drawingNo: '1007-CLT-00-EL-001', description: 'TRANSFORMER & SUBSTATION SINGLE LINE DIAGRAM', department: 'Electrical', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-26', status: 'Pending' },
+      { srNo: 18, drawingNo: '1007-CLT-00-PH-001', description: 'RAINWATER HARVESTING & FIRE HYDRANT SCHEMATIC', department: 'PHE&FF', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-29', status: 'Pending' },
+    ];
+
+    await prisma.pmgDeliverable.createMany({ data: initialDrawings });
+    const created = await prisma.pmgDeliverable.findMany({ orderBy: { srNo: 'asc' } });
+    return res.status(201).json({ success: true, deliverables: created });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error seeding deliverables:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+export default router;
+
+
+
+

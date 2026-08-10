@@ -121,6 +121,10 @@ export interface StoredOnboardingForm extends Omit<FormState, "photo"> {
     aadharUrl?: string | null;
     panUrl?: string | null;
     cancelledCheckUrl?: string | null;
+    onboardingPdfUrl?: string | null;
+    esiPdfUrl?: string | null;
+    epfPdfUrl?: string | null;
+    nominationPdfUrl?: string | null;
   } | null;
 }
 

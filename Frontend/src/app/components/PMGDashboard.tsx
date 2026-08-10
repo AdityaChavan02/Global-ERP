@@ -70,6 +70,7 @@ interface ScrumKanbanTask {
   assignedTo: string;
   dueDate: string;
   status: "TO DO" | "DOING" | "DONE";
+  deliverableId?: string | null;
 }
 
 interface WWWItem {
@@ -187,7 +188,7 @@ export default function PMGDashboard() {
     }
   });
 
-  const userRole: UserRole = "PM";
+  const userRole: string = "PM";
 
   // Save Projects State to Local Cache
   useEffect(() => {
@@ -911,7 +912,7 @@ export default function PMGDashboard() {
       };
 
       // Header row
-      const tableRows = [
+      const tableRows: any[] = [
         [
           { text: "Sr.No", options: { bold: true, fill: "010073", color: "FFFFFF" } },
           { text: "Project", options: { bold: true, fill: "010073", color: "FFFFFF" } },
@@ -940,7 +941,7 @@ export default function PMGDashboard() {
         fontFace: "Outfit",
         fontSize: 10,
         valign: "middle"
-      });
+      } as any);
 
       // ── SLIDES 5+: DETAILED LIVE PROJECTS ──
       // Helper to extract dynamic current status text from Scrum tasks in DOING/DONE
@@ -1105,7 +1106,7 @@ export default function PMGDashboard() {
           fontFace: "Outfit",
           fontSize: 10,
           valign: "middle"
-        });
+        } as any);
 
         // Seed project base texts
         const baseStatus = proj.projectId === "1002" ? "CEAT Nagpur plan on Revit – In progress. BOQ of pipe and valve to be shared with client." :

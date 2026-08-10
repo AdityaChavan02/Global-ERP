@@ -172,6 +172,50 @@ export default function StructuralDashboard() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [lastRefresh] = useState(new Date().toLocaleTimeString());
+  const [structDeliverables, setStructDeliverables] = useState<any[]>([]);
+  const [selectedProjectDetails, setSelectedProjectDetails] = useState<any | null>(null);
+  const [tempLeadName, setTempLeadName] = useState("");
+
+  const fetchStructDeliverables = async () => {
+    try {
+      const res = await fetch("/api/pmg/deliverables?department=Structural");
+      const data = await res.json();
+      if (data.success && Array.isArray(data.deliverables)) {
+        setStructDeliverables(data.deliverables);
+      }
+    } catch (err) {
+      console.warn("Error fetching Structural deliverables:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchStructDeliverables();
+  }, []);
+
+  const handleProjectClick = (p: any) => {
+    setSelectedProjectDetails(p);
+    setTempLeadName(p.engineer);
+  };
+
+  const handleSaveLead = async () => {
+    if (!selectedProjectDetails) return;
+    try {
+      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadStructural: tempLeadName })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPmgProjects(prev => prev.map(proj => proj.projectId === selectedProjectDetails.id ? { ...proj, leadStructural: tempLeadName } : proj));
+        setSelectedProjectDetails(prev => ({ ...prev, engineer: tempLeadName }));
+        alert("Lead Structural Engineer updated successfully!");
+      }
+    } catch (err) {
+      console.error("Error saving lead:", err);
+      alert("Error saving lead structural engineer.");
+    }
+  };
 
   // PMG Projects Dynamic State
   const [pmgProjects, setPmgProjects] = useState<any[]>([]);
@@ -416,16 +460,20 @@ export default function StructuralDashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-[#010073]">
-                      {["Project ID", "Project Name", "Type", "Location", "Progress", "Status", "Priority", "Engineer", "Dates", "Budget"].map((col) => (
+                      {["Project ID", "Project Name", "Type", "Location", "Progress", "Priority", "Lead Engineer", "Dates", "Budget"].map((col) => (
                         <th key={col} className="px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-left">{col}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {filteredProjects.length === 0 ? (
-                      <tr><td colSpan={10} className="px-4 py-16 text-center text-sm text-gray-400">No projects match your filters</td></tr>
+                      <tr><td colSpan={9} className="px-4 py-16 text-center text-sm text-gray-400">No projects match your filters</td></tr>
                     ) : filteredProjects.map((p, i) => (
-                      <tr key={p.id} className={`transition-colors hover:bg-blue-50/30 ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
+                      <tr
+                        key={p.id}
+                        onClick={() => handleProjectClick(p)}
+                        className={`transition-colors hover:bg-blue-50/30 cursor-pointer ${i % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}
+                      >
                         <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-[#010073] bg-blue-50 px-2 py-1 rounded border border-blue-200">{p.id}</span></td>
                         <td className="px-4 py-3.5 max-w-[220px]"><div className="font-semibold text-gray-900 text-xs leading-snug">{p.projectName}</div></td>
                         <td className="px-4 py-3.5"><span className="text-[11px] bg-[#010073]/8 text-[#010073] font-bold px-2 py-0.5 rounded">{p.type}</span></td>
@@ -436,7 +484,6 @@ export default function StructuralDashboard() {
                             <span className="text-[11px] font-bold text-gray-600 shrink-0">{p.progress}%</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5">{statusBadge(p.status)}</td>
                         <td className="px-4 py-3.5"><span className="flex items-center text-xs font-semibold text-gray-700">{priorityDot(p.priority)}{p.priority}</span></td>
                         <td className="px-4 py-3.5 text-xs text-gray-700">{p.engineer}</td>
                         <td className="px-4 py-3.5 text-[11px] text-gray-500 whitespace-nowrap">
@@ -458,6 +505,141 @@ export default function StructuralDashboard() {
             </div>
           )}
 
+
+
+      {/* ── PROJECT MONITORING & DETAILS MODAL ── */}
+      {selectedProjectDetails && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Header */}
+            <div className="bg-[#010073] text-white p-5 flex items-center justify-between border-b border-white/10">
+              <div>
+                <h3 className="text-base font-bold tracking-wide">
+                  Project Details: {selectedProjectDetails.projectName} ({selectedProjectDetails.id})
+                </h3>
+                <p className="text-xs text-blue-200 mt-0.5">
+                  Monitor deliverables and manage department assignment
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedProjectDetails(null)}
+                className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+              {/* Project Stats */}
+              <div className="grid grid-cols-3 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <div>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase">Project Type</span>
+                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.type}</p>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase">Location</span>
+                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.location}</p>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase">Priority</span>
+                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.priority}</p>
+                </div>
+              </div>
+
+              {/* Lead Assignment */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-700 block">Assign Lead Structural Engineer:</label>
+                <div className="flex gap-2">
+                  <select
+                    value={tempLeadName}
+                    onChange={(e) => setTempLeadName(e.target.value)}
+                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  >
+                    <option value="">Select Lead Engineer</option>
+                    <option value="Arjun Mehta">Arjun Mehta</option>
+                    <option value="Vikram Malhotra">Vikram Malhotra</option>
+                    <option value="Sanjay Kumar">Sanjay Kumar</option>
+                    <option value="Anil Deshpande">Anil Deshpande</option>
+                  </select>
+                  <button
+                    onClick={handleSaveLead}
+                    className="px-4 py-2 bg-[#010073] hover:bg-[#000055] text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+                  >
+                    Save Assignment
+                  </button>
+                </div>
+              </div>
+
+              {/* Progress Summary */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-gray-700 block">Deliverables Completion Progress:</span>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 bg-gray-200 rounded-full h-3">
+                    <div className="bg-[#010073] h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
+                  </div>
+                  <span className="text-sm font-black text-[#010073]">{selectedProjectDetails.progress}%</span>
+                </div>
+                <p className="text-[11px] text-gray-500">
+                  Calculated dynamically from approved/issued structural deliverables.
+                </p>
+              </div>
+
+              {/* Deliverables Monitor */}
+              <div className="space-y-3">
+                <span className="text-xs font-bold text-gray-700 block">Structural Deliverables Checklist:</span>
+                <div className="border border-gray-200 rounded-xl overflow-hidden text-xs">
+                  <table className="w-full text-left">
+                    <thead className="bg-gray-50 text-gray-500 font-bold border-b border-gray-200">
+                      <tr>
+                        <th className="py-2 px-3">Drawing No</th>
+                        <th className="py-2 px-3">Description</th>
+                        <th className="py-2 px-3">Status</th>
+                        <th className="py-2 px-3">Deadline</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {structDeliverables.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-6 text-center text-gray-400 italic">No drawing deliverables registered yet</td>
+                        </tr>
+                      ) : (
+                        structDeliverables.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
+                          <tr key={d.id} className="hover:bg-gray-50/50">
+                            <td className="py-2 px-3 font-mono font-bold text-[#010073]">{d.drawingNo}</td>
+                            <td className="py-2 px-3 text-gray-600">{d.description}</td>
+                            <td className="py-2 px-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                d.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
+                                d.status === "Issued" ? "bg-purple-100 text-purple-800" :
+                                d.status === "In Progress" ? "bg-blue-100 text-blue-800" :
+                                "bg-amber-100 text-amber-800"
+                              }`}>
+                                {d.status}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 font-mono text-gray-500">{d.deadline || "—"}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="bg-gray-50 p-4 border-t border-gray-100 flex justify-end">
+              <button
+                onClick={() => setSelectedProjectDetails(null)}
+                className="px-4 py-2 border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold rounded-xl transition-all"
+              >
+                Close Monitor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
           {activeMainTab === 'deliverables' && (
             <DepartmentDeliverablesSchedule department="Structural" themeColor="blue" />
           )}
