@@ -23,7 +23,7 @@ export default defineConfig({
         target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001',
         changeOrigin: true,
         configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, res) => {
+          proxy.on('error', (err, _req, res: any) => {
             console.error('[Vite Proxy Error]:', err.message);
             if (res && !res.headersSent) {
               res.writeHead(503, { 'Content-Type': 'application/json' });
