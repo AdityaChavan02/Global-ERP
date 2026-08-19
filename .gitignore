@@ -6,11 +6,7 @@ dist-ssr/
 build/
 
 # Environment Variables & Secrets
-.env
-.env.*
-**/.env
-**/.env.*
-!.env.example
+
 
 # Large Database Dumps & SQL Files
 *.sql
