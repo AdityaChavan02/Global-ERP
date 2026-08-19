@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { uploadToR2, deleteFromR2, listR2Files, r2DocumentsBucket, r2DocumentsPublicUrl } from '../config/r2-storage';
+import { uploadToStorage, deleteFromStorage, listStorageFiles, documentsBucket, documentsPublicUrl } from '../config/supabase-storage';
 import { PrismaClient } from '@prisma/client';
 
 const router = Router();
@@ -22,16 +22,16 @@ router.post('/storage-only/upload', upload.single('file'), async (req, res) => {
         const file = req.file;
         const folder = req.body.folder || 'documents';
 
-        console.log(`📤 Uploading file to Cloudflare R2: ${file.originalname} (folder: ${folder})`);
+        console.log(`📤 Uploading file to Supabase Storage: ${file.originalname} (folder: ${folder})`);
 
-        const result = await uploadToR2(
+        const result = await uploadToStorage(
             file.buffer,
             file.originalname,
             file.mimetype,
             folder
         );
 
-        console.log('✅ File successfully uploaded to Cloudflare R2:', result.downloadURL);
+        console.log('✅ File successfully uploaded to Supabase Storage:', result.downloadURL);
 
         res.json({
             success: true,
@@ -42,10 +42,10 @@ router.post('/storage-only/upload', upload.single('file'), async (req, res) => {
             type: result.type,
             folder: result.folder,
             bucket: result.bucket,
-            message: 'File successfully stored in Cloudflare R2 (documents-received-via-form)'
+            message: 'File successfully stored in Supabase Storage (documents-received-via-form)'
         });
     } catch (error: any) {
-        console.error('❌ Cloudflare R2 Upload error:', error);
+        console.error('❌ Supabase Storage Upload error:', error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -55,17 +55,17 @@ router.post('/storage-only/upload', upload.single('file'), async (req, res) => {
  */
 router.get('/storage-only/test', async (req, res) => {
     try {
-        console.log('⚡ Testing Cloudflare R2 Storage connection...');
+        console.log('⚡ Testing Supabase Storage connection...');
 
         res.json({
             success: true,
-            message: 'Cloudflare R2 Storage connected! ',
-            bucket: r2DocumentsBucket,
-            publicUrl: r2DocumentsPublicUrl,
-            note: 'Form documents are now stored in Cloudflare R2.'
+            message: 'Supabase Storage connected! ',
+            bucket: documentsBucket,
+            publicUrl: documentsPublicUrl,
+            note: 'Form documents are now stored in Supabase Storage.'
         });
     } catch (error: any) {
-        console.error('❌ R2 Storage test failed:', error);
+        console.error('❌ Supabase Storage test failed:', error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -76,7 +76,7 @@ router.get('/storage-only/test', async (req, res) => {
 router.get('/storage-only/files', async (req, res) => {
     try {
         const folder = (req.query.folder as string) || '';
-        const files = await listR2Files(folder);
+        const files = await listStorageFiles(folder);
 
         res.json({
             success: true,
@@ -84,7 +84,7 @@ router.get('/storage-only/files', async (req, res) => {
             files
         });
     } catch (error: any) {
-        console.error('❌ Error listing R2 files:', error);
+        console.error('❌ Error listing Supabase files:', error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -97,15 +97,15 @@ router.delete('/storage-only/files/*path', async (req, res) => {
         const rawPath = (req.params as any).path || (req.params as any)[0] || '';
         const storagePath = decodeURIComponent(rawPath);
 
-        await deleteFromR2(storagePath);
-        console.log('✅ File deleted from Cloudflare R2:', storagePath);
+        await deleteFromStorage(storagePath);
+        console.log('✅ File deleted from Supabase Storage:', storagePath);
 
         res.json({
             success: true,
-            message: 'File deleted from Cloudflare R2 Storage'
+            message: 'File deleted from Supabase Storage'
         });
     } catch (error: any) {
-        console.error('❌ Error deleting file from R2:', error);
+        console.error('❌ Error deleting file from Supabase:', error);
         res.status(500).json({ error: error.message });
     }
 });

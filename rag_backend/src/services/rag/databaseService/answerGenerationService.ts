@@ -1,4 +1,7 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+
 import OpenAI from "openai";
+import axios from "axios";
 import { MergedContext } from "./contextMergerService";
 
 const primaryClient = new OpenAI({
@@ -15,7 +18,12 @@ const SECONDARY_MODEL = process.env.CEREBRAS_MODEL || "gpt-oss-120b";
 
 const fallbackClient = new OpenAI({
   apiKey: process.env.OPENROUTER_API_KEY || "YOUR_OPENROUTER_API_KEY",
-  baseURL: "https://openrouter.ai/api/v1"
+  baseURL: "https://openrouter.ai/api/v1",
+  defaultHeaders: {
+    "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY || "YOUR_OPENROUTER_API_KEY"}`,
+    "HTTP-Referer": "https://localhost",
+    "X-Title": "Global-ERP RAG",
+  },
 });
 const FALLBACK_MODEL = process.env.OPENROUTER_GENERATION_MODEL || "nvidia/nemotron-3-super-120b-a12b:free";
 
@@ -179,15 +187,57 @@ export async function* generateAnswerStream(
             });
           } catch (secondaryErr: any) {
             console.warn(`[AnswerGeneration] Secondary Cerebras API failed (${secondaryErr.status || secondaryErr.message}). Falling back to OpenRouter...`);
-            completionStream = await fallbackClient.chat.completions.create({
-              messages: messages,
-              model: FALLBACK_MODEL,
-              temperature: 0.1,
-              max_tokens: 2000,
-              top_p: 0.9,
-              stream: true,
-              stream_options: { include_usage: true }
-            });
+            
+            const apiKey = (process.env.OPENROUTER_API_KEY || "").trim();
+            const openRouterRes = await axios.post(
+              "https://openrouter.ai/api/v1/chat/completions",
+              {
+                model: FALLBACK_MODEL,
+                messages: messages,
+                temperature: 0.1,
+                max_tokens: 2000,
+                stream: true,
+              },
+              {
+                headers: {
+                  Authorization: `Bearer ${apiKey}`,
+                  "Content-Type": "application/json",
+                  "HTTP-Referer": "https://localhost",
+                  "X-Title": "Global-ERP RAG",
+                },
+                responseType: "stream",
+                timeout: 30000,
+              }
+            );
+
+            const stream = openRouterRes.data;
+            let buffer = "";
+
+            for await (const chunkBuffer of stream) {
+              buffer += chunkBuffer.toString("utf-8");
+              let newlineIdx;
+              while ((newlineIdx = buffer.indexOf("\n")) >= 0) {
+                const line = buffer.slice(0, newlineIdx).trim();
+                buffer = buffer.slice(newlineIdx + 1);
+
+                if (line.startsWith("data: ")) {
+                  const dataStr = line.slice(6);
+                  if (dataStr === "[DONE]") continue;
+
+                  try {
+                    const parsed = JSON.parse(dataStr);
+                    const content = parsed.choices?.[0]?.delta?.content || "";
+                    if (content) {
+                      accumulatedText += content;
+                      yield { type: "chunk", text: content };
+                    }
+                  } catch (e) {}
+                }
+              }
+            }
+
+            successfulStream = true;
+            break;
           }
         }
 

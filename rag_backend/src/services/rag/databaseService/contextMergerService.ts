@@ -9,7 +9,7 @@ export interface DatabaseContext {
 export interface ImageMetadata {
   /** Unique ID for this image */
   id: string;
-  /** The actual URL (Cloudinary, base64 data:image, etc.) */
+  /** The actual URL (R2, base64 data:image, etc.) */
   url: string;
   /** Where it came from: "database" or "document" */
   source_type: "database" | "document";
@@ -157,7 +157,7 @@ export function mergeContext(
 ${chunk.content}
 `;
 
-      // Extract Cloudinary image URLs from chunk images metadata
+      // Extract image URLs from chunk images metadata
       if (chunk.images && Array.isArray(chunk.images) && chunk.images.length > 0) {
         for (const img of chunk.images) {
           if (img.url && typeof img.url === "string" && img.url.startsWith("http") && !seenImageUrls.has(img.url)) {
@@ -203,10 +203,8 @@ ${chunk.content}
 
       // Scan chunk text for embedded image URLs
       const imageUrlRegex = /https?:\/\/[^\s"'<>]+\.(?:png|jpg|jpeg|gif|webp|svg|bmp)/gi;
-      const cloudinaryRegex = /https?:\/\/res\.cloudinary\.com\/[^\s"'<>]+/gi;
       const textUrls = [
-        ...(chunk.content.match(imageUrlRegex) || []),
-        ...(chunk.content.match(cloudinaryRegex) || [])
+        ...(chunk.content.match(imageUrlRegex) || [])
       ];
       
       for (const url of textUrls) {

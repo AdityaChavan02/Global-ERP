@@ -20,8 +20,19 @@ export default defineConfig({
     host: '0.0.0.0', // Expose to the Docker network
     proxy: {
       '/api': {
-        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:5001',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001',
         changeOrigin: true,
+        configure: (proxy, _options) => {
+          proxy.on('error', (err, _req, res) => {
+            console.error('[Vite Proxy Error]:', err.message);
+            if (res && !res.headersSent) {
+              res.writeHead(503, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({
+                error: 'Backend service is initializing or unreachable. Please try again in a few seconds.'
+              }));
+            }
+          });
+        },
       },
     },
   },

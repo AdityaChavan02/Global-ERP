@@ -1,4 +1,4 @@
-import { downloadFromR2, listR2Files } from '../../../config/r2-storage';
+import { downloadFromStorage as downloadFromR2, listStorageFiles as listR2Files } from '../../../config/supabase-storage';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

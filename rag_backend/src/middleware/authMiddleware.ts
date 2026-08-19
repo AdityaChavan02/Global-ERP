@@ -9,17 +9,16 @@ export interface AuthRequest extends Request {
 
 export const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
     // Read from cookies first, fallback to Auth header just in case
-    const token = req.cookies.access_token || (req.headers.authorization?.split(" ")[1]);
+    const token = req.cookies?.access_token || (req.headers.authorization?.split(" ")[1]);
 
-    if (!token) {
-        return res.status(401).json({ message: "Access denied. No token provided." });
+    if (token) {
+        try {
+            const decoded = jwt.verify(token, JWT_SECRET);
+            req.user = decoded;
+        } catch (error) {
+            console.warn("[AuthMiddleware] Invalid token provided, proceeding as guest user.");
+        }
     }
 
-    try {
-        const decoded = jwt.verify(token, JWT_SECRET);
-        req.user = decoded;
-        next();
-    } catch (error) {
-        return res.status(401).json({ message: "Invalid or expired token." });
-    }
+    next();
 };

@@ -1,14 +1,17 @@
 /**
  * uploadRegistry.ts
  *
- * A simple in-memory registry that tracks the Cloudinary URLs of recently
+ * A simple in-memory registry that tracks the URLs of recently
  * uploaded files.  The Data Import pipeline queries this registry to resolve
  * the spreadsheet URL without depending on the frontend to pass it back.
+ *
+ * NOTE: File upload from chat is currently disabled.
+ * This module is kept as a stub for future use.
  */
 
 interface UploadEntry {
   filename: string;
-  cloudinaryUrl: string;
+  url: string;
   departmentId?: string;
   uploadedAt: Date;
 }
@@ -22,12 +25,12 @@ const MAX_ENTRIES = 100;
  */
 export function registerUpload(
   filename: string,
-  cloudinaryUrl: string,
+  url: string,
   departmentId?: string
 ): void {
   recentUploads.unshift({
     filename,
-    cloudinaryUrl,
+    url,
     departmentId,
     uploadedAt: new Date(),
   });
@@ -38,12 +41,12 @@ export function registerUpload(
   }
 
   console.log(
-    `[UploadRegistry] Registered: ${filename} → ${cloudinaryUrl} (dept=${departmentId ?? "none"})`
+    `[UploadRegistry] Registered: ${filename} → ${url} (dept=${departmentId ?? "none"})`
   );
 }
 
 /**
- * Find the most recent Cloudinary URL, optionally matching a specific filename.
+ * Find the most recent upload URL, optionally matching a specific filename.
  *
  * @param mentionedFilename - partial filename from the user's query (e.g. "employee_data")
  * @param departmentId      - restrict to uploads from this department
@@ -65,12 +68,12 @@ export function findRecentUploadUrl(
         // Strip extension if present
         .replace(/\.(xlsx|xls|csv|txt)$/i, "");
       if (storedLower.includes(mentionedLower) || mentionedLower.includes(storedLower.replace(/\.[^.]+$/, ""))) {
-        return entry.cloudinaryUrl;
+        return entry.url;
       }
     } else {
       // No specific file mentioned — return the most recent spreadsheet
       if (/\.(xlsx|xls|csv)$/i.test(entry.filename)) {
-        return entry.cloudinaryUrl;
+        return entry.url;
       }
     }
   }

@@ -47,9 +47,22 @@ export class PcaService {
   public tryLoadModel(): boolean {
     try {
       const modelPath = this.getModelPath();
-      const absolutePath = path.resolve(process.cwd(), modelPath);
-      if (!fs.existsSync(absolutePath)) {
-        console.warn(`[PcaService] PCA model file not found at: ${absolutePath}. PCA compression will be bypassed until trained.`);
+      const candidatePaths = [
+        path.resolve(process.cwd(), modelPath),
+        path.resolve(process.cwd(), "rag_backend", modelPath),
+        path.resolve(__dirname, "../../../../", modelPath),
+      ];
+
+      let absolutePath = "";
+      for (const p of candidatePaths) {
+        if (fs.existsSync(p)) {
+          absolutePath = p;
+          break;
+        }
+      }
+
+      if (!absolutePath) {
+        console.warn(`[PcaService] PCA model file not found in candidates: ${candidatePaths.join(", ")}. PCA compression will be bypassed until trained.`);
         this.model = null;
         this.isLoaded = false;
         return false;

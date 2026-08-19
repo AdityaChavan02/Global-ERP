@@ -792,6 +792,64 @@ router.post('/deliverables/seed', async (_req: Request, res: Response) => {
   }
 });
 
+
+/**
+ * GET /api/pmg/delivery-remarks
+ * Retrieves delivery head remarks
+ */
+router.get('/delivery-remarks', async (req: Request, res: Response) => {
+  try {
+    const { projectId, weekIdentifier } = req.query;
+    const filter: any = {};
+    if (projectId) filter.projectId = projectId as string;
+    if (weekIdentifier) filter.weekIdentifier = weekIdentifier as string;
+
+    const remarks = await prisma.pmgDeliveryHeadRemark.findMany({
+      where: filter,
+      orderBy: { createdAt: 'desc' }
+    });
+    return res.json({ success: true, remarks });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching delivery remarks:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/delivery-remarks
+ * Upserts a delivery head remark for a project and week range
+ */
+router.post('/delivery-remarks', async (req: Request, res: Response) => {
+  try {
+    const { projectId, weekIdentifier, remark } = req.body;
+    if (!projectId || !weekIdentifier) {
+      return res.status(400).json({ success: false, error: 'Missing required fields: projectId, weekIdentifier' });
+    }
+
+    const newRemark = await prisma.pmgDeliveryHeadRemark.upsert({
+      where: {
+        projectId_weekIdentifier: {
+          projectId,
+          weekIdentifier
+        }
+      },
+      update: {
+        remark: remark ?? ''
+      },
+      create: {
+        projectId,
+        weekIdentifier,
+        remark: remark ?? ''
+      }
+    });
+
+    return res.json({ success: true, remark: newRemark });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error saving delivery remark:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 export default router;
 
 

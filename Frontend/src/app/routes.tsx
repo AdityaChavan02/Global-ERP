@@ -24,9 +24,12 @@ import ArchitectureDashboard from "./components/ArchitectureDashboard";
 import MechanicalDashboard from "./components/MechanicalDashboard";
 import ElectricalDashboard from "./components/ElectricalDashboard";
 import PlumbingDashboard from "./components/PlumbingDashboard";
+import DeliveryHeadDashboard from "./components/DeliveryHeadDashboard";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
+  { path: "/delivery-head-dashboard", Component: DeliveryHeadDashboard },
+
   { path: "/chat", Component: Chat },
   { path: "/admin-dashboard", Component: AdminDashboard },
   { path: "/asset-management", Component: AssetManagementForm },

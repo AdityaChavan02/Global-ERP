@@ -1,463 +1,566 @@
-import { useState, useMemo, useEffect } from "react";
-import { Link } from "react-router-dom";
-import {
-  Droplets,
-  ChevronRight,
-  Search,
-  FileText,
-  CheckCircle2,
-  Clock,
-  Layers,
-  RefreshCw,
-  MessageSquare,
-  Box,
-  Flame,
-  CheckSquare,
-  Lock,
-  Save,
-  ShieldCheck,
-  Building,
-  Kanban,
-  X
-} from "lucide-react";
-import DepartmentDeliverablesSchedule from './DepartmentDeliverablesSchedule';
-import DepartmentScrumBoard from './DepartmentScrumBoard';
-
-interface PMGProject {
-  srNo: number;
-  projectId: string;
-  projectName: string;
-  architecture: number;
-  structural: number;
-  mechanical: number;
-  electrical: number;
-  pheFf: number;
-  totalDrawings: number;
-  leadArchitecture?: string;
-  leadStructural?: string;
-  leadMechanical?: string;
-  leadElectrical?: string;
-  leadPheFf?: string;
-}
-
-const defaultPmgProjects: PMGProject[] = [
-  { srNo: 1, projectId: "1002", projectName: "CEAT Nagpur", architecture: 51, structural: 164, mechanical: 141, electrical: 74, pheFf: 15, totalDrawings: 445 },
-  { srNo: 2, projectId: "1007", projectName: "M&M Nagpur", architecture: 27, structural: 39, mechanical: 30, electrical: 75, pheFf: 20, totalDrawings: 191 },
-  { srNo: 3, projectId: "1006", projectName: "M&M Chakan", architecture: 16, structural: 28, mechanical: 7, electrical: 35, pheFf: 16, totalDrawings: 102 },
-  { srNo: 4, projectId: "1008", projectName: "Prologis KV", architecture: 22, structural: 45, mechanical: 18, electrical: 30, pheFf: 12, totalDrawings: 127 },
-];
-
-function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; label: string; value: string | number; sub: string; color: string }) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex items-start gap-4">
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${color}`}>{icon}</div>
-      <div>
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
-        <p className="text-2xl font-bold text-gray-900">{value}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>
-      </div>
-    </div>
-  );
-}
-
-export default function PlumbingDashboard() {
-  const [search, setSearch] = useState("");
-  const [deliverablesList, setDeliverablesList] = useState<any[]>([]);
-  const [selectedProjectDetails, setSelectedProjectDetails] = useState<any | null>(null);
-  const [tempLeadName, setTempLeadName] = useState("");
-
-  const fetchDeliverables = async () => {
-    try {
-      const res = await fetch("/api/pmg/deliverables?department=" + encodeURIComponent("PHE&FF"));
-      const data = await res.json();
-      if (data.success && Array.isArray(data.deliverables)) {
-        setDeliverablesList(data.deliverables);
-      }
-    } catch (err) {
-      console.warn("Error fetching deliverables:", err);
-    }
-  };
-
-  useEffect(() => {
-    fetchDeliverables();
-  }, []);
-
-  // Fetch Projects from Backend API
-  useEffect(() => {
-    fetch("/api/pmg/projects")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {
-          setPmgProjects(data.projects);
-        }
-      })
-      .catch((err) => console.warn("Using offline state for projects:", err));
-  }, []);
-
-  const handleProjectClick = (p: any) => {
-    setSelectedProjectDetails(p);
-    setTempLeadName(p.leadName);
-  };
-
-  const handleSaveLead = async () => {
-    if (!selectedProjectDetails) return;
-    try {
-      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ leadPheFf: tempLeadName })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setPmgProjects(prev => prev.map(proj => proj.projectId === selectedProjectDetails.id ? { ...proj, leadPheFf: tempLeadName } : proj));
-        setSelectedProjectDetails(prev => ({ ...prev, leadName: tempLeadName }));
-        alert("Lead PHE & FF Engineer updated successfully!");
-      }
-    } catch (err) {
-      console.error("Error saving lead:", err);
-      alert("Error saving lead engineer.");
-    }
-  };
-  const [lastRefresh] = useState(new Date().toLocaleTimeString());
-  const [activeTab, setActiveTab] = useState<'overview' | 'deliverables' | 'scrum'>('overview');
-
-  // PMG Projects Dynamic State
-  const [pmgProjects, setPmgProjects] = useState<PMGProject[]>(() => {
-    try {
-      const saved = localStorage.getItem("pmg_projects_v3");
-      return saved ? JSON.parse(saved) : defaultPmgProjects;
-    } catch {
-      return defaultPmgProjects;
-    }
-  });
-
-  const [editCounts, setEditCounts] = useState<Record<string, number>>({});
-
-  useEffect(() => {
-    const initialMap: Record<string, number> = {};
-    pmgProjects.forEach((p) => {
-      initialMap[p.projectId] = p.pheFf;
-    });
-    setEditCounts(initialMap);
-  }, [pmgProjects]);
-
-  const realProjects = useMemo(() => {
-    return pmgProjects.map((p) => {
-      const nameLower = p.projectName.toLowerCase();
-      const isVilla = nameLower.includes("villa");
-      const isTransit = nameLower.includes("transit") || nameLower.includes("prologis");
-      const isCEAT = nameLower.includes("ceat");
-      const isNagpur = nameLower.includes("nagpur");
-      const isChakan = nameLower.includes("chakan");
-      const isGuyana = nameLower.includes("guyana");
-
-      const projDels = deliverablesList.filter((d: any) => d.projectId === p.projectId);
-      const completed = projDels.filter((d: any) => d.status === "Approved" || d.status === "Issued").length;
-      const progressPercent = projDels.length > 0 ? Math.round((completed / projDels.length) * 100) : 0;
-
-      return {
-        id: p.projectId,
-        projectName: p.projectName,
-        type: isVilla ? "Residential" : isTransit ? "Infrastructure" : "Commercial",
-        location: isChakan ? "Chakan" : isNagpur ? "Nagpur" : isGuyana ? "Guyana" : "Mumbai",
-        leadName: p.leadPheFf || (isCEAT ? "Amit Patel" : isTransit ? "Vikram Rathore" : "Sanjay Shah"),
-        progress: progressPercent
-      };
-    });
-  }, [pmgProjects, deliverablesList]);
-
-  const filteredProjects = useMemo(() => {
-    return realProjects.filter((p) => {
-      const q = search.toLowerCase();
-      return !q || p.projectName.toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || p.leadName.toLowerCase().includes(q);
-    });
-  }, [realProjects, search]);
-
-  const savePheFfDeliverables = (projectId: string) => {
-    const newPheFfCount = editCounts[projectId] ?? 0;
-    const updated = pmgProjects.map((p) => {
-      if (p.projectId === projectId) {
-        const totalDrawings = p.architecture + p.structural + p.mechanical + p.electrical + newPheFfCount;
-        return { ...p, pheFf: newPheFfCount, totalDrawings };
-      }
-      return p;
-    });
-    setPmgProjects(updated);
-    localStorage.setItem("pmg_projects_v3", JSON.stringify(updated));
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans selection:bg-[#010073] selection:text-white">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#010073] border-b border-[#010073]/20 shadow-lg px-6 py-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-white/10 backdrop-blur-md rounded-lg flex items-center justify-center shadow-inner border border-white/20">
-              <Droplets className="w-5 h-5 text-teal-200" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-white tracking-wide">Plumbing & Firefighting (PHE & FF) Dashboard</h1>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-teal-200 text-[11px] font-medium uppercase tracking-wider">Sanitary & Fire Protection HOD Hub</span>
-                <ChevronRight className="w-3 h-3 text-teal-400/60" />
-                <span className="text-teal-300 text-[11px] font-medium tracking-wide">Deliverables Control</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            to="/pmg-dashboard"
-            className="flex items-center gap-2 px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/30 rounded-lg text-white text-xs font-semibold transition-all"
-          >
-            <Building className="w-4 h-4 text-blue-200" />
-            <span>Go to PMG Dashboard</span>
-          </Link>
-
-          <Link
-            to="/chat"
-            className="flex items-center gap-2 px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-xs font-semibold transition-all shadow-sm hover:shadow-md"
-          >
-            <MessageSquare className="w-4 h-4 text-teal-200" />
-            <span>AI Chat Space</span>
-          </Link>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 overflow-x-hidden p-6 lg:p-8">
-        <div className="max-w-[1600px] mx-auto space-y-6">
-          {/* KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard icon={<Building className="w-5 h-5 text-teal-600" />} label="PMG Master Projects" value={pmgProjects.length} sub="Reflected from PMG Department" color="bg-teal-50" />
-            <StatCard icon={<Droplets className="w-5 h-5 text-blue-600" />} label="PHE Piping Schematics" value={12} sub="Water supply & drainage" color="bg-blue-50" />
-            <StatCard icon={<Flame className="w-5 h-5 text-rose-600" />} label="Fire Hydrant & Sprinkler" value={10} sub="NFPA & NBC compliance" color="bg-rose-50" />
-            <StatCard icon={<CheckSquare className="w-5 h-5 text-emerald-600" />} label="Hydro-Test Approved" value={9} sub="Ready for NOC issuance" color="bg-emerald-50" />
-          </div>
-
-          {/* Tab Navigation */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-1.5 flex items-center gap-1">
-            {[
-              { key: 'overview', label: 'Overview', icon: <Building className="w-4 h-4" /> },
-              { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
-              { key: 'scrum', label: 'Weekly Scrum', icon: <Kanban className="w-4 h-4" /> },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key as any)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  activeTab === tab.key
-                    ? 'bg-[#010073] text-white shadow-md'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </div>
-
-          {activeTab === 'overview' && (
-            <>
-              {/* Controls Bar */}
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#010073]" /> PHE & FF Projects
-                </h3>
-
-                <div className="relative w-full md:w-64">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search projects..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
-                  />
-                </div>
-              </div>
-
-              {/* Table Container */}
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider">
-                      <tr>
-                        <th className="py-3.5 px-6">Project Name</th>
-                        <th className="py-3.5 px-6">Type</th>
-                        <th className="py-3.5 px-6">Location</th>
-                        <th className="py-3.5 px-6">Lead PHE & FF Engineer</th>
-                        <th className="py-3.5 px-6">Progress</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 text-gray-700 font-medium">
-                      {filteredProjects.map((p) => (
-                        <tr
-                          key={p.id}
-                          onClick={() => handleProjectClick(p)}
-                          className="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                        >
-                          <td className="py-4 px-6 font-semibold text-gray-900">{p.projectName}</td>
-                          <td className="py-4 px-6">{p.type}</td>
-                          <td className="py-4 px-6">{p.location}</td>
-                          <td className="py-4 px-6">{p.leadName}</td>
-                          <td className="py-4 px-6">
-                            <div className="flex items-center gap-3">
-                              <div className="w-24 bg-gray-200 rounded-full h-2">
-                                <div className="bg-[#010073] h-2 rounded-full" style={{ width: `${p.progress}%` }} />
-                              </div>
-                              <span className="text-xs font-bold text-gray-600">{p.progress}%</span>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </>
-          )}
-
-      {/* ── PROJECT MONITORING & DETAILS MODAL ── */}
-      {selectedProjectDetails && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-            {/* Header */}
-            <div className="bg-[#010073] text-white p-5 flex items-center justify-between border-b border-white/10">
-              <div>
-                <h3 className="text-base font-bold tracking-wide">
-                  Project Details: {selectedProjectDetails.projectName} ({selectedProjectDetails.id})
-                </h3>
-                <p className="text-xs text-blue-200 mt-0.5">
-                  Monitor deliverables and manage department assignment
-                </p>
-              </div>
-              <button
-                onClick={() => setSelectedProjectDetails(null)}
-                className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-all"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-              {/* Project Stats */}
-              <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
-                <div>
-                  <span className="text-[10px] font-bold text-gray-400 uppercase">Project Type</span>
-                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.type}</p>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-gray-400 uppercase">Location</span>
-                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.location}</p>
-                </div>
-              </div>
-
-              {/* Lead Assignment */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-700 block">Assign Lead PHE & FF Engineer:</label>
-                <div className="flex gap-2">
-                  <select
-                    value={tempLeadName}
-                    onChange={(e) => setTempLeadName(e.target.value)}
-                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
-                  >
-                    <option value="">Select Lead Engineer</option>
-                    <option value="Amit Patel">Amit Patel</option>
-                    <option value="Vikram Rathore">Vikram Rathore</option>
-                    <option value="Sanjay Shah">Sanjay Shah</option>
-                    <option value="Hitesh Joshi">Hitesh Joshi</option>
-                  </select>
-                  <button
-                    onClick={handleSaveLead}
-                    className="px-4 py-2 bg-[#010073] hover:bg-[#000055] text-white text-xs font-bold rounded-xl shadow-sm transition-all"
-                  >
-                    Save Assignment
-                  </button>
-                </div>
-              </div>
-
-              {/* Progress Summary */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-gray-700 block">Deliverables Completion Progress:</span>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 bg-gray-200 rounded-full h-3">
-                    <div className="bg-[#010073] h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
-                  </div>
-                  <span className="text-sm font-black text-[#010073]">{selectedProjectDetails.progress}%</span>
-                </div>
-                <p className="text-[11px] text-gray-500">
-                  Calculated dynamically from approved/issued department deliverables.
-                </p>
-              </div>
-
-              {/* Deliverables Monitor */}
-              <div className="space-y-3">
-                <span className="text-xs font-bold text-gray-700 block">PHE & FF Deliverables Checklist:</span>
-                <div className="border border-gray-200 rounded-xl overflow-hidden text-xs">
-                  <table className="w-full text-left">
-                    <thead className="bg-gray-50 text-gray-500 font-bold border-b border-gray-200">
-                      <tr>
-                        <th className="py-2 px-3">Drawing No</th>
-                        <th className="py-2 px-3">Description</th>
-                        <th className="py-2 px-3">Status</th>
-                        <th className="py-2 px-3">Deadline</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {deliverablesList.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="py-6 text-center text-gray-400 italic">No drawing deliverables registered yet</td>
-                        </tr>
-                      ) : (
-                        deliverablesList.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
-                          <tr key={d.id} className="hover:bg-gray-50/50">
-                            <td className="py-2 px-3 font-mono font-bold text-[#010073]">{d.drawingNo}</td>
-                            <td className="py-2 px-3 text-gray-600">{d.description}</td>
-                            <td className="py-2 px-3">
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                d.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
-                                d.status === "Issued" ? "bg-purple-100 text-purple-800" :
-                                d.status === "In Progress" ? "bg-blue-100 text-blue-800" :
-                                "bg-amber-100 text-amber-800"
-                              }`}>
-                                {d.status}
-                              </span>
-                            </td>
-                            <td className="py-2 px-3 font-mono text-gray-500">{d.deadline || "—"}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="bg-gray-50 p-4 border-t border-gray-100 flex justify-end">
-              <button
-                onClick={() => setSelectedProjectDetails(null)}
-                className="px-4 py-2 border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold rounded-xl transition-all"
-              >
-                Close Monitor
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-          {activeTab === 'deliverables' && (
-            <DepartmentDeliverablesSchedule department="PHE&FF" themeColor="teal" />
-          )}
-
-          {activeTab === 'scrum' && (
-            <DepartmentScrumBoard department="PHE&FF" themeColor="teal" />
-          )}
-        </div>
-      </main>
-    </div>
-  );
-}
+import { useState, useMemo, useEffect } from "react";
+import { Link } from "react-router-dom";
+import {
+  Droplets,
+  ChevronRight,
+  Search,
+  FileText,
+  CheckCircle2,
+  Clock,
+  Layers,
+  RefreshCw,
+  MessageSquare,
+  Box,
+  Flame,
+  CheckSquare,
+  Lock,
+  Save,
+  ShieldCheck,
+  Building,
+  Kanban,
+  X
+} from "lucide-react";
+import DepartmentDeliverablesSchedule from './DepartmentDeliverablesSchedule';
+import DepartmentScrumBoard from './DepartmentScrumBoard';
+
+interface PMGProject {
+  srNo: number;
+  projectId: string;
+  projectName: string;
+  architecture: number;
+  structural: number;
+  mechanical: number;
+  electrical: number;
+  pheFf: number;
+  totalDrawings: number;
+  leadArchitecture?: string;
+  leadStructural?: string;
+  leadMechanical?: string;
+  leadElectrical?: string;
+  leadPheFf?: string;
+}
+
+const defaultPmgProjects: PMGProject[] = [
+  { srNo: 1, projectId: "1002", projectName: "CEAT Nagpur", architecture: 51, structural: 164, mechanical: 141, electrical: 74, pheFf: 15, totalDrawings: 445 },
+  { srNo: 2, projectId: "1007", projectName: "M&M Nagpur", architecture: 27, structural: 39, mechanical: 30, electrical: 75, pheFf: 20, totalDrawings: 191 },
+  { srNo: 3, projectId: "1006", projectName: "M&M Chakan", architecture: 16, structural: 28, mechanical: 7, electrical: 35, pheFf: 16, totalDrawings: 102 },
+  { srNo: 4, projectId: "1008", projectName: "Prologis KV", architecture: 22, structural: 45, mechanical: 18, electrical: 30, pheFf: 12, totalDrawings: 127 },
+];
+
+function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; label: string; value: string | number; sub: string; color: string }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex items-start gap-4">
+      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${color}`}>{icon}</div>
+      <div>
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
+        <p className="text-2xl font-bold text-gray-900">{value}</p>
+        <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+
+const getMonThuWeekRange = (d = new Date()) => {
+  const mon = new Date(d);
+  const diffToMon = d.getDay() === 0 ? -6 : 1 - d.getDay();
+  mon.setDate(d.getDate() + diffToMon);
+  const thu = new Date(mon);
+  thu.setDate(mon.getDate() + 3);
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  };
+  return `Week (${formatDate(mon)} - ${formatDate(thu)}, Mon-Thu)`;
+};
+
+export default function PlumbingDashboard() {
+  const [search, setSearch] = useState("");
+  const [deliverablesList, setDeliverablesList] = useState<any[]>([]);
+  const [selectedProjectDetails, setSelectedProjectDetails] = useState<any | null>(null);
+  const [tempLeadName, setTempLeadName] = useState("");
+  useEffect(() => {
+    if (selectedProjectDetails) {
+      setWeeklyStatus("");
+      setWeeklyPlan("");
+      setIsWeeklyLoading(true);
+      const week = getMonThuWeekRange();
+      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=PHE&FF&weekIdentifier=${encodeURIComponent(week)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.updates && data.updates.length > 0) {
+            setWeeklyStatus(data.updates[0].currentStatus || "");
+            setWeeklyPlan(data.updates[0].upcomingPlan || "");
+          }
+        })
+        .catch(err => console.warn("Error loading weekly status:", err))
+        .finally(() => setIsWeeklyLoading(false));
+    }
+  }, [selectedProjectDetails]);
+
+  const handleSaveWeeklyUpdate = async () => {
+    if (!selectedProjectDetails) return;
+    try {
+      const week = getMonThuWeekRange();
+      const res = await fetch("/api/pmg/weekly-updates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: selectedProjectDetails.id,
+          department: "PHE&FF",
+          weekIdentifier: week,
+          currentStatus: weeklyStatus,
+          upcomingPlan: weeklyPlan
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert("Weekly Status Update saved successfully!");
+      } else {
+        alert("Failed to save weekly update: " + data.error);
+      }
+    } catch (err: any) {
+      alert("Error saving weekly update: " + err.message);
+    }
+  };
+
+  const [weeklyStatus, setWeeklyStatus] = useState("");
+  const [weeklyPlan, setWeeklyPlan] = useState("");
+  const [isWeeklyLoading, setIsWeeklyLoading] = useState(false);
+
+  const fetchDeliverables = async () => {
+    try {
+      const res = await fetch("/api/pmg/deliverables?department=" + encodeURIComponent("PHE&FF"));
+      const data = await res.json();
+      if (data.success && Array.isArray(data.deliverables)) {
+        setDeliverablesList(data.deliverables);
+      }
+    } catch (err) {
+      console.warn("Error fetching deliverables:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchDeliverables();
+  }, []);
+
+  // Fetch Projects from Backend API
+  useEffect(() => {
+    fetch("/api/pmg/projects")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {
+          setPmgProjects(data.projects);
+        }
+      })
+      .catch((err) => console.warn("Using offline state for projects:", err));
+  }, []);
+
+  const handleProjectClick = (p: any) => {
+    setSelectedProjectDetails(p);
+    setTempLeadName(p.leadName);
+  };
+
+  const handleSaveLead = async () => {
+    if (!selectedProjectDetails) return;
+    try {
+      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadPheFf: tempLeadName })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPmgProjects(prev => prev.map(proj => proj.projectId === selectedProjectDetails.id ? { ...proj, leadPheFf: tempLeadName } : proj));
+        setSelectedProjectDetails(prev => ({ ...prev, leadName: tempLeadName }));
+        alert("Lead PHE & FF Engineer updated successfully!");
+      }
+    } catch (err) {
+      console.error("Error saving lead:", err);
+      alert("Error saving lead engineer.");
+    }
+  };
+  const [lastRefresh] = useState(new Date().toLocaleTimeString());
+  const [activeTab, setActiveTab] = useState<'overview' | 'deliverables' | 'scrum'>('overview');
+
+  // PMG Projects Dynamic State
+  const [pmgProjects, setPmgProjects] = useState<PMGProject[]>(() => {
+    try {
+      const saved = localStorage.getItem("pmg_projects_v3");
+      return saved ? JSON.parse(saved) : defaultPmgProjects;
+    } catch {
+      return defaultPmgProjects;
+    }
+  });
+
+  const [editCounts, setEditCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const initialMap: Record<string, number> = {};
+    pmgProjects.forEach((p) => {
+      initialMap[p.projectId] = p.pheFf;
+    });
+    setEditCounts(initialMap);
+  }, [pmgProjects]);
+
+  const realProjects = useMemo(() => {
+    return pmgProjects.map((p) => {
+      const nameLower = p.projectName.toLowerCase();
+      const isVilla = nameLower.includes("villa");
+      const isTransit = nameLower.includes("transit") || nameLower.includes("prologis");
+      const isCEAT = nameLower.includes("ceat");
+      const isNagpur = nameLower.includes("nagpur");
+      const isChakan = nameLower.includes("chakan");
+      const isGuyana = nameLower.includes("guyana");
+
+      const projDels = deliverablesList.filter((d: any) => d.projectId === p.projectId);
+      const completed = projDels.filter((d: any) => d.status === "Approved" || d.status === "Issued").length;
+      const progressPercent = projDels.length > 0 ? Math.round((completed / projDels.length) * 100) : 0;
+
+      return {
+        id: p.projectId,
+        projectName: p.projectName,
+        type: isVilla ? "Residential" : isTransit ? "Infrastructure" : "Commercial",
+        location: isChakan ? "Chakan" : isNagpur ? "Nagpur" : isGuyana ? "Guyana" : "Mumbai",
+        leadName: p.leadPheFf || (isCEAT ? "Amit Patel" : isTransit ? "Vikram Rathore" : "Sanjay Shah"),
+        progress: progressPercent
+      };
+    });
+  }, [pmgProjects, deliverablesList]);
+
+  const filteredProjects = useMemo(() => {
+    return realProjects.filter((p) => {
+      const q = search.toLowerCase();
+      return !q || p.projectName.toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || p.leadName.toLowerCase().includes(q);
+    });
+  }, [realProjects, search]);
+
+  const savePheFfDeliverables = (projectId: string) => {
+    const newPheFfCount = editCounts[projectId] ?? 0;
+    const updated = pmgProjects.map((p) => {
+      if (p.projectId === projectId) {
+        const totalDrawings = p.architecture + p.structural + p.mechanical + p.electrical + newPheFfCount;
+        return { ...p, pheFf: newPheFfCount, totalDrawings };
+      }
+      return p;
+    });
+    setPmgProjects(updated);
+    localStorage.setItem("pmg_projects_v3", JSON.stringify(updated));
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col font-sans selection:bg-[#010073] selection:text-white">
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-[#010073] border-b border-[#010073]/20 shadow-lg px-6 py-4 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-white/10 backdrop-blur-md rounded-lg flex items-center justify-center shadow-inner border border-white/20">
+              <Droplets className="w-5 h-5 text-teal-200" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-white tracking-wide">Plumbing & Firefighting (PHE & FF) Dashboard</h1>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="text-teal-200 text-[11px] font-medium uppercase tracking-wider">Sanitary & Fire Protection HOD Hub</span>
+                <ChevronRight className="w-3 h-3 text-teal-400/60" />
+                <span className="text-teal-300 text-[11px] font-medium tracking-wide">Deliverables Control</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            to="/pmg-dashboard"
+            className="flex items-center gap-2 px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/30 rounded-lg text-white text-xs font-semibold transition-all"
+          >
+            <Building className="w-4 h-4 text-blue-200" />
+            <span>Go to PMG Dashboard</span>
+          </Link>
+
+          <Link
+            to="/chat"
+            className="flex items-center gap-2 px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-xs font-semibold transition-all shadow-sm hover:shadow-md"
+          >
+            <MessageSquare className="w-4 h-4 text-teal-200" />
+            <span>AI Chat Space</span>
+          </Link>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-x-hidden p-6 lg:p-8">
+        <div className="max-w-[1600px] mx-auto space-y-6">
+          {/* KPI Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard icon={<Building className="w-5 h-5 text-teal-600" />} label="PMG Master Projects" value={pmgProjects.length} sub="Reflected from PMG Department" color="bg-teal-50" />
+            <StatCard icon={<Droplets className="w-5 h-5 text-blue-600" />} label="PHE Piping Schematics" value={12} sub="Water supply & drainage" color="bg-blue-50" />
+            <StatCard icon={<Flame className="w-5 h-5 text-rose-600" />} label="Fire Hydrant & Sprinkler" value={10} sub="NFPA & NBC compliance" color="bg-rose-50" />
+            <StatCard icon={<CheckSquare className="w-5 h-5 text-emerald-600" />} label="Hydro-Test Approved" value={9} sub="Ready for NOC issuance" color="bg-emerald-50" />
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-1.5 flex items-center gap-1">
+            {[
+              { key: 'overview', label: 'Overview', icon: <Building className="w-4 h-4" /> },
+              { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
+              { key: 'scrum', label: 'Weekly Scrum', icon: <Kanban className="w-4 h-4" /> },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key as any)}
+                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  activeTab === tab.key
+                    ? 'bg-[#010073] text-white shadow-md'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'overview' && (
+            <>
+              {/* Controls Bar */}
+              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#010073]" /> PHE & FF Projects
+                </h3>
+
+                <div className="relative w-full md:w-64">
+                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search projects..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  />
+                </div>
+              </div>
+
+              {/* Table Container */}
+              <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider">
+                      <tr>
+                        <th className="py-3.5 px-6">Project Name</th>
+                        <th className="py-3.5 px-6">Type</th>
+                        <th className="py-3.5 px-6">Location</th>
+                        <th className="py-3.5 px-6">Lead PHE & FF Engineer</th>
+                        <th className="py-3.5 px-6">Progress</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 text-gray-700 font-medium">
+                      {filteredProjects.map((p) => (
+                        <tr
+                          key={p.id}
+                          onClick={() => handleProjectClick(p)}
+                          className="hover:bg-blue-50/30 transition-colors cursor-pointer"
+                        >
+                          <td className="py-4 px-6 font-semibold text-gray-900">{p.projectName}</td>
+                          <td className="py-4 px-6">{p.type}</td>
+                          <td className="py-4 px-6">{p.location}</td>
+                          <td className="py-4 px-6">{p.leadName}</td>
+                          <td className="py-4 px-6">
+                            <div className="flex items-center gap-3">
+                              <div className="w-24 bg-gray-200 rounded-full h-2">
+                                <div className="bg-[#010073] h-2 rounded-full" style={{ width: `${p.progress}%` }} />
+                              </div>
+                              <span className="text-xs font-bold text-gray-600">{p.progress}%</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+
+      {/* ── PROJECT MONITORING & DETAILS MODAL ── */}
+      {selectedProjectDetails && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Header */}
+            <div className="bg-[#010073] text-white p-5 flex items-center justify-between border-b border-white/10">
+              <div>
+                <h3 className="text-base font-bold tracking-wide">
+                  Project Details: {selectedProjectDetails.projectName} ({selectedProjectDetails.id})
+                </h3>
+                <p className="text-xs text-blue-200 mt-0.5">
+                  Monitor deliverables and manage department assignment
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedProjectDetails(null)}
+                className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+              {/* Project Stats */}
+              <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <div>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase">Project Type</span>
+                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.type}</p>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase">Location</span>
+                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.location}</p>
+                </div>
+              </div>
+
+              {/* Lead Assignment */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-gray-700 block">Assign Lead PHE & FF Engineer:</label>
+                <div className="flex gap-2">
+                  <select
+                    value={tempLeadName}
+                    onChange={(e) => setTempLeadName(e.target.value)}
+                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  >
+                    <option value="">Select Lead Engineer</option>
+                    <option value="Amit Patel">Amit Patel</option>
+                    <option value="Vikram Rathore">Vikram Rathore</option>
+                    <option value="Sanjay Shah">Sanjay Shah</option>
+                    <option value="Hitesh Joshi">Hitesh Joshi</option>
+                  </select>
+                  <button
+                    onClick={handleSaveLead}
+                    className="px-4 py-2 bg-[#010073] hover:bg-[#000055] text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+                  >
+                    Save Assignment
+                  </button>
+                </div>
+              </div>
+
+              {/* Progress Summary */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-gray-700 block">Deliverables Completion Progress:</span>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 bg-gray-200 rounded-full h-3">
+                    <div className="bg-[#010073] h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
+                  </div>
+                  <span className="text-sm font-black text-[#010073]">{selectedProjectDetails.progress}%</span>
+                </div>
+                <p className="text-[11px] text-gray-500">
+                  Calculated dynamically from approved/issued department deliverables.
+                </p>
+              </div>
+
+              {/* Deliverables Monitor */}
+              <div className="space-y-3">
+                <span className="text-xs font-bold text-gray-700 block">PHE & FF Deliverables Checklist:</span>
+                <div className="border border-gray-200 rounded-xl overflow-hidden text-xs">
+                  <table className="w-full text-left">
+                    <thead className="bg-gray-50 text-gray-500 font-bold border-b border-gray-200">
+                      <tr>
+                        <th className="py-2 px-3">Drawing No</th>
+                        <th className="py-2 px-3">Description</th>
+                        <th className="py-2 px-3">Status</th>
+                        <th className="py-2 px-3">Deadline</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {deliverablesList.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-6 text-center text-gray-400 italic">No drawing deliverables registered yet</td>
+                        </tr>
+                      ) : (
+                        deliverablesList.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
+                          <tr key={d.id} className="hover:bg-gray-50/50">
+                            <td className="py-2 px-3 font-mono font-bold text-[#010073]">{d.drawingNo}</td>
+                            <td className="py-2 px-3 text-gray-600">{d.description}</td>
+                            <td className="py-2 px-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                d.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
+                                d.status === "Issued" ? "bg-purple-100 text-purple-800" :
+                                d.status === "In Progress" ? "bg-blue-100 text-blue-800" :
+                                "bg-amber-100 text-amber-800"
+                              }`}>
+                                {d.status}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 font-mono text-gray-500">{d.deadline || "—"}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+              {/* Weekly Status & Planning updates */}
+              <div className="space-y-4 border-t border-gray-100 pt-4">
+                <span className="text-xs font-bold text-gray-700 block uppercase tracking-wider flex items-center justify-between">
+                  <span>Weekly Status & Planning Update</span>
+                  <span className="bg-purple-100 text-purple-700 text-[10px] px-2.5 py-0.5 rounded-full font-bold font-mono">
+                    {getMonThuWeekRange()}
+                  </span>
+                </span>
+                
+                <div className="space-y-3 bg-purple-50/30 p-4 rounded-xl border border-purple-100/50">
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                      1. Current Status (PHE & FF Department)
+                    </label>
+                    <textarea
+                      value={weeklyStatus}
+                      onChange={(e) => setWeeklyStatus(e.target.value)}
+                      placeholder="Describe current achievements, layout approvals, GFC releases, etc."
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-white text-gray-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                      2. Upcoming Week Plan (PHE & FF Department)
+                    </label>
+                    <textarea
+                      value={weeklyPlan}
+                      onChange={(e) => setWeeklyPlan(e.target.value)}
+                      placeholder="Specify targets for next week, drawing submission plans, model updates, etc."
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-white text-gray-900"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      onClick={handleSaveWeeklyUpdate}
+                      className="px-4 py-1.5 bg-[#010073] hover:bg-[#000055] text-white text-[11px] font-bold rounded-lg shadow-sm transition-all"
+                    >
+                      Save Weekly Update
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            {/* Footer */}
+            <div className="bg-gray-50 p-4 border-t border-gray-100 flex justify-end">
+              <button
+                onClick={() => setSelectedProjectDetails(null)}
+                className="px-4 py-2 border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold rounded-xl transition-all"
+              >
+                Close Monitor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+          {activeTab === 'deliverables' && (
+            <DepartmentDeliverablesSchedule department="PHE&FF" themeColor="teal" />
+          )}
+
+          {activeTab === 'scrum' && (
+            <DepartmentScrumBoard department="PHE&FF" themeColor="teal" />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -15,7 +15,7 @@ const qdrant = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
 
 export const handleRagQuery = async (req: Request, res: Response) => {
   try {
-    const { query, department_id, user_id, top_k, chat_history, cloudinary_url } = req.body;
+    const { query, department_id, user_id, top_k, chat_history, collection_name } = req.body;
 
     if (!query || typeof query !== "string" || query.trim().length === 0) {
       res.status(400).json({
@@ -41,7 +41,7 @@ export const handleRagQuery = async (req: Request, res: Response) => {
       userId: typeof user_id === "number" ? user_id : undefined,
       topK: typeof top_k === "number" && top_k > 0 ? Math.min(top_k, 20) : 5,
       chatHistory: Array.isArray(chat_history) ? chat_history : undefined,
-      cloudinaryUrl: typeof cloudinary_url === "string" ? cloudinary_url : undefined,
+      collectionName: typeof collection_name === "string" ? collection_name : undefined,
     });
 
     if (result.answerStream) {
@@ -157,7 +157,6 @@ export const handleDocumentUpload = async (req: Request, res: Response) => {
         chunk_count: result.chunkCount,
         filename: file.originalname,
         message: result.message,
-        cloudinary_url: result.cloudinaryUrl
       },
     });
   } catch (error: unknown) {

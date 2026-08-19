@@ -1,6 +1,6 @@
 require('dotenv').config();
 import { PrismaClient } from '@prisma/client';
-import pLimit from 'p-limit';
+const pLimit = require('p-limit');
 import { r2DocumentService } from './r2-document.service';
 import { pdfParserService } from './pdf-parser.service';
 import { chunkingService } from './chunking.service';
@@ -8,7 +8,7 @@ import { embeddingService } from './embedding.service';
 import { qdrantService } from './qdrant.service';
 import { imageProcessingService } from './image-processing.service';
 import { ocrFilteringService } from '../shared/ocr-filtering.service';
-import { uploadImageToR2 } from '../shared/r2-storage.service';
+import { uploadImageToStorage as uploadImageToR2 } from '../shared/r2-storage.service';
 import * as path from 'path';
 
 const prisma = new PrismaClient();

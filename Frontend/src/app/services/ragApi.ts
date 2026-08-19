@@ -2,7 +2,7 @@
  * ragApi.ts — Frontend service for the Native Node.js RAG backend.
  */
 
-const RAG_BASE = "/api/rag";
+const RAG_BASE = (import.meta as any).env?.VITE_RAG_API_URL || "http://127.0.0.1:5001/api/rag";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -90,17 +90,26 @@ export async function queryRAG(
   chatHistory: any[] = [],
   cloudinaryUrl?: string,
   signal?: AbortSignal,
-  onChunk?: (chunk: string) => void
+  onChunk?: (chunk: string) => void,
+  collectionName?: string
 ): Promise<RAGChatResponse> {
+  const token = typeof window !== "undefined" ? (localStorage.getItem("token") || localStorage.getItem("access_token")) : null;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${RAG_BASE}/query`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
+    credentials: "include",
     body: JSON.stringify({
       query,
       department_id: departmentId ?? null,
       top_k: topK,
       chat_history: chatHistory,
-      cloudinary_url: cloudinaryUrl ?? null
+      cloudinary_url: cloudinaryUrl ?? null,
+      collection_name: collectionName ?? null
     }),
     signal
   });

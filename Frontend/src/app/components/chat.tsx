@@ -1318,6 +1318,11 @@ export default function Chat() {
       const r = predefinedResponses[trimmed];
       return { text: r.intro, tableData: r.tableData };
     }
+    
+    if (["Structural", "Architecture", "Mechanical", "Electrical", "Plumbing"].includes(selectedDept)) {
+      return { text: "⚠️ Unable to connect to RAG backend server. Please make sure the server on port 5001 is running." };
+    }
+
     const fallback = genericFallback[selectedDept];
     if (fallback) return { text: fallback.intro, tableData: fallback.tableData };
 
@@ -1427,11 +1432,10 @@ export default function Chat() {
     }
 
     try {
-      let queryDept = currentUser?.department_id ?? selectedDept;
-      if (departmentLabel === "Structural" && structuralCollection) {
-        queryDept = structuralCollection;
-      }
-      const ragResponse = await queryRAG(userText, queryDept, 10, [], lastCloudinaryUrl ?? undefined, signal, onChunk);
+      const queryDept = currentUser?.department_id ?? selectedDept;
+      const isEngineeringDept = ["Architecture", "Structural", "Mechanical", "Electrical", "Plumbing"].includes(departmentLabel);
+      const collectionName = (isEngineeringDept && structuralCollection) ? structuralCollection : undefined;
+      const ragResponse = await queryRAG(userText, queryDept, 10, [], lastCloudinaryUrl ?? undefined, signal, onChunk, collectionName);
       if (ragResponse && ragResponse.answer) {
         return extractMarkdownTable(ragResponse.answer);
       }
@@ -3074,7 +3078,7 @@ export default function Chat() {
 
         {/* Input Area */}
         <div className="px-4 pb-5 pt-2" onClick={() => { setFileOptionsOpen(false); }}>
-          {departmentLabel === "Structural" && (
+          {["Architecture", "Structural", "Mechanical", "Electrical", "Plumbing"].includes(departmentLabel) && (
             <div className="max-w-4xl mx-auto mb-3">
               <div className="flex flex-wrap gap-2">
                 {["ACI", "BS Codes_Str", "Euro Codes", "IS CODE 2", "sp-7"].map(folder => (

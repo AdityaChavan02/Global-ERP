@@ -24,7 +24,7 @@ services:
     build:
       context: ./rag_backend
     ports:
-      - "5001:5000"
+      - "5001:5001"
     env_file:
       - ./rag_backend/.env
     environment:
@@ -38,6 +38,12 @@ services:
     depends_on:
       - db
       - currency_service
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5001/api/test', (r) => { if (r.statusCode === 200) process.exit(0); else process.exit(1); }).on('error', () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
   gst_service:
     build:
       context: ./gst_service
@@ -69,13 +75,14 @@ services:
     ports:
       - "5173:5173"
     environment:
-      - VITE_API_PROXY_TARGET=http://backend:5000
+      - VITE_API_PROXY_TARGET=http://backend:5001
     volumes:
       - ./Frontend:/app
       # Exclude node_modules so it uses the container's installed modules
       - /app/node_modules
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
   prisma-studio:
     build:

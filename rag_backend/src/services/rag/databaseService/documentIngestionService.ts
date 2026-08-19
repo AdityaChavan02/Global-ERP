@@ -5,8 +5,7 @@ import * as xlsx from "xlsx";
 import { generateEmbedding } from "./embeddingService";
 import { QdrantClient } from "@qdrant/js-client-rest";
 import { v4 as uuidv4 } from "uuid";
-import { v2 as cloudinary } from "cloudinary";
-import { registerUpload } from "./uploadRegistry";
+
 import { extractPdfImages, ExtractedPdfImage } from "./pdfImageExtractor";
 import { pcaService } from "./pcaService";
 
@@ -16,11 +15,7 @@ const qdrantApiKey = process.env.QDRANT_API_KEY || "";
 const qdrant = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
 const getVectorSize = () => pcaService.isEnabled() ? pcaService.getTargetDimensions() : pcaService.getOriginalDimensions();
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
-});
+
 
 export interface IngestionResult {
   success: boolean;
@@ -28,7 +23,6 @@ export interface IngestionResult {
   chunkCount?: number;
   imageCount?: number;
   message: string;
-  cloudinaryUrl?: string;
 }
 
 export async function ingestDocument(
@@ -42,27 +36,7 @@ export async function ingestDocument(
     const documentId = uuidv4();
     const isPdf = originalName.toLowerCase().endsWith(".pdf") || mimeType === "application/pdf";
 
-    // ── Step 1: Upload original document to Cloudinary ─────────────
-    let cloudinaryUrl = "";
-    if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY) {
-      try {
-        const b64 = fileBuffer.toString('base64');
-        const dataURI = `data:${mimeType};base64,${b64}`;
-        const publicId = `rag_uploads/${originalName}_${ingestId}`;
-        const uploadRes = await cloudinary.uploader.upload(dataURI, {
-          resource_type: "auto",
-          public_id: publicId,
-        });
-        cloudinaryUrl = uploadRes.secure_url;
-        console.log(`[DocumentIngestionService] Document uploaded to Cloudinary: ${cloudinaryUrl}`);
-      } catch (err: any) {
-        console.warn("[DocumentIngestionService] Cloudinary upload failed:", err.message);
-      }
-    }
-
-    if (cloudinaryUrl) {
-      registerUpload(originalName, cloudinaryUrl, departmentId);
-    }
+    // File upload disabled — no Cloudinary
 
     // ── Step 2: Text Extraction ───────────────────────────────────
     let rawText = "";
@@ -218,7 +192,7 @@ export async function ingestDocument(
           ingest_id: ingestId,
           section_path: `doc_start/chunk_${i}`,
           content_types: ["text"],
-          cloudinary_url: cloudinaryUrl || null,
+          cloudinary_url: null,
           images: chunkImages.length > 0 ? chunkImages : null,
           page_number: chunkPage || null,
         }
@@ -228,7 +202,7 @@ export async function ingestDocument(
     // ── Step 7: Build SEPARATE vector points for each IMAGE ───────
     // Each image gets its own vector entry with its metadata as the embedded text.
     // This way, when a user asks about something, the vector search can match
-    // against the image's description/context and return the Cloudinary URL.
+    // against the image's description/context and return the image URL.
     for (const img of extractedImages) {
       // Build a rich text description of the image for embedding
       // Priority: alt_text (human-readable) > caption > surrounding text
@@ -237,7 +211,7 @@ export async function ingestDocument(
         img.altText ? `Description: ${img.altText}` : "",
         img.captionText ? `Caption: ${img.captionText}` : "",
         `Dimensions: ${img.width}x${img.height} pixels`,
-        `Cloudinary URL: ${img.cloudinaryUrl}`,
+        "",
         ``,
         img.nearbyHeadings.length > 0 ? `Section headings: ${img.nearbyHeadings.join(", ")}` : "",
         img.textBefore ? `Text before image: ${img.textBefore}` : "",
@@ -268,7 +242,7 @@ export async function ingestDocument(
             ingest_id: ingestId,
             section_path: `image/page_${img.pageNumber}_obj_${img.objectNumber}`,
             content_types: ["image"],
-            cloudinary_url: img.cloudinaryUrl,
+            cloudinary_url: null,
             images: [{
               url: img.cloudinaryUrl,
               page: img.pageNumber,
@@ -332,7 +306,7 @@ export async function ingestDocument(
       chunkCount: chunks.length,
       imageCount: extractedImages.length,
       message: `Document successfully ingested. ${chunks.length} text chunks + ${extractedImages.length} images stored.`,
-      cloudinaryUrl
+
     };
 
   } catch (err: unknown) {

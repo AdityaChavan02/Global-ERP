@@ -6,7 +6,7 @@ import { chunkingService } from './chunking.service';
 import { embeddingService } from './embedding.service';
 import { qdrantService } from './qdrant.service';
 import { imageProcessingService } from './image-processing.service';
-import { uploadImageToR2 } from '../shared/r2-storage.service';
+import { uploadImageToStorage as uploadImageToR2 } from '../shared/r2-storage.service';
 
 const prisma = new PrismaClient();
 
@@ -34,7 +34,7 @@ export class IngestionService {
         data: { totalPages: extractionResult.pages.length }
       });
 
-      // 3. Process Images using Vision Model & Upload to Cloudinary
+      // 3. Process Images using Vision Model & Upload to R2
       const imageDescriptions = new Map<string, string>();
       const imageUrls = new Map<string, string>();
       

@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum SessionStatus {
@@ -184,10 +185,10 @@ model Employee {
   deletedBy  String?
   deletedAt  DateTime?
 
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  created_at       DateTime          @default(now())
+  updated_at       DateTime          @updatedAt
   // Relation to asset assignments
-  assetAssignments       AssetAssignment[]
+  assetAssignments AssetAssignment[]
 }
 
 model OnboardingSubmission {
@@ -298,60 +299,60 @@ model GeneralAssetDetail {
 
 // Master record for pending export vendor submissions
 model ExportVendorSubmission {
-  id                String   @id @default(uuid())
-  vendorEmail       String   @unique
-  vendorName        String
-  companyName       String?
-  contactPerson     String?
-  phone             String?
-  sourceInquiryId   String?
+  id              String  @id @default(uuid())
+  vendorEmail     String  @unique
+  vendorName      String
+  companyName     String?
+  contactPerson   String?
+  phone           String?
+  sourceInquiryId String?
 
   // Form fields stored as JSON for flexibility
-  companyProfile    Json?
-  bankDetails       Json?
+  companyProfile      Json?
+  bankDetails         Json?
   serviceCapabilities Json?
-  experience        Json?
-  financial         Json?
-  personnel         Json?
-  compliance        Json?
+  experience          Json?
+  financial           Json?
+  personnel           Json?
+  compliance          Json?
   highlightedSections Json?
 
-  remarks           String?
-  reviewedBy        String?
-  submittedAt       DateTime @default(now())
-  reviewedAt        DateTime?
-  revisionCount     Int      @default(0)
-  revisions         ExportVendorSubmissionRevision[]
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  remarks       String?
+  reviewedBy    String?
+  submittedAt   DateTime                         @default(now())
+  reviewedAt    DateTime?
+  revisionCount Int                              @default(0)
+  revisions     ExportVendorSubmissionRevision[]
+  createdAt     DateTime                         @default(now())
+  updatedAt     DateTime                         @updatedAt
 
   @@map("export_vendor_submissions")
 }
 
 model ExportVendorSubmissionRevision {
-  id                String   @id @default(uuid())
-  submissionId      String
-  vendorEmail       String
-  revisionNumber    Int
+  id             String @id @default(uuid())
+  submissionId   String
+  vendorEmail    String
+  revisionNumber Int
 
   // Historical form data
-  companyProfile    Json?
-  bankDetails       Json?
+  companyProfile      Json?
+  bankDetails         Json?
   serviceCapabilities Json?
-  experience        Json?
-  financial         Json?
-  personnel         Json?
-  compliance        Json?
+  experience          Json?
+  financial           Json?
+  personnel           Json?
+  compliance          Json?
   highlightedSections Json?
 
-  remarks           String?
-  reviewedBy        String?
-  reviewedAt        DateTime?
-  submittedAt       DateTime
+  remarks     String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  submittedAt DateTime
 
-  createdAt         DateTime @default(now())
+  createdAt DateTime @default(now())
 
-  submission        ExportVendorSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  submission ExportVendorSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@index([submissionId])
   @@map("export_vendor_submission_revisions")
@@ -359,21 +360,21 @@ model ExportVendorSubmissionRevision {
 
 // Master record for approved export vendors
 model ExportVendor {
-  id               String   @id @default(uuid())
-  vendorId         String   @unique
+  id               String    @id @default(uuid())
+  vendorId         String    @unique
   vendorName       String
   companyName      String?
   contactPerson    String?
-  email            String   @unique
+  email            String    @unique
   phone            String?
-  logisticsModes   String[] @default([])
+  logisticsModes   String[]  @default([])
   approvedAt       DateTime?
   remarks          String?
   sourceInquiryId  String?
   registrationData Json?
   submissionId     String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
   createdBy        String?
   updatedBy        String?
   approvedBy       String?
@@ -385,68 +386,68 @@ model ExportVendor {
 }
 
 model VendorRegistrationRequest {
-  id                 String                 @id @default(uuid()) @db.Uuid
-  formToken          String                 @unique @map("form_token")
-  vendorEmail        String                 @map("vendor_email")
-  vendorCompany      String?                @map("vendor_company")
-  registrationLink   String?                @map("registration_link")
+  id                 String                   @id @default(uuid()) @db.Uuid
+  formToken          String                   @unique @map("form_token")
+  vendorEmail        String                   @map("vendor_email")
+  vendorCompany      String?                  @map("vendor_company")
+  registrationLink   String?                  @map("registration_link")
   status             VendorRegistrationStatus @default(DRAFT)
-  submissionDeadline DateTime?              @map("submission_deadline")
-  rejectionReason    String?                @map("rejection_reason")
-  rejectedBy         String?                @map("rejected_by")
-  rejectedAt         DateTime?              @map("rejected_at")
-  blacklistedBy      String?                @map("blacklisted_by")
-  blacklistedAt      DateTime?              @map("blacklisted_at")
-  blacklistReason    String?                @map("blacklist_reason")
-  procurementRemarks String?                @map("procurement_remarks")
-  autoSubmittedAt    DateTime?              @map("auto_submitted_at") // Tracks when form was auto-submitted due to expiration
-  createdAt          DateTime               @default(now()) @map("created_at")
-  updatedAt          DateTime               @updatedAt @map("updated_at")
+  submissionDeadline DateTime?                @map("submission_deadline")
+  rejectionReason    String?                  @map("rejection_reason")
+  rejectedBy         String?                  @map("rejected_by")
+  rejectedAt         DateTime?                @map("rejected_at")
+  blacklistedBy      String?                  @map("blacklisted_by")
+  blacklistedAt      DateTime?                @map("blacklisted_at")
+  blacklistReason    String?                  @map("blacklist_reason")
+  procurementRemarks String?                  @map("procurement_remarks")
+  autoSubmittedAt    DateTime?                @map("auto_submitted_at") // Tracks when form was auto-submitted due to expiration
+  createdAt          DateTime                 @default(now()) @map("created_at")
+  updatedAt          DateTime                 @updatedAt @map("updated_at")
 
   registrationData   VendorRegistrationData?
   documents          VendorDocument[]
   escalationContacts VendorEscalationContact[]
   vendor             Vendor?
-  approvedBy         String?                @map("approved_by")
-  approvedAt         DateTime?              @map("approved_at")
+  approvedBy         String?                   @map("approved_by")
+  approvedAt         DateTime?                 @map("approved_at")
   auditLogs          VendorAuditLog[]
 
   @@map("vendor_registration_requests")
 }
 
 model VendorRegistrationData {
-  id                     String                   @id @default(uuid()) @db.Uuid
-  registrationRequestId  String                   @unique @map("registration_request_id") @db.Uuid
-  formData               Json                     @map("form_data")
-  createdAt              DateTime                 @default(now()) @map("created_at")
-  updatedAt              DateTime                 @default(now()) @updatedAt @map("updated_at")
+  id                    String   @id @default(uuid()) @db.Uuid
+  registrationRequestId String   @unique @map("registration_request_id") @db.Uuid
+  formData              Json     @map("form_data")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at")
 
-  registrationRequest    VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+  registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
   @@index([registrationRequestId])
   @@map("vendor_registration_data")
 }
 
 model VendorDocumentType {
-  id           String          @id @default(uuid()) @db.Uuid
-  documentName String          @map("document_name")
-  isMandatory  Boolean         @default(false) @map("is_mandatory")
-  createdAt    DateTime        @default(now()) @map("created_at")
+  id           String   @id @default(uuid()) @db.Uuid
+  documentName String   @map("document_name")
+  isMandatory  Boolean  @default(false) @map("is_mandatory")
+  createdAt    DateTime @default(now()) @map("created_at")
 
-  documents    VendorDocument[]
+  documents VendorDocument[]
 
   @@map("vendor_document_types")
 }
 
 model VendorDocument {
-  id                    String                   @id @default(uuid()) @db.Uuid
-  registrationRequestId String                   @map("registration_request_id") @db.Uuid
-  documentTypeId        String                   @map("document_type_id") @db.Uuid
-  fileUrl               String                   @map("file_url")
-  uploadedAt            DateTime                 @default(now()) @map("uploaded_at")
+  id                    String   @id @default(uuid()) @db.Uuid
+  registrationRequestId String   @map("registration_request_id") @db.Uuid
+  documentTypeId        String   @map("document_type_id") @db.Uuid
+  fileUrl               String   @map("file_url")
+  uploadedAt            DateTime @default(now()) @map("uploaded_at")
 
-  registrationRequest   VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
-  documentType          VendorDocumentType        @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
+  registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+  documentType        VendorDocumentType        @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
 
   @@index([registrationRequestId])
   @@index([documentTypeId])
@@ -454,46 +455,46 @@ model VendorDocument {
 }
 
 model VendorEscalationContact {
-  id                    String                    @id @default(uuid()) @db.Uuid
-  registrationRequestId String                    @map("registration_request_id") @db.Uuid
-  srNo                  String?                   @map("sr_no")
+  id                    String   @id @default(uuid()) @db.Uuid
+  registrationRequestId String   @map("registration_request_id") @db.Uuid
+  srNo                  String?  @map("sr_no")
   department            String
-  nameOfPerson          String?                   @map("name_of_person")
+  nameOfPerson          String?  @map("name_of_person")
   designation           String?
-  emailId               String?                   @map("email_id")
-  mobileNo              String?                   @map("mobile_no")
-  sortOrder             Int                       @default(0) @map("sort_order")
-  createdAt             DateTime                  @default(now()) @map("created_at")
-  updatedAt             DateTime                  @updatedAt @map("updated_at")
+  emailId               String?  @map("email_id")
+  mobileNo              String?  @map("mobile_no")
+  sortOrder             Int      @default(0) @map("sort_order")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
 
-  registrationRequest   VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+  registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
   @@index([registrationRequestId])
   @@map("vendor_escalation_contacts")
 }
 
 model VendorSequence {
-  id       String   @id @default(uuid())
-  lastNum  Int      @default(0) @map("last_num")
+  id        String   @id @default(uuid())
+  lastNum   Int      @default(0) @map("last_num")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("vendor_sequence")
 }
 
 model Vendor {
-  vendorId             String                   @id @map("vendor_id")
-  departmentId         String?                  @map("department_id")
-  companyName          String                   @map("company_name")
-  vendorCategory       String                   @map("vendor_category")
-  gstNumber            String                   @map("gst_number")
-  contactPersonName    String                   @map("contact_person_name")
-  contactDetails       String                   @map("contact_details")
-  status               String                   @default("ACTIVE") @map("status")
-  createdFromRequestId String?                  @unique @map("created_from_request_id") @db.Uuid
-  createdAt            DateTime                 @default(now()) @map("created_at")
+  vendorId             String   @id @map("vendor_id")
+  departmentId         String?  @map("department_id")
+  companyName          String   @map("company_name")
+  vendorCategory       String   @map("vendor_category")
+  gstNumber            String   @map("gst_number")
+  contactPersonName    String   @map("contact_person_name")
+  contactDetails       String   @map("contact_details")
+  status               String   @default("ACTIVE") @map("status")
+  createdFromRequestId String?  @unique @map("created_from_request_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at")
 
-  department           Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  createdFromRequest   VendorRegistrationRequest? @relation(fields: [createdFromRequestId], references: [id], onDelete: SetNull)
+  department         Department?                @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdFromRequest VendorRegistrationRequest? @relation(fields: [createdFromRequestId], references: [id], onDelete: SetNull)
 
   @@index([departmentId])
   @@index([createdFromRequestId])
@@ -530,35 +531,35 @@ model InquiryReferenceSequence {
 }
 
 model ExportInquiry {
-  id               String            @id @default(uuid())
-  referenceNumber  String            @unique
-  formType         InquiryFormType   @default(OCEAN_FREIGHT)
-  status           InquiryStatus     @default(DRAFT)
+  id              String          @id @default(uuid())
+  referenceNumber String          @unique
+  formType        InquiryFormType @default(OCEAN_FREIGHT)
+  status          InquiryStatus   @default(DRAFT)
 
   // EXIM prefilled sections
   // Ocean Freight: sectionA (Inquiry Details), sectionB (Routing), sectionC (Cargo & Container)
   // PL & WH RFQ:  sectionA (Inquiry Details), sectionB (Cargo & Packing), sectionC (Labelling), sectionD (Storage Requirements)
-  sectionA         Json?
-  sectionB         Json?
-  sectionC         Json?
-  sectionD         Json?             // Used by PACKING_LABELLING_WH_RFQ (Storage Requirements)
+  sectionA Json?
+  sectionB Json?
+  sectionC Json?
+  sectionD Json? // Used by PACKING_LABELLING_WH_RFQ (Storage Requirements)
 
   // Metadata
-  createdBy        String            // EXIM user email
-  updatedBy        String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  sentAt           DateTime?
-  expiresAt        DateTime?
-  deletedAt        DateTime?
-  deletedBy        String?
-  deletionReason   String?
+  createdBy      String // EXIM user email
+  updatedBy      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  sentAt         DateTime?
+  expiresAt      DateTime?
+  deletedAt      DateTime?
+  deletedBy      String?
+  deletionReason String?
 
   // Relations
   vendorAssignments InquiryVendorAssignment[]
-  submissions      InquirySubmission[]
-  archives         ApprovedInquiryArchive[]
-  auditLogs        InquiryAuditLog[]
+  submissions       InquirySubmission[]
+  archives          ApprovedInquiryArchive[]
+  auditLogs         InquiryAuditLog[]
 
   @@index([referenceNumber])
   @@index([formType])
@@ -568,17 +569,17 @@ model ExportInquiry {
 }
 
 model InquiryVendorAssignment {
-  id           String    @id @default(uuid())
-  inquiryId    String
-  vendorId     String
-  vendorEmail  String
-  accessToken  String    @unique
-  sentAt       DateTime  @default(now())
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id          String   @id @default(uuid())
+  inquiryId   String
+  vendorId    String
+  vendorEmail String
+  accessToken String   @unique
+  sentAt      DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  inquiry      ExportInquiry     @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  submission   InquirySubmission?
+  inquiry    ExportInquiry      @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  submission InquirySubmission?
 
   @@unique([inquiryId, vendorId])
   @@index([accessToken])
@@ -587,38 +588,38 @@ model InquiryVendorAssignment {
 }
 
 model InquirySubmission {
-  id                  String           @id @default(uuid())
-  inquiryId           String
-  assignmentId        String           @unique
-  vendorId            String
-  vendorEmail         String
+  id           String @id @default(uuid())
+  inquiryId    String
+  assignmentId String @unique
+  vendorId     String
+  vendorEmail  String
 
-  status              InquiryStatus    @default(DRAFT)
+  status InquiryStatus @default(DRAFT)
 
   // Vendor-filled sections for Ocean Freight (D–H)
-  sectionD            Json?            // Rate Quotation (Ocean Freight)
-  sectionE            Json?            // Transit & Schedule (Ocean Freight) / Warehouse Facility Details (RFQ)
-  sectionF            Json?            // Terms & Conditions (Ocean Freight)
-  sectionG            Json?            // Freight Forwarder Details (Ocean Freight) / Vendor Details (RFQ)
-  sectionH            Json?            // Approval & Authorization (Ocean Freight)
+  sectionD Json? // Rate Quotation (Ocean Freight)
+  sectionE Json? // Transit & Schedule (Ocean Freight) / Warehouse Facility Details (RFQ)
+  sectionF Json? // Terms & Conditions (Ocean Freight)
+  sectionG Json? // Freight Forwarder Details (Ocean Freight) / Vendor Details (RFQ)
+  sectionH Json? // Approval & Authorization (Ocean Freight)
 
   // Vendor-filled sections specific to PACKING_LABELLING_WH_RFQ (F1, F2)
-  sectionF1           Json?            // Packing & Labelling Charges
-  sectionF2           Json?            // Warehouse Charges
+  sectionF1 Json? // Packing & Labelling Charges
+  sectionF2 Json? // Warehouse Charges
 
   // Status tracking
-  submittedAt         DateTime?
-  approvedAt          DateTime?
-  rejectedAt          DateTime?
-  reviewedBy          String?
-  remarks             String?          // Rejection remarks
+  submittedAt DateTime?
+  approvedAt  DateTime?
+  rejectedAt  DateTime?
+  reviewedBy  String?
+  remarks     String? // Rejection remarks
 
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  inquiry             ExportInquiry    @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  assignment          InquiryVendorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  archive             ApprovedInquiryArchive?
+  inquiry    ExportInquiry           @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  assignment InquiryVendorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  archive    ApprovedInquiryArchive?
 
   @@index([inquiryId])
   @@index([vendorEmail])
@@ -642,8 +643,8 @@ model ApprovedInquiryArchive {
   approvedBy         String?
   createdAt          DateTime        @default(now())
 
-  inquiry            ExportInquiry    @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  submission         InquirySubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  inquiry    ExportInquiry     @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  submission InquirySubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@index([referenceNumber])
   @@index([formType])
@@ -662,7 +663,7 @@ model InquiryAuditLog {
   metadata     Json?
   createdAt    DateTime @default(now())
 
-  inquiry      ExportInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  inquiry ExportInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
 
   @@index([inquiryId])
   @@index([submissionId])
@@ -681,23 +682,23 @@ model Document {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  chunks      DocumentChunk[]
-  jobs        IngestionJob[]
+  chunks DocumentChunk[]
+  jobs   IngestionJob[]
 
   @@map("rag_documents")
 }
 
 model DocumentChunk {
-  id          String   @id @default(uuid())
+  id          String  @id @default(uuid())
   documentId  String
-  chunkId     String   @unique
+  chunkId     String  @unique
   pageNumber  Int
   chapter     String?
   section     String?
   subsection  String?
-  contentType String   // TEXT, TABLE, IMAGE
-  
-  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  contentType String // TEXT, TABLE, IMAGE
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@index([documentId])
   @@index([chunkId])
@@ -705,21 +706,21 @@ model DocumentChunk {
 }
 
 model IngestionJob {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   documentId  String
-  status      String   @default("STARTED") // STARTED, IN_PROGRESS, COMPLETED, FAILED
-  progress    Int      @default(0)
-  startedAt   DateTime @default(now())
+  status      String    @default("STARTED") // STARTED, IN_PROGRESS, COMPLETED, FAILED
+  progress    Int       @default(0)
+  startedAt   DateTime  @default(now())
   completedAt DateTime?
 
-  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@index([documentId])
   @@map("rag_ingestion_jobs")
 }
 
 model OfferLetter {
-  id                  Int      @id @default(autoincrement())
+  id                  Int       @id @default(autoincrement())
   candidate_name      String
   candidate_email     String
   department          String
@@ -728,11 +729,11 @@ model OfferLetter {
   joining_date        String
   offer_letter_number String?
   generated_pdf_url   String?
-  sent_status         Boolean  @default(false)
+  sent_status         Boolean   @default(false)
   sent_at             DateTime?
   created_by          String?
-  created_at          DateTime @default(now())
-  updated_at          DateTime @updatedAt
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
 }
 
 model AuditLog {
@@ -759,22 +760,22 @@ model AuditLog {
 }
 
 model TravelClaim {
-  id              String   @id @default(uuid())
-  employeeCode    String   @map("employee_code")
-  employeeName    String   @map("employee_name")
-  projectCode     String   @map("project_code")
-  projectName     String   @map("project_name")
-  department      String
-  expenseDate     String   @map("expense_date")
-  expenseType     String   @map("expense_type")
-  fromLocation    String   @map("from_location")
-  toLocation      String   @map("to_location")
-  purpose         String
-  expenseAmount   Float    @map("expense_amount")
-  clientBillable  String   @default("Yes") @map("client_billable")
-  status          String   @default("Approved")
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+  id             String   @id @default(uuid())
+  employeeCode   String   @map("employee_code")
+  employeeName   String   @map("employee_name")
+  projectCode    String   @map("project_code")
+  projectName    String   @map("project_name")
+  department     String
+  expenseDate    String   @map("expense_date")
+  expenseType    String   @map("expense_type")
+  fromLocation   String   @map("from_location")
+  toLocation     String   @map("to_location")
+  purpose        String
+  expenseAmount  Float    @map("expense_amount")
+  clientBillable String   @default("Yes") @map("client_billable")
+  status         String   @default("Approved")
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
 
   @@map("travel_claims")
 }
@@ -795,26 +796,26 @@ model PmgProject {
   leadMechanical   String?  @default("Karan Singh")
   leadElectrical   String?  @default("Pooja Nair")
   leadPheFf        String?  @default("Amit Patel")
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
 
   @@map("pmg_projects")
 }
 
 model PmgScrumTask {
-  id          String   @id @default(uuid())
-  projectId   String   @map("project_id")
-  projectName String   @map("project_name")
-  task        String
-  department  String
-  assignedTo  String   @map("assigned_to")
-  dueDate     String?  @map("due_date")
-  status      String   @default("TO DO")
-  source      String   @default("manual") @map("source")       // "manual" | "auto_deadline"
-  deliverableId String? @map("deliverable_id")                  // Link to PmgDeliverable if auto-generated
-  movedBy     String?  @map("moved_by")                         // "Architecture HOD", "Structural HOD", etc.
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  id            String   @id @default(uuid())
+  projectId     String   @map("project_id")
+  projectName   String   @map("project_name")
+  task          String
+  department    String
+  assignedTo    String   @map("assigned_to")
+  dueDate       String?  @map("due_date")
+  status        String   @default("TO DO")
+  source        String   @default("manual") @map("source") // "manual" | "auto_deadline"
+  deliverableId String?  @map("deliverable_id") // Link to PmgDeliverable if auto-generated
+  movedBy       String?  @map("moved_by") // "Architecture HOD", "Structural HOD", etc.
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
 
   @@map("pmg_scrum_tasks")
 }
@@ -852,27 +853,54 @@ model PmgWwwItem {
 }
 
 model PmgDeliverable {
-  id          String   @id @default(uuid())
-  srNo        Int      @default(1)
-  drawingNo   String   @map("drawing_no")
-  description String
-  department  String   // 'Architecture' | 'Structural' | 'Mechanical' | 'Electrical' | 'PHE&FF'
-  projectId   String   @map("project_id")
-  projectName String   @map("project_name")
-  deadline    String?  @map("deadline")
-  deadlineSetBy String? @map("deadline_set_by")   // e.g. "Architecture HOD", "Structural HOD"
-  status      String   @default("Pending")
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  id            String   @id @default(uuid())
+  srNo          Int      @default(1)
+  drawingNo     String   @map("drawing_no")
+  description   String
+  department    String // 'Architecture' | 'Structural' | 'Mechanical' | 'Electrical' | 'PHE&FF'
+  projectId     String   @map("project_id")
+  projectName   String   @map("project_name")
+  deadline      String?  @map("deadline")
+  deadlineSetBy String?  @map("deadline_set_by") // e.g. "Architecture HOD", "Structural HOD"
+  status        String   @default("Pending")
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
 
   @@map("pmg_deliverables")
 }
 
+model PmgBillingCollectionEntry {
+  id               String                      @id @default(uuid())
+  srNo             Int                         @default(1) @map("sr_no")
+  projectId        String?                     @map("project_id")
+  projectName      String                      @map("project_name")
+  location         String?
+  portfolio        String                      @default("Design")
+  openingOrder     Float                       @default(0) @map("opening_order")
+  currentOpenOrder Float                       @default(0) @map("current_open_order")
+  balanceAsOf      String?                     @map("balance_as_of")
+  status           String                      @default("On Track")
+  months           PmgBillingCollectionMonth[]
+  created_at       DateTime                    @default(now())
+  updated_at       DateTime                    @updatedAt
 
+  @@map("pmg_billing_collection_entries")
+}
 
+model PmgBillingCollectionMonth {
+  id         String                    @id @default(uuid())
+  entryId    String                    @map("entry_id")
+  entry      PmgBillingCollectionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  metric     String
+  month      String
+  amount     Float                     @default(0)
+  isActual   Boolean                   @default(false) @map("is_actual")
+  created_at DateTime                  @default(now())
+  updated_at DateTime                  @updatedAt
 
-
-
+  @@unique([entryId, metric, month])
+  @@map("pmg_billing_collection_months")
+}
 
 model VendorAuditLog {
   id                    String   @id @default(uuid()) @db.Uuid
@@ -883,7 +911,34 @@ model VendorAuditLog {
   metadata              Json?
   createdAt             DateTime @default(now())
 
-  registrationRequest   VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
+  registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
   @@map("vendor_audit_logs")
 }
+
+model PmgHodWeeklyUpdate {
+  id             String   @id @default(uuid())
+  projectId      String   @map("project_id")
+  department     String
+  weekIdentifier String   @map("week_identifier")
+  currentStatus  String   @default("") @map("current_status")
+  upcomingPlan   String   @default("") @map("upcoming_plan")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([projectId, department, weekIdentifier])
+  @@map("pmg_hod_weekly_updates")
+}
+
+model PmgDeliveryHeadRemark {
+  id             String   @id @default(uuid())
+  projectId      String   @map("project_id")
+  weekIdentifier String   @map("week_identifier")
+  remark         String   @default("")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([projectId, weekIdentifier])
+  @@map("pmg_delivery_head_remarks")
+}
+

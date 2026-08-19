@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { uploadToR2, deleteFromR2, listR2Files, r2DocumentsBucket, r2DocumentsPublicUrl } from '../config/r2-storage';
+import { uploadToStorage, deleteFromStorage, listStorageFiles, documentsBucket, documentsPublicUrl } from '../config/supabase-storage';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } }); // 50MB limit
@@ -17,16 +17,16 @@ router.post('/storage/upload', upload.single('file'), async (req, res) => {
         const file = req.file;
         const folder = req.body.folder || 'documents';
 
-        console.log(`📤 Uploading file to Cloudflare R2: ${file.originalname} to folder: ${folder}`);
+        console.log(`📤 Uploading file to Supabase Storage: ${file.originalname} to folder: ${folder}`);
 
-        const result = await uploadToR2(
+        const result = await uploadToStorage(
             file.buffer,
             file.originalname,
             file.mimetype,
             folder
         );
 
-        console.log('✅ File uploaded to Cloudflare R2:', result.downloadURL);
+        console.log('✅ File uploaded to Supabase Storage:', result.downloadURL);
 
         const metadata = {
             filename: file.originalname,
@@ -56,7 +56,7 @@ router.post('/storage/upload', upload.single('file'), async (req, res) => {
 router.get('/storage/files', async (req, res) => {
     try {
         const folder = (req.query.folder as string) || '';
-        const files = await listR2Files(folder);
+        const files = await listStorageFiles(folder);
 
         res.json({
             success: true,
@@ -77,10 +77,10 @@ router.delete('/storage/files/*path', async (req, res) => {
         const rawPath = (req.params as any).path || (req.params as any)[0] || '';
         const storagePath = decodeURIComponent(rawPath);
 
-        await deleteFromR2(storagePath);
-        console.log('✅ File deleted from Cloudflare R2:', storagePath);
+        await deleteFromStorage(storagePath);
+        console.log('✅ File deleted from Supabase Storage:', storagePath);
 
-        res.json({ success: true, message: 'File deleted from Cloudflare R2' });
+        res.json({ success: true, message: 'File deleted from Supabase Storage' });
     } catch (error: any) {
         console.error('❌ Error deleting file:', error);
         res.status(500).json({ error: error.message });
@@ -92,13 +92,13 @@ router.delete('/storage/files/*path', async (req, res) => {
  */
 router.get('/storage/test', async (req, res) => {
     try {
-        console.log('⚡ Testing Cloudflare R2 Storage connection...');
+        console.log('⚡ Testing Supabase Storage connection...');
 
         res.json({
             success: true,
-            message: 'Cloudflare R2 Storage connected! ',
-            bucket: r2DocumentsBucket,
-            publicUrl: r2DocumentsPublicUrl
+            message: 'Supabase Storage connected! ',
+            bucket: documentsBucket,
+            publicUrl: documentsPublicUrl
         });
     } catch (error: any) {
         console.error('❌ Storage test failed:', error);

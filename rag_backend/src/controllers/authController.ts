@@ -68,6 +68,8 @@ export const loginUser = async (req: Request, res: Response) => {
                     ? "/structural-dashboard"
                     : user.department_id === "dept-pmg"
                     ? "/pmg-dashboard"
+                    : user.department_id === "dept-delivery"
+                    ? "/delivery-head-dashboard"
                     : "/chat",
             user: {
                 id: user.id,

@@ -5,7 +5,6 @@ import { retrieveVectorContext, VectorChunk } from "./vectorRetrievalService";
 import { mergeContext, DatabaseContext } from "./contextMergerService";
 import { generateAnswerStream, StreamChunk } from "./answerGenerationService";
 import { processDataImport } from "./dataImportService";
-import { findRecentUploadUrl } from "./uploadRegistry";
 
 export interface OrchestratorInput {
   query: string;
@@ -13,8 +12,17 @@ export interface OrchestratorInput {
   userId?: number;
   topK?: number;
   chatHistory?: any[];
-  cloudinaryUrl?: string;
+  collectionName?: string;
 }
+
+const COLLECTION_MAP: Record<string, { collection: string; sourceLabel: string; documentId: string }> = {
+  "ACI":           { collection: "aci",           sourceLabel: "ACI Code",     documentId: "ACI-CODE" },
+  "BS Codes_Str":  { collection: "bs_codes_str",  sourceLabel: "BS Code",      documentId: "BS-CODE" },
+  "Euro Codes":    { collection: "euro_codes",     sourceLabel: "Euro Code",    documentId: "EURO-CODE" },
+  "IS CODE 2":     { collection: "is_code",        sourceLabel: "IS-CODE-2026", documentId: "IS-CODE-2026" },
+  "sp-7":          { collection: "sp_7",           sourceLabel: "SP-7",         documentId: "SP-7" },
+  "sp7":           { collection: "sp_7",           sourceLabel: "SP-7",         documentId: "SP-7" },
+};
 
 export interface OrchestratorResult {
   answerStream?: AsyncGenerator<StreamChunk, void, unknown>;
@@ -52,7 +60,7 @@ export interface OrchestratorResult {
 export async function orchestrateHybridQuery(
   input: OrchestratorInput
 ): Promise<OrchestratorResult> {
-  const { query, departmentId, chatHistory = [], cloudinaryUrl } = input;
+  const { query, departmentId, chatHistory = [], collectionName } = input;
 
   if (!query || query.trim().length === 0) {
     throw new Error("A non-empty query is required.");
@@ -73,133 +81,79 @@ export async function orchestrateHybridQuery(
 
   // ── Step 1.5: Data Import ─────────────────────────────────────
   if (intent === "DATA_IMPORT") {
-    // Scan chat history for a cloudinary url if not explicitly provided
-    let targetUrl = cloudinaryUrl;
-    if (!targetUrl) {
-      // Check if user explicitly mentioned a filename in the query (e.g., something.xlsx)
-      const filenameMatch = query.match(/[\w-]+\.(xlsx|xls|csv|txt)/i);
-      const mentionedFilename = filenameMatch ? filenameMatch[0].toLowerCase() : null;
-
-      for (let i = chatHistory.length - 1; i >= 0; i--) {
-        const content = chatHistory[i].content;
-        const msgText = typeof content === "string" ? content : (content?.text || JSON.stringify(content) || "");
-        
-        // Find all Cloudinary URLs in this message
-        const urls = msgText.match(/https:\/\/res\.cloudinary\.com\/[^\s'"]+/g) || [];
-        
-        for (const url of urls) {
-          if (mentionedFilename) {
-            // If they asked for a specific file, only match if the URL contains the filename
-            if (url.toLowerCase().includes(mentionedFilename)) {
-              targetUrl = url;
-              break;
-            }
-          } else {
-            // Otherwise, grab the first one we find (searching backwards means it's the most recent)
-            targetUrl = url;
-            break;
-          }
-        }
-        
-        if (targetUrl) break;
-      }
-    }
-
-    if (!targetUrl) {
-      // Fallback: check the server-side upload registry
-      const filenameMatch2 = query.match(/[\w-]+\.(xlsx|xls|csv|txt)/i);
-      const mentionedFilename2 = filenameMatch2 ? filenameMatch2[0] : null;
-      // Also try to extract a bare name like "employee_data" (without extension)
-      const bareNameMatch = query.match(/(?:save|import)\s+(?:the\s+)?([\w_-]+)\s+(?:file|data|to|in)/i);
-      const bareName = bareNameMatch ? bareNameMatch[1] : null;
-      targetUrl = findRecentUploadUrl(mentionedFilename2 || bareName, departmentId);
-      if (targetUrl) {
-        console.log(`[Orchestrator] Found URL from upload registry: ${targetUrl}`);
-      }
-    }
-
-    if (!targetUrl) {
-      return {
-        answer: "I couldn't find the uploaded spreadsheet to import. Please ensure the file was uploaded successfully in this chat.",
-        confidence: "HIGH",
-        sources: [],
-        intent,
-        reasoning,
-        pipeline: {
-          database: { ran: false },
-          vector: { ran: false },
-          import: { ran: true, error: "No cloudinary URL found in context or upload registry." }
-        }
-      };
-    }
-
-    const importResult = await processDataImport(targetUrl, departmentId);
-
     return {
-      answer: importResult.error 
-        ? `I encountered an error while trying to import the data: ${importResult.error}`
-        : `Successfully imported ${importResult.rowsAffected} rows into the ${importResult.targetTable} table.`,
+      answer: "File upload and data import from chat is currently disabled.",
       confidence: "HIGH",
-      sources: [targetUrl],
+      sources: [],
       intent,
       reasoning,
       pipeline: {
-        database: { ran: false, sql: importResult.sql },
+        database: { ran: false },
         vector: { ran: false },
-        import: { 
-          ran: true, 
-          rowsAffected: importResult.rowsAffected, 
-          targetTable: importResult.targetTable,
-          error: importResult.error
-        }
+        import: { ran: false, error: "Data import from chat is disabled." }
       }
     };
   }
 
   // ALWAYS check both PostgreSQL AND vector DB for every query.
-  // Even for GENERAL intent, we check both sources in case the user misspelled
-  // something or the intent analyzer misclassified the query.
-  // Only DATA_IMPORT skips the search pipelines (handled above).
   const runDB = true;
   const runVector = true;
-  console.log(`[Orchestrator] Intent=${intent} | runDB=${runDB} | runVector=${runVector} — ALWAYS checking both sources`);
+  console.log(`[Orchestrator] Intent=${intent} | runDB=${runDB} | runVector=${runVector} | Collection=${collectionName || 'auto'}`);
+
+  // Determine target collection config based on explicit tab click or query keywords
+  const lowerQuery = query.toLowerCase();
+  let targetCollectionConfig = COLLECTION_MAP[collectionName || ''];
+
+  if (!targetCollectionConfig) {
+    if (lowerQuery.includes("sp-7") || lowerQuery.includes("sp7") || lowerQuery.includes("sp 7") || lowerQuery.includes("dead-loads") || lowerQuery.includes("dead load")) {
+      targetCollectionConfig = COLLECTION_MAP["sp-7"];
+    } else if (lowerQuery.includes("aci")) {
+      targetCollectionConfig = COLLECTION_MAP["ACI"];
+    } else if (lowerQuery.includes("bs code") || lowerQuery.includes("bs-code")) {
+      targetCollectionConfig = COLLECTION_MAP["BS Codes_Str"];
+    } else if (lowerQuery.includes("eurocode") || lowerQuery.includes("euro code")) {
+      targetCollectionConfig = COLLECTION_MAP["Euro Codes"];
+    } else {
+      targetCollectionConfig = COLLECTION_MAP["IS CODE 2"];
+    }
+  }
 
   // ── Step 2: Concurrent Pipeline Execution ─────────────────────
-  const [dbResult, vectorResult, isCodeRetrieved] = await Promise.all([
+  const [dbResult, vectorResult, codeCollectionRetrieved] = await Promise.all([
     runDB ? runDatabasePipeline(query, departmentId) : Promise.resolve(null),
     runVector ? runVectorPipeline(query, departmentId, chatHistory) : Promise.resolve({ chunks: [], error: undefined }),
     (async () => {
       try {
         const { retrievalService } = require('../isCode/retrieval.service');
-        return await retrievalService.retrieveRelevantChunks("is_code", query, 12);
+        return await retrievalService.retrieveRelevantChunks(targetCollectionConfig.collection, query, 12);
       } catch (err) {
-        console.error("[Orchestrator] isCode retrieval failed:", err);
+        console.error(`[Orchestrator] ${targetCollectionConfig.sourceLabel} retrieval failed:`, err);
         return [];
       }
     })()
   ]);
 
   let isCodeChunks: any[] = [];
-  if (isCodeRetrieved && isCodeRetrieved.length > 0) {
-    isCodeChunks = isCodeRetrieved.map((r: any, idx: number) => ({
+  if (codeCollectionRetrieved && codeCollectionRetrieved.length > 0) {
+    isCodeChunks = codeCollectionRetrieved.map((r: any, idx: number) => ({
       content: `[Page ${r.pageNumber}] [Chapter ${r.chapter || ''}] [Section ${r.section || ''}]\n${r.text}`,
-      source: `IS-CODE-2026.pdf (Page ${r.pageNumber})`,
+      source: `${r.source && r.source !== targetCollectionConfig.collection ? r.source : targetCollectionConfig.sourceLabel} (Page ${r.pageNumber})`,
       score: 1.0 - (idx * 0.01),
       semantic_score: 1.0,
       lexical_score: 1.0,
       section_path: `${r.chapter || ''} / ${r.section || ''} / ${r.subsection || ''}`,
       content_types: [r.contentType],
       chunk_index: idx,
-      document_id: "IS-CODE-2026",
+      document_id: targetCollectionConfig.documentId,
       images: r.cloudinary_url ? [{
         url: r.cloudinary_url,
-        caption: `Figure/Diagram from IS-CODE-2026, Page ${r.pageNumber}`,
-        alt_text: `IS-CODE-2026 Diagram Page ${r.pageNumber}`
+        caption: `Figure/Diagram from ${targetCollectionConfig.sourceLabel}, Page ${r.pageNumber}`,
+        alt_text: `${targetCollectionConfig.sourceLabel} Diagram Page ${r.pageNumber}`
       }] : undefined,
     }));
   }
 
-  // Combine isCode chunks with normal vector chunks
+  // Combine code chunks with normal vector chunks
   const allVectorChunks = [...(vectorResult?.chunks || []), ...isCodeChunks];
 
   // ── Step 3: Merge Context ─────────────────────────────────────
@@ -212,10 +166,9 @@ export async function orchestrateHybridQuery(
     chatHistory
   );
 
-  const lowerQuery = query.toLowerCase();
-  const isisCodeQuery = lowerQuery.includes("is-code") || lowerQuery.includes("iscode") || lowerQuery.includes("is code") || lowerQuery.includes("dead-loads") || lowerQuery.includes("sp-7") || lowerQuery.includes("sp7") || lowerQuery.includes("sp 7");
+  const isCodeOrSp7Query = !!collectionName || lowerQuery.includes("is-code") || lowerQuery.includes("iscode") || lowerQuery.includes("is code") || lowerQuery.includes("dead-loads") || lowerQuery.includes("sp-7") || lowerQuery.includes("sp7") || lowerQuery.includes("sp 7") || lowerQuery.includes("aci") || lowerQuery.includes("bs code") || lowerQuery.includes("eurocode");
 
-  if (isisCodeQuery || isCodeChunks.length > 0) {
+  if (isCodeOrSp7Query || isCodeChunks.length > 0) {
     mergedContext.formattedContext = `SYSTEM INSTRUCTION FOR THIS QUERY: You are an expert assistant. Rules: 1. Answer ONLY from retrieved context. 2. Never hallucinate. 3. Always cite page number. 4. Always cite section number. 5. If answer is unavailable, say: 'The requested information is not available in the provided documents.'\n\n` + mergedContext.formattedContext;
   }
 

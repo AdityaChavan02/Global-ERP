@@ -17,7 +17,7 @@ async function runVrfExpirySweep() {
     }
 }
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
     runVrfExpirySweep();
     setInterval(runVrfExpirySweep, VRF_EXPIRY_SWEEP_INTERVAL_MS);

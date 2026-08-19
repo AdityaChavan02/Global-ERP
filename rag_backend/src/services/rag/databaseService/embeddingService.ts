@@ -1,21 +1,11 @@
-import { OpenAI } from "openai";
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+
+import axios from "axios";
 import { pcaService } from "./pcaService";
 
-const COHERE_API_KEY = process.env.COHERE_API_KEY || "YOUR_COHERE_API_KEY";
-const COHERE_MODEL = process.env.COHERE_MODEL || "embed-english-v3.0";
-
-const secondaryClient = new OpenAI({
-  apiKey: process.env.VOYAGE_API_KEY || "YOUR_VOYAGE_API_KEY",
-  baseURL: "https://api.voyageai.com/v1"
-});
-const SECONDARY_MODEL = process.env.VOYAGE_MODEL || "voyage-3";
-
-const fallbackClient = new OpenAI({
-  apiKey: process.env.OPENROUTER_API_KEY || "YOUR_OPENROUTER_API_KEY",
-  baseURL: "https://openrouter.ai/api/v1",
-});
-const FALLBACK_MODEL = process.env.OPENROUTER_EMBEDDING_MODEL || "nvidia/llama-nemotron-embed-vl-1b-v2:free";
-const MAX_RETRIES = 10;
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "YOUR_OPENROUTER_API_KEY";
+const OPENROUTER_EMBEDDING_MODEL = process.env.OPENROUTER_EMBEDDING_MODEL || "nvidia/llama-nemotron-embed-vl-1b-v2:free";
+const MAX_RETRIES = 5;
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -27,24 +17,36 @@ async function embedWithRetry(text: string): Promise<number[]> {
   let attempt = 0;
   while (attempt < MAX_RETRIES) {
     try {
-      const fallbackResponse = await fallbackClient.embeddings.create({
-        model: FALLBACK_MODEL,
-        input: text,
-        encoding_format: "float"
-      });
-      const embedding = fallbackResponse.data?.[0]?.embedding;
-      if (embedding) return embedding;
-      throw new Error("Empty embedding from OpenRouter");
+      const response = await axios.post(
+        "https://openrouter.ai/api/v1/embeddings",
+        {
+          model: OPENROUTER_EMBEDDING_MODEL,
+          input: text,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          timeout: 15000,
+        }
+      );
+
+      const embedding = response.data?.data?.[0]?.embedding;
+      if (embedding && Array.isArray(embedding)) {
+        return embedding;
+      }
+      throw new Error("Invalid or empty embedding response from OpenRouter");
     } catch (error: any) {
       attempt++;
-      console.warn(`[EmbeddingService] Attempt ${attempt} failed: ${error.message}`);
+      const errDetail = error.response?.data?.error?.message || error.message;
+      console.warn(`[EmbeddingService] Attempt ${attempt} failed: ${errDetail}`);
       
       if (attempt >= MAX_RETRIES) {
-        throw new Error(`[EmbeddingService] Failed after ${MAX_RETRIES} attempts. Last error: ${error.message}`);
+        throw new Error(`[EmbeddingService] Failed after ${MAX_RETRIES} attempts. Last error: ${errDetail}`);
       }
       
-      // Exponential backoff
-      const waitTime = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+      const waitTime = Math.pow(2, attempt) * 500 + Math.random() * 500;
       console.log(`[EmbeddingService] Waiting ${Math.round(waitTime)}ms before next retry...`);
       await delay(waitTime);
     }
@@ -58,45 +60,15 @@ export async function generateRawEmbedding(text: string): Promise<number[]> {
 
 export async function generateRawEmbeddings(texts: string[], batchDelayMs: number = 200): Promise<number[][]> {
   const results: number[][] = [];
-  const BATCH_SIZE = 25; // Safe limit for Cohere and Voyage token limits
 
-  for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-    const batch = texts.slice(i, i + BATCH_SIZE);
-    let attempt = 0;
-    let batchResults: number[][] | null = null;
-    
-    while (attempt < MAX_RETRIES) {
-      try {
-        const fallbackResponse = await fallbackClient.embeddings.create({
-          model: FALLBACK_MODEL,
-          input: batch as any,
-          encoding_format: "float"
-        });
-        batchResults = fallbackResponse.data.map(d => d.embedding);
-        break; // Success, break retry loop
-      } catch (error: any) {
-        attempt++;
-        console.warn(`[EmbeddingService] Batch attempt ${attempt} failed: ${error.message}`);
-        
-        if (attempt >= MAX_RETRIES) {
-          throw new Error(`[EmbeddingService] Batch failed after ${MAX_RETRIES} attempts. Last error: ${error.message}`);
-        }
-        
-        const waitTime = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
-        console.log(`[EmbeddingService] Waiting ${Math.round(waitTime)}ms before next retry...`);
-        await delay(waitTime);
-      }
-    }
-    
-    if (batchResults) {
-      results.push(...batchResults);
-    }
-    
-    console.log(`[EmbeddingService] Embedded ${Math.min(i + BATCH_SIZE, texts.length)}/${texts.length} chunks...`);
-    if (i + BATCH_SIZE < texts.length && batchDelayMs > 0) {
-      await delay(batchDelayMs); // Base delay between batches to respect rate limits
+  for (let i = 0; i < texts.length; i++) {
+    const emb = await embedWithRetry(texts[i]);
+    results.push(emb);
+    if (i < texts.length - 1 && batchDelayMs > 0) {
+      await delay(batchDelayMs);
     }
   }
+
   return results;
 }
 

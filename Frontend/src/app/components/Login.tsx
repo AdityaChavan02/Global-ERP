@@ -26,6 +26,8 @@ export default function Login() {
                 navigate('/structural-dashboard');
             } else if (parsedUser?.department_id === 'dept-pmg') {
                 navigate('/pmg-dashboard');
+            } else if (parsedUser?.department_id === 'dept-delivery') {
+                navigate('/delivery-head-dashboard');
             } else {
                 navigate('/chat');
             }

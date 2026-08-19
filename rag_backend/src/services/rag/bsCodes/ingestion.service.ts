@@ -7,7 +7,7 @@ import { embeddingService } from './embedding.service';
 import { qdrantService } from './qdrant.service';
 import { imageProcessingService } from './image-processing.service';
 import { ocrFilteringService } from '../shared/ocr-filtering.service';
-import { uploadImageToR2 } from '../shared/r2-storage.service';
+import { uploadImageToStorage as uploadImageToR2 } from '../shared/r2-storage.service';
 import * as path from 'path';
 
 const prisma = new PrismaClient();

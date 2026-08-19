@@ -55,16 +55,16 @@ Your task is to generate a valid bulk UPSERT SQL statement to save data into the
 `;
 
 export async function processDataImport(
-  cloudinaryUrl: string,
+  fileUrl: string,
   departmentId?: string
 ): Promise<{ sql: string; explanation: string; targetTable: string; rowsAffected: number; error?: string }> {
   try {
-    // 1. Fetch the file from Cloudinary
-    if (!cloudinaryUrl) {
+    // 1. Fetch the file from the provided URL
+    if (!fileUrl) {
       return { sql: "", explanation: "", targetTable: "", rowsAffected: 0, error: "No file URL provided for data import." };
     }
 
-    const response = await fetch(cloudinaryUrl);
+    const response = await fetch(fileUrl);
     if (!response.ok) {
       return { sql: "", explanation: "", targetTable: "", rowsAffected: 0, error: "Failed to download the uploaded file for import." };
     }

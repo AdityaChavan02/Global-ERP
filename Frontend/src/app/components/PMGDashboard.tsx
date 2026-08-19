@@ -41,6 +41,7 @@ import {
   Presentation
 } from "lucide-react";
 import pptxgen from "pptxgenjs";
+import PMGFinancialTracker from "./PMGFinancialTracker";
 import coverSlideImage from "../../imports/image-19.png";
 import companyLogoImage from "../../imports/image-1.png";
 import MasterVendorsTable, { MasterVendor } from "./MasterVendorsTable";
@@ -135,6 +136,7 @@ type WarRoomTab =
   | "plan30"
   | "scrum"
   | "www"
+  | "billing-collection"
   | "premortem"
   | "vendor-master";
 
@@ -776,9 +778,43 @@ export default function PMGDashboard() {
   );
 
   // ── GENERATE DYNAMIC WEEKLY REPORT PPT ──
-  const generatePresentation = () => {
+  const getMonThuWeekRange = (d = new Date()) => {
+  const mon = new Date(d);
+  const diffToMon = d.getDay() === 0 ? -6 : 1 - d.getDay();
+  mon.setDate(d.getDate() + diffToMon);
+  const thu = new Date(mon);
+  thu.setDate(mon.getDate() + 3);
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  };
+  return `Week (${formatDate(mon)} - ${formatDate(thu)}, Mon-Thu)`;
+};
+
+const generatePresentation = async () => {
     try {
-      const pptx = new pptxgen();
+      const weekRange = getMonThuWeekRange();
+    let weeklyUpdates: any[] = [];
+    let deliveryRemarks: any[] = [];
+    try {
+      const res = await fetch('/api/pmg/weekly-updates?weekIdentifier=' + encodeURIComponent(weekRange));
+      const data = await res.json();
+      if (data.success && Array.isArray(data.updates)) {
+        weeklyUpdates = data.updates;
+      }
+    } catch (err) {
+      console.warn("Error fetching weekly updates for PPT:", err);
+    }
+    try {
+      const res = await fetch('/api/pmg/delivery-remarks?weekIdentifier=' + encodeURIComponent(weekRange));
+      const data = await res.json();
+      if (data.success && Array.isArray(data.remarks)) {
+        deliveryRemarks = data.remarks;
+      }
+    } catch (err) {
+      console.warn("Error fetching delivery remarks for PPT:", err);
+    }
+
+    const pptx = new pptxgen();
       
       // Set to 16:9 widescreen layout
       pptx.layout = "LAYOUT_16x9";
@@ -873,7 +909,16 @@ export default function PMGDashboard() {
       };
 
       // Helper to generate dynamic remarks for the project progress table
-      const getProjectRemarks = (projId: string, projectName: string) => {
+      const getProjectRemarks = (projId: string, projectName: string, deliveryRemarks: any[] = []) => {
+        const deliveryRemarkObj = deliveryRemarks.find((r: any) => r.projectId === projId);
+        if (deliveryRemarkObj && deliveryRemarkObj.remark && deliveryRemarkObj.remark.trim()) {
+          return deliveryRemarkObj.remark.split(/\r?\n/).map((line: string) => {
+            if (!line.trim()) return "";
+            return line.trim().startsWith("•") || line.trim().startsWith("-") || line.trim().startsWith("*")
+              ? line.trim()
+              : `• ${line.trim()}`;
+          }).filter(Boolean).join("\n");
+        }
         if (projectName.toLowerCase().includes("guyana")) {
           return "• Overall project is put on hold pending statutory clearances.";
         }
@@ -927,7 +972,7 @@ export default function PMGDashboard() {
         const srNo = `${idx + 1}.`;
         const overallProgress = getProgressStats(proj.projectId, proj.projectId === "1002" ? "88%" : proj.projectId === "1007" ? "28%" : proj.projectId === "1006" ? "20%" : proj.projectId === "1008" ? "6%" : "—");
         const status = getProjectStatus(proj.projectId, proj.projectName);
-        const remarks = getProjectRemarks(proj.projectId, proj.projectName);
+        const remarks = getProjectRemarks(proj.projectId, proj.projectName, deliveryRemarks);
         tableRows.push([srNo, proj.projectName, overallProgress, status, remarks]);
       });
 
@@ -1122,8 +1167,59 @@ export default function PMGDashboard() {
                              proj.projectId === "1006" ? "Space clash between chiller piping and main truss." :
                              "No critical blockages reported.";
 
-        const statusText = getDynamicCurrentStatus(proj.projectId, baseStatus);
-        const upcomingText = getDynamicUpcoming(proj.projectId, baseUpcoming);
+        // Group and accumulate HOD updates for this project
+        const projUpdates = weeklyUpdates.filter((u: any) => u.projectId === proj.projectId);
+        let statusText = "";
+        let upcomingText = "";
+
+        if (projUpdates.length > 0) {
+          const statusLines: string[] = [];
+          const upcomingLines: string[] = [];
+          const deptOrder = [
+            { key: "Architecture", label: "Architectural" },
+            { key: "Structural", label: "Structural" },
+            { key: "Mechanical", label: "Mechanical" },
+            { key: "Electrical", label: "Electrical" },
+            { key: "PHE&FF", label: "PHE & FF" }
+          ];
+
+          deptOrder.forEach(dept => {
+            const update = projUpdates.find((u: any) => u.department === dept.key);
+            if (update && update.currentStatus && update.currentStatus.trim()) {
+              statusLines.push(`${dept.label}:-`);
+              update.currentStatus.split(/\r?\n/).forEach((line: string) => {
+                if (line.trim()) {
+                  const cleanedLine = line.trim().startsWith("•") || line.trim().startsWith("-") || line.trim().startsWith("*")
+                    ? line.trim().substring(1).trim()
+                    : line.trim();
+                  statusLines.push(`• ${cleanedLine}`);
+                }
+              });
+            }
+
+            if (update && update.upcomingPlan && update.upcomingPlan.trim()) {
+              upcomingLines.push(`${dept.label}:-`);
+              update.upcomingPlan.split(/\r?\n/).forEach((line: string) => {
+                if (line.trim()) {
+                  const cleanedLine = line.trim().startsWith("•") || line.trim().startsWith("-") || line.trim().startsWith("*")
+                    ? line.trim().substring(1).trim()
+                    : line.trim();
+                  upcomingLines.push(`• ${cleanedLine}`);
+                }
+              });
+            }
+          });
+
+          statusText = statusLines.join("\n");
+          upcomingText = upcomingLines.join("\n");
+        }
+
+        if (!statusText) {
+          statusText = getDynamicCurrentStatus(proj.projectId, baseStatus);
+        }
+        if (!upcomingText) {
+          upcomingText = getDynamicUpcoming(proj.projectId, baseUpcoming);
+        }
         const blockageText = getDynamicBlockage(proj.projectId, baseBlockage);
 
         // Bottom text columns layout
@@ -1209,6 +1305,7 @@ export default function PMGDashboard() {
             { id: "plan30", label: "30 Days Plan", icon: Clock, badge: "Monthly Critical" },
             { id: "scrum", label: "Weekly Scrum", icon: Kanban, badge: "Sprint Execution" },
             { id: "www", label: "WWW Sheet", icon: FileCheck, badge: "Action Tracker" },
+            { id: "billing-collection", label: "Billing & Collection", icon: BarChart3, badge: "Financials" },
             { id: "premortem", label: "Backlog & Premortem", icon: AlertTriangle, badge: "Risk Mitigation" },
             { id: "vendor-master", label: "Vendor Master Data", icon: UserCheck, badge: "Procurement Registry" },
           ].map((tab) => {
@@ -1244,78 +1341,7 @@ export default function PMGDashboard() {
           {/* 1. PROJECT OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
-              {/* ── AUTO-GENERATED OVERDUE DELIVERABLES BACKLOG ── */}
-              {(() => {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const overdueItems = deliverables.filter((d: any) => {
-                  if (!d.deadline) return false;
-                  const dl = new Date(d.deadline);
-                  dl.setHours(0, 0, 0, 0);
-                  return dl < today && d.status !== "Approved";
-                });
-                if (overdueItems.length === 0) return null;
-                return (
-                  <div className="bg-white rounded-2xl border border-rose-200 shadow-sm p-6 space-y-4">
-                    <div className="flex items-center justify-between border-b border-rose-100 pb-4">
-                      <div>
-                        <h2 className="text-base font-black text-rose-800 tracking-wide uppercase flex items-center gap-2">
-                          <Clock className="w-5 h-5 text-rose-600" /> Overdue Deliverables Backlog
-                          <span className="ml-2 px-2.5 py-0.5 bg-rose-100 text-rose-700 rounded-full text-[11px] font-bold">{overdueItems.length} Overdue</span>
-                        </h2>
-                        <p className="text-xs text-rose-500 mt-0.5">Auto-generated from deliverables past deadline that are not yet Approved/Issued</p>
-                      </div>
-                    </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs border border-rose-200 rounded-xl">
-                        <thead className="bg-rose-700 text-white font-bold uppercase tracking-wider">
-                          <tr>
-                            <th className="py-3 px-4 border-b border-rose-700">Sr</th>
-                            <th className="py-3 px-4 border-b border-rose-700">Project</th>
-                            <th className="py-3 px-4 border-b border-rose-700">Drawing No</th>
-                            <th className="py-3 px-4 border-b border-rose-700">Description</th>
-                            <th className="py-3 px-4 border-b border-rose-700">Department</th>
-                            <th className="py-3 px-4 border-b border-rose-700">Status</th>
-                            <th className="py-3 px-4 border-b border-rose-700">Deadline</th>
-                            <th className="py-3 px-4 border-b border-rose-700">Days Overdue</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-rose-100 text-gray-700 font-medium">
-                          {overdueItems.map((d: any, idx: number) => {
-                            const dl = new Date(d.deadline);
-                            const daysOver = Math.ceil((today.getTime() - dl.getTime()) / (1000 * 60 * 60 * 24));
-                            return (
-                              <tr key={d.id || idx} className="hover:bg-rose-50/40 transition-colors">
-                                <td className="py-3 px-4 font-bold text-gray-500">{idx + 1}</td>
-                                <td className="py-3 px-4">
-                                  <span className="font-mono font-bold text-[#010073]">{d.projectId}</span>
-                                  <span className="block text-[10px] text-gray-500">{d.projectName}</span>
-                                </td>
-                                <td className="py-3 px-4 font-mono font-bold text-gray-800 text-[11px]">{d.drawingNo}</td>
-                                <td className="py-3 px-4 font-semibold text-gray-800">{d.description}</td>
-                                <td className="py-3 px-4">
-                                  <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[10px] font-bold">{d.department}</span>
-                                </td>
-                                <td className="py-3 px-4">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                    d.status === "Pending" ? "bg-gray-100 text-gray-600" : "bg-amber-100 text-amber-700"
-                                  }`}>{d.status}</span>
-                                </td>
-                                <td className="py-3 px-4 font-mono text-rose-700 font-bold">{dl.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
-                                <td className="py-3 px-4">
-                                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-black ${
-                                    daysOver >= 7 ? "bg-rose-100 text-rose-700" : daysOver >= 3 ? "bg-amber-100 text-amber-700" : "bg-yellow-100 text-yellow-700"
-                                  }`}>{daysOver} day{daysOver !== 1 ? "s" : ""}</span>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                );
-              })()}
+
 
               <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
@@ -1961,9 +1987,88 @@ export default function PMGDashboard() {
           )}
 
           {/* 6. BACKLOG & PREMORTEM */}
+          {activeTab === "billing-collection" && (
+            <div className="space-y-6">
+              <PMGFinancialTracker />
+            </div>
+          )}
+
           {activeTab === "premortem" && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+              {/* ── AUTO-GENERATED OVERDUE DELIVERABLES BACKLOG ── */}
+                            {(() => {
+                              const today = new Date();
+                              today.setHours(0, 0, 0, 0);
+                              const overdueItems = deliverables.filter((d: any) => {
+                                if (!d.deadline) return false;
+                                const dl = new Date(d.deadline);
+                                dl.setHours(0, 0, 0, 0);
+                                return dl < today && d.status !== "Approved";
+                              });
+                              if (overdueItems.length === 0) return null;
+                              return (
+                                <div className="bg-white rounded-2xl border border-rose-200 shadow-sm p-6 space-y-4">
+                                  <div className="flex items-center justify-between border-b border-rose-100 pb-4">
+                                    <div>
+                                      <h2 className="text-base font-black text-rose-800 tracking-wide uppercase flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-rose-600" /> Overdue Deliverables Backlog
+                                        <span className="ml-2 px-2.5 py-0.5 bg-rose-100 text-rose-700 rounded-full text-[11px] font-bold">{overdueItems.length} Overdue</span>
+                                      </h2>
+                                      <p className="text-xs text-rose-500 mt-0.5">Auto-generated from deliverables past deadline that are not yet Approved/Issued</p>
+                                    </div>
+                                  </div>
+                                  <div className="overflow-x-auto">
+                                    <table className="w-full text-left text-xs border border-rose-200 rounded-xl">
+                                      <thead className="bg-rose-700 text-white font-bold uppercase tracking-wider">
+                                        <tr>
+                                          <th className="py-3 px-4 border-b border-rose-700">Sr</th>
+                                          <th className="py-3 px-4 border-b border-rose-700">Project</th>
+                                          <th className="py-3 px-4 border-b border-rose-700">Drawing No</th>
+                                          <th className="py-3 px-4 border-b border-rose-700">Description</th>
+                                          <th className="py-3 px-4 border-b border-rose-700">Department</th>
+                                          <th className="py-3 px-4 border-b border-rose-700">Status</th>
+                                          <th className="py-3 px-4 border-b border-rose-700">Deadline</th>
+                                          <th className="py-3 px-4 border-b border-rose-700">Days Overdue</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-rose-100 text-gray-700 font-medium">
+                                        {overdueItems.map((d: any, idx: number) => {
+                                          const dl = new Date(d.deadline);
+                                          const daysOver = Math.ceil((today.getTime() - dl.getTime()) / (1000 * 60 * 60 * 24));
+                                          return (
+                                            <tr key={d.id || idx} className="hover:bg-rose-50/40 transition-colors">
+                                              <td className="py-3 px-4 font-bold text-gray-500">{idx + 1}</td>
+                                              <td className="py-3 px-4">
+                                                <span className="font-mono font-bold text-[#010073]">{d.projectId}</span>
+                                                <span className="block text-[10px] text-gray-500">{d.projectName}</span>
+                                              </td>
+                                              <td className="py-3 px-4 font-mono font-bold text-gray-800 text-[11px]">{d.drawingNo}</td>
+                                              <td className="py-3 px-4 font-semibold text-gray-800">{d.description}</td>
+                                              <td className="py-3 px-4">
+                                                <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[10px] font-bold">{d.department}</span>
+                                              </td>
+                                              <td className="py-3 px-4">
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                                  d.status === "Pending" ? "bg-gray-100 text-gray-600" : "bg-amber-100 text-amber-700"
+                                                }`}>{d.status}</span>
+                                              </td>
+                                              <td className="py-3 px-4 font-mono text-rose-700 font-bold">{dl.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                                              <td className="py-3 px-4">
+                                                <span className={`px-2.5 py-1 rounded-full text-[11px] font-black ${
+                                                  daysOver >= 7 ? "bg-rose-100 text-rose-700" : daysOver >= 3 ? "bg-amber-100 text-amber-700" : "bg-yellow-100 text-yellow-700"
+                                                }`}>{daysOver} day{daysOver !== 1 ? "s" : ""}</span>
+                                              </td>
+                                            </tr>
+                                          );
+                                        })}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+
+                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                   <div>
                     <h2 className="text-base font-black text-gray-900 tracking-wide uppercase flex items-center gap-2">
