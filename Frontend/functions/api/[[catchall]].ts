@@ -1,4 +1,4 @@
-const BACKEND_URL = "https://YOUR_BACKEND_NAME.onrender.com";
+const BACKEND_URL = "https://example.invalid";
 
 export const onRequest: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
