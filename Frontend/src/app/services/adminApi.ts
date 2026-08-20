@@ -81,6 +81,8 @@ export interface EmployeeData {
   place?: string;
   date?: string;
   photoDataUrl?: string;
+  ctcPA?: string;
+  ctcBreakdown?: any;
   created_at?: string;
   updated_at?: string;
 }

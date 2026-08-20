@@ -177,6 +177,8 @@ model Employee {
   place               String?
   date                String?
   photoDataUrl        String?
+  ctcPA               String?
+  ctcBreakdown        Json?
 
   createdBy  String?
   updatedBy  String?

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink } from "lucide-react";
+import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import ZstdDocumentLink from './ZstdDocumentLink';
@@ -414,6 +414,8 @@ interface MasterRecord {
   id: string;
   candidateId?: string;
   savedAt: string;
+  ctcPA?: string;
+  ctcBreakdown?: any;
   form: StoredOnboardingForm;
 }
 
@@ -1909,6 +1911,90 @@ export default function AdminDashboard() {
   const [offerLetterData, setOfferLetterData] = useState<any | null>(null);
   const [offerLettersList, setOfferLettersList] = useState<OfferLetterData[]>([]);
 
+  // CTC PA & Breakdown Modal State
+  const [ctcModalRecord, setCtcModalRecord] = useState<MasterRecord | null>(null);
+  const [ctcInput, setCtcInput] = useState<string>("");
+  const [ctcSaving, setCtcSaving] = useState<boolean>(false);
+
+  const handleOpenCtcModal = (record: MasterRecord) => {
+    setCtcModalRecord(record);
+    const existingCtc = record.ctcPA || (record.form as any)?.ctcPA || (record.form as any)?.ctc || "";
+    setCtcInput(existingCtc);
+  };
+
+  const handleSaveCtc = async () => {
+    if (!ctcModalRecord) return;
+    try {
+      setCtcSaving(true);
+      const ctcVal = ctcInput.trim();
+      const numCtc = Number(ctcVal);
+      const breakdown = calculateCTCBreakdown(isNaN(numCtc) ? 0 : numCtc);
+
+      await updateEmployee(ctcModalRecord.id, {
+        ctcPA: ctcVal,
+        ctcBreakdown: breakdown as any,
+      });
+
+      setMasterData((prev) =>
+        prev.map((item) =>
+          item.id === ctcModalRecord.id
+            ? { ...item, ctcPA: ctcVal, ctcBreakdown: breakdown, form: { ...item.form, ctcPA: ctcVal, ctcBreakdown: breakdown } }
+            : item
+        )
+      );
+
+      setCtcModalRecord(null);
+      notify.success("CTC PA & Salary Breakdown updated successfully!");
+    } catch (e: any) {
+      console.error("Failed to update CTC PA:", e);
+      notify.error(e.message || "Failed to update CTC PA");
+    } finally {
+      setCtcSaving(false);
+    }
+  };
+
+  const handleGeneratePayslipForRecord = (record: MasterRecord) => {
+    const ctcVal = Number(record.ctcPA || (record.form as any)?.ctcPA || 0);
+    const breakdown = record.ctcBreakdown || calculateCTCBreakdown(ctcVal);
+    const m = breakdown.monthlyBreakdown || {};
+
+    const now = new Date();
+    const currentMonthYear = now.toLocaleString("default", { month: "long", year: "numeric" });
+
+    const payslipData = {
+      employeeCode: record.id,
+      employeeName: record.form.name || "Employee",
+      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "—"),
+      designation: record.form.designation || "N/A",
+      workingDays: 26,
+      lopDays: 0,
+      bankName: (record.form as any)?.bankName || "HDFC Bank",
+      bankAccount: (record.form as any)?.accountNumber || "—",
+      uan: (record.form as any)?.uanNo || "—",
+      pan: (record.form as any)?.panNo || "—",
+      payMonth: currentMonthYear,
+      earnings: [
+        { name: "Basic Salary", amount: m.basicSalary || ((breakdown.basicSalary || 0) / 12), ytd: (m.basicSalary || (breakdown.basicSalary || 0)) },
+        { name: "House Rent Allowance (HRA)", amount: m.hra || ((breakdown.hra || 0) / 12), ytd: (m.hra || (breakdown.hra || 0)) },
+        { name: "Conveyance Allowance", amount: m.conveyanceAllowance || ((breakdown.conveyanceAllowance || 0) / 12), ytd: (m.conveyanceAllowance || (breakdown.conveyanceAllowance || 0)) },
+        { name: "Medical Allowance", amount: m.medicalAllowance || ((breakdown.medicalAllowance || 0) / 12), ytd: (m.medicalAllowance || (breakdown.medicalAllowance || 0)) },
+        { name: "Special / Flexi Allowance", amount: m.flexiAllowance || ((breakdown.flexiAllowance || 0) / 12), ytd: (m.flexiAllowance || (breakdown.flexiAllowance || 0)) },
+      ],
+      deductions: [
+        { name: "Provident Fund (EPF)", amount: m.pf || ((breakdown.pf || 0) / 12), ytd: (m.pf || (breakdown.pf || 0)) },
+        { name: "Professional Tax (PT)", amount: m.pt || ((breakdown.pt || 0) / 12), ytd: (m.pt || (breakdown.pt || 0)) },
+        { name: "ESI Contribution", amount: m.esi || ((breakdown.esi || 0) / 12), ytd: (m.esi || (breakdown.esi || 0)) },
+        { name: "TDS / Income Tax", amount: m.tds || ((breakdown.tds || 0) / 12), ytd: (m.tds || (breakdown.tds || 0)) },
+      ],
+      employerContributes: [
+        { name: "Employer PF Contribution", amount: m.pfEmployer || ((breakdown.pfEmployer || 0) / 12), ytd: (m.pfEmployer || (breakdown.pfEmployer || 0)) },
+        { name: "Employer ESI Contribution", amount: m.esiEmployer || ((breakdown.esiEmployer || 0) / 12), ytd: (m.esiEmployer || (breakdown.esiEmployer || 0)) },
+      ],
+    };
+
+    openPrintableWindow(buildPayslipHtml(payslipData));
+  };
+
   // Payslip form states
   const [payslipEmployeeCode, setPayslipEmployeeCode] = useState("AS2111");
   const [payslipEmployeeName, setPayslipEmployeeName] = useState("ANAND CHOUDHARY");
@@ -2068,7 +2154,19 @@ export default function AdminDashboard() {
       const offset = page * limit;
       const res: any = await getEmployeesPaged({ search: search?.trim() || undefined, limit, offset });
       if (res && res.success) {
-        setMasterData(res.data.map((m: any) => ({ id: m.EMPNO, candidateId: m.candidateId || undefined, savedAt: m.created_at || m.updated_at, form: { ...m, employeeNumber: m.EMPNO } })));
+        setMasterData(res.data.map((m: any) => ({
+          id: m.EMPNO,
+          candidateId: m.candidateId || undefined,
+          savedAt: m.created_at || m.updated_at,
+          ctcPA: m.ctcPA || m.formData?.ctcPA || m.formData?.annualCTC || "",
+          ctcBreakdown: m.ctcBreakdown || m.formData?.ctcBreakdown || null,
+          form: {
+            ...m,
+            employeeNumber: m.EMPNO,
+            ctcPA: m.ctcPA || m.formData?.ctcPA || m.formData?.annualCTC || "",
+            ctcBreakdown: m.ctcBreakdown || m.formData?.ctcBreakdown || null,
+          }
+        })));
         setMasterTotal(typeof res.total === 'number' ? res.total : null);
       }
     } catch (e) {
@@ -3773,6 +3871,7 @@ export default function AdminDashboard() {
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Designation</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Department</th>
+                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">CTC (P.A.)</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Saved</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Documents</th>
                       <th className="px-4 py-3 text-center text-white uppercase tracking-wider text-xs">Actions</th>
@@ -3781,7 +3880,7 @@ export default function AdminDashboard() {
                   <tbody className="divide-y divide-gray-100">
                     {filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees found for this department"}
                         </td>
                       </tr>
@@ -3799,6 +3898,34 @@ export default function AdminDashboard() {
                           </td>
                           <td className="px-4 py-3 text-gray-700">{record.form.designation || "—"}</td>
                           <td className="px-4 py-3 text-gray-700">{record.form.department || "—"}</td>
+                          <td className="px-4 py-3 text-gray-700 font-medium">
+                            {record.ctcPA ? (
+                              <div className="flex items-center gap-1.5">
+                                <div>
+                                  <span className="font-semibold text-emerald-700 text-xs">
+                                    ₹{Number(record.ctcPA).toLocaleString('en-IN')}
+                                  </span>
+                                  <span className="block text-[10px] text-gray-400">
+                                    ₹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
+                                  </span>
+                                </div>
+                                <button
+                                  onClick={() => handleOpenCtcModal(record)}
+                                  className="p-1 text-gray-400 hover:text-[#010073] hover:bg-gray-100 rounded transition-colors"
+                                  title="Edit CTC / Breakdown"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => handleOpenCtcModal(record)}
+                                className="px-2 py-1 bg-blue-50 text-[#010073] border border-blue-200 rounded text-xs hover:bg-blue-100 transition-colors font-medium flex items-center gap-1"
+                              >
+                                <Plus className="w-3 h-3" /> Add CTC
+                              </button>
+                            )}
+                          </td>
                           <td className="px-4 py-3 text-gray-700">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
                           <td className="px-4 py-3">
                             {record.form.documents ? (
@@ -3825,6 +3952,13 @@ export default function AdminDashboard() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() => handleGeneratePayslipForRecord(record)}
+                                className="p-2 rounded-lg hover:bg-blue-50 text-[#010073] transition-colors"
+                                title="Generate Monthly Payslip"
+                              >
+                                <FileText className="w-4 h-4" />
+                              </button>
                               <button
                                 onClick={() => handleDownloadAllForms(record)}
                                 className="p-2 rounded-lg hover:bg-green-50 text-green-600 transition-colors"
@@ -4113,6 +4247,151 @@ export default function AdminDashboard() {
           data={offerLetterData}
           onClose={() => setOfferLetterData(null)}
         />
+      )}
+
+      {/* ─── CTC PA & SALARY BREAKDOWN MODAL ─── */}
+      {ctcModalRecord && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-[#010073] text-white">
+              <div className="flex items-center gap-2">
+                <Calculator className="w-5 h-5 text-emerald-400" />
+                <h3 className="font-bold text-base">CTC PA & Salary Breakdown</h3>
+              </div>
+              <button
+                onClick={() => setCtcModalRecord(null)}
+                className="text-gray-300 hover:text-white p-1 rounded-lg hover:bg-white/10"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 overflow-y-auto space-y-6 text-sm">
+              {/* Employee Info Banner */}
+              <div className="bg-blue-50/70 border border-blue-100 rounded-lg p-3 flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-gray-900">{ctcModalRecord.form.name || "Employee"}</div>
+                  <div className="text-xs text-gray-600">
+                    EMPNO: <span className="font-semibold text-[#010073]">{ctcModalRecord.id}</span> | {ctcModalRecord.form.designation || "N/A"} ({ctcModalRecord.form.department || "Admin"})
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleGeneratePayslipForRecord(ctcModalRecord)}
+                  className="px-3 py-1.5 bg-[#010073] text-white rounded-lg text-xs font-semibold hover:bg-blue-900 transition-colors flex items-center gap-1.5 shadow-sm"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Preview Monthly Payslip
+                </button>
+              </div>
+
+              {/* Input Field */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Annual CTC PA (in ₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold text-base">₹</span>
+                  <input
+                    type="number"
+                    value={ctcInput}
+                    onChange={(e) => setCtcInput(e.target.value)}
+                    placeholder="e.g. 600000"
+                    className="w-full pl-8 pr-4 py-2.5 border border-gray-300 rounded-lg text-base font-semibold text-gray-900 focus:ring-2 focus:ring-[#010073] focus:outline-none"
+                  />
+                </div>
+                <p className="text-[11px] text-gray-500 mt-1">
+                  Enter the employee's total annual package. All monthly earnings and statutory deductions are automatically calculated below.
+                </p>
+              </div>
+
+              {/* Dynamic Breakdown Display */}
+              {(() => {
+                const numVal = Number(ctcInput);
+                const breakdown = calculateCTCBreakdown(isNaN(numVal) ? 0 : numVal);
+                const m = breakdown.monthlyBreakdown || {};
+
+                return (
+                  <div className="space-y-4 border-t pt-4">
+                    {/* Key Summary Cards */}
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
+                        <div className="text-[11px] font-semibold text-emerald-800 uppercase">Gross Monthly</div>
+                        <div className="text-lg font-bold text-emerald-900 mt-0.5">
+                          ₹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                      <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+                        <div className="text-[11px] font-semibold text-red-800 uppercase">Monthly Deductions</div>
+                        <div className="text-lg font-bold text-red-900 mt-0.5">
+                          ₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                        <div className="text-[11px] font-semibold text-blue-800 uppercase">Net Monthly Take-Home</div>
+                        <div className="text-lg font-bold text-[#010073] mt-0.5">
+                          ₹{Math.round(m.netSalary || 0).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Earnings & Deductions Tables */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Monthly Earnings Table */}
+                      <div className="border border-gray-200 rounded-lg overflow-hidden">
+                        <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
+                          <span>Monthly Earnings</span>
+                          <span>Amount (₹)</span>
+                        </div>
+                        <div className="divide-y divide-gray-100 text-xs">
+                          <div className="px-3 py-1.5 flex justify-between"><span>Basic Salary (50%)</span><span className="font-semibold">₹{Math.round(m.basicSalary || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>House Rent Allowance (HRA)</span><span className="font-semibold">₹{Math.round(m.hra || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Conveyance Allowance</span><span className="font-semibold">₹{Math.round(m.conveyanceAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Medical Allowance</span><span className="font-semibold">₹{Math.round(m.medicalAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Special / Flexi Allowance</span><span className="font-semibold">₹{Math.round(m.flexiAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-2 bg-emerald-50/50 font-bold text-emerald-900 flex justify-between border-t"><span>Gross Monthly Salary</span><span>₹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}</span></div>
+                        </div>
+                      </div>
+
+                      {/* Monthly Deductions Table */}
+                      <div className="border border-gray-200 rounded-lg overflow-hidden">
+                        <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
+                          <span>Monthly Deductions</span>
+                          <span>Amount (₹)</span>
+                        </div>
+                        <div className="divide-y divide-gray-100 text-xs">
+                          <div className="px-3 py-1.5 flex justify-between"><span>Employee PF (12%)</span><span className="font-semibold text-red-700">₹{Math.round(m.pf || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Professional Tax (PT)</span><span className="font-semibold text-red-700">₹{Math.round(m.pt || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Employee ESI</span><span className="font-semibold text-red-700">₹{Math.round(m.esi || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Income Tax / TDS</span><span className="font-semibold text-red-700">₹{Math.round(m.tds || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between text-gray-400 italic"><span>Employer PF Contribution</span><span>₹{Math.round(m.pfEmployer || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-2 bg-red-50/50 font-bold text-red-900 flex justify-between border-t"><span>Total Monthly Deductions</span><span>₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}</span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-3">
+              <button
+                onClick={() => setCtcModalRecord(null)}
+                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveCtc}
+                disabled={ctcSaving}
+                className="px-5 py-2 bg-[#010073] text-white rounded-lg font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md"
+              >
+                {ctcSaving ? "Saving..." : "Save CTC & Breakdown"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

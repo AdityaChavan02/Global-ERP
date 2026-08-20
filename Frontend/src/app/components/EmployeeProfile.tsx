@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useParams, useNavigate } from "react-router";
 import { ArrowLeft, User, Phone, Calendar, CreditCard, Building, Hash, Mail, ShieldCheck, MapPin, Tag, ExternalLink, FileText } from "lucide-react";
 import { getEmployeeByEmpNo, updateEmployee, type EmployeeData } from "../services/adminApi";
+import { calculateCTCBreakdown } from "../utils/ctcCalculator";
 import { getAllESISubmissions, getAllEPFSubmissions, getAllOnboardingSubmissions } from "../services/formSubmissionApi";
 import { getAssetAssignmentByEmployee } from "../services/assetApi";
 import ActivityTimeline from "./ActivityTimeline";
@@ -441,6 +442,31 @@ export default function EmployeeProfile() {
                         <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">
                             ESI and UAN details are displayed if available from master record or ESI/EPF submission. Medical insurance number can be added later.
                         </div>
+                    </Section>
+
+                    <Section title="Salary & CTC Breakdown">
+                        {(() => {
+                            const ctcVal = Number(employee.ctcPA || 0);
+                            const breakdown = employee.ctcBreakdown || calculateCTCBreakdown(ctcVal);
+                            const m = breakdown.monthlyBreakdown || {};
+
+                            return (
+                                <div className="space-y-4">
+                                    <DetailRow label="Annual CTC PA" value={employee.ctcPA ? `₹${Number(employee.ctcPA).toLocaleString('en-IN')}` : "Not set"} icon={<CreditCard size={16} />} />
+                                    <DetailRow label="Gross Monthly Salary" value={ctcVal ? `₹${Math.round(m.grossSalary || 0).toLocaleString('en-IN')}` : "Not available"} />
+                                    <DetailRow label="Net Monthly Take-Home" value={ctcVal ? `₹${Math.round(m.netSalary || 0).toLocaleString('en-IN')}` : "Not available"} />
+                                    {ctcVal > 0 && (
+                                        <div className="mt-3 p-3 bg-gray-50 border rounded-lg text-xs space-y-1.5">
+                                            <div className="font-bold text-gray-800 border-b pb-1">Monthly Earnings & Deductions:</div>
+                                            <div className="flex justify-between"><span>Basic Salary:</span><span className="font-semibold">₹{Math.round(m.basicSalary || 0).toLocaleString('en-IN')}</span></div>
+                                            <div className="flex justify-between"><span>HRA:</span><span className="font-semibold">₹{Math.round(m.hra || 0).toLocaleString('en-IN')}</span></div>
+                                            <div className="flex justify-between"><span>Allowances (Flexi/Conveyance/Med):</span><span className="font-semibold">₹{Math.round((m.conveyanceAllowance || 0) + (m.medicalAllowance || 0) + (m.flexiAllowance || 0)).toLocaleString('en-IN')}</span></div>
+                                            <div className="flex justify-between text-red-700"><span>Employee PF & PT Deductions:</span><span className="font-semibold">₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0)).toLocaleString('en-IN')}</span></div>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })()}
                     </Section>
                 </div>
 

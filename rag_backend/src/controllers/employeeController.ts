@@ -181,6 +181,8 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
         place: form.place || "",
         date: form.date || "",
         photoDataUrl: form.photoDataUrl || "",
+        ctcPA: form.ctcPA || form.annualCTC || form.ctc || "",
+        ctcBreakdown: form.ctcBreakdown || null,
         createdBy: req.user?.email || "Admin",
       },
     });
