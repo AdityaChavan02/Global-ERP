@@ -337,8 +337,17 @@ export const hrmsApi = {
   getMyAttendanceSummary: (month: string) =>
     request<ApiResponse<AttendanceSummary>>(`/attendance/my-summary?month=${encodeURIComponent(month)}`),
 
-  listAttendanceForEmployee: (empNo: string, month?: string) =>
-    request<ApiResponse<AttendanceRecord[]>>(`/employee/${encodeURIComponent(empNo)}/attendance${month ? `?month=${encodeURIComponent(month)}` : ""}`),
+  listAttendanceForEmployee: (empNo: string, opts?: { month?: string; from?: string; to?: string }) => {
+    const params = new URLSearchParams();
+    if (opts?.from && opts?.to) {
+      params.set("from", opts.from);
+      params.set("to", opts.to);
+    } else if (opts?.month) {
+      params.set("month", opts.month);
+    }
+    const qs = params.toString();
+    return request<ApiResponse<AttendanceRecord[]>>(`/employee/${encodeURIComponent(empNo)}/attendance${qs ? `?${qs}` : ""}`);
+  },
 
   getAttendanceSummaryForEmployee: (empNo: string, month: string) =>
     request<ApiResponse<AttendanceSummary>>(`/employee/${encodeURIComponent(empNo)}/attendance-summary?month=${encodeURIComponent(month)}`),

@@ -120,8 +120,17 @@ function monthRange(month?: string): { gte: Date; lte: Date } | undefined {
     return { gte: new Date(y, m - 1, 1), lte: new Date(y, m, 0, 23, 59, 59, 999) };
 }
 
-export async function listAttendance(employeeId: string, month?: string) {
-    const dateRange = monthRange(month);
+function explicitRange(from?: string, to?: string): { gte: Date; lte: Date } | undefined {
+    if (!from || !to) return undefined;
+    const gte = new Date(from);
+    gte.setHours(0, 0, 0, 0);
+    const lte = new Date(to);
+    lte.setHours(23, 59, 59, 999);
+    return { gte, lte };
+}
+
+export async function listAttendance(employeeId: string, opts?: { month?: string; from?: string; to?: string }) {
+    const dateRange = explicitRange(opts?.from, opts?.to) ?? monthRange(opts?.month);
     return prisma.attendanceRecord.findMany({
         where: { employeeId, ...(dateRange ? { date: dateRange } : {}) },
         orderBy: { date: "desc" },
