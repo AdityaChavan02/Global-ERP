@@ -944,3 +944,39 @@ model PmgDeliveryHeadRemark {
   @@map("pmg_delivery_head_remarks")
 }
 
+model Payslip {
+  id               String   @id @default(uuid())
+  empNo            String
+  employeeName     String
+  designation      String?
+  department       String?
+  payMonth         Int      // 1-12
+  payYear          Int      // e.g. 2026
+  totalDays        Int      // Total working days in the month
+  lopDays          Int      @default(0)
+  paidDays         Int      // totalDays - lopDays
+  annualCtc        Float
+  basicSalary      Float
+  hra              Float
+  conveyance       Float
+  medicalAllowance Float
+  flexiAllowance   Float
+  grossEarnings    Float
+  epf              Float
+  pt               Float
+  esi              Float
+  tds              Float
+  totalDeductions  Float
+  employerEpf      Float
+  employerEsi      Float
+  netPayable       Float
+  generatedBy      String?
+  generatedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([empNo, payMonth, payYear])
+  @@index([empNo])
+  @@index([payMonth, payYear])
+  @@map("payslips")
+}

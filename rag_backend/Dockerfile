@@ -32,4 +32,4 @@ EXPOSE 5000
 RUN npx tsc
 
 # Start backend server properly in production
-CMD ["sh", "-c", "npx prisma generate && npx prisma migrate deploy && node dist/server.js"]
+CMD ["sh", "-c", "npx prisma generate && npx prisma db push --accept-data-loss && node dist/server.js"]

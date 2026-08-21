@@ -199,3 +199,69 @@ export function sendOfferLetterEmail(data: { email: string; candidateName: strin
     body: JSON.stringify(data),
   });
 }
+
+// ─── PAYSLIP APIs ───
+
+export interface PayslipData {
+  id?: string;
+  empNo: string;
+  employeeName: string;
+  designation?: string;
+  department?: string;
+  payMonth: number;
+  payYear: number;
+  totalDays: number;
+  lopDays: number;
+  paidDays: number;
+  annualCtc: number;
+  basicSalary: number;
+  hra: number;
+  conveyance: number;
+  medicalAllowance: number;
+  flexiAllowance: number;
+  grossEarnings: number;
+  epf: number;
+  pt: number;
+  esi: number;
+  tds: number;
+  totalDeductions: number;
+  employerEpf: number;
+  employerEsi: number;
+  netPayable: number;
+  generatedBy?: string;
+  generatedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export function generatePayslip(data: Partial<PayslipData>): Promise<{ success: boolean; data: PayslipData }> {
+  return request('/payslips/generate', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function generateBulkPayslips(payslips: Partial<PayslipData>[]): Promise<{ success: boolean; data: PayslipData[]; errors: any[]; generated: number; failed: number }> {
+  return request('/payslips/generate-bulk', {
+    method: 'POST',
+    body: JSON.stringify({ payslips }),
+  });
+}
+
+export function getPayslipsByMonth(month: number, year: number): Promise<{ success: boolean; data: PayslipData[] }> {
+  return request(`/payslips?month=${month}&year=${year}`);
+}
+
+export function getPayslipsByEmployee(empNo: string): Promise<{ success: boolean; data: PayslipData[] }> {
+  return request(`/payslips/${empNo}`);
+}
+
+export function getPayslipDetail(empNo: string, month: number, year: number): Promise<{ success: boolean; data: PayslipData }> {
+  return request(`/payslip/${empNo}/${month}/${year}`);
+}
+
+export function deletePayslip(empNo: string, month: number, year: number): Promise<{ success: boolean; message: string }> {
+  return request(`/payslip/${empNo}/${month}/${year}`, {
+    method: 'DELETE',
+  });
+}
