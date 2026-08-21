@@ -71,12 +71,56 @@ const EMPLOYEE_NAV_ITEMS: HrmsNavItem[] = [
   { id: "grievance", label: "Raise an Issue", path: "/hrms/grievance", icon: MessageSquareWarning, available: false },
 ];
 
+function renderNavGroup(
+  label: string,
+  items: HrmsNavItem[],
+  location: ReturnType<typeof useLocation>,
+  navigate: ReturnType<typeof useNavigate>
+) {
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel className="text-muted-foreground">{label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {items.map((item) => {
+            const Icon = item.icon;
+            const isActive = location.pathname === item.path;
+            return (
+              <SidebarMenuItem key={item.id}>
+                <SidebarMenuButton
+                  data-active={isActive}
+                  disabled={!item.available}
+                  onClick={() => item.available && navigate(item.path)}
+                  className={
+                    isActive
+                      ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                      : !item.available
+                      ? "opacity-50 cursor-not-allowed"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent"
+                  }
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
+                {!item.available && (
+                  <Badge variant="secondary" className="ml-auto mr-2 text-[10px]">
+                    Soon
+                  </Badge>
+                )}
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
 export default function HrmsShell({ title, children }: { title: string; children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const role = getCurrentRole();
   const isHrOrAdmin = role === "HR" || role === "ADMIN";
-  const navItems = isHrOrAdmin ? HR_NAV_ITEMS : EMPLOYEE_NAV_ITEMS;
 
   return (
     <div className="min-h-screen bg-background">
@@ -98,43 +142,10 @@ export default function HrmsShell({ title, children }: { title: string; children
         <div className="max-w-[1600px] mx-auto w-full flex">
           <Sidebar collapsible="none" className="border-r border-sidebar-border bg-sidebar min-h-[calc(100vh-64px)]">
             <SidebarContent>
-              <SidebarGroup>
-                <SidebarGroupLabel className="text-muted-foreground">
-                  {isHrOrAdmin ? "HR Admin Panel" : "My HR"}
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {navItems.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = location.pathname === item.path;
-                      return (
-                        <SidebarMenuItem key={item.id}>
-                          <SidebarMenuButton
-                            data-active={isActive}
-                            disabled={!item.available}
-                            onClick={() => item.available && navigate(item.path)}
-                            className={
-                              isActive
-                                ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
-                                : !item.available
-                                ? "opacity-50 cursor-not-allowed"
-                                : "text-sidebar-foreground hover:bg-sidebar-accent"
-                            }
-                          >
-                            <Icon size={16} />
-                            <span>{item.label}</span>
-                          </SidebarMenuButton>
-                          {!item.available && (
-                            <Badge variant="secondary" className="ml-auto mr-2 text-[10px]">
-                              Soon
-                            </Badge>
-                          )}
-                        </SidebarMenuItem>
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
+              {isHrOrAdmin
+                ? renderNavGroup("HR Admin Panel", HR_NAV_ITEMS, location, navigate)
+                : renderNavGroup("My HR", EMPLOYEE_NAV_ITEMS, location, navigate)}
+              {isHrOrAdmin && renderNavGroup("My HR (Self-Service)", EMPLOYEE_NAV_ITEMS, location, navigate)}
             </SidebarContent>
           </Sidebar>
 
