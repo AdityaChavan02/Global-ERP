@@ -10,6 +10,7 @@ build/
 
 # Large Database Dumps & SQL Files
 *.sql
+!rag_backend/prisma/migrations/**/*.sql
 local_postgres_dump.sql
 
 # Logs & Token Metrics
