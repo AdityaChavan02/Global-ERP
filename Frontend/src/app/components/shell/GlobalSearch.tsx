@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { Search, User as UserIcon } from "lucide-react";
+import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "../ui/command";
+import { getCurrentUser } from "../../utils/auth";
+import { OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_ITEMS, MY_HR_ITEMS, visibleItems } from "../../config/navigationConfig";
+import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
+
+export default function GlobalSearch() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [employeeResults, setEmployeeResults] = useState<HrmsEmployee[]>([]);
+  const navigate = useNavigate();
+  const user = getCurrentUser();
+  const sections = [
+    { section: "Overview", items: visibleItems(OVERVIEW_ITEMS, user) },
+    { section: "My Department", items: visibleItems(DEPARTMENT_ITEMS, user) },
+    { section: "HR Management", items: visibleItems(HR_MANAGEMENT_ITEMS, user) },
+    { section: "My HR", items: visibleItems(MY_HR_ITEMS, user) },
+  ].filter((g) => g.items.length > 0);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!open || query.trim().length < 2) {
+      setEmployeeResults([]);
+      return;
+    }
+    const timeout = setTimeout(async () => {
+      try {
+        const res = await hrmsApi.listEmployees({ search: query.trim(), limit: 5 });
+        setEmployeeResults(res.data ?? []);
+      } catch {
+        setEmployeeResults([]);
+      }
+    }, 250);
+    return () => clearTimeout(timeout);
+  }, [query, open]);
+
+  function go(path: string) {
+    setOpen(false);
+    setQuery("");
+    navigate(path);
+  }
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-2 w-full max-w-sm px-3 py-2 rounded-lg border border-border bg-input-background text-sm text-muted-foreground hover:border-primary/40 transition-colors"
+      >
+        <Search size={15} />
+        <span className="flex-1 text-left">Search features, employees…</span>
+        <kbd className="hidden sm:inline text-[10px] font-medium border border-border rounded px-1.5 py-0.5">Ctrl K</kbd>
+      </button>
+
+      <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Search features and employees">
+        <CommandInput placeholder="Search features, employees…" value={query} onValueChange={setQuery} />
+        <CommandList>
+          <CommandEmpty>No results found.</CommandEmpty>
+          {employeeResults.length > 0 && (
+            <CommandGroup heading="Employees">
+              {employeeResults.map((emp) => (
+                <CommandItem key={emp.EMPNO} onSelect={() => go(`/employee/${encodeURIComponent(emp.EMPNO)}`)}>
+                  <UserIcon size={14} />
+                  <span>{emp.name}</span>
+                  <span className="ml-auto text-xs text-muted-foreground font-mono">{emp.EMPNO}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {sections.map(({ section, items }) => (
+            <CommandGroup key={section} heading={section}>
+              {items.map((item) => (
+                <CommandItem key={item.id} onSelect={() => go(item.path)}>
+                  <item.icon size={14} />
+                  <span>{item.label}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))}
+        </CommandList>
+      </CommandDialog>
+    </>
+  );
+}

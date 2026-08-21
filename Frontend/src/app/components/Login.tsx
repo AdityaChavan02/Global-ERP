@@ -13,24 +13,7 @@ export default function Login() {
     useEffect(() => {
         const user = localStorage.getItem('user');
         if (user) {
-            const parsedUser = JSON.parse(user);
-            if (parsedUser?.department_id === 'dept-export') {
-                navigate('/export-dashboard');
-            } else if (parsedUser?.department_id === 'dept-admin') {
-                navigate('/admin-dashboard');
-            } else if (parsedUser?.department_id === 'dept-procurement') {
-                navigate('/procurement-dashboard');
-            } else if (parsedUser?.department_id === 'dept-finance' || parsedUser?.department_id === 'dept-fin') {
-                navigate('/finance-dashboard');
-            } else if (parsedUser?.department_id === 'dept-structural') {
-                navigate('/structural-dashboard');
-            } else if (parsedUser?.department_id === 'dept-pmg') {
-                navigate('/pmg-dashboard');
-            } else if (parsedUser?.department_id === 'dept-delivery') {
-                navigate('/delivery-head-dashboard');
-            } else {
-                navigate('/chat');
-            }
+            navigate('/dashboard');
         }
     }, [navigate]);
 
@@ -39,9 +22,8 @@ export default function Login() {
         setError('');
         try {
             const data = await login(email, password);
-            console.log('Login successful:', data);
             localStorage.setItem('user', JSON.stringify(data.user));
-            navigate(data.redirect_to || '/chat');
+            navigate('/dashboard');
         } catch (err: any) {
             setError(err.message || 'Invalid email or password');
             console.error('Login error:', err);
