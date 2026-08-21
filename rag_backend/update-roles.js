@@ -1,0 +1,1 @@
+const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); async function run() { await prisma.user.updateMany({ where: { email: 'admin@globalerp.com' }, data: { role: 'ADMIN' } }); await prisma.user.updateMany({ where: { email: 'hr@globalerp.com' }, data: { role: 'HR' } }); console.log('Roles updated for admin and hr'); } run();
