@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { Role } from "@prisma/client";
 import {
     punchInController,
     punchOutController,
@@ -6,9 +7,11 @@ import {
     getMyAttendanceSummary,
     listAttendanceForEmployee,
     getAttendanceSummaryForEmployee,
+    getOrgAttendanceOverviewController,
+    getOrgDashboardStatsController,
 } from "../controllers/attendanceController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
+import { requireAuth, requireRole, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
 
 const router = Router();
 
@@ -23,5 +26,9 @@ router.get("/attendance/my-summary", getMyAttendanceSummary);
 // Manager/HR view of a direct report or, for HR/Admin, any employee.
 router.get("/employee/:empNo/attendance", requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), listAttendanceForEmployee);
 router.get("/employee/:empNo/attendance-summary", requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getAttendanceSummaryForEmployee);
+
+// HR/Admin only: org-wide today's-status report.
+router.get("/attendance/org-overview", requireRole(Role.HR, Role.ADMIN), getOrgAttendanceOverviewController);
+router.get("/attendance/org-dashboard", requireRole(Role.HR, Role.ADMIN), getOrgDashboardStatsController);
 
 export default router;

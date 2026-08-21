@@ -340,3 +340,60 @@ export async function decideLeaveApplication(params: {
 export async function getLeaveBalances(employeeId: string) {
     return prisma.leaveBalance.findMany({ where: { employeeId } });
 }
+
+/**
+ * Org-wide leave overview for HR/Admin (HRMS spec 5.7.6): every active
+ * employee's current CL/SL/EL balance, whether they're on approved leave
+ * today, and how many applications are still pending a decision. This is a
+ * browse/report view, distinct from the approval queue (action-oriented)
+ * and from an employee's own "my leave" self-service page.
+ */
+export async function getOrgLeaveOverview() {
+    const today = startOfDay(new Date());
+    const employees = await prisma.employee.findMany({
+        where: { status: "ACTIVE" },
+        select: { EMPNO: true, name: true, department: true, designation: true },
+        orderBy: { name: "asc" },
+    });
+    if (employees.length === 0) return [];
+
+    const empnos = employees.map((e) => e.EMPNO);
+    const [balances, onLeaveToday, pendingCounts] = await Promise.all([
+        prisma.leaveBalance.findMany({ where: { employeeId: { in: empnos }, leaveType: { in: BALANCE_TRACKED_TYPES } } }),
+        prisma.leaveApplication.findMany({
+            where: { employeeId: { in: empnos }, status: LeaveApplicationStatus.APPROVED, startDate: { lte: today }, endDate: { gte: today } },
+            select: { employeeId: true },
+        }),
+        prisma.leaveApplication.groupBy({
+            by: ["employeeId"],
+            where: { employeeId: { in: empnos }, status: LeaveApplicationStatus.PENDING },
+            _count: { _all: true },
+        }),
+    ]);
+
+    const balancesByEmployee = new Map<string, typeof balances>();
+    for (const b of balances) {
+        if (!balancesByEmployee.has(b.employeeId)) balancesByEmployee.set(b.employeeId, []);
+        balancesByEmployee.get(b.employeeId)!.push(b);
+    }
+    const onLeaveSet = new Set(onLeaveToday.map((a) => a.employeeId));
+    const pendingByEmployee = new Map(pendingCounts.map((p) => [p.employeeId, p._count._all]));
+
+    return employees.map((emp) => {
+        const empBalances = balancesByEmployee.get(emp.EMPNO) ?? [];
+        const balanceByType: Record<string, number> = {};
+        for (const type of BALANCE_TRACKED_TYPES) {
+            const row = empBalances.find((b) => b.leaveType === type);
+            balanceByType[type] = row ? row.accrued + row.carriedForward - row.used - row.pending : 0;
+        }
+        return {
+            empNo: emp.EMPNO,
+            name: emp.name,
+            department: emp.department,
+            designation: emp.designation,
+            balances: balanceByType,
+            onLeaveToday: onLeaveSet.has(emp.EMPNO),
+            pendingApplications: pendingByEmployee.get(emp.EMPNO) ?? 0,
+        };
+    });
+}

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -18,7 +18,9 @@ import {
   LeaveApplication,
   CompOffCredit,
   PendingApprovalItem,
+  OrgLeaveOverviewRow,
 } from "../../services/hrmsApi";
+import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
 
 function getMyEmpno(): string | null {
   try {
@@ -50,6 +52,12 @@ const fmt = (d: string) => new Date(d).toLocaleDateString();
 
 export default function LeaveHrms() {
   const empno = getMyEmpno();
+  const user = getCurrentUser();
+  const hrOrAdmin = isHrOrAdmin(user);
+
+  const [orgOverview, setOrgOverview] = useState<OrgLeaveOverviewRow[]>([]);
+  const [loadingOrgOverview, setLoadingOrgOverview] = useState(true);
+  const [orgSearch, setOrgSearch] = useState("");
 
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [applications, setApplications] = useState<LeaveApplication[]>([]);
@@ -119,11 +127,32 @@ export default function LeaveHrms() {
     }
   }
 
+  async function loadOrgOverview() {
+    if (!hrOrAdmin) return;
+    setLoadingOrgOverview(true);
+    try {
+      const res = await hrmsApi.getOrgLeaveOverview();
+      setOrgOverview(res.data ?? []);
+    } catch {
+      setOrgOverview([]);
+    } finally {
+      setLoadingOrgOverview(false);
+    }
+  }
+
   useEffect(() => {
     loadMyLeave();
     loadCredits();
     loadQueue();
+    loadOrgOverview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const filteredOrgOverview = orgOverview.filter((row) => {
+    const q = orgSearch.trim().toLowerCase();
+    if (!q) return true;
+    return row.name.toLowerCase().includes(q) || row.empNo.toLowerCase().includes(q) || (row.department ?? "").toLowerCase().includes(q);
+  });
 
   const availableCredits = credits.filter((c) => c.status === "CREDITED");
 
@@ -207,18 +236,18 @@ export default function LeaveHrms() {
 
   if (!empno) {
     return (
-      <HrmsShell title="Leave &amp; Comp-Off">
+      <PageContainer title="Leave &amp; Comp-Off">
         <Card className="border-border max-w-2xl">
           <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
-      </HrmsShell>
+      </PageContainer>
     );
   }
 
   return (
-    <HrmsShell title="Leave & Comp-Off">
+    <PageContainer title="Leave & Comp-Off">
       <Tabs defaultValue="apply" className="w-full">
         <TabsList>
           <TabsTrigger value="apply">My Leave</TabsTrigger>
@@ -231,7 +260,71 @@ export default function LeaveHrms() {
               </Badge>
             )}
           </TabsTrigger>
+          {hrOrAdmin && <TabsTrigger value="org">Org Overview</TabsTrigger>}
         </TabsList>
+
+        {/* ── Org Overview (HR/Admin, org-level report, no individual
+             self-service data) ─────────────────────────────────── */}
+        {hrOrAdmin && (
+          <TabsContent value="org" className="mt-4">
+            <Card className="border-border">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Every Employee's Leave Status</div>
+                  <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
+                </div>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Employee</TableHead>
+                        <TableHead>Department</TableHead>
+                        <TableHead>CL</TableHead>
+                        <TableHead>SL</TableHead>
+                        <TableHead>EL</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Pending</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loadingOrgOverview && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                        </TableRow>
+                      )}
+                      {!loadingOrgOverview && filteredOrgOverview.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No employees found.</TableCell>
+                        </TableRow>
+                      )}
+                      {!loadingOrgOverview &&
+                        filteredOrgOverview.map((row) => (
+                          <TableRow key={row.empNo} className="hover:bg-muted">
+                            <TableCell>
+                              <div className="font-medium text-foreground">{row.name}</div>
+                              <div className="text-xs text-muted-foreground font-mono">{row.empNo}</div>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">{row.department ?? "—"}</TableCell>
+                            <TableCell className="text-foreground">{row.balances.CL ?? 0}</TableCell>
+                            <TableCell className="text-foreground">{row.balances.SL ?? 0}</TableCell>
+                            <TableCell className="text-foreground">{row.balances.EL ?? 0}</TableCell>
+                            <TableCell>
+                              {row.onLeaveToday ? (
+                                <Badge variant="outline" className="bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900">On Leave Today</Badge>
+                              ) : (
+                                <Badge variant="outline" className="bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">Available</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">{row.pendingApplications > 0 ? row.pendingApplications : "—"}</TableCell>
+                          </TableRow>
+                        ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         {/* ── My Leave ─────────────────────────────────────────── */}
         <TabsContent value="apply" className="space-y-6 mt-4">
@@ -526,6 +619,6 @@ export default function LeaveHrms() {
           </Card>
         </TabsContent>
       </Tabs>
-    </HrmsShell>
+    </PageContainer>
   );
 }

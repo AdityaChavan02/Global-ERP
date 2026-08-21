@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -150,18 +150,18 @@ export default function GrievanceHrms() {
 
   if (!empno) {
     return (
-      <HrmsShell title="Grievance / Issue Management">
+      <PageContainer title="Grievance / Issue Management">
         <Card className="border-border max-w-2xl">
           <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
-      </HrmsShell>
+      </PageContainer>
     );
   }
 
   return (
-    <HrmsShell title="Grievance / Issue Management">
+    <PageContainer title="Grievance / Issue Management">
       <Tabs defaultValue="mine" className="w-full">
         <TabsList>
           <TabsTrigger value="mine">Raise an Issue</TabsTrigger>
@@ -323,6 +323,6 @@ export default function GrievanceHrms() {
           </TabsContent>
         )}
       </Tabs>
-    </HrmsShell>
+    </PageContainer>
   );
 }

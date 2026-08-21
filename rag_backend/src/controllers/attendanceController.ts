@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { HrmsRequest } from "../middleware/rbac";
-import { punchIn, punchOut, listAttendance, getAttendanceSummary, AttendanceValidationError } from "../services/attendance.service";
+import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, AttendanceValidationError } from "../services/attendance.service";
 
 export const punchInController = async (req: HrmsRequest, res: Response) => {
     try {
@@ -81,4 +81,19 @@ export const getAttendanceSummaryForEmployee = async (req: HrmsRequest, res: Res
         console.error("Get attendance summary for employee error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
+};
+
+// HR/Admin-only org-wide report: today's status for every active employee
+// plus this month's red-day count. No punch in/out here, that's an
+// individual employee action on their own page.
+export const getOrgAttendanceOverviewController = async (_req: HrmsRequest, res: Response) => {
+    const overview = await getOrgAttendanceOverview();
+    return res.status(200).json({ success: true, data: overview });
+};
+
+// HR/Admin-only dashboard summary: today's present/absent/on-leave/late/
+// early-out counts, a 30-day late-comers leaderboard, and gender headcount.
+export const getOrgDashboardStatsController = async (_req: HrmsRequest, res: Response) => {
+    const stats = await getOrgDashboardStats();
+    return res.status(200).json({ success: true, data: stats });
 };

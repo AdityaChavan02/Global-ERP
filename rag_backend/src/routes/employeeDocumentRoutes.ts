@@ -6,6 +6,7 @@ import {
     listDocumentsForEmployee,
     uploadDocumentForEmployee,
     deleteDocument,
+    listAllDocuments,
 } from "../controllers/employeeDocumentController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireRole, loadEmployeeContext } from "../middleware/rbac";
@@ -26,5 +27,8 @@ router.delete("/documents/:id", deleteDocument);
 // HR/Admin only (spec 5.12): view or upload on behalf of any employee.
 router.get("/employee/:empNo/documents", requireRole(Role.HR, Role.ADMIN), listDocumentsForEmployee);
 router.post("/employee/:empNo/documents/upload", requireRole(Role.HR, Role.ADMIN), uploadDocumentMiddleware, uploadDocumentForEmployee);
+
+// HR/Admin only: org-wide document list (browse view).
+router.get("/documents/all", requireRole(Role.HR, Role.ADMIN), listAllDocuments);
 
 export default router;

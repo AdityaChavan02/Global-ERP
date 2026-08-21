@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
@@ -11,7 +11,7 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 // HR/Admin-only screen: view an employee's salary structure history and
 // revise their CTC. Server-side RBAC (requireRole(HR, ADMIN) on the POST)
-// is the real enforcement — this page assumes an HR/Admin user got here.
+// is the real enforcement. This page assumes an HR/Admin user got here.
 export default function EmployeeSalaryDetail() {
   const { empNo } = useParams<{ empNo: string }>();
   const [current, setCurrent] = useState<SalaryStructure | null>(null);
@@ -66,7 +66,7 @@ export default function EmployeeSalaryDetail() {
   };
 
   return (
-    <HrmsShell title={`Salary Structure — ${empNo}`}>
+    <PageContainer title={`Salary Structure: ${empNo}`}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
         <Card className="border-border">
           <CardContent className="pt-6">
@@ -164,6 +164,6 @@ export default function EmployeeSalaryDetail() {
           </CardContent>
         </Card>
       </div>
-    </HrmsShell>
+    </PageContainer>
   );
 }

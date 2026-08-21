@@ -323,6 +323,8 @@ model Employee {
   attendanceRecords AttendanceRecord[]
   employeeDocuments EmployeeDocument[]
   grievances       Grievance[]
+  pmgProjectAssignments PmgProjectAssignment[]
+  policyAcknowledgments PolicyAcknowledgment[]
 
   @@index([reportingManagerId])
   @@index([status])
@@ -1145,6 +1147,50 @@ model EmployeeDocument {
   @@map("hr_employee_documents")
 }
 
+// Company policy documents, versioned. Each upload is its own row rather
+// than an in-place edit, so an acknowledgment always points at an exact,
+// unchangeable version of the document the employee actually read.
+// contentHash is a SHA-256 of the uploaded file bytes, computed once at
+// upload time.
+model PolicyDocument {
+  id            String   @id @default(uuid())
+  title         String
+  version       Int      @default(1)
+  filename      String
+  storagePath   String   @map("storage_path")
+  downloadURL   String   @map("download_url")
+  contentHash   String   @map("content_hash")
+  isActive      Boolean  @default(true) @map("is_active")
+  uploadedBy    String?  @map("uploaded_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  acknowledgments PolicyAcknowledgment[]
+
+  @@index([title, isActive])
+  @@map("hr_policy_documents")
+}
+
+// Create-only, never updated or deleted: the tamper-evident acceptance
+// record. contentHashAtAcceptance is snapshotted from the PolicyDocument at
+// the moment of acceptance, so even if someone tampers with (or a later
+// version replaces) the document, this row still cryptographically proves
+// exactly what content this employee agreed to and when.
+model PolicyAcknowledgment {
+  id                     String         @id @default(uuid())
+  policyDocumentId       String         @map("policy_document_id")
+  policyDocument         PolicyDocument @relation(fields: [policyDocumentId], references: [id], onDelete: Restrict)
+  employeeId             String         @map("employee_id")
+  employee               Employee       @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  contentHashAtAcceptance String        @map("content_hash_at_acceptance")
+  acknowledgedAt         DateTime       @default(now()) @map("acknowledged_at")
+  ipAddress              String?        @map("ip_address")
+  userAgent              String?        @map("user_agent")
+
+  @@unique([policyDocumentId, employeeId])
+  @@index([employeeId])
+  @@map("hr_policy_acknowledgments")
+}
+
 // One SLA-tracked issue per row. slaDeadline is computed once at
 // submission time from the grievance.sla_days policy key (already defined
 // in POLICY_DEFAULTS, just never had a model to back it) rather than
@@ -1209,6 +1255,25 @@ model PmgProject {
   updated_at       DateTime @updatedAt
 
   @@map("pmg_projects")
+}
+
+// Which employees are staffed on which project, for the dashboard's "my
+// projects" cards. Purely additive: PmgProject/PmgBillingCollectionEntry and
+// every existing PMG dashboard query are untouched. projectId references
+// PmgProject.projectId (the existing human-readable 4-digit id, e.g. "1007"),
+// not a foreign key to PmgProject.id, matching how PmgBillingCollectionEntry
+// and every other pmg_* table already reference projects by that same id.
+model PmgProjectAssignment {
+  id         String   @id @default(uuid())
+  employeeId String   @map("employee_id")
+  employee   Employee @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  projectId  String   @map("project_id")
+  role       String?
+  created_at DateTime @default(now())
+
+  @@unique([employeeId, projectId])
+  @@index([projectId])
+  @@map("pmg_project_assignments")
 }
 
 model PmgScrumTask {

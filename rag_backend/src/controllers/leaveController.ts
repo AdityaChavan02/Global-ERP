@@ -5,6 +5,7 @@ import {
     submitLeaveApplication,
     decideLeaveApplication,
     getLeaveBalances,
+    getOrgLeaveOverview,
     LeaveValidationError,
 } from "../services/leaveApplication.service";
 import prisma from "../prisma/client";
@@ -141,6 +142,14 @@ export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response)
         orderBy: { appliedAt: "asc" },
     });
     return res.status(200).json({ success: true, data: applications });
+};
+
+// HR/Admin-only org-wide leave report (spec 5.7.6): browse/report view of
+// every active employee's balance and leave status, distinct from the
+// approval queue below (action-oriented) and from an employee's own leave.
+export const getOrgLeaveOverviewController = async (_req: HrmsRequest, res: Response) => {
+    const overview = await getOrgLeaveOverview();
+    return res.status(200).json({ success: true, data: overview });
 };
 
 // Unified queue across every approval-engine-driven entity type (leave AND

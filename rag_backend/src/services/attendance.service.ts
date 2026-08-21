@@ -141,3 +141,145 @@ export async function getAttendanceSummary(employeeId: string, month: string) {
         totalHoursWorked: records.reduce((sum, r) => sum + (r.hoursWorked ?? 0), 0),
     };
 }
+
+/**
+ * Org-wide attendance overview for HR/Admin: every active employee's
+ * today's punch status plus this month's red-day/penalty count so far. A
+ * browse/report view, deliberately with no punch in/out control here -
+ * that's the individual employee's own action on their own page.
+ */
+export async function getOrgAttendanceOverview() {
+    const today = startOfDay(new Date());
+    const monthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    const monthDateRange = monthRange(monthStr)!;
+
+    const employees = await prisma.employee.findMany({
+        where: { status: "ACTIVE" },
+        select: { EMPNO: true, name: true, department: true, designation: true },
+        orderBy: { name: "asc" },
+    });
+    if (employees.length === 0) return [];
+
+    const empnos = employees.map((e) => e.EMPNO);
+    const [todayRecords, monthRecords] = await Promise.all([
+        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
+        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: monthDateRange } }),
+    ]);
+
+    const todayByEmployee = new Map(todayRecords.map((r) => [r.employeeId, r]));
+    const monthByEmployee = new Map<string, typeof monthRecords>();
+    for (const r of monthRecords) {
+        if (!monthByEmployee.has(r.employeeId)) monthByEmployee.set(r.employeeId, []);
+        monthByEmployee.get(r.employeeId)!.push(r);
+    }
+
+    return employees.map((emp) => {
+        const todayRecord = todayByEmployee.get(emp.EMPNO);
+        const monthForEmp = monthByEmployee.get(emp.EMPNO) ?? [];
+        return {
+            empNo: emp.EMPNO,
+            name: emp.name,
+            department: emp.department,
+            designation: emp.designation,
+            punchInToday: todayRecord?.punchIn ?? null,
+            punchOutToday: todayRecord?.punchOut ?? null,
+            isRedDayToday: todayRecord?.isRedDay ?? false,
+            redDaysThisMonth: monthForEmp.filter((r) => r.isRedDay).length,
+            penaltiesThisMonth: monthForEmp.filter((r) => r.penalty !== "NONE").length,
+        };
+    });
+}
+
+/**
+ * Org-wide "HR attendance dashboard" summary: today's present/absent/
+ * on-leave/late-arrival/early-out counts, a 30-day late-comers leaderboard,
+ * headcount by gender, and who's absent today. Everything is derived from
+ * AttendanceRecord + LeaveApplication + Employee — no separate approval
+ * concept exists for attendance itself (unlike leave/comp-off), so there is
+ * deliberately no "pending attendance approvals" figure here.
+ */
+export async function getOrgDashboardStats() {
+    const today = startOfDay(new Date());
+    const thirtyDaysAgo = new Date(today);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const employees = await prisma.employee.findMany({
+        where: { status: "ACTIVE" },
+        select: { EMPNO: true, name: true, department: true, gender: true },
+    });
+    const empnos = employees.map((e) => e.EMPNO);
+    const total = employees.length;
+
+    const [todayRecords, onLeaveToday, last30DaysRecords, shiftEndTime] = await Promise.all([
+        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
+        prisma.leaveApplication.findMany({
+            where: { employeeId: { in: empnos }, status: "APPROVED", startDate: { lte: today }, endDate: { gte: today } },
+            select: { employeeId: true },
+        }),
+        prisma.attendanceRecord.findMany({
+            where: { employeeId: { in: empnos }, date: { gte: thirtyDaysAgo, lte: today }, isLate: true },
+            select: { employeeId: true },
+        }),
+        PolicyConfigService.get<string>("attendance.shift.end_time"),
+    ]);
+
+    const onLeaveEmpnos = new Set(onLeaveToday.map((l) => l.employeeId));
+    const todayByEmployee = new Map(todayRecords.map((r) => [r.employeeId, r]));
+
+    const [shiftEndH, shiftEndM] = shiftEndTime.split(":").map(Number);
+    let present = 0;
+    let onLeave = 0;
+    let lateArrivals = 0;
+    let earlyOut = 0;
+    const absentToday: { empNo: string; name: string; department: string | null }[] = [];
+
+    for (const emp of employees) {
+        const record = todayByEmployee.get(emp.EMPNO);
+        if (onLeaveEmpnos.has(emp.EMPNO)) {
+            onLeave++;
+            continue;
+        }
+        if (record?.punchIn) {
+            present++;
+            if (record.isLate) lateArrivals++;
+            if (record.punchOut) {
+                const shiftEnd = new Date(record.punchOut);
+                shiftEnd.setHours(shiftEndH, shiftEndM, 0, 0);
+                if (record.punchOut < shiftEnd) earlyOut++;
+            }
+        } else {
+            absentToday.push({ empNo: emp.EMPNO, name: emp.name, department: emp.department });
+        }
+    }
+    const absent = absentToday.length;
+
+    const lateCountByEmployee = new Map<string, number>();
+    for (const r of last30DaysRecords) {
+        lateCountByEmployee.set(r.employeeId, (lateCountByEmployee.get(r.employeeId) ?? 0) + 1);
+    }
+    const employeeByEmpno = new Map(employees.map((e) => [e.EMPNO, e]));
+    const lateComers = [...lateCountByEmployee.entries()]
+        .map(([empNo, count]) => ({ empNo, name: employeeByEmpno.get(empNo)?.name ?? empNo, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+
+    const headcountByGender = { MALE: 0, FEMALE: 0, OTHER: 0, UNSPECIFIED: 0 };
+    for (const e of employees) {
+        if (e.gender === "MALE") headcountByGender.MALE++;
+        else if (e.gender === "FEMALE") headcountByGender.FEMALE++;
+        else if (e.gender === "OTHER") headcountByGender.OTHER++;
+        else headcountByGender.UNSPECIFIED++;
+    }
+
+    return {
+        total,
+        present,
+        absent,
+        onLeave,
+        lateArrivals,
+        earlyOut,
+        lateComers,
+        headcountByGender,
+        absentToday: absentToday.slice(0, 10),
+    };
+}

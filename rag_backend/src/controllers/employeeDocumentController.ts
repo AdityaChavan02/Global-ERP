@@ -5,6 +5,7 @@ import prisma from "../prisma/client";
 import {
     uploadEmployeeDocument,
     listEmployeeDocuments,
+    listAllEmployeeDocuments,
     deleteEmployeeDocument,
     EmployeeDocumentError,
 } from "../services/employeeDocument.service";
@@ -100,4 +101,10 @@ export const deleteDocument = async (req: HrmsRequest, res: Response) => {
         console.error("Delete employee document error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
+};
+
+// HR/Admin only: org-wide document list (browse view, not one EMPNO at a time).
+export const listAllDocuments = async (_req: HrmsRequest, res: Response) => {
+    const docs = await listAllEmployeeDocuments();
+    return res.status(200).json({ success: true, data: docs });
 };

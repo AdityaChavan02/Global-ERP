@@ -9,6 +9,7 @@ import {
     listMyLeaveApplications,
     listPendingApprovalsForMe,
     listPendingApprovalQueue,
+    getOrgLeaveOverviewController,
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -41,5 +42,9 @@ router.get("/comp-off/my-credits", listMyCompOffCredits);
 // regularization on their behalf (never available to the employee themself).
 router.get("/employee/:empNo/leave-balance", requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getLeaveBalancesForEmployee);
 router.post("/employee/:empNo/leave/regularize", requireRole(Role.HR, Role.ADMIN), regularizeLeaveForEmployee);
+
+// HR/Admin only: org-wide leave report (browse/report view, not the
+// action-oriented approval queue above).
+router.get("/leave/org-overview", requireRole(Role.HR, Role.ADMIN), getOrgLeaveOverviewController);
 
 export default router;
