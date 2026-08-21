@@ -135,7 +135,61 @@ export type PendingApprovalItem =
       compOffCredit: CompOffCredit;
     };
 
+export interface PolicyConfigRow {
+  key: string;
+  value: unknown;
+  description: string | null;
+  effectiveFrom: string;
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  employeeId: string;
+  date: string;
+  punchIn: string | null;
+  punchOut: string | null;
+  hoursWorked: number | null;
+  isLate: boolean;
+  isShortHours: boolean;
+  isRedDay: boolean;
+  penalty: "NONE" | "HALF_DAY" | "FULL_DAY";
+}
+
+export interface AttendanceSummary {
+  month: string;
+  totalDaysRecorded: number;
+  redDays: number;
+  halfDayPenalties: number;
+  fullDayPenalties: number;
+  totalHoursWorked: number;
+}
+
 export const hrmsApi = {
+  // ── Attendance (HRMS spec 5.9-5.11 / 6.4) ────────────────────────
+  punchIn: () => request<ApiResponse<AttendanceRecord>>(`/attendance/punch-in`, { method: "POST" }),
+
+  punchOut: () => request<ApiResponse<AttendanceRecord>>(`/attendance/punch-out`, { method: "POST" }),
+
+  listMyAttendance: (month?: string) =>
+    request<ApiResponse<AttendanceRecord[]>>(`/attendance/my-records${month ? `?month=${encodeURIComponent(month)}` : ""}`),
+
+  getMyAttendanceSummary: (month: string) =>
+    request<ApiResponse<AttendanceSummary>>(`/attendance/my-summary?month=${encodeURIComponent(month)}`),
+
+  listAttendanceForEmployee: (empNo: string, month?: string) =>
+    request<ApiResponse<AttendanceRecord[]>>(`/employee/${encodeURIComponent(empNo)}/attendance${month ? `?month=${encodeURIComponent(month)}` : ""}`),
+
+  getAttendanceSummaryForEmployee: (empNo: string, month: string) =>
+    request<ApiResponse<AttendanceSummary>>(`/employee/${encodeURIComponent(empNo)}/attendance-summary?month=${encodeURIComponent(month)}`),
+
+  // ── Policy Configuration (HRMS spec Section 2 / 5.17) ────────────
+  listPolicyConfig: () => request<ApiResponse<PolicyConfigRow[]>>(`/policy-config`),
+
+  updatePolicyConfig: (key: string, value: unknown) =>
+    request<ApiResponse>(`/policy-config/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) }),
+
   listEmployees: (params: { search?: string; limit?: number; offset?: number; status?: string } = {}) => {
     const qs = new URLSearchParams();
     if (params.search) qs.set("search", params.search);

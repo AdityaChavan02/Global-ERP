@@ -100,6 +100,13 @@ enum CompOffCreditStatus {
   EXPIRED
 }
 
+// --- Attendance system (HRMS spec 5.9-5.11) ---
+enum AttendancePenalty {
+  NONE
+  HALF_DAY
+  FULL_DAY
+}
+
 enum EmploymentType {
   PERMANENT
   PROBATION
@@ -291,6 +298,7 @@ model Employee {
   leaveAccrualLogs LeaveAccrualLog[]
   leaveApplications LeaveApplication[]
   compOffCredits   CompOffCredit[]
+  attendanceRecords AttendanceRecord[]
 
   @@index([reportingManagerId])
   @@index([status])
@@ -1058,6 +1066,35 @@ model CompOffCredit {
 
   @@index([employeeId, status])
   @@map("hr_comp_off_credits")
+}
+
+// One row per employee per calendar day. punchOut fields and derived
+// red-day/penalty fields are only populated once the employee punches out;
+// a punched-in-but-not-out row is a legitimate in-progress state, not an
+// error. isRedDay is late OR short-hours (policy key
+// attendance.late_escalation.counts_all_red_days: true — a single combined
+// tally, not two separate ones), and penalty is assigned at punch-out time
+// based on how many red days the employee has already accumulated that
+// month (attendance.late_escalation.free_days_per_month / day4 / day5 /
+// day6_plus_penalty).
+model AttendanceRecord {
+  id           String            @id @default(uuid())
+  employeeId   String            @map("employee_id")
+  employee     Employee          @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  date         DateTime          @map("date")
+  punchIn      DateTime?         @map("punch_in")
+  punchOut     DateTime?         @map("punch_out")
+  hoursWorked  Float?            @map("hours_worked")
+  isLate       Boolean           @default(false) @map("is_late")
+  isShortHours Boolean           @default(false) @map("is_short_hours")
+  isRedDay     Boolean           @default(false) @map("is_red_day")
+  penalty      AttendancePenalty @default(NONE)
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  @@unique([employeeId, date])
+  @@index([employeeId, date])
+  @@map("hr_attendance_records")
 }
 
 model TravelClaim {
