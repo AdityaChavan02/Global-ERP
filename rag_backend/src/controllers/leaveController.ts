@@ -142,3 +142,15 @@ export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response)
     });
     return res.status(200).json({ success: true, data: applications });
 };
+
+// Unified queue across every approval-engine-driven entity type (leave AND
+// comp-off work requests) — see listPendingApprovalItemsForApprover for why
+// listPendingApprovalsForMe above isn't sufficient on its own.
+export const listPendingApprovalQueue = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(200).json({ success: true, data: [] });
+    }
+    const { listPendingApprovalItemsForApprover } = await import("../services/approvalWorkflow.service");
+    const items = await listPendingApprovalItemsForApprover(req.employee.EMPNO, req.user?.role ?? ("EMPLOYEE" as any));
+    return res.status(200).json({ success: true, data: items });
+};

@@ -8,6 +8,7 @@ import {
     decideLeaveApplicationController,
     listMyLeaveApplications,
     listPendingApprovalsForMe,
+    listPendingApprovalQueue,
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -25,6 +26,10 @@ router.post("/leave/apply", applyForLeave);
 // Manager/HR approval queue and decision (spec 5.7.6 / 7).
 router.get("/leave/pending-approvals", listPendingApprovalsForMe);
 router.patch("/leave/:id/decide", decideLeaveApplicationController);
+
+// Unified approval queue across every entity type the approval engine
+// drives (leave applications AND comp-off work requests).
+router.get("/approvals/pending", listPendingApprovalQueue);
 
 // Comp-off (spec 5.7.4): request permission to work an off-day, decide
 // that request (manager/HR), and view my own earned credits.

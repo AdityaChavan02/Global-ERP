@@ -31,6 +31,7 @@ import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
 import PayslipGenerationHrms from "./components/hrms/PayslipGenerationHrms";
 import MySalaryStructure from "./components/hrms/MySalaryStructure";
 import EmployeeSalaryDetail from "./components/hrms/EmployeeSalaryDetail";
+import LeaveHrms from "./components/hrms/LeaveHrms";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
@@ -83,5 +84,6 @@ export const router = createBrowserRouter([
   { path: "/hrms/payroll", Component: PayslipGenerationHrms },
   { path: "/hrms/my-salary", Component: MySalaryStructure },
   { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
+  { path: "/hrms/leave", Component: LeaveHrms },
 ]);
 

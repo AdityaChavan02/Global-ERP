@@ -52,7 +52,7 @@ const HR_NAV_ITEMS: HrmsNavItem[] = [
   { id: "onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, available: true },
   { id: "offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, available: true },
   { id: "payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, available: true },
-  { id: "leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, available: false },
+  { id: "leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, available: true },
   { id: "attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, available: false },
   { id: "documents", label: "Document Center", path: "/hrms/documents", icon: FileText, available: false },
   { id: "grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, available: false },
@@ -65,7 +65,7 @@ const HR_NAV_ITEMS: HrmsNavItem[] = [
 // scoped to "my own record" by the backend regardless of what's shown.
 const EMPLOYEE_NAV_ITEMS: HrmsNavItem[] = [
   { id: "my-salary", label: "My Salary Structure", path: "/hrms/my-salary", icon: Wallet, available: true },
-  { id: "leave", label: "My Leave", path: "/hrms/leave", icon: CalendarDays, available: false },
+  { id: "leave", label: "My Leave", path: "/hrms/leave", icon: CalendarDays, available: true },
   { id: "attendance", label: "Punch In/Out", path: "/hrms/attendance", icon: Clock, available: false },
   { id: "documents", label: "My Documents", path: "/hrms/documents", icon: FileText, available: false },
   { id: "grievance", label: "Raise an Issue", path: "/hrms/grievance", icon: MessageSquareWarning, available: false },
