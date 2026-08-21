@@ -23,6 +23,9 @@ import offerLetterRoutes from "./routes/offerLetterRoutes";
 import auditRoutes from "./routes/audit.routes";
 import financeRoutes from "./routes/financeRoutes";
 import pmgRoutes from "./routes/pmg.routes";
+import notificationRoutes from "./routes/notificationRoutes";
+import policyConfigRoutes from "./routes/policyConfigRoutes";
+import leaveRoutes from "./routes/leaveRoutes";
 
 const app = express();
 app.use(
@@ -61,6 +64,9 @@ app.use("/api", offerLetterRoutes);
 app.use("/api/audit-logs", auditRoutes);
 app.use("/api/pmg", pmgRoutes);
 app.use("/api/finance", financeRoutes);
+app.use("/api", notificationRoutes);
+app.use("/api", policyConfigRoutes);
+app.use("/api", leaveRoutes);
 
 export default app;
 

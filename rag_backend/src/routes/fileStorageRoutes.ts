@@ -1,14 +1,13 @@
 import { Router } from 'express';
-import multer from 'multer';
 import { uploadToStorage, deleteFromStorage, listStorageFiles, documentsBucket, documentsPublicUrl } from '../config/supabase-storage';
+import { uploadDocumentMiddleware } from '../middleware/documentUpload';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } }); // 50MB limit
 
 /**
  * Upload file to Cloudflare R2 Storage (documents-received-via-form)
  */
-router.post('/storage/upload', upload.single('file'), async (req, res) => {
+router.post('/storage/upload', uploadDocumentMiddleware, async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No file uploaded' });

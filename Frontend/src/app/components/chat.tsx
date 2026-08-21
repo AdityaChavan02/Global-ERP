@@ -14,7 +14,8 @@ import {
   Sparkles,
   Upload,
   Trash2,
-  LayoutDashboard
+  LayoutDashboard,
+  Users
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -2632,6 +2633,14 @@ export default function Chat() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              to="/hrms"
+              className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
+              style={{ backgroundColor: "#010073" }}
+            >
+              <Users className="w-4 h-4" />
+              <span>HR System</span>
+            </Link>
             {departmentLabel === "Admin" && (
               <Link
                 to="/admin-dashboard"

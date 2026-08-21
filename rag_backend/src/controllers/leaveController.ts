@@ -1,0 +1,143 @@
+import { Response } from "express";
+import { LeaveType } from "@prisma/client";
+import { HrmsRequest } from "../middleware/rbac";
+import {
+    submitLeaveApplication,
+    decideLeaveApplication,
+    getLeaveBalances,
+    LeaveValidationError,
+} from "../services/leaveApplication.service";
+import prisma from "../prisma/client";
+
+export const getMyLeaveBalances = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    }
+    const balances = await getLeaveBalances(req.employee.EMPNO);
+    return res.status(200).json({ success: true, data: balances });
+};
+
+export const getLeaveBalancesForEmployee = async (req: HrmsRequest, res: Response) => {
+    const { empNo } = req.params;
+    const balances = await getLeaveBalances(empNo as string);
+    return res.status(200).json({ success: true, data: balances });
+};
+
+export const applyForLeave = async (req: HrmsRequest, res: Response) => {
+    try {
+        if (!req.employee?.EMPNO) {
+            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        }
+        const { leaveType, startDate, endDate, halfDay, reason } = req.body as {
+            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string;
+        };
+        if (!leaveType || !(leaveType in LeaveType) || !startDate || !endDate) {
+            return res.status(400).json({ success: false, message: "leaveType, startDate, and endDate are required." });
+        }
+
+        const application = await submitLeaveApplication({
+            employeeId: req.employee.EMPNO,
+            leaveType: leaveType as LeaveType,
+            startDate: new Date(startDate),
+            endDate: new Date(endDate),
+            halfDay: !!halfDay,
+            reason,
+        });
+        return res.status(201).json({ success: true, data: application });
+    } catch (error: any) {
+        if (error instanceof LeaveValidationError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Apply for leave error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+// HR-only: past-dated regularization entry (5.7 — "restricted to HR-only
+// entry, not available to the employee self-service flow").
+export const regularizeLeaveForEmployee = async (req: HrmsRequest, res: Response) => {
+    try {
+        const { empNo } = req.params;
+        const { leaveType, startDate, endDate, halfDay, reason } = req.body as {
+            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string;
+        };
+        if (!leaveType || !(leaveType in LeaveType) || !startDate || !endDate) {
+            return res.status(400).json({ success: false, message: "leaveType, startDate, and endDate are required." });
+        }
+        const application = await submitLeaveApplication({
+            employeeId: empNo as string,
+            leaveType: leaveType as LeaveType,
+            startDate: new Date(startDate),
+            endDate: new Date(endDate),
+            halfDay: !!halfDay,
+            reason,
+            allowPastDate: true,
+            createdBy: req.user?.email,
+        });
+        return res.status(201).json({ success: true, data: application });
+    } catch (error: any) {
+        if (error instanceof LeaveValidationError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Regularize leave error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const decideLeaveApplicationController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { decision, reason } = req.body as { decision?: "APPROVED" | "REJECTED"; reason?: string };
+        if (decision !== "APPROVED" && decision !== "REJECTED") {
+            return res.status(400).json({ success: false, message: "decision must be APPROVED or REJECTED." });
+        }
+        if (!req.employee?.EMPNO) {
+            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        }
+
+        const result = await decideLeaveApplication({
+            leaveApplicationId: id as string,
+            decidingEmpno: req.employee.EMPNO,
+            decidingRole: (req.user?.role ?? "EMPLOYEE") as any,
+            decision,
+            reason,
+        });
+        return res.status(200).json({ success: true, data: result });
+    } catch (error: any) {
+        if (error instanceof LeaveValidationError || error?.name === "SelfApprovalError" || error?.name === "NotAuthorizedApproverError") {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Decide leave application error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const listMyLeaveApplications = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    }
+    const applications = await prisma.leaveApplication.findMany({
+        where: { employeeId: req.employee.EMPNO },
+        orderBy: { appliedAt: "desc" },
+    });
+    return res.status(200).json({ success: true, data: applications });
+};
+
+// Reporting-manager / HR queue: applications where the current stage is
+// this person's to act on. Managers see only their own direct reports'
+// requests; HR/Admin see everything at the HR stage.
+export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(200).json({ success: true, data: [] });
+    }
+    const { listPendingApprovalsForApprover } = await import("../services/approvalWorkflow.service");
+    const approvalRequestIds = await listPendingApprovalsForApprover(req.employee.EMPNO, req.user?.role ?? ("EMPLOYEE" as any));
+    if (approvalRequestIds.length === 0) {
+        return res.status(200).json({ success: true, data: [] });
+    }
+    const applications = await prisma.leaveApplication.findMany({
+        where: { approvalRequestId: { in: approvalRequestIds } },
+        orderBy: { appliedAt: "asc" },
+    });
+    return res.status(200).json({ success: true, data: applications });
+};
