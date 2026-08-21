@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { PortSearchInput } from "./PortSearchInput";
 import { ShippingLineInput } from "./ShippingLineInput";
 import { IncotermInput } from "./IncotermInput";
@@ -7,7 +6,6 @@ import { HsCodeSearchInput } from "./HsCodeSearchInput";
 import { PackageTypeSelect } from "./PackageTypeSelect";
 import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
 import {
-    ArrowLeft,
     Ban,
     Building2,
     CheckCircle2,
@@ -394,13 +392,9 @@ export default function ExportDashboard() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50">
+        <div className="bg-gray-50">
             <div className="bg-[#010073] shadow-sm">
-                <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-                    <Link to="/chat" className="flex items-center gap-2 text-white hover:text-gray-200">
-                        <ArrowLeft size={20} />
-                        <span>Back to Dashboard</span>
-                    </Link>
+                <div className="mx-auto flex max-w-7xl items-center px-4 py-4 sm:px-6 lg:px-8">
                     <div className="text-white font-semibold">Export Department Workflow</div>
                 </div>
                 <div className="border-t border-white/10">

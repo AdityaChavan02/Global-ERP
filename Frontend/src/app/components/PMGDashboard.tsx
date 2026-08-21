@@ -1,10 +1,8 @@
 import { useState, useMemo, useEffect } from "react";
-import { Link } from "react-router-dom";
 import {
   Building2,
   ChevronRight,
   Eye,
-  MessageSquare,
   Search,
   Layers,
   Calendar,
@@ -1285,14 +1283,6 @@ const generatePresentation = async () => {
             <Presentation className="w-4 h-4 text-blue-100" />
             <span>Generate PPT</span>
           </button>
-
-          <Link
-            to="/chat"
-            className="flex items-center gap-2 px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-white text-xs font-semibold transition-all shadow-sm hover:shadow-md"
-          >
-            <MessageSquare className="w-4 h-4 text-blue-200" />
-            <span>AI Chat Space</span>
-          </Link>
         </div>
       </header>
 
