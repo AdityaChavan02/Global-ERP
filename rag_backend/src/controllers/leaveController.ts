@@ -28,8 +28,8 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
         if (!req.employee?.EMPNO) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
-        const { leaveType, startDate, endDate, halfDay, reason } = req.body as {
-            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string;
+        const { leaveType, startDate, endDate, halfDay, reason, compOffCreditId } = req.body as {
+            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string; compOffCreditId?: string;
         };
         if (!leaveType || !(leaveType in LeaveType) || !startDate || !endDate) {
             return res.status(400).json({ success: false, message: "leaveType, startDate, and endDate are required." });
@@ -42,6 +42,7 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
             endDate: new Date(endDate),
             halfDay: !!halfDay,
             reason,
+            compOffCreditId,
         });
         return res.status(201).json({ success: true, data: application });
     } catch (error: any) {
