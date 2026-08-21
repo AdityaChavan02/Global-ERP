@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import ThemeToggle from "../../../theme/ThemeToggle";
 import GlobalSearch from "./GlobalSearch";
 import NotificationBell from "./NotificationBell";
 import UserMenu from "./UserMenu";
