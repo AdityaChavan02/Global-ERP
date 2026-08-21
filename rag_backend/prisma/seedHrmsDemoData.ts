@@ -163,10 +163,17 @@ function buildSalaryBreakdown(ctcAnnual: number) {
   return { basicAnnual, hraAnnual, conveyanceAnnual, medicalAnnual, flexiAnnual, grossAnnual, ptAnnual, pfEmployeeAnnual, pfEmployerAnnual, gratuityAnnual, netAnnual };
 }
 
+function startOfDay(d: Date): Date {
+  const copy = new Date(d);
+  copy.setHours(0, 0, 0, 0);
+  return copy;
+}
+
 function workingDaysInRange(start: Date, end: Date): Date[] {
   const days: Date[] = [];
-  const d = new Date(start);
-  while (d <= end) {
+  const d = startOfDay(start);
+  const endOfDay = startOfDay(end);
+  while (d <= endOfDay) {
     const dow = d.getDay();
     if (dow !== 0 && dow !== 6) days.push(new Date(d));
     d.setDate(d.getDate() + 1);
