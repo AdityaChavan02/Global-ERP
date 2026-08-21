@@ -37,6 +37,7 @@ services:
       - ./rag_backend:/app
       # Exclude node_modules so it uses the container's installed modules
       - /app/node_modules
+    command: npm run dev
     depends_on:
       - currency_service
     healthcheck:

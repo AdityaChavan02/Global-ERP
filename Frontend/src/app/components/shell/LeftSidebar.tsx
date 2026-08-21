@@ -120,6 +120,13 @@ export default function LeftSidebar() {
   const hrManagementItems = visibleItems(HR_MANAGEMENT_ITEMS, user);
   const myHrItems = visibleItems(MY_HR_ITEMS, user);
 
+  // Once the clicked page's content has taken over the main area, the
+  // sidebar collapses itself to give that content more room.
+  function goTo(path: string) {
+    navigate(path);
+    setCollapsed(true);
+  }
+
   return (
     <Sidebar
       collapsible="none"
@@ -148,7 +155,7 @@ export default function LeftSidebar() {
             <SidebarMenu>
               {overview.map((item) => (
                 <SidebarMenuItem key={item.id}>
-                  <NavButton item={item} isActive={location.pathname === item.path} collapsed={collapsed} onClick={() => navigate(item.path)} />
+                  <NavButton item={item} isActive={location.pathname === item.path} collapsed={collapsed} onClick={() => goTo(item.path)} />
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -162,7 +169,7 @@ export default function LeftSidebar() {
               <SidebarMenu>
                 {department.map((item) => (
                   <SidebarMenuItem key={item.id}>
-                    <NavButton item={item} isActive={location.pathname === item.path} collapsed={collapsed} onClick={() => navigate(item.path)} />
+                    <NavButton item={item} isActive={location.pathname === item.path} collapsed={collapsed} onClick={() => goTo(item.path)} />
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
@@ -178,7 +185,7 @@ export default function LeftSidebar() {
             activePath={location.pathname}
             collapsed={collapsed}
             onExpandSidebar={() => setCollapsed(false)}
-            onNavigate={navigate}
+            onNavigate={goTo}
           />
         )}
 
@@ -189,7 +196,7 @@ export default function LeftSidebar() {
           activePath={location.pathname}
           collapsed={collapsed}
           onExpandSidebar={() => setCollapsed(false)}
-          onNavigate={navigate}
+          onNavigate={goTo}
         />
       </SidebarContent>
 

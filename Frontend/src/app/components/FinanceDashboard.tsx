@@ -384,16 +384,16 @@ export default function FinanceDashboard() {
   return (
     <div className="bg-slate-50 font-sans text-slate-800">
       {/* ── Top Header Bar ── */}
-      <header className="bg-[#010073] border-b border-[#010073]/20 shadow-lg px-6 py-4 flex items-center justify-between">
+      <header className="bg-white border-b border-slate-200 shadow-sm px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-lg font-bold text-white tracking-wide">Finance Department Dashboard</h1>
+          <h1 className="text-lg font-bold text-slate-900 tracking-wide">Finance Department Dashboard</h1>
         </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={loadData}
             title="Refresh from PostgreSQL Database"
-            className="flex items-center gap-1.5 text-blue-200 hover:text-white text-xs mr-2 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-slate-500 hover:text-[#010073] text-xs mr-2 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Refreshed {lastRefresh}</span>
@@ -418,7 +418,7 @@ export default function FinanceDashboard() {
             onClick={() => setActiveTab("analytics")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
               activeTab === "analytics"
-                ? "bg-[#010073] text-white border-[#010073] shadow-md"
+                ? "bg-blue-50 text-[#010073] border-[#010073]/30"
                 : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
             }`}
           >
@@ -430,7 +430,7 @@ export default function FinanceDashboard() {
             onClick={() => setActiveTab("data-entry")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
               activeTab === "data-entry"
-                ? "bg-[#010073] text-white border-[#010073] shadow-md"
+                ? "bg-blue-50 text-[#010073] border-[#010073]/30"
                 : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
             }`}
           >
@@ -442,7 +442,7 @@ export default function FinanceDashboard() {
             onClick={() => setActiveTab("billing-collection")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
               activeTab === "billing-collection"
-                ? "bg-[#010073] text-white border-[#010073] shadow-md"
+                ? "bg-blue-50 text-[#010073] border-[#010073]/30"
                 : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
             }`}
           >
@@ -467,9 +467,9 @@ export default function FinanceDashboard() {
            ════════════════════════════════════════════════════════════════════ */}
         {activeTab === "analytics" && (
           <div className="space-y-6">
-            {/* Top Navy Blue Section Title Banner */}
-            <div className="bg-[#010073] text-white py-3 px-6 rounded-t-xl text-center shadow-md border-b-4 border-[#0dc74b]">
-              <h2 className="text-xl font-bold tracking-wider uppercase font-mono">Travel Expense</h2>
+            {/* Section Title */}
+            <div className="bg-white border border-slate-200 rounded-xl py-3 px-6 shadow-sm border-l-4 border-l-[#010073]">
+              <h2 className="text-lg font-bold tracking-wide uppercase text-slate-900">Travel Expense</h2>
             </div>
 
             {/* Top Grid: Left Hero KPI Card & Right Expense Type Distribution */}
@@ -477,14 +477,14 @@ export default function FinanceDashboard() {
               {/* Left Column: Big Hero Navy KPI Box */}
               <div className="lg:col-span-5 flex flex-col gap-4">
                 {/* Big Total Reimbursable Box */}
-                <div className="bg-[#010073] text-white rounded-xl shadow-xl p-8 flex flex-col items-center justify-center text-center border border-[#010073]/40 min-h-[220px]">
-                  <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-2">
+                <div className="bg-white rounded-xl shadow-sm p-8 flex flex-col items-center justify-center text-center border border-slate-200 border-t-4 border-t-[#010073] min-h-[220px]">
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">
                     TOTAL REIMBURSABLE (INR)
                   </p>
-                  <p className="text-4xl lg:text-5xl font-extrabold tracking-tight text-white font-mono my-2">
+                  <p className="text-4xl lg:text-5xl font-extrabold tracking-tight text-[#010073] font-mono my-2">
                     ₹{totalReimbursable.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300 bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-500/30">
+                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                     <TrendingUp className="w-3.5 h-3.5" /> Database Live Synced
                   </span>
                 </div>
@@ -679,10 +679,10 @@ export default function FinanceDashboard() {
            ════════════════════════════════════════════════════════════════════ */}
         {activeTab === "data-entry" && (
           <div className="space-y-6">
-            {/* Top Navy Blue Section Header Banner */}
-            <div className="bg-[#010073] text-white py-3.5 px-6 rounded-t-xl text-center shadow-md border-b-4 border-[#0dc74b]">
-              <h2 className="text-xl font-bold tracking-wider uppercase font-mono">
-                Travel Claims- Data Entry
+            {/* Section Title */}
+            <div className="bg-white border border-slate-200 rounded-xl py-3.5 px-6 shadow-sm border-l-4 border-l-[#010073]">
+              <h2 className="text-lg font-bold tracking-wide uppercase text-slate-900">
+                Travel Claims: Data Entry
               </h2>
             </div>
 
@@ -771,7 +771,7 @@ export default function FinanceDashboard() {
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#010073] text-white">
+                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
                       {[
                         "Employee Name",
                         "Employee Code",
@@ -789,7 +789,7 @@ export default function FinanceDashboard() {
                       ].map((col) => (
                         <th
                           key={col}
-                          className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-left border-r border-blue-900/40 last:border-r-0 whitespace-nowrap"
+                          className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-left border-r border-slate-200 last:border-r-0 whitespace-nowrap"
                         >
                           {col}
                         </th>
@@ -894,14 +894,14 @@ export default function FinanceDashboard() {
             className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-[#010073] text-white p-5 flex items-center justify-between">
+            <div className="bg-white border-b border-slate-200 p-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Plus className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-bold tracking-wide">Add New Travel Claim (PostgreSQL DB)</h3>
+                <Plus className="w-5 h-5 text-emerald-600" />
+                <h3 className="text-base font-bold tracking-wide text-slate-900">Add New Travel Claim (PostgreSQL DB)</h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>

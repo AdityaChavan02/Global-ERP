@@ -187,7 +187,7 @@ export default function StructuralDashboard() {
       setWeeklyPlan("");
       setIsWeeklyLoading(true);
       const week = getMonThuWeekRange();
-      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Structural&weekIdentifier=${encodeURIComponent(week)}`)
+      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Structural&weekIdentifier=${encodeURIComponent(week)}`, { credentials: "same-origin" })
         .then(res => res.json())
         .then(data => {
           if (data.success && data.updates && data.updates.length > 0) {
@@ -204,9 +204,10 @@ export default function StructuralDashboard() {
     if (!selectedProjectDetails) return;
     try {
       const week = getMonThuWeekRange();
-      const res = await fetch("/api/pmg/weekly-updates", {
+      const res = await fetch("/api/pmg/weekly-updates", { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           projectId: selectedProjectDetails.id,
           department: "Structural",
@@ -232,7 +233,7 @@ export default function StructuralDashboard() {
 
   const fetchStructDeliverables = async () => {
     try {
-      const res = await fetch("/api/pmg/deliverables?department=Structural");
+      const res = await fetch("/api/pmg/deliverables?department=Structural", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.deliverables)) {
         setStructDeliverables(data.deliverables);
@@ -254,7 +255,7 @@ export default function StructuralDashboard() {
   const handleSaveLead = async () => {
     if (!selectedProjectDetails) return;
     try {
-      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, {
+      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ leadStructural: tempLeadName })
@@ -276,7 +277,7 @@ export default function StructuralDashboard() {
 
   // Fetch Projects from Backend API
   useEffect(() => {
-    fetch("/api/pmg/projects")
+    fetch("/api/pmg/projects", { credentials: "same-origin" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {

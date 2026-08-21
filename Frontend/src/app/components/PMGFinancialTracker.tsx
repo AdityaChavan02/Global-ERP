@@ -92,7 +92,7 @@ export default function PMGFinancialTracker() {
 
   const fetchEntries = async () => {
     try {
-      const response = await fetch("/api/pmg/billing-collection");
+      const response = await fetch("/api/pmg/billing-collection", { credentials: "same-origin" });
       const data = await response.json();
       if (data.success && Array.isArray(data.entries)) {
         setEntries(data.entries);
@@ -107,7 +107,7 @@ export default function PMGFinancialTracker() {
   const fetchProjectOptions = async () => {
     setProjectsLoading(true);
     try {
-      const response = await fetch("/api/pmg/projects");
+      const response = await fetch("/api/pmg/projects", { credentials: "same-origin" });
       const data = await response.json();
       if (data.success && Array.isArray(data.projects)) {
         setProjectOptions(data.projects);
@@ -207,8 +207,9 @@ export default function PMGFinancialTracker() {
       const response = await fetch(
         editingEntry ? `/api/pmg/billing-collection/${editingEntry.id}` : "/api/pmg/billing-collection",
         {
-          method: editingEntry ? "PATCH" : "POST",
+          method: editingEntry ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify(payload),
         },
       );
@@ -239,8 +240,9 @@ export default function PMGFinancialTracker() {
     const amount = crores * CRORE;
     try {
       const response = await fetch(`/api/pmg/billing-collection/${entry.id}/months`, {
-        method: "PUT",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ metric, month, amount, isActual }),
       });
       const data = await response.json();
@@ -264,7 +266,7 @@ export default function PMGFinancialTracker() {
   const deleteEntry = async (entry: TrackerEntry) => {
     if (!window.confirm(`Remove ${entry.projectName} from the financial tracker?`)) return;
     try {
-      const response = await fetch(`/api/pmg/billing-collection/${entry.id}`, { method: "DELETE" });
+      const response = await fetch(`/api/pmg/billing-collection/${entry.id}`, { method: "DELETE", credentials: "same-origin" });
       const data = await response.json();
       if (!data.success) throw new Error(data.error || "Unable to delete project");
       setEntries((current) => current.filter((item) => item.id !== entry.id));

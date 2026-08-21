@@ -144,7 +144,7 @@ export default function ArchitectureDashboard() {
       setWeeklyPlan("");
       setIsWeeklyLoading(true);
       const week = getMonThuWeekRange();
-      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Architecture&weekIdentifier=${encodeURIComponent(week)}`)
+      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Architecture&weekIdentifier=${encodeURIComponent(week)}`, { credentials: "same-origin" })
         .then(res => res.json())
         .then(data => {
           if (data.success && data.updates && data.updates.length > 0) {
@@ -161,9 +161,10 @@ export default function ArchitectureDashboard() {
     if (!selectedProjectDetails) return;
     try {
       const week = getMonThuWeekRange();
-      const res = await fetch("/api/pmg/weekly-updates", {
+      const res = await fetch("/api/pmg/weekly-updates", { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           projectId: selectedProjectDetails.id,
           department: "Architecture",
@@ -195,9 +196,10 @@ export default function ArchitectureDashboard() {
   const handleSaveLead = async () => {
     if (!selectedProjectDetails) return;
     try {
-      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, {
+      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ leadArchitecture: tempLeadName })
       });
       const data = await res.json();
@@ -224,7 +226,7 @@ export default function ArchitectureDashboard() {
 
   // Fetch Projects from Backend API
   useEffect(() => {
-    fetch("/api/pmg/projects")
+    fetch("/api/pmg/projects", { credentials: "same-origin" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {
@@ -282,7 +284,7 @@ export default function ArchitectureDashboard() {
 
   const fetchArchDeliverables = async () => {
     try {
-      const res = await fetch("/api/pmg/deliverables?department=Architecture");
+      const res = await fetch("/api/pmg/deliverables?department=Architecture", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.deliverables)) {
         setArchDeliverables(data.deliverables);
@@ -304,7 +306,7 @@ export default function ArchitectureDashboard() {
     const projectName = matchedProj ? matchedProj.projectName : "M&M Nagpur";
 
     try {
-      const res = await fetch("/api/pmg/deliverables", {
+      const res = await fetch("/api/pmg/deliverables", { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -340,7 +342,7 @@ export default function ArchitectureDashboard() {
         localStorage.setItem("pmg_projects_v3", JSON.stringify(updatedProjects));
 
         // Sync to backend DB
-        fetch(`/api/pmg/projects/${selectedProjForDrawing}`, {
+        fetch(`/api/pmg/projects/${selectedProjForDrawing}`, { credentials: "same-origin",
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ architecture: newArchCount }),
@@ -370,7 +372,7 @@ export default function ArchitectureDashboard() {
   const saveArchDeliverables = async (projectId: string) => {
     const newArchCount = editCounts[projectId] ?? 0;
     try {
-      await fetch(`/api/pmg/projects/${projectId}`, {
+      await fetch(`/api/pmg/projects/${projectId}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ architecture: newArchCount }),

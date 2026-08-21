@@ -36,21 +36,21 @@ export default function DeliveryHeadDashboard() {
     setIsLoading(true);
     try {
       // Fetch projects
-      const projRes = await fetch("/api/pmg/projects");
+      const projRes = await fetch("/api/pmg/projects", { credentials: "same-origin" });
       const projData = await projRes.json();
       if (projData.success && Array.isArray(projData.projects)) {
         setPmgProjects(projData.projects);
       }
 
       // Fetch deliverables to compute progress
-      const delRes = await fetch("/api/pmg/deliverables");
+      const delRes = await fetch("/api/pmg/deliverables", { credentials: "same-origin" });
       const delData = await delRes.json();
       if (delData.success && Array.isArray(delData.deliverables)) {
         setDeliverables(delData.deliverables);
       }
 
       // Fetch existing delivery head remarks for the current week
-      const remRes = await fetch(`/api/pmg/delivery-remarks?weekIdentifier=${encodeURIComponent(currentWeek)}`);
+      const remRes = await fetch(`/api/pmg/delivery-remarks?weekIdentifier=${encodeURIComponent(currentWeek)}`, { credentials: "same-origin" });
       const remData = await remRes.json();
       if (remData.success && Array.isArray(remData.remarks)) {
         const mapping: Record<string, string> = {};
@@ -95,7 +95,7 @@ export default function DeliveryHeadDashboard() {
     if (!selectedProject) return;
     setIsSaving(true);
     try {
-      const res = await fetch("/api/pmg/delivery-remarks", {
+      const res = await fetch("/api/pmg/delivery-remarks", { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

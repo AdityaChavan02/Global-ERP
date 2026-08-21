@@ -81,7 +81,7 @@ export default function ElectricalDashboard() {
       setWeeklyPlan("");
       setIsWeeklyLoading(true);
       const week = getMonThuWeekRange();
-      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Electrical&weekIdentifier=${encodeURIComponent(week)}`)
+      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Electrical&weekIdentifier=${encodeURIComponent(week)}`, { credentials: "same-origin" })
         .then(res => res.json())
         .then(data => {
           if (data.success && data.updates && data.updates.length > 0) {
@@ -98,9 +98,10 @@ export default function ElectricalDashboard() {
     if (!selectedProjectDetails) return;
     try {
       const week = getMonThuWeekRange();
-      const res = await fetch("/api/pmg/weekly-updates", {
+      const res = await fetch("/api/pmg/weekly-updates", { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           projectId: selectedProjectDetails.id,
           department: "Electrical",
@@ -126,7 +127,7 @@ export default function ElectricalDashboard() {
 
   const fetchDeliverables = async () => {
     try {
-      const res = await fetch("/api/pmg/deliverables?department=" + encodeURIComponent("Electrical"));
+      const res = await fetch("/api/pmg/deliverables?department=" + encodeURIComponent("Electrical", { credentials: "same-origin" }), { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.deliverables)) {
         setDeliverablesList(data.deliverables);
@@ -142,7 +143,7 @@ export default function ElectricalDashboard() {
 
   // Fetch Projects from Backend API
   useEffect(() => {
-    fetch("/api/pmg/projects")
+    fetch("/api/pmg/projects", { credentials: "same-origin" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {
@@ -160,7 +161,7 @@ export default function ElectricalDashboard() {
   const handleSaveLead = async () => {
     if (!selectedProjectDetails) return;
     try {
-      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, {
+      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ leadElectrical: tempLeadName })

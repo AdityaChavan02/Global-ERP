@@ -857,7 +857,7 @@ export default function AdminDashboard() {
             <button
               key={item.id}
               onClick={() => setTab(item.id as typeof tab)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-[#010073] text-white border-[#010073]" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
+              className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-blue-50 text-[#010073] border-[#010073]/30" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
             >
               {item.label}
             </button>
@@ -880,7 +880,7 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => { setPayslipShowHistory(!payslipShowHistory); if (!payslipShowHistory) loadPayslipHistory(payslipMonth, payslipYear); }}
-                    className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${payslipShowHistory ? "bg-[#010073] text-white border-[#010073]" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${payslipShowHistory ? "bg-blue-50 text-[#010073] border-[#010073]/30" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
                   >
                     <Eye className="w-3.5 h-3.5 inline mr-1" /> {payslipShowHistory ? "Hide" : "View"} History
                   </button>
@@ -1148,13 +1148,13 @@ export default function AdminDashboard() {
               <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm w-fit">
                 <button
                   onClick={() => setAssetView("it")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "it" ? "bg-[#010073] text-white" : "text-gray-700 hover:bg-gray-50"}`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "it" ? "bg-blue-50 text-[#010073]" : "text-gray-700 hover:bg-gray-50"}`}
                 >
                   IT Assets
                 </button>
                 <button
                   onClick={() => setAssetView("vendor")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-[#010073] text-white" : "text-gray-700 hover:bg-gray-50"}`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-blue-50 text-[#010073]" : "text-gray-700 hover:bg-gray-50"}`}
                 >
                   Vendor Assets
                 </button>
@@ -1681,14 +1681,14 @@ export default function AdminDashboard() {
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-[#010073] text-white">
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
               <div className="flex items-center gap-2">
-                <Calculator className="w-5 h-5 text-emerald-400" />
-                <h3 className="font-bold text-base">CTC PA & Salary Breakdown</h3>
+                <Calculator className="w-5 h-5 text-emerald-600" />
+                <h3 className="font-bold text-base text-gray-900">CTC PA & Salary Breakdown</h3>
               </div>
               <button
                 onClick={() => setCtcModalRecord(null)}
-                className="text-gray-300 hover:text-white p-1 rounded-lg hover:bg-white/10"
+                className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100"
               >
                 ✕
               </button>
