@@ -2,6 +2,7 @@
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
+import { buildPayslipHtml } from "../utils/hrDocumentBuilders";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import ZstdDocumentLink from './ZstdDocumentLink';
@@ -1973,58 +1974,8 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {reviewOpen && activeSubmission && (
-        <OnboardingFormModal
-          open={reviewOpen}
-          onClose={() => {
-            setReviewOpen(false);
-            setActiveSubmission(null);
-            loadData();
-          }}
-          initialData={toFormState(activeSubmission.form)}
-          onSubmit={saveSubmission}
-          submitLabel="Save to Master"
-          successTitle="Saved to Master Data"
-          successDescription="Employee details have been updated and stored in Master Employee Data."
-          showEmployeeNumber={true}
-        />
-      )}
 
-      {offerLetterFormOpen && (
-        <OfferLetterForm
-          onClose={() => setOfferLetterFormOpen(false)}
-          onSubmit={async (data) => {
-            // First hit backend to create a database entry
-            try {
-              const res = await createOfferLetter({
-                candidate_name: data.name,
-                candidate_email: data.email,
-                department: data.department,
-                designation: data.designation,
-                annual_ctc: data.employmentType === "fulltime" ? String(data.ctc) : String(data.monthlyGrossFee),
-                joining_date: data.doj,
-              });
-              if (res.success) {
-                // Pass the db id along with data to Output (isFromDb enables Send Email button)
-                setOfferLetterData({ ...data, id: res.data.id, isFromDb: true });
-                setOfferLetterFormOpen(false);
-                fetchOfferLetters();
-              } else {
-                console.error("Failed to create offer letter");
-              }
-            } catch (error) {
-              console.error("Error creating offer letter:", error);
-            }
-          }}
-        />
-      )}
 
-      {offerLetterData && (
-        <OfferLetterOutput
-          data={offerLetterData}
-          onClose={() => setOfferLetterData(null)}
-        />
-      )}
 
       {/* ─── CTC PA & SALARY BREAKDOWN MODAL ─── */}
       {ctcModalRecord && (
