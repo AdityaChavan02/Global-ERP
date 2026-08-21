@@ -1,8 +1,7 @@
 /**
  * ragApi.ts — Frontend service for the Native Node.js RAG backend.
  */
-
-const RAG_BASE = (import.meta as any).env?.VITE_RAG_API_URL || "http://127.0.0.1:5001/api/rag";
+const RAG_BASE = (import.meta as any).env?.VITE_RAG_API_URL || "/api/rag";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
