@@ -100,6 +100,14 @@ enum CompOffCreditStatus {
   EXPIRED
 }
 
+// --- Grievance / Issue Management (HRMS spec 5.14 / 6.6) ---
+enum GrievanceStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
 // --- Document Center (HRMS spec 5.12 / 6.5) ---
 enum EmployeeDocumentType {
   ID_PROOF
@@ -314,6 +322,7 @@ model Employee {
   compOffCredits   CompOffCredit[]
   attendanceRecords AttendanceRecord[]
   employeeDocuments EmployeeDocument[]
+  grievances       Grievance[]
 
   @@index([reportingManagerId])
   @@index([status])
@@ -1134,6 +1143,29 @@ model EmployeeDocument {
 
   @@index([employeeId])
   @@map("hr_employee_documents")
+}
+
+// One SLA-tracked issue per row. slaDeadline is computed once at
+// submission time from the grievance.sla_days policy key (already defined
+// in POLICY_DEFAULTS, just never had a model to back it) rather than
+// recomputed on every read, so changing the policy later doesn't silently
+// change the deadline on grievances already in flight.
+model Grievance {
+  id          String          @id @default(uuid())
+  employeeId  String          @map("employee_id")
+  employee    Employee        @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  subject     String
+  description String
+  status      GrievanceStatus @default(OPEN)
+  resolution  String?
+  slaDeadline DateTime        @map("sla_deadline")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  resolvedAt  DateTime?       @map("resolved_at")
+
+  @@index([employeeId])
+  @@index([status])
+  @@map("hr_grievances")
 }
 
 model TravelClaim {

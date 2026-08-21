@@ -215,7 +215,34 @@ async function uploadDocumentRequest(url: string, file: File, documentType: Empl
   return data as ApiResponse<EmployeeDocument>;
 }
 
+export type GrievanceStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+
+export interface Grievance {
+  id: string;
+  employeeId: string;
+  subject: string;
+  description: string;
+  status: GrievanceStatus;
+  resolution: string | null;
+  slaDeadline: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  employee?: { name: string; EMPNO: string };
+}
+
 export const hrmsApi = {
+  // ── Grievance / Issue Management (HRMS spec 5.14 / 6.6) ──────────
+  submitGrievance: (subject: string, description: string) =>
+    request<ApiResponse<Grievance>>(`/grievances`, { method: "POST", body: JSON.stringify({ subject, description }) }),
+
+  listMyGrievances: () => request<ApiResponse<Grievance[]>>(`/grievances/my-grievances`),
+
+  listAllGrievances: (status?: GrievanceStatus) =>
+    request<ApiResponse<Grievance[]>>(`/grievances${status ? `?status=${status}` : ""}`),
+
+  updateGrievanceStatus: (id: string, status: GrievanceStatus, resolution?: string) =>
+    request<ApiResponse<Grievance>>(`/grievances/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status, resolution }) }),
+
   // ── Document Center (HRMS spec 5.12 / 6.5) ───────────────────────
   uploadMyDocument: (file: File, documentType: EmployeeDocumentType) =>
     uploadDocumentRequest(`/documents/upload`, file, documentType),

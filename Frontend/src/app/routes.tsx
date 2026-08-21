@@ -35,6 +35,7 @@ import LeaveHrms from "./components/hrms/LeaveHrms";
 import PolicyConfigHrms from "./components/hrms/PolicyConfigHrms";
 import AttendanceHrms from "./components/hrms/AttendanceHrms";
 import DocumentsHrms from "./components/hrms/DocumentsHrms";
+import GrievanceHrms from "./components/hrms/GrievanceHrms";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
@@ -91,5 +92,6 @@ export const router = createBrowserRouter([
   { path: "/hrms/policy", Component: PolicyConfigHrms },
   { path: "/hrms/attendance", Component: AttendanceHrms },
   { path: "/hrms/documents", Component: DocumentsHrms },
+  { path: "/hrms/grievance", Component: GrievanceHrms },
 ]);
 

@@ -55,7 +55,7 @@ const HR_NAV_ITEMS: HrmsNavItem[] = [
   { id: "leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, available: true },
   { id: "attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, available: true },
   { id: "documents", label: "Document Center", path: "/hrms/documents", icon: FileText, available: true },
-  { id: "grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, available: false },
+  { id: "grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, available: true },
   { id: "policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, available: true },
 ];
 
@@ -68,7 +68,7 @@ const EMPLOYEE_NAV_ITEMS: HrmsNavItem[] = [
   { id: "leave", label: "My Leave", path: "/hrms/leave", icon: CalendarDays, available: true },
   { id: "attendance", label: "Punch In/Out", path: "/hrms/attendance", icon: Clock, available: true },
   { id: "documents", label: "My Documents", path: "/hrms/documents", icon: FileText, available: true },
-  { id: "grievance", label: "Raise an Issue", path: "/hrms/grievance", icon: MessageSquareWarning, available: false },
+  { id: "grievance", label: "Raise an Issue", path: "/hrms/grievance", icon: MessageSquareWarning, available: true },
 ];
 
 function renderNavGroup(

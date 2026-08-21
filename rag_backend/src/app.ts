@@ -28,6 +28,7 @@ import policyConfigRoutes from "./routes/policyConfigRoutes";
 import leaveRoutes from "./routes/leaveRoutes";
 import attendanceRoutes from "./routes/attendanceRoutes";
 import employeeDocumentRoutes from "./routes/employeeDocumentRoutes";
+import grievanceRoutes from "./routes/grievanceRoutes";
 
 const app = express();
 app.use(
@@ -71,6 +72,7 @@ app.use("/api", policyConfigRoutes);
 app.use("/api", leaveRoutes);
 app.use("/api", attendanceRoutes);
 app.use("/api", employeeDocumentRoutes);
+app.use("/api", grievanceRoutes);
 
 export default app;
 
