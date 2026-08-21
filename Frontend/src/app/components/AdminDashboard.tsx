@@ -1,8 +1,7 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
-import { buildPayslipHtml } from "../utils/hrDocumentBuilders";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import ZstdDocumentLink from './ZstdDocumentLink';
@@ -34,294 +33,8 @@ import RelievingForm from "./RelievingForm";
 import RelievingOutput from "./RelievingOutput";
 import { calculateCTCBreakdown } from "../utils/ctcCalculator";
 import { calculatePayslip, formatPayMonth, getDefaultWorkingDays } from "../utils/payslipCalculator";
-import { buildEmployeeFormHtml, buildESIFormHtml, buildEPFFormHtml, buildNominationFormHtml } from "../utils/hrDocumentBuilders";
+import { buildEmployeeFormHtml, buildESIFormHtml, buildEPFFormHtml, buildNominationFormHtml, buildPayslipHtml } from "../utils/hrDocumentBuilders";
 
-const buildPayslipHtml = (data: {
-  employeeCode: string;
-  employeeName: string;
-  dateOfJoining: string;
-  designation: string;
-  workingDays: number;
-  lopDays: number;
-  bankName: string;
-  bankAccount: string;
-  uan: string;
-  pan: string;
-  payMonth: string;
-  earnings: { name: string; amount: number; ytd: number }[];
-  deductions: { name: string; amount: number; ytd: number }[];
-  employerContributes: { name: string; amount: number; ytd: number }[];
-}) => {
-  const totalEarnings = data.earnings.reduce((sum, item) => sum + item.amount, 0);
-  const totalDeductions = data.deductions.reduce((sum, item) => sum + item.amount, 0);
-  const totalEmployer = data.employerContributes.reduce((sum, item) => sum + item.amount, 0);
-  const totalMonthlyEarnings = totalEarnings + totalEmployer;
-  const netPayable = totalEarnings - totalDeductions;
-
-  const renderRow = (item: { name: string; amount: number; ytd: number }) => `
-    <tr>
-      <td style="padding: 6px 4px; border-bottom: 1px solid #f1f5f9; color: #334155;">${item.name}</td>
-      <td style="padding: 6px 4px; border-bottom: 1px solid #f1f5f9; text-align: right; color: #0f172a; font-weight: 600;">${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      <td style="padding: 6px 4px; border-bottom: 1px solid #f1f5f9; text-align: right; color: #64748b;">${item.ytd.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-    </tr>
-  `;
-
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Pay Slip - ${data.employeeName}</title>
-  <style>
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      padding: 40px;
-      color: #1e293b;
-      background-color: #fff;
-      max-width: 850px;
-      margin: 0 auto;
-      line-height: 1.5;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      border-bottom: 2px solid #010073;
-      padding-bottom: 12px;
-      margin-bottom: 20px;
-    }
-    .logo {
-      height: 55px;
-      margin-right: 20px;
-      object-fit: contain;
-    }
-    .company-info {
-      flex-grow: 1;
-    }
-    .company-name {
-      font-size: 15px;
-      font-weight: 800;
-      color: #010073;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .company-address {
-      font-size: 10px;
-      color: #334155;
-      margin-top: 3px;
-      font-weight: 600;
-    }
-    .pay-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #010073;
-      margin-bottom: 15px;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 4px;
-    }
-    .section-title {
-      font-size: 12px;
-      font-weight: 800;
-      color: #010073;
-      margin-bottom: 10px;
-    }
-    .grid-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 20px;
-    }
-    .grid-table td {
-      padding: 4px 8px;
-      font-size: 10.5px;
-      vertical-align: middle;
-    }
-    .grid-table td.label {
-      font-weight: 600;
-      color: #475569;
-      width: 18%;
-    }
-    .grid-table td.value {
-      font-weight: 700;
-      color: #0f172a;
-      width: 32%;
-    }
-    .details-container {
-      display: flex;
-      gap: 30px;
-      margin-bottom: 15px;
-    }
-    .details-column {
-      flex: 1;
-    }
-    .details-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11px;
-    }
-    .details-table th {
-      font-weight: 800;
-      color: #010073;
-      border-bottom: 1px solid #cbd5e1;
-      padding: 6px 4px;
-      text-align: left;
-    }
-    .details-table td {
-      padding: 6px 4px;
-      border-bottom: 1px solid #f1f5f9;
-    }
-    .total-row {
-      font-weight: 800;
-      color: #0f172a;
-    }
-    .total-row td {
-      border-top: 1px solid #cbd5e1 !important;
-      border-bottom: 1px solid #cbd5e1 !important;
-      padding-top: 8px !important;
-      padding-bottom: 8px !important;
-    }
-    .net-payable-banner {
-      background-color: #f0f4ff;
-      border-radius: 6px;
-      padding: 10px;
-      text-align: center;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #0f172a;
-      margin-top: 25px;
-      margin-bottom: 15px;
-      border: 1px solid #dbeafe;
-    }
-    .footer {
-      text-align: center;
-      font-size: 10px;
-      color: #64748b;
-      margin-top: 25px;
-      font-weight: 550;
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <img class="logo" src="${logo}" alt="COMPANY Logo">
-    <div class="company-info">
-      <div class="company-name">[Company Name] PRIVATE LIMITED</div>
-      <div class="company-address">[registered office address]</div>
-    </div>
-  </div>
-
-  <div class="pay-title">Pay Slip for Month ${data.payMonth}</div>
-
-  <div class="section-title">Employee Pay Summary</div>
-  <table class="grid-table">
-    <tr>
-      <td class="label">Employee Code</td>
-      <td class="value">: ${data.employeeCode}</td>
-      <td class="label">Employee Name</td>
-      <td class="value">: ${data.employeeName}</td>
-    </tr>
-    <tr>
-      <td class="label">Date of Joining</td>
-      <td class="value">: ${data.dateOfJoining}</td>
-      <td class="label">Designation</td>
-      <td class="value">: ${data.designation}</td>
-    </tr>
-    <tr>
-      <td class="label">Working Days</td>
-      <td class="value">: ${data.workingDays}</td>
-      <td class="label">LOP Days</td>
-      <td class="value">: ${data.lopDays}</td>
-    </tr>
-    <tr>
-      <td class="label">Bank Name</td>
-      <td class="value">: ${data.bankName}</td>
-      <td class="label">Bank Account Number</td>
-      <td class="value">: ${data.bankAccount}</td>
-    </tr>
-    <tr>
-      <td class="label">UAN</td>
-      <td class="value">: ${data.uan}</td>
-      <td class="label">PAN</td>
-      <td class="value">: ${data.pan}</td>
-    </tr>
-  </table>
-
-  <div class="details-container">
-    <!-- Earnings Column -->
-    <div class="details-column">
-      <table class="details-table">
-        <thead>
-          <tr>
-            <th style="width: 50%;">Earnings</th>
-            <th style="text-align: right; width: 25%;">Amount</th>
-            <th style="text-align: right; width: 25%;">YTD</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${data.earnings.map(renderRow).join("")}
-          <tr class="total-row">
-            <td>Gross Wages</td>
-            <td style="text-align: right;">${totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td style="text-align: right;">—</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Deductions Column -->
-    <div class="details-column">
-      <table class="details-table">
-        <thead>
-          <tr>
-            <th style="width: 50%;">Deductions</th>
-            <th style="text-align: right; width: 25%;">(-)Amount</th>
-            <th style="text-align: right; width: 25%;">YTD</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${data.deductions.map(renderRow).join("")}
-          <tr class="total-row">
-            <td>Gross Deductions</td>
-            <td style="text-align: right;">${totalDeductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td style="text-align: right;">—</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <!-- Employer Contributions Sub-table -->
-      <table class="details-table" style="margin-top: 15px;">
-        <thead>
-          <tr>
-            <th style="width: 50%;">Employer Contributes</th>
-            <th style="text-align: right; width: 25%;">(+)Amount</th>
-            <th style="text-align: right; width: 25%;">YTD</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${data.employerContributes.map(renderRow).join("")}
-          <tr class="total-row">
-            <td>Total Employer Contributes</td>
-            <td style="text-align: right;">${totalEmployer.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td style="text-align: right;">—</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div style="display: flex; justify-content: flex-end; font-size: 11.5px; font-weight: 800; margin-top: 15px; color: #010073; border-top: 1px solid #cbd5e1; padding-top: 10px;">
-    <span>Total Monthly Earnings : ${totalMonthlyEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-  </div>
-
-  <div class="net-payable-banner">
-    Total Net Payable ₹ ${netPayable.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-  </div>
-
-  <div class="footer">
-    This is a system generated payslip
-  </div>
-</body>
-</html>
-  `;
-};
 
 interface AssetRow {
   assetName: string;
@@ -437,7 +150,7 @@ const getWarrantyDate = (row: { warrantyDate?: string | null; dateExpires?: stri
 export default function AdminDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"master" | "assets" | "audit_logs" | "billing-collection">("master");
+  const [tab, setTab] = useState<"master" | "assets" | "audit_logs" | "billing-collection" | "payslip">("master");
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
   const [masterSearch, setMasterSearch] = useState("");
@@ -1154,6 +867,7 @@ export default function AdminDashboard() {
             { id: "assets", label: "Asset Management" },
             { id: "audit_logs", label: "Audit Logs" },
             { id: "billing-collection", label: "Billing & Collection" },
+            { id: "payslip", label: "Payslip Generator" },
           ].map((item) => (
             <button
               key={item.id}
