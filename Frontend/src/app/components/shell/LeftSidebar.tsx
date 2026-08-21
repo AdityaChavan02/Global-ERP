@@ -1,0 +1,209 @@
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { ChevronDown, Users as HrIcon, UserCircle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarGroupContent,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+} from "../ui/sidebar";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "../ui/collapsible";
+import { getCurrentUser, getUserInitials } from "../../utils/auth";
+import { OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_ITEMS, MY_HR_ITEMS, visibleItems, NavItem } from "../../config/navigationConfig";
+import logo from "../../../imports/image-1.png";
+import logoDark from "../../../imports/Image-11.png";
+import { useTheme } from "../../../theme/use-theme";
+
+function NavButton({ item, isActive, collapsed, onClick }: { item: NavItem; isActive: boolean; collapsed: boolean; onClick: () => void }) {
+  const Icon = item.icon;
+  return (
+    <SidebarMenuButton
+      data-active={isActive}
+      onClick={onClick}
+      title={collapsed ? item.label : undefined}
+      className={`${collapsed ? "justify-center" : ""} ${
+        isActive
+          ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+          : "text-sidebar-foreground hover:bg-sidebar-accent"
+      }`}
+    >
+      <Icon size={16} />
+      {!collapsed && <span>{item.label}</span>}
+    </SidebarMenuButton>
+  );
+}
+
+function CollapsibleNavGroup({
+  label,
+  icon: GroupIcon,
+  items,
+  activePath,
+  collapsed,
+  onExpandSidebar,
+  onNavigate,
+}: {
+  label: string;
+  icon: NavItem["icon"];
+  items: NavItem[];
+  activePath: string;
+  collapsed: boolean;
+  onExpandSidebar: () => void;
+  onNavigate: (path: string) => void;
+}) {
+  const groupActive = items.some((i) => i.path === activePath);
+  const [open, setOpen] = useState(groupActive);
+
+  return (
+    <SidebarGroup>
+      <SidebarGroupContent>
+        <Collapsible open={!collapsed && open} onOpenChange={setOpen}>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <CollapsibleTrigger asChild>
+                <SidebarMenuButton
+                  data-active={groupActive}
+                  title={collapsed ? label : undefined}
+                  onClick={() => {
+                    if (collapsed) {
+                      onExpandSidebar();
+                      setOpen(true);
+                    }
+                  }}
+                  className={`${collapsed ? "justify-center" : ""} ${
+                    groupActive
+                      ? "bg-primary/10 text-primary font-medium"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent"
+                  }`}
+                >
+                  <GroupIcon size={16} />
+                  {!collapsed && (
+                    <>
+                      <span>{label}</span>
+                      <ChevronDown size={14} className={`ml-auto transition-transform ${open ? "rotate-180" : ""}`} />
+                    </>
+                  )}
+                </SidebarMenuButton>
+              </CollapsibleTrigger>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          {!collapsed && (
+            <CollapsibleContent>
+              <SidebarMenu className="mt-1 border-l border-sidebar-border ml-4 pl-2">
+                {items.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <NavButton item={item} isActive={activePath === item.path} collapsed={false} onClick={() => onNavigate(item.path)} />
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </CollapsibleContent>
+          )}
+        </Collapsible>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
+export default function LeftSidebar() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const user = getCurrentUser();
+  const { theme } = useTheme();
+  const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const [collapsed, setCollapsed] = useState(false);
+
+  const overview = visibleItems(OVERVIEW_ITEMS, user);
+  const department = visibleItems(DEPARTMENT_ITEMS, user);
+  const hrManagementItems = visibleItems(HR_MANAGEMENT_ITEMS, user);
+  const myHrItems = visibleItems(MY_HR_ITEMS, user);
+
+  return (
+    <Sidebar
+      collapsible="none"
+      className={`h-full border-r border-sidebar-border bg-sidebar shrink-0 transition-[width] duration-200 ease-linear ${
+        collapsed ? "w-16" : "w-64"
+      }`}
+    >
+      <div className={`h-16 shrink-0 border-b border-sidebar-border flex items-center ${collapsed ? "justify-center px-2" : "justify-between px-4"}`}>
+        {!collapsed && (
+          <button onClick={() => navigate("/dashboard")} className="flex items-center shrink-0 min-w-0">
+            <img src={isDark ? logoDark : logo} alt="Global-ERP" className="h-8 w-auto" />
+          </button>
+        )}
+        <button
+          onClick={() => setCollapsed((v) => !v)}
+          className="p-1.5 rounded-lg text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors shrink-0"
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
+      </div>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {overview.map((item) => (
+                <SidebarMenuItem key={item.id}>
+                  <NavButton item={item} isActive={location.pathname === item.path} collapsed={collapsed} onClick={() => navigate(item.path)} />
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {department.length > 0 && (
+          <SidebarGroup>
+            {!collapsed && <SidebarGroupLabel className="text-muted-foreground">My Department</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {department.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <NavButton item={item} isActive={location.pathname === item.path} collapsed={collapsed} onClick={() => navigate(item.path)} />
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        {hrManagementItems.length > 0 && (
+          <CollapsibleNavGroup
+            label="HR Management"
+            icon={HrIcon}
+            items={hrManagementItems}
+            activePath={location.pathname}
+            collapsed={collapsed}
+            onExpandSidebar={() => setCollapsed(false)}
+            onNavigate={navigate}
+          />
+        )}
+
+        <CollapsibleNavGroup
+          label="My HR"
+          icon={UserCircle}
+          items={myHrItems}
+          activePath={location.pathname}
+          collapsed={collapsed}
+          onExpandSidebar={() => setCollapsed(false)}
+          onNavigate={navigate}
+        />
+      </SidebarContent>
+
+      <div className={`mt-auto p-3 border-t border-sidebar-border flex items-center gap-2.5 ${collapsed ? "justify-center" : ""}`}>
+        <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-primary-foreground bg-primary shrink-0">
+          {getUserInitials(user?.name)}
+        </div>
+        {!collapsed && (
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-sidebar-foreground truncate">{user?.name ?? "User"}</div>
+            <div className="text-xs text-muted-foreground truncate">{user?.email}</div>
+          </div>
+        )}
+      </div>
+    </Sidebar>
+  );
+}

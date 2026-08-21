@@ -55,6 +55,16 @@ export async function listEmployeeDocuments(employeeId: string) {
     return prisma.employeeDocument.findMany({ where: { employeeId }, orderBy: { createdAt: "desc" } });
 }
 
+/** Org-wide document list for HR/Admin (spec 5.12): every document across
+ * every employee, newest first, with the owning employee's name attached
+ * so HR can browse without looking up one EMPNO at a time. */
+export async function listAllEmployeeDocuments() {
+    return prisma.employeeDocument.findMany({
+        orderBy: { createdAt: "desc" },
+        include: { employee: { select: { name: true, department: true } } },
+    });
+}
+
 export async function deleteEmployeeDocument(documentId: string, actor?: string) {
     const doc = await prisma.employeeDocument.findUnique({ where: { id: documentId } });
     if (!doc) {

@@ -1,31 +1,13 @@
 import { useEffect, useState } from "react";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
-import { hrmsApi, AttendanceRecord, AttendanceSummary } from "../../services/hrmsApi";
-
-function getMyEmpno(): string | null {
-  try {
-    const raw = localStorage.getItem("user");
-    if (!raw) return null;
-    return JSON.parse(raw)?.employee_id ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function getCurrentRole(): "HR" | "ADMIN" | "EMPLOYEE" {
-  try {
-    const raw = localStorage.getItem("user");
-    if (!raw) return "EMPLOYEE";
-    return JSON.parse(raw)?.role ?? "EMPLOYEE";
-  } catch {
-    return "EMPLOYEE";
-  }
-}
+import { hrmsApi, AttendanceRecord, AttendanceSummary, OrgAttendanceOverviewRow } from "../../services/hrmsApi";
+import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
 
 const PENALTY_STYLES: Record<string, string> = {
   NONE: "bg-muted text-muted-foreground border-border",
@@ -124,9 +106,9 @@ function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loadi
 }
 
 export default function AttendanceHrms() {
-  const empno = getMyEmpno();
-  const role = getCurrentRole();
-  const isHrOrAdmin = role === "HR" || role === "ADMIN";
+  const user = getCurrentUser();
+  const empno = user?.employee_id ?? null;
+  const hrOrAdmin = isHrOrAdmin(user);
 
   const [today, setToday] = useState<AttendanceRecord | null>(null);
   const [month, setMonth] = useState(currentMonth());
@@ -136,11 +118,13 @@ export default function AttendanceHrms() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [lookupEmpNo, setLookupEmpNo] = useState("");
-  const [lookupRecords, setLookupRecords] = useState<AttendanceRecord[]>([]);
-  const [lookupSummary, setLookupSummary] = useState<AttendanceSummary | null>(null);
-  const [lookupLoading, setLookupLoading] = useState(false);
-  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [orgOverview, setOrgOverview] = useState<OrgAttendanceOverviewRow[]>([]);
+  const [loadingOrg, setLoadingOrg] = useState(true);
+  const [orgSearch, setOrgSearch] = useState("");
+  const [detailEmpNo, setDetailEmpNo] = useState<string | null>(null);
+  const [detailRecords, setDetailRecords] = useState<AttendanceRecord[]>([]);
+  const [detailSummary, setDetailSummary] = useState<AttendanceSummary | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -162,10 +146,28 @@ export default function AttendanceHrms() {
     }
   }
 
+  async function loadOrgOverview() {
+    if (!hrOrAdmin) return;
+    setLoadingOrg(true);
+    try {
+      const res = await hrmsApi.getOrgAttendanceOverview();
+      setOrgOverview(res.data ?? []);
+    } catch {
+      setOrgOverview([]);
+    } finally {
+      setLoadingOrg(false);
+    }
+  }
+
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month]);
+
+  useEffect(() => {
+    loadOrgOverview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handlePunchIn() {
     setBusy(true);
@@ -193,92 +195,159 @@ export default function AttendanceHrms() {
     }
   }
 
-  async function handleLookup() {
-    if (!lookupEmpNo.trim()) return;
-    setLookupLoading(true);
-    setLookupError(null);
+  async function openDetail(targetEmpNo: string) {
+    setDetailEmpNo(targetEmpNo);
+    setDetailLoading(true);
     try {
       const [recordsRes, summaryRes] = await Promise.all([
-        hrmsApi.listAttendanceForEmployee(lookupEmpNo.trim(), month),
-        hrmsApi.getAttendanceSummaryForEmployee(lookupEmpNo.trim(), month),
+        hrmsApi.listAttendanceForEmployee(targetEmpNo, month),
+        hrmsApi.getAttendanceSummaryForEmployee(targetEmpNo, month),
       ]);
-      setLookupRecords(recordsRes.data ?? []);
-      setLookupSummary(summaryRes.data ?? null);
-    } catch (e: any) {
-      setLookupError(e?.message ?? "Failed to look up attendance.");
-      setLookupRecords([]);
-      setLookupSummary(null);
+      setDetailRecords(recordsRes.data ?? []);
+      setDetailSummary(summaryRes.data ?? null);
+    } catch {
+      setDetailRecords([]);
+      setDetailSummary(null);
     } finally {
-      setLookupLoading(false);
+      setDetailLoading(false);
     }
   }
 
+  const filteredOrg = orgOverview.filter((row) => {
+    const q = orgSearch.trim().toLowerCase();
+    if (!q) return true;
+    return row.name.toLowerCase().includes(q) || row.empNo.toLowerCase().includes(q) || (row.department ?? "").toLowerCase().includes(q);
+  });
+
   if (!empno) {
     return (
-      <HrmsShell title="Attendance">
+      <PageContainer title="Attendance">
         <Card className="border-border max-w-2xl">
           <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
-      </HrmsShell>
+      </PageContainer>
     );
   }
 
   return (
-    <HrmsShell title="Attendance">
-      <div className="space-y-6">
-        <Card className="border-border max-w-2xl">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Today</div>
-                <div className="text-sm text-foreground">
-                  {today?.punchIn ? `Punched in at ${fmtTime(today.punchIn)}` : "Not punched in yet"}
-                  {today?.punchOut ? ` · Punched out at ${fmtTime(today.punchOut)}` : ""}
+    <PageContainer title="Attendance">
+      <Tabs defaultValue="mine" className="w-full">
+        <TabsList>
+          <TabsTrigger value="mine">My Attendance</TabsTrigger>
+          {hrOrAdmin && <TabsTrigger value="org">Org Overview</TabsTrigger>}
+        </TabsList>
+
+        <TabsContent value="mine" className="space-y-6 mt-4">
+          <Card className="border-border max-w-2xl">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Today</div>
+                  <div className="text-sm text-foreground">
+                    {today?.punchIn ? `Punched in at ${fmtTime(today.punchIn)}` : "Not punched in yet"}
+                    {today?.punchOut ? ` · Punched out at ${fmtTime(today.punchOut)}` : ""}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button disabled={busy || !!today?.punchIn} onClick={handlePunchIn}>Punch In</Button>
+                  <Button variant="outline" disabled={busy || !today?.punchIn || !!today?.punchOut} onClick={handlePunchOut}>Punch Out</Button>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button disabled={busy || !!today?.punchIn} onClick={handlePunchIn}>Punch In</Button>
-                <Button variant="outline" disabled={busy || !today?.punchIn || !!today?.punchOut} onClick={handlePunchOut}>Punch Out</Button>
-              </div>
-            </div>
-            {actionError && <div className="text-sm text-destructive mt-3">{actionError}</div>}
-          </CardContent>
-        </Card>
-
-        <Card className="border-border">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Attendance</div>
-              <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-sm" />
-            </div>
-            <SummaryRow summary={summary} />
-            <RecordsTable records={records} loading={loading} />
-          </CardContent>
-        </Card>
-
-        {isHrOrAdmin && (
-          <Card className="border-border">
-            <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Look Up Employee Attendance</div>
-              <div className="flex gap-2 mb-4">
-                <Input placeholder="EMPNO" value={lookupEmpNo} onChange={(e) => setLookupEmpNo(e.target.value)} className="w-48" />
-                <Button onClick={handleLookup} disabled={lookupLoading}>{lookupLoading ? "Loading…" : "Look Up"}</Button>
-              </div>
-              {lookupError && (
-                <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{lookupError}</div>
-              )}
-              {(lookupSummary || lookupRecords.length > 0) && (
-                <>
-                  <SummaryRow summary={lookupSummary} />
-                  <RecordsTable records={lookupRecords} loading={lookupLoading} />
-                </>
-              )}
+              {actionError && <div className="text-sm text-destructive mt-3">{actionError}</div>}
             </CardContent>
           </Card>
+
+          <Card className="border-border">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Records</div>
+                <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-sm" />
+              </div>
+              <SummaryRow summary={summary} />
+              <RecordsTable records={records} loading={loading} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {hrOrAdmin && (
+          <TabsContent value="org" className="mt-4 space-y-6">
+            <Card className="border-border">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Today's Attendance, Every Employee</div>
+                  <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
+                </div>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Employee</TableHead>
+                        <TableHead>Department</TableHead>
+                        <TableHead>Punch In</TableHead>
+                        <TableHead>Punch Out</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Red Days (this month)</TableHead>
+                        <TableHead></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loadingOrg && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                        </TableRow>
+                      )}
+                      {!loadingOrg && filteredOrg.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No employees found.</TableCell>
+                        </TableRow>
+                      )}
+                      {!loadingOrg &&
+                        filteredOrg.map((row) => (
+                          <TableRow key={row.empNo} className="hover:bg-muted">
+                            <TableCell>
+                              <div className="font-medium text-foreground">{row.name}</div>
+                              <div className="text-xs text-muted-foreground font-mono">{row.empNo}</div>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">{row.department ?? "—"}</TableCell>
+                            <TableCell className="text-muted-foreground">{fmtTime(row.punchInToday)}</TableCell>
+                            <TableCell className="text-muted-foreground">{fmtTime(row.punchOutToday)}</TableCell>
+                            <TableCell>
+                              {row.punchInToday ? (
+                                <Badge variant="outline" className={row.isRedDayToday ? PENALTY_STYLES.HALF_DAY : "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900"}>
+                                  {row.isRedDayToday ? "Red Day" : "Present"}
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-muted-foreground">Not Punched In</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">{row.redDaysThisMonth}</TableCell>
+                            <TableCell className="text-right">
+                              <button onClick={() => openDetail(row.empNo)} className="text-xs text-primary hover:underline font-medium">
+                                View Detail
+                              </button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+
+            {detailEmpNo && (
+              <Card className="border-border">
+                <CardContent className="pt-6">
+                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Detail: {detailEmpNo}</div>
+                  <SummaryRow summary={detailSummary} />
+                  <RecordsTable records={detailRecords} loading={detailLoading} />
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
         )}
-      </div>
-    </HrmsShell>
+      </Tabs>
+    </PageContainer>
   );
 }

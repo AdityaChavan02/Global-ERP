@@ -15,7 +15,7 @@ class ErrorBoundary extends React.Component {
 
 createRoot(document.getElementById("root")!).render(
   <ErrorBoundary>
-    <ThemeProvider defaultTheme="system" storageKey="globalerp-ui-theme">
+    <ThemeProvider defaultTheme="light" storageKey="globalerp-ui-theme">
       <App />
     </ThemeProvider>
   </ErrorBoundary>

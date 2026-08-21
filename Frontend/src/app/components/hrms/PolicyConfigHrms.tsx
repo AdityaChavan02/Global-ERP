@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { hrmsApi, PolicyConfigRow } from "../../services/hrmsApi";
+import { fieldMeta } from "../../config/policyFieldMeta";
 
 const CATEGORY_LABELS: Record<string, string> = {
   leave: "Leave",
@@ -13,8 +15,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   statutory: "Statutory",
   ctc: "CTC Calculation",
   notice_period: "Notice Period",
-  notification: "Notification Lead Times",
-  grievance: "Grievance",
+  notification: "Reminder Timing",
+  grievance: "Issue Resolution",
 };
 
 function categoryOf(key: string): string {
@@ -64,7 +66,7 @@ export default function PolicyConfigHrms() {
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat)!.push(row);
     }
-    for (const list of map.values()) list.sort((a, b) => a.key.localeCompare(b.key));
+    for (const list of map.values()) list.sort((a, b) => fieldMeta(a.key).label.localeCompare(fieldMeta(b.key).label));
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [rows]);
 
@@ -73,9 +75,8 @@ export default function PolicyConfigHrms() {
     return Array.isArray(row.value) ? row.value.join(", ") : String(row.value);
   }
 
-  async function saveText(row: PolicyConfigRow) {
+  async function saveValue(row: PolicyConfigRow, raw: string) {
     const kind = valueKind(row.value);
-    const raw = draftFor(row);
     let parsed: EditableValue;
     if (kind === "number") {
       const n = Number(raw);
@@ -129,7 +130,10 @@ export default function PolicyConfigHrms() {
   }
 
   return (
-    <HrmsShell title="Policy Configuration">
+    <PageContainer title="Policy Configuration">
+      <p className="text-sm text-muted-foreground mb-6 max-w-2xl">
+        These settings control how leave, attendance, and payroll rules work across the company. Changes take effect immediately.
+      </p>
       {error && (
         <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{error}</div>
       )}
@@ -140,33 +144,54 @@ export default function PolicyConfigHrms() {
             <Card key={category} className="border-border">
               <CardContent className="pt-6">
                 <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">{category}</div>
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {catRows.map((row) => {
+                    const meta = fieldMeta(row.key);
                     const kind = valueKind(row.value);
                     const isSaving = savingKey === row.key;
                     return (
                       <div key={row.key} className="flex items-start justify-between gap-4 py-2 border-b border-border last:border-0">
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-mono text-foreground">{row.key}</div>
-                          {row.description && <div className="text-xs text-muted-foreground mt-0.5">{row.description}</div>}
+                          <div className="text-sm font-medium text-foreground">{meta.label}</div>
+                          {meta.description && <div className="text-xs text-muted-foreground mt-0.5">{meta.description}</div>}
                           {rowError[row.key] && <div className="text-xs text-destructive mt-1">{rowError[row.key]}</div>}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          {kind === "boolean" ? (
+                          {meta.readOnly ? (
+                            <Badge variant="outline" className="text-muted-foreground">
+                              {meta.options?.find((o) => o.value === row.value)?.label ?? String(row.value)}
+                            </Badge>
+                          ) : kind === "boolean" ? (
                             <Switch
                               checked={row.value as boolean}
                               disabled={isSaving}
                               onCheckedChange={(checked) => saveBoolean(row, checked)}
                             />
+                          ) : meta.options ? (
+                            <Select
+                              value={String(row.value)}
+                              disabled={isSaving}
+                              onValueChange={(v) => saveValue(row, v)}
+                            >
+                              <SelectTrigger className="w-56 h-8 text-sm">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {meta.options.map((o) => (
+                                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           ) : (
                             <>
                               <Input
-                                className="w-40 h-8 text-sm"
+                                className="w-36 h-8 text-sm"
                                 value={draftFor(row)}
                                 disabled={isSaving}
                                 onChange={(e) => setDrafts((p) => ({ ...p, [row.key]: e.target.value }))}
                               />
-                              <Button size="sm" disabled={isSaving} onClick={() => saveText(row)}>
+                              {meta.unit && <span className="text-xs text-muted-foreground whitespace-nowrap">{meta.unit}</span>}
+                              <Button size="sm" disabled={isSaving} onClick={() => saveValue(row, draftFor(row))}>
                                 {isSaving ? "…" : "Save"}
                               </Button>
                             </>
@@ -186,6 +211,6 @@ export default function PolicyConfigHrms() {
           ))}
         </div>
       )}
-    </HrmsShell>
+    </PageContainer>
   );
 }

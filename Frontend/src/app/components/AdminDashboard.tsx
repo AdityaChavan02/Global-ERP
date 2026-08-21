@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Eye, Download, ArrowLeft, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
+import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import ZstdDocumentLink from './ZstdDocumentLink';
@@ -843,24 +843,9 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="shadow-sm" style={{ backgroundColor: "#010073" }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <Link to="/chat" className="flex items-center gap-2 text-white hover:text-gray-200 transition-colors">
-            <ArrowLeft size={20} />
-            <span>Back to Dashboard</span>
-          </Link>
-          <div className="text-white font-semibold">Admin Dashboard</div>
-          <Link
-            to="/hrms"
-            className="px-3 py-1.5 rounded-lg text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition-colors"
-          >
-            HR System
-          </Link>
-        </div>
-      </div>
-
+    <div className="bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <h1 className="text-lg font-bold text-gray-900 mb-6">Admin Dashboard</h1>
         <div className="flex flex-wrap gap-2 mb-6 items-center">
           {[
             { id: "master", label: "Master Emp Data" },

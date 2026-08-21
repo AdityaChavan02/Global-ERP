@@ -34,7 +34,6 @@ import {
   FileSpreadsheet,
   Mail,
   Trash2,
-  MessageSquare,
 } from "lucide-react";
 import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
@@ -2685,21 +2684,15 @@ export default function ProcurementDashboard() {
   const docProgress = (uploaded = 0, total = 8) => (total ? Math.round((uploaded / total) * 100) : 0);
 
   return (
-    <div className="min-h-screen bg-gray-50" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    <div className="bg-gray-50" style={{ fontFamily: "'Montserrat', sans-serif" }}>
 
       {/* ── Top Nav ── */}
       <nav className="bg-[#010073] text-white shadow-md">
         <div className="max-w-[1600px] mx-auto px-6 py-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm hover:text-blue-200 transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </button>
-            <Link to="/chat" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-xs font-semibold transition-all">
-              <MessageSquare className="w-3.5 h-3.5" />
-              AI Chat Space
-            </Link>
-          </div>
+          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm hover:text-blue-200 transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
           <div className="flex items-center gap-2.5">
             <Building2 className="w-4 h-4 text-blue-300" />
             <h1 className="text-sm font-semibold tracking-wide">Procurement Module</h1>

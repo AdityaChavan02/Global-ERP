@@ -15,7 +15,7 @@ export default function NotificationBell() {
       const res = await hrmsApi.unreadCount();
       setUnreadCount(res.count ?? 0);
     } catch {
-      // Notification bell must never break the page it's mounted on.
+      // A failed notification poll should never break the shell it's mounted in.
     }
   };
 
@@ -49,10 +49,10 @@ export default function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button className="relative text-primary-foreground hover:opacity-80 transition-opacity" aria-label="Notifications">
+        <button className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors text-foreground" aria-label="Notifications">
           <Bell size={20} />
           {unreadCount > 0 && (
-            <Badge className="absolute -top-2 -right-2 h-4 min-w-4 px-1 flex items-center justify-center text-[10px] bg-red-500 text-white border-0">
+            <Badge className="absolute top-1 right-1 h-4 min-w-4 px-1 flex items-center justify-center text-[10px] bg-red-500 text-white border-0">
               {unreadCount > 9 ? "9+" : unreadCount}
             </Badge>
           )}

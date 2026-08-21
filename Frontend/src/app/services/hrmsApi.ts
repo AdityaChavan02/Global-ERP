@@ -115,6 +115,16 @@ export interface CompOffCredit {
   usedInApplicationId: string | null;
 }
 
+export interface OrgLeaveOverviewRow {
+  empNo: string;
+  name: string;
+  department: string | null;
+  designation: string | null;
+  balances: Record<string, number>;
+  onLeaveToday: boolean;
+  pendingApplications: number;
+}
+
 export type PendingApprovalItem =
   | {
       approvalRequestId: string;
@@ -166,6 +176,62 @@ export interface AttendanceSummary {
   totalHoursWorked: number;
 }
 
+export interface PolicyDocument {
+  id: string;
+  title: string;
+  version: number;
+  filename: string;
+  downloadURL: string;
+  contentHash: string;
+  isActive: boolean;
+  uploadedBy: string | null;
+  createdAt: string;
+}
+
+export interface PolicyDocumentWithStatus extends PolicyDocument {
+  acknowledged: boolean;
+  acknowledgedAt: string | null;
+}
+
+export interface PolicyAcknowledgment {
+  id: string;
+  policyDocumentId: string;
+  employeeId: string;
+  contentHashAtAcceptance: string;
+  acknowledgedAt: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
+export interface PolicyAcknowledgmentAuditRow extends PolicyAcknowledgment {
+  employee: { name: string; department: string | null };
+  policyDocument: { title: string; version: number; contentHash: string };
+}
+
+export interface OrgAttendanceOverviewRow {
+  empNo: string;
+  name: string;
+  department: string | null;
+  designation: string | null;
+  punchInToday: string | null;
+  punchOutToday: string | null;
+  isRedDayToday: boolean;
+  redDaysThisMonth: number;
+  penaltiesThisMonth: number;
+}
+
+export interface OrgDashboardStats {
+  total: number;
+  present: number;
+  absent: number;
+  onLeave: number;
+  lateArrivals: number;
+  earlyOut: number;
+  lateComers: { empNo: string; name: string; count: number }[];
+  headcountByGender: { MALE: number; FEMALE: number; OTHER: number; UNSPECIFIED: number };
+  absentToday: { empNo: string; name: string; department: string | null }[];
+}
+
 export type EmployeeDocumentType =
   | "ID_PROOF"
   | "ADDRESS_PROOF"
@@ -201,6 +267,7 @@ export interface EmployeeDocument {
   mimeType: string;
   uploadedBy: string | null;
   createdAt: string;
+  employee?: { name: string; department: string | null };
 }
 
 async function uploadDocumentRequest(url: string, file: File, documentType: EmployeeDocumentType): Promise<ApiResponse<EmployeeDocument>> {
@@ -257,6 +324,8 @@ export const hrmsApi = {
 
   deleteDocument: (id: string) => request<ApiResponse>(`/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
+  listAllDocuments: () => request<ApiResponse<EmployeeDocument[]>>(`/documents/all`),
+
   // ── Attendance (HRMS spec 5.9-5.11 / 6.4) ────────────────────────
   punchIn: () => request<ApiResponse<AttendanceRecord>>(`/attendance/punch-in`, { method: "POST" }),
 
@@ -273,6 +342,29 @@ export const hrmsApi = {
 
   getAttendanceSummaryForEmployee: (empNo: string, month: string) =>
     request<ApiResponse<AttendanceSummary>>(`/employee/${encodeURIComponent(empNo)}/attendance-summary?month=${encodeURIComponent(month)}`),
+
+  getOrgAttendanceOverview: () => request<ApiResponse<OrgAttendanceOverviewRow[]>>(`/attendance/org-overview`),
+  getOrgDashboardStats: () => request<ApiResponse<OrgDashboardStats>>(`/attendance/org-dashboard`),
+
+  // ── Company Policies (tamper-evident acknowledgment) ─────────────
+  listPolicyDocuments: () => request<ApiResponse<PolicyDocument[]>>(`/policy-documents`),
+
+  getMyPolicyStatus: () => request<ApiResponse<PolicyDocumentWithStatus[]>>(`/policy-documents/my-status`),
+
+  acknowledgePolicyDocument: (id: string) =>
+    request<ApiResponse<PolicyAcknowledgment>>(`/policy-documents/${encodeURIComponent(id)}/acknowledge`, { method: "POST" }),
+
+  uploadPolicyDocument: async (title: string, file: File): Promise<ApiResponse<PolicyDocument>> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("title", title);
+    const response = await fetch(`${API_BASE}/policy-documents/upload`, { method: "POST", body: formData, credentials: "same-origin" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.message ?? `Upload failed (${response.status})`);
+    return data as ApiResponse<PolicyDocument>;
+  },
+
+  getPolicyAcknowledgmentAudit: () => request<ApiResponse<PolicyAcknowledgmentAuditRow[]>>(`/policy-documents/audit`),
 
   // ── Policy Configuration (HRMS spec Section 2 / 5.17) ────────────
   listPolicyConfig: () => request<ApiResponse<PolicyConfigRow[]>>(`/policy-config`),
@@ -339,4 +431,7 @@ export const hrmsApi = {
 
   // ── Approval queue (HRMS spec Section 7 / 5.7.6) ─────────────────
   listPendingApprovalQueue: () => request<ApiResponse<PendingApprovalItem[]>>(`/approvals/pending`),
+
+  // ── Org-wide leave report (HR/Admin only) ────────────────────────
+  getOrgLeaveOverview: () => request<ApiResponse<OrgLeaveOverviewRow[]>>(`/leave/org-overview`),
 };
