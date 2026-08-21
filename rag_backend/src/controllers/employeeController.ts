@@ -1,8 +1,50 @@
 import { Request, Response } from "express";
-import { Prisma } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { AuditService } from "../services/audit.service";
 import { AuthRequest } from "../middleware/authMiddleware";
+import { HrmsRequest, getEmployeeAccessLevel } from "../middleware/rbac";
+import { maskEmployeePii, maskAadhaar, maskPan } from "../utils/piiMask";
+import { toCsv } from "../utils/csvExport";
+
+const EMPLOYEE_BASIC_FIELDS = {
+    EMPNO: true,
+    name: true,
+    designation: true,
+    department: true,
+    dateOfJoining: true,
+    status: true,
+    employmentType: true,
+} as const;
+
+/**
+ * Walks the manager chain starting from candidateManagerId; returns true if
+ * following it ever reaches empno (i.e. setting candidateManagerId as
+ * empno's manager would create a reporting-line cycle). A simple FK
+ * constraint cannot catch this — it only prevents a dangling reference, not
+ * a cycle several hops away — so this must be a real graph check.
+ */
+export async function wouldCreateManagerCycle(
+    empno: string,
+    candidateManagerId: string | null | undefined
+): Promise<boolean> {
+    if (!candidateManagerId) return false;
+    if (candidateManagerId === empno) return true;
+
+    const visited = new Set<string>();
+    let currentId: string | null = candidateManagerId;
+    while (currentId) {
+        if (currentId === empno) return true;
+        if (visited.has(currentId)) return false; // pre-existing unrelated cycle; don't loop forever
+        visited.add(currentId);
+        const current: { reportingManagerId: string | null } | null = await prisma.employee.findUnique({
+            where: { EMPNO: currentId },
+            select: { reportingManagerId: true },
+        });
+        currentId = current?.reportingManagerId ?? null;
+    }
+    return false;
+}
 
 // ─── Onboarding Submissions ──────────────────────────────────────────────────
 
@@ -120,6 +162,32 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
 
     const form = submission.formData as any;
 
+    const candidateEmail = form.presentEmail || submission.email;
+    if (candidateEmail) {
+      const duplicateEmail = await prisma.employee.findFirst({
+        where: { presentEmail: candidateEmail },
+        select: { EMPNO: true },
+      });
+      if (duplicateEmail) {
+        return res.status(400).json({
+          message: `An employee with email '${candidateEmail}' already exists (EMPNO '${duplicateEmail.EMPNO}').`,
+        });
+      }
+    }
+
+    if (form.reportingManagerId) {
+      const managerExists = await prisma.employee.findUnique({ where: { EMPNO: form.reportingManagerId } });
+      if (!managerExists) {
+        return res.status(400).json({ message: `Reporting manager EMPNO '${form.reportingManagerId}' does not exist.` });
+      }
+      // A brand-new employee cannot already be an ancestor of their own
+      // manager, but we still run the same check for consistency/defense
+      // in depth rather than special-casing "creation never cycles".
+      if (await wouldCreateManagerCycle(EMPNO, form.reportingManagerId)) {
+        return res.status(400).json({ message: "Assigning this reporting manager would create a reporting-line cycle." });
+      }
+    }
+
     // Create the master employee record mapping all onboarding fields
     const newEmployee = await prisma.employee.create({
       data: {
@@ -128,6 +196,13 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
         name: form.name || submission.name,
         nationality: form.nationality || "",
         reportingManager: form.reportingManager || "",
+        reportingManagerId: form.reportingManagerId || null,
+        dateOfJoining: form.dateOfJoining ? new Date(form.dateOfJoining) : null,
+        gender: form.gender && ["MALE", "FEMALE", "OTHER"].includes(form.gender) ? form.gender : null,
+        employmentType: form.employmentType && ["PERMANENT", "PROBATION", "INTERN", "CONTRACT"].includes(form.employmentType)
+          ? form.employmentType
+          : "PROBATION",
+        probationEndDate: form.probationEndDate ? new Date(form.probationEndDate) : null,
         department: form.department || submission.department || "",
         dateOfBirth: form.dateOfBirth || "",
         grade: form.grade || "",
@@ -213,15 +288,26 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// Admin gets all master employee records
-export const getEmployees = async (req: Request, res: Response) => {
+// Get master employee records. HR/Admin get the full org-wide, searchable
+// list. A plain employee who happens to be a reporting manager gets a
+// read-only, basic-fields-only list scoped to their own direct reports
+// (HRMS spec 5.1 RBAC row) — anyone else gets 403.
+export const getEmployees = async (req: HrmsRequest, res: Response) => {
   try {
-    const { search, limit, offset } = req.query as { search?: string; limit?: string; offset?: string };
+    const { search, limit, offset, status, includeExited } = req.query as {
+      search?: string; limit?: string; offset?: string; status?: string; includeExited?: string;
+    };
 
     const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
     const skip = Math.max(0, parseInt(offset || "0", 10));
+    const role: Role = req.user?.role ?? Role.EMPLOYEE;
+    const isHrOrAdmin = role === Role.HR || role === Role.ADMIN;
 
-    const where = search
+    if (!isHrOrAdmin && (!req.directReportEmpnos || req.directReportEmpnos.size === 0)) {
+      return res.status(403).json({ success: false, message: "You do not have permission to list employees." });
+    }
+
+    const searchClause = search
       ? {
         OR: [
           { EMPNO: { contains: search, mode: 'insensitive' as any } },
@@ -230,24 +316,66 @@ export const getEmployees = async (req: Request, res: Response) => {
           { candidateId: { contains: search, mode: 'insensitive' as any } },
         ],
       }
-      : undefined;
+      : {};
 
+    // Active headcount by default; EXITED employees remain individually
+    // resolvable via getEmployeeByEmpNo for historical payroll/leave
+    // records, but are excluded from this general list unless asked for.
+    const statusClause = status
+      ? { status: status as any }
+      : includeExited === "true"
+        ? {}
+        : { status: { not: "EXITED" as any } };
+
+    const scopeClause = isHrOrAdmin
+      ? {}
+      : { EMPNO: { in: Array.from(req.directReportEmpnos!) } };
+
+    const where = { ...searchClause, ...statusClause, ...scopeClause };
+
+    if (isHrOrAdmin) {
+      const [total, employees] = await Promise.all([
+        prisma.employee.count({ where }),
+        prisma.employee.findMany({ where, orderBy: { EMPNO: "asc" }, skip, take }),
+      ]);
+      return res.status(200).json({
+        success: true,
+        data: employees.map((e) => maskEmployeePii(e)),
+        total,
+      });
+    }
+
+    // Manager-scoped: basic fields only, never aadhaar/PAN/addresses/salary.
     const [total, employees] = await Promise.all([
       prisma.employee.count({ where }),
-      prisma.employee.findMany({ where, orderBy: { EMPNO: "asc" }, skip, take }),
+      prisma.employee.findMany({ where, select: EMPLOYEE_BASIC_FIELDS, orderBy: { EMPNO: "asc" }, skip, take }),
     ]);
-
-    return res.status(200).json({ success: true, data: employees, total });
+    return res.status(200).json({ success: true, data: employees, total, scope: "direct_reports" });
   } catch (error) {
     console.error("Get employees error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };
 
-// Fetch a single master employee record by EMPNO
-export const getEmployeeByEmpNo = async (req: Request, res: Response) => {
+// Fetch a single master employee record by EMPNO. Route-level
+// requireEmployeeOwnership already guarantees the caller is HR/Admin, the
+// employee themself, or (for basic fields) their reporting manager — this
+// handler decides how MUCH of the record to project based on that same
+// access level, and PII fields are always masked (see 3.3 / revealEmployeePiiField).
+export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
   try {
     const { empNo } = req.params;
+    const accessLevel = getEmployeeAccessLevel(req, empNo as string);
+
+    if (accessLevel === "BASIC") {
+      const employee = await prisma.employee.findUnique({
+        where: { EMPNO: empNo as string },
+        select: EMPLOYEE_BASIC_FIELDS,
+      });
+      if (!employee) return res.status(404).json({ message: "Employee not found." });
+      return res.status(200).json(employee);
+    }
+
     const employee = await prisma.employee.findUnique({
       where: { EMPNO: empNo as string },
     });
@@ -256,18 +384,21 @@ export const getEmployeeByEmpNo = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Employee not found." });
     }
 
-    return res.status(200).json(employee);
+    return res.status(200).json(maskEmployeePii(employee));
   } catch (error) {
     console.error("Get employee by EMPNO error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };
 
-// Update an employee record by EMPNO
+// Update an employee record by EMPNO. HR/Admin only (enforced at route
+// level) — Employee Master has no self-edit path; specific downstream
+// resources (leave applications, attachments, etc.) are separately writable
+// by the employee themself.
 export const updateEmployee = async (req: AuthRequest, res: Response) => {
   try {
     const { empNo } = req.params;
-    const updateData = req.body;
+    const updateData = { ...req.body };
 
     const existing = await prisma.employee.findUnique({
       where: { EMPNO: empNo as string },
@@ -277,10 +408,33 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: "Employee not found." });
     }
 
-    // Do not allow changing the EMPNO primary key directly
+    // Do not allow changing the EMPNO primary key directly, and never take
+    // aadhaar/panNo from a masked value the client may echo back unchanged
+    // (a client that fetched the masked "XXXX XXXX 1234" and PUTs it back
+    // unmodified must not overwrite the real stored value with the mask).
     delete updateData.EMPNO;
-    
+    if (typeof updateData.aadhaar === "string" && updateData.aadhaar.startsWith("XXXX")) delete updateData.aadhaar;
+    if (typeof updateData.panNo === "string" && /^X+/.test(updateData.panNo)) delete updateData.panNo;
+
+    if (updateData.presentEmail && updateData.presentEmail !== existing.presentEmail) {
+      const duplicate = await prisma.employee.findFirst({
+        where: { presentEmail: updateData.presentEmail, EMPNO: { not: empNo as string } },
+        select: { EMPNO: true },
+      });
+      if (duplicate) {
+        return res.status(400).json({ message: `Email '${updateData.presentEmail}' is already used by employee '${duplicate.EMPNO}'.` });
+      }
+    }
+
+    if ("reportingManagerId" in updateData) {
+      if (await wouldCreateManagerCycle(empNo as string, updateData.reportingManagerId)) {
+        return res.status(400).json({ message: "Assigning this reporting manager would create a reporting-line cycle (A reports to B who reports to A)." });
+      }
+    }
+
     updateData.updatedBy = req.user?.email || "Admin";
+
+    const managerChanged = "reportingManagerId" in updateData && updateData.reportingManagerId !== existing.reportingManagerId;
 
     const updatedEmployee = await prisma.employee.update({
       where: { EMPNO: empNo as string },
@@ -289,7 +443,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     await AuditService.logAction({
       userId: req.user?.id,
-      action: "Updated Employee Details",
+      action: managerChanged ? "Updated Employee Details (Reporting Manager Changed)" : "Updated Employee Details",
       moduleName: "EmployeeMaster",
       recordId: empNo as string,
       previousValue: existing,
@@ -300,7 +454,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     return res.status(200).json({
       message: "Employee updated successfully.",
-      employee: updatedEmployee,
+      employee: maskEmployeePii(updatedEmployee),
     });
   } catch (error) {
     console.error("Update employee error:", error);
@@ -308,7 +462,11 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// Delete employee record by EMPNO
+// "Delete" an employee = exit them. HRMS spec 5.1: deactivating an employee
+// must never delete the row, so historical leave/payroll/audit records stay
+// intact and reportable. This repurposes the existing (previously unused)
+// deletedBy/deletedAt columns as the exit-tracking fields they were always
+// named for.
 export const deleteEmployee = async (req: AuthRequest, res: Response) => {
   try {
     const { empNo } = req.params;
@@ -321,23 +479,131 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: "Employee not found." });
     }
 
-    await prisma.employee.delete({
+    if (existing.status === "EXITED") {
+      return res.status(400).json({ message: `Employee '${empNo}' has already exited.` });
+    }
+
+    const now = new Date();
+    const exited = await prisma.employee.update({
       where: { EMPNO: empNo as string },
+      data: {
+        status: "EXITED",
+        exitDate: now,
+        deletedAt: now,
+        deletedBy: req.user?.email || "Admin",
+      },
     });
 
     await AuditService.logAction({
       userId: req.user?.id,
-      action: "Deleted Employee",
+      action: "Exited Employee (Soft Delete)",
       moduleName: "EmployeeMaster",
       recordId: empNo as string,
       previousValue: existing,
+      newValue: exited,
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
     });
 
-    return res.status(200).json({ message: `Employee with EMPNO '${empNo}' deleted successfully.` });
+    return res.status(200).json({ message: `Employee '${empNo}' marked as exited.`, employee: maskEmployeePii(exited) });
   } catch (error) {
-    console.error("Delete employee error:", error);
+    console.error("Exit employee error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// CSV export of the Employee Master, HR/Admin only. Every cell is passed
+// through sanitizeCsvCell to defeat formula injection (a name/designation
+// starting with =, +, -, or @ must not execute as a formula when the export
+// is opened in Excel/Sheets — OWASP-relevant, and explicitly called out in
+// the HRMS security checklist).
+export const exportEmployeesCsv = async (req: AuthRequest, res: Response) => {
+  try {
+    const { includeExited } = req.query as { includeExited?: string };
+    const where = includeExited === "true" ? {} : { status: { not: "EXITED" as any } };
+    const employees = await prisma.employee.findMany({ where, orderBy: { EMPNO: "asc" } });
+
+    const csv = toCsv(
+      employees.map((e) => ({
+        EMPNO: e.EMPNO,
+        name: e.name,
+        department: e.department ?? "",
+        designation: e.designation ?? "",
+        employmentType: e.employmentType,
+        status: e.status,
+        dateOfJoining: e.dateOfJoining ? e.dateOfJoining.toISOString().slice(0, 10) : "",
+        reportingManagerId: e.reportingManagerId ?? "",
+        presentEmail: e.presentEmail ?? "",
+        presentMobile: e.presentMobile ?? "",
+        aadhaar: maskAadhaar(e.aadhaar) ?? "",
+        panNo: maskPan(e.panNo) ?? "",
+      })),
+      [
+        { key: "EMPNO", header: "EMPNO" },
+        { key: "name", header: "Name" },
+        { key: "department", header: "Department" },
+        { key: "designation", header: "Designation" },
+        { key: "employmentType", header: "Employment Type" },
+        { key: "status", header: "Status" },
+        { key: "dateOfJoining", header: "Date of Joining" },
+        { key: "reportingManagerId", header: "Reporting Manager EMPNO" },
+        { key: "presentEmail", header: "Email" },
+        { key: "presentMobile", header: "Mobile" },
+        { key: "aadhaar", header: "Aadhaar (masked)" },
+        { key: "panNo", header: "PAN (masked)" },
+      ]
+    );
+
+    await AuditService.logAction({
+      userId: req.user?.id,
+      action: "Exported Employee Master CSV",
+      moduleName: "EmployeeMaster",
+      recordId: `count:${employees.length}`,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+    });
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="employee_master_${new Date().toISOString().slice(0, 10)}.csv"`);
+    return res.status(200).send(csv);
+  } catch (error) {
+    console.error("Export employees CSV error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// Reveal an unmasked PII field (aadhaar or panNo). Self or HR/Admin only
+// (route-level requireEmployeeOwnership), rate-limited (route-level
+// createRateLimiter), and every reveal is individually audit-logged —
+// this is a *read* action but must still be logged per Section 8/A09
+// ("who looked at whose salary/statutory data" must always be answerable).
+export const revealEmployeePiiField = async (req: AuthRequest, res: Response) => {
+  try {
+    const { empNo } = req.params;
+    const { field } = req.body as { field?: "aadhaar" | "panNo" };
+
+    if (field !== "aadhaar" && field !== "panNo") {
+      return res.status(400).json({ message: "field must be 'aadhaar' or 'panNo'." });
+    }
+
+    const employee = await prisma.employee.findUnique({
+      where: { EMPNO: empNo as string },
+      select: { EMPNO: true, aadhaar: true, panNo: true },
+    });
+    if (!employee) return res.status(404).json({ message: "Employee not found." });
+
+    await AuditService.logAction({
+      userId: req.user?.id,
+      action: `Revealed PII Field (${field})`,
+      moduleName: "HRMS.PII",
+      recordId: empNo as string,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+    });
+
+    return res.status(200).json({ field, value: employee[field] ?? null });
+  } catch (error) {
+    console.error("Reveal PII field error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };

@@ -1,0 +1,218 @@
+import { ApprovalEntityType, ApprovalStage, ApprovalStatus, Role } from "@prisma/client";
+import prisma from "../prisma/client";
+import { AuditService } from "./audit.service";
+
+/**
+ * Generic Approval Workflow Engine (HRMS spec Section 7). Leave, comp-off,
+ * and reimbursements all configure this one state machine (who approves,
+ * how many stages, what happens on full approval) instead of each
+ * reimplementing approve/reject logic with its own subtly different bugs.
+ *
+ * Key design point directly from the spec: the approver for a MANAGER stage
+ * is NOT fixed at creation time. It's resolved from the applicant's
+ * *current* Employee.reportingManagerId every time someone tries to act on
+ * that step, and only snapshotted into approverEmployeeId once a decision
+ * is actually made — so a manager reassignment mid-flight doesn't strand a
+ * pending approval, but the historical record still shows who actually
+ * decided it.
+ */
+
+export class SelfApprovalError extends Error {
+    constructor() {
+        super("You cannot approve or reject your own request.");
+        this.name = "SelfApprovalError";
+    }
+}
+
+export class NotAuthorizedApproverError extends Error {
+    constructor(stage: ApprovalStage) {
+        super(`You are not authorized to act on the ${stage} stage of this request.`);
+        this.name = "NotAuthorizedApproverError";
+    }
+}
+
+export async function createApprovalRequest(params: {
+    entityType: ApprovalEntityType;
+    entityId: string;
+    applicantId: string;
+    stages: ApprovalStage[];
+}) {
+    if (params.stages.length === 0) {
+        throw new Error("At least one approval stage is required.");
+    }
+
+    return prisma.$transaction(async (tx) => {
+        const request = await tx.approvalRequest.create({
+            data: {
+                entityType: params.entityType,
+                entityId: params.entityId,
+                applicantId: params.applicantId,
+                stages: params.stages,
+                status: ApprovalStatus.PENDING,
+                currentStageIndex: 0,
+            },
+        });
+        await tx.approvalStep.create({
+            data: {
+                approvalRequestId: request.id,
+                stage: params.stages[0],
+                status: ApprovalStatus.PENDING,
+            },
+        });
+        return request;
+    });
+}
+
+/**
+ * Returns the EMPNOs currently authorized to act on the given stage for the
+ * given applicant. MANAGER resolves the applicant's live reportingManagerId
+ * (not a snapshot); HR/MANAGEMENT_OVERRIDE resolve to every HR/Admin login
+ * with a linked Employee record.
+ */
+export async function resolveApproverCandidates(applicantId: string, stage: ApprovalStage): Promise<string[]> {
+    if (stage === ApprovalStage.MANAGER) {
+        const applicant = await prisma.employee.findUnique({
+            where: { EMPNO: applicantId },
+            select: { reportingManagerId: true },
+        });
+        return applicant?.reportingManagerId ? [applicant.reportingManagerId] : [];
+    }
+
+    // HR and MANAGEMENT_OVERRIDE are both HR/Admin-actionable stages.
+    const hrUsers = await prisma.user.findMany({
+        where: { role: { in: [Role.HR, Role.ADMIN] } },
+        select: { employee_id: true },
+    });
+    return Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
+}
+
+export interface DecideApprovalStepParams {
+    approvalRequestId: string;
+    decidingEmpno: string;
+    decidingRole: Role;
+    decision: "APPROVED" | "REJECTED";
+    reason?: string;
+    /** Called once, inside the same transaction, only when this decision
+     * fully approves the request (last stage approved). Used to apply the
+     * side effect — deduct a leave balance, credit a comp-off, mark a
+     * reimbursement payable — atomically with the approval itself. */
+    onFullyApproved?: (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0], request: { id: string; entityType: ApprovalEntityType; entityId: string; applicantId: string }) => Promise<void>;
+}
+
+export async function decideApprovalStep(params: DecideApprovalStepParams) {
+    const request = await prisma.approvalRequest.findUnique({
+        where: { id: params.approvalRequestId },
+        include: { steps: true },
+    });
+    if (!request) {
+        throw new Error("Approval request not found.");
+    }
+    if (request.status !== ApprovalStatus.PENDING) {
+        throw new Error("This approval request has already been decided.");
+    }
+    if (request.applicantId === params.decidingEmpno) {
+        throw new SelfApprovalError();
+    }
+
+    const currentStage = request.stages[request.currentStageIndex];
+    const currentStep = request.steps.find((s) => s.stage === currentStage && s.status === ApprovalStatus.PENDING);
+    if (!currentStep) {
+        throw new Error("No pending step found for the current stage.");
+    }
+
+    const isHrOrAdmin = params.decidingRole === Role.HR || params.decidingRole === Role.ADMIN;
+    if (currentStage === ApprovalStage.MANAGER && !isHrOrAdmin) {
+        const authorized = await resolveApproverCandidates(request.applicantId, ApprovalStage.MANAGER);
+        if (!authorized.includes(params.decidingEmpno)) {
+            throw new NotAuthorizedApproverError(currentStage);
+        }
+    } else if ((currentStage === ApprovalStage.HR || currentStage === ApprovalStage.MANAGEMENT_OVERRIDE) && !isHrOrAdmin) {
+        throw new NotAuthorizedApproverError(currentStage);
+    }
+
+    const now = new Date();
+
+    if (params.decision === "REJECTED") {
+        await prisma.$transaction(async (tx) => {
+            await tx.approvalStep.update({
+                where: { id: currentStep.id },
+                data: { status: ApprovalStatus.REJECTED, approverEmployeeId: params.decidingEmpno, decidedAt: now, reason: params.reason },
+            });
+            await tx.approvalRequest.update({ where: { id: request.id }, data: { status: ApprovalStatus.REJECTED } });
+        });
+
+        await AuditService.logAction({
+            action: `Rejected Approval (${currentStage})`,
+            moduleName: "HRMS.ApprovalWorkflow",
+            recordId: request.id,
+            newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
+        });
+
+        return { status: ApprovalStatus.REJECTED, fullyDecided: true };
+    }
+
+    const isLastStage = request.currentStageIndex === request.stages.length - 1;
+
+    const result = await prisma.$transaction(async (tx) => {
+        await tx.approvalStep.update({
+            where: { id: currentStep.id },
+            data: { status: ApprovalStatus.APPROVED, approverEmployeeId: params.decidingEmpno, decidedAt: now, reason: params.reason },
+        });
+
+        if (isLastStage) {
+            await tx.approvalRequest.update({ where: { id: request.id }, data: { status: ApprovalStatus.APPROVED } });
+            if (params.onFullyApproved) {
+                await params.onFullyApproved(tx, request);
+            }
+            return { status: ApprovalStatus.APPROVED, fullyDecided: true };
+        }
+
+        const nextStage = request.stages[request.currentStageIndex + 1];
+        await tx.approvalRequest.update({
+            where: { id: request.id },
+            data: { currentStageIndex: request.currentStageIndex + 1 },
+        });
+        await tx.approvalStep.create({
+            data: { approvalRequestId: request.id, stage: nextStage, status: ApprovalStatus.PENDING },
+        });
+        return { status: ApprovalStatus.APPROVED, fullyDecided: false, nextStage };
+    });
+
+    await AuditService.logAction({
+        action: `Approved Stage (${currentStage})${result.fullyDecided ? " — Fully Approved" : ""}`,
+        moduleName: "HRMS.ApprovalWorkflow",
+        recordId: request.id,
+        newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
+    });
+
+    return result;
+}
+
+export async function getApprovalRequestWithSteps(approvalRequestId: string) {
+    return prisma.approvalRequest.findUnique({
+        where: { id: approvalRequestId },
+        include: { steps: { orderBy: { createdAt: "asc" } } },
+    });
+}
+
+/** Pending approval requests where the given employee is currently the
+ * resolved approver — used for HR/manager "my approval queue" views. */
+export async function listPendingApprovalsForApprover(empno: string, role: Role): Promise<string[]> {
+    const isHrOrAdmin = role === Role.HR || role === Role.ADMIN;
+    const pendingRequests = await prisma.approvalRequest.findMany({
+        where: { status: ApprovalStatus.PENDING },
+        select: { id: true, applicantId: true, stages: true, currentStageIndex: true },
+    });
+
+    const matches: string[] = [];
+    for (const req of pendingRequests) {
+        const currentStage = req.stages[req.currentStageIndex];
+        if (currentStage === ApprovalStage.MANAGER) {
+            const candidates = await resolveApproverCandidates(req.applicantId, ApprovalStage.MANAGER);
+            if (candidates.includes(empno)) matches.push(req.id);
+        } else if (isHrOrAdmin) {
+            matches.push(req.id);
+        }
+    }
+    return matches;
+}

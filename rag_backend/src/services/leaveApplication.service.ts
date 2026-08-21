@@ -1,0 +1,342 @@
+import { LeaveType, LeaveApplicationStatus, ApprovalEntityType, ApprovalStage, EmploymentType, Gender } from "@prisma/client";
+import prisma from "../prisma/client";
+import { PolicyConfigService } from "./policyConfig.service";
+import { AuditService } from "./audit.service";
+import { createApprovalRequest, decideApprovalStep } from "./approvalWorkflow.service";
+import { NotificationService } from "./notification.service";
+
+/** Leave types that draw down a pooled LeaveBalance row. Comp-off uses
+ * CompOffCredit instead; maternity/paternity/miscarriage are statutory
+ * event-based grants that don't draw against a pre-accrued pool (spec 6.7:
+ * "these leave types don't draw against the standard CL/SL/EL balances"). */
+const BALANCE_TRACKED_TYPES: LeaveType[] = [LeaveType.CL, LeaveType.SL, LeaveType.EL, LeaveType.PMS, LeaveType.PROBATION];
+
+/** Leave types subject to the monthly planned-leave cap / advance-notice rule. */
+const PLANNED_CAP_TYPES: LeaveType[] = [LeaveType.CL, LeaveType.SL, LeaveType.EL];
+
+export class LeaveValidationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "LeaveValidationError";
+    }
+}
+
+function startOfDay(d: Date): Date {
+    const copy = new Date(d);
+    copy.setHours(0, 0, 0, 0);
+    return copy;
+}
+
+function daysBetweenInclusive(start: Date, end: Date): number {
+    const ms = startOfDay(end).getTime() - startOfDay(start).getTime();
+    return Math.round(ms / (1000 * 60 * 60 * 24)) + 1;
+}
+
+export function computeLeaveDays(startDate: Date, endDate: Date, halfDay: boolean): number {
+    if (halfDay) {
+        if (startOfDay(startDate).getTime() !== startOfDay(endDate).getTime()) {
+            throw new LeaveValidationError("Half-day leave must have the same start and end date.");
+        }
+        return 0.5;
+    }
+    return daysBetweenInclusive(startDate, endDate);
+}
+
+async function getAvailableBalance(employeeId: string, leaveType: LeaveType): Promise<number> {
+    const balance = await prisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId, leaveType } } });
+    if (!balance) return 0;
+    return balance.accrued + balance.carriedForward - balance.used - balance.pending;
+}
+
+interface SubmitLeaveApplicationParams {
+    employeeId: string;
+    leaveType: LeaveType;
+    startDate: Date;
+    endDate: Date;
+    halfDay: boolean;
+    reason?: string;
+    /** True only when HR is entering a past-dated regularization — the
+     * employee self-service path must never set this. */
+    allowPastDate?: boolean;
+    createdBy?: string;
+    /** Required when leaveType is COMP_OFF — which specific earned credit
+     * is being consumed. Comp-off never draws from a pooled LeaveBalance. */
+    compOffCreditId?: string;
+}
+
+export async function submitLeaveApplication(params: SubmitLeaveApplicationParams) {
+    const employee = await prisma.employee.findUnique({ where: { EMPNO: params.employeeId } });
+    if (!employee) {
+        throw new LeaveValidationError("Employee not found.");
+    }
+
+    const today = startOfDay(new Date());
+    if (startOfDay(params.startDate) < today && !params.allowPastDate) {
+        throw new LeaveValidationError("Past-dated leave applications can only be entered by HR for regularization.");
+    }
+    if (startOfDay(params.endDate) < startOfDay(params.startDate)) {
+        throw new LeaveValidationError("End date cannot be before start date.");
+    }
+
+    // Gender gating (spec 5.7.3 / 6.7).
+    if (params.leaveType === LeaveType.PMS && employee.gender !== Gender.FEMALE) {
+        throw new LeaveValidationError("Female PMS Leave is only applicable for female employees.");
+    }
+    if ((params.leaveType === LeaveType.MATERNITY || params.leaveType === LeaveType.MISCARRIAGE) && employee.gender !== Gender.FEMALE) {
+        throw new LeaveValidationError(`${params.leaveType === LeaveType.MATERNITY ? "Maternity" : "Miscarriage"} leave is only applicable for female employees.`);
+    }
+
+    // Probation employees get only the PROBATION pool — no EL, no SL/CL/PMS
+    // proper (spec 5.7.5, Section 2 confirmed interpretation).
+    if (employee.employmentType === EmploymentType.PROBATION) {
+        if (params.leaveType === LeaveType.EL) {
+            throw new LeaveValidationError("Employees on probation do not have Earned Leave access.");
+        }
+        if (params.leaveType === LeaveType.CL || params.leaveType === LeaveType.SL) {
+            throw new LeaveValidationError("Employees on probation apply for CL/SL as combined probation leave, not standard CL/SL.");
+        }
+    }
+
+    // Comp-off: validate the specific credit up front (never a pooled
+    // balance). No encashment, no partial use — one credit == one day off.
+    let compOffCredit: { id: string; expiryDate: Date | null } | null = null;
+    if (params.leaveType === LeaveType.COMP_OFF) {
+        if (!params.compOffCreditId) {
+            throw new LeaveValidationError("compOffCreditId is required for comp-off leave.");
+        }
+        const credit = await prisma.compOffCredit.findUnique({ where: { id: params.compOffCreditId } });
+        if (!credit || credit.employeeId !== params.employeeId) {
+            throw new LeaveValidationError("Comp-off credit not found.");
+        }
+        if (credit.status !== "CREDITED") {
+            throw new LeaveValidationError(`This comp-off credit is not available (status: ${credit.status}).`);
+        }
+        if (credit.expiryDate && credit.expiryDate < today) {
+            throw new LeaveValidationError("This comp-off credit has expired.");
+        }
+        if (startOfDay(params.startDate).getTime() !== startOfDay(params.endDate).getTime()) {
+            throw new LeaveValidationError("A single comp-off credit can only be used for one day.");
+        }
+        compOffCredit = credit;
+    }
+
+    const requestedDays = computeLeaveDays(params.startDate, params.endDate, params.halfDay);
+
+    // Overlap check against this employee's own PENDING/APPROVED applications.
+    const overlapping = await prisma.leaveApplication.findFirst({
+        where: {
+            employeeId: params.employeeId,
+            status: { in: [LeaveApplicationStatus.PENDING, LeaveApplicationStatus.APPROVED] },
+            startDate: { lte: params.endDate },
+            endDate: { gte: params.startDate },
+        },
+    });
+    if (overlapping) {
+        throw new LeaveValidationError("This date range overlaps an existing pending or approved leave application.");
+    }
+
+    // Balance check (server-side, at submission time — re-checked again at
+    // approval time in leaveApplication.service's decision path in case the
+    // balance changed between submission and approval).
+    if (BALANCE_TRACKED_TYPES.includes(params.leaveType)) {
+        const available = await getAvailableBalance(params.employeeId, params.leaveType);
+        if (available < requestedDays) {
+            throw new LeaveValidationError(`Insufficient ${params.leaveType} balance: ${available} day(s) available, ${requestedDays} requested.`);
+        }
+    }
+
+    // Planned-leave cap + advance-notice rule (comp-off explicitly excluded
+    // per confirmed policy; maternity/paternity/miscarriage are statutory
+    // grants, not discretionary "planned leave" in this sense).
+    let isPlannedOverride = false;
+    if (PLANNED_CAP_TYPES.includes(params.leaveType) && !params.allowPastDate) {
+        const capDays = await PolicyConfigService.get<number>("leave.planned_leave.monthly_cap_days");
+        const minNoticeDays = await PolicyConfigService.get<number>("leave.planned_leave.min_advance_notice_days");
+
+        const monthStart = new Date(params.startDate.getFullYear(), params.startDate.getMonth(), 1);
+        const monthEnd = new Date(params.startDate.getFullYear(), params.startDate.getMonth() + 1, 0);
+        const existingThisMonth = await prisma.leaveApplication.findMany({
+            where: {
+                employeeId: params.employeeId,
+                status: { in: [LeaveApplicationStatus.PENDING, LeaveApplicationStatus.APPROVED] },
+                leaveType: { in: PLANNED_CAP_TYPES },
+                startDate: { gte: monthStart, lte: monthEnd },
+            },
+        });
+        const existingDaysThisMonth = existingThisMonth.reduce((sum, a) => sum + computeLeaveDays(a.startDate, a.endDate, a.halfDay), 0);
+
+        const noticeDays = Math.floor((startOfDay(params.startDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        const exceedsCap = existingDaysThisMonth + requestedDays > capDays;
+        const insufficientNotice = noticeDays < minNoticeDays;
+
+        if (exceedsCap || insufficientNotice) {
+            isPlannedOverride = true;
+        }
+    }
+
+    const stagesConfig = await PolicyConfigService.get<string>("leave.approval.stages");
+    const baseStages = stagesConfig === "MANAGER_THEN_HR" ? [ApprovalStage.MANAGER, ApprovalStage.HR] : [ApprovalStage.HR];
+    const stages = isPlannedOverride ? [ApprovalStage.MANAGEMENT_OVERRIDE, ...baseStages] : baseStages;
+
+    const application = await prisma.$transaction(async (tx) => {
+        const app = await tx.leaveApplication.create({
+            data: {
+                employeeId: params.employeeId,
+                leaveType: params.leaveType,
+                startDate: params.startDate,
+                endDate: params.endDate,
+                halfDay: params.halfDay,
+                reason: params.reason,
+                status: LeaveApplicationStatus.PENDING,
+                isPlannedOverride,
+                createdBy: params.createdBy,
+                compOffCreditId: compOffCredit?.id,
+            },
+        });
+
+        const approvalRequest = await createApprovalRequest({
+            entityType: ApprovalEntityType.LEAVE_APPLICATION,
+            entityId: app.id,
+            applicantId: params.employeeId,
+            stages,
+        });
+
+        await tx.leaveApplication.update({ where: { id: app.id }, data: { approvalRequestId: approvalRequest.id } });
+
+        if (compOffCredit) {
+            // Reserve the credit immediately so a second application can't
+            // also claim it while this one is pending — the same race
+            // protection getAvailableBalance gives pooled leave types.
+            const reserved = await tx.compOffCredit.updateMany({
+                where: { id: compOffCredit.id, status: "CREDITED" },
+                data: { status: "USED", usedInApplicationId: app.id },
+            });
+            if (reserved.count === 0) {
+                throw new LeaveValidationError("This comp-off credit was just claimed by another application.");
+            }
+        }
+
+        if (BALANCE_TRACKED_TYPES.includes(params.leaveType)) {
+            await tx.leaveBalance.upsert({
+                where: { employeeId_leaveType: { employeeId: params.employeeId, leaveType: params.leaveType } },
+                create: { employeeId: params.employeeId, leaveType: params.leaveType, pending: requestedDays },
+                update: { pending: { increment: requestedDays } },
+            });
+        }
+
+        return { ...app, approvalRequestId: approvalRequest.id };
+    });
+
+    await AuditService.logAction({
+        action: "Applied for Leave",
+        moduleName: "HRMS.Leave",
+        recordId: application.id,
+        newValue: { leaveType: params.leaveType, startDate: params.startDate, endDate: params.endDate, requestedDays, isPlannedOverride },
+    });
+
+    if (employee.reportingManagerId) {
+        await NotificationService.send({
+            recipientEmployeeId: employee.reportingManagerId,
+            type: "leave_approval_pending",
+            title: `Leave request from ${employee.name}`,
+            body: `${employee.name} applied for ${requestedDays} day(s) of ${params.leaveType} leave (${params.startDate.toISOString().slice(0, 10)} to ${params.endDate.toISOString().slice(0, 10)}).`,
+            relatedEntityType: "LeaveApplication",
+            relatedEntityId: application.id,
+            severity: "info",
+            requiresAction: true,
+            dedupeKey: `leave-pending:${application.id}`,
+        });
+    }
+
+    return application;
+}
+
+export async function decideLeaveApplication(params: {
+    leaveApplicationId: string;
+    decidingEmpno: string;
+    decidingRole: "EMPLOYEE" | "HR" | "ADMIN";
+    decision: "APPROVED" | "REJECTED";
+    reason?: string;
+}) {
+    const application = await prisma.leaveApplication.findUnique({ where: { id: params.leaveApplicationId } });
+    if (!application || !application.approvalRequestId) {
+        throw new LeaveValidationError("Leave application not found.");
+    }
+    if (application.status !== LeaveApplicationStatus.PENDING) {
+        throw new LeaveValidationError("This leave application has already been decided.");
+    }
+
+    const requestedDays = computeLeaveDays(application.startDate, application.endDate, application.halfDay);
+
+    const result = await decideApprovalStep({
+        approvalRequestId: application.approvalRequestId,
+        decidingEmpno: params.decidingEmpno,
+        decidingRole: params.decidingRole as any,
+        decision: params.decision,
+        reason: params.reason,
+        onFullyApproved: async (tx) => {
+            // Re-check balance at approval time (spec 5.7 test case: two
+            // concurrent applications racing the same balance must not both
+            // clear past the actual balance) — this whole callback runs
+            // inside decideApprovalStep's transaction, so the read+write
+            // below is atomic with the approval itself.
+            if (BALANCE_TRACKED_TYPES.includes(application.leaveType)) {
+                const balance = await tx.leaveBalance.findUnique({
+                    where: { employeeId_leaveType: { employeeId: application.employeeId, leaveType: application.leaveType } },
+                });
+                const available = (balance?.accrued ?? 0) + (balance?.carriedForward ?? 0) - (balance?.used ?? 0);
+                if (available < requestedDays) {
+                    throw new LeaveValidationError(`Cannot approve: ${application.employeeId}'s ${application.leaveType} balance dropped below the requested amount since submission.`);
+                }
+                await tx.leaveBalance.update({
+                    where: { employeeId_leaveType: { employeeId: application.employeeId, leaveType: application.leaveType } },
+                    data: { used: { increment: requestedDays }, pending: { decrement: requestedDays } },
+                });
+            }
+            await tx.leaveApplication.update({
+                where: { id: application.id },
+                data: { status: LeaveApplicationStatus.APPROVED, decidedAt: new Date() },
+            });
+        },
+    });
+
+    if (result.status === "REJECTED") {
+        await prisma.$transaction(async (tx) => {
+            await tx.leaveApplication.update({ where: { id: application.id }, data: { status: LeaveApplicationStatus.REJECTED, decidedAt: new Date() } });
+            if (BALANCE_TRACKED_TYPES.includes(application.leaveType)) {
+                await tx.leaveBalance.update({
+                    where: { employeeId_leaveType: { employeeId: application.employeeId, leaveType: application.leaveType } },
+                    data: { pending: { decrement: requestedDays } },
+                });
+            }
+            if (application.compOffCreditId) {
+                // Release the reservation — the credit is usable again
+                // (still subject to its original expiry).
+                await tx.compOffCredit.update({
+                    where: { id: application.compOffCreditId },
+                    data: { status: "CREDITED", usedInApplicationId: null },
+                });
+            }
+        });
+    }
+
+    if (result.fullyDecided) {
+        await NotificationService.send({
+            recipientEmployeeId: application.employeeId,
+            type: result.status === "APPROVED" ? "leave_approved" : "leave_rejected",
+            title: result.status === "APPROVED" ? "Your leave was approved" : "Your leave was rejected",
+            body: `Your ${application.leaveType} leave application (${application.startDate.toISOString().slice(0, 10)} to ${application.endDate.toISOString().slice(0, 10)}) was ${result.status.toLowerCase()}.${params.reason ? ` Reason: ${params.reason}` : ""}`,
+            relatedEntityType: "LeaveApplication",
+            relatedEntityId: application.id,
+            severity: result.status === "APPROVED" ? "info" : "warning",
+            requiresAction: false,
+            dedupeKey: `leave-decided:${application.id}`,
+        });
+    }
+
+    return result;
+}
+
+export async function getLeaveBalances(employeeId: string) {
+    return prisma.leaveBalance.findMany({ where: { employeeId } });
+}

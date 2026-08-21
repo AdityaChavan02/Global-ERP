@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { AuditService } from "../services/audit.service";
+import { validateNomineeSharesSum100 } from "../utils/nomineeShareValidation";
 
 const prisma = new PrismaClient();
 
@@ -243,6 +244,12 @@ export const updateEPFSubmissionStatus = async (req: Request, res: Response) => 
 export const submitNominationForm = async (req: Request, res: Response) => {
     try {
         const { candidateId, name, email, formData } = req.body;
+
+        const shareCheck = validateNomineeSharesSum100(formData?.epfNominees);
+        if (!shareCheck.valid) {
+            return res.status(400).json({ success: false, message: shareCheck.message });
+        }
+
         const existing = await prisma.nominationSubmission.findFirst({ where: { candidateId } });
         let submission;
         if (existing) {

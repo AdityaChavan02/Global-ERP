@@ -33,6 +33,86 @@ enum MessageRole {
   tool
 }
 
+// --- HRMS core enums ---
+// System-level login role. "Reporting Manager" is not a stored role: it is
+// derived dynamically from Employee.reportingManagerId (anyone with direct
+// reports is treated as a manager for approval/read-scope purposes).
+enum Role {
+  EMPLOYEE
+  HR
+  ADMIN
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  EXITED
+}
+
+// --- Approval Workflow Engine (Section 7) ---
+// Generic, reused by leave, comp-off, and reimbursements rather than each
+// feature reimplementing its own approve/reject state machine.
+enum ApprovalEntityType {
+  LEAVE_APPLICATION
+  COMP_OFF_WORK_REQUEST
+  COMP_OFF_USE_REQUEST
+  REIMBURSEMENT
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ApprovalStage {
+  MANAGER
+  HR
+  MANAGEMENT_OVERRIDE
+}
+
+// --- Leave system (HRMS spec 5.7) ---
+enum LeaveType {
+  CL
+  SL
+  EL
+  COMP_OFF
+  MATERNITY
+  PATERNITY
+  PMS
+  MISCARRIAGE
+  PROBATION
+  BIRTHDAY_BONUS
+  ANNIVERSARY_BONUS
+}
+
+enum LeaveApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum CompOffCreditStatus {
+  PENDING_WORK_APPROVAL
+  CREDITED
+  USED
+  EXPIRED
+}
+
+enum EmploymentType {
+  PERMANENT
+  PROBATION
+  INTERN
+  CONTRACT
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 model Department {
   id         String   @id
   name       String   @unique
@@ -53,6 +133,7 @@ model User {
   username        String
   email           String           @unique
   password_hash   String
+  role            Role             @default(EMPLOYEE)
   created_at      DateTime         @default(now())
   updated_at      DateTime         @updatedAt
   personalization Personalization?
@@ -123,9 +204,21 @@ model Employee {
   candidateId            String? @unique
   name                   String
   nationality            String?
+  // Legacy free-text manager name from the onboarding form. Kept as-is for
+  // backward compatibility with existing UI; HRMS approval/reporting logic
+  // must use reportingManagerId below, not this field.
   reportingManager       String?
+  reportingManagerId     String?
+  manager                Employee?  @relation("EmployeeManager", fields: [reportingManagerId], references: [EMPNO], onDelete: SetNull)
+  directReports          Employee[] @relation("EmployeeManager")
   department             String?
   dateOfBirth            String?
+  dateOfJoining           DateTime?
+  gender                  Gender?
+  employmentType          EmploymentType @default(PERMANENT)
+  status                  EmployeeStatus @default(ACTIVE)
+  probationEndDate        DateTime?
+  exitDate                DateTime?
   grade                  String?
   maritalStatus          String?
   designation            String?
@@ -191,6 +284,17 @@ model Employee {
   updated_at       DateTime          @updatedAt
   // Relation to asset assignments
   assetAssignments AssetAssignment[]
+  notifications    Notification[]
+  salaryStructures SalaryStructure[]
+  approvalRequests ApprovalRequest[]
+  leaveBalances    LeaveBalance[]
+  leaveAccrualLogs LeaveAccrualLog[]
+  leaveApplications LeaveApplication[]
+  compOffCredits   CompOffCredit[]
+
+  @@index([reportingManagerId])
+  @@index([status])
+  @@index([department])
 }
 
 model OnboardingSubmission {
@@ -759,6 +863,201 @@ model AuditLog {
   @@index([recordId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// --- HRMS: Foundation (Phase 1) ---
+
+// Editable policy constants (leave accrual rates, thresholds, caps, notice
+// periods, notification lead days, etc). Business logic must read from here,
+// never hardcode a number that HR could plausibly need to change. Every
+// write is also recorded to AuditLog(moduleName: "PolicyConfig").
+model PolicyConfig {
+  key           String   @id
+  value         Json
+  description   String?
+  effectiveFrom DateTime @default(now()) @map("effective_from")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("hr_policy_config")
+}
+
+model Notification {
+  id                   String    @id @default(uuid())
+  recipientEmployeeId  String    @map("recipient_employee_id")
+  recipient            Employee  @relation(fields: [recipientEmployeeId], references: [EMPNO], onDelete: Cascade)
+  type                 String
+  title                String
+  body                 String
+  relatedEntityType    String?   @map("related_entity_type")
+  relatedEntityId      String?   @map("related_entity_id")
+  severity             String    @default("info")
+  requiresAction       Boolean   @default(false) @map("requires_action")
+  // Deterministic key (e.g. "birthday:2026:EMP123") used to make scheduled
+  // job re-runs idempotent via the unique constraint below, instead of
+  // relying on a fragile "did I already send this today" query.
+  dedupeKey            String    @map("dedupe_key")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  readAt               DateTime? @map("read_at")
+  actionTakenAt         DateTime? @map("action_taken_at")
+
+  @@unique([recipientEmployeeId, dedupeKey])
+  @@index([recipientEmployeeId, readAt])
+  @@index([type])
+  @@index([createdAt])
+  @@map("hr_notifications")
+}
+
+// --- HRMS: Core HR Data (Phase 2) ---
+
+// Versioned CTC breakup (HRMS spec 5.3). Never updated in place — a CTC
+// change inserts a new row with a new effectiveFrom and closes the previous
+// row's effectiveTo, so payroll/appraisal history and previously-issued
+// offer letters are never retroactively altered. Breakup formulas live in
+// PolicyConfig ("ctc.*" keys), not hardcoded, since statutory ceilings
+// (PF wage ceiling, ESI threshold) change by government notification.
+model SalaryStructure {
+  id            String    @id @default(uuid())
+  employeeId    String    @map("employee_id")
+  employee      Employee  @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+
+  ctcAnnual         Float @map("ctc_annual")
+  basicAnnual       Float @map("basic_annual")
+  hraAnnual         Float @map("hra_annual")
+  conveyanceAnnual  Float @map("conveyance_annual")
+  medicalAnnual     Float @map("medical_annual")
+  flexiAnnual       Float @map("flexi_annual")
+  grossAnnual       Float @map("gross_annual")
+  ptAnnual          Float @map("pt_annual")
+  pfEmployeeAnnual  Float @map("pf_employee_annual")
+  pfEmployerAnnual  Float @map("pf_employer_annual")
+  gratuityAnnual    Float @map("gratuity_annual")
+  esiApplicable     Boolean @default(false) @map("esi_applicable")
+  esiEmployeeAnnual Float @default(0) @map("esi_employee_annual")
+  esiEmployerAnnual Float @default(0) @map("esi_employer_annual")
+  netAnnual         Float @map("net_annual")
+
+  effectiveFrom DateTime  @map("effective_from")
+  effectiveTo   DateTime? @map("effective_to")
+  revisionReason String?  @map("revision_reason")
+  createdBy     String?   @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([employeeId, effectiveFrom])
+  @@map("hr_salary_structures")
+}
+
+// --- HRMS: Approval Workflow Engine + Leave System (Phase 3) ---
+
+model ApprovalRequest {
+  id                String             @id @default(uuid())
+  entityType        ApprovalEntityType @map("entity_type")
+  entityId          String             @map("entity_id")
+  applicantId       String             @map("applicant_id")
+  applicant         Employee           @relation(fields: [applicantId], references: [EMPNO], onDelete: Cascade)
+  status            ApprovalStatus     @default(PENDING)
+  stages            ApprovalStage[]
+  currentStageIndex Int                @default(0) @map("current_stage_index")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  steps ApprovalStep[]
+
+  @@index([entityType, entityId])
+  @@index([applicantId])
+  @@index([status])
+  @@map("hr_approval_requests")
+}
+
+model ApprovalStep {
+  id                 String          @id @default(uuid())
+  approvalRequestId  String          @map("approval_request_id")
+  approvalRequest    ApprovalRequest @relation(fields: [approvalRequestId], references: [id], onDelete: Cascade)
+  stage              ApprovalStage
+  status             ApprovalStatus  @default(PENDING)
+  approverEmployeeId String?         @map("approver_employee_id")
+  decidedAt          DateTime?       @map("decided_at")
+  reason             String?
+  createdAt          DateTime        @default(now()) @map("created_at")
+
+  @@index([approvalRequestId])
+  @@index([status])
+  @@map("hr_approval_steps")
+}
+
+// Pooled per-employee-per-type balance. Comp-off is deliberately NOT
+// tracked here — see CompOffCredit — because each earned comp-off day has
+// its own individual 3-month expiry, not a single pooled expiry.
+model LeaveBalance {
+  id             String    @id @default(uuid())
+  employeeId     String    @map("employee_id")
+  employee       Employee  @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  leaveType      LeaveType @map("leave_type")
+  accrued        Float     @default(0)
+  used           Float     @default(0)
+  pending        Float     @default(0)
+  carriedForward Float     @default(0) @map("carried_forward")
+  expiryDate     DateTime? @map("expiry_date")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([employeeId, leaveType])
+  @@map("hr_leave_balances")
+}
+
+// Every accrual/deduction/cap/lapse event, so "why is my balance X" is
+// always answerable (Guiding Principle 5 / spec 5.7 accrual mechanics).
+model LeaveAccrualLog {
+  id           String    @id @default(uuid())
+  employeeId   String    @map("employee_id")
+  employee     Employee  @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  leaveType    LeaveType @map("leave_type")
+  amount       Float
+  reason       String
+  balanceAfter Float     @map("balance_after")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([employeeId, leaveType, createdAt])
+  @@map("hr_leave_accrual_logs")
+}
+
+model LeaveApplication {
+  id                String                 @id @default(uuid())
+  employeeId        String                 @map("employee_id")
+  employee          Employee               @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  leaveType         LeaveType              @map("leave_type")
+  startDate         DateTime               @map("start_date")
+  endDate           DateTime               @map("end_date")
+  halfDay           Boolean                @default(false) @map("half_day")
+  reason            String?
+  status            LeaveApplicationStatus @default(PENDING)
+  approvalRequestId String?                @unique @map("approval_request_id")
+  isPlannedOverride Boolean                @default(false) @map("is_planned_override")
+  compOffCreditId   String?                @map("comp_off_credit_id")
+  appliedAt         DateTime               @default(now()) @map("applied_at")
+  decidedAt         DateTime?              @map("decided_at")
+  createdBy         String?                @map("created_by")
+
+  @@index([employeeId, leaveType])
+  @@index([employeeId, startDate, endDate])
+  @@index([status])
+  @@map("hr_leave_applications")
+}
+
+model CompOffCredit {
+  id                     String               @id @default(uuid())
+  employeeId             String               @map("employee_id")
+  employee               Employee             @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  earnedDate             DateTime             @map("earned_date")
+  status                 CompOffCreditStatus  @default(PENDING_WORK_APPROVAL)
+  expiryDate             DateTime?            @map("expiry_date")
+  workApprovalRequestId  String?              @map("work_approval_request_id")
+  usedInApplicationId    String?              @map("used_in_application_id")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+
+  @@index([employeeId, status])
+  @@map("hr_comp_off_credits")
 }
 
 model TravelClaim {

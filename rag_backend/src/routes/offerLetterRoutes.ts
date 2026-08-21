@@ -1,10 +1,15 @@
 import { Router } from "express";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Role } from "@prisma/client";
 import { AuditService } from "../services/audit.service";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
+import { requireAuth, requireRole } from "../middleware/rbac";
 
 const router = Router();
 const prisma = new PrismaClient();
+
+// HRMS spec 5.5: "HR/Admin only — generation and viewing of generated
+// offer letters for any candidate." Applies to all three routes below.
+router.use(authMiddleware, requireAuth, requireRole(Role.HR, Role.ADMIN));
 
 // Get all offer letters
 router.get("/offer-letters", async (req, res) => {
@@ -20,7 +25,7 @@ router.get("/offer-letters", async (req, res) => {
 });
 
 // Create an offer letter
-router.post("/offer-letters", authMiddleware, async (req: AuthRequest, res) => {
+router.post("/offer-letters", async (req: AuthRequest, res) => {
   try {
     const {
       candidate_name,
@@ -62,7 +67,7 @@ router.post("/offer-letters", authMiddleware, async (req: AuthRequest, res) => {
 });
 
 // Update offer letter status (e.g., after sending email)
-router.patch("/offer-letters/:id", authMiddleware, async (req: AuthRequest, res) => {
+router.patch("/offer-letters/:id", async (req: AuthRequest, res) => {
   try {
     const { id } = req.params;
     const { sent_status, sent_at } = req.body;

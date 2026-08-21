@@ -17,7 +17,7 @@ export const loginUser = async (req: Request, res: Response) => {
         }
 
         const accessToken = jwt.sign(
-            { id: user.id, email: user.email, employee_id: user.employee_id, department_id: user.department_id },
+            { id: user.id, email: user.email, employee_id: user.employee_id, department_id: user.department_id, role: user.role },
             JWT_SECRET,
             { expiresIn: "15m" }
         );
@@ -75,6 +75,7 @@ export const loginUser = async (req: Request, res: Response) => {
                 id: user.id,
                 employee_id: user.employee_id,
                 department_id: user.department_id,
+                role: user.role,
                 email: user.email,
                 name: user.username || user.email.split('@')[0]
             }
@@ -140,7 +141,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
 
     // 2. Generate a new access token
     const accessToken = jwt.sign(
-        { id: tokenRecord.user.id, email: tokenRecord.user.email, employee_id: tokenRecord.user.employee_id, department_id: tokenRecord.user.department_id },
+        { id: tokenRecord.user.id, email: tokenRecord.user.email, employee_id: tokenRecord.user.employee_id, department_id: tokenRecord.user.department_id, role: tokenRecord.user.role },
         JWT_SECRET,
         { expiresIn: "15m" }
     );

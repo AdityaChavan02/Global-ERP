@@ -1,0 +1,140 @@
+import prisma from "../prisma/client";
+import { AuditService } from "./audit.service";
+
+/**
+ * Central registry of every policy constant the HRMS business rules read
+ * from, with a hardcoded fallback default. A default is lazily seeded into
+ * hr_policy_config the first time it's read, so the Admin "Policy
+ * Configuration" screen always reflects real, editable rows rather than a
+ * value baked into application code (HRMS spec, Guiding Principle 4).
+ *
+ * Values marked "confirmed with HR YYYY-MM-DD" encode an explicit decision
+ * from Section 2 of the plan, not a guessed default.
+ */
+const POLICY_DEFAULTS: Record<string, unknown> = {
+    "leave.cl.annual_days": 6,
+    "leave.cl.monthly_accrual": 0.5,
+    "leave.sl.annual_days": 6,
+    "leave.sl.monthly_accrual": 0.5,
+    "leave.el.annual_days": 18,
+    "leave.el.monthly_accrual": 1.5,
+    "leave.el.carry_forward_cap_days": 45,
+    // confirmed with HR 2026-08-20: cap is enforced biennially, not yearly
+    "leave.el.cap_enforcement_cycle_years": 2,
+    // confirmed with HR 2026-08-20: excess at the cap checkpoint is forfeited, not paid out
+    "leave.el.overflow_treatment": "LAPSE",
+    "leave.probation.monthly_accrual_days": 1.5,
+    "leave.planned_leave.monthly_cap_days": 7,
+    "leave.planned_leave.min_advance_notice_days": 21,
+    "leave.pms.monthly_days": 1,
+    "leave.pms.carry_forward": false,
+    "leave.maternity.paid_months": 6,
+    "leave.paternity.paid_working_days": 5,
+    "leave.miscarriage.paid_weeks": 6,
+    "leave.comp_off.validity_months": 3,
+    "leave.comp_off.counts_against_planned_cap": false,
+    // confirmed with HR 2026-08-20: always Manager then HR, both required
+    "leave.approval.stages": "MANAGER_THEN_HR",
+    "leave.birthday_bonus.days": 1,
+    "leave.anniversary_bonus.days": 1,
+    "attendance.shift.start_time": "09:30",
+    "attendance.shift.end_time": "18:30",
+    "attendance.shift.grace_minutes": 15,
+    "attendance.shift.min_daily_hours": 9,
+    "attendance.late_escalation.free_days_per_month": 3,
+    "attendance.late_escalation.day4_penalty": "HALF_DAY",
+    "attendance.late_escalation.day5_penalty": "FULL_DAY",
+    "attendance.late_escalation.day6_plus_penalty": "HALF_DAY",
+    // confirmed with HR 2026-08-20: every red day counts, no late-vs-short-hours split
+    "attendance.late_escalation.counts_all_red_days": true,
+    "statutory.esi_wage_ceiling_monthly": 21000,
+    // CTC breakup formula (HRMS spec 5.3) — ported from the existing
+    // frontend ctcCalculator.ts so the new backend Salary Structure agrees
+    // with the figures HR already sees in Pay Slip Generation, rather than
+    // introducing a second, different formula.
+    "ctc.basic_da_percent_of_ctc": 0.5,
+    "ctc.hra_percent_of_basic_da": 0.5,
+    "ctc.conveyance_annual": 19200,
+    "ctc.medical_annual": 15000,
+    "ctc.pt_annual": 2400,
+    "ctc.pf_employee_percent_of_basic_da": 0.12,
+    "ctc.pf_employer_percent_of_basic_da": 0.12,
+    "ctc.gratuity_percent_of_basic_da": 0.0481,
+    "ctc.esi_employee_percent_of_gross": 0.0075,
+    "ctc.esi_employer_percent_of_gross": 0.0325,
+    "statutory.missing_data_grace_period_days": 15,
+    "notice_period.manager.probation_months": 1,
+    "notice_period.manager.confirmed_months": 3,
+    "notice_period.employee.probation_months": 1,
+    "notice_period.employee.confirmed_months": 2,
+    // confirmed with HR 2026-08-20: applies to interns/contractors too
+    "notice_period.applies_to_interns_contractors": true,
+    "notification.birthday.lead_days": [3, 1],
+    "notification.anniversary.lead_days": [3, 1],
+    "notification.probation_deadline.lead_days": [14, 7, 1],
+    "notification.comp_off_expiry.lead_days": [7],
+    "notification.leave_approval_escalation.hours": 48,
+    "grievance.sla_days": 5,
+};
+
+export class PolicyConfigService {
+    static async get<T = unknown>(key: string): Promise<T> {
+        const row = await prisma.policyConfig.findUnique({ where: { key } });
+        if (row) return row.value as T;
+
+        if (!(key in POLICY_DEFAULTS)) {
+            throw new Error(`Unknown policy key: ${key}`);
+        }
+        const defaultValue = POLICY_DEFAULTS[key];
+        try {
+            await prisma.policyConfig.create({ data: { key, value: defaultValue as any } });
+        } catch (error: any) {
+            // Race: another request seeded it first — fine, just re-read.
+            if (error?.code !== "P2002") throw error;
+        }
+        return defaultValue as T;
+    }
+
+    static async getMany(keys: string[]): Promise<Record<string, unknown>> {
+        const entries = await Promise.all(keys.map(async (k) => [k, await this.get(k)] as const));
+        return Object.fromEntries(entries);
+    }
+
+    static async set(
+        key: string,
+        value: unknown,
+        actor: { userId?: number; actorLabel?: string }
+    ): Promise<void> {
+        if (!(key in POLICY_DEFAULTS)) {
+            throw new Error(`Unknown policy key: ${key}`);
+        }
+        const existing = await prisma.policyConfig.findUnique({ where: { key } });
+        await prisma.policyConfig.upsert({
+            where: { key },
+            create: { key, value: value as any, updatedBy: actor.actorLabel },
+            update: { value: value as any, updatedBy: actor.actorLabel },
+        });
+        await AuditService.logAction({
+            userId: actor.userId,
+            action: "Updated Policy Config",
+            moduleName: "HRMS.PolicyConfig",
+            recordId: key,
+            previousValue: existing?.value ?? null,
+            newValue: value,
+        });
+    }
+
+    static async listAll() {
+        const existingKeys = new Set(
+            (await prisma.policyConfig.findMany({ select: { key: true } })).map((r) => r.key)
+        );
+        const missing = Object.keys(POLICY_DEFAULTS).filter((k) => !existingKeys.has(k));
+        if (missing.length > 0) {
+            await prisma.policyConfig.createMany({
+                data: missing.map((key) => ({ key, value: POLICY_DEFAULTS[key] as any })),
+                skipDuplicates: true,
+            });
+        }
+        return prisma.policyConfig.findMany({ orderBy: { key: "asc" } });
+    }
+}
