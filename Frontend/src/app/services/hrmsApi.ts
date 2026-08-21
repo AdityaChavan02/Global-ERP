@@ -1,5 +1,5 @@
 /* src/app/services/hrmsApi.ts */
-import { request, ApiResponse } from "./apiClient";
+import { request, ApiResponse, API_BASE } from "./apiClient";
 
 export interface HrmsEmployee {
   EMPNO: string;
@@ -166,7 +166,70 @@ export interface AttendanceSummary {
   totalHoursWorked: number;
 }
 
+export type EmployeeDocumentType =
+  | "ID_PROOF"
+  | "ADDRESS_PROOF"
+  | "EDUCATIONAL_CERTIFICATE"
+  | "EXPERIENCE_LETTER"
+  | "PAN_CARD"
+  | "AADHAAR_CARD"
+  | "PASSPORT"
+  | "BANK_DOCUMENT"
+  | "OFFER_LETTER"
+  | "OTHER";
+
+export const DOCUMENT_TYPE_LABELS: Record<EmployeeDocumentType, string> = {
+  ID_PROOF: "ID Proof",
+  ADDRESS_PROOF: "Address Proof",
+  EDUCATIONAL_CERTIFICATE: "Educational Certificate",
+  EXPERIENCE_LETTER: "Experience Letter",
+  PAN_CARD: "PAN Card",
+  AADHAAR_CARD: "Aadhaar Card",
+  PASSPORT: "Passport",
+  BANK_DOCUMENT: "Bank Document",
+  OFFER_LETTER: "Offer Letter",
+  OTHER: "Other",
+};
+
+export interface EmployeeDocument {
+  id: string;
+  employeeId: string;
+  documentType: EmployeeDocumentType;
+  filename: string;
+  downloadURL: string;
+  size: number;
+  mimeType: string;
+  uploadedBy: string | null;
+  createdAt: string;
+}
+
+async function uploadDocumentRequest(url: string, file: File, documentType: EmployeeDocumentType): Promise<ApiResponse<EmployeeDocument>> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("documentType", documentType);
+  const response = await fetch(`${API_BASE}${url}`, { method: "POST", body: formData, credentials: "same-origin" });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.message ?? `Upload failed (${response.status})`);
+  }
+  return data as ApiResponse<EmployeeDocument>;
+}
+
 export const hrmsApi = {
+  // ── Document Center (HRMS spec 5.12 / 6.5) ───────────────────────
+  uploadMyDocument: (file: File, documentType: EmployeeDocumentType) =>
+    uploadDocumentRequest(`/documents/upload`, file, documentType),
+
+  listMyDocuments: () => request<ApiResponse<EmployeeDocument[]>>(`/documents/my-documents`),
+
+  uploadDocumentForEmployee: (empNo: string, file: File, documentType: EmployeeDocumentType) =>
+    uploadDocumentRequest(`/employee/${encodeURIComponent(empNo)}/documents/upload`, file, documentType),
+
+  listDocumentsForEmployee: (empNo: string) =>
+    request<ApiResponse<EmployeeDocument[]>>(`/employee/${encodeURIComponent(empNo)}/documents`),
+
+  deleteDocument: (id: string) => request<ApiResponse>(`/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
   // ── Attendance (HRMS spec 5.9-5.11 / 6.4) ────────────────────────
   punchIn: () => request<ApiResponse<AttendanceRecord>>(`/attendance/punch-in`, { method: "POST" }),
 

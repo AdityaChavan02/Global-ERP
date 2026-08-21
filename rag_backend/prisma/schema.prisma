@@ -100,6 +100,20 @@ enum CompOffCreditStatus {
   EXPIRED
 }
 
+// --- Document Center (HRMS spec 5.12 / 6.5) ---
+enum EmployeeDocumentType {
+  ID_PROOF
+  ADDRESS_PROOF
+  EDUCATIONAL_CERTIFICATE
+  EXPERIENCE_LETTER
+  PAN_CARD
+  AADHAAR_CARD
+  PASSPORT
+  BANK_DOCUMENT
+  OFFER_LETTER
+  OTHER
+}
+
 // --- Attendance system (HRMS spec 5.9-5.11) ---
 enum AttendancePenalty {
   NONE
@@ -299,6 +313,7 @@ model Employee {
   leaveApplications LeaveApplication[]
   compOffCredits   CompOffCredit[]
   attendanceRecords AttendanceRecord[]
+  employeeDocuments EmployeeDocument[]
 
   @@index([reportingManagerId])
   @@index([status])
@@ -1095,6 +1110,30 @@ model AttendanceRecord {
   @@unique([employeeId, date])
   @@index([employeeId, date])
   @@map("hr_attendance_records")
+}
+
+// Metadata layer over the existing Supabase Storage helpers
+// (src/config/supabase-storage.ts) used elsewhere in the app. Those raw
+// /storage/* routes are intentionally unauthenticated (candidates upload
+// before any login exists) and have no concept of document ownership, so
+// employee documents get their own authenticated, RBAC-scoped routes that
+// call the same uploadToStorage/deleteFromStorage functions underneath but
+// track who the document belongs to and who uploaded it.
+model EmployeeDocument {
+  id           String               @id @default(uuid())
+  employeeId   String               @map("employee_id")
+  employee     Employee             @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  documentType EmployeeDocumentType @default(OTHER) @map("document_type")
+  filename     String
+  storagePath  String               @map("storage_path")
+  downloadURL  String               @map("download_url")
+  size         Int
+  mimeType     String               @map("mime_type")
+  uploadedBy   String?              @map("uploaded_by")
+  createdAt    DateTime             @default(now()) @map("created_at")
+
+  @@index([employeeId])
+  @@map("hr_employee_documents")
 }
 
 model TravelClaim {
