@@ -1,1 +1,0 @@
-const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); async function run() { const users = await prisma.user.findMany({ select: { email: true, department_id: true, role: true } }); console.log(users); } run();

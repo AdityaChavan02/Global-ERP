@@ -1,1 +1,0 @@
-const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); async function run() { await prisma.$executeRawUnsafe("DELETE FROM _prisma_migrations WHERE migration_name IN ('20260526183000_add_export_inquiry_submission', '20260811113000_add_pmg_billing_collection_tracker')"); console.log('Deleted rogue migrations'); } run();

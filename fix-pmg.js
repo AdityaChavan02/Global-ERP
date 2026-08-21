@@ -1,1 +1,0 @@
-const fs = require('fs'); let content = fs.readFileSync('Frontend/src/app/components/PMGDashboard.tsx', 'utf8'); content = content.replace('pptx.shapes.RECT', 'pptx.ShapeType.rect'); fs.writeFileSync('Frontend/src/app/components/PMGDashboard.tsx', content);
