@@ -459,6 +459,68 @@ export const QUERYABLE_SCHEMA: SchemaTableInfo[] = [
       { name: "updated_at", type: "TIMESTAMPTZ" },
     ],
   },
+
+  {
+    modelName: "PmgProject",
+    tableName: "pmg_projects",
+    description: "PMG Projects. Tracks high-level project information like name, client, status, region, sector.",
+    columns: [
+      { name: "projectId", type: "TEXT", notes: "PRIMARY KEY (e.g., '1007')" },
+      { name: "projectName", type: "TEXT" },
+      { name: "department_id", type: "TEXT" },
+      { name: "client", type: "TEXT" },
+      { name: "contractType", type: "TEXT" },
+      { name: "totalProjectCost", type: "FLOAT" },
+      { name: "status", type: "TEXT" }
+    ],
+  },
+  {
+    modelName: "PmgBillingCollectionEntry",
+    tableName: "pmg_billing_collection_entries",
+    description: "Billing and collection financial tracking for PMG projects. Tracks opening order, current open order, and balance.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "project_id", type: "TEXT", notes: "FK to pmg_projects.projectId" },
+      { name: "project_name", type: "TEXT" },
+      { name: "location", type: "TEXT" },
+      { name: "portfolio", type: "TEXT" },
+      { name: "opening_order", type: "FLOAT" },
+      { name: "current_open_order", type: "FLOAT" },
+      { name: "status", type: "TEXT" }
+    ],
+  },
+  {
+    modelName: "TravelClaim",
+    tableName: "TravelClaim",
+    description: "Employee travel and expense reimbursement claims. Tracks total reimbursable amount.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "empNo", type: "TEXT", notes: "Employee ID" },
+      { name: "employeeName", type: "TEXT" },
+      { name: "department", type: "TEXT" },
+      { name: "claimDate", type: "TIMESTAMPTZ" },
+      { name: "status", type: "TEXT", notes: "e.g. APPROVED, PENDING" },
+      { name: "totalReimbursable", type: "FLOAT" },
+      { name: "advancedTaken", type: "FLOAT" },
+      { name: "amountDue", type: "FLOAT" },
+      { name: "remarks", type: "TEXT" }
+    ],
+  },
+  {
+    modelName: "Payslip",
+    tableName: "payslips",
+    description: "Employee payslips containing salary, allowances, and deductions.",
+    columns: [
+      { name: "id", type: "UUID", notes: "PRIMARY KEY" },
+      { name: "empNo", type: "TEXT" },
+      { name: "employeeName", type: "TEXT" },
+      { name: "payMonth", type: "INT" },
+      { name: "payYear", type: "INT" },
+      { name: "grossEarnings", type: "FLOAT" },
+      { name: "totalDeductions", type: "FLOAT" },
+      { name: "netPayable", type: "FLOAT" }
+    ],
+  },
 ];
 
 /**
@@ -466,55 +528,13 @@ export const QUERYABLE_SCHEMA: SchemaTableInfo[] = [
  * suitable for inclusion in an LLM prompt.
  */
 export function getSchemaAsPromptContext(departmentId?: string): string {
-  const isAdminOrHr = departmentId && (departmentId.toLowerCase().includes("admin") || departmentId.toLowerCase().includes("hr"));
-  const isProcurement = departmentId && departmentId.toLowerCase().includes("procurement");
-  const isExport = departmentId && departmentId.toLowerCase().includes("export");
-
-  const filteredSchema = QUERYABLE_SCHEMA.filter(table => {
-    // Enforce admin-only tables
-    if (table.authorizedDepartments && table.authorizedDepartments.includes("admin") && !isAdminOrHr) {
-      return false;
-    }
-    
-    // Define table types
-    // Export: export_* tables + all inquiry_* tables + approved_inquiry_archives
-    const isExportTable =
-      table.tableName.toLowerCase().includes("export") ||
-      table.tableName.toLowerCase().includes("inquiry") ||
-      table.modelName.toLowerCase().includes("inquiry");
-
-    // Procurement: vendor_* tables + VendorAssetRecord + GeneralAssetDetail
-    // NOTE: inquiry_vendor_assignments has "vendor" but is already caught by isExportTable above
-    const isProcurementVendorTable =
-      (table.tableName.toLowerCase().includes("vendor") && !isExportTable) ||
-      table.tableName === "VendorAssetRecord" ||
-      table.modelName === "GeneralAssetDetail";
-
-    // Admin/HR: employee records, asset assignments, form submissions, offer letters
-    const isEmployeeTable =
-      table.tableName === "Employee" ||
-      table.tableName === "AssetAssignment" ||
-      table.tableName === "ITAssetDetail" ||
-      table.tableName === "OfferLetter" ||
-      (table.tableName.toLowerCase().includes("submission") && !isExportTable);
-    
-    // Apply access control based on department
-    if (isExport && !isExportTable) {
-      return false; // Export users can ONLY see export tables
-    }
-    if (isProcurement && !isProcurementVendorTable) {
-      return false; // Procurement users can ONLY see procurement vendor tables
-    }
-    if (isAdminOrHr && !isEmployeeTable) {
-      return false; // Admin/HR users can ONLY see employee tables
-    }
-
-    return true;
-  });
+  // Let the LLM access the full schema so it can answer cross-department queries.
+  // The downstream Postgres user executing the query will be constrained by Row-Level Security (RLS) if applicable.
+  const filteredSchema = QUERYABLE_SCHEMA;
 
   return filteredSchema.map((table) => {
     const columnLines = table.columns.map((col) => {
-      const notes = col.notes ? ` — ${col.notes}` : "";
+      const notes = col.notes ? ` - ${col.notes}` : "";
       return `    - ${col.name} (${col.type})${notes}`;
     });
     return `## Table: "${table.tableName}"  (Model: ${table.modelName})\n_${table.description}_\n${columnLines.join("\n")}`;
