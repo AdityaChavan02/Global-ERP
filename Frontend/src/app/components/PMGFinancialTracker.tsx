@@ -12,7 +12,7 @@ const MONTHS = [
 ] as const;
 
 type Metric = "Billing" | "Collection";
-type TrackerStatus = "On Track" | "Attention" | "Blocked";
+type TrackerStatus = "On Track" | "Attention" | "Blocked" | "At Risk" | "At risk";
 
 interface TrackerMonth {
   id: string;
@@ -78,6 +78,8 @@ const statusStyle: Record<TrackerStatus, string> = {
   "On Track": "bg-emerald-100 text-emerald-700",
   Attention: "bg-amber-100 text-amber-700",
   Blocked: "bg-rose-100 text-rose-700",
+  "At Risk": "bg-rose-100 text-rose-700",
+  "At risk": "bg-rose-100 text-rose-700",
 };
 
 export default function PMGFinancialTracker() {
@@ -421,7 +423,7 @@ export default function PMGFinancialTracker() {
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <label className="text-xs font-bold text-gray-700">Balance As Of<input type="date" value={draft.balanceAsOf} onChange={(event) => setDraft({ ...draft, balanceAsOf: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20" /></label>
-                <label className="text-xs font-bold text-gray-700">Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as TrackerStatus })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-[#010073]/20"><option>On Track</option><option>Attention</option><option>Blocked</option></select></label>
+                <label className="text-xs font-bold text-gray-700">Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as TrackerStatus })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-[#010073]/20"><option>On Track</option><option>Attention</option><option>Blocked</option><option>At risk</option></select></label>
               </div>
               <div className="flex justify-end gap-3 border-t border-gray-100 pt-4"><button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100">Cancel</button><button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-[#010073] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : editingEntry ? "Save Changes" : "Create Project"}</button></div>
             </form>
