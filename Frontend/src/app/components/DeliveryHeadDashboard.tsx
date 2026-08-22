@@ -75,7 +75,7 @@ export default function DeliveryHeadDashboard() {
     if (selectedProject) {
       setCurrentRemarkInput(weeklyRemarks[selectedProject.projectId] || "");
       // Fetch HOD updates for this project and current week
-      fetch(`/api/pmg/weekly-updates?projectId=${selectedProject.projectId}&weekIdentifier=${encodeURIComponent(currentWeek)}`)
+      fetch(`/api/pmg/weekly-updates?projectId=${selectedProject.projectId}&weekIdentifier=${encodeURIComponent(currentWeek, { credentials: "same-origin" })}`)
         .then(res => res.json())
         .then(data => {
           if (data.success && Array.isArray(data.updates)) {

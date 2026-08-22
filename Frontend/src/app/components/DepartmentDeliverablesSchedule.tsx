@@ -107,7 +107,7 @@ export default function DepartmentDeliverablesSchedule({
   // Fetch PMG Projects from Backend API
   const fetchProjects = async () => {
     try {
-      const res = await fetch("/api/pmg/projects");
+      const res = await fetch("/api/pmg/projects", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {
         setProjects(data.projects);
@@ -120,7 +120,7 @@ export default function DepartmentDeliverablesSchedule({
   // Fetch Deliverables for this Department
   const fetchDeliverables = async () => {
     try {
-      const res = await fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department)}`);
+      const res = await fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department, { credentials: "same-origin" })}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.deliverables)) {
         setDeliverables(data.deliverables);
@@ -133,7 +133,7 @@ export default function DepartmentDeliverablesSchedule({
   // Fetch ALL Deliverables (no department filter) for total project counts
   const fetchAllDeliverables = async () => {
     try {
-      const res = await fetch("/api/pmg/deliverables");
+      const res = await fetch("/api/pmg/deliverables", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.deliverables)) {
         setAllDeliverables(data.deliverables);
@@ -162,7 +162,7 @@ export default function DepartmentDeliverablesSchedule({
     try {
       if (editingItem && editingItem.id) {
         // Update existing drawing
-        const res = await fetch(`/api/pmg/deliverables/${editingItem.id}`, {
+        const res = await fetch(`/api/pmg/deliverables/${editingItem.id}`, { credentials: "same-origin",
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -182,7 +182,7 @@ export default function DepartmentDeliverablesSchedule({
         }
       } else {
         // Create new drawing
-        const res = await fetch("/api/pmg/deliverables", {
+        const res = await fetch("/api/pmg/deliverables", { credentials: "same-origin",
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -217,7 +217,7 @@ export default function DepartmentDeliverablesSchedule({
           const dbKey = deptFieldMap[department] || "architecture";
 
           // Auto-sync new count to PostgreSQL PMG Projects table
-          fetch(`/api/pmg/projects/${selectedProjectId}`, {
+          fetch(`/api/pmg/projects/${selectedProjectId}`, { credentials: "same-origin",
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ [dbKey]: newDeptCount }),
@@ -258,7 +258,7 @@ export default function DepartmentDeliverablesSchedule({
     if (!id) return;
     if (!window.confirm("Are you sure you want to delete this drawing deliverable?")) return;
     try {
-      const res = await fetch(`/api/pmg/deliverables/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/pmg/deliverables/${id}`, { credentials: "same-origin", method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         const updatedList = deliverables.filter((d) => d.id !== id);
@@ -277,7 +277,7 @@ export default function DepartmentDeliverablesSchedule({
         };
         const dbKey = deptFieldMap[department] || "architecture";
 
-        fetch(`/api/pmg/projects/${selectedProjectId}`, {
+        fetch(`/api/pmg/projects/${selectedProjectId}`, { credentials: "same-origin",
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ [dbKey]: newDeptCount }),
@@ -292,7 +292,7 @@ export default function DepartmentDeliverablesSchedule({
 
   const handleSetDeadline = async (id: string, deadlineDate: string) => {
     try {
-      const res = await fetch(`/api/pmg/deliverables/${id}/deadline`, {
+      const res = await fetch(`/api/pmg/deliverables/${id}/deadline`, { credentials: "same-origin",
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 

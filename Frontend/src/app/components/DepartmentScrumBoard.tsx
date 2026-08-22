@@ -84,10 +84,10 @@ export default function DepartmentScrumBoard({
   const fetchData = async () => {
     try {
       const [tasksRes, deliverablesRes, projectsRes, allDelivsRes] = await Promise.all([
-        fetch(`/api/pmg/scrum-tasks?department=${encodeURIComponent(department)}`),
-        fetch(`/api/pmg/deliverables/weekly?department=${encodeURIComponent(department)}`),
-        fetch("/api/pmg/projects"),
-        fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department)}`)
+        fetch(`/api/pmg/scrum-tasks?department=${encodeURIComponent(department, { credentials: "same-origin" })}`),
+        fetch(`/api/pmg/deliverables/weekly?department=${encodeURIComponent(department, { credentials: "same-origin" })}`),
+        fetch("/api/pmg/projects", { credentials: "same-origin" }),
+        fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department, { credentials: "same-origin" })}`)
       ]);
 
       const tasksData = await tasksRes.json();
@@ -161,7 +161,7 @@ export default function DepartmentScrumBoard({
 
     try {
       if (editingTask && editingTask.id) {
-        const res = await fetch(`/api/pmg/scrum-tasks/${editingTask.id}`, {
+        const res = await fetch(`/api/pmg/scrum-tasks/${editingTask.id}`, { credentials: "same-origin",
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(taskPayload),
@@ -171,7 +171,7 @@ export default function DepartmentScrumBoard({
           setTasks((prev) => prev.map((t) => (t.id === editingTask.id ? { ...t, ...taskPayload } : t)));
         }
       } else {
-        const res = await fetch("/api/pmg/scrum-tasks", {
+        const res = await fetch("/api/pmg/scrum-tasks", { credentials: "same-origin",
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(taskPayload),
@@ -191,7 +191,7 @@ export default function DepartmentScrumBoard({
   const handleDeleteTask = async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this task?")) return;
     try {
-      const res = await fetch(`/api/pmg/scrum-tasks/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/pmg/scrum-tasks/${id}`, { credentials: "same-origin", method: "DELETE" });
       const data = await res.json();
       if (data.success) {
         setTasks((prev) => prev.filter((t) => t.id !== id));
@@ -210,7 +210,7 @@ export default function DepartmentScrumBoard({
       }
     }
     try {
-      const res = await fetch(`/api/pmg/scrum-tasks/${id}`, {
+      const res = await fetch(`/api/pmg/scrum-tasks/${id}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus, movedBy: `${department} HOD` }),
@@ -234,7 +234,7 @@ export default function DepartmentScrumBoard({
   // Approve Deliverable Handler
   const handleApproveDeliverable = async (deliverableId: string) => {
     try {
-      const res = await fetch(`/api/pmg/deliverables/${deliverableId}`, {
+      const res = await fetch(`/api/pmg/deliverables/${deliverableId}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "Approved" }),
@@ -281,7 +281,7 @@ export default function DepartmentScrumBoard({
       const newTaskText = `${newDrawingNo}: ${revisingDeliverable.description}`;
 
       // 2. Update Deliverable Status, Deadline & Drawing No
-      const delivRes = await fetch(`/api/pmg/deliverables/${revisingDeliverable.id}`, {
+      const delivRes = await fetch(`/api/pmg/deliverables/${revisingDeliverable.id}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -292,7 +292,7 @@ export default function DepartmentScrumBoard({
       });
 
       // 3. Move Scrum Task back to TO DO & Update due date and task description
-      const taskRes = await fetch(`/api/pmg/scrum-tasks/${revisingTask.id}`, {
+      const taskRes = await fetch(`/api/pmg/scrum-tasks/${revisingTask.id}`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -794,7 +794,7 @@ const generatePresentation = async () => {
     let weeklyUpdates: any[] = [];
     let deliveryRemarks: any[] = [];
     try {
-      const res = await fetch('/api/pmg/weekly-updates?weekIdentifier=' + encodeURIComponent(weekRange));
+      const res = await fetch('/api/pmg/weekly-updates?weekIdentifier=' + encodeURIComponent(weekRange, { credentials: "same-origin" }));
       const data = await res.json();
       if (data.success && Array.isArray(data.updates)) {
         weeklyUpdates = data.updates;
@@ -803,7 +803,7 @@ const generatePresentation = async () => {
       console.warn("Error fetching weekly updates for PPT:", err);
     }
     try {
-      const res = await fetch('/api/pmg/delivery-remarks?weekIdentifier=' + encodeURIComponent(weekRange));
+      const res = await fetch('/api/pmg/delivery-remarks?weekIdentifier=' + encodeURIComponent(weekRange, { credentials: "same-origin" }));
       const data = await res.json();
       if (data.success && Array.isArray(data.remarks)) {
         deliveryRemarks = data.remarks;

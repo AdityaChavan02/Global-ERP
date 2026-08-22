@@ -239,7 +239,7 @@ export default function PMGFinancialTracker() {
 
     const amount = crores * CRORE;
     try {
-      const response = await fetch(`/api/pmg/billing-collection/${entry.id}/months`, {
+      const response = await fetch(`/api/pmg/billing-collection/${entry.id}/months`, { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",

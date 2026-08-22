@@ -12,7 +12,7 @@ export const submitOnboardingFormToBackend = async (
     formData: any
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/onboarding/submit`, {
+        const response = await fetch(`${API_BASE_URL}/forms/onboarding/submit`, { credentials: "same-origin",
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -40,7 +40,7 @@ export const submitOnboardingFormToBackend = async (
 
 export const getOnboardingSubmission = async (candidateId: string) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/onboarding/${candidateId}`);
+        const response = await fetch(`${API_BASE_URL}/forms/onboarding/${candidateId}`, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -51,7 +51,7 @@ export const getOnboardingSubmission = async (candidateId: string) => {
 
 export const submitCandidateDocuments = async (candidateId: string, documents: any) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/onboarding/${candidateId}/documents`, {
+        const response = await fetch(`${API_BASE_URL}/forms/onboarding/${candidateId}/documents`, { credentials: "same-origin",
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
@@ -77,7 +77,7 @@ export const submitESIFormToBackend = async (
     formData: any
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/esi/submit`, {
+        const response = await fetch(`${API_BASE_URL}/forms/esi/submit`, { credentials: "same-origin",
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -104,7 +104,7 @@ export const submitESIFormToBackend = async (
 
 export const getESISubmission = async (candidateId: string) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/esi/${candidateId}`);
+        const response = await fetch(`${API_BASE_URL}/forms/esi/${candidateId}`, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -124,7 +124,7 @@ export const submitEPFFormToBackend = async (
     formData: any
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/epf/submit`, {
+        const response = await fetch(`${API_BASE_URL}/forms/epf/submit`, { credentials: "same-origin",
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -151,7 +151,7 @@ export const submitEPFFormToBackend = async (
 
 export const getEPFSubmission = async (candidateId: string) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/epf/${candidateId}`);
+        const response = await fetch(`${API_BASE_URL}/forms/epf/${candidateId}`, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -171,7 +171,7 @@ export const submitNominationFormToBackend = async (
     formData: any
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/nomination/submit`, {
+        const response = await fetch(`${API_BASE_URL}/forms/nomination/submit`, { credentials: "same-origin",
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -198,7 +198,7 @@ export const submitNominationFormToBackend = async (
 
 export const getNominationSubmission = async (candidateId: string) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/nomination/${candidateId}`);
+        const response = await fetch(`${API_BASE_URL}/forms/nomination/${candidateId}`, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -213,7 +213,7 @@ export const getNominationSubmission = async (candidateId: string) => {
 
 export const getCandidateAllSubmissions = async (candidateId: string) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/candidate/${candidateId}/all`);
+        const response = await fetch(`${API_BASE_URL}/forms/candidate/${candidateId}/all`, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -228,7 +228,7 @@ export const getCandidateAllSubmissions = async (candidateId: string) => {
 
 export const sendExportVendorRegistrationLinks = async (vendors: { email: string; vendorName: string; link: string }[]) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/mail/export/send-registration-links`, {
+        const response = await fetch(`${API_BASE_URL}/mail/export/send-registration-links`, { credentials: "same-origin",
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -254,7 +254,7 @@ export const getAllOnboardingSubmissions = async (params?: { search?: string; li
         if (typeof params?.offset === "number") qs.set("offset", String(params.offset));
 
         const url = `${API_BASE_URL}/forms/onboarding${qs.toString() ? `?${qs.toString()}` : ""}`;
-        const response = await fetch(url);
+        const response = await fetch(url, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -268,7 +268,7 @@ export const getAllESISubmissions = async (status?: string) => {
         const url = status
             ? `${API_BASE_URL}/forms/esi?status=${status}`
             : `${API_BASE_URL}/forms/esi`;
-        const response = await fetch(url);
+        const response = await fetch(url, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -282,7 +282,7 @@ export const getAllEPFSubmissions = async (status?: string) => {
         const url = status
             ? `${API_BASE_URL}/forms/epf?status=${status}`
             : `${API_BASE_URL}/forms/epf`;
-        const response = await fetch(url);
+        const response = await fetch(url, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -296,7 +296,7 @@ export const getAllNominationSubmissions = async (status?: string) => {
         const url = status
             ? `${API_BASE_URL}/forms/nomination?status=${status}`
             : `${API_BASE_URL}/forms/nomination`;
-        const response = await fetch(url);
+        const response = await fetch(url, { credentials: "same-origin" });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -316,7 +316,7 @@ export const updateOnboardingStatus = async (
     try {
         const response = await fetch(
             `${API_BASE_URL}/forms/onboarding/${candidateId}/status`,
-            {
+            { credentials: "same-origin",
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
@@ -337,7 +337,7 @@ export const updateESIStatus = async (
     status: "Pending" | "Approved" | "Rejected"
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/esi/${submissionId}/status`, {
+        const response = await fetch(`${API_BASE_URL}/forms/esi/${submissionId}/status`, { credentials: "same-origin",
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
@@ -357,7 +357,7 @@ export const updateEPFStatus = async (
     status: "Pending" | "Approved" | "Rejected"
 ) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/forms/epf/${submissionId}/status`, {
+        const response = await fetch(`${API_BASE_URL}/forms/epf/${submissionId}/status`, { credentials: "same-origin",
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
@@ -379,7 +379,7 @@ export const updateNominationStatus = async (
     try {
         const response = await fetch(
             `${API_BASE_URL}/forms/nomination/${submissionId}/status`,
-            {
+            { credentials: "same-origin",
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",

@@ -65,7 +65,7 @@ export async function uploadDocumentToRAG(
     form.append("department_id", departmentId);
   }
 
-  const res = await fetch(`${RAG_BASE}/upload`, {
+  const res = await fetch(`${RAG_BASE}/upload`, { credentials: "same-origin",
     method: "POST",
     body: form,
   });
@@ -101,7 +101,7 @@ export async function queryRAG(
   const res = await fetch(`${RAG_BASE}/query`, {
     method: "POST",
     headers,
-    credentials: "include",
+    credentials: "same-origin",
     body: JSON.stringify({
       query,
       department_id: departmentId ?? null,
@@ -172,7 +172,7 @@ export async function queryRAG(
  * Fetch all ingested document sources.
  */
 export async function getRAGSources(): Promise<string[]> {
-  const res = await fetch(`${RAG_BASE}/sources`, {
+  const res = await fetch(`${RAG_BASE}/sources`, { credentials: "same-origin",
     method: "GET",
   });
 
@@ -190,7 +190,7 @@ export async function getRAGSources(): Promise<string[]> {
  */
 export async function getRAGStats(): Promise<RAGStatsResponse["data"] | null> {
   try {
-    const res = await fetch(`${RAG_BASE}/stats`, {
+    const res = await fetch(`${RAG_BASE}/stats`, { credentials: "same-origin",
       method: "GET",
     });
     
@@ -207,7 +207,7 @@ export async function getRAGStats(): Promise<RAGStatsResponse["data"] | null> {
  */
 export async function checkRAGHealth(): Promise<boolean> {
   try {
-    const res = await fetch(`${RAG_BASE}/health`, { signal: AbortSignal.timeout(3000) });
+    const res = await fetch(`${RAG_BASE}/health`, { credentials: "same-origin", signal: AbortSignal.timeout(3000) });
     return res.ok;
   } catch {
     return false;

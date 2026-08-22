@@ -401,7 +401,7 @@ export default function VendorRegistrationForm({
     // Save draft when leaving a step
     if (requestId && initialLoadCompleteRef.current) {
       try {
-        await fetch(`/api/registration-data/${requestId}/draft`, {
+        await fetch(`/api/registration-data/${requestId}/draft`, { credentials: "same-origin",
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -438,7 +438,7 @@ export default function VendorRegistrationForm({
     }
     const resolvedFormToken = formToken || crypto.randomUUID();
     try {
-      const resp = await fetch(`/api/registration-data/${requestId}/submit`, {
+      const resp = await fetch(`/api/registration-data/${requestId}/submit`, { credentials: "same-origin",
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -472,7 +472,7 @@ export default function VendorRegistrationForm({
   const fetchExistingRegistration = useCallback(async () => {
     if (!requestId) return;
     try {
-      const resp = await fetch(`/api/registration-data/${requestId}?token=${encodeURIComponent(formToken || "")}`);
+      const resp = await fetch(`/api/registration-data/${requestId}?token=${encodeURIComponent(formToken || "", { credentials: "same-origin" })}`);
       if (!resp.ok) return;
       const result = await resp.json();
       const request = result?.data?.request;
@@ -538,7 +538,7 @@ export default function VendorRegistrationForm({
     const saveDraft = async () => {
       if (submittedRef.current || !latestFormRef.current) return;
       try {
-        await fetch(`/api/registration-data/${requestId}/draft`, {
+        await fetch(`/api/registration-data/${requestId}/draft`, { credentials: "same-origin",
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ formData: latestFormRef.current, formToken, lastUpdatedAt: new Date().toISOString() }),
