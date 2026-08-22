@@ -31,6 +31,10 @@ import employeeDocumentRoutes from "./routes/employeeDocumentRoutes";
 import grievanceRoutes from "./routes/grievanceRoutes";
 import policyDocumentRoutes from "./routes/policyDocumentRoutes";
 
+import flagRoutes from "./routes/flag.routes";
+import pmgUploadRoutes from "./routes/pmgUpload.routes";
+
+
 const app = express();
 app.use(
   cors({
@@ -75,6 +79,9 @@ app.use("/api", attendanceRoutes);
 app.use("/api", employeeDocumentRoutes);
 app.use("/api", grievanceRoutes);
 app.use("/api", policyDocumentRoutes);
+
+app.use("/api", flagRoutes);
+app.use("/api", pmgUploadRoutes);
 
 export default app;
 

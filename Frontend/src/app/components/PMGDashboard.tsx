@@ -1,3 +1,4 @@
+import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useMemo, useEffect } from "react";
 import {
   Building2,
@@ -173,7 +174,7 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
 };
 
 export default function PMGDashboard() {
-  const [activeTab, setActiveTab] = useState<WarRoomTab>("overview");
+  const [activeTab, setActiveTab] = useState<WarRoomTab>("master-deliverables");
   const [searchQuery, setSearchQuery] = useState("");
   const [masterDetailVendor, setMasterDetailVendor] = useState<any | null>(null);
   const [masterDetailMeta, setMasterDetailMeta] = useState<MasterVendor | null>(null);
@@ -1329,7 +1330,11 @@ const generatePresentation = async () => {
         <div className="max-w-[1600px] mx-auto space-y-6">
 
           {/* 1. PROJECT OVERVIEW */}
-          {activeTab === "overview" && (
+          {activeTab === "master-deliverables" && (
+              <MasterDeliverablesList />
+            )}
+
+            {activeTab === "overview" && (
             <div className="space-y-6">
 
 

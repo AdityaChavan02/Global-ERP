@@ -1452,3 +1452,20 @@ model Payslip {
   @@index([payMonth, payYear])
   @@map("payslips")
 }
+
+model DataFlag {
+  id          String   @id @default(uuid())
+  entityType  String   // e.g., 'BillingEntry', 'Deliverable'
+  entityId    String   // ID of the flagged item
+  field       String?  // Optional specific field flagged
+  remark      String   // Reason for flagging
+  flaggedBy   String   // User ID or Department who flagged it
+  targetDept  String   // Department responsible for fixing it
+  status      String   @default("OPEN") // OPEN, RESOLVED
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("data_flags")
+}

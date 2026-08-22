@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { RightClickFlag } from "./ui/RightClickFlag";
+import { getUser } from "../utils/auth";
 import { BarChart3, CheckCircle2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 
 const CRORE = 10_000_000;
@@ -83,6 +85,9 @@ const statusStyle: Record<TrackerStatus, string> = {
 };
 
 export default function PMGFinancialTracker() {
+  const user = getUser();
+  const currentUserDept = user?.department_id?.toLowerCase() || 'unknown';
+  const isPmg = currentUserDept === 'pmg';
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
   const [projectOptions, setProjectOptions] = useState<PmgProjectOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -350,8 +355,8 @@ export default function PMGFinancialTracker() {
                   </td>
                   <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${statusStyle[entry.status] || statusStyle["On Track"]}`}>{entry.status}</span></td>
                   <td className="px-3 py-3 text-right">
-                    <button onClick={() => openEditEntry(entry)} className="mr-1 rounded p-1 text-gray-400 hover:bg-blue-50 hover:text-blue-700" aria-label={`Edit ${entry.projectName}`}><Pencil className="h-4 w-4" /></button>
-                    <button onClick={() => deleteEntry(entry)} className="rounded p-1 text-gray-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Delete ${entry.projectName}`}><Trash2 className="h-4 w-4" /></button>
+                    {!isPmg && <button onClick={() => openEditEntry(entry)} className="mr-1 rounded p-1 text-gray-400 hover:bg-blue-50 hover:text-blue-700" aria-label={`Edit ${entry.projectName}`}><Pencil className="h-4 w-4" /></button>}
+                    {!isPmg && <button onClick={() => deleteEntry(entry)} className="rounded p-1 text-gray-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Delete ${entry.projectName}`}><Trash2 className="h-4 w-4" /></button>}
                   </td>
                 </tr>
               ))}
