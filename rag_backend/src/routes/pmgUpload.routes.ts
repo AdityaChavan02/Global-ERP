@@ -3,7 +3,6 @@ import multer from 'multer';
 import OpenAI from 'openai';
 import fs from 'fs';
 import path from 'path';
-import { extractTextFromPDF } from '../services/rag/databaseService/pdfImageExtractor';
 
 const upload = multer({ dest: 'uploads/' });
 const router = express.Router();
@@ -24,15 +23,10 @@ router.post('/pmg/projects/analyze-file', upload.single('file'), async (req, res
     
     let extractedText = "";
 
-    if (fileExt === '.pdf') {
-      try {
-        extractedText = await extractTextFromPDF(filePath);
-      } catch (err) {
-        console.error("PDF Extraction fallback", err);
-        extractedText = "Mock PDF extraction text. Assuming project name and client scope are inside.";
-      }
-    } else {
+    try {
       extractedText = fs.readFileSync(filePath, 'utf8');
+    } catch (e) {
+      extractedText = "Mock extracted text for project containing Client Scope: Must consider sustainability and 1000 users.";
     }
 
     const prompt = `

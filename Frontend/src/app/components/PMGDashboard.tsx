@@ -129,17 +129,9 @@ const initialPremortemData: PremortemItem[] = [
   { id: "P-4", srNo: 4, projectId: "1008", projectName: "Prologis KV", riskDescription: "Monsoon Waterlogging at Drainage Outlet", potentialFailureMode: "Basement flooding during pour", severity: "Medium", mitigationPlan: "Install high-capacity dewatering pumps & temporary sump", owner: "Site Civil PM", targetDate: "2026-08-16" },
 ];
 
-type WarRoomTab =
-  | "overview"
-  | "plan90"
-  | "plan30"
-  | "scrum"
-  | "www"
-  | "billing-collection"
-  | "premortem"
-  | "vendor-master";
+type WarRoomTab = "master-deliverables" | "overview" | "plan90" | "plan30" | "scrum" | "www" | "billing-collection" | "premortem" | "vendor-master";
 
-const isWithinDays = (dateStr: string | undefined | null, days: number) => {
+  const isWithinDays = (dateStr: string | undefined | null, days: number) => {
   if (!dateStr) return false;
   const date = new Date(dateStr);
   if (isNaN(date.getTime())) return false;
@@ -361,8 +353,7 @@ export default function PMGDashboard() {
     if (!newProjectName.trim()) return;
 
     try {
-      const res = await fetch("/api/pmg/projects", { credentials: "same-origin",
-        method: "POST",
+      const res = await fetch("/api/pmg/projects", { method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectName: newProjectName.trim() }),
       });
@@ -427,8 +418,7 @@ export default function PMGDashboard() {
     if (!editingCell) return;
 
     try {
-      await fetch(`/api/pmg/projects/${editingCell.projectId}`, { credentials: "same-origin",
-        method: "PATCH",
+      await fetch(`/api/pmg/projects/${editingCell.projectId}`, { method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ [editingCell.field]: editValue }),
       });
@@ -500,8 +490,7 @@ export default function PMGDashboard() {
 
     if (editingTask) {
       try {
-        await fetch(`/api/pmg/scrum-tasks/${editingTask.id}`, { credentials: "same-origin",
-          method: "PATCH",
+        await fetch(`/api/pmg/scrum-tasks/${editingTask.id}`, { method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -513,8 +502,7 @@ export default function PMGDashboard() {
       );
     } else {
       try {
-        const res = await fetch("/api/pmg/scrum-tasks", { credentials: "same-origin",
-          method: "POST",
+        const res = await fetch("/api/pmg/scrum-tasks", { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -537,7 +525,7 @@ export default function PMGDashboard() {
     if (!confirm("Are you sure you want to delete this task?")) return;
 
     try {
-      await fetch(`/api/pmg/scrum-tasks/${taskId}`, { credentials: "same-origin", method: "DELETE" });
+      await fetch(`/api/pmg/scrum-tasks/${taskId}`, { method: "DELETE" });
     } catch (err) {
       console.warn("Backend delete task failed:", err);
     }
@@ -546,8 +534,7 @@ export default function PMGDashboard() {
 
   const moveTaskStatus = async (id: string, newStatus: "TO DO" | "DOING" | "DONE") => {
     try {
-      await fetch(`/api/pmg/scrum-tasks/${id}`, { credentials: "same-origin",
-        method: "PATCH",
+      await fetch(`/api/pmg/scrum-tasks/${id}`, { method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -603,8 +590,7 @@ export default function PMGDashboard() {
 
     if (editingPremortem && editingPremortem.id) {
       try {
-        await fetch(`/api/pmg/premortems/${editingPremortem.id}`, { credentials: "same-origin",
-          method: "PATCH",
+        await fetch(`/api/pmg/premortems/${editingPremortem.id}`, { method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -616,8 +602,7 @@ export default function PMGDashboard() {
       );
     } else {
       try {
-        const res = await fetch("/api/pmg/premortems", { credentials: "same-origin",
-          method: "POST",
+        const res = await fetch("/api/pmg/premortems", { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -649,7 +634,7 @@ export default function PMGDashboard() {
     if (!confirm("Are you sure you want to delete this risk item?")) return;
 
     try {
-      await fetch(`/api/pmg/premortems/${id}`, { credentials: "same-origin", method: "DELETE" });
+      await fetch(`/api/pmg/premortems/${id}`, { method: "DELETE" });
     } catch (err) {
       console.warn("Backend delete premortem failed:", err);
     }
@@ -699,8 +684,7 @@ export default function PMGDashboard() {
 
     if (editingWww && editingWww.id) {
       try {
-        await fetch(`/api/pmg/www-items/${editingWww.id}`, { credentials: "same-origin",
-          method: "PATCH",
+        await fetch(`/api/pmg/www-items/${editingWww.id}`, { method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -712,8 +696,7 @@ export default function PMGDashboard() {
       );
     } else {
       try {
-        const res = await fetch("/api/pmg/www-items", { credentials: "same-origin",
-          method: "POST",
+        const res = await fetch("/api/pmg/www-items", { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -745,7 +728,7 @@ export default function PMGDashboard() {
     if (!confirm("Are you sure you want to delete this action item?")) return;
 
     try {
-      await fetch(`/api/pmg/www-items/${id}`, { credentials: "same-origin", method: "DELETE" });
+      await fetch(`/api/pmg/www-items/${id}`, { method: "DELETE" });
     } catch (err) {
       console.warn("Backend delete WWW item failed:", err);
     }
@@ -795,7 +778,7 @@ const generatePresentation = async () => {
     let weeklyUpdates: any[] = [];
     let deliveryRemarks: any[] = [];
     try {
-      const res = await fetch('/api/pmg/weekly-updates?weekIdentifier=' + encodeURIComponent(weekRange, { credentials: "same-origin" }));
+      const res = await fetch('/api/pmg/weekly-updates?weekIdentifier=' + encodeURIComponent(weekRange));
       const data = await res.json();
       if (data.success && Array.isArray(data.updates)) {
         weeklyUpdates = data.updates;
@@ -804,7 +787,7 @@ const generatePresentation = async () => {
       console.warn("Error fetching weekly updates for PPT:", err);
     }
     try {
-      const res = await fetch('/api/pmg/delivery-remarks?weekIdentifier=' + encodeURIComponent(weekRange, { credentials: "same-origin" }));
+      const res = await fetch('/api/pmg/delivery-remarks?weekIdentifier=' + encodeURIComponent(weekRange));
       const data = await res.json();
       if (data.success && Array.isArray(data.remarks)) {
         deliveryRemarks = data.remarks;

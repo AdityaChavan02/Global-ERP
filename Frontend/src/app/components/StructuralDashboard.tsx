@@ -188,7 +188,7 @@ export default function StructuralDashboard() {
       setWeeklyPlan("");
       setIsWeeklyLoading(true);
       const week = getMonThuWeekRange();
-      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Structural&weekIdentifier=${encodeURIComponent(week)}`, { credentials: "same-origin" })
+      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=Structural&weekIdentifier=${encodeURIComponent(week)}`)
         .then(res => res.json())
         .then(data => {
           if (data.success && data.updates && data.updates.length > 0) {
@@ -205,10 +205,9 @@ export default function StructuralDashboard() {
     if (!selectedProjectDetails) return;
     try {
       const week = getMonThuWeekRange();
-      const res = await fetch("/api/pmg/weekly-updates", { credentials: "same-origin",
-        method: "POST",
+      const res = await fetch("/api/pmg/weekly-updates", { method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+
         body: JSON.stringify({
           projectId: selectedProjectDetails.id,
           department: "Structural",
@@ -256,8 +255,7 @@ export default function StructuralDashboard() {
   const handleSaveLead = async () => {
     if (!selectedProjectDetails) return;
     try {
-      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, { credentials: "same-origin",
-        method: "PATCH",
+      const res = await fetch(`/api/pmg/projects/${selectedProjectDetails.id}`, { method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ leadStructural: tempLeadName })
       });

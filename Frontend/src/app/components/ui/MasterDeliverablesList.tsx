@@ -123,10 +123,10 @@ export function MasterDeliverablesList() {
                             
                             <div className="flex items-center gap-4">
                               <div className="w-24 bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                                <div className="bg-blue-600 h-full rounded-full" style={{ width: \`\${deliv.progress}%\` }} />
+                                <div className="bg-blue-600 h-full rounded-full" style={{ width: `${deliv.progress}%` }} />
                               </div>
                               <span className="text-xs font-bold text-slate-500 w-8">{deliv.progress}%</span>
-                              <span className={\`px-2.5 py-1 rounded-full text-[10px] font-bold border \${getStatusColor(deliv.status)}\`}>
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${getStatusColor(deliv.status)}`}>
                                 {deliv.status}
                               </span>
                             </div>

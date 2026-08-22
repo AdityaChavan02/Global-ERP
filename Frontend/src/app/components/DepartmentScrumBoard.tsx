@@ -84,10 +84,10 @@ export default function DepartmentScrumBoard({
   const fetchData = async () => {
     try {
       const [tasksRes, deliverablesRes, projectsRes, allDelivsRes] = await Promise.all([
-        fetch(`/api/pmg/scrum-tasks?department=${encodeURIComponent(department, { credentials: "same-origin" })}`),
-        fetch(`/api/pmg/deliverables/weekly?department=${encodeURIComponent(department, { credentials: "same-origin" })}`),
+        fetch(`/api/pmg/scrum-tasks?department=${encodeURIComponent(department)}`),
+        fetch(`/api/pmg/deliverables/weekly?department=${encodeURIComponent(department)}`),
         fetch("/api/pmg/projects", { credentials: "same-origin" }),
-        fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department, { credentials: "same-origin" })}`)
+        fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department)}`)
       ]);
 
       const tasksData = await tasksRes.json();

@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { RightClickFlag } from "./ui/RightClickFlag";
-import { getUser } from "../utils/auth";
+import { getCurrentUser } from "../utils/auth";
 import { BarChart3, CheckCircle2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 
 const CRORE = 10_000_000;
@@ -85,7 +85,7 @@ const statusStyle: Record<TrackerStatus, string> = {
 };
 
 export default function PMGFinancialTracker() {
-  const user = getUser();
+  const user = getCurrentUser();
   const currentUserDept = user?.department_id?.toLowerCase() || 'unknown';
   const isPmg = currentUserDept === 'pmg';
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
@@ -246,10 +246,9 @@ export default function PMGFinancialTracker() {
 
     const amount = crores * CRORE;
     try {
-      const response = await fetch(`/api/pmg/billing-collection/${entry.id}/months`, { credentials: "same-origin",
-        method: "POST",
+      const response = await fetch(`/api/pmg/billing-collection/${entry.id}/months`, { method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+
         body: JSON.stringify({ metric, month, amount, isActual }),
       });
       const data = await response.json();

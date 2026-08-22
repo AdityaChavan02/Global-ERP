@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Flag, X, Send } from 'lucide-react';
-import { getUser } from '../../utils/auth';
+import { getCurrentUser } from "../../utils/auth";
 
 interface RightClickFlagProps {
   children: React.ReactNode;
@@ -15,7 +15,7 @@ export function RightClickFlag({ children, entityType, entityId, field, targetDe
   const [showModal, setShowModal] = useState(false);
   const [remark, setRemark] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const user = getUser();
+  const user = getCurrentUser();
   const currentDept = user?.department_id?.toLowerCase() || 'unknown';
 
   const handleContextMenu = (e: React.MouseEvent) => {

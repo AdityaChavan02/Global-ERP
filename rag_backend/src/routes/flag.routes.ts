@@ -18,13 +18,25 @@ router.post('/flags', async (req, res) => {
     });
 
     // Create Notification
-    await prisma.notification.create({
-      data: {
-        userId: targetDept, // Usually notifications go to userId, but here we'll abuse it for dept or broadcast
-        type: 'DATA_FLAG',
-        message: `Data mismatch flagged by ${flaggedBy} in ${entityType}. Remark: ${remark}`,
-      }
+    // Here targetDept could be "finance". We'll just assign it to some generic admin/department head ID
+    // or we'll just not create a notification if it's strictly employee bound and we don't know the employee ID.
+    // Let's create it for 'hr@globalerp.com' employee (EMP123 maybe? or we skip for now).
+    // Let's check for an employee in the target department.
+    const deptHead = await prisma.employee.findFirst({
+      where: { department: targetDept }
     });
+
+    if (deptHead) {
+      await prisma.notification.create({
+        data: {
+          recipientEmployeeId: deptHead.EMPNO,
+          type: 'DATA_FLAG',
+          title: 'Data Mismatch Flagged',
+          body: `Data mismatch flagged by ${flaggedBy} in ${entityType}. Remark: ${remark}`,
+          dedupeKey: `dataflag:${flag.id}`
+        }
+      });
+    }
 
     res.json({ success: true, data: flag });
   } catch (error) {

@@ -472,7 +472,7 @@ export default function VendorRegistrationForm({
   const fetchExistingRegistration = useCallback(async () => {
     if (!requestId) return;
     try {
-      const resp = await fetch(`/api/registration-data/${requestId}?token=${encodeURIComponent(formToken || "", { credentials: "same-origin" })}`);
+      const resp = await fetch(`/api/registration-data/${requestId}?token=${encodeURIComponent(formToken || "")}`);
       if (!resp.ok) return;
       const result = await resp.json();
       const request = result?.data?.request;

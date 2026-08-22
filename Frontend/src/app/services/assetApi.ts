@@ -68,12 +68,11 @@ export const getVendorAssetRecordById = async (recordId: string) => {
 
 export const submitITAssetAssignment = async (payload: any) => {
   try {
-    const response = await fetch('/api/assets/assignments', { credentials: "same-origin",
-      method: 'POST',
+    const response = await fetch('/api/assets/assignments', { method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      credentials: 'same-origin',
+
       body: JSON.stringify(payload),
     });
     if (!response.ok) {
@@ -88,9 +87,9 @@ export const submitITAssetAssignment = async (payload: any) => {
 
 export const submitGeneralAssetRecord = async (payload: any) => {
   try {
-    const response = await fetch('/api/assets/vendor-assets', { credentials: "same-origin",
+    const response = await fetch('/api/assets/vendor-assets', {
       method: 'POST',
-      credentials: 'same-origin',
+       credentials: "same-origin",
       headers: {
         'Content-Type': 'application/json',
       },

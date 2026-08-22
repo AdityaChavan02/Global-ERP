@@ -72,7 +72,7 @@ export default function AssetManagementForm() {
         setEmpLookup({ status: 'loading', message: 'Looking up employee...' });
         timer = setTimeout(async () => {
           try {
-            const res = await fetch(`/api/employee/${encodeURIComponent(empNo.trim(, { credentials: "same-origin" }))}`);
+            const res = await fetch(`/api/employee/${encodeURIComponent(empNo.trim())}`);
             if (res.ok) {
               const data = await res.json();
               const emp = data?.data || data;

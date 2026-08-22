@@ -120,7 +120,7 @@ export default function DepartmentDeliverablesSchedule({
   // Fetch Deliverables for this Department
   const fetchDeliverables = async () => {
     try {
-      const res = await fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department, { credentials: "same-origin" })}`);
+      const res = await fetch(`/api/pmg/deliverables?department=${encodeURIComponent(department)}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.deliverables)) {
         setDeliverables(data.deliverables);

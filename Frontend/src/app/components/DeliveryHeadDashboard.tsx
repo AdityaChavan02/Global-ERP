@@ -50,7 +50,7 @@ export default function DeliveryHeadDashboard() {
       }
 
       // Fetch existing delivery head remarks for the current week
-      const remRes = await fetch(`/api/pmg/delivery-remarks?weekIdentifier=${encodeURIComponent(currentWeek)}`, { credentials: "same-origin" });
+      const remRes = await fetch(`/api/pmg/delivery-remarks?weekIdentifier=${encodeURIComponent(currentWeek)}`);
       const remData = await remRes.json();
       if (remData.success && Array.isArray(remData.remarks)) {
         const mapping: Record<string, string> = {};
@@ -75,7 +75,7 @@ export default function DeliveryHeadDashboard() {
     if (selectedProject) {
       setCurrentRemarkInput(weeklyRemarks[selectedProject.projectId] || "");
       // Fetch HOD updates for this project and current week
-      fetch(`/api/pmg/weekly-updates?projectId=${selectedProject.projectId}&weekIdentifier=${encodeURIComponent(currentWeek, { credentials: "same-origin" })}`)
+      fetch(`/api/pmg/weekly-updates?projectId=${selectedProject.projectId}&weekIdentifier=${encodeURIComponent(currentWeek)}`)
         .then(res => res.json())
         .then(data => {
           if (data.success && Array.isArray(data.updates)) {
