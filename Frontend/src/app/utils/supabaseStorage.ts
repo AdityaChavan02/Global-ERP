@@ -70,12 +70,15 @@ export const uploadFile = async (
  */
 export const uploadPDF = async (
     file: File,
+    folderOrProgress?: string | ((progress: number) => void),
     onProgress?: (progress: number) => void
 ) => {
     if (file.type !== 'application/pdf') {
         throw new Error('File must be a PDF');
     }
-    return uploadFile(file, 'pdfs', onProgress);
+    const folder = typeof folderOrProgress === 'string' ? folderOrProgress : 'pdfs';
+    const progressCb = typeof folderOrProgress === 'function' ? folderOrProgress : onProgress;
+    return uploadFile(file, folder, progressCb);
 };
 
 /**
@@ -83,12 +86,15 @@ export const uploadPDF = async (
  */
 export const uploadImage = async (
     file: File,
+    folderOrProgress?: string | ((progress: number) => void),
     onProgress?: (progress: number) => void
 ) => {
     if (!file.type.startsWith('image/')) {
         throw new Error('File must be an image');
     }
-    return uploadFile(file, 'images', onProgress);
+    const folder = typeof folderOrProgress === 'string' ? folderOrProgress : 'images';
+    const progressCb = typeof folderOrProgress === 'function' ? folderOrProgress : onProgress;
+    return uploadFile(file, folder, progressCb);
 };
 
 // ── Delete ───────────────────────────────────────────────────────────────────

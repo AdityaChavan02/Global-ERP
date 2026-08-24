@@ -321,11 +321,11 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               const file = e.target.files?.[0];
               if (file) {
                 // Keep local File in form.photo for instant preview without flickering
-                setForm((prev) => ({ ...prev, photo: file }));
+                setForm({ ...form, photo: file });
                 setUploadingPhoto(true);
                 try {
                   const res = await uploadImage(file, 'onboarding-photos');
-                  setForm((prev) => ({ ...prev, photoDataUrl: res.downloadURL }));
+                  setForm({ ...form, photo: file, photoDataUrl: res.downloadURL });
                 } catch (err) {
                   console.error("Photo upload to Supabase failed:", err);
                 } finally {
