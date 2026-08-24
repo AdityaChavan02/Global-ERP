@@ -14,7 +14,7 @@ import { uploadDocumentMiddleware } from "../middleware/documentUpload";
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.use(["/documents", "/employee"], authMiddleware, requireAuth, loadEmployeeContext);
 
 // Employee self-service (spec 6.5): my own documents only.
 router.post("/documents/upload", uploadDocumentMiddleware, uploadMyDocument);

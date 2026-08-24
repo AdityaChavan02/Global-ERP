@@ -13,7 +13,7 @@ import { uploadDocumentMiddleware } from "../middleware/documentUpload";
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.use("/policy-documents", authMiddleware, requireAuth, loadEmployeeContext);
 
 // Everyone: view active policies, my own acknowledgment status, and sign.
 router.get("/policy-documents", listDocuments);

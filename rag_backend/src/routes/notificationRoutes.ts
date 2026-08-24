@@ -10,7 +10,7 @@ import { requireAuth, loadEmployeeContext } from "../middleware/rbac";
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.use("/notifications", authMiddleware, requireAuth, loadEmployeeContext);
 
 router.get("/notifications", listMyNotifications);
 router.get("/notifications/unread-count", getMyUnreadCount);

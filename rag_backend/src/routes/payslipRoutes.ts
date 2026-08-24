@@ -13,7 +13,7 @@ import { requireAuth, requireRole, loadEmployeeContext, requireEmployeeOwnership
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.use(["/payslip", "/payslips"], authMiddleware, requireAuth, loadEmployeeContext);
 
 // HR/Admin only: generating, bulk-generating, listing-by-month, and deleting
 // payslips are all back-office actions, never available to an employee.

@@ -17,7 +17,7 @@ import { requireAuth, requireRole, loadEmployeeContext, requireEmployeeOwnership
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.use(["/leave", "/approvals", "/comp-off", "/employee"], authMiddleware, requireAuth, loadEmployeeContext);
 
 // Employee self-service (spec 6.3): own balance, own applications, apply.
 router.get("/leave/my-balance", getMyLeaveBalances);

@@ -11,7 +11,7 @@ import { requireAuth, requireRole, loadEmployeeContext } from "../middleware/rba
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.use("/grievances", authMiddleware, requireAuth, loadEmployeeContext);
 
 // Employee self-service (spec 6.6): raise an issue, view my own.
 router.post("/grievances", submitMyGrievance);

@@ -15,7 +15,7 @@ import { requireAuth, requireRole, loadEmployeeContext, requireEmployeeOwnership
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+router.use(["/attendance", "/employee"], authMiddleware, requireAuth, loadEmployeeContext);
 
 // Employee self-service (spec 6.4): punch in/out and view my own records.
 router.post("/attendance/punch-in", punchInController);
