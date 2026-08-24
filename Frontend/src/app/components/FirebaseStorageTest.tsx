@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { uploadPDF, uploadImage, uploadFileToR2, getAllFiles } from '@/app/utils/r2Storage';
+import { uploadPDF, uploadImage, uploadFile as uploadFileToR2, listFiles as getAllFiles } from '@/app/utils/supabaseStorage';
 import { Button } from './ui/button';
 
 /**

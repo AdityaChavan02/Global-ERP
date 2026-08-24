@@ -20,7 +20,7 @@ import {
   updateNominationStatus
 } from "../services/formSubmissionApi";
 import { generatePdfFromHtml } from '../utils/pdfGenerator';
-import { uploadFileToR2 } from '../utils/r2Storage';
+import { uploadFile as uploadFileToR2 } from '../utils/supabaseStorage';
 import { getEmployeesPaged, approveOnboardingForm, getOfferLetters, updateEmployee, getEmployeeByEmpNo, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
 import { getCandidateAllSubmissions } from "../services/formSubmissionApi";

@@ -23,7 +23,7 @@ import {
 } from "../../services/formSubmissionApi";
 import { getEmployeesPaged, approveOnboardingForm, getEmployeeByEmpNo, updateEmployee } from "../../services/adminApi";
 import { generatePdfFromHtml } from "../../utils/pdfGenerator";
-import { uploadFileToR2 } from "../../utils/r2Storage";
+import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
 
 // Relocated from AdminDashboard.tsx's "Onboarding Pending" tab — HR-only
 // feature, no longer reachable from the Admin Dashboard. The one behavioral

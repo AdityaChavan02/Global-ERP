@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Plus, Trash2, Upload, CheckCircle2, RefreshCw, AlertCircle } from "lucide-react";
 import { notify } from "./ui/notify";
 import { vendorRegistrationApi } from "../services/apiClient";
-import { uploadFileToR2 } from "../utils/r2Storage";
+import { uploadFile as uploadFileToR2 } from "../utils/supabaseStorage";
 import { useFormNavigation } from "../hooks/useFormNavigation";
 import { PaymentTermSelect } from "./PaymentTermSelect";
 import companyLogo from "../../imports/Image-11.png";

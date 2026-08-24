@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { X, Upload, CheckCircle2, Loader2 } from "lucide-react";
 import { notify } from "./ui/notify";
-import { uploadToStorage } from "../utils/storageOnly";
+import { uploadFile as uploadToStorage } from "../utils/supabaseStorage";
 
 interface CandidateDocumentsModalProps {
   open: boolean;

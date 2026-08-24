@@ -14,9 +14,11 @@ const ALLOWED_MIME_TYPES = new Set([
     "image/jpeg",
     "image/png",
     "image/webp",
+    "application/zstd",
+    "application/octet-stream",
 ]);
 
-const ALLOWED_EXTENSIONS = new Set([".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
+const ALLOWED_EXTENSIONS = new Set([".pdf", ".jpg", ".jpeg", ".png", ".webp", ".zst"]);
 
 export function isAllowedDocumentUpload(file: { originalname: string; mimetype: string }): { ok: true } | { ok: false; reason: string } {
     const ext = file.originalname.toLowerCase().slice(file.originalname.lastIndexOf("."));

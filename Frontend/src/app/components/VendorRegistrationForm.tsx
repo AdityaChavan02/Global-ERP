@@ -4,7 +4,7 @@ import {
   Plus, Trash2, Upload, CheckCircle2, RefreshCw,
   Building2, Download, FileText, X, Check,
 } from "lucide-react";
-import { uploadFileToR2 } from "../utils/r2Storage";
+import { uploadFile as uploadFileToR2 } from "../utils/supabaseStorage";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
