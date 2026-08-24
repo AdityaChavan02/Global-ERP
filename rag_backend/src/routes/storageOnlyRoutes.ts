@@ -7,7 +7,7 @@ const router = Router();
 const prisma = new PrismaClient();
 
 /**
- * Upload file to Cloudflare R2 Bucket (documents-received-via-form)
+ * Upload file to Supabase Storage Bucket (documents-received-via-form)
  */
 router.post('/storage-only/upload', uploadDocumentMiddleware, async (req, res) => {
     try {

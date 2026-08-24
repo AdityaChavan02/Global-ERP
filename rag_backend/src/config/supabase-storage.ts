@@ -12,9 +12,12 @@
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 import dotenv from 'dotenv';
 dotenv.config();
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { Readable } from 'stream';
-import * as fs from 'fs';
+import WebSocket from 'ws';
+
+// Polyfill WebSocket for Supabase Realtime in Node.js (< 22)
+if (typeof globalThis.WebSocket === 'undefined') {
+  (globalThis as any).WebSocket = WebSocket;
+}
 
 // ── Supabase Client (singleton) ──────────────────────────────────────────────
 
@@ -31,6 +34,7 @@ function getSupabaseClient(): SupabaseClient {
     }
     _supabaseClient = createClient(url, key, {
       auth: { persistSession: false },
+      realtime: { transport: WebSocket },
     });
   }
   return _supabaseClient;

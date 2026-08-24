@@ -5,7 +5,7 @@ import { uploadDocumentMiddleware } from '../middleware/documentUpload';
 const router = Router();
 
 /**
- * Upload file to Cloudflare R2 Storage (documents-received-via-form)
+ * Upload file to Supabase Storage (documents-received-via-form)
  */
 router.post('/storage/upload', uploadDocumentMiddleware, async (req, res) => {
     try {

@@ -1,59 +1,52 @@
-# ⚡ Cloudflare R2 Storage - Document Storage Guide
+# ⚡ Supabase Storage - Document Storage Guide
 
 ## Overview
 
-Firebase Storage and Emulator have been **completely removed**.  
-All documents received via department forms (onboarding, ESI, EPF, nomination, procurement, etc.) are now stored in **Cloudflare R2 Object Storage** inside the dedicated bucket: `documents-received-via-form`.
+All documents received via department forms (employee onboarding, ESI, EPF, nomination, procurement, export, etc.) are stored exclusively in **Supabase Storage** inside the dedicated bucket: `documents-received-via-form`.
 
 ---
 
-## ⚡ What You Have:
+## ⚡ Configuration
 
-- ✅ **Cloudflare R2 Bucket**: `documents-received-via-form`
-- ✅ **Public URL**: `https://pub-ae79a97c50a34a4bad21560273e7f126.r2.dev`
-- ✅ **PostgreSQL Database**: Stores form metadata & file URL references
-- ❌ **Firebase Storage & Emulators**: Completely removed
+- ✅ **Supabase Bucket**: `documents-received-via-form`
+- ✅ **Public URL**: `https://uncusrulahoaibshpioa.supabase.co/storage/v1/object/public/documents-received-via-form`
+- ✅ **PostgreSQL Database**: Stores form metadata & Supabase file URL references
 
 ---
 
 ## 🔑 Environment Variables (`.env`)
 
 ```env
-# ─── Cloudflare R2 - Department Form Documents ──────────────────────────────
-R2_DOCUMENTS_BUCKET_NAME=documents-received-via-form
-R2_DOCUMENTS_PUBLIC_URL=https://pub-ae79a97c50a34a4bad21560273e7f126.r2.dev
-
-# Cloudflare Credentials (shared with RAG storage)
-R2_ACCOUNT_ID=a3cd9cf2c25c91200e56ccba812dccef
-R2_ACCESS_KEY_ID=f6ab0f4b01d4db6f56be141335f6b7d1
-R2_SECRET_ACCESS_KEY=55f59c0e3d5fe9f10bb729f16fa49464c9ca43122c99ff6f82c7b1ec0145bf40
+SUPABASE_URL=https://uncusrulahoaibshpioa.supabase.co
+SUPABASE_SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+SUPABASE_DOCUMENTS_BUCKET=documents-received-via-form
 ```
 
 ---
 
-## 📡 Backend Upload Routes:
+## 📡 Backend Upload Routes
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/storage-only/test` | Test Cloudflare R2 connection |
-| POST | `/api/storage-only/upload` | Upload form document to R2 bucket |
-| GET | `/api/storage-only/files` | List uploaded files in R2 bucket |
-| DELETE | `/api/storage-only/files/:path` | Delete document from R2 bucket |
+| GET | `/api/storage-only/test` | Test Supabase Storage connection |
+| POST | `/api/storage-only/upload` | Upload form document to Supabase bucket |
+| GET | `/api/storage-only/files` | List uploaded files in Supabase bucket |
+| DELETE | `/api/storage-only/files/:path` | Delete document from Supabase bucket |
 
 ---
 
-## 💡 Frontend Usage:
+## 💡 Frontend Usage
 
 ```typescript
-import { uploadToStorage, uploadPDFToStorage } from '@/app/utils/storageOnly';
+import { uploadFile, uploadPDF, uploadImage, deleteFile } from '@/app/utils/supabaseStorage';
 
 // Upload PDF document
 const handleUpload = async (file: File) => {
-  const result = await uploadPDFToStorage(file, (progress) => {
+  const result = await uploadPDF(file, (progress) => {
     console.log(`Upload progress: ${progress}%`);
   });
 
-  console.log('R2 File URL:', result.downloadURL);
-  console.log('R2 Storage Path:', result.storagePath);
+  console.log('Supabase File URL:', result.downloadURL);
+  console.log('Supabase Storage Path:', result.storagePath);
 };
 ```
