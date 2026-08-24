@@ -237,7 +237,13 @@ const readFileAsDataUrl = (file: File) =>
 
 const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> => {
   const { photo, ...rest } = form;
-  return rest;
+  let photoDataUrl = form.photoDataUrl ?? null;
+  if (photo && !photoDataUrl) {
+    try {
+      photoDataUrl = await readFileAsDataUrl(photo);
+    } catch (e) {}
+  }
+  return { ...rest, photoDataUrl };
 };
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
@@ -265,7 +271,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
     const updated = [...form.family];
@@ -294,13 +299,6 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
             </>
           )}
 
-          {uploadingPhoto && (
-            <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white text-[10px] gap-1 backdrop-blur-[1px]">
-              <span className="animate-spin text-xs">⏳</span>
-              <span>Uploading...</span>
-            </div>
-          )}
-
           <input
             ref={photoRef}
             type="file"
@@ -310,15 +308,11 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               const file = e.target.files?.[0];
               if (!file) return;
 
-              setUploadingPhoto(true);
               try {
-                const res = await uploadImage(file, 'onboarding-photos');
-                setForm((prev) => ({ ...prev, photoDataUrl: res.downloadURL }));
+                const dataUrl = await readFileAsDataUrl(file);
+                setForm((prev) => ({ ...prev, photo: file, photoDataUrl: dataUrl }));
               } catch (err) {
-                console.error("Photo upload to Supabase failed:", err);
-                alert("Failed to upload photo to Supabase. Please try again.");
-              } finally {
-                setUploadingPhoto(false);
+                console.error("Failed to read photo file:", err);
               }
             }}
           />
