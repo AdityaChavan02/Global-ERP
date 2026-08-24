@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Check, Upload } from 'lucide-react';
 import { useFormNavigation } from "../hooks/useFormNavigation";
 import { uploadImage } from "../utils/supabaseStorage";
@@ -276,7 +276,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: (f: FormState) => void; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const photoUrl = (form.photo ? URL.createObjectURL(form.photo) : null) || form.photoDataUrl;
+
+  const photoUrl = useMemo(() => {
+    if (form.photo) {
+      return URL.createObjectURL(form.photo);
+    }
+    return form.photoDataUrl ?? null;
+  }, [form.photo, form.photoDataUrl]);
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
     const updated = [...form.family];
@@ -319,18 +325,22 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
             className="hidden"
             onChange={async (e) => {
               const file = e.target.files?.[0];
-              if (file) {
-                // Keep local File in form.photo for instant preview without flickering
-                setForm({ ...form, photo: file });
-                setUploadingPhoto(true);
+              if (!file) return;
+
+              setForm({ ...form, photo: file });
+              setUploadingPhoto(true);
+
+              try {
+                const res = await uploadImage(file, 'onboarding-photos');
+                setForm({ ...form, photo: file, photoDataUrl: res.downloadURL });
+              } catch (err) {
+                console.error("Photo upload to Supabase failed:", err);
                 try {
-                  const res = await uploadImage(file, 'onboarding-photos');
-                  setForm({ ...form, photo: file, photoDataUrl: res.downloadURL });
-                } catch (err) {
-                  console.error("Photo upload to Supabase failed:", err);
-                } finally {
-                  setUploadingPhoto(false);
-                }
+                  const dataUrl = await readFileAsDataUrl(file);
+                  setForm({ ...form, photo: file, photoDataUrl: dataUrl });
+                } catch (e) {}
+              } finally {
+                setUploadingPhoto(false);
               }
             }}
           />
