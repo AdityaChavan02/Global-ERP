@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { hrmsApi, SalaryStructure } from "../../services/hrmsApi";
@@ -44,7 +44,7 @@ export default function MySalaryStructure() {
   }, [empno]);
 
   return (
-    <HrmsShell title="My Salary Structure">
+    <PageContainer title="My Salary Structure">
       <Card className="border-border max-w-2xl">
         <CardContent className="pt-6">
           {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
@@ -100,7 +100,7 @@ export default function MySalaryStructure() {
           )}
         </CardContent>
       </Card>
-    </HrmsShell>
+    </PageContainer>
   );
 }
 

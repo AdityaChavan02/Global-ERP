@@ -1,5 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authMiddleware } from '../middleware/authMiddleware';
+import { requireAuth, loadEmployeeContext, HrmsRequest } from '../middleware/rbac';
 
 const router = Router();
 
@@ -36,6 +38,53 @@ router.get('/projects', async (req: Request, res: Response) => {
     return res.json({ success: true, projects });
   } catch (error: any) {
     console.error('[PMG Routes] Error fetching projects:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/my-projects
+ * The dashboard home's "my projects" cards: every project the requesting
+ * employee is staffed on (pmg_project_assignments), joined with the
+ * project's own record and its latest billing/collection summary if one
+ * exists. Authenticated per-route (not a blanket router.use) since every
+ * other route in this file is intentionally unauthenticated today and this
+ * one specifically needs to know which employee is asking.
+ */
+router.get('/my-projects', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+  try {
+    if (!req.employee?.EMPNO) {
+      return res.json({ success: true, projects: [] });
+    }
+    const assignments = await prisma.pmgProjectAssignment.findMany({ where: { employeeId: req.employee.EMPNO } });
+    if (assignments.length === 0) {
+      return res.json({ success: true, projects: [] });
+    }
+    const projectIds = assignments.map((a) => a.projectId);
+    const [projects, billingEntries] = await Promise.all([
+      prisma.pmgProject.findMany({ where: { projectId: { in: projectIds } } }),
+      prisma.pmgBillingCollectionEntry.findMany({ where: { projectId: { in: projectIds } } }),
+    ]);
+
+    const roleByProjectId = new Map(assignments.map((a) => [a.projectId, a.role]));
+    const billingByProjectId = new Map(billingEntries.map((b) => [b.projectId as string, b]));
+
+    const result = projects.map((project) => {
+      const billing = billingByProjectId.get(project.projectId);
+      return {
+        projectId: project.projectId,
+        projectName: project.projectName,
+        myRole: roleByProjectId.get(project.projectId) ?? null,
+        totalDrawings: project.totalDrawings,
+        status: billing?.status ?? null,
+        currentOpenOrder: billing?.currentOpenOrder ?? null,
+        location: billing?.location ?? null,
+      };
+    });
+
+    return res.json({ success: true, projects: result });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching my-projects:', error);
     return res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -794,6 +843,68 @@ router.post('/deliverables/seed', async (_req: Request, res: Response) => {
 
 
 /**
+ * GET /api/pmg/weekly-updates
+ * Retrieves weekly updates for a project and department
+ */
+router.get('/weekly-updates', async (req: Request, res: Response) => {
+  try {
+    const { projectId, department, weekIdentifier } = req.query;
+    const filter: any = {};
+    if (projectId) filter.projectId = projectId as string;
+    if (department) filter.department = department as string;
+    if (weekIdentifier) filter.weekIdentifier = weekIdentifier as string;
+
+    const updates = await prisma.pmgHodWeeklyUpdate.findMany({
+      where: filter,
+      orderBy: { createdAt: 'desc' }
+    });
+    return res.json({ success: true, updates });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching weekly updates:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/weekly-updates
+ * Upserts a weekly update for a project, department, and week range
+ */
+router.post('/weekly-updates', async (req: Request, res: Response) => {
+  try {
+    const { projectId, department, weekIdentifier, currentStatus, upcomingPlan } = req.body;
+    if (!projectId || !department || !weekIdentifier) {
+      return res.status(400).json({ success: false, error: 'Missing required fields: projectId, department, weekIdentifier' });
+    }
+
+    const newUpdate = await prisma.pmgHodWeeklyUpdate.upsert({
+      where: {
+        projectId_department_weekIdentifier: {
+          projectId,
+          department,
+          weekIdentifier
+        }
+      },
+      update: {
+        currentStatus: currentStatus ?? '',
+        upcomingPlan: upcomingPlan ?? ''
+      },
+      create: {
+        projectId,
+        department,
+        weekIdentifier,
+        currentStatus: currentStatus ?? '',
+        upcomingPlan: upcomingPlan ?? ''
+      }
+    });
+
+    return res.json({ success: true, update: newUpdate });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error saving weekly update:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
  * GET /api/pmg/delivery-remarks
  * Retrieves delivery head remarks
  */
@@ -846,6 +957,95 @@ router.post('/delivery-remarks', async (req: Request, res: Response) => {
     return res.json({ success: true, remark: newRemark });
   } catch (error: any) {
     console.error('[PMG Routes] Error saving delivery remark:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/billing-collection
+ * Retrieves all billing collection entries with their months
+ */
+router.get('/billing-collection', async (req: Request, res: Response) => {
+  try {
+    const entries = await prisma.pmgBillingCollectionEntry.findMany({
+      include: { months: true },
+      orderBy: { srNo: 'asc' }
+    });
+    return res.json({ success: true, entries });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching billing collection:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/billing-collection
+ * Creates a new billing collection entry
+ */
+router.post('/billing-collection', async (req: Request, res: Response) => {
+  try {
+    const { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status } = req.body;
+    const newEntry = await prisma.pmgBillingCollectionEntry.create({
+      data: { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status }
+    });
+    return res.json({ success: true, entry: { ...newEntry, months: [] } });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating billing collection:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PUT /api/pmg/billing-collection/:id
+ * Updates a billing collection entry
+ */
+router.put('/billing-collection/:id', async (req: Request, res: Response) => {
+  try {
+    const { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status } = req.body;
+    const updated = await prisma.pmgBillingCollectionEntry.update({
+      where: { id: req.params.id as string },
+      data: { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status },
+      include: { months: true }
+    });
+    return res.json({ success: true, entry: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating billing collection:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/pmg/billing-collection/:id
+ * Deletes a billing collection entry
+ */
+router.delete('/billing-collection/:id', async (req: Request, res: Response) => {
+  try {
+    await prisma.pmgBillingCollectionEntry.delete({ where: { id: req.params.id as string } });
+    return res.json({ success: true, message: 'Deleted' });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting billing collection:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/billing-collection/:id/months
+ * Upserts a month amount for a billing collection entry
+ */
+router.post('/billing-collection/:id/months', async (req: Request, res: Response) => {
+  try {
+    const { metric, month, amount, isActual } = req.body;
+    if (!metric || !month || amount === undefined) {
+      return res.status(400).json({ success: false, error: 'Missing fields' });
+    }
+    const monthRecord = await prisma.pmgBillingCollectionMonth.upsert({
+      where: { entryId_metric_month: { entryId: req.params.id as string, metric, month } },
+      update: { amount, isActual: !!isActual },
+      create: { entryId: req.params.id as string, metric, month, amount, isActual: !!isActual }
+    });
+    return res.json({ success: true, month: monthRecord });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating month:', error);
     return res.status(500).json({ success: false, error: error.message });
   }
 });

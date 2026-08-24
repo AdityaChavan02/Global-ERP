@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { RightClickFlag } from "./ui/RightClickFlag";
+import { getCurrentUser } from "../utils/auth";
 import { BarChart3, CheckCircle2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 
 const CRORE = 10_000_000;
@@ -12,7 +14,7 @@ const MONTHS = [
 ] as const;
 
 type Metric = "Billing" | "Collection";
-type TrackerStatus = "On Track" | "Attention" | "Blocked";
+type TrackerStatus = "On Track" | "Attention" | "Blocked" | "At Risk" | "At risk";
 
 interface TrackerMonth {
   id: string;
@@ -78,9 +80,14 @@ const statusStyle: Record<TrackerStatus, string> = {
   "On Track": "bg-emerald-100 text-emerald-700",
   Attention: "bg-amber-100 text-amber-700",
   Blocked: "bg-rose-100 text-rose-700",
+  "At Risk": "bg-rose-100 text-rose-700",
+  "At risk": "bg-rose-100 text-rose-700",
 };
 
 export default function PMGFinancialTracker() {
+  const user = getCurrentUser();
+  const currentUserDept = user?.department_id?.toLowerCase() || 'unknown';
+  const isPmg = currentUserDept === 'pmg';
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
   const [projectOptions, setProjectOptions] = useState<PmgProjectOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,7 +99,7 @@ export default function PMGFinancialTracker() {
 
   const fetchEntries = async () => {
     try {
-      const response = await fetch("/api/pmg/billing-collection");
+      const response = await fetch("/api/pmg/billing-collection", { credentials: "same-origin" });
       const data = await response.json();
       if (data.success && Array.isArray(data.entries)) {
         setEntries(data.entries);
@@ -107,7 +114,7 @@ export default function PMGFinancialTracker() {
   const fetchProjectOptions = async () => {
     setProjectsLoading(true);
     try {
-      const response = await fetch("/api/pmg/projects");
+      const response = await fetch("/api/pmg/projects", { credentials: "same-origin" });
       const data = await response.json();
       if (data.success && Array.isArray(data.projects)) {
         setProjectOptions(data.projects);
@@ -207,8 +214,9 @@ export default function PMGFinancialTracker() {
       const response = await fetch(
         editingEntry ? `/api/pmg/billing-collection/${editingEntry.id}` : "/api/pmg/billing-collection",
         {
-          method: editingEntry ? "PATCH" : "POST",
+          method: editingEntry ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify(payload),
         },
       );
@@ -238,9 +246,9 @@ export default function PMGFinancialTracker() {
 
     const amount = crores * CRORE;
     try {
-      const response = await fetch(`/api/pmg/billing-collection/${entry.id}/months`, {
-        method: "PUT",
+      const response = await fetch(`/api/pmg/billing-collection/${entry.id}/months`, { method: "POST",
         headers: { "Content-Type": "application/json" },
+
         body: JSON.stringify({ metric, month, amount, isActual }),
       });
       const data = await response.json();
@@ -264,7 +272,7 @@ export default function PMGFinancialTracker() {
   const deleteEntry = async (entry: TrackerEntry) => {
     if (!window.confirm(`Remove ${entry.projectName} from the financial tracker?`)) return;
     try {
-      const response = await fetch(`/api/pmg/billing-collection/${entry.id}`, { method: "DELETE" });
+      const response = await fetch(`/api/pmg/billing-collection/${entry.id}`, { method: "DELETE", credentials: "same-origin" });
       const data = await response.json();
       if (!data.success) throw new Error(data.error || "Unable to delete project");
       setEntries((current) => current.filter((item) => item.id !== entry.id));
@@ -346,8 +354,8 @@ export default function PMGFinancialTracker() {
                   </td>
                   <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${statusStyle[entry.status] || statusStyle["On Track"]}`}>{entry.status}</span></td>
                   <td className="px-3 py-3 text-right">
-                    <button onClick={() => openEditEntry(entry)} className="mr-1 rounded p-1 text-gray-400 hover:bg-blue-50 hover:text-blue-700" aria-label={`Edit ${entry.projectName}`}><Pencil className="h-4 w-4" /></button>
-                    <button onClick={() => deleteEntry(entry)} className="rounded p-1 text-gray-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Delete ${entry.projectName}`}><Trash2 className="h-4 w-4" /></button>
+                    {!isPmg && <button onClick={() => openEditEntry(entry)} className="mr-1 rounded p-1 text-gray-400 hover:bg-blue-50 hover:text-blue-700" aria-label={`Edit ${entry.projectName}`}><Pencil className="h-4 w-4" /></button>}
+                    {!isPmg && <button onClick={() => deleteEntry(entry)} className="rounded p-1 text-gray-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Delete ${entry.projectName}`}><Trash2 className="h-4 w-4" /></button>}
                   </td>
                 </tr>
               ))}
@@ -419,7 +427,7 @@ export default function PMGFinancialTracker() {
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <label className="text-xs font-bold text-gray-700">Balance As Of<input type="date" value={draft.balanceAsOf} onChange={(event) => setDraft({ ...draft, balanceAsOf: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20" /></label>
-                <label className="text-xs font-bold text-gray-700">Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as TrackerStatus })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-[#010073]/20"><option>On Track</option><option>Attention</option><option>Blocked</option></select></label>
+                <label className="text-xs font-bold text-gray-700">Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as TrackerStatus })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-[#010073]/20"><option>On Track</option><option>Attention</option><option>Blocked</option><option>At risk</option></select></label>
               </div>
               <div className="flex justify-end gap-3 border-t border-gray-100 pt-4"><button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100">Cancel</button><button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-[#010073] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : editingEntry ? "Save Changes" : "Create Project"}</button></div>
             </form>

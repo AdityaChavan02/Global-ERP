@@ -1,10 +1,9 @@
+import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useMemo, useEffect } from "react";
-import { Link } from "react-router-dom";
 import {
   Building2,
   ChevronRight,
   Eye,
-  MessageSquare,
   Search,
   Layers,
   Calendar,
@@ -130,17 +129,9 @@ const initialPremortemData: PremortemItem[] = [
   { id: "P-4", srNo: 4, projectId: "1008", projectName: "Prologis KV", riskDescription: "Monsoon Waterlogging at Drainage Outlet", potentialFailureMode: "Basement flooding during pour", severity: "Medium", mitigationPlan: "Install high-capacity dewatering pumps & temporary sump", owner: "Site Civil PM", targetDate: "2026-08-16" },
 ];
 
-type WarRoomTab =
-  | "overview"
-  | "plan90"
-  | "plan30"
-  | "scrum"
-  | "www"
-  | "billing-collection"
-  | "premortem"
-  | "vendor-master";
+type WarRoomTab = "master-deliverables" | "overview" | "plan90" | "plan30" | "scrum" | "www" | "billing-collection" | "premortem" | "vendor-master";
 
-const isWithinDays = (dateStr: string | undefined | null, days: number) => {
+  const isWithinDays = (dateStr: string | undefined | null, days: number) => {
   if (!dateStr) return false;
   const date = new Date(dateStr);
   if (isNaN(date.getTime())) return false;
@@ -175,7 +166,7 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
 };
 
 export default function PMGDashboard() {
-  const [activeTab, setActiveTab] = useState<WarRoomTab>("overview");
+  const [activeTab, setActiveTab] = useState<WarRoomTab>("master-deliverables");
   const [searchQuery, setSearchQuery] = useState("");
   const [masterDetailVendor, setMasterDetailVendor] = useState<any | null>(null);
   const [masterDetailMeta, setMasterDetailMeta] = useState<MasterVendor | null>(null);
@@ -199,7 +190,7 @@ export default function PMGDashboard() {
 
   // Fetch Projects from Backend API
   useEffect(() => {
-    fetch("/api/pmg/projects")
+    fetch("/api/pmg/projects", { credentials: "same-origin" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.projects) && data.projects.length > 0) {
@@ -275,7 +266,7 @@ export default function PMGDashboard() {
   // Fetch Scrum Tasks from Backend API
   const fetchScrumTasks = async () => {
     try {
-      const res = await fetch("/api/pmg/scrum-tasks");
+      const res = await fetch("/api/pmg/scrum-tasks", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.tasks)) {
         setScrumTasks(data.tasks);
@@ -288,7 +279,7 @@ export default function PMGDashboard() {
   // Fetch Premortem Risks from Backend API
   const fetchPremortems = async () => {
     try {
-      const res = await fetch("/api/pmg/premortems");
+      const res = await fetch("/api/pmg/premortems", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.premortems) && data.premortems.length > 0) {
         setPremortems(data.premortems);
@@ -301,7 +292,7 @@ export default function PMGDashboard() {
   // Fetch WWW Items from Backend API
   const fetchWwwItems = async () => {
     try {
-      const res = await fetch("/api/pmg/www-items");
+      const res = await fetch("/api/pmg/www-items", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.wwwItems) && data.wwwItems.length > 0) {
         setWwwItems(data.wwwItems);
@@ -314,7 +305,7 @@ export default function PMGDashboard() {
   // Fetch All Deliverables from Backend API
   const fetchDeliverables = async () => {
     try {
-      const res = await fetch("/api/pmg/deliverables");
+      const res = await fetch("/api/pmg/deliverables", { credentials: "same-origin" });
       const data = await res.json();
       if (data.success && Array.isArray(data.deliverables)) {
         setDeliverables(data.deliverables);
@@ -362,8 +353,7 @@ export default function PMGDashboard() {
     if (!newProjectName.trim()) return;
 
     try {
-      const res = await fetch("/api/pmg/projects", {
-        method: "POST",
+      const res = await fetch("/api/pmg/projects", { method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectName: newProjectName.trim() }),
       });
@@ -428,8 +418,7 @@ export default function PMGDashboard() {
     if (!editingCell) return;
 
     try {
-      await fetch(`/api/pmg/projects/${editingCell.projectId}`, {
-        method: "PATCH",
+      await fetch(`/api/pmg/projects/${editingCell.projectId}`, { method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ [editingCell.field]: editValue }),
       });
@@ -501,8 +490,7 @@ export default function PMGDashboard() {
 
     if (editingTask) {
       try {
-        await fetch(`/api/pmg/scrum-tasks/${editingTask.id}`, {
-          method: "PATCH",
+        await fetch(`/api/pmg/scrum-tasks/${editingTask.id}`, { method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -514,8 +502,7 @@ export default function PMGDashboard() {
       );
     } else {
       try {
-        const res = await fetch("/api/pmg/scrum-tasks", {
-          method: "POST",
+        const res = await fetch("/api/pmg/scrum-tasks", { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -547,8 +534,7 @@ export default function PMGDashboard() {
 
   const moveTaskStatus = async (id: string, newStatus: "TO DO" | "DOING" | "DONE") => {
     try {
-      await fetch(`/api/pmg/scrum-tasks/${id}`, {
-        method: "PATCH",
+      await fetch(`/api/pmg/scrum-tasks/${id}`, { method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -604,8 +590,7 @@ export default function PMGDashboard() {
 
     if (editingPremortem && editingPremortem.id) {
       try {
-        await fetch(`/api/pmg/premortems/${editingPremortem.id}`, {
-          method: "PATCH",
+        await fetch(`/api/pmg/premortems/${editingPremortem.id}`, { method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -617,8 +602,7 @@ export default function PMGDashboard() {
       );
     } else {
       try {
-        const res = await fetch("/api/pmg/premortems", {
-          method: "POST",
+        const res = await fetch("/api/pmg/premortems", { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -700,8 +684,7 @@ export default function PMGDashboard() {
 
     if (editingWww && editingWww.id) {
       try {
-        await fetch(`/api/pmg/www-items/${editingWww.id}`, {
-          method: "PATCH",
+        await fetch(`/api/pmg/www-items/${editingWww.id}`, { method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -713,8 +696,7 @@ export default function PMGDashboard() {
       );
     } else {
       try {
-        const res = await fetch("/api/pmg/www-items", {
-          method: "POST",
+        const res = await fetch("/api/pmg/www-items", { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -1251,18 +1233,18 @@ const generatePresentation = async () => {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans selection:bg-[#010073] selection:text-white">
       {/* ── PMG PROJECT WAR ROOM HEADER ── */}
-      <header className="sticky top-0 z-40 bg-[#010073] border-b border-[#010073]/20 shadow-lg px-6 py-4 flex items-center justify-between shrink-0">
+      <header className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm px-6 py-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-white/10 backdrop-blur-md rounded-lg flex items-center justify-center shadow-inner border border-white/20">
-              <Building2 className="w-5 h-5 text-blue-100" />
+            <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center border border-[#010073]/15">
+              <Building2 className="w-5 h-5 text-[#010073]" />
             </div>
             <div>
-              <h1 className="text-base font-bold text-white tracking-wide">PMG Project War Room</h1>
+              <h1 className="text-base font-bold text-gray-900 tracking-wide">PMG Project War Room</h1>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-blue-200 text-[11px] font-medium uppercase tracking-wider">Project Management & Governance</span>
-                <ChevronRight className="w-3 h-3 text-blue-400/60" />
-                <span className="text-blue-300 text-[11px] font-medium tracking-wide">Control & Execution Hub</span>
+                <span className="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Project Management & Governance</span>
+                <ChevronRight className="w-3 h-3 text-gray-300" />
+                <span className="text-[#010073] text-[11px] font-medium tracking-wide">Control & Execution Hub</span>
               </div>
             </div>
           </div>
@@ -1285,14 +1267,6 @@ const generatePresentation = async () => {
             <Presentation className="w-4 h-4 text-blue-100" />
             <span>Generate PPT</span>
           </button>
-
-          <Link
-            to="/chat"
-            className="flex items-center gap-2 px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-white text-xs font-semibold transition-all shadow-sm hover:shadow-md"
-          >
-            <MessageSquare className="w-4 h-4 text-blue-200" />
-            <span>AI Chat Space</span>
-          </Link>
         </div>
       </header>
 
@@ -1339,7 +1313,11 @@ const generatePresentation = async () => {
         <div className="max-w-[1600px] mx-auto space-y-6">
 
           {/* 1. PROJECT OVERVIEW */}
-          {activeTab === "overview" && (
+          {activeTab === "master-deliverables" && (
+              <MasterDeliverablesList />
+            )}
+
+            {activeTab === "overview" && (
             <div className="space-y-6">
 
 
@@ -1363,17 +1341,17 @@ const generatePresentation = async () => {
                 {/* Project Table */}
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border border-gray-200 rounded-xl">
-                    <thead className="bg-[#010073] text-white font-bold uppercase tracking-wider">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Architecture</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Structural</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Mechanical</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Electrical</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">PHE & FF</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073] text-right">Total Drawings</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Sr No</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project ID</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project Name</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Architecture</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Structural</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Mechanical</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Electrical</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">PHE & FF</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200 text-right">Total Drawings</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 text-gray-700 font-medium">
@@ -1491,16 +1469,16 @@ const generatePresentation = async () => {
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border border-gray-200 rounded-xl">
-                    <thead className="bg-[#010073] text-white font-bold uppercase tracking-wider">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Architecture</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Structural</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Mechanical</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Electrical</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">PHE & FF</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Sr No</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project ID</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project Name</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Architecture</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Structural</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Mechanical</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Electrical</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">PHE & FF</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 text-gray-700 font-medium">
@@ -1594,16 +1572,16 @@ const generatePresentation = async () => {
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border border-gray-200 rounded-xl">
-                    <thead className="bg-[#010073] text-white font-bold uppercase tracking-wider">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Architecture</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Structural</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Mechanical</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Electrical</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">PHE & FF</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Sr No</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project ID</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project Name</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Architecture</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Structural</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Mechanical</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Electrical</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">PHE & FF</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 text-gray-700 font-medium">
@@ -1738,7 +1716,7 @@ const generatePresentation = async () => {
                 <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider">Weekly Sprint Plan Matrix</h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border border-gray-200 rounded-xl">
-                    <thead className="bg-[#010073] text-white font-bold uppercase tracking-wider">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="py-2.5 px-4">Sr No</th>
                         <th className="py-2.5 px-4">Project ID</th>
@@ -1937,16 +1915,16 @@ const generatePresentation = async () => {
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border border-gray-200 rounded-xl">
-                    <thead className="bg-[#010073] text-white font-bold uppercase tracking-wider">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">WHAT (Deliverable / Action)</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">BY WHEN (Target Date)</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">BY WHO (Owner / Lead)</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Status</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073] text-right">Actions</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Sr No</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project ID</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project Name</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">WHAT (Deliverable / Action)</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">BY WHEN (Target Date)</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">BY WHO (Owner / Lead)</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Status</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 text-gray-700 font-medium">
@@ -2094,17 +2072,17 @@ const generatePresentation = async () => {
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border border-gray-200 rounded-xl">
-                    <thead className="bg-[#010073] text-white font-bold uppercase tracking-wider">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Identified Risk</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Potential Failure Mode</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Severity</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Mitigation Plan</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073]">Risk Owner</th>
-                        <th className="py-3.5 px-4 border-b border-[#010073] text-right">Actions</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Sr No</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project ID</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Project Name</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Identified Risk</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Potential Failure Mode</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Severity</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Mitigation Plan</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200">Risk Owner</th>
+                        <th className="py-3.5 px-4 border-b border-slate-200 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 text-gray-700 font-medium">
@@ -2648,19 +2626,19 @@ const generatePresentation = async () => {
         return (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in duration-200">
-              <div className="bg-[#010073] text-white p-5 flex items-center justify-between">
+              <div className="bg-white border-b border-gray-200 p-5 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-yellow-300" />
+                  <h3 className="text-base font-bold flex items-center gap-2 text-gray-900">
+                    <FileText className="w-5 h-5 text-amber-500" />
                     <span>{viewingDeliverables.department} Deliverables ({horizonLabel})</span>
                   </h3>
-                  <p className="text-xs text-blue-200 mt-1 font-medium">
+                  <p className="text-xs text-gray-500 mt-1 font-medium">
                     Project: {viewingDeliverables.projectName} ({viewingDeliverables.projectId})
                   </p>
                 </div>
                 <button
                   onClick={() => setViewingDeliverables(null)}
-                  className="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-1.5 rounded-lg transition-colors cursor-pointer"
+                  className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 p-1.5 rounded-lg transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>

@@ -34,7 +34,6 @@ import {
   FileSpreadsheet,
   Mail,
   Trash2,
-  MessageSquare,
 } from "lucide-react";
 import { getOnboardingVendors, sendVendorRegistrationLink, rejectVendor, approveVendor, resendVendorLink, updateVendorMaster, blacklistVendor, getMasterVendors, requestCorrectionFromVendor, getBlacklistedVendors } from "../services/procurementApi";
 import { calculateCompletionPercentage, formatTimeSinceUpdate, isActivelyEditing } from "../services/workflowCalculations";
@@ -328,12 +327,12 @@ function DocumentViewerModal({ open, onClose, vendorName, vendor, onViewDocument
   return (
     <div className="fixed inset-0 bg-black/60 z-[400] flex items-center justify-center p-6" onClick={onClose}>
       <div className="bg-white rounded-lg shadow-2xl w-full max-w-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-6 py-4 bg-[#010073] rounded-t-lg">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 rounded-t-lg">
           <div>
-            <h3 className="text-sm font-semibold text-white">Document Viewer</h3>
-            <p className="text-[11px] text-blue-300 mt-0.5">{vendorName}</p>
+            <h3 className="text-sm font-semibold text-gray-900">Document Viewer</h3>
+            <p className="text-[11px] text-gray-500 mt-0.5">{vendorName}</p>
           </div>
-          <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -729,7 +728,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
     setState('verifying');
     setErrorMsg('');
     try {
-      const res = await fetch('http://localhost:8000/api/gst/verify', {
+      const res = await fetch('http://localhost:8000/api/gst/verify', { credentials: "same-origin",
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: sessionId, gstin, captcha: captchaInput })
@@ -767,9 +766,9 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
       {(state === 'captcha_loading' || state === 'captcha_ready' || state === 'verifying' || state === 'error') && !gstData && (
         <div className="fixed inset-0 bg-black/50 z-[400] flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-sm w-full overflow-hidden">
-            <div className="bg-[#010073] text-white px-4 py-3 flex justify-between items-center">
-              <h3 className="font-semibold text-sm flex items-center gap-2"><Shield className="w-4 h-4"/> GST Verification</h3>
-              <button onClick={() => setState('idle')} className="text-white/70 hover:text-white"><X className="w-4 h-4"/></button>
+            <div className="border-b border-gray-200 px-4 py-3 flex justify-between items-center">
+              <h3 className="font-semibold text-sm flex items-center gap-2 text-gray-900"><Shield className="w-4 h-4 text-[#010073]"/> GST Verification</h3>
+              <button onClick={() => setState('idle')} className="text-gray-400 hover:text-gray-700"><X className="w-4 h-4"/></button>
             </div>
             <div className="p-5 flex flex-col items-center">
               <p className="text-sm text-gray-600 text-center mb-4">Please solve the CAPTCHA to fetch details for GSTIN <strong className="text-gray-900">{gstin}</strong> from the GST Portal.</p>
@@ -922,28 +921,28 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
       <div className="fixed inset-0 bg-black/40 z-[299]" onClick={onClose} />
 
       <div className="fixed top-0 left-0 h-full w-[48%] min-w-[420px] max-w-[760px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
-        <div className="bg-[#010073] text-white shrink-0">
+        <div className="bg-white border-b border-gray-200 shrink-0">
           <div className="px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button onClick={onClose} className="flex items-center gap-2 text-sm text-blue-300 hover:text-white transition-colors">
+              <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
                 <ArrowLeft className="w-4 h-4" />
                 Back
               </button>
-              <div className="w-px h-5 bg-blue-700" />
+              <div className="w-px h-5 bg-gray-200" />
               <div>
-                <h1 className="text-sm font-bold">Vendor Registration Form — Review</h1>
-                <p className="text-[11px] text-blue-300 mt-0.5">VRF-{vendor.id.toUpperCase()} · Read-Only Audit View</p>
+                <h1 className="text-sm font-bold text-gray-900">Vendor Registration Form: Review</h1>
+                <p className="text-[11px] text-gray-500 mt-0.5">VRF-{vendor.id.toUpperCase()} · Read-Only Audit View</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => { setShowDocViewer((v) => !v); if (!showDocViewer) { setPreviewUrl(null); setPreviewDocName(""); } }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-md text-xs font-semibold transition-colors ${showDocViewer ? "bg-white text-[#010073] border-white hover:bg-blue-50" : "bg-white/10 border-white/20 text-white hover:bg-white/20"}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-md text-xs font-semibold transition-colors ${showDocViewer ? "bg-[#010073] text-white border-[#010073] hover:bg-[#01006a]" : "bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200"}`}
               >
                 <FileText className="w-3.5 h-3.5" />
                 {showDocViewer ? "Hide Docs" : "Docs"}
               </button>
-              <button onClick={onClose} className="text-white/60 hover:text-white transition-colors p-1.5 rounded">
+              <button onClick={onClose} className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors p-1.5 rounded">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1232,42 +1231,42 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
     <>
       <div className="fixed inset-0 bg-white z-[300] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="bg-[#010073] text-white shrink-0">
+        <div className="bg-white border-b border-gray-200 shrink-0">
           <div className="max-w-[1400px] mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <button onClick={onClose} className="flex items-center gap-2 text-sm text-blue-300 hover:text-white transition-colors">
+              <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
                 <ArrowLeft className="w-4 h-4" />
                 Back to Master Vendor Table
               </button>
-              <div className="w-px h-5 bg-blue-700" />
+              <div className="w-px h-5 bg-gray-200" />
               <div>
-                <h1 className="text-sm font-bold">
-                  Vendor Master Record — {isEditMode ? "Editing" : "View"}
+                <h1 className="text-sm font-bold text-gray-900">
+                  Vendor Master Record: {isEditMode ? "Editing" : "View"}
                 </h1>
-                <p className="text-[11px] text-blue-300 mt-0.5">{masterVendor.vendorId} · Approved Master Vendor</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">{masterVendor.vendorId} · Approved Master Vendor</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               {/* Mode badge */}
               {isEditMode ? (
-                <span className="flex items-center gap-1.5 px-3 py-1 bg-amber-400/20 border border-amber-400/40 text-amber-200 rounded-full text-[10px] font-bold uppercase tracking-wide">
+                <span className="flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-200 text-amber-700 rounded-full text-[10px] font-bold uppercase tracking-wide">
                   <Pencil className="w-3 h-3" />
                   Editing…
                 </span>
               ) : (
-                <span className="flex items-center gap-1.5 px-3 py-1 bg-white/10 border border-white/20 text-blue-200 rounded-full text-[10px] font-bold uppercase tracking-wide">
+                <span className="flex items-center gap-1.5 px-3 py-1 bg-gray-100 border border-gray-200 text-gray-600 rounded-full text-[10px] font-bold uppercase tracking-wide">
                   <Eye className="w-3 h-3" />
                   Viewing Vendor Master
                 </span>
               )}
               <button
                 onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-white/10 border border-white/20 text-white rounded-md text-xs font-semibold hover:bg-white/20 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-[#010073] border border-[#010073] text-white rounded-md text-xs font-semibold hover:bg-[#01006a] transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
               </button>
-              <button onClick={onClose} className="text-white/60 hover:text-white transition-colors p-1.5 rounded">
+              <button onClick={onClose} className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors p-1.5 rounded">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1819,25 +1818,25 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
     <div className="fixed inset-0 bg-white z-[200] flex flex-col overflow-hidden" style={{ fontFamily: "'Montserrat', sans-serif" }}>
 
       {/* Header */}
-      <div className="bg-[#010073] text-white shrink-0">
+      <div className="bg-white border-b border-gray-200 shrink-0">
         <div className="max-w-[1600px] mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={onClose} className="flex items-center gap-2 text-sm text-blue-300 hover:text-white transition-colors">
+            <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
               <ArrowLeft className="w-4 h-4" />
               Back
             </button>
-            <div className="w-px h-5 bg-blue-700" />
+            <div className="w-px h-5 bg-gray-200" />
             <div>
-              <h1 className="text-sm font-bold tracking-wide">Rejected Vendor History</h1>
-              <p className="text-[11px] text-blue-300 mt-0.5">Procurement Governance · Vendor Compliance Audit Log</p>
+              <h1 className="text-sm font-bold tracking-wide text-gray-900">Rejected Vendor History</h1>
+              <p className="text-[11px] text-gray-500 mt-0.5">Procurement Governance · Vendor Compliance Audit Log</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-xs text-blue-300">
+            <div className="flex items-center gap-2 text-xs text-gray-500">
               <span className="w-2 h-2 rounded-full bg-red-400 inline-block" />
               {vendors.length} total rejection{vendors.length !== 1 ? "s" : ""} on record
             </div>
-            <button onClick={onClose} className="text-white/50 hover:text-white transition-colors p-1.5 rounded">
+            <button onClick={onClose} className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors p-1.5 rounded">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -1904,7 +1903,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
             <div className="overflow-x-auto">
               <table className="w-full text-sm" style={{ minWidth: "1100px" }}>
                 <thead>
-                  <tr className="bg-[#010073]">
+                  <tr className="bg-slate-50 border-b border-slate-200">
                     {[
                       "Vendor Name",
                       "Vendor Category",
@@ -1917,7 +1916,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                     ].map((col) => (
                       <th
                         key={col}
-                        className={`px-4 py-3.5 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap ${col === "Actions" ? "text-center" : "text-left"}`}
+                        className={`px-4 py-3.5 text-[10px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap ${col === "Actions" ? "text-center" : "text-left"}`}
                       >
                         {col}
                       </th>
@@ -2068,12 +2067,12 @@ function SlideOver({ open, onClose, title, subtitle, children }: {
       <div
         className={`fixed top-0 right-0 h-full w-full max-w-[520px] bg-white z-[100] shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${open ? "translate-x-0" : "translate-x-full"}`}
       >
-        <div className="flex items-center justify-between px-6 py-4 bg-[#010073] shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-200 shrink-0">
           <div>
-            <h2 className="text-sm font-semibold text-white">{title}</h2>
-            {subtitle && <p className="text-xs text-blue-300 mt-0.5">{subtitle}</p>}
+            <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+            {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="text-white/60 hover:text-white transition-colors p-1 rounded">
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors p-1 rounded">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -2685,24 +2684,18 @@ export default function ProcurementDashboard() {
   const docProgress = (uploaded = 0, total = 8) => (total ? Math.round((uploaded / total) * 100) : 0);
 
   return (
-    <div className="min-h-screen bg-gray-50" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    <div className="bg-gray-50" style={{ fontFamily: "'Montserrat', sans-serif" }}>
 
       {/* ── Top Nav ── */}
-      <nav className="bg-[#010073] text-white shadow-md">
+      <nav className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-[1600px] mx-auto px-6 py-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm hover:text-blue-200 transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </button>
-            <Link to="/chat" className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-xs font-semibold transition-all">
-              <MessageSquare className="w-3.5 h-3.5" />
-              AI Chat Space
-            </Link>
-          </div>
+          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
           <div className="flex items-center gap-2.5">
-            <Building2 className="w-4 h-4 text-blue-300" />
-            <h1 className="text-sm font-semibold tracking-wide">Procurement Module</h1>
+            <Building2 className="w-4 h-4 text-[#010073]" />
+            <h1 className="text-sm font-semibold tracking-wide text-gray-900">Procurement Module</h1>
           </div>
         </div>
       </nav>
@@ -2912,9 +2905,9 @@ export default function ProcurementDashboard() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-[#010073]">
+                    <tr className="bg-slate-50 border-b border-slate-200">
                       {["Vendor", "Category", "Status", "Submission Deadline", "Document Progress", "Last Updated", "Actions"].map((col) => (
-                        <th key={col} className={`px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider ${col === "Actions" ? "text-center" : "text-left"}`}>
+                        <th key={col} className={`px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider ${col === "Actions" ? "text-center" : "text-left"}`}>
                           {col}
                         </th>
                       ))}
@@ -3074,9 +3067,9 @@ export default function ProcurementDashboard() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-[#010073]">
+                    <tr className="bg-slate-50 border-b border-slate-200">
                       {["Vendor ID", "Vendor Name", "Vendor Category", "GST Number", "Contact Person", "Contact Details", "Actions"].map((col) => (
-                        <th key={col} className={`px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap ${col === "Actions" ? "text-center" : "text-left"}`}>{col}</th>
+                        <th key={col} className={`px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap ${col === "Actions" ? "text-center" : "text-left"}`}>{col}</th>
                       ))}
                     </tr>
                   </thead>
@@ -3332,13 +3325,13 @@ export default function ProcurementDashboard() {
         <>
           <div className="fixed inset-0 bg-black/40 z-[299]" onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} />
           <div className="fixed top-0 left-0 h-full w-[48%] min-w-[420px] max-w-[760px] bg-white z-[300] flex flex-col overflow-hidden shadow-2xl border-r border-gray-200">
-            <div className="bg-[#010073] text-white shrink-0">
+            <div className="bg-white border-b border-gray-200 shrink-0">
               <div className="px-5 py-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold">Vendor Detail Review</h2>
-                  <p className="text-[11px] text-blue-300 mt-0.5">{selectedVendor.companyProfile?.legalName}</p>
+                  <h2 className="text-sm font-semibold text-gray-900">Vendor Detail Review</h2>
+                  <p className="text-[11px] text-gray-500 mt-0.5">{selectedVendor.companyProfile?.legalName}</p>
                 </div>
-                <button onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} className="text-white/60 hover:text-white transition-colors p-1.5"><X className="w-5 h-5" /></button>
+                <button onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors p-1.5 rounded"><X className="w-5 h-5" /></button>
               </div>
             </div>
             
@@ -3448,12 +3441,12 @@ export default function ProcurementDashboard() {
       {showResendModal && (
         <div className="fixed inset-0 bg-black/50 z-[210] flex items-center justify-center p-4" onClick={() => setShowResendModal(false)}>
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-[#010073]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
               <div>
-                <h2 className="text-sm font-semibold text-white">Resend Registration Link</h2>
-                <p className="text-[11px] text-blue-200 mt-0.5">Resend onboarding form with optional admin note</p>
+                <h2 className="text-sm font-semibold text-gray-900">Resend Registration Link</h2>
+                <p className="text-[11px] text-gray-500 mt-0.5">Resend onboarding form with optional admin note</p>
               </div>
-              <button onClick={() => setShowResendModal(false)} className="text-white/70 hover:text-white"><X className="w-5 h-5" /></button>
+              <button onClick={() => setShowResendModal(false)} className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-6 space-y-4">
               <div className="flex items-center gap-3">

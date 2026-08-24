@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Plus, Copy, Check, ExternalLink, Eye, FileText } from "lucide-react";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import OnboardingFormModal, { StoredOnboardingForm, OnboardingSubmission } from "../OnboardingFormModal";
 import ZstdDocumentLink from "../ZstdDocumentLink";
 import { notify } from "../ui/notify";
@@ -197,10 +197,9 @@ export default function OnboardingHrms() {
 
     setEmailSending(true);
     try {
-      const response = await fetch("/api/mail/admin/send-candidate-links", {
-        method: "POST",
+      const response = await fetch("/api/mail/admin/send-candidate-links", { method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+
         body: JSON.stringify({
           email: newCandEmail,
           candidateName: newCandName,
@@ -321,7 +320,7 @@ export default function OnboardingHrms() {
   };
 
   return (
-    <HrmsShell title="Onboarding">
+    <PageContainer title="Onboarding">
       <>
         <div className="bg-card border border-border rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between mb-4 border-b border-border pb-3">
@@ -818,6 +817,6 @@ export default function OnboardingHrms() {
           showEmployeeNumber={true}
         />
       )}
-    </HrmsShell>
+    </PageContainer>
   );
 }

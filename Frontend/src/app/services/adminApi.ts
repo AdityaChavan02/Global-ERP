@@ -92,9 +92,10 @@ export function submitOnboardingForm(data: {
   name: string;
   email: string;
   department?: string;
+  role?: string;
   formData: any;
 }): Promise<{ message: string; submission: OnboardingSubmissionData }> {
-  return request('/onboarding/submit', {
+  return request('/forms/onboarding/submit', {
     method: 'POST',
     body: JSON.stringify(data),
   });
@@ -102,12 +103,12 @@ export function submitOnboardingForm(data: {
 
 // Admin gets all candidate onboarding submissions
 export function getOnboardingSubmissions(): Promise<OnboardingSubmissionData[]> {
-  return request('/onboarding/submissions');
+  return request('/forms/onboarding');
 }
 
 // Admin gets a single onboarding submission by ID
 export function getOnboardingSubmissionById(id: string): Promise<OnboardingSubmissionData> {
-  return request(`/onboarding/submission/${id}`);
+  return request(`/forms/onboarding/${id}`);
 }
 
 // Admin approves candidate, assigns EMPNO, and creates Master Employee

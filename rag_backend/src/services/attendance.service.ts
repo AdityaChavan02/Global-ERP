@@ -1,0 +1,294 @@
+import { AttendancePenalty } from "@prisma/client";
+import prisma from "../prisma/client";
+import { PolicyConfigService } from "./policyConfig.service";
+import { AuditService } from "./audit.service";
+
+export class AttendanceValidationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "AttendanceValidationError";
+    }
+}
+
+function startOfDay(d: Date): Date {
+    const copy = new Date(d);
+    copy.setHours(0, 0, 0, 0);
+    return copy;
+}
+
+function parseShiftTimeOn(baseDate: Date, hhmm: string): Date {
+    const [h, m] = hhmm.split(":").map(Number);
+    const d = new Date(baseDate);
+    d.setHours(h, m, 0, 0);
+    return d;
+}
+
+export async function punchIn(employeeId: string, now: Date = new Date()) {
+    const today = startOfDay(now);
+
+    const existing = await prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: today } } });
+    if (existing?.punchIn) {
+        throw new AttendanceValidationError("Already punched in today.");
+    }
+
+    const shiftStart = await PolicyConfigService.get<string>("attendance.shift.start_time");
+    const graceMinutes = await PolicyConfigService.get<number>("attendance.shift.grace_minutes");
+    const graceDeadline = new Date(parseShiftTimeOn(now, shiftStart).getTime() + graceMinutes * 60_000);
+    const isLate = now > graceDeadline;
+
+    const record = await prisma.attendanceRecord.upsert({
+        where: { employeeId_date: { employeeId, date: today } },
+        create: { employeeId, date: today, punchIn: now, isLate },
+        update: { punchIn: now, isLate },
+    });
+
+    await AuditService.logAction({
+        action: "Punched In",
+        moduleName: "HRMS.Attendance",
+        recordId: record.id,
+        newValue: { punchIn: now, isLate },
+    });
+
+    return record;
+}
+
+/**
+ * Red-day penalty escalation (HRMS spec 5.9-5.11, policy keys
+ * attendance.late_escalation.*): the first N red days in a calendar month
+ * are free, the next two escalate (day4 -> day4_penalty, day5 ->
+ * day5_penalty), and every one after that repeats day6_plus_penalty.
+ * Computed from how many red days this employee already has THIS month
+ * before today, so it stays correct no matter when in the month punch-out
+ * happens.
+ */
+async function computePenaltyForRedDay(employeeId: string, today: Date): Promise<AttendancePenalty> {
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const priorRedDaysThisMonth = await prisma.attendanceRecord.count({
+        where: { employeeId, isRedDay: true, date: { gte: monthStart, lt: today } },
+    });
+    const redDayOrdinal = priorRedDaysThisMonth + 1;
+
+    const freeDays = await PolicyConfigService.get<number>("attendance.late_escalation.free_days_per_month");
+    if (redDayOrdinal <= freeDays) return "NONE";
+    if (redDayOrdinal === freeDays + 1) {
+        return (await PolicyConfigService.get<string>("attendance.late_escalation.day4_penalty")) as AttendancePenalty;
+    }
+    if (redDayOrdinal === freeDays + 2) {
+        return (await PolicyConfigService.get<string>("attendance.late_escalation.day5_penalty")) as AttendancePenalty;
+    }
+    return (await PolicyConfigService.get<string>("attendance.late_escalation.day6_plus_penalty")) as AttendancePenalty;
+}
+
+export async function punchOut(employeeId: string, now: Date = new Date()) {
+    const today = startOfDay(now);
+
+    const record = await prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: today } } });
+    if (!record || !record.punchIn) {
+        throw new AttendanceValidationError("You must punch in before punching out.");
+    }
+    if (record.punchOut) {
+        throw new AttendanceValidationError("Already punched out today.");
+    }
+
+    const hoursWorked = (now.getTime() - record.punchIn.getTime()) / (1000 * 60 * 60);
+    const minDailyHours = await PolicyConfigService.get<number>("attendance.shift.min_daily_hours");
+    const isShortHours = hoursWorked < minDailyHours;
+    // Policy confirmed: attendance.late_escalation.counts_all_red_days is a
+    // single combined tally (late OR short hours), not two separate ones.
+    const isRedDay = record.isLate || isShortHours;
+
+    const penalty = isRedDay ? await computePenaltyForRedDay(employeeId, today) : "NONE";
+
+    const updated = await prisma.attendanceRecord.update({
+        where: { id: record.id },
+        data: { punchOut: now, hoursWorked, isShortHours, isRedDay, penalty },
+    });
+
+    await AuditService.logAction({
+        action: "Punched Out",
+        moduleName: "HRMS.Attendance",
+        recordId: record.id,
+        newValue: { punchOut: now, hoursWorked, isRedDay, penalty },
+    });
+
+    return updated;
+}
+
+function monthRange(month?: string): { gte: Date; lte: Date } | undefined {
+    if (!month) return undefined;
+    const [y, m] = month.split("-").map(Number);
+    return { gte: new Date(y, m - 1, 1), lte: new Date(y, m, 0, 23, 59, 59, 999) };
+}
+
+function explicitRange(from?: string, to?: string): { gte: Date; lte: Date } | undefined {
+    if (!from || !to) return undefined;
+    const gte = new Date(from);
+    gte.setHours(0, 0, 0, 0);
+    const lte = new Date(to);
+    lte.setHours(23, 59, 59, 999);
+    return { gte, lte };
+}
+
+export async function listAttendance(employeeId: string, opts?: { month?: string; from?: string; to?: string }) {
+    const dateRange = explicitRange(opts?.from, opts?.to) ?? monthRange(opts?.month);
+    return prisma.attendanceRecord.findMany({
+        where: { employeeId, ...(dateRange ? { date: dateRange } : {}) },
+        orderBy: { date: "desc" },
+    });
+}
+
+export async function getAttendanceSummary(employeeId: string, month: string) {
+    const dateRange = monthRange(month);
+    if (!dateRange) throw new AttendanceValidationError("month is required (YYYY-MM).");
+    const records = await prisma.attendanceRecord.findMany({ where: { employeeId, date: dateRange } });
+    return {
+        month,
+        totalDaysRecorded: records.length,
+        redDays: records.filter((r) => r.isRedDay).length,
+        halfDayPenalties: records.filter((r) => r.penalty === "HALF_DAY").length,
+        fullDayPenalties: records.filter((r) => r.penalty === "FULL_DAY").length,
+        totalHoursWorked: records.reduce((sum, r) => sum + (r.hoursWorked ?? 0), 0),
+    };
+}
+
+/**
+ * Org-wide attendance overview for HR/Admin: every active employee's
+ * today's punch status plus this month's red-day/penalty count so far. A
+ * browse/report view, deliberately with no punch in/out control here -
+ * that's the individual employee's own action on their own page.
+ */
+export async function getOrgAttendanceOverview() {
+    const today = startOfDay(new Date());
+    const monthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    const monthDateRange = monthRange(monthStr)!;
+
+    const employees = await prisma.employee.findMany({
+        where: { status: "ACTIVE" },
+        select: { EMPNO: true, name: true, department: true, designation: true },
+        orderBy: { name: "asc" },
+    });
+    if (employees.length === 0) return [];
+
+    const empnos = employees.map((e) => e.EMPNO);
+    const [todayRecords, monthRecords] = await Promise.all([
+        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
+        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: monthDateRange } }),
+    ]);
+
+    const todayByEmployee = new Map(todayRecords.map((r) => [r.employeeId, r]));
+    const monthByEmployee = new Map<string, typeof monthRecords>();
+    for (const r of monthRecords) {
+        if (!monthByEmployee.has(r.employeeId)) monthByEmployee.set(r.employeeId, []);
+        monthByEmployee.get(r.employeeId)!.push(r);
+    }
+
+    return employees.map((emp) => {
+        const todayRecord = todayByEmployee.get(emp.EMPNO);
+        const monthForEmp = monthByEmployee.get(emp.EMPNO) ?? [];
+        return {
+            empNo: emp.EMPNO,
+            name: emp.name,
+            department: emp.department,
+            designation: emp.designation,
+            punchInToday: todayRecord?.punchIn ?? null,
+            punchOutToday: todayRecord?.punchOut ?? null,
+            isRedDayToday: todayRecord?.isRedDay ?? false,
+            redDaysThisMonth: monthForEmp.filter((r) => r.isRedDay).length,
+            penaltiesThisMonth: monthForEmp.filter((r) => r.penalty !== "NONE").length,
+        };
+    });
+}
+
+/**
+ * Org-wide "HR attendance dashboard" summary: today's present/absent/
+ * on-leave/late-arrival/early-out counts, a 30-day late-comers leaderboard,
+ * headcount by gender, and who's absent today. Everything is derived from
+ * AttendanceRecord + LeaveApplication + Employee — no separate approval
+ * concept exists for attendance itself (unlike leave/comp-off), so there is
+ * deliberately no "pending attendance approvals" figure here.
+ */
+export async function getOrgDashboardStats() {
+    const today = startOfDay(new Date());
+    const thirtyDaysAgo = new Date(today);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const employees = await prisma.employee.findMany({
+        where: { status: "ACTIVE" },
+        select: { EMPNO: true, name: true, department: true, gender: true },
+    });
+    const empnos = employees.map((e) => e.EMPNO);
+    const total = employees.length;
+
+    const [todayRecords, onLeaveToday, last30DaysRecords, shiftEndTime] = await Promise.all([
+        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
+        prisma.leaveApplication.findMany({
+            where: { employeeId: { in: empnos }, status: "APPROVED", startDate: { lte: today }, endDate: { gte: today } },
+            select: { employeeId: true },
+        }),
+        prisma.attendanceRecord.findMany({
+            where: { employeeId: { in: empnos }, date: { gte: thirtyDaysAgo, lte: today }, isLate: true },
+            select: { employeeId: true },
+        }),
+        PolicyConfigService.get<string>("attendance.shift.end_time"),
+    ]);
+
+    const onLeaveEmpnos = new Set(onLeaveToday.map((l) => l.employeeId));
+    const todayByEmployee = new Map(todayRecords.map((r) => [r.employeeId, r]));
+
+    const [shiftEndH, shiftEndM] = shiftEndTime.split(":").map(Number);
+    let present = 0;
+    let onLeave = 0;
+    let lateArrivals = 0;
+    let earlyOut = 0;
+    const absentToday: { empNo: string; name: string; department: string | null }[] = [];
+
+    for (const emp of employees) {
+        const record = todayByEmployee.get(emp.EMPNO);
+        if (onLeaveEmpnos.has(emp.EMPNO)) {
+            onLeave++;
+            continue;
+        }
+        if (record?.punchIn) {
+            present++;
+            if (record.isLate) lateArrivals++;
+            if (record.punchOut) {
+                const shiftEnd = new Date(record.punchOut);
+                shiftEnd.setHours(shiftEndH, shiftEndM, 0, 0);
+                if (record.punchOut < shiftEnd) earlyOut++;
+            }
+        } else {
+            absentToday.push({ empNo: emp.EMPNO, name: emp.name, department: emp.department });
+        }
+    }
+    const absent = absentToday.length;
+
+    const lateCountByEmployee = new Map<string, number>();
+    for (const r of last30DaysRecords) {
+        lateCountByEmployee.set(r.employeeId, (lateCountByEmployee.get(r.employeeId) ?? 0) + 1);
+    }
+    const employeeByEmpno = new Map(employees.map((e) => [e.EMPNO, e]));
+    const lateComers = [...lateCountByEmployee.entries()]
+        .map(([empNo, count]) => ({ empNo, name: employeeByEmpno.get(empNo)?.name ?? empNo, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+
+    const headcountByGender = { MALE: 0, FEMALE: 0, OTHER: 0, UNSPECIFIED: 0 };
+    for (const e of employees) {
+        if (e.gender === "MALE") headcountByGender.MALE++;
+        else if (e.gender === "FEMALE") headcountByGender.FEMALE++;
+        else if (e.gender === "OTHER") headcountByGender.OTHER++;
+        else headcountByGender.UNSPECIFIED++;
+    }
+
+    return {
+        total,
+        present,
+        absent,
+        onLeave,
+        lateArrivals,
+        earlyOut,
+        lateComers,
+        headcountByGender,
+        absentToday: absentToday.slice(0, 10),
+    };
+}

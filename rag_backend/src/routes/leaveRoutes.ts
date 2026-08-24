@@ -8,6 +8,8 @@ import {
     decideLeaveApplicationController,
     listMyLeaveApplications,
     listPendingApprovalsForMe,
+    listPendingApprovalQueue,
+    getOrgLeaveOverviewController,
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -26,6 +28,10 @@ router.post("/leave/apply", applyForLeave);
 router.get("/leave/pending-approvals", listPendingApprovalsForMe);
 router.patch("/leave/:id/decide", decideLeaveApplicationController);
 
+// Unified approval queue across every entity type the approval engine
+// drives (leave applications AND comp-off work requests).
+router.get("/approvals/pending", listPendingApprovalQueue);
+
 // Comp-off (spec 5.7.4): request permission to work an off-day, decide
 // that request (manager/HR), and view my own earned credits.
 router.post("/comp-off/request-work", requestMyCompOffWork);
@@ -36,5 +42,9 @@ router.get("/comp-off/my-credits", listMyCompOffCredits);
 // regularization on their behalf (never available to the employee themself).
 router.get("/employee/:empNo/leave-balance", requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getLeaveBalancesForEmployee);
 router.post("/employee/:empNo/leave/regularize", requireRole(Role.HR, Role.ADMIN), regularizeLeaveForEmployee);
+
+// HR/Admin only: org-wide leave report (browse/report view, not the
+// action-oriented approval queue above).
+router.get("/leave/org-overview", requireRole(Role.HR, Role.ADMIN), getOrgLeaveOverviewController);
 
 export default router;

@@ -5,6 +5,7 @@ import {
     submitLeaveApplication,
     decideLeaveApplication,
     getLeaveBalances,
+    getOrgLeaveOverview,
     LeaveValidationError,
 } from "../services/leaveApplication.service";
 import prisma from "../prisma/client";
@@ -28,8 +29,8 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
         if (!req.employee?.EMPNO) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
-        const { leaveType, startDate, endDate, halfDay, reason } = req.body as {
-            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string;
+        const { leaveType, startDate, endDate, halfDay, reason, compOffCreditId } = req.body as {
+            leaveType?: string; startDate?: string; endDate?: string; halfDay?: boolean; reason?: string; compOffCreditId?: string;
         };
         if (!leaveType || !(leaveType in LeaveType) || !startDate || !endDate) {
             return res.status(400).json({ success: false, message: "leaveType, startDate, and endDate are required." });
@@ -42,6 +43,7 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
             endDate: new Date(endDate),
             halfDay: !!halfDay,
             reason,
+            compOffCreditId,
         });
         return res.status(201).json({ success: true, data: application });
     } catch (error: any) {
@@ -140,4 +142,24 @@ export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response)
         orderBy: { appliedAt: "asc" },
     });
     return res.status(200).json({ success: true, data: applications });
+};
+
+// HR/Admin-only org-wide leave report (spec 5.7.6): browse/report view of
+// every active employee's balance and leave status, distinct from the
+// approval queue below (action-oriented) and from an employee's own leave.
+export const getOrgLeaveOverviewController = async (_req: HrmsRequest, res: Response) => {
+    const overview = await getOrgLeaveOverview();
+    return res.status(200).json({ success: true, data: overview });
+};
+
+// Unified queue across every approval-engine-driven entity type (leave AND
+// comp-off work requests) — see listPendingApprovalItemsForApprover for why
+// listPendingApprovalsForMe above isn't sufficient on its own.
+export const listPendingApprovalQueue = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(200).json({ success: true, data: [] });
+    }
+    const { listPendingApprovalItemsForApprover } = await import("../services/approvalWorkflow.service");
+    const items = await listPendingApprovalItemsForApprover(req.employee.EMPNO, req.user?.role ?? ("EMPLOYEE" as any));
+    return res.status(200).json({ success: true, data: items });
 };

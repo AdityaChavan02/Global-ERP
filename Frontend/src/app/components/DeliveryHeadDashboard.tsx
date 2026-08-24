@@ -1,11 +1,8 @@
-import React, { useState, useEffect, useMemo, useContext } from "react";
-import { useNavigate } from "react-router";
-import { 
-  FileText, CheckCircle2, AlertCircle, Calendar, ArrowLeft, LogOut, 
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  FileText, CheckCircle2, AlertCircle, Calendar, ArrowLeft,
   RefreshCw, Clock, Search, Send, Check, ShieldAlert, AlertTriangle, Info,
-  Sun, Moon, MessageSquare
 } from "lucide-react";
-import { ThemeProviderContext } from "../../theme/theme-provider";
 
 const getMonThuWeekRange = (d = new Date()) => {
   const mon = new Date(d);
@@ -20,15 +17,11 @@ const getMonThuWeekRange = (d = new Date()) => {
 };
 
 export default function DeliveryHeadDashboard() {
-  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [pmgProjects, setPmgProjects] = useState<any[]>([]);
   const [deliverables, setDeliverables] = useState<any[]>([]);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
-  
-  // Theme Toggle Context
-  const { theme, setTheme } = useContext(ThemeProviderContext);
-  
+
   // Weekly Delivery Remarks & HOD status state
   const [weeklyRemarks, setWeeklyRemarks] = useState<Record<string, string>>({});
   const [currentRemarkInput, setCurrentRemarkInput] = useState("");
@@ -43,14 +36,14 @@ export default function DeliveryHeadDashboard() {
     setIsLoading(true);
     try {
       // Fetch projects
-      const projRes = await fetch("/api/pmg/projects");
+      const projRes = await fetch("/api/pmg/projects", { credentials: "same-origin" });
       const projData = await projRes.json();
       if (projData.success && Array.isArray(projData.projects)) {
         setPmgProjects(projData.projects);
       }
 
       // Fetch deliverables to compute progress
-      const delRes = await fetch("/api/pmg/deliverables");
+      const delRes = await fetch("/api/pmg/deliverables", { credentials: "same-origin" });
       const delData = await delRes.json();
       if (delData.success && Array.isArray(delData.deliverables)) {
         setDeliverables(delData.deliverables);
@@ -102,7 +95,7 @@ export default function DeliveryHeadDashboard() {
     if (!selectedProject) return;
     setIsSaving(true);
     try {
-      const res = await fetch("/api/pmg/delivery-remarks", {
+      const res = await fetch("/api/pmg/delivery-remarks", { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -126,11 +119,6 @@ export default function DeliveryHeadDashboard() {
     } finally {
       setIsSaving(false);
     }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("user");
-    navigate("/");
   };
 
   // Compute stats dynamically
@@ -194,64 +182,25 @@ export default function DeliveryHeadDashboard() {
   }, [computedProjects, search]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#090b11] text-gray-900 dark:text-gray-100 font-sans transition-colors duration-300">
-      {/* Top Premium Navbar */}
-      <nav className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0d111a] sticky top-0 z-40 backdrop-blur-md bg-opacity-95 dark:bg-opacity-95 shadow-sm dark:shadow-none transition-colors duration-300">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="font-extrabold text-2xl tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 dark:from-blue-400 dark:via-indigo-400 dark:to-purple-400">
-              COMPANY GLOBALERP
-            </span>
-            <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 text-xs px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800/50 font-bold uppercase tracking-wider transition-colors">
+    <div className="bg-gray-50 dark:bg-[#090b11] text-gray-900 dark:text-gray-100 font-sans transition-colors duration-300">
+      {/* Main Container */}
+      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-lg font-bold tracking-wide">Delivery Head Dashboard</h1>
+            <span className="inline-block mt-1 bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 text-xs px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800/50 font-bold uppercase tracking-wider">
               Project Delivery Head
             </span>
           </div>
-          
-          <div className="flex items-center gap-4">
-            {/* AI Chat Space Button */}
-            <button
-              onClick={() => navigate("/chat")}
-              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-indigo-600/10 cursor-pointer"
-            >
-              <MessageSquare className="w-4 h-4" />
-              AI Chat Space
-            </button>
-
-            {/* Dark / Light Toggle */}
-            <button
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="p-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-              title="Toggle Theme Mode"
-            >
-              {theme === "dark" ? (
-                <Sun className="w-5 h-5 text-yellow-400" />
-              ) : (
-                <Moon className="w-5 h-5 text-indigo-900" />
-              )}
-            </button>
-
-            <button 
-              onClick={fetchData}
-              className="p-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              title="Refresh Data"
-            >
-              <RefreshCw className="w-5 h-5" />
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 bg-rose-100 hover:bg-rose-200 dark:bg-rose-900/30 dark:hover:bg-rose-900/50 text-rose-800 dark:text-rose-300 hover:text-rose-900 dark:hover:text-white rounded-xl border border-rose-200 dark:border-rose-800/40 text-xs font-bold transition-all"
-            >
-              <LogOut className="w-4 h-4" />
-              Sign Out
-            </button>
-          </div>
+          <button
+            onClick={fetchData}
+            className="p-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            title="Refresh Data"
+          >
+            <RefreshCw className="w-5 h-5" />
+          </button>
         </div>
-      </nav>
 
-      {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        
         {/* Dynamic Weekly Portal Banner */}
         <div className="bg-gradient-to-r from-indigo-50 via-slate-100 to-blue-50 dark:from-indigo-950 dark:via-slate-900 dark:to-blue-950 p-6 rounded-2xl border border-indigo-200 dark:border-indigo-800/30 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center md:justify-between gap-4 transition-colors duration-300">
           <div>

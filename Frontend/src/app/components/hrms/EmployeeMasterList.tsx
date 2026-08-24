@@ -12,7 +12,7 @@ import {
   TableHead,
   TableCell,
 } from "../ui/table";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 
 const STATUS_STYLES: Record<string, string> = {
@@ -46,7 +46,7 @@ export default function EmployeeMasterList() {
   }, [search]);
 
   return (
-    <HrmsShell title="Employee Master">
+    <PageContainer title="Employee Master">
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
@@ -140,6 +140,6 @@ export default function EmployeeMasterList() {
           )}
         </CardContent>
       </Card>
-    </HrmsShell>
+    </PageContainer>
   );
 }

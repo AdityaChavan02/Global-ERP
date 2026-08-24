@@ -160,7 +160,7 @@ export default function AssetManagementForm() {
                   }))
                 };
 
-                const res = await fetch("/api/assets/assignments", {
+                const res = await fetch("/api/assets/assignments", { credentials: "same-origin",
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify(payload)
@@ -188,7 +188,7 @@ export default function AssetManagementForm() {
                   }))
                 };
 
-                const res = await fetch("/api/assets/vendor-assets", {
+                const res = await fetch("/api/assets/vendor-assets", { credentials: "same-origin",
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify(payload)

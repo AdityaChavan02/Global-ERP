@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import HrmsShell from "./HrmsShell";
+import PageContainer from "../shell/PageContainer";
 import OfferLetterForm from "../OfferLetterForm";
 import OfferLetterOutput from "../OfferLetterOutput";
 import { getOfferLetters, createOfferLetter, OfferLetterData } from "../../services/adminApi";
@@ -31,7 +31,7 @@ export default function OfferLettersHrms() {
   }, []);
 
   return (
-    <HrmsShell title="Offer Letters">
+    <PageContainer title="Offer Letters">
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-xl font-semibold text-primary">Generated Offer Letters</h2>
@@ -117,6 +117,6 @@ export default function OfferLettersHrms() {
           onClose={() => setOfferLetterData(null)}
         />
       )}
-    </HrmsShell>
+    </PageContainer>
   );
 }

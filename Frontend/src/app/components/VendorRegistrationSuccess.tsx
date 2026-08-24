@@ -11,7 +11,7 @@ export default function VendorRegistrationSuccess() {
   const handleDownload = async () => {
     if (registrationId && formToken) {
       try {
-        const resp = await fetch(`/api/registration-data/${registrationId}?token=${formToken}`);
+        const resp = await fetch(`/api/registration-data/${registrationId}?token=${formToken}`, { credentials: "same-origin" });
         if (resp.ok) {
           const result = await resp.json();
           const request = result.data?.request || {};

@@ -32,4 +32,6 @@ EXPOSE 5000
 RUN npx tsc
 
 # Start backend server properly in production
-CMD ["sh", "-c", "npx prisma generate && npx prisma db push --accept-data-loss && node dist/server.js"]
+# Removing `npx prisma generate` from CMD as it's already done during the build phase.
+# Downloading the prisma engine at runtime takes too long and causes Render port scan timeouts.
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]

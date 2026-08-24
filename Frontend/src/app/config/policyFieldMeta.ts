@@ -1,0 +1,90 @@
+/* Human-readable labels, plain-English descriptions, and dropdown options
+ * for every HRMS policy key, so HR can read and edit these without knowing
+ * the underlying dot-path key or risking a typo in a value the business
+ * logic actually branches on. Read-only keys are ones the backend currently
+ * fetches but doesn't yet branch on more than one value for, so presenting
+ * them as an editable dropdown with only one real option would be
+ * misleading rather than helpful. */
+
+export interface PolicyFieldMeta {
+  label: string;
+  description: string;
+  options?: { value: string; label: string }[];
+  readOnly?: boolean;
+  /** For number fields: a plain-language unit shown next to the value. */
+  unit?: string;
+}
+
+const PENALTY_OPTIONS = [
+  { value: "NONE", label: "No penalty" },
+  { value: "HALF_DAY", label: "Half-day deduction" },
+  { value: "FULL_DAY", label: "Full-day deduction" },
+];
+
+export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
+  "leave.cl.annual_days": { label: "Casual Leave: days per year", description: "Total Casual Leave granted to a confirmed employee each year.", unit: "days" },
+  "leave.cl.monthly_accrual": { label: "Casual Leave: monthly accrual", description: "Casual Leave credited automatically at the end of each month.", unit: "days/month" },
+  "leave.sl.annual_days": { label: "Sick Leave: days per year", description: "Total Sick Leave granted to a confirmed employee each year.", unit: "days" },
+  "leave.sl.monthly_accrual": { label: "Sick Leave: monthly accrual", description: "Sick Leave credited automatically at the end of each month.", unit: "days/month" },
+  "leave.el.annual_days": { label: "Earned Leave: days per year", description: "Total Earned Leave granted to a confirmed employee each year.", unit: "days" },
+  "leave.el.monthly_accrual": { label: "Earned Leave: monthly accrual", description: "Earned Leave credited automatically at the end of each month.", unit: "days/month" },
+  "leave.el.carry_forward_cap_days": { label: "Earned Leave: carry-forward cap", description: "Maximum Earned Leave balance an employee may carry forward at the cap checkpoint.", unit: "days" },
+  "leave.el.cap_enforcement_cycle_years": { label: "Earned Leave: cap check frequency", description: "How often the carry-forward cap is enforced.", unit: "years" },
+  "leave.el.overflow_treatment": { label: "Earned Leave: balance above the cap", description: "What happens to Earned Leave above the carry-forward cap at the checkpoint. Currently always lapses; there is no encashment or further carry-forward option built yet.", readOnly: true },
+  "leave.probation.monthly_accrual_days": { label: "Probation Leave: monthly accrual", description: "Combined leave credited each month to employees still on probation, in place of CL/SL/EL.", unit: "days/month" },
+  "leave.planned_leave.monthly_cap_days": { label: "Planned leave: monthly cap", description: "Maximum CL/SL/EL days an employee can take in a single month without requiring management override.", unit: "days" },
+  "leave.planned_leave.min_advance_notice_days": { label: "Planned leave: minimum notice", description: "How many days in advance CL/SL/EL must be applied for before it requires management override.", unit: "days" },
+  "leave.pms.monthly_days": { label: "Female PMS Leave: monthly days", description: "Days of Female PMS Leave granted per month.", unit: "days/month" },
+  "leave.pms.carry_forward": { label: "Female PMS Leave: allow carry-forward", description: "Whether unused PMS Leave carries forward to the next month." },
+  "leave.maternity.paid_months": { label: "Maternity Leave: paid months", description: "Number of fully paid months granted for maternity leave.", unit: "months" },
+  "leave.paternity.paid_working_days": { label: "Paternity Leave: paid working days", description: "Number of paid working days granted for paternity leave.", unit: "working days" },
+  "leave.miscarriage.paid_weeks": { label: "Miscarriage Leave: paid weeks", description: "Number of paid weeks granted for miscarriage leave.", unit: "weeks" },
+  "leave.comp_off.validity_months": { label: "Comp-Off: validity period", description: "How long an earned comp-off day stays usable before it expires.", unit: "months" },
+  "leave.comp_off.counts_against_planned_cap": { label: "Comp-Off: counts toward planned leave cap", description: "Whether using a comp-off day counts toward the monthly planned-leave cap." },
+  "leave.approval.stages": {
+    label: "Leave approval workflow",
+    description: "Who must approve a leave application before it's granted.",
+    options: [
+      { value: "MANAGER_THEN_HR", label: "Manager, then HR (both required)" },
+      { value: "HR", label: "HR only" },
+    ],
+  },
+  "leave.birthday_bonus.days": { label: "Birthday Bonus Leave: days", description: "Bonus leave days granted around an employee's birthday.", unit: "days" },
+  "leave.anniversary_bonus.days": { label: "Work Anniversary Bonus Leave: days", description: "Bonus leave days granted around an employee's work anniversary.", unit: "days" },
+  "attendance.shift.start_time": { label: "Shift start time", description: "The official start time of the standard shift, in 24-hour HH:MM format." },
+  "attendance.shift.end_time": { label: "Shift end time", description: "The official end time of the standard shift, in 24-hour HH:MM format." },
+  "attendance.shift.grace_minutes": { label: "Late arrival grace period", description: "Minutes after shift start an employee can still punch in without being marked late.", unit: "minutes" },
+  "attendance.shift.min_daily_hours": { label: "Minimum hours for a full day", description: "Hours an employee must work in a day to avoid a short-hours mark.", unit: "hours" },
+  "attendance.late_escalation.free_days_per_month": { label: "Red days: free per month", description: "How many late-or-short-hours days per month carry no penalty before escalation begins.", unit: "days" },
+  "attendance.late_escalation.day4_penalty": { label: "Red days: penalty on the 1st escalated day", description: "Penalty applied on the first red day after the free allowance is used up.", options: PENALTY_OPTIONS },
+  "attendance.late_escalation.day5_penalty": { label: "Red days: penalty on the 2nd escalated day", description: "Penalty applied on the second red day after the free allowance is used up.", options: PENALTY_OPTIONS },
+  "attendance.late_escalation.day6_plus_penalty": { label: "Red days: penalty from the 3rd escalated day onward", description: "Penalty applied on every red day after that, repeating for the rest of the month.", options: PENALTY_OPTIONS },
+  "attendance.late_escalation.counts_all_red_days": { label: "Red days: count late arrival and short hours together", description: "If on, a day that's both late and short-hours still only counts as one red day toward escalation." },
+  "statutory.esi_wage_ceiling_monthly": { label: "ESI wage ceiling", description: "Monthly gross salary below which ESI (Employee State Insurance) applies.", unit: "₹/month" },
+  "ctc.basic_da_percent_of_ctc": { label: "CTC breakup: Basic + DA share", description: "Share of annual CTC allocated to Basic pay plus Dearness Allowance.", unit: "% of CTC" },
+  "ctc.hra_percent_of_basic_da": { label: "CTC breakup: HRA share", description: "House Rent Allowance as a share of Basic + DA.", unit: "% of Basic+DA" },
+  "ctc.conveyance_annual": { label: "CTC breakup: Conveyance Allowance", description: "Fixed annual Conveyance Allowance.", unit: "₹/year" },
+  "ctc.medical_annual": { label: "CTC breakup: Medical Allowance", description: "Fixed annual Medical Allowance.", unit: "₹/year" },
+  "ctc.pt_annual": { label: "CTC breakup: Professional Tax", description: "Fixed annual Professional Tax deduction.", unit: "₹/year" },
+  "ctc.pf_employee_percent_of_basic_da": { label: "CTC breakup: Employee PF contribution", description: "Employee's Provident Fund contribution as a share of Basic + DA.", unit: "% of Basic+DA" },
+  "ctc.pf_employer_percent_of_basic_da": { label: "CTC breakup: Employer PF contribution", description: "Employer's Provident Fund contribution as a share of Basic + DA.", unit: "% of Basic+DA" },
+  "ctc.gratuity_percent_of_basic_da": { label: "CTC breakup: Gratuity", description: "Gratuity provision as a share of Basic + DA.", unit: "% of Basic+DA" },
+  "ctc.esi_employee_percent_of_gross": { label: "CTC breakup: Employee ESI contribution", description: "Employee's ESI contribution as a share of gross salary (only for employees under the ESI wage ceiling).", unit: "% of gross" },
+  "ctc.esi_employer_percent_of_gross": { label: "CTC breakup: Employer ESI contribution", description: "Employer's ESI contribution as a share of gross salary (only for employees under the ESI wage ceiling).", unit: "% of gross" },
+  "statutory.missing_data_grace_period_days": { label: "Grace period for missing statutory data", description: "Days after joining before HR is alerted about missing EPF/ESI/Nomination data.", unit: "days" },
+  "notice_period.manager.probation_months": { label: "Notice period: managers on probation", description: "Notice period a manager must serve while on probation.", unit: "months" },
+  "notice_period.manager.confirmed_months": { label: "Notice period: confirmed managers", description: "Notice period a confirmed manager must serve.", unit: "months" },
+  "notice_period.employee.probation_months": { label: "Notice period: employees on probation", description: "Notice period a non-manager employee must serve while on probation.", unit: "months" },
+  "notice_period.employee.confirmed_months": { label: "Notice period: confirmed employees", description: "Notice period a confirmed non-manager employee must serve.", unit: "months" },
+  "notice_period.applies_to_interns_contractors": { label: "Notice period applies to interns and contractors", description: "Whether the standard notice period requirement also applies to interns and contractors." },
+  "notification.birthday.lead_days": { label: "Birthday reminders: sent before", description: "Days before an employee's birthday that a reminder notification goes out (can list more than one).", unit: "days before" },
+  "notification.anniversary.lead_days": { label: "Anniversary reminders: sent before", description: "Days before a work anniversary that a reminder notification goes out (can list more than one).", unit: "days before" },
+  "notification.probation_deadline.lead_days": { label: "Probation deadline reminders: sent before", description: "Days before a probation end date that a reminder notification goes out (can list more than one).", unit: "days before" },
+  "notification.comp_off_expiry.lead_days": { label: "Comp-off expiry reminders: sent before", description: "Days before an earned comp-off day expires that a reminder notification goes out.", unit: "days before" },
+  "notification.leave_approval_escalation.hours": { label: "Leave approval reminder", description: "Hours a leave request can sit pending before the approver gets a reminder notification.", unit: "hours" },
+  "grievance.sla_days": { label: "Issue resolution: target turnaround", description: "Days HR has to resolve a raised issue before it's flagged overdue.", unit: "days" },
+};
+
+export function fieldMeta(key: string): PolicyFieldMeta {
+  return POLICY_FIELD_META[key] ?? { label: key, description: "" };
+}

@@ -26,6 +26,14 @@ import pmgRoutes from "./routes/pmg.routes";
 import notificationRoutes from "./routes/notificationRoutes";
 import policyConfigRoutes from "./routes/policyConfigRoutes";
 import leaveRoutes from "./routes/leaveRoutes";
+import attendanceRoutes from "./routes/attendanceRoutes";
+import employeeDocumentRoutes from "./routes/employeeDocumentRoutes";
+import grievanceRoutes from "./routes/grievanceRoutes";
+import policyDocumentRoutes from "./routes/policyDocumentRoutes";
+
+import flagRoutes from "./routes/flag.routes";
+import pmgUploadRoutes from "./routes/pmgUpload.routes";
+
 
 const app = express();
 app.use(
@@ -67,6 +75,13 @@ app.use("/api/finance", financeRoutes);
 app.use("/api", notificationRoutes);
 app.use("/api", policyConfigRoutes);
 app.use("/api", leaveRoutes);
+app.use("/api", attendanceRoutes);
+app.use("/api", employeeDocumentRoutes);
+app.use("/api", grievanceRoutes);
+app.use("/api", policyDocumentRoutes);
+
+app.use("/api", flagRoutes);
+app.use("/api", pmgUploadRoutes);
 
 export default app;
 

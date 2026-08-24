@@ -6,7 +6,7 @@ export const getAllAssetAssignments = async (params?: { search?: string; limit?:
     if (typeof params?.offset === 'number') qs.set('offset', String(params.offset));
 
     const url = `/api/assets/assignments${qs.toString() ? `?${qs.toString()}` : ''}`;
-    const response = await fetch(url);
+    const response = await fetch(url, { credentials: 'same-origin' });
     if (!response.ok) {
       throw new Error(`Error: ${response.status}`);
     }
@@ -20,7 +20,7 @@ export const getAllAssetAssignments = async (params?: { search?: string; limit?:
 
 export const getAssetAssignmentByEmployee = async (employeeId: string) => {
   try {
-    const response = await fetch(`/api/assets/assignments/${encodeURIComponent(employeeId)}`);
+    const response = await fetch(`/api/assets/assignments/${encodeURIComponent(employeeId)}`, { credentials: 'same-origin' });
     if (!response.ok) {
       throw new Error(`Error: ${response.status}`);
     }
@@ -40,7 +40,7 @@ export const getAllVendorAssetRecords = async (params?: { search?: string; limit
     if (typeof params?.offset === 'number') qs.set('offset', String(params.offset));
 
     const url = `/api/assets/vendor-assets${qs.toString() ? `?${qs.toString()}` : ''}`;
-    const response = await fetch(url);
+    const response = await fetch(url, { credentials: 'same-origin' });
     if (!response.ok) {
       throw new Error(`Error: ${response.status}`);
     }
@@ -54,7 +54,7 @@ export const getAllVendorAssetRecords = async (params?: { search?: string; limit
 
 export const getVendorAssetRecordById = async (recordId: string) => {
   try {
-    const response = await fetch(`/api/assets/vendor-assets/${encodeURIComponent(recordId)}`);
+    const response = await fetch(`/api/assets/vendor-assets/${encodeURIComponent(recordId)}`, { credentials: 'same-origin' });
     if (!response.ok) {
       throw new Error(`Error: ${response.status}`);
     }
@@ -68,11 +68,11 @@ export const getVendorAssetRecordById = async (recordId: string) => {
 
 export const submitITAssetAssignment = async (payload: any) => {
   try {
-    const response = await fetch('/api/assets/assignments', {
-      method: 'POST',
+    const response = await fetch('/api/assets/assignments', { method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
+
       body: JSON.stringify(payload),
     });
     if (!response.ok) {
@@ -89,6 +89,7 @@ export const submitGeneralAssetRecord = async (payload: any) => {
   try {
     const response = await fetch('/api/assets/vendor-assets', {
       method: 'POST',
+       credentials: "same-origin",
       headers: {
         'Content-Type': 'application/json',
       },

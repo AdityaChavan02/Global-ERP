@@ -9,7 +9,13 @@ const prisma = new PrismaClient();
 
 // HRMS spec 5.5: "HR/Admin only — generation and viewing of generated
 // offer letters for any candidate." Applies to all three routes below.
-router.use(authMiddleware, requireAuth, requireRole(Role.HR, Role.ADMIN));
+// Scoped to "/offer-letters" specifically (not a bare router.use) because
+// this router is mounted at the shared "/api" prefix alongside many others
+// (see app.ts) — an unscoped router.use() here would run for every request
+// that reaches this router regardless of path, including ones meant for
+// routers mounted later (e.g. leave, notifications), 403-ing non-HR/ADMIN
+// users out of completely unrelated endpoints.
+router.use("/offer-letters", authMiddleware, requireAuth, requireRole(Role.HR, Role.ADMIN));
 
 // Get all offer letters
 router.get("/offer-letters", async (req, res) => {

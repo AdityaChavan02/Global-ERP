@@ -216,3 +216,68 @@ export async function listPendingApprovalsForApprover(empno: string, role: Role)
     }
     return matches;
 }
+
+export type PendingApprovalItem =
+    | {
+          approvalRequestId: string;
+          entityType: typeof ApprovalEntityType.LEAVE_APPLICATION;
+          applicantId: string;
+          applicantName: string;
+          stage: ApprovalStage;
+          createdAt: Date;
+          leaveApplication: NonNullable<Awaited<ReturnType<typeof prisma.leaveApplication.findFirst>>>;
+      }
+    | {
+          approvalRequestId: string;
+          entityType: typeof ApprovalEntityType.COMP_OFF_WORK_REQUEST;
+          applicantId: string;
+          applicantName: string;
+          stage: ApprovalStage;
+          createdAt: Date;
+          compOffCredit: NonNullable<Awaited<ReturnType<typeof prisma.compOffCredit.findFirst>>>;
+      };
+
+/**
+ * The unified "my approval queue" view (HRMS spec Section 7 / 5.7.6): every
+ * pending item this employee can currently act on, across every entity type
+ * the approval engine drives — not just leave. `listPendingApprovalsForMe`
+ * (leaveController) predates this and only ever joined LeaveApplication,
+ * which silently dropped comp-off work requests from a manager's queue even
+ * though the underlying engine already tracked them generically. Reimbursement
+ * is intentionally excluded — that feature doesn't exist yet.
+ */
+export async function listPendingApprovalItemsForApprover(empno: string, role: Role): Promise<PendingApprovalItem[]> {
+    const requestIds = await listPendingApprovalsForApprover(empno, role);
+    if (requestIds.length === 0) return [];
+
+    const requests = await prisma.approvalRequest.findMany({
+        where: { id: { in: requestIds } },
+        include: { applicant: { select: { name: true } } },
+    });
+
+    const leaveRequestIds = requests.filter((r) => r.entityType === ApprovalEntityType.LEAVE_APPLICATION).map((r) => r.id);
+    const compOffRequestIds = requests.filter((r) => r.entityType === ApprovalEntityType.COMP_OFF_WORK_REQUEST).map((r) => r.id);
+
+    const [leaveApps, compOffCredits] = await Promise.all([
+        leaveRequestIds.length ? prisma.leaveApplication.findMany({ where: { approvalRequestId: { in: leaveRequestIds } } }) : Promise.resolve([]),
+        compOffRequestIds.length ? prisma.compOffCredit.findMany({ where: { workApprovalRequestId: { in: compOffRequestIds } } }) : Promise.resolve([]),
+    ]);
+
+    const leaveByRequestId = new Map(leaveApps.map((a) => [a.approvalRequestId as string, a]));
+    const compOffByRequestId = new Map(compOffCredits.map((c) => [c.workApprovalRequestId as string, c]));
+
+    const items: PendingApprovalItem[] = [];
+    for (const r of requests) {
+        const stage = r.stages[r.currentStageIndex];
+        if (r.entityType === ApprovalEntityType.LEAVE_APPLICATION) {
+            const app = leaveByRequestId.get(r.id);
+            if (!app) continue;
+            items.push({ approvalRequestId: r.id, entityType: ApprovalEntityType.LEAVE_APPLICATION, applicantId: r.applicantId, applicantName: r.applicant.name, stage, createdAt: r.createdAt, leaveApplication: app });
+        } else if (r.entityType === ApprovalEntityType.COMP_OFF_WORK_REQUEST) {
+            const credit = compOffByRequestId.get(r.id);
+            if (!credit) continue;
+            items.push({ approvalRequestId: r.id, entityType: ApprovalEntityType.COMP_OFF_WORK_REQUEST, applicantId: r.applicantId, applicantName: r.applicant.name, stage, createdAt: r.createdAt, compOffCredit: credit });
+        }
+    }
+    return items.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}

@@ -14,12 +14,9 @@ import {
   Sparkles,
   Upload,
   Trash2,
-  LayoutDashboard,
-  Users
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import ThemeToggle from "../../theme/ThemeToggle";
 import { useTheme } from "../../theme/use-theme";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -786,7 +783,16 @@ const formatCellData = (cellData: any) => {
   return cellData;
 };
 
-export default function Chat() {
+interface ChatProps {
+  /** "page": rendered full-page from the sidebar's AI Chat item, keeps its own
+   * chat-history aside. "panel": rendered inside the Copilot right panel,
+   * compact, no chat-history aside (AppShell's own sidebar covers navigation).
+   * Both variants drop the old department-links/logout/theme-toggle header,
+   * since AppShell's TopNavbar now owns that everywhere. */
+  variant?: "page" | "panel";
+}
+
+export default function Chat({ variant = "page" }: ChatProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 
@@ -798,7 +804,7 @@ export default function Chat() {
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [chatHistory, setChatHistory] = useState<ChatHistory[]>([]);
   const [currentChatId, setCurrentChatId] = useState<number | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -1699,9 +1705,10 @@ export default function Chat() {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="h-screen w-full flex overflow-hidden bg-background" style={{ fontFamily: "Montserrat, sans-serif" }}>
+    <div className="h-full w-full flex overflow-hidden bg-background" style={{ fontFamily: "Montserrat, sans-serif" }}>
 
       {/* ════════ SIDEBAR ════════ */}
+      {variant === "page" && (
       <aside className={`${sidebarOpen ? "w-64" : "w-0"} flex-shrink-0 bg-sidebar border-r border-border transition-all duration-300 overflow-hidden flex flex-col`}>
         <div className="flex items-center justify-between px-3 pt-4 pb-2">
           <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 logo-vibrant" style={{ background: "linear-gradient(135deg, var(--primary), #0dc74b)" }}>
@@ -1883,6 +1890,7 @@ export default function Chat() {
           </Dialog.Root>
         </div>
       </aside>
+      )}
 
       {/* ════════ UPLOAD DATA MODAL ════════ */}
       {uploadModalOpen && (
@@ -2624,6 +2632,7 @@ export default function Chat() {
 
       {/* ════════ MAIN PANEL ════════ */}
       <div className="flex-1 flex flex-col min-w-0 bg-background">
+        {variant === "page" && (
         <header className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
@@ -2632,121 +2641,8 @@ export default function Chat() {
               <span className="text-foreground font-semibold" style={{ fontFamily: "Montserrat, sans-serif", fontSize: "1rem" }}>{departmentLabel}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/hrms"
-              className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-              style={{ backgroundColor: "#010073" }}
-            >
-              <Users className="w-4 h-4" />
-              <span>HR System</span>
-            </Link>
-            {departmentLabel === "Admin" && (
-              <Link
-                to="/admin-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Admin Dashboard</span>
-              </Link>
-            )}
-            {departmentLabel === "Export" && (
-              <Link
-                to="/export-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Export Dashboard</span>
-              </Link>
-            )}
-            {departmentLabel === "Procurement" && (
-              <Link
-                to="/procurement-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Procurement Dashboard</span>
-              </Link>
-            )}
-            {departmentLabel === "PMG" && (
-              <Link
-                to="/pmg-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>PMG Dashboard</span>
-              </Link>
-            )}
-            {departmentLabel === "Structural" && (
-              <Link
-                to="/structural-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Structural Dashboard</span>
-              </Link>
-            )}
-            {(departmentLabel === "Finance" || departmentLabel === "dept-fin" || departmentLabel === "dept-finance") && (
-              <Link
-                to="/finance-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Finance Dashboard</span>
-              </Link>
-            )}
-            {(departmentLabel === "Architecture" || departmentLabel === "Architectural") && (
-              <Link
-                to="/architecture-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Architecture Dashboard</span>
-              </Link>
-            )}
-            {departmentLabel === "Mechanical" && (
-              <Link
-                to="/mechanical-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Mechanical Dashboard</span>
-              </Link>
-            )}
-            {departmentLabel === "Electrical" && (
-              <Link
-                to="/electrical-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Electrical Dashboard</span>
-              </Link>
-            )}
-            {(departmentLabel === "Plumbing" || departmentLabel === "Plumbing & FF") && (
-              <Link
-                to="/plumbing-dashboard"
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-all shadow-sm hover:shadow-md cursor-pointer hover:opacity-95"
-                style={{ backgroundColor: "#0dc74b" }}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Plumbing & FF Dashboard</span>
-              </Link>
-            )}
-            <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors border border-transparent hover:border-border">
-              <LogOut className="w-4 h-4" /><span className="hidden sm:inline">Logout</span>
-            </button>
-            <ThemeToggle />
-          </div>
         </header>
+        )}
 
         <div className="flex-1 overflow-y-auto" onClick={() => { setFileOptionsOpen(false); }}>
           {messages.length === 0 ? (

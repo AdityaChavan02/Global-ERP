@@ -31,13 +31,58 @@ import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
 import PayslipGenerationHrms from "./components/hrms/PayslipGenerationHrms";
 import MySalaryStructure from "./components/hrms/MySalaryStructure";
 import EmployeeSalaryDetail from "./components/hrms/EmployeeSalaryDetail";
+import LeaveHrms from "./components/hrms/LeaveHrms";
+import PolicyConfigHrms from "./components/hrms/PolicyConfigHrms";
+import AttendanceHrms from "./components/hrms/AttendanceHrms";
+import DocumentsHrms from "./components/hrms/DocumentsHrms";
+import GrievanceHrms from "./components/hrms/GrievanceHrms";
+import MyPayslips from "./components/hrms/MyPayslips";
+import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
+import AppShell from "./components/shell/AppShell";
+import DashboardHome from "./components/shell/DashboardHome";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
-  { path: "/delivery-head-dashboard", Component: DeliveryHeadDashboard },
 
-  { path: "/chat", Component: Chat },
-  { path: "/admin-dashboard", Component: AdminDashboard },
+  // Unified app shell (navbar + left sidebar + Copilot panel): dashboard,
+  // AI chat, and every HRMS page live here now, all reachable from one
+  // consistent sidebar instead of separate full-page dashboards.
+  {
+    Component: AppShell,
+    children: [
+      { path: "/dashboard", Component: DashboardHome },
+      { path: "/chat", Component: Chat },
+      { path: "/hrms", Component: EmployeeMasterList },
+      { path: "/hrms/employees", Component: EmployeeMasterList },
+      { path: "/hrms/onboarding", Component: OnboardingHrms },
+      { path: "/hrms/offer-letters", Component: OfferLettersHrms },
+      { path: "/hrms/payroll", Component: PayslipGenerationHrms },
+      { path: "/hrms/my-salary", Component: MySalaryStructure },
+      { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
+      { path: "/hrms/leave", Component: LeaveHrms },
+      { path: "/hrms/policy", Component: PolicyConfigHrms },
+      { path: "/hrms/attendance", Component: AttendanceHrms },
+      { path: "/hrms/documents", Component: DocumentsHrms },
+      { path: "/hrms/grievance", Component: GrievanceHrms },
+      { path: "/hrms/my-payslips", Component: MyPayslips },
+      { path: "/hrms/company-policies", Component: CompanyPoliciesHrms },
+      { path: "/mechanical-dashboard", Component: MechanicalDashboard },
+      { path: "/electrical-dashboard", Component: ElectricalDashboard },
+      { path: "/plumbing-dashboard", Component: PlumbingDashboard },
+      { path: "/architecture-dashboard", Component: ArchitectureDashboard },
+      { path: "/structural-dashboard", Component: StructuralDashboard },
+      { path: "/finance-dashboard", Component: FinanceDashboard },
+      { path: "/export-dashboard", Component: ExportDashboard },
+      { path: "/delivery-head-dashboard", Component: DeliveryHeadDashboard },
+      { path: "/admin-dashboard", Component: AdminDashboard },
+      { path: "/vendor-management", Component: ProcurementDashboard },
+      { path: "/procurement-dashboard", Component: ProcurementDashboard },
+      { path: "/pmg-dashboard", Component: PMGDashboard },
+    ],
+  },
+
+  // Standalone pages reached without the internal app shell: external
+  // vendor/candidate-facing forms and post-login utility pages.
   { path: "/asset-management", Component: AssetManagementForm },
   { path: "/asset-profile/:employeeId", Component: AssetProfile },
   { path: "/vendor-profile/:recordId", Component: VendorAssetProfile },
@@ -50,38 +95,10 @@ export const router = createBrowserRouter([
   { path: "/export/inquiry-form", Component: ExportInquiryForms },
   // Export Inquiry — package-based multi-form portal
   { path: "/export/inquiry", Component: ExportInquiryFormPage },
-  // Export Dashboard (EXIM team)
-  { path: "/export-dashboard", Component: ExportDashboard },
   // Admin HR forms
   { path: "/esi-form", Component: ESIForm1 },
   { path: "/epf-form", Component: EPFDeclarationForm },
   { path: "/nomination-form", Component: EPFForm2 },
-  // Procurement / Vendor management
-  { path: "/vendor-management", Component: ProcurementDashboard },
-  { path: "/procurement-dashboard", Component: ProcurementDashboard },
-  { path: "/pmg-dashboard", Component: PMGDashboard },
   { path: "/vendor-registration", Component: VendorRegistrationPage },
   { path: "/vendor-registration-success", Component: VendorRegistrationSuccess },
-  // Structural Engineering Department
-  { path: "/structural-dashboard", Component: StructuralDashboard },
-  // Finance & Accounts Department
-  { path: "/finance-dashboard", Component: FinanceDashboard },
-  // Architectural Department
-  { path: "/architecture-dashboard", Component: ArchitectureDashboard },
-  // Mechanical Department
-  { path: "/mechanical-dashboard", Component: MechanicalDashboard },
-  // Electrical Department
-  { path: "/electrical-dashboard", Component: ElectricalDashboard },
-  // Plumbing & FF Department
-  { path: "/plumbing-dashboard", Component: PlumbingDashboard },
-  // HR System (HRMS) — reachable from both the HR/Admin side and the
-  // Employee side; role-based access is enforced server-side per endpoint.
-  { path: "/hrms", Component: EmployeeMasterList },
-  { path: "/hrms/employees", Component: EmployeeMasterList },
-  { path: "/hrms/onboarding", Component: OnboardingHrms },
-  { path: "/hrms/offer-letters", Component: OfferLettersHrms },
-  { path: "/hrms/payroll", Component: PayslipGenerationHrms },
-  { path: "/hrms/my-salary", Component: MySalaryStructure },
-  { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
 ]);
-
