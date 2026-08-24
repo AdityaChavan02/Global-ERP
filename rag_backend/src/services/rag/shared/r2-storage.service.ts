@@ -11,9 +11,9 @@
  *   SUPABASE_SERVICE_KEY — Your Supabase service role key
  */
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import WebSocket from 'ws';
 import * as fs from 'fs';
 import * as path from 'path';
+const WebSocket = require('ws');
 
 // Polyfill WebSocket for Supabase Realtime in Node.js (< 22)
 if (typeof globalThis.WebSocket === 'undefined') {
