@@ -275,7 +275,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: (f: FormState) => void; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
-  const photoUrl = form.photo ? URL.createObjectURL(form.photo) : form.photoDataUrl;
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoUrl = (form.photo ? URL.createObjectURL(form.photo) : null) || form.photoDataUrl;
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
     const updated = [...form.family];
@@ -289,7 +290,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
       <div className="flex justify-end">
         <div
           onClick={() => photoRef.current?.click()}
-          className="w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center"
+          className="relative w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center overflow-hidden"
         >
           {photoUrl ? (
             <img
@@ -303,6 +304,14 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               <span className="text-xs text-gray-400">Photograph</span>
             </>
           )}
+
+          {uploadingPhoto && (
+            <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white text-[10px] gap-1 backdrop-blur-[1px]">
+              <span className="animate-spin text-xs">⏳</span>
+              <span>Uploading...</span>
+            </div>
+          )}
+
           <input
             ref={photoRef}
             type="file"
@@ -311,12 +320,16 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
             onChange={async (e) => {
               const file = e.target.files?.[0];
               if (file) {
+                // Keep local File in form.photo for instant preview without flickering
                 setForm((prev) => ({ ...prev, photo: file }));
+                setUploadingPhoto(true);
                 try {
                   const res = await uploadImage(file, 'onboarding-photos');
-                  setForm((prev) => ({ ...prev, photo: null, photoDataUrl: res.downloadURL }));
+                  setForm((prev) => ({ ...prev, photoDataUrl: res.downloadURL }));
                 } catch (err) {
                   console.error("Photo upload to Supabase failed:", err);
+                } finally {
+                  setUploadingPhoto(false);
                 }
               }
             }}
