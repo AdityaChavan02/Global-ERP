@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Check, Upload } from 'lucide-react';
 import { useFormNavigation } from "../hooks/useFormNavigation";
+import { uploadImage } from "../utils/supabaseStorage";
 
 // ─── Stepper Steps ────────────────────────────────────────────────────────────
 
@@ -238,7 +239,13 @@ const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> =
   const { photo, ...rest } = form;
   let photoDataUrl = form.photoDataUrl ?? null;
   if (photo) {
-    photoDataUrl = await readFileAsDataUrl(photo);
+    try {
+      const result = await uploadImage(photo, 'onboarding-photos');
+      photoDataUrl = result.downloadURL;
+    } catch (err) {
+      console.warn("Supabase photo upload fallback to data URL:", err);
+      photoDataUrl = await readFileAsDataUrl(photo);
+    }
   }
   return { ...rest, photoDataUrl };
 };
@@ -301,7 +308,18 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={(e) => setForm({ ...form, photo: e.target.files?.[0] ?? null, photoDataUrl: null })}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                setForm((prev) => ({ ...prev, photo: file }));
+                try {
+                  const res = await uploadImage(file, 'onboarding-photos');
+                  setForm((prev) => ({ ...prev, photo: null, photoDataUrl: res.downloadURL }));
+                } catch (err) {
+                  console.error("Photo upload to Supabase failed:", err);
+                }
+              }
+            }}
           />
         </div>
       </div>
