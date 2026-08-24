@@ -237,17 +237,7 @@ const readFileAsDataUrl = (file: File) =>
 
 const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> => {
   const { photo, ...rest } = form;
-  let photoDataUrl = form.photoDataUrl ?? null;
-  if (photo) {
-    try {
-      const result = await uploadImage(photo, 'onboarding-photos');
-      photoDataUrl = result.downloadURL;
-    } catch (err) {
-      console.warn("Supabase photo upload fallback to data URL:", err);
-      photoDataUrl = await readFileAsDataUrl(photo);
-    }
-  }
-  return { ...rest, photoDataUrl };
+  return rest;
 };
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
@@ -273,17 +263,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 // ─── Page 1 — Personal Info ───────────────────────────────────────────────────
 
-function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: (f: FormState) => void; showEmployeeNumber?: boolean }) {
+function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [localPreview, setLocalPreview] = useState<string | null>(null);
-
-  const displayUrl = localPreview || form.photoDataUrl;
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
     const updated = [...form.family];
     updated[index] = { ...updated[index], [key]: value };
-    setForm({ ...form, family: updated });
+    setForm((prev) => ({ ...prev, family: updated }));
   };
 
   return (
@@ -294,9 +281,9 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
           onClick={() => photoRef.current?.click()}
           className="relative w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center overflow-hidden bg-gray-50"
         >
-          {displayUrl ? (
+          {form.photoDataUrl ? (
             <img
-              src={displayUrl}
+              src={form.photoDataUrl}
               alt="Photo"
               className="w-full h-full object-cover rounded-lg"
             />
@@ -323,22 +310,13 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               const file = e.target.files?.[0];
               if (!file) return;
 
-              // Generate stable local preview instantly (no ObjectURL memory leak/flicker)
-              try {
-                const dataUrl = await readFileAsDataUrl(file);
-                setLocalPreview(dataUrl);
-                setForm({ ...form, photo: file, photoDataUrl: dataUrl });
-              } catch (err) {
-                console.error("Local preview failed:", err);
-              }
-
               setUploadingPhoto(true);
-
               try {
                 const res = await uploadImage(file, 'onboarding-photos');
-                setForm({ ...form, photo: null, photoDataUrl: res.downloadURL });
+                setForm((prev) => ({ ...prev, photoDataUrl: res.downloadURL }));
               } catch (err) {
                 console.error("Photo upload to Supabase failed:", err);
+                alert("Failed to upload photo to Supabase. Please try again.");
               } finally {
                 setUploadingPhoto(false);
               }
