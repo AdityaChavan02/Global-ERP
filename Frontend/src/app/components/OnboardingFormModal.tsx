@@ -276,13 +276,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: (f: FormState) => void; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
 
-  const photoUrl = useMemo(() => {
-    if (form.photo) {
-      return URL.createObjectURL(form.photo);
-    }
-    return form.photoDataUrl ?? null;
-  }, [form.photo, form.photoDataUrl]);
+  const displayUrl = localPreview || form.photoDataUrl;
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
     const updated = [...form.family];
@@ -296,11 +292,11 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
       <div className="flex justify-end">
         <div
           onClick={() => photoRef.current?.click()}
-          className="relative w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center overflow-hidden"
+          className="relative w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center overflow-hidden bg-gray-50"
         >
-          {photoUrl ? (
+          {displayUrl ? (
             <img
-              src={photoUrl}
+              src={displayUrl}
               alt="Photo"
               className="w-full h-full object-cover rounded-lg"
             />
@@ -327,18 +323,22 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               const file = e.target.files?.[0];
               if (!file) return;
 
-              setForm({ ...form, photo: file });
+              // Generate stable local preview instantly (no ObjectURL memory leak/flicker)
+              try {
+                const dataUrl = await readFileAsDataUrl(file);
+                setLocalPreview(dataUrl);
+                setForm({ ...form, photo: file, photoDataUrl: dataUrl });
+              } catch (err) {
+                console.error("Local preview failed:", err);
+              }
+
               setUploadingPhoto(true);
 
               try {
                 const res = await uploadImage(file, 'onboarding-photos');
-                setForm({ ...form, photo: file, photoDataUrl: res.downloadURL });
+                setForm({ ...form, photo: null, photoDataUrl: res.downloadURL });
               } catch (err) {
                 console.error("Photo upload to Supabase failed:", err);
-                try {
-                  const dataUrl = await readFileAsDataUrl(file);
-                  setForm({ ...form, photo: file, photoDataUrl: dataUrl });
-                } catch (e) {}
               } finally {
                 setUploadingPhoto(false);
               }
