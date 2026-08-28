@@ -38,7 +38,6 @@ import DocumentsHrms from "./components/hrms/DocumentsHrms";
 import GrievanceHrms from "./components/hrms/GrievanceHrms";
 import MyPayslips from "./components/hrms/MyPayslips";
 import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
-import EmployeeMasterList from "./components/hrms/EmployeeMasterList";
 import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
 
@@ -54,7 +53,7 @@ export const router = createBrowserRouter([
       { path: "/dashboard", Component: DashboardHome },
       { path: "/chat", Component: Chat },
       { path: "/hrms", Component: AdminDashboard },
-      { path: "/hrms/employees", Component: EmployeeMasterList },
+      { path: "/hrms/employees", Component: AdminDashboard },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
