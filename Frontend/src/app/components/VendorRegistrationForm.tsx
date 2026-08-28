@@ -5,6 +5,8 @@ import {
   Building2, Download, FileText, X, Check,
 } from "lucide-react";
 import { uploadFile as uploadFileToR2 } from "../utils/supabaseStorage";
+import { buildNdaHtml } from "../utils/ndaPdfGenerator";
+import { generatePdfFromHtml } from "../utils/pdfGenerator";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1015,11 +1017,29 @@ export default function VendorRegistrationForm({
         </div>
         <div>
           <p className="text-[13px] font-semibold mb-1" style={{ color: "#078b35" }}>Step 1 — Download the NDA</p>
-          <p className="text-xs mb-3" style={{ color: "#2f8f55" }}>Click below to download the pre-filled NDA PDF.</p>
-          <a href={ndaDownloadUrl} download
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-[11px] font-semibold text-gray-600 hover:border-gray-400 transition-colors">
+          <p className="text-xs mb-3" style={{ color: "#2f8f55" }}>Click below to download the NDA as a PDF document.</p>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const html = buildNdaHtml();
+                const pdfFile = await generatePdfFromHtml(html, "COMPANY_NDA.pdf");
+                const url = URL.createObjectURL(pdfFile);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "COMPANY_NDA.pdf";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              } catch (err) {
+                console.error("NDA PDF generation failed:", err);
+                alert("Failed to generate NDA PDF. Please try again.");
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-[11px] font-semibold text-gray-600 hover:border-gray-400 transition-colors cursor-pointer">
             <Download className="w-3 h-3" /> Download NDA.pdf
-          </a>
+          </button>
         </div>
       </div>
 
