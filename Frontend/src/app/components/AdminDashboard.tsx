@@ -166,9 +166,6 @@ export default function AdminDashboard({
   const [masterLimit] = useState(20);
   const [masterTotal, setMasterTotal] = useState<number | null>(null);
   const [masterLoading, setMasterLoading] = useState(false);
-  // prevent TS unused variable errors after removing the right-side pagination
-  void masterTotal;
-  void masterLoading;
   const [assets, setAssets] = useState<AssetAssignment[]>([]);
   const [vendorAssets, setVendorAssets] = useState<VendorAssetRecord[]>([]);
   const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
@@ -463,7 +460,6 @@ export default function AdminDashboard({
   const loadData = async () => {
     try {
       await Promise.all([
-        fetchMasterPage(0, masterLimit, masterSearch),
         fetchItAssetsPage(0, itAssetLimit, itAssetSearch),
         fetchVendorAssetsPage(0, vendorAssetLimit, vendorAssetSearch),
       ]);
@@ -476,11 +472,17 @@ export default function AdminDashboard({
     loadData();
   }, []);
 
-  const fetchMasterPage = async (page: number, limit: number, search?: string) => {
+  const fetchMasterPage = async (page: number, limit: number, search?: string, department?: string) => {
     setMasterLoading(true);
     try {
       const offset = page * limit;
-      const res: any = await getEmployeesPaged({ search: search?.trim() || undefined, limit, offset });
+      const res: any = await getEmployeesPaged({
+        search: search?.trim() || undefined,
+        department: department === "All Departments" ? undefined : department,
+        includeExited: true,
+        limit,
+        offset,
+      });
       if (res && res.success) {
         setMasterData(res.data.map((m: any) => ({
           id: m.EMPNO,
@@ -537,18 +539,14 @@ export default function AdminDashboard({
   };
 
 
-  // Master search debounce
+  // Master Employee Data is paginated on the server so every employee can be
+  // reached without loading the full table into the browser at once.
   useEffect(() => {
-    setMasterPage(0);
     const t = setTimeout(() => {
-      fetchMasterPage(0, masterLimit, masterSearch);
+      fetchMasterPage(masterPage, masterLimit, masterSearch, masterDeptFilter);
     }, 300);
     return () => clearTimeout(t);
-  }, [masterSearch, masterLimit]);
-
-  useEffect(() => {
-    fetchMasterPage(masterPage, masterLimit, masterSearch);
-  }, [masterPage]);
+  }, [masterPage, masterLimit, masterSearch, masterDeptFilter]);
 
   // IT asset search debounce
   useEffect(() => {
@@ -714,25 +712,8 @@ export default function AdminDashboard({
     "EXPORT"
   ];
 
-  const filteredMasterData = useMemo(
-    () => {
-      const search = masterSearch.trim().toLowerCase();
-
-      return masterData.filter((record) => {
-        const departmentMatch =
-          masterDeptFilter === "All Departments" || (record.form.department || "").trim() === masterDeptFilter;
-
-        if (!departmentMatch) return false;
-        if (!search) return true;
-
-        const employeeNumber = (record.form.employeeNumber || "").toLowerCase();
-        const employeeName = (record.form.name || "").toLowerCase();
-
-        return employeeNumber.includes(search) || employeeName.includes(search);
-      });
-    },
-    [masterData, masterDeptFilter, masterSearch]
-  );
+  const filteredMasterData = masterData;
+  const masterPageCount = Math.max(1, Math.ceil((masterTotal || 0) / masterLimit));
 
   // Used to cross-reference AdminDashboard's onboarding-tab bulk state
   // (onboarding/esiForms/epfForms/nomForms), which moved to
@@ -1321,7 +1302,10 @@ export default function AdminDashboard({
                 <input
                   type="text"
                   value={masterSearch}
-                  onChange={(e) => setMasterSearch(e.target.value)}
+                  onChange={(e) => {
+                    setMasterSearch(e.target.value);
+                    setMasterPage(0);
+                  }}
                   placeholder="Search by employee no. or name"
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
                 />
@@ -1331,7 +1315,10 @@ export default function AdminDashboard({
                 <label className="block text-xs font-semibold text-gray-600 mb-1">Department</label>
                 <select
                   value={masterDeptFilter}
-                  onChange={(e) => setMasterDeptFilter(e.target.value)}
+                  onChange={(e) => {
+                    setMasterDeptFilter(e.target.value);
+                    setMasterPage(0);
+                  }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
                 >
                   {masterDepartments.map((department) => (
@@ -1359,7 +1346,13 @@ export default function AdminDashboard({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {filteredMasterData.length === 0 ? (
+                    {masterLoading ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">
+                          Loading employees…
+                        </td>
+                      </tr>
+                    ) : filteredMasterData.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees found for this department"}
@@ -1454,6 +1447,36 @@ export default function AdminDashboard({
                     )}
                   </tbody>
                 </table>
+              </div>
+              <div className="flex flex-col gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-gray-600">
+                  {masterTotal === null
+                    ? "Loading employee count…"
+                    : masterTotal === 0
+                      ? "No employees found"
+                      : <>Showing <strong>{masterPage * masterLimit + 1}–{Math.min((masterPage + 1) * masterLimit, masterTotal)}</strong> of <strong>{masterTotal}</strong> employees</>}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMasterPage((page) => Math.max(0, page - 1))}
+                    disabled={masterLoading || masterPage === 0}
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-[#010073] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-xs font-medium text-gray-600">
+                    Page {masterTotal === 0 ? 0 : masterPage + 1} of {masterTotal === 0 ? 0 : masterPageCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMasterPage((page) => Math.min(masterPageCount - 1, page + 1))}
+                    disabled={masterLoading || masterTotal === null || masterTotal === 0 || masterPage >= masterPageCount - 1}
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-[#010073] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             </div>
           </div>

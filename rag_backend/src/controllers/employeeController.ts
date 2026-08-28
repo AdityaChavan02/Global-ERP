@@ -294,8 +294,8 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
 // (HRMS spec 5.1 RBAC row) — anyone else gets 403.
 export const getEmployees = async (req: HrmsRequest, res: Response) => {
   try {
-    const { search, limit, offset, status, includeExited } = req.query as {
-      search?: string; limit?: string; offset?: string; status?: string; includeExited?: string;
+    const { search, limit, offset, status, includeExited, department } = req.query as {
+      search?: string; limit?: string; offset?: string; status?: string; includeExited?: string; department?: string;
     };
 
     const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
@@ -327,11 +327,13 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
         ? {}
         : { status: { not: "EXITED" as any } };
 
+    const departmentClause = department ? { department } : {};
+
     const scopeClause = isHrOrAdmin
       ? {}
       : { EMPNO: { in: Array.from(req.directReportEmpnos!) } };
 
-    const where = { ...searchClause, ...statusClause, ...scopeClause };
+    const where = { ...searchClause, ...statusClause, ...departmentClause, ...scopeClause };
 
     if (isHrOrAdmin) {
       const [total, employees] = await Promise.all([
