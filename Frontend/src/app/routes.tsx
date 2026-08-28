@@ -25,7 +25,7 @@ import MechanicalDashboard from "./components/MechanicalDashboard";
 import ElectricalDashboard from "./components/ElectricalDashboard";
 import PlumbingDashboard from "./components/PlumbingDashboard";
 import DeliveryHeadDashboard from "./components/DeliveryHeadDashboard";
-import EmployeeMasterList from "./components/hrms/EmployeeMasterList";
+
 import OnboardingHrms from "./components/hrms/OnboardingHrms";
 import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
 import PayslipGenerationHrms from "./components/hrms/PayslipGenerationHrms";
@@ -52,8 +52,8 @@ export const router = createBrowserRouter([
     children: [
       { path: "/dashboard", Component: DashboardHome },
       { path: "/chat", Component: Chat },
-      { path: "/hrms", Component: EmployeeMasterList },
-      { path: "/hrms/employees", Component: EmployeeMasterList },
+      { path: "/hrms", Component: AdminDashboard },
+      { path: "/hrms/employees", Component: AdminDashboard },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
