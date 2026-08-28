@@ -60,7 +60,7 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
 // Organisation-level HR tools: visible to HR/Admin only, under their own
 // sidebar section separate from their personal self-service items.
 export const HR_MANAGEMENT_ITEMS: NavItem[] = [
-  { id: "hr-employees", label: "Employee Master", path: "/admin-dashboard", icon: Users, visible: isHrOrAdmin },
+  { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHrOrAdmin },
   { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHrOrAdmin },
   { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHrOrAdmin },
   { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHrOrAdmin },

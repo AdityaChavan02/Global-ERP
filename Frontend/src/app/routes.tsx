@@ -41,6 +41,10 @@ import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
 import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
 
+function HrmsEmployeeMaster() {
+  return <AdminDashboard initialTab="master" showTabNavigation={false} />;
+}
+
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
 
@@ -53,7 +57,7 @@ export const router = createBrowserRouter([
       { path: "/dashboard", Component: DashboardHome },
       { path: "/chat", Component: Chat },
       { path: "/hrms", Component: AdminDashboard },
-      { path: "/hrms/employees", Component: AdminDashboard },
+      { path: "/hrms/employees", Component: HrmsEmployeeMaster },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
