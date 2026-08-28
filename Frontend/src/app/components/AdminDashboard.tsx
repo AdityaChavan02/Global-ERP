@@ -26,7 +26,6 @@ import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/as
 import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
 import VendorAssetProfile from "./VendorAssetProfile";
 import OfferLetterForm from "./OfferLetterForm";
-import AuditLogsViewer from "./AuditLogsViewer";
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import OfferLetterOutput from "./OfferLetterOutput";
 import RelievingForm from "./RelievingForm";
@@ -134,13 +133,6 @@ interface MasterRecord {
   form: StoredOnboardingForm;
 }
 
-type AdminDashboardTab = "master" | "assets" | "audit_logs" | "billing-collection" | "payslip";
-
-interface AdminDashboardProps {
-  initialTab?: AdminDashboardTab;
-  showTabNavigation?: boolean;
-}
-
 const formatDisplayDate = (value?: string | null) => {
   if (!value) return "—";
 
@@ -153,13 +145,10 @@ const getWarrantyDate = (row: { warrantyDate?: string | null; dateExpires?: stri
 
 
 
-export default function AdminDashboard({
-  initialTab = "master",
-  showTabNavigation = true,
-}: AdminDashboardProps) {
+export default function AdminDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<AdminDashboardTab>(initialTab);
+  const [tab, setTab] = useState<"master" | "assets" | "audit_logs" | "billing-collection" | "payslip">("master");
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
   const [masterSearch, setMasterSearch] = useState("");
@@ -854,30 +843,22 @@ export default function AdminDashboard({
   return (
     <div className="bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-lg font-bold text-gray-900 mb-6">{showTabNavigation ? "Admin Dashboard" : "Payslip Generator"}</h1>
-        {showTabNavigation && (
-          <div className="flex flex-wrap gap-2 mb-6 items-center">
-            {[
-              { id: "master", label: "Master Emp Data" },
-              { id: "assets", label: "Asset Management" },
-              { id: "audit_logs", label: "Audit Logs" },
-              { id: "billing-collection", label: "Billing & Collection" },
-              { id: "payslip", label: "Payslip Generator" },
-            ].map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setTab(item.id as AdminDashboardTab)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-blue-50 text-[#010073] border-[#010073]/30" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {tab === "audit_logs" && (
-          <AuditLogsViewer />
-        )}
+        <h1 className="text-lg font-bold text-gray-900 mb-6">Admin Dashboard</h1>
+        <div className="flex flex-wrap gap-2 mb-6 items-center">
+          {[
+            { id: "master", label: "Master Emp Data" },
+            { id: "assets", label: "Asset Management" },
+            { id: "billing-collection", label: "Billing & Collection" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id as typeof tab)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-blue-50 text-[#010073] border-[#010073]/30" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
         {tab === "payslip" && (
           <div className="space-y-6">

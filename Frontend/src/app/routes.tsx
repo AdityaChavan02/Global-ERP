@@ -28,6 +28,7 @@ import DeliveryHeadDashboard from "./components/DeliveryHeadDashboard";
 
 import OnboardingHrms from "./components/hrms/OnboardingHrms";
 import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
+import PayslipGenerationHrms from "./components/hrms/PayslipGenerationHrms";
 import MySalaryStructure from "./components/hrms/MySalaryStructure";
 import EmployeeSalaryDetail from "./components/hrms/EmployeeSalaryDetail";
 import LeaveHrms from "./components/hrms/LeaveHrms";
@@ -39,10 +40,6 @@ import MyPayslips from "./components/hrms/MyPayslips";
 import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
 import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
-
-function HrmsPayslipGenerator() {
-  return <AdminDashboard initialTab="payslip" showTabNavigation={false} />;
-}
 
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
@@ -59,7 +56,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/employees", Component: AdminDashboard },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
-      { path: "/hrms/payroll", Component: HrmsPayslipGenerator },
+      { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/my-salary", Component: MySalaryStructure },
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
       { path: "/hrms/leave", Component: LeaveHrms },
