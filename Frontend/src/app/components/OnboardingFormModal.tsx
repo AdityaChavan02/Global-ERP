@@ -237,13 +237,7 @@ const readFileAsDataUrl = (file: File) =>
 
 const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> => {
   const { photo, ...rest } = form;
-  let photoDataUrl = form.photoDataUrl ?? null;
-  if (photo && !photoDataUrl) {
-    try {
-      photoDataUrl = await readFileAsDataUrl(photo);
-    } catch (e) {}
-  }
-  return { ...rest, photoDataUrl };
+  return { ...rest };
 };
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
@@ -271,11 +265,20 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  // Use a ref for the local preview so it survives re-renders without causing them
+  const previewRef = useRef<string | null>(form.photoDataUrl ?? null);
+  const [, forceUpdate] = useState(0);
+
+  // The display URL: local preview ref first, then form state
+  const displayUrl = previewRef.current || form.photoDataUrl;
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
-    const updated = [...form.family];
-    updated[index] = { ...updated[index], [key]: value };
-    setForm((prev) => ({ ...prev, family: updated }));
+    setForm((prev) => {
+      const updated = [...prev.family];
+      updated[index] = { ...updated[index], [key]: value };
+      return { ...prev, family: updated };
+    });
   };
 
   return (
@@ -286,9 +289,9 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
           onClick={() => photoRef.current?.click()}
           className="relative w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center overflow-hidden bg-gray-50"
         >
-          {form.photoDataUrl ? (
+          {displayUrl ? (
             <img
-              src={form.photoDataUrl}
+              src={displayUrl}
               alt="Photo"
               className="w-full h-full object-cover rounded-lg"
             />
@@ -297,6 +300,13 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               <Upload className="w-5 h-5 text-gray-400 mb-1" />
               <span className="text-xs text-gray-400">Photograph</span>
             </>
+          )}
+
+          {uploadingPhoto && (
+            <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white text-[10px] gap-1 backdrop-blur-[1px]">
+              <span className="animate-spin text-xs">⏳</span>
+              <span>Uploading...</span>
+            </div>
           )}
 
           <input
@@ -308,11 +318,24 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               const file = e.target.files?.[0];
               if (!file) return;
 
+              // Step 1: Instant local preview via Base64 (stored in ref, won't flicker)
+              const localDataUrl = await readFileAsDataUrl(file);
+              previewRef.current = localDataUrl;
+              forceUpdate((n) => n + 1); // trigger one render to show preview
+
+              // Step 2: Upload to Supabase Storage in background
+              setUploadingPhoto(true);
               try {
-                const dataUrl = await readFileAsDataUrl(file);
-                setForm((prev) => ({ ...prev, photo: file, photoDataUrl: dataUrl }));
+                const res = await uploadImage(file, 'onboarding-photos');
+                // Store the Supabase public URL in form state
+                previewRef.current = res.downloadURL;
+                setForm((prev) => ({ ...prev, photo: null, photoDataUrl: res.downloadURL }));
               } catch (err) {
-                console.error("Failed to read photo file:", err);
+                console.error("Photo upload to Supabase failed:", err);
+                // Keep the local Base64 preview as fallback
+                setForm((prev) => ({ ...prev, photo: file, photoDataUrl: localDataUrl }));
+              } finally {
+                setUploadingPhoto(false);
               }
             }}
           />
@@ -324,33 +347,33 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
         <div className={sectionHeadClass}>Personal Details</div>
         <div className="space-y-3">
           <Field label="Full Name">
-            <input type="text" className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Enter full name" />
+            <input type="text" className={inputClass} value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} placeholder="Enter full name" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} placeholder="e.g. Indian" /></Field>
+            <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm((prev) => ({ ...prev, nationality: e.target.value }))} placeholder="e.g. Indian" /></Field>
             {showEmployeeNumber && (
-              <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-[#010073] bg-blue-50/50'} value={form.employeeNumber} onChange={(e) => setForm({ ...form, employeeNumber: e.target.value })} placeholder="EMP-XXXX" /></Field>
+              <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-[#010073] bg-blue-50/50'} value={form.employeeNumber} onChange={(e) => setForm((prev) => ({ ...prev, employeeNumber: e.target.value }))} placeholder="EMP-XXXX" /></Field>
             )}
-            <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm({ ...form, reportingManager: e.target.value })} /></Field>
-            <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></Field>
-            <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></Field>
-            <Field label="Grade"><input type="text" className={inputClass} value={form.grade} onChange={(e) => setForm({ ...form, grade: e.target.value })} /></Field>
+            <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm((prev) => ({ ...prev, reportingManager: e.target.value }))} /></Field>
+            <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))} /></Field>
+            <Field label="Date of Birth"><input type="date" className={inputClass} value={form.dateOfBirth} onChange={(e) => setForm((prev) => ({ ...prev, dateOfBirth: e.target.value }))} /></Field>
+            <Field label="Grade"><input type="text" className={inputClass} value={form.grade} onChange={(e) => setForm((prev) => ({ ...prev, grade: e.target.value }))} /></Field>
             <Field label="Marital Status">
-              <select className={inputClass} value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}>
+              <select className={inputClass} value={form.maritalStatus} onChange={(e) => setForm((prev) => ({ ...prev, maritalStatus: e.target.value }))}>
                 <option value="">Select...</option>
                 <option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option>
               </select>
             </Field>
-            <Field label="Designation"><input type="text" className={inputClass} value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} /></Field>
-            <Field label="PAN No."><input type="text" className={inputClass} value={form.panNo} onChange={(e) => setForm({ ...form, panNo: e.target.value })} placeholder="ABCDE1234F" /></Field>
+            <Field label="Designation"><input type="text" className={inputClass} value={form.designation} onChange={(e) => setForm((prev) => ({ ...prev, designation: e.target.value }))} /></Field>
+            <Field label="PAN No."><input type="text" className={inputClass} value={form.panNo} onChange={(e) => setForm((prev) => ({ ...prev, panNo: e.target.value }))} placeholder="ABCDE1234F" /></Field>
             <Field label="Blood Group">
-              <select className={inputClass} value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}>
+              <select className={inputClass} value={form.bloodGroup} onChange={(e) => setForm((prev) => ({ ...prev, bloodGroup: e.target.value }))}>
                 <option value="">Select...</option>
                 {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((g) => <option key={g}>{g}</option>)}
               </select>
             </Field>
-            <Field label="Aadhaar No."><input type="text" className={inputClass} value={form.aadhaar} onChange={(e) => setForm({ ...form, aadhaar: e.target.value })} placeholder="XXXX XXXX XXXX" maxLength={14} /></Field>
-            <Field label="Wedding Anniversary"><input type="date" className={inputClass} value={form.weddingAnniversary} onChange={(e) => setForm({ ...form, weddingAnniversary: e.target.value })} /></Field>
+            <Field label="Aadhaar No."><input type="text" className={inputClass} value={form.aadhaar} onChange={(e) => setForm((prev) => ({ ...prev, aadhaar: e.target.value }))} placeholder="XXXX XXXX XXXX" maxLength={14} /></Field>
+            <Field label="Wedding Anniversary"><input type="date" className={inputClass} value={form.weddingAnniversary} onChange={(e) => setForm((prev) => ({ ...prev, weddingAnniversary: e.target.value }))} /></Field>
           </div>
         </div>
       </div>
@@ -361,17 +384,17 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <p className="text-xs font-semibold text-gray-600">Present Address</p>
-            <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.presentAddress} onChange={(e) => setForm({ ...form, presentAddress: e.target.value })} /></Field>
-            <Field label="Telephone No."><input type="text" className={inputClass} value={form.presentTelephone} onChange={(e) => setForm({ ...form, presentTelephone: e.target.value })} /></Field>
-            <Field label="Mobile No."><input type="text" className={inputClass} value={form.presentMobile} onChange={(e) => setForm({ ...form, presentMobile: e.target.value })} /></Field>
-            <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.presentEmail} onChange={(e) => setForm({ ...form, presentEmail: e.target.value })} /></Field>
+            <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.presentAddress} onChange={(e) => setForm((prev) => ({ ...prev, presentAddress: e.target.value }))} /></Field>
+            <Field label="Telephone No."><input type="text" className={inputClass} value={form.presentTelephone} onChange={(e) => setForm((prev) => ({ ...prev, presentTelephone: e.target.value }))} /></Field>
+            <Field label="Mobile No."><input type="text" className={inputClass} value={form.presentMobile} onChange={(e) => setForm((prev) => ({ ...prev, presentMobile: e.target.value }))} /></Field>
+            <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.presentEmail} onChange={(e) => setForm((prev) => ({ ...prev, presentEmail: e.target.value }))} /></Field>
           </div>
           <div className="space-y-2">
             <p className="text-xs font-semibold text-gray-600">Permanent Address</p>
-            <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.permanentAddress} onChange={(e) => setForm({ ...form, permanentAddress: e.target.value })} /></Field>
-            <Field label="Telephone No."><input type="text" className={inputClass} value={form.permanentTelephone} onChange={(e) => setForm({ ...form, permanentTelephone: e.target.value })} /></Field>
-            <Field label="Mobile No."><input type="text" className={inputClass} value={form.permanentMobile} onChange={(e) => setForm({ ...form, permanentMobile: e.target.value })} /></Field>
-            <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.permanentEmail} onChange={(e) => setForm({ ...form, permanentEmail: e.target.value })} /></Field>
+            <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.permanentAddress} onChange={(e) => setForm((prev) => ({ ...prev, permanentAddress: e.target.value }))} /></Field>
+            <Field label="Telephone No."><input type="text" className={inputClass} value={form.permanentTelephone} onChange={(e) => setForm((prev) => ({ ...prev, permanentTelephone: e.target.value }))} /></Field>
+            <Field label="Mobile No."><input type="text" className={inputClass} value={form.permanentMobile} onChange={(e) => setForm((prev) => ({ ...prev, permanentMobile: e.target.value }))} /></Field>
+            <Field label="Personal Email ID"><input type="email" className={inputClass} value={form.permanentEmail} onChange={(e) => setForm((prev) => ({ ...prev, permanentEmail: e.target.value }))} /></Field>
           </div>
         </div>
       </div>
@@ -380,11 +403,11 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
       <div>
         <div className={sectionHeadClass}>Emergency Contact Details</div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Contact Person"><input type="text" className={inputClass} value={form.emergencyContactPerson} onChange={(e) => setForm({ ...form, emergencyContactPerson: e.target.value })} /></Field>
-          <Field label="Mobile No."><input type="text" className={inputClass} value={form.emergencyMobile} onChange={(e) => setForm({ ...form, emergencyMobile: e.target.value })} /></Field>
+          <Field label="Contact Person"><input type="text" className={inputClass} value={form.emergencyContactPerson} onChange={(e) => setForm((prev) => ({ ...prev, emergencyContactPerson: e.target.value }))} /></Field>
+          <Field label="Mobile No."><input type="text" className={inputClass} value={form.emergencyMobile} onChange={(e) => setForm((prev) => ({ ...prev, emergencyMobile: e.target.value }))} /></Field>
         </div>
         <div className="mt-3">
-          <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.emergencyAddress} onChange={(e) => setForm({ ...form, emergencyAddress: e.target.value })} /></Field>
+          <Field label="Address"><textarea className={inputClass + ' resize-none'} rows={2} value={form.emergencyAddress} onChange={(e) => setForm((prev) => ({ ...prev, emergencyAddress: e.target.value }))} /></Field>
         </div>
       </div>
 
