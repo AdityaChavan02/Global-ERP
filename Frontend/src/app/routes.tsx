@@ -41,6 +41,12 @@ import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
 import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
 
+import EmployeeEditPage from "./components/hrms/EmployeeEditPage";
+import MyDashboardHrms from "./components/hrms/MyDashboardHrms";
+import ExitFormHrms from "./components/hrms/ExitFormHrms";
+import ExitFeedbackHrms from "./components/hrms/ExitFeedbackHrms";
+import ITAssetFormHrms from "./components/hrms/ITAssetFormHrms";
+
 export const router = createBrowserRouter([
   { path: "/", Component: Login },
 
@@ -54,10 +60,15 @@ export const router = createBrowserRouter([
       { path: "/chat", Component: Chat },
       { path: "/hrms", Component: EmployeeMasterList },
       { path: "/hrms/employees", Component: EmployeeMasterList },
+      { path: "/hrms/employees/:empNo/edit", Component: EmployeeEditPage },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/my-salary", Component: MySalaryStructure },
+      { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
+      { path: "/hrms/exit", Component: ExitFormHrms },
+      { path: "/hrms/exit-feedback", Component: ExitFeedbackHrms },
+      { path: "/hrms/it-assets", Component: ITAssetFormHrms },
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
       { path: "/hrms/leave", Component: LeaveHrms },
       { path: "/hrms/policy", Component: PolicyConfigHrms },

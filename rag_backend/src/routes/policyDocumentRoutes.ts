@@ -13,15 +13,15 @@ import { uploadDocumentMiddleware } from "../middleware/documentUpload";
 
 const router = Router();
 
-router.use(authMiddleware, requireAuth, loadEmployeeContext);
+const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 
 // Everyone: view active policies, my own acknowledgment status, and sign.
-router.get("/policy-documents", listDocuments);
-router.get("/policy-documents/my-status", getMyStatus);
-router.post("/policy-documents/:id/acknowledge", acknowledge);
+router.get("/policy-documents", ...globalMiddlewares, listDocuments);
+router.get("/policy-documents/my-status", ...globalMiddlewares, getMyStatus);
+router.post("/policy-documents/:id/acknowledge", ...globalMiddlewares, acknowledge);
 
 // HR/Admin only: publish a new/updated policy, and the full audit trail.
-router.post("/policy-documents/upload", requireRole(Role.HR, Role.ADMIN), uploadDocumentMiddleware, uploadDocument);
-router.get("/policy-documents/audit", requireRole(Role.HR, Role.ADMIN), getAuditLog);
+router.post("/policy-documents/upload", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), uploadDocumentMiddleware, uploadDocument);
+router.get("/policy-documents/audit", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), getAuditLog);
 
 export default router;

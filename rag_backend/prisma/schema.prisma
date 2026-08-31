@@ -1469,3 +1469,45 @@ model DataFlag {
 
   @@map("data_flags")
 }
+
+// ─────────────────────────────────────────────────────────────────
+// EXIT PROCESS
+// ─────────────────────────────────────────────────────────────────
+
+model ExitClearance {
+  id                 String   @id @default(uuid())
+  empNo              String   @unique
+  employeeName       String
+  resignationDate    DateTime?
+  lastWorkingDay     DateTime?
+  reason             String?
+  noticePeriodServed Boolean  @default(false)
+  idCardReturned     Boolean  @default(false)
+  laptopReturned     Boolean  @default(false)
+  emailRevoked       Boolean  @default(false)
+  duesCleared        Boolean  @default(false)
+  knowledgeTransfer  Boolean  @default(false)
+  relievingGenerated Boolean  @default(false)
+  remarks            String?
+  processedBy        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ExitFeedback {
+  id                    String   @id @default(uuid())
+  empNo                 String   @unique
+  employeeName          String
+  workEnvironmentRating Int?
+  managementRating      Int?
+  growthRating          Int?
+  compensationRating    Int?
+  workLifeBalanceRating Int?
+  reasonForLeaving      String?
+  improvements          String?
+  wouldRecommend        Boolean?
+  additionalComments    String?
+  conductedBy           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}

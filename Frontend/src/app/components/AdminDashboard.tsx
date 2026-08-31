@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import ZstdDocumentLink from './ZstdDocumentLink';
@@ -307,6 +309,7 @@ export default function AdminDashboard() {
         employeeName: record.form.name || "Employee",
         designation: record.form.designation || "N/A",
         department: record.form.department || "N/A",
+        employmentType: (record.form as any)?.employmentType || "FULLTIME",
       },
       payslipMonth,
       payslipYear
@@ -380,6 +383,7 @@ export default function AdminDashboard() {
             employeeName: record.form.name || "Employee",
             designation: record.form.designation || "N/A",
             department: record.form.department || "N/A",
+            employmentType: (record.form as any)?.employmentType || "FULLTIME",
           },
           payslipMonth,
           payslipYear
@@ -1336,6 +1340,63 @@ export default function AdminDashboard() {
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+
+            {/* Analytics Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-6">
+              {/* Chart 1: Employee Status Distribution */}
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+                <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Employee Status</h3>
+                <ChartContainer
+                  config={{
+                    Active: { label: "Active", color: "hsl(160 60% 45%)" },
+                    Inactive: { label: "Inactive", color: "hsl(340 75% 55%)" }
+                  }}
+                  className="h-[300px] w-full"
+                >
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: "Active", value: masterEmployees.filter(e => e.isActive).length, fill: "var(--color-Active)" },
+                        { name: "Inactive", value: masterEmployees.filter(e => !e.isActive).length, fill: "var(--color-Inactive)" }
+                      ].filter(d => d.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                    />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                  </PieChart>
+                </ChartContainer>
+              </div>
+
+              {/* Chart 2: Department Headcount */}
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+                <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Department Headcount</h3>
+                <ChartContainer
+                  config={{
+                    count: { label: "Employees", color: "hsl(220 70% 50%)" }
+                  }}
+                  className="h-[300px] w-full"
+                >
+                  <BarChart
+                    data={masterDepartments.filter(d => d !== "All").map(dept => ({
+                      department: dept,
+                      count: masterEmployees.filter(e => e.department === dept).length
+                    }))}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="department" />
+                    <YAxis />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ChartContainer>
               </div>
             </div>
 

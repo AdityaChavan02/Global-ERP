@@ -8,6 +8,7 @@ import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { Search } from "lucide-react";
 import { hrmsApi, Grievance, GrievanceStatus } from "../../services/hrmsApi";
 
 function getMyEmpno(): string | null {
@@ -58,6 +59,7 @@ export default function GrievanceHrms() {
   const isHrOrAdmin = role === "HR" || role === "ADMIN";
 
   const [myGrievances, setMyGrievances] = useState<Grievance[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loadingMine, setLoadingMine] = useState(true);
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
@@ -148,6 +150,15 @@ export default function GrievanceHrms() {
     }
   }
 
+  const filteredGrievances = myGrievances.filter((g) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      g.subject.toLowerCase().includes(q) ||
+      g.status.toLowerCase().replace("_", " ").includes(q) ||
+      (g.resolution || "").toLowerCase().includes(q)
+    );
+  });
+
   if (!empno) {
     return (
       <PageContainer title="Grievance / Issue Management">
@@ -205,7 +216,18 @@ export default function GrievanceHrms() {
 
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">My Issues</div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Issues</div>
+                <div className="relative sm:max-w-xs w-full">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search issues..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -222,13 +244,13 @@ export default function GrievanceHrms() {
                         <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Loading…</TableCell>
                       </TableRow>
                     )}
-                    {!loadingMine && myGrievances.length === 0 && (
+                    {!loadingMine && filteredGrievances.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">No issues raised yet.</TableCell>
+                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">No issues found.</TableCell>
                       </TableRow>
                     )}
                     {!loadingMine &&
-                      myGrievances.map((g) => (
+                      filteredGrievances.map((g) => (
                         <TableRow key={g.id} className="hover:bg-muted">
                           <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
                           <TableCell>

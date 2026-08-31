@@ -3,6 +3,7 @@ import {
   MessageSquare,
   Users,
   UserPlus,
+  UserMinus,
   Mail,
   Wallet,
   CalendarDays,
@@ -21,6 +22,7 @@ import {
   Droplets,
   Truck,
   ShieldCheck,
+  Laptop,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, isHrOrAdmin } from "../utils/auth";
@@ -32,6 +34,12 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   visible: (user: CurrentUser | null) => boolean;
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
 }
 
 const always = () => true;
@@ -59,16 +67,37 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
 
 // Organisation-level HR tools: visible to HR/Admin only, under their own
 // sidebar section separate from their personal self-service items.
-export const HR_MANAGEMENT_ITEMS: NavItem[] = [
-  { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHrOrAdmin },
-  { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHrOrAdmin },
-  { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHrOrAdmin },
-  { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHrOrAdmin },
-  { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHrOrAdmin },
-  { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHrOrAdmin },
-  { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHrOrAdmin },
-  { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHrOrAdmin },
-  { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHrOrAdmin },
+export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
+  {
+    id: "hr-onboarding-group",
+    label: "Onboarding",
+    items: [
+      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHrOrAdmin },
+      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHrOrAdmin },
+      { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHrOrAdmin },
+    ]
+  },
+  {
+    id: "hr-employment-group",
+    label: "Employment",
+    items: [
+      { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHrOrAdmin },
+      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHrOrAdmin },
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHrOrAdmin },
+      { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHrOrAdmin },
+      { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHrOrAdmin },
+      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHrOrAdmin },
+    ]
+  },
+  {
+    id: "hr-exit-group",
+    label: "Exit Process",
+    items: [
+      { id: "hr-exit-clearance", label: "Exit Clearance", path: "/hrms/exit-clearance", icon: UserMinus, visible: isHrOrAdmin },
+      { id: "hr-exit-feedback", label: "Exit Feedback", path: "/hrms/exit-feedback", icon: MessageSquare, visible: isHrOrAdmin },
+      { id: "hr-it-asset", label: "IT Asset Clearance", path: "/hrms/it-asset", icon: Laptop, visible: isHrOrAdmin },
+    ]
+  }
 ];
 
 // Personal self-service items: every employee's own HR record, in its own
@@ -76,6 +105,7 @@ export const HR_MANAGEMENT_ITEMS: NavItem[] = [
 // organisation-level tools above, even though a couple of pages reuse the
 // same URL and show a "My X" tab alongside the org-wide one.
 export const MY_HR_ITEMS: NavItem[] = [
+  { id: "my-dashboard", label: "My Dashboard", path: "/hrms/my-dashboard", icon: LayoutDashboard, visible: always },
   { id: "my-salary", label: "My Salary Structure", path: "/hrms/my-salary", icon: Wallet, visible: always },
   { id: "my-payslips", label: "My Payslips", path: "/hrms/my-payslips", icon: FileText, visible: always },
   { id: "my-leave", label: "My Leave", path: "/hrms/leave", icon: CalendarDays, visible: always },

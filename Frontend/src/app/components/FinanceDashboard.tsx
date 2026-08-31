@@ -25,6 +25,9 @@ import {
   MasterEmployee,
 } from "../services/financeApi";
 
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
+
 // Initial Fallback Claims (if backend network is starting up)
 const fallbackClaims: TravelClaimRecord[] = [
   {
@@ -498,31 +501,30 @@ export default function FinanceDashboard() {
                     <span className="text-[11px] font-semibold text-slate-400">Master Ledger Breakdown</span>
                   </div>
 
-                  <div className="space-y-3.5 my-2">
-                    {departmentList.map((dept) => {
-                      const amount = departmentSpend[dept] || 0;
-                      const percentage = totalReimbursable > 0 ? (amount / totalReimbursable) * 100 : 0;
+                  <ChartContainer
+                    config={{
+                      amount: { label: "Spend", color: "hsl(220 70% 50%)" }
+                    }}
+                    className="h-[300px] w-full"
+                  >
+                    <BarChart
+                      data={departmentList.map(dept => ({
+                        department: dept,
+                        amount: departmentSpend[dept] || 0
+                      }))}
+                      layout="vertical"
+                      margin={{ left: 20 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                      <XAxis type="number" />
+                      <YAxis dataKey="department" type="category" width={80} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Bar dataKey="amount" fill="var(--color-amount)" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ChartContainer>
 
-                      return (
-                        <div key={dept} className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-slate-700">{dept}</span>
-                            <span className="font-mono font-bold text-slate-900">
-                              ₹{amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} ({percentage.toFixed(1)}%)
-                            </span>
-                          </div>
-                          <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div
-                              className="bg-[#010073] h-2 rounded-full transition-all duration-500"
-                              style={{ width: `${Math.max(percentage, 3)}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 mt-4">
                     <span>■ Reimbursable (INR)</span>
                     <span className="font-mono font-semibold text-slate-600">
                       Top Spend: Sales (₹{departmentSpend["Sales"]?.toLocaleString("en-IN") || 0})
@@ -576,39 +578,21 @@ export default function FinanceDashboard() {
                   </div>
 
                   {/* Monthly Trend Visual Columns */}
-                  <div className="h-48 flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-slate-200">
-                    {(() => {
-                      const list = trendTimeframe === "6M" ? last12MonthsData.slice(6) : last12MonthsData;
-                      const maxVal = Math.max(...list.map((d) => d.amount), totalReimbursable, 25000);
-
-                      return list.map((item, idx) => {
-                        const isCurrentMonth = idx === list.length - 1;
-                        const displayAmount = isCurrentMonth ? totalReimbursable : item.amount;
-                        const heightPct = Math.min(Math.round((displayAmount / maxVal) * 100), 100);
-
-                        return (
-                          <div key={item.month} className="flex-1 flex flex-col items-center gap-1 group">
-                            <span className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-bold text-[#010073] font-mono bg-blue-50 px-1 py-0.5 rounded border border-blue-200 shadow-sm -mt-6">
-                              ₹{(displayAmount / 1000).toFixed(1)}k
-                            </span>
-                            <div className="w-full bg-slate-100 rounded-t-md h-36 flex items-end overflow-hidden">
-                              <div
-                                className={`w-full rounded-t-md transition-all duration-300 ${
-                                  isCurrentMonth
-                                    ? "bg-[#0dc74b]"
-                                    : "bg-[#010073] group-hover:bg-[#0dc74b]"
-                                }`}
-                                style={{ height: `${Math.max(heightPct, 4)}%` }}
-                              />
-                            </div>
-                            <span className="text-[10px] font-bold text-slate-500 font-mono tracking-tight mt-1">
-                              {item.month}
-                            </span>
-                          </div>
-                        );
-                      });
-                    })()}
-                  </div>
+                  <ChartContainer
+                    config={{
+                      amount: { label: "Amount", color: "hsl(160 60% 45%)" }
+                    }}
+                    className="h-[300px] w-full mt-6 border-b border-slate-200 pb-2"
+                  >
+                    <LineChart data={trendTimeframe === "6M" ? last12MonthsData.slice(6) : last12MonthsData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="month" />
+                      <YAxis />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Line type="monotone" dataKey="amount" stroke="var(--color-amount)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                    </LineChart>
+                  </ChartContainer>
 
                   <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400 font-medium">
                     {(() => {
@@ -636,31 +620,35 @@ export default function FinanceDashboard() {
                     <span className="text-[11px] font-semibold text-slate-400">Expense Categories</span>
                   </div>
 
-                  <div className="space-y-3 my-2">
-                    {expenseTypesList
-                      .map((type) => ({
-                        type,
-                        amount: expenseTypeSpend[type] || 0,
-                        percentage: totalReimbursable > 0 ? ((expenseTypeSpend[type] || 0) / totalReimbursable) * 100 : 0,
-                      }))
-                      .filter((item) => item.amount > 0)
-                      .map((item) => (
-                        <div key={item.type} className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-slate-700">{item.type}</span>
-                            <span className="font-mono font-bold text-slate-900">
-                              ₹{item.amount.toLocaleString("en-IN")} ({item.percentage.toFixed(1)}%)
-                            </span>
-                          </div>
-                          <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div
-                              className="bg-[#0dc74b] h-2 rounded-full transition-all duration-500"
-                              style={{ width: `${Math.max(item.percentage, 3)}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                  </div>
+                  <ChartContainer
+                    config={{
+                      Airfare: { label: "Airfare", color: "hsl(220 70% 50%)" },
+                      Hotel: { label: "Hotel", color: "hsl(160 60% 45%)" },
+                      Meals: { label: "Meals", color: "hsl(30 80% 55%)" },
+                      Transport: { label: "Transport", color: "hsl(280 65% 60%)" },
+                      "Client Entertainment": { label: "Client Ent.", color: "hsl(340 75% 55%)" },
+                      amount: { label: "Amount", color: "hsl(220 70% 50%)" }
+                    }}
+                    className="h-[300px] w-full"
+                  >
+                    <PieChart>
+                      <Pie
+                        data={expenseTypesList.map((type, i) => ({
+                          type,
+                          amount: expenseTypeSpend[type] || 0,
+                          fill: `hsl(${i * 60}, 70%, 50%)`
+                        })).filter(d => d.amount > 0)}
+                        dataKey="amount"
+                        nameKey="type"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                    </PieChart>
+                  </ChartContainer>
 
                   <div className="pt-3 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
                     <span>■ Reimbursable Breakdown</span>

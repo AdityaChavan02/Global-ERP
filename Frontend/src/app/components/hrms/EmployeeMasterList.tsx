@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Download, Wallet } from "lucide-react";
+import { Search, Download, Wallet, Edit } from "lucide-react";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Card, CardContent } from "../ui/card";
@@ -120,12 +120,20 @@ export default function EmployeeMasterList() {
                         {emp.dateOfJoining ? new Date(emp.dateOfJoining).toLocaleDateString() : "—"}
                       </TableCell>
                       <TableCell>
-                        <Link
-                          to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/salary`}
-                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
-                        >
-                          <Wallet size={12} /> Salary
-                        </Link>
+                        <div className="flex items-center gap-4">
+                          <Link
+                            to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/salary`}
+                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+                          >
+                            <Wallet size={12} /> Salary
+                          </Link>
+                          <Link
+                            to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/edit`}
+                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+                          >
+                            <Edit size={12} /> Edit
+                          </Link>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

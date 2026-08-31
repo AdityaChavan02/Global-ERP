@@ -5,12 +5,12 @@ import { getAuditLogs, getEmployeeTimeline } from "../controllers/auditControlle
 const router = Router();
 
 // Protect all audit routes
-router.use(authMiddleware);
+const globalMiddlewares = [authMiddleware];
 
 // Fetch all audit logs (for Admin Dashboard)
-router.get("/", getAuditLogs);
+router.get("/", ...globalMiddlewares, getAuditLogs);
 
 // Fetch audit timeline for a specific employee
-router.get("/employee/:empId", getEmployeeTimeline);
+router.get("/employee/:empId", ...globalMiddlewares, getEmployeeTimeline);
 
 export default router;

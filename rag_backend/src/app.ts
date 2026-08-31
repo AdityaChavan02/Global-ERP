@@ -30,7 +30,7 @@ import attendanceRoutes from "./routes/attendanceRoutes";
 import employeeDocumentRoutes from "./routes/employeeDocumentRoutes";
 import grievanceRoutes from "./routes/grievanceRoutes";
 import policyDocumentRoutes from "./routes/policyDocumentRoutes";
-
+import exitRoutes from "./routes/exitRoutes";
 import flagRoutes from "./routes/flag.routes";
 import pmgUploadRoutes from "./routes/pmgUpload.routes";
 
@@ -79,9 +79,8 @@ app.use("/api", attendanceRoutes);
 app.use("/api", employeeDocumentRoutes);
 app.use("/api", grievanceRoutes);
 app.use("/api", policyDocumentRoutes);
-
+app.use("/api", exitRoutes);
 app.use("/api", flagRoutes);
 app.use("/api", pmgUploadRoutes);
 
 export default app;
-

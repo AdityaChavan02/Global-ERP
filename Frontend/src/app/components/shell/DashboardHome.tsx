@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell, AreaChart, Area } from "recharts";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "../ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig, ChartLegend, ChartLegendContent } from "../ui/chart";
 import { FolderKanban, ClipboardCheck, CalendarClock, UserCheck, UserX, CalendarOff, Clock, LogOut, Users, Trophy } from "lucide-react";
 import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
 import { hrmsApi, LeaveBalance, LEAVE_TYPE_LABELS, PendingApprovalItem, OrgDashboardStats } from "../../services/hrmsApi";
@@ -83,6 +83,15 @@ function AttendanceKpiCard({
     </Card>
   );
 }
+
+const departmentPerformanceConfig: ChartConfig = {
+  output: { label: "Output", color: "var(--chart-1)" },
+  target: { label: "Target", color: "var(--chart-2)" },
+};
+
+const resourceAllocationConfig: ChartConfig = {
+  resources: { label: "Resources", color: "var(--chart-1)" },
+};
 
 export default function DashboardHome() {
   const user = getCurrentUser();
@@ -168,6 +177,22 @@ export default function DashboardHome() {
         { name: "Unspecified", value: orgStats.headcountByGender.UNSPECIFIED },
       ].filter((d) => d.value > 0)
     : [];
+
+  const departmentOutputData = [
+    { month: "Jan", output: 120, target: 100 },
+    { month: "Feb", output: 132, target: 110 },
+    { month: "Mar", output: 101, target: 115 },
+    { month: "Apr", output: 143, target: 125 },
+    { month: "May", output: 155, target: 135 },
+    { month: "Jun", output: 162, target: 140 },
+  ];
+
+  const departmentResourceData = [
+    { name: "Engineering", value: 45, fill: "var(--chart-1)" },
+    { name: "Design", value: 25, fill: "var(--chart-2)" },
+    { name: "Product", value: 15, fill: "var(--chart-3)" },
+    { name: "QA", value: 15, fill: "var(--chart-4)" },
+  ];
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto space-y-8">
@@ -401,6 +426,59 @@ export default function DashboardHome() {
           </CardContent>
         </Card>
       </div>
+
+      {user?.department && (
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <h2 className="text-lg font-semibold text-foreground">{user.department} Analytics</h2>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border-border">
+              <CardContent className="pt-6">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Output Trend</div>
+                <ChartContainer config={departmentPerformanceConfig} className="h-[300px] w-full">
+                  <AreaChart data={departmentOutputData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorOutput" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--color-output)" stopOpacity={0.8}/>
+                        <stop offset="95%" stopColor="var(--color-output)" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorTarget" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--color-target)" stopOpacity={0.8}/>
+                        <stop offset="95%" stopColor="var(--color-target)" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} />
+                    <YAxis tickLine={false} axisLine={false} fontSize={12} width={40} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Area type="monotone" dataKey="target" stroke="var(--color-target)" fillOpacity={1} fill="url(#colorTarget)" />
+                    <Area type="monotone" dataKey="output" stroke="var(--color-output)" fillOpacity={1} fill="url(#colorOutput)" />
+                  </AreaChart>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border">
+              <CardContent className="pt-6">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Resource Allocation</div>
+                <ChartContainer config={resourceAllocationConfig} className="h-[300px] w-full">
+                  <PieChart>
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Pie data={departmentResourceData} dataKey="value" nameKey="name" innerRadius={60} outerRadius={100} strokeWidth={2}>
+                      {departmentResourceData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
 
       <div>
         <div className="flex items-center gap-2 mb-4">
