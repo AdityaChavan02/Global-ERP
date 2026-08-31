@@ -1,1 +1,0 @@
-const fs = require('fs'); let c = fs.readFileSync('Frontend/src/app/components/PMGDashboard.tsx', 'utf8'); c = c.replace(/credentials:\s*\'same-origin\',?\s*/g, ''); fs.writeFileSync('Frontend/src/app/components/PMGDashboard.tsx', c);
