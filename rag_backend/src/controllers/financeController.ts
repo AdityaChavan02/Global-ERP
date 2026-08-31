@@ -128,7 +128,7 @@ export const getTravelClaims = async (req: Request, res: Response) => {
              department, expense_date AS "expenseDate", expense_type AS "expenseType",
              from_location AS "fromLocation", to_location AS "toLocation",
              purpose, expense_amount AS "expenseAmount", client_billable AS "clientBillable",
-             status, created_at AS "createdAt"
+             status, added_by_role AS "addedByRole", created_at AS "createdAt"
       FROM "travel_claims"
       ORDER BY created_at DESC
     `;
@@ -163,29 +163,37 @@ export const createTravelClaim = async (req: Request, res: Response) => {
       expenseAmount,
       clientBillable,
       status,
+      addedByRole,
     } = req.body;
 
     if (!employeeName || !expenseAmount) {
       return res.status(400).json({ success: false, message: "Employee name and expense amount are required" });
     }
 
+    // Try to add column if it doesn't exist yet (safe migration)
+    try {
+      await prisma.$executeRaw`ALTER TABLE "travel_claims" ADD COLUMN added_by_role VARCHAR(50) DEFAULT 'Admin';`;
+    } catch (e) {
+      // Column likely already exists, ignore
+    }
+
     const inserted: any[] = await prisma.$queryRaw`
       INSERT INTO "travel_claims" (
         id, employee_code, employee_name, project_code, project_name, department,
         expense_date, expense_type, from_location, to_location, purpose, expense_amount,
-        client_billable, status, created_at, updated_at
+        client_billable, status, added_by_role, created_at, updated_at
       )
       VALUES (
         gen_random_uuid(), ${employeeCode || 'E000'}, ${employeeName}, ${projectCode || 'PRJ-001'},
         ${projectName || 'General'}, ${department || 'Sales'}, ${expenseDate || new Date().toISOString().split('T')[0]},
         ${expenseType || 'Airfare'}, ${fromLocation || ''}, ${toLocation || ''}, ${purpose || ''},
-        ${Number(expenseAmount)}, ${clientBillable || 'Yes'}, ${status || 'Approved'}, NOW(), NOW()
+        ${Number(expenseAmount)}, ${clientBillable || 'Yes'}, ${status || 'Approved'}, ${addedByRole || 'Admin'}, NOW(), NOW()
       )
       RETURNING id, employee_code AS "employeeCode", employee_name AS "employeeName",
                 project_code AS "projectCode", project_name AS "projectName",
                 department, expense_date AS "expenseDate", expense_type AS "expenseType",
                 from_location AS "fromLocation", to_location AS "toLocation",
-                purpose, expense_amount AS "expenseAmount", client_billable AS "clientBillable", status
+                purpose, expense_amount AS "expenseAmount", client_billable AS "clientBillable", status, added_by_role AS "addedByRole"
     `;
 
     return res.status(201).json({

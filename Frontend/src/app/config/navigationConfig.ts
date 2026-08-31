@@ -23,6 +23,7 @@ import {
   Truck,
   ShieldCheck,
   Laptop,
+  DollarSign,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, isHrOrAdmin } from "../utils/auth";
@@ -82,6 +83,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Employment",
     items: [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHrOrAdmin },
+      { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: isHrOrAdmin },
       { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHrOrAdmin },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHrOrAdmin },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHrOrAdmin },

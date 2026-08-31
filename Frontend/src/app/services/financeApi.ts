@@ -15,6 +15,7 @@ export interface TravelClaimRecord {
   expenseAmount: number;
   clientBillable: "Yes" | "No";
   status?: "Approved" | "Pending" | "Policy Flag";
+  addedByRole?: string;
 }
 
 export interface MasterEmployee {
