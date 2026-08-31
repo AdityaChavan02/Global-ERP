@@ -97,9 +97,19 @@ export default function PayslipGenerationHrms() {
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
   useEffect(() => {
-    getEmployeesPaged({ limit: 1000 }).then((res) => {
-      if (res.success && res.data?.employees) {
-        setMasterData(res.data.employees as any);
+    getEmployeesPaged({ limit: 1000 }).then((res: any) => {
+      if (res && res.success && res.data) {
+        setMasterData(res.data.map((m: any) => ({
+          id: m.EMPNO,
+          candidateId: m.candidateId || undefined,
+          savedAt: m.created_at || m.updated_at,
+          ctcPA: m.ctcPA || m.formData?.ctcPA || m.formData?.annualCTC || "",
+          ctcBreakdown: m.ctcBreakdown || m.formData?.ctcBreakdown || null,
+          form: {
+            ...m,
+            employeeNumber: m.EMPNO,
+          }
+        })));
       }
     }).catch(err => {
       console.error("Failed to load master data", err);
@@ -281,9 +291,19 @@ export default function PayslipGenerationHrms() {
   return (
     <PageContainer title="Salary & Payroll">
       <Tabs defaultValue="auto" className="space-y-6">
-        <TabsList className="bg-muted">
-          <TabsTrigger value="auto">Automated (From CTC)</TabsTrigger>
-          <TabsTrigger value="manual">Manual (Custom)</TabsTrigger>
+        <TabsList className="h-auto w-full sm:w-fit bg-slate-100 dark:bg-slate-900/80 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:flex">
+          <TabsTrigger 
+            value="auto" 
+            className="rounded-lg px-6 py-2.5 text-sm font-semibold data-[state=active]:bg-white dark:data-[state=active]:bg-[#010073] data-[state=active]:text-[#010073] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
+          >
+            Automated (From CTC)
+          </TabsTrigger>
+          <TabsTrigger 
+            value="manual" 
+            className="rounded-lg px-6 py-2.5 text-sm font-semibold data-[state=active]:bg-white dark:data-[state=active]:bg-[#010073] data-[state=active]:text-[#010073] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
+          >
+            Manual (Custom)
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="auto" className="space-y-6 mt-0">
