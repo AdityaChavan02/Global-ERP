@@ -229,8 +229,8 @@ model Message {
 }
 
 model Employee {
-  EMPNO                  String  @id
-  candidateId            String? @unique
+  EMPNO                  String         @id
+  candidateId            String?        @unique
   name                   String
   nationality            String?
   // Legacy free-text manager name from the onboarding form. Kept as-is for
@@ -238,16 +238,16 @@ model Employee {
   // must use reportingManagerId below, not this field.
   reportingManager       String?
   reportingManagerId     String?
-  manager                Employee?  @relation("EmployeeManager", fields: [reportingManagerId], references: [EMPNO], onDelete: SetNull)
-  directReports          Employee[] @relation("EmployeeManager")
+  manager                Employee?      @relation("EmployeeManager", fields: [reportingManagerId], references: [EMPNO], onDelete: SetNull)
+  directReports          Employee[]     @relation("EmployeeManager")
   department             String?
   dateOfBirth            String?
-  dateOfJoining           DateTime?
-  gender                  Gender?
-  employmentType          EmploymentType @default(PERMANENT)
-  status                  EmployeeStatus @default(ACTIVE)
-  probationEndDate        DateTime?
-  exitDate                DateTime?
+  dateOfJoining          DateTime?
+  gender                 Gender?
+  employmentType         EmploymentType @default(PERMANENT)
+  status                 EmployeeStatus @default(ACTIVE)
+  probationEndDate       DateTime?
+  exitDate               DateTime?
   grade                  String?
   maritalStatus          String?
   designation            String?
@@ -309,20 +309,20 @@ model Employee {
   deletedBy  String?
   deletedAt  DateTime?
 
-  created_at       DateTime          @default(now())
-  updated_at       DateTime          @updatedAt
+  created_at            DateTime               @default(now())
+  updated_at            DateTime               @updatedAt
   // Relation to asset assignments
-  assetAssignments AssetAssignment[]
-  notifications    Notification[]
-  salaryStructures SalaryStructure[]
-  approvalRequests ApprovalRequest[]
-  leaveBalances    LeaveBalance[]
-  leaveAccrualLogs LeaveAccrualLog[]
-  leaveApplications LeaveApplication[]
-  compOffCredits   CompOffCredit[]
-  attendanceRecords AttendanceRecord[]
-  employeeDocuments EmployeeDocument[]
-  grievances       Grievance[]
+  assetAssignments      AssetAssignment[]
+  notifications         Notification[]
+  salaryStructures      SalaryStructure[]
+  approvalRequests      ApprovalRequest[]
+  leaveBalances         LeaveBalance[]
+  leaveAccrualLogs      LeaveAccrualLog[]
+  leaveApplications     LeaveApplication[]
+  compOffCredits        CompOffCredit[]
+  attendanceRecords     AttendanceRecord[]
+  employeeDocuments     EmployeeDocument[]
+  grievances            Grievance[]
   pmgProjectAssignments PmgProjectAssignment[]
   policyAcknowledgments PolicyAcknowledgment[]
 
@@ -918,23 +918,23 @@ model PolicyConfig {
 }
 
 model Notification {
-  id                   String    @id @default(uuid())
-  recipientEmployeeId  String    @map("recipient_employee_id")
-  recipient            Employee  @relation(fields: [recipientEmployeeId], references: [EMPNO], onDelete: Cascade)
-  type                 String
-  title                String
-  body                 String
-  relatedEntityType    String?   @map("related_entity_type")
-  relatedEntityId      String?   @map("related_entity_id")
-  severity             String    @default("info")
-  requiresAction       Boolean   @default(false) @map("requires_action")
+  id                  String    @id @default(uuid())
+  recipientEmployeeId String    @map("recipient_employee_id")
+  recipient           Employee  @relation(fields: [recipientEmployeeId], references: [EMPNO], onDelete: Cascade)
+  type                String
+  title               String
+  body                String
+  relatedEntityType   String?   @map("related_entity_type")
+  relatedEntityId     String?   @map("related_entity_id")
+  severity            String    @default("info")
+  requiresAction      Boolean   @default(false) @map("requires_action")
   // Deterministic key (e.g. "birthday:2026:EMP123") used to make scheduled
   // job re-runs idempotent via the unique constraint below, instead of
   // relying on a fragile "did I already send this today" query.
-  dedupeKey            String    @map("dedupe_key")
-  createdAt            DateTime  @default(now()) @map("created_at")
-  readAt               DateTime? @map("read_at")
-  actionTakenAt         DateTime? @map("action_taken_at")
+  dedupeKey           String    @map("dedupe_key")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  readAt              DateTime? @map("read_at")
+  actionTakenAt       DateTime? @map("action_taken_at")
 
   @@unique([recipientEmployeeId, dedupeKey])
   @@index([recipientEmployeeId, readAt])
@@ -952,31 +952,31 @@ model Notification {
 // PolicyConfig ("ctc.*" keys), not hardcoded, since statutory ceilings
 // (PF wage ceiling, ESI threshold) change by government notification.
 model SalaryStructure {
-  id            String    @id @default(uuid())
-  employeeId    String    @map("employee_id")
-  employee      Employee  @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  id         String   @id @default(uuid())
+  employeeId String   @map("employee_id")
+  employee   Employee @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
 
-  ctcAnnual         Float @map("ctc_annual")
-  basicAnnual       Float @map("basic_annual")
-  hraAnnual         Float @map("hra_annual")
-  conveyanceAnnual  Float @map("conveyance_annual")
-  medicalAnnual     Float @map("medical_annual")
-  flexiAnnual       Float @map("flexi_annual")
-  grossAnnual       Float @map("gross_annual")
-  ptAnnual          Float @map("pt_annual")
-  pfEmployeeAnnual  Float @map("pf_employee_annual")
-  pfEmployerAnnual  Float @map("pf_employer_annual")
-  gratuityAnnual    Float @map("gratuity_annual")
+  ctcAnnual         Float   @map("ctc_annual")
+  basicAnnual       Float   @map("basic_annual")
+  hraAnnual         Float   @map("hra_annual")
+  conveyanceAnnual  Float   @map("conveyance_annual")
+  medicalAnnual     Float   @map("medical_annual")
+  flexiAnnual       Float   @map("flexi_annual")
+  grossAnnual       Float   @map("gross_annual")
+  ptAnnual          Float   @map("pt_annual")
+  pfEmployeeAnnual  Float   @map("pf_employee_annual")
+  pfEmployerAnnual  Float   @map("pf_employer_annual")
+  gratuityAnnual    Float   @map("gratuity_annual")
   esiApplicable     Boolean @default(false) @map("esi_applicable")
-  esiEmployeeAnnual Float @default(0) @map("esi_employee_annual")
-  esiEmployerAnnual Float @default(0) @map("esi_employer_annual")
-  netAnnual         Float @map("net_annual")
+  esiEmployeeAnnual Float   @default(0) @map("esi_employee_annual")
+  esiEmployerAnnual Float   @default(0) @map("esi_employer_annual")
+  netAnnual         Float   @map("net_annual")
 
-  effectiveFrom DateTime  @map("effective_from")
-  effectiveTo   DateTime? @map("effective_to")
-  revisionReason String?  @map("revision_reason")
-  createdBy     String?   @map("created_by")
-  createdAt     DateTime  @default(now()) @map("created_at")
+  effectiveFrom  DateTime  @map("effective_from")
+  effectiveTo    DateTime? @map("effective_to")
+  revisionReason String?   @map("revision_reason")
+  createdBy      String?   @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
 
   @@index([employeeId, effectiveFrom])
   @@map("hr_salary_structures")
@@ -1079,16 +1079,16 @@ model LeaveApplication {
 }
 
 model CompOffCredit {
-  id                     String               @id @default(uuid())
-  employeeId             String               @map("employee_id")
-  employee               Employee             @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
-  earnedDate             DateTime             @map("earned_date")
-  status                 CompOffCreditStatus  @default(PENDING_WORK_APPROVAL)
-  expiryDate             DateTime?            @map("expiry_date")
-  workApprovalRequestId  String?              @map("work_approval_request_id")
-  usedInApplicationId    String?              @map("used_in_application_id")
-  createdAt              DateTime             @default(now()) @map("created_at")
-  updatedAt              DateTime             @updatedAt @map("updated_at")
+  id                    String              @id @default(uuid())
+  employeeId            String              @map("employee_id")
+  employee              Employee            @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  earnedDate            DateTime            @map("earned_date")
+  status                CompOffCreditStatus @default(PENDING_WORK_APPROVAL)
+  expiryDate            DateTime?           @map("expiry_date")
+  workApprovalRequestId String?             @map("work_approval_request_id")
+  usedInApplicationId   String?             @map("used_in_application_id")
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
 
   @@index([employeeId, status])
   @@map("hr_comp_off_credits")
@@ -1153,16 +1153,16 @@ model EmployeeDocument {
 // contentHash is a SHA-256 of the uploaded file bytes, computed once at
 // upload time.
 model PolicyDocument {
-  id            String   @id @default(uuid())
-  title         String
-  version       Int      @default(1)
-  filename      String
-  storagePath   String   @map("storage_path")
-  downloadURL   String   @map("download_url")
-  contentHash   String   @map("content_hash")
-  isActive      Boolean  @default(true) @map("is_active")
-  uploadedBy    String?  @map("uploaded_by")
-  createdAt     DateTime @default(now()) @map("created_at")
+  id          String   @id @default(uuid())
+  title       String
+  version     Int      @default(1)
+  filename    String
+  storagePath String   @map("storage_path")
+  downloadURL String   @map("download_url")
+  contentHash String   @map("content_hash")
+  isActive    Boolean  @default(true) @map("is_active")
+  uploadedBy  String?  @map("uploaded_by")
+  createdAt   DateTime @default(now()) @map("created_at")
 
   acknowledgments PolicyAcknowledgment[]
 
@@ -1176,15 +1176,15 @@ model PolicyDocument {
 // version replaces) the document, this row still cryptographically proves
 // exactly what content this employee agreed to and when.
 model PolicyAcknowledgment {
-  id                     String         @id @default(uuid())
-  policyDocumentId       String         @map("policy_document_id")
-  policyDocument         PolicyDocument @relation(fields: [policyDocumentId], references: [id], onDelete: Restrict)
-  employeeId             String         @map("employee_id")
-  employee               Employee       @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
-  contentHashAtAcceptance String        @map("content_hash_at_acceptance")
-  acknowledgedAt         DateTime       @default(now()) @map("acknowledged_at")
-  ipAddress              String?        @map("ip_address")
-  userAgent              String?        @map("user_agent")
+  id                      String         @id @default(uuid())
+  policyDocumentId        String         @map("policy_document_id")
+  policyDocument          PolicyDocument @relation(fields: [policyDocumentId], references: [id], onDelete: Restrict)
+  employeeId              String         @map("employee_id")
+  employee                Employee       @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  contentHashAtAcceptance String         @map("content_hash_at_acceptance")
+  acknowledgedAt          DateTime       @default(now()) @map("acknowledged_at")
+  ipAddress               String?        @map("ip_address")
+  userAgent               String?        @map("user_agent")
 
   @@unique([policyDocumentId, employeeId])
   @@index([employeeId])
@@ -1422,11 +1422,11 @@ model Payslip {
   employeeName     String
   designation      String?
   department       String?
-  payMonth         Int      // 1-12
-  payYear          Int      // e.g. 2026
-  totalDays        Int      // Total working days in the month
+  payMonth         Int // 1-12
+  payYear          Int // e.g. 2026
+  totalDays        Int // Total working days in the month
   lopDays          Int      @default(0)
-  paidDays         Int      // totalDays - lopDays
+  paidDays         Int // totalDays - lopDays
   annualCtc        Float
   basicSalary      Float
   hra              Float
@@ -1454,18 +1454,18 @@ model Payslip {
 }
 
 model DataFlag {
-  id          String   @id @default(uuid())
-  entityType  String   // e.g., 'BillingEntry', 'Deliverable'
-  entityId    String   // ID of the flagged item
-  field       String?  // Optional specific field flagged
-  remark      String   // Reason for flagging
-  flaggedBy   String   // User ID or Department who flagged it
-  targetDept  String   // Department responsible for fixing it
-  status      String   @default("OPEN") // OPEN, RESOLVED
-  resolvedAt  DateTime?
-  resolvedBy  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String    @id @default(uuid())
+  entityType String // e.g., 'BillingEntry', 'Deliverable'
+  entityId   String // ID of the flagged item
+  field      String? // Optional specific field flagged
+  remark     String // Reason for flagging
+  flaggedBy  String // User ID or Department who flagged it
+  targetDept String // Department responsible for fixing it
+  status     String    @default("OPEN") // OPEN, RESOLVED
+  resolvedAt DateTime?
+  resolvedBy String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@map("data_flags")
 }
@@ -1475,23 +1475,23 @@ model DataFlag {
 // ─────────────────────────────────────────────────────────────────
 
 model ExitClearance {
-  id                 String   @id @default(uuid())
-  empNo              String   @unique
+  id                 String    @id @default(uuid())
+  empNo              String    @unique
   employeeName       String
   resignationDate    DateTime?
   lastWorkingDay     DateTime?
   reason             String?
-  noticePeriodServed Boolean  @default(false)
-  idCardReturned     Boolean  @default(false)
-  laptopReturned     Boolean  @default(false)
-  emailRevoked       Boolean  @default(false)
-  duesCleared        Boolean  @default(false)
-  knowledgeTransfer  Boolean  @default(false)
-  relievingGenerated Boolean  @default(false)
+  noticePeriodServed Boolean   @default(false)
+  idCardReturned     Boolean   @default(false)
+  laptopReturned     Boolean   @default(false)
+  emailRevoked       Boolean   @default(false)
+  duesCleared        Boolean   @default(false)
+  knowledgeTransfer  Boolean   @default(false)
+  relievingGenerated Boolean   @default(false)
   remarks            String?
   processedBy        String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }
 
 model ExitFeedback {

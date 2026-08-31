@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { request } from "../../services/apiClient";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
@@ -34,7 +35,7 @@ export default function ExitFeedbackHrms() {
         body: JSON.stringify(formData),
       });
 
-      if (!res.ok) throw new Error("Failed to submit exit feedback");
+      
 
       setMessage({ type: "success", text: "Exit feedback submitted successfully." });
       setFormData({
