@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Laptop,
   DollarSign,
+  BarChart3,
+  FileSpreadsheet,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, isHrOrAdmin } from "../utils/auth";
@@ -58,12 +60,18 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
   { id: "procurement-dashboard", label: "Procurement Dashboard", path: "/procurement-dashboard", icon: ClipboardList, visible: (u) => departmentLabel(u?.department_id) === "Procurement" },
   { id: "pmg-dashboard", label: "PMG Dashboard", path: "/pmg-dashboard", icon: HardHat, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
   { id: "structural-dashboard", label: "Structural Dashboard", path: "/structural-dashboard", icon: Ruler, visible: (u) => departmentLabel(u?.department_id) === "Structural" },
-  { id: "finance-dashboard", label: "Finance Dashboard", path: "/finance-dashboard", icon: Landmark, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
   { id: "architecture-dashboard", label: "Architecture Dashboard", path: "/architecture-dashboard", icon: Building2, visible: (u) => departmentLabel(u?.department_id) === "Architecture" },
   { id: "mechanical-dashboard", label: "Mechanical Dashboard", path: "/mechanical-dashboard", icon: Wrench, visible: (u) => departmentLabel(u?.department_id) === "Mechanical" },
   { id: "electrical-dashboard", label: "Electrical Dashboard", path: "/electrical-dashboard", icon: Zap, visible: (u) => departmentLabel(u?.department_id) === "Electrical" },
   { id: "plumbing-dashboard", label: "Plumbing Dashboard", path: "/plumbing-dashboard", icon: Droplets, visible: (u) => departmentLabel(u?.department_id) === "Plumbing" },
   { id: "delivery-head-dashboard", label: "Delivery Head Dashboard", path: "/delivery-head-dashboard", icon: Truck, visible: (u) => u?.department_id === "dept-delivery" },
+];
+
+export const FINANCE_ITEMS: NavItem[] = [
+  { id: "finance-travel-analytics", label: "Travel Expense Analytics", path: "/finance/travel-analytics", icon: BarChart3, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-travel-claims", label: "Travel Claims (Data Entry)", path: "/finance/travel-claims", icon: FileSpreadsheet, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-billing", label: "Project Billing", path: "/finance/billing", icon: DollarSign, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-collections", label: "Project Collections", path: "/finance/collections", icon: Landmark, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
 ];
 
 // Organisation-level HR tools: visible to HR/Admin only, under their own

@@ -20,6 +20,10 @@ import ExportInquiryForms from "./components/exportInquiryForms";
 import { ExportInquiryForm as ExportInquiryFormPage } from "./components/ExportInquiryForm";
 import StructuralDashboard from "./components/StructuralDashboard";
 import FinanceDashboard from "./components/FinanceDashboard";
+import FinanceProjectBilling from "./components/FinanceProjectBilling";
+import FinanceProjectCollections from "./components/FinanceProjectCollections";
+import FinanceTravelAnalytics from "./components/FinanceTravelAnalytics";
+import FinanceTravelClaims from "./components/FinanceTravelClaims";
 import ArchitectureDashboard from "./components/ArchitectureDashboard";
 import MechanicalDashboard from "./components/MechanicalDashboard";
 import ElectricalDashboard from "./components/ElectricalDashboard";
@@ -84,7 +88,10 @@ export const router = createBrowserRouter([
       { path: "/plumbing-dashboard", Component: PlumbingDashboard },
       { path: "/architecture-dashboard", Component: ArchitectureDashboard },
       { path: "/structural-dashboard", Component: StructuralDashboard },
-      { path: "/finance-dashboard", Component: FinanceDashboard },
+      { path: "/finance/travel-analytics", Component: FinanceTravelAnalytics },
+      { path: "/finance/travel-claims", Component: FinanceTravelClaims },
+      { path: "/finance/billing", Component: FinanceProjectBilling },
+      { path: "/finance/collections", Component: FinanceProjectCollections },
       { path: "/export-dashboard", Component: ExportDashboard },
       { path: "/delivery-head-dashboard", Component: DeliveryHeadDashboard },
       { path: "/admin-dashboard", Component: AdminDashboard },

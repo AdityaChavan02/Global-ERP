@@ -13,7 +13,7 @@ import {
 } from "../ui/sidebar";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "../ui/collapsible";
 import { getCurrentUser, getUserInitials } from "../../utils/auth";
-import { OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, visibleItems, NavItem, NavGroup } from "../../config/navigationConfig";
+import { OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, FINANCE_ITEMS, visibleItems, NavItem, NavGroup } from "../../config/navigationConfig";
 import logo from "../../../imports/image-1.png";
 import logoDark from "../../../imports/Image-11.png";
 import { useTheme } from "../../../theme/use-theme";
@@ -199,18 +199,17 @@ export default function LeftSidebar() {
     items: visibleItems(group.items, user),
   })).filter((group) => group.items.length > 0);
   const myHrItems = visibleItems(MY_HR_ITEMS, user);
+  const financeItems = visibleItems(FINANCE_ITEMS, user);
 
-  // Once the clicked page's content has taken over the main area, the
-  // sidebar collapses itself to give that content more room.
+  // Sidebar no longer collapses automatically when an item is clicked.
   function goTo(path: string) {
     navigate(path);
-    setCollapsed(true);
   }
 
   return (
     <Sidebar
       collapsible="none"
-      className={`h-full border-r border-sidebar-border bg-sidebar shrink-0 transition-[width] duration-200 ease-linear ${
+      className={`h-full border-r border-sidebar-border bg-sidebar shrink-0 transition-[width] duration-300 ease-in-out ${
         collapsed ? "w-16" : "w-64"
       }`}
     >
@@ -262,6 +261,18 @@ export default function LeftSidebar() {
             label="HR Management"
             icon={HrIcon}
             groups={hrManagementGroups}
+            activePath={location.pathname}
+            collapsed={collapsed}
+            onExpandSidebar={() => setCollapsed(false)}
+            onNavigate={goTo}
+          />
+        )}
+
+        {financeItems.length > 0 && (
+          <CollapsibleNavGroup
+            label="Finance Portal"
+            icon={Landmark}
+            items={financeItems}
             activePath={location.pathname}
             collapsed={collapsed}
             onExpandSidebar={() => setCollapsed(false)}
