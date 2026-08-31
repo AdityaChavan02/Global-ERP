@@ -88,7 +88,7 @@ export default function FinanceProjectCollections() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer title="Finance Project Collections">
       <div className="p-6 space-y-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Finance - Project Collections</h1>

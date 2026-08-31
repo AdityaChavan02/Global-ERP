@@ -72,7 +72,7 @@ export default function ExitFeedbackHrms() {
   );
 
   return (
-    <PageContainer title="Exit Feedback" breadcrumbs={[{ label: "HRMS", path: "/hrms/employees" }, { label: "Exit Feedback" }]}>
+    <PageContainer title="Exit Feedback" >
       <Card className="max-w-2xl mx-auto mt-6">
         <CardHeader>
           <CardTitle>Exit Interview Feedback</CardTitle>

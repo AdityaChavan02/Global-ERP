@@ -427,10 +427,10 @@ export default function DashboardHome() {
         </Card>
       </div>
 
-      {user?.department && (
+      {user?.department_id && (
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-lg font-semibold text-foreground">{user.department} Analytics</h2>
+            <h2 className="text-lg font-semibold text-foreground">{user.department_id} Analytics</h2>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="border-border">

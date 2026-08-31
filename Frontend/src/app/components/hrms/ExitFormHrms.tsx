@@ -63,7 +63,7 @@ export default function ExitFormHrms() {
   };
 
   return (
-    <PageContainer title="Exit Clearance" breadcrumbs={[{ label: "HRMS", path: "/hrms/employees" }, { label: "Exit Clearance" }]}>
+    <PageContainer title="Exit Clearance" >
       <Card className="max-w-2xl mx-auto mt-6">
         <CardHeader>
           <CardTitle>Exit Clearance Form</CardTitle>

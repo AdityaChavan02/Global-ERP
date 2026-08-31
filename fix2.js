@@ -1,0 +1,1 @@
+const fs = require('fs'); ['ExitFeedbackHrms.tsx', 'ExitFormHrms.tsx', 'ITAssetFormHrms.tsx'].forEach(f => { let p = 'Frontend/src/app/components/hrms/' + f; let c = fs.readFileSync(p, 'utf8'); c = c.replace(/breadcrumbs=\{\[\s*\{[^]*?\]\}/g, ''); fs.writeFileSync(p, c); });

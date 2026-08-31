@@ -1,0 +1,1 @@
+const fs = require('fs'); let pmg = fs.readFileSync('Frontend/src/app/components/PMGDashboard.tsx', 'utf8'); pmg = pmg.replace(/\| \|\s*/g, '| '); fs.writeFileSync('Frontend/src/app/components/PMGDashboard.tsx', pmg);

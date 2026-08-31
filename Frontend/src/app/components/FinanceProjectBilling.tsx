@@ -86,7 +86,7 @@ export default function FinanceProjectBilling() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer title="Finance Project Billing">
       <div className="p-6 space-y-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Finance - Project Billing</h1>

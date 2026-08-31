@@ -1,0 +1,1 @@
+const fs = require('fs'); let dh = fs.readFileSync('Frontend/src/app/components/shell/DashboardHome.tsx', 'utf8'); dh = dh.replace(/user\?\.department\b/g, 'user?.department_id'); fs.writeFileSync('Frontend/src/app/components/shell/DashboardHome.tsx', dh);

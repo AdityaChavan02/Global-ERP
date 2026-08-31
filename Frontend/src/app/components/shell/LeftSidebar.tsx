@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChevronDown, Users as HrIcon, UserCircle, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, Users as HrIcon, UserCircle, PanelLeftClose, PanelLeftOpen, Building2 } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -271,7 +271,7 @@ export default function LeftSidebar() {
         {financeItems.length > 0 && (
           <CollapsibleNavGroup
             label="Finance Portal"
-            icon={Landmark}
+            icon={Building2}
             items={financeItems}
             activePath={location.pathname}
             collapsed={collapsed}

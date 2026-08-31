@@ -7,7 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Badge } from "../ui/badge";
 import PageContainer from "../shell/PageContainer";
 import { hrmsApi } from "../../services/hrmsApi";
-import { adminApi, EmployeeData } from "../../services/adminApi";
+import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
 
 export default function EmployeeEditPage() {
   const { empNo } = useParams<{ empNo: string }>();
@@ -19,7 +19,7 @@ export default function EmployeeEditPage() {
 
   useEffect(() => {
     if (!empNo) return;
-    hrmsApi.getEmployee(empNo)
+    getEmployeeByEmpNo(empNo)
       .then((res: any) => {
         setData(res.data || res); // Depending on how request is structured
         setLoading(false);
@@ -39,7 +39,7 @@ export default function EmployeeEditPage() {
     setSaving(true);
     setError(null);
     try {
-      await adminApi.updateEmployee(empNo, data);
+      await updateEmployee(empNo, data);
       navigate("/hrms/employees");
     } catch (err: any) {
       setError(err.message || "Failed to save employee");

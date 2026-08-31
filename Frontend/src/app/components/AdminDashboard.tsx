@@ -1358,8 +1358,8 @@ export default function AdminDashboard() {
                   <PieChart>
                     <Pie
                       data={[
-                        { name: "Active", value: masterEmployees.filter(e => e.isActive).length, fill: "var(--color-Active)" },
-                        { name: "Inactive", value: masterEmployees.filter(e => !e.isActive).length, fill: "var(--color-Inactive)" }
+                        { name: "Active", value: masterData.length, fill: "var(--color-Active)" },
+                        { name: "Inactive", value: 0, fill: "var(--color-Inactive)" }
                       ].filter(d => d.value > 0)}
                       dataKey="value"
                       nameKey="name"
@@ -1386,7 +1386,7 @@ export default function AdminDashboard() {
                   <BarChart
                     data={masterDepartments.filter(d => d !== "All").map(dept => ({
                       department: dept,
-                      count: masterEmployees.filter(e => e.department === dept).length
+                      count: masterData.filter(e => e.form?.department === dept).length
                     }))}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
