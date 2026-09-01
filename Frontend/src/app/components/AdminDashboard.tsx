@@ -140,6 +140,8 @@ type AdminDashboardTab = "master" | "assets" | "audit_logs" | "billing-collectio
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTab;
   showTabNavigation?: boolean;
+  /** When true, shows HR-only actions: delete employee, CTC edit, documents, form downloads */
+  showMasterActions?: boolean;
 }
 
 const formatDisplayDate = (value?: string | null) => {
@@ -157,6 +159,7 @@ const getWarrantyDate = (row: { warrantyDate?: string | null; dateExpires?: stri
 export default function AdminDashboard({
   initialTab = "master",
   showTabNavigation = true,
+  showMasterActions = false,
 }: AdminDashboardProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -1402,8 +1405,8 @@ export default function AdminDashboard({
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Department</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">CTC (P.A.)</th>
                       <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Saved</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Documents</th>
-                      <th className="px-4 py-3 text-center text-white uppercase tracking-wider text-xs">Actions</th>
+                      {showMasterActions && <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Documents</th>}
+                      {showMasterActions && <th className="px-4 py-3 text-center text-white uppercase tracking-wider text-xs">Actions</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -1444,24 +1447,31 @@ export default function AdminDashboard({
                                     ₹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
                                   </span>
                                 </div>
-                                <button
-                                  onClick={() => handleOpenCtcModal(record)}
-                                  className="p-1 text-gray-400 hover:text-[#010073] hover:bg-gray-100 rounded transition-colors"
-                                  title="Edit CTC / Breakdown"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                </button>
+                                {showMasterActions && (
+                                  <button
+                                    onClick={() => handleOpenCtcModal(record)}
+                                    className="p-1 text-gray-400 hover:text-[#010073] hover:bg-gray-100 rounded transition-colors"
+                                    title="Edit CTC / Breakdown"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                               </div>
                             ) : (
-                              <button
-                                onClick={() => handleOpenCtcModal(record)}
-                                className="px-2 py-1 bg-blue-50 text-[#010073] border border-blue-200 rounded text-xs hover:bg-blue-100 transition-colors font-medium flex items-center gap-1"
-                              >
-                                <Plus className="w-3 h-3" /> Add CTC
-                              </button>
+                              showMasterActions ? (
+                                <button
+                                  onClick={() => handleOpenCtcModal(record)}
+                                  className="px-2 py-1 bg-blue-50 text-[#010073] border border-blue-200 rounded text-xs hover:bg-blue-100 transition-colors font-medium flex items-center gap-1"
+                                >
+                                  <Plus className="w-3 h-3" /> Add CTC
+                                </button>
+                              ) : (
+                                <span className="text-[10px] text-gray-400">—</span>
+                              )
                             )}
                           </td>
                           <td className="px-4 py-3 text-gray-700">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
+                          {showMasterActions && (
                           <td className="px-4 py-3">
                             {record.form.documents ? (
                               <div className="flex flex-col gap-1">
@@ -1485,6 +1495,8 @@ export default function AdminDashboard({
                               <span className="text-[10px] text-gray-400">—</span>
                             )}
                           </td>
+                          )}
+                          {showMasterActions && (
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-center gap-2">
                               <button
@@ -1514,6 +1526,7 @@ export default function AdminDashboard({
                               </button>
                             </div>
                           </td>
+                          )}
                         </tr>
                       ))
                     )}

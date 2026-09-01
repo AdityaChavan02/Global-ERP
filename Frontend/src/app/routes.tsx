@@ -53,7 +53,7 @@ import ExitFeedbackHrms from "./components/hrms/ExitFeedbackHrms";
 import ITAssetFormHrms from "./components/hrms/ITAssetFormHrms";
 
 function HrmsEmployeeMaster() {
-  return <AdminDashboard initialTab="master" showTabNavigation={false} />;
+  return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={true} />;
 }
 
 export const router = createBrowserRouter([
