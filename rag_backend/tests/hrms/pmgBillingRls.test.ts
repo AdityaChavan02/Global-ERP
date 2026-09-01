@@ -38,6 +38,16 @@ describe("Phase 4 pilot: /api/pmg/billing-collection + /access via req.db", () =
   });
 
   afterAll(async () => {
+    await testPrisma.pmgProjectAccess.deleteMany({ where: { employeeId: { startsWith: "PMGRLS-" } } });
+    for (const pn of ["PMGRLS New"]) {
+      const p = await testPrisma.pmgProject.findFirst({ where: { projectName: pn } });
+      if (p) {
+        await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: p.projectId } });
+        await testPrisma.pmgProject.delete({ where: { id: p.id } }).catch(() => {});
+      }
+    }
+    await testPrisma.pmgBillingCollectionMonth.deleteMany({ where: { entry: { projectId: { startsWith: "PMGRLS-" } } } });
+    await testPrisma.pmgScrumTask.deleteMany({ where: { projectId: { startsWith: "PMGRLS-" } } });
     await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: { startsWith: "PMGRLS-" } } });
     await testPrisma.pmgProjectAccess.deleteMany({ where: { projectId: { startsWith: "PMGRLS-" } } });
     await testPrisma.pmgProject.deleteMany({ where: { projectId: { startsWith: "PMGRLS-" } } });
@@ -91,5 +101,31 @@ describe("Phase 4 pilot: /api/pmg/billing-collection + /access via req.db", () =
       .set("Cookie", cookie({ empno: "X", employee_id: "X", role: "EMPLOYEE", department_id: "dept-structural" }))
       .send({ projectId: PA, employeeId: "PMGRLS-ENG", visibilityLevel: "Basic", canEdit: false });
     expect(denied.status).toBe(403);
+  });
+
+  it("GET /scrum-tasks returns only the caller's project tasks", async () => {
+    await testPrisma.pmgScrumTask.deleteMany({ where: { projectId: { startsWith: "PMGRLS-" } } });
+    for (const p of [PA, PB]) {
+      await testPrisma.pmgScrumTask.create({ data: { projectId: p, projectName: p, task: `t-${p}`, department: "Architecture", assignedTo: "x" } });
+    }
+    const res = await request(app).get("/api/pmg/scrum-tasks")
+      .set("Cookie", cookie({ empno: "PMGRLS-ENG", employee_id: "PMGRLS-ENG", role: "EMPLOYEE", department_id: "dept-structural" }));
+    expect(res.status).toBe(200);
+    const ours = res.body.tasks.filter((t: any) => String(t.projectId).startsWith("PMGRLS-"));
+    expect(ours.map((t: any) => t.projectId)).toEqual([PA]);
+  });
+
+  it("POST /projects is blocked for non-PMG and works for PMG", async () => {
+    const denied = await request(app).post("/api/pmg/projects")
+      .set("Cookie", cookie({ empno: "E", employee_id: "E", role: "EMPLOYEE", department_id: "dept-structural" }))
+      .send({ projectName: "Nope Project" });
+    expect(denied.status).toBe(500); // RLS rejects the pmg_projects insert
+
+    const ok = await request(app).post("/api/pmg/projects")
+      .set("Cookie", cookie({ empno: "P", employee_id: "P", role: "EMPLOYEE", department_id: "dept-pmg" }))
+      .send({ projectName: "PMGRLS New" });
+    expect(ok.status).toBe(201);
+    await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: ok.body.project.projectId } });
+    await testPrisma.pmgProject.delete({ where: { projectId: ok.body.project.projectId } });
   });
 });
