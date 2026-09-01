@@ -23,6 +23,10 @@ export function isHrOrAdmin(user: CurrentUser | null): boolean {
   return user?.role === "HR" || user?.role === "ADMIN";
 }
 
+export function isHr(user: CurrentUser | null): boolean {
+  return user?.role === "HR";
+}
+
 export function getUserInitials(name?: string): string {
   if (!name) return "U";
   const parts = name.trim().split(/\s+/);

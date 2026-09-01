@@ -28,7 +28,7 @@ import {
   FileSpreadsheet,
   type LucideIcon,
 } from "lucide-react";
-import { CurrentUser, isHrOrAdmin } from "../utils/auth";
+import { CurrentUser, isHrOrAdmin, isHr } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 export interface NavItem {
@@ -81,31 +81,31 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-onboarding-group",
     label: "Onboarding",
     items: [
-      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHrOrAdmin },
-      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHrOrAdmin },
-      { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHrOrAdmin },
+      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHr },
+      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHr },
+      { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHr },
     ]
   },
   {
     id: "hr-employment-group",
     label: "Employment",
     items: [
-      { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHrOrAdmin },
-      { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: isHrOrAdmin },
-      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHrOrAdmin },
-      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHrOrAdmin },
-      { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHrOrAdmin },
-      { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHrOrAdmin },
-      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHrOrAdmin },
+      { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHr },
+      { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: isHr },
+      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHr },
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHr },
+      { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHr },
+      { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHr },
+      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHr },
     ]
   },
   {
     id: "hr-exit-group",
     label: "Exit Process",
     items: [
-      { id: "hr-exit-clearance", label: "Exit Clearance", path: "/hrms/exit-clearance", icon: UserMinus, visible: isHrOrAdmin },
-      { id: "hr-exit-feedback", label: "Exit Feedback", path: "/hrms/exit-feedback", icon: MessageSquare, visible: isHrOrAdmin },
-      { id: "hr-it-asset", label: "IT Asset Clearance", path: "/hrms/it-asset", icon: Laptop, visible: isHrOrAdmin },
+      { id: "hr-exit-clearance", label: "Exit Clearance", path: "/hrms/exit-clearance", icon: UserMinus, visible: isHr },
+      { id: "hr-exit-feedback", label: "Exit Feedback", path: "/hrms/exit-feedback", icon: MessageSquare, visible: isHr },
+      { id: "hr-it-asset", label: "IT Asset Clearance", path: "/hrms/it-asset", icon: Laptop, visible: isHr },
     ]
   }
 ];
