@@ -1489,10 +1489,10 @@ export default function AdminDashboard({
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 onClick={async () => {
-                                  if (!confirm(`Are you sure you want to delete employee ${record.name} (${record.id})? This action cannot be undone.`)) return;
+                                  if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? This action cannot be undone.`)) return;
                                   try {
                                     await deleteEmployee(record.id);
-                                    notify.success(`Employee ${record.name} deleted successfully`);
+                                    notify.success(`Employee ${record.form.name || record.id} deleted successfully`);
                                     setMasterData((prev) => prev.filter((r) => r.id !== record.id));
                                     if (masterTotal !== null) setMasterTotal(masterTotal - 1);
                                   } catch (err: any) {
