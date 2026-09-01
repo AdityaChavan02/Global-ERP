@@ -65,6 +65,10 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* --- Chart / data palette (referenced by chart.tsx, was undefined) --- */
+  /* --- Secondary brand accent (the product's confirm / positive green) --- */
+  --brand-2: #0dc74b;
+  --brand-2-foreground: #ffffff;
+
   /* --- Semantic status colours (separate from the brand accent) --- */
   --good: #1b7f5c;
   --warn: #9a6b00;
@@ -89,6 +93,7 @@
 }
 
 .dark {
+  --brand-2: #16d95a;
   --good: #4fb88c;
   --warn: #d9a441;
   --crit: #e06a70;
@@ -130,6 +135,8 @@
   --shadow-overlay: var(--shadow-overlay);
 
   --color-chart-6: var(--chart-6);
+  --color-brand-2: var(--brand-2);
+  --color-brand-2-foreground: var(--brand-2-foreground);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-warn: var(--warn);

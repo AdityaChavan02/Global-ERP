@@ -60,7 +60,7 @@ export default function HodAccessToggle() {
               <tr><td colSpan={5} className="p-4 text-center text-slate-500">No project access records found for your team.</td></tr>
             ) : rules.map(r => (
               <tr key={r.id} className="hover:bg-slate-50">
-                <td className="p-3 font-mono font-bold text-[#010073]">{r.employeeId}</td>
+                <td className="p-3 font-mono font-bold text-primary">{r.employeeId}</td>
                 <td className="p-3 font-mono">{r.projectId}</td>
                 <td className="p-3 text-slate-600">{r.visibilityLevel}</td>
                 <td className="p-3 text-slate-600">{r.canEdit ? "Yes" : "No"}</td>

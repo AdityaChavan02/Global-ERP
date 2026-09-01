@@ -187,8 +187,8 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
         onClick={() => setOpen((o) => !o)}
         className={`
           flex w-full items-center justify-between gap-1 rounded-lg border
-          ${open ? "border-[#010073] ring-2 ring-[#010073]/20" : "border-gray-300"}
-          bg-white text-left px-3 py-2 text-sm transition-colors hover:border-[#010073]
+          ${open ? "border-primary ring-2 ring-primary/20" : "border-gray-300"}
+          bg-white text-left px-3 py-2 text-sm transition-colors hover:border-primary/90
           ${className}
         `}
       >
@@ -220,7 +220,7 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
           style={portalStyle}
         >
           {/* Header + Search */}
-          <div className="sticky top-0 z-10 bg-[#010073] px-4 py-2.5 text-white rounded-t-xl shrink-0">
+          <div className="sticky top-0 z-10 bg-primary px-4 py-2.5 text-white rounded-t-xl shrink-0">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold uppercase tracking-widest">Select Package Type</span>
               <button type="button" onClick={() => setOpen(false)} className="text-white/60 hover:text-white text-lg leading-none font-bold">×</button>
@@ -280,18 +280,18 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
                             w-full text-left px-4 py-2 border-b border-gray-100 last:border-0
                             flex items-center gap-3 transition-colors group
                             ${isSelected
-                              ? "bg-[#010073]/5 border-l-4 border-l-[#010073]"
+                              ? "bg-primary/5 border-l-4 border-l-[#010073]"
                               : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                           `}
                         >
                           <span
                             className={`text-sm leading-snug flex-1
-                              ${isSelected ? "text-[#010073] font-semibold" : "text-gray-700 group-hover:text-[#010073]"}`}
+                              ${isSelected ? "text-primary font-semibold" : "text-gray-700 group-hover:text-primary/90"}`}
                           >
                             {spec.name}
                           </span>
                           {isSelected && (
-                            <span className="text-[10px] text-[#010073] font-bold shrink-0">✓</span>
+                            <span className="text-[10px] text-primary font-bold shrink-0">✓</span>
                           )}
                         </button>
                       );

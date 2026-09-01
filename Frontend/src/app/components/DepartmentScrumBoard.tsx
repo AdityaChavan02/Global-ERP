@@ -321,7 +321,7 @@ export default function DepartmentScrumBoard({
   // Theme Styles
   const themeStyles = {
     purple: { bgHeader: "bg-purple-900", badge: "bg-purple-100 text-purple-900", btn: "bg-purple-700 hover:bg-purple-800", icon: "text-purple-600", border: "border-purple-200" },
-    blue: { bgHeader: "bg-[#010073]", badge: "bg-blue-100 text-blue-900", btn: "bg-[#010073] hover:bg-[#000055]", icon: "text-[#010073]", border: "border-blue-200" },
+    blue: { bgHeader: "bg-primary", badge: "bg-blue-100 text-blue-900", btn: "bg-primary hover:bg-primary/90", icon: "text-primary", border: "border-blue-200" },
     indigo: { bgHeader: "bg-indigo-900", badge: "bg-indigo-100 text-indigo-900", btn: "bg-indigo-700 hover:bg-indigo-800", icon: "text-indigo-600", border: "border-indigo-200" },
     amber: { bgHeader: "bg-amber-900", badge: "bg-amber-100 text-amber-900", btn: "bg-amber-700 hover:bg-amber-800", icon: "text-amber-600", border: "border-amber-200" },
     teal: { bgHeader: "bg-teal-900", badge: "bg-teal-100 text-teal-900", btn: "bg-teal-700 hover:bg-teal-800", icon: "text-teal-600", border: "border-teal-200" },
@@ -718,7 +718,7 @@ export default function DepartmentScrumBoard({
                 <select
                   value={newRevision}
                   onChange={(e) => setNewRevision(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   {REVISION_CODES.map((r) => (
                     <option key={r.code} value={r.code}>
@@ -737,7 +737,7 @@ export default function DepartmentScrumBoard({
                   required
                   value={newDeadline}
                   onChange={(e) => setNewDeadline(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 

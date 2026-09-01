@@ -40,7 +40,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-[#010073]">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-primary">
                         <Briefcase className="w-4 h-4" />
                         Employee Details
                     </div>
@@ -63,7 +63,7 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                                     required={field.key !== "reason"}
                                     value={(formData as any)[field.key]}
                                     onChange={(e) => set(field.key, e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] text-sm"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                                     placeholder={field.placeholder}
                                 />
                             </div>

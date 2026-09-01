@@ -243,12 +243,12 @@ const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> =
 // ─── Shared styles ────────────────────────────────────────────────────────────
 
 const inputClass =
-  'w-full px-3.5 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#010073]/20 focus:border-[#010073] text-sm bg-gray-50/50 hover:bg-white focus:bg-white text-gray-900 shadow-sm transition-all duration-200 placeholder-gray-400';
+  'w-full px-3.5 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-sm bg-gray-50/50 hover:bg-white focus:bg-white text-gray-900 shadow-sm transition-all duration-200 placeholder-gray-400';
 const labelClass = 'block text-sm font-medium text-gray-700 mb-1.5';
 const sectionHeadClass =
-  'text-sm font-semibold text-white px-4 py-2.5 rounded-xl mb-5 tracking-wide shadow-md bg-gradient-to-r from-[#010073] to-[#010073]/80';
+  'text-sm font-semibold text-white px-4 py-2.5 rounded-xl mb-5 tracking-wide shadow-md bg-gradient-to-r from-primary to-primary/80';
 const tableInputClass =
-  'w-full px-3 py-2 border border-transparent hover:border-gray-200 focus:border-[#010073] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]/20 text-sm bg-transparent focus:bg-white transition-all duration-200 placeholder-gray-400';
+  'w-full px-3 py-2 border border-transparent hover:border-gray-200 focus:border-primary/90 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm bg-transparent focus:bg-white transition-all duration-200 placeholder-gray-400';
 
 // ─── Field wrapper ────────────────────────────────────────────────────────────
 
@@ -287,7 +287,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
       <div className="flex justify-end">
         <div
           onClick={() => photoRef.current?.click()}
-          className="relative w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#010073] transition-colors text-center overflow-hidden bg-gray-50"
+          className="relative w-28 h-36 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-primary/90 transition-colors text-center overflow-hidden bg-gray-50"
         >
           {displayUrl ? (
             <img
@@ -352,7 +352,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm((prev) => ({ ...prev, nationality: e.target.value }))} placeholder="e.g. Indian" /></Field>
             {showEmployeeNumber && (
-              <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-[#010073] bg-blue-50/50'} value={form.employeeNumber} onChange={(e) => setForm((prev) => ({ ...prev, employeeNumber: e.target.value }))} placeholder="EMP-XXXX" /></Field>
+              <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-primary bg-blue-50/50'} value={form.employeeNumber} onChange={(e) => setForm((prev) => ({ ...prev, employeeNumber: e.target.value }))} placeholder="EMP-XXXX" /></Field>
             )}
             <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm((prev) => ({ ...prev, reportingManager: e.target.value }))} /></Field>
             <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))} /></Field>
@@ -586,11 +586,11 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
               {form.languages.map((lang, i) => (
                 <tr key={i} className="border-t border-gray-100">
                   <td className="px-3 py-2">
-                    <input type="text" className="w-full px-2 py-1.5 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#010073] text-sm" value={lang.language} onChange={(e) => updateLang(i, 'language', e.target.value)} placeholder={i < 2 ? '' : 'Language name'} />
+                    <input type="text" className="w-full px-2 py-1.5 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-primary text-sm" value={lang.language} onChange={(e) => updateLang(i, 'language', e.target.value)} placeholder={i < 2 ? '' : 'Language name'} />
                   </td>
                   {(['read', 'write', 'speak'] as const).map((skill) => (
                     <td key={skill} className="px-4 py-2 text-center">
-                      <input type="checkbox" checked={lang[skill]} onChange={(e) => updateLang(i, skill, e.target.checked)} className="w-4 h-4 accent-[#010073] cursor-pointer" />
+                      <input type="checkbox" checked={lang[skill]} onChange={(e) => updateLang(i, skill, e.target.checked)} className="w-4 h-4 accent-primary cursor-pointer" />
                     </td>
                   ))}
                 </tr>
@@ -643,7 +643,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
               value={opt}
               checked={form[field] === opt}
               onChange={() => setForm({ ...form, [field]: opt })}
-              className="accent-[#010073]"
+              className="accent-primary"
             />
             {opt}
           </label>
@@ -835,7 +835,7 @@ export default function OnboardingFormModal({
         {/* Header */}
         <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100 flex-shrink-0">
           <div>
-            <h2 className="text-base font-semibold text-[#010073]" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+            <h2 className="text-base font-semibold text-primary" style={{ fontFamily: 'Montserrat, sans-serif' }}>
               [Company Name]
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">Employee Information Form</p>

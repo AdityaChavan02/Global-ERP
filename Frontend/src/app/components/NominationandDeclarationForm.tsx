@@ -226,7 +226,7 @@ export default function EPFForm2() {
             <div className="text-[10px] mt-1">
               Declaration and Nomination Form Under the Employee's Provident Funds &amp; Employees' Pension Scheme
             </div>
-            <div className="text-[9.5px] text-[#333]">
+            <div className="text-[9.5px] text-foreground">
               (Paragraph 33 &amp; 61 (1) of the Employees' Provident Fund Scheme, 1952 &amp; Paragraph 18 of the Employees's Pension Scheme, 1995)
             </div>
           </div>
@@ -394,7 +394,7 @@ export default function EPFForm2() {
               </tr>
               <tr>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <td key={n} className="border border-black text-center font-bold text-[10px] bg-[#f5f5f5] py-0.5">{n}</td>
+                  <td key={n} className="border border-black text-center font-bold text-[10px] bg-muted py-0.5">{n}</td>
                 ))}
               </tr>
             </thead>
@@ -449,7 +449,7 @@ export default function EPFForm2() {
           </div>
 
           {/* Footer */}
-          <div className="flex justify-between mt-2 text-[9px] text-[#555]">
+          <div className="flex justify-between mt-2 text-[9px] text-muted-foreground">
             <span>Confidential</span>
             <span>Page 1 of 2</span>
           </div>
@@ -470,11 +470,11 @@ export default function EPFForm2() {
           <table className="w-full border-collapse border border-black mb-4 text-[10.5px] font-serif">
             <thead>
               <tr>
-                <th className="border border-black bg-[#f5f5f5] text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "6%" }}>S.No</th>
-                <th className="border border-black bg-[#f5f5f5] text-center text-[10px] font-bold px-2 py-1.5">Name of the Family Members</th>
-                <th className="border border-black bg-[#f5f5f5] text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "20%" }}>Address</th>
-                <th className="border border-black bg-[#f5f5f5] text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "16%" }}>Date of Birth</th>
-                <th className="border border-black bg-[#f5f5f5] text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "16%" }}>Relationship</th>
+                <th className="border border-black bg-muted text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "6%" }}>S.No</th>
+                <th className="border border-black bg-muted text-center text-[10px] font-bold px-2 py-1.5">Name of the Family Members</th>
+                <th className="border border-black bg-muted text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "20%" }}>Address</th>
+                <th className="border border-black bg-muted text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "16%" }}>Date of Birth</th>
+                <th className="border border-black bg-muted text-center text-[10px] font-bold px-2 py-1.5" style={{ width: "16%" }}>Relationship</th>
               </tr>
             </thead>
             <tbody>
@@ -507,9 +507,9 @@ export default function EPFForm2() {
           <table className="w-full border-collapse border border-black mb-4 text-[10.5px] font-serif">
             <thead>
               <tr>
-                <th className="border border-black bg-[#f5f5f5] text-left text-[10px] font-bold px-2 py-1.5" style={{ width: "38%" }}>Name &amp; Address of the Nominee</th>
-                <th className="border border-black bg-[#f5f5f5] text-left text-[10px] font-bold px-2 py-1.5" style={{ width: "24%" }}>Relationship with the member</th>
-                <th className="border border-black bg-[#f5f5f5] text-left text-[10px] font-bold px-2 py-1.5" style={{ width: "20%" }}>Date of Birth</th>
+                <th className="border border-black bg-muted text-left text-[10px] font-bold px-2 py-1.5" style={{ width: "38%" }}>Name &amp; Address of the Nominee</th>
+                <th className="border border-black bg-muted text-left text-[10px] font-bold px-2 py-1.5" style={{ width: "24%" }}>Relationship with the member</th>
+                <th className="border border-black bg-muted text-left text-[10px] font-bold px-2 py-1.5" style={{ width: "20%" }}>Date of Birth</th>
               </tr>
             </thead>
             <tbody>
@@ -616,7 +616,7 @@ export default function EPFForm2() {
           </div>
 
           {/* Footer */}
-          <div className="flex justify-between mt-3 text-[9px] text-[#555]">
+          <div className="flex justify-between mt-3 text-[9px] text-muted-foreground">
             <span>Confidential</span>
             <span>Page 2 of 2</span>
           </div>

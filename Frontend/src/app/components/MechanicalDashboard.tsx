@@ -249,7 +249,7 @@ export default function MechanicalDashboard() {
   };
 
   return (
-    <div className="bg-gray-50 font-sans selection:bg-[#010073] selection:text-white">
+    <div className="bg-gray-50 font-sans selection:bg-primary selection:text-white">
       <main className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto space-y-6">
           <div>
@@ -276,7 +276,7 @@ export default function MechanicalDashboard() {
                 onClick={() => setActiveTab(tab.key as any)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                   activeTab === tab.key
-                    ? 'bg-[#010073] text-white shadow-md'
+                    ? 'bg-primary text-white shadow-md'
                     : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >
@@ -365,7 +365,7 @@ export default function MechanicalDashboard() {
               {/* Controls Bar */}
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col md:flex-row items-center justify-between gap-4">
                 <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#010073]" /> Mechanical Projects
+                  <Layers className="w-4 h-4 text-primary" /> Mechanical Projects
                 </h3>
 
                 <div className="relative w-full md:w-64">
@@ -375,7 +375,7 @@ export default function MechanicalDashboard() {
                     placeholder="Search projects..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -407,7 +407,7 @@ export default function MechanicalDashboard() {
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
                               <div className="w-24 bg-gray-200 rounded-full h-2">
-                                <div className="bg-[#010073] h-2 rounded-full" style={{ width: `${p.progress}%` }} />
+                                <div className="bg-primary h-2 rounded-full" style={{ width: `${p.progress}%` }} />
                               </div>
                               <span className="text-xs font-bold text-gray-600">{p.progress}%</span>
                             </div>
@@ -426,7 +426,7 @@ export default function MechanicalDashboard() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             {/* Header */}
-            <div className="bg-[#010073] text-white p-5 flex items-center justify-between border-b border-white/10">
+            <div className="bg-primary text-white p-5 flex items-center justify-between border-b border-white/10">
               <div>
                 <h3 className="text-base font-bold tracking-wide">
                   Project Details: {selectedProjectDetails.projectName} ({selectedProjectDetails.id})
@@ -464,7 +464,7 @@ export default function MechanicalDashboard() {
                   <select
                     value={tempLeadName}
                     onChange={(e) => setTempLeadName(e.target.value)}
-                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">Select Lead Engineer</option>
                     <option value="Karan Singh">Karan Singh</option>
@@ -474,7 +474,7 @@ export default function MechanicalDashboard() {
                   </select>
                   <button
                     onClick={handleSaveLead}
-                    className="px-4 py-2 bg-[#010073] hover:bg-[#000055] text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-xl shadow-sm transition-all"
                   >
                     Save Assignment
                   </button>
@@ -486,9 +486,9 @@ export default function MechanicalDashboard() {
                 <span className="text-xs font-bold text-gray-700 block">Deliverables Completion Progress:</span>
                 <div className="flex items-center gap-3">
                   <div className="flex-1 bg-gray-200 rounded-full h-3">
-                    <div className="bg-[#010073] h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
+                    <div className="bg-primary h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
                   </div>
-                  <span className="text-sm font-black text-[#010073]">{selectedProjectDetails.progress}%</span>
+                  <span className="text-sm font-black text-primary">{selectedProjectDetails.progress}%</span>
                 </div>
                 <p className="text-[11px] text-gray-500">
                   Calculated dynamically from approved/issued department deliverables.
@@ -516,7 +516,7 @@ export default function MechanicalDashboard() {
                       ) : (
                         deliverablesList.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
                           <tr key={d.id} className="hover:bg-gray-50/50">
-                            <td className="py-2 px-3 font-mono font-bold text-[#010073]">{d.drawingNo}</td>
+                            <td className="py-2 px-3 font-mono font-bold text-primary">{d.drawingNo}</td>
                             <td className="py-2 px-3 text-gray-600">{d.description}</td>
                             <td className="py-2 px-3">
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -572,7 +572,7 @@ export default function MechanicalDashboard() {
                   <div className="flex justify-end">
                     <button
                       onClick={handleSaveWeeklyUpdate}
-                      className="px-4 py-1.5 bg-[#010073] hover:bg-[#000055] text-white text-[11px] font-bold rounded-lg shadow-sm transition-all"
+                      className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-white text-[11px] font-bold rounded-lg shadow-sm transition-all"
                     >
                       Save Weekly Update
                     </button>

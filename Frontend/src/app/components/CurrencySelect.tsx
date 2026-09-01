@@ -1057,15 +1057,15 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
         onClick={() => setOpen((o) => !o)}
         className={`
           flex w-full items-center justify-between gap-1.5 rounded border
-          ${open ? "border-[#010073] ring-1 ring-[#010073]/30" : "border-gray-300"}
-          bg-white text-left transition-colors hover:border-[#010073]
+          ${open ? "border-primary ring-1 ring-primary/30" : "border-gray-300"}
+          bg-white text-left transition-colors hover:border-primary/90
           ${compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}
           ${className}
         `}
       >
         {selected ? (
           <span className="flex items-center gap-1.5 min-w-0">
-            <span className={`font-bold px-1 py-0.5 rounded text-[10px] ${isDarkBg ? "bg-white/20 text-white" : "text-[#010073] bg-[#010073]/10"}`}>
+            <span className={`font-bold px-1 py-0.5 rounded text-[10px] ${isDarkBg ? "bg-white/20 text-white" : "text-primary bg-primary/10"}`}>
               {selected.code}
             </span>
             <span className={`font-mono font-bold ${isDarkBg ? "text-white/80" : "text-gray-700"}`}>{selected.symbol}</span>
@@ -1091,7 +1091,7 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
           style={portalStyle}
         >
           {/* Header & Search */}
-          <div className="bg-[#010073] px-3.5 py-2.5 flex flex-col gap-2 shrink-0">
+          <div className="bg-primary px-3.5 py-2.5 flex flex-col gap-2 shrink-0">
             <div className="flex items-center justify-between text-white">
               <span className="text-xs font-bold uppercase tracking-wider">Select Currency</span>
               <button
@@ -1134,19 +1134,19 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
                     className={`
                       w-full text-left px-4 py-2 border-b border-gray-100 last:border-0
                       transition-colors flex items-center justify-between gap-2 text-xs
-                      ${isSelected ? "bg-[#010073]/5 border-l-4 border-l-[#010073]" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
+                      ${isSelected ? "bg-primary/5 border-l-4 border-l-[#010073]" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                     `}
                   >
                     <div className="grid grid-cols-[80px_1fr_120px] gap-x-2 w-full items-center">
                       {/* Code and Symbol */}
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className={`font-bold px-1 py-0.5 rounded text-[10px] ${isSelected ? "bg-[#010073] text-white" : "bg-gray-100 text-gray-800"}`}>
+                        <span className={`font-bold px-1 py-0.5 rounded text-[10px] ${isSelected ? "bg-primary text-white" : "bg-gray-100 text-gray-800"}`}>
                           {curr.code}
                         </span>
                         <span className="font-mono text-gray-500 font-bold truncate">{curr.symbol}</span>
                       </div>
                       {/* Name */}
-                      <span className={`truncate font-medium ${isSelected ? "text-[#010073] font-bold" : "text-gray-700"}`}>
+                      <span className={`truncate font-medium ${isSelected ? "text-primary font-bold" : "text-gray-700"}`}>
                         {curr.name}
                       </span>
                       {/* Country */}

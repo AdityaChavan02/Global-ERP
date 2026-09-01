@@ -75,7 +75,7 @@ export const ShippingLineInput: React.FC<ShippingLineInputProps> = ({
             <li
               key={line}
               onMouseDown={() => { setQuery(line); onChange(line); setOpen(false); }}
-              className="cursor-pointer px-3 py-2 hover:bg-[#010073] hover:text-white"
+              className="cursor-pointer px-3 py-2 hover:bg-primary/90 hover:text-white"
             >
               {line}
             </li>

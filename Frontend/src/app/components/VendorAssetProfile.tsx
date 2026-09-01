@@ -108,7 +108,7 @@ export default function VendorAssetProfile() {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/40 flex items-center justify-center p-4">
                 <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 max-w-md w-full text-center">
-                    <div className="mx-auto w-12 h-12 rounded-full bg-[#010073]/10 text-[#010073] flex items-center justify-center mb-4">
+                    <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-4">
                         <ClipboardList size={22} />
                     </div>
                     <h2 className="text-2xl font-semibold mb-3" style={{ color: "#010073" }}>Loading vendor profile</h2>
@@ -160,15 +160,15 @@ export default function VendorAssetProfile() {
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
                 <div className="relative overflow-hidden rounded-3xl bg-white border border-gray-100 shadow-xl">
-                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#010073] via-sky-500 to-emerald-400" />
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-sky-500 to-emerald-400" />
                     <div className="p-6 sm:p-8">
                         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
                             <div className="flex items-center gap-4">
-                                <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-2xl font-semibold shrink-0 shadow-lg shadow-[#010073]/20" style={{ backgroundColor: "#010073" }}>
+                                <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-2xl font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
                                     {initialsFromName(record.vendorName)}
                                 </div>
                                 <div>
-                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#010073]/10 text-[#010073] text-xs font-semibold mb-3">
+                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-3">
                                         <ShieldCheck size={14} />
                                         {record.status || "Active"}
                                     </div>
@@ -211,7 +211,7 @@ export default function VendorAssetProfile() {
                             </div>
                             <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
                                 <div className="text-gray-500 text-sm">Current Status</div>
-                                <div className="mt-2 inline-flex px-3 py-1 rounded-full text-sm font-medium bg-[#010073]/10 text-[#010073]">{record.status}</div>
+                                <div className="mt-2 inline-flex px-3 py-1 rounded-full text-sm font-medium bg-primary/10 text-primary">{record.status}</div>
                             </div>
                         </div>
                     </div>
@@ -231,7 +231,7 @@ export default function VendorAssetProfile() {
                                 <div key={asset.id} className="rounded-2xl border border-gray-200 bg-gradient-to-br from-white to-slate-50 p-5 shadow-sm">
                                     <div className="flex items-start justify-between gap-4 mb-4">
                                         <div>
-                                            <div className="text-sm font-semibold text-[#010073]">Asset {index + 1}</div>
+                                            <div className="text-sm font-semibold text-primary">Asset {index + 1}</div>
                                             <div className="text-lg font-semibold text-gray-900 mt-1">{asset.assetName}</div>
                                         </div>
                                         <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-700">

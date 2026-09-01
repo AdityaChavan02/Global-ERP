@@ -377,11 +377,11 @@ function DocumentViewerModal({ open, onClose, vendorName, vendor, onViewDocument
 
 const VendorDetailSection = ({ icon: Icon, title, children }: { icon: any; title: string; children: React.ReactNode }) => (
   <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-    <div className="flex items-center gap-2.5 px-5 py-3.5 bg-[#010073]/5 border-b border-gray-200">
-      <div className="w-7 h-7 rounded bg-[#010073]/10 flex items-center justify-center shrink-0">
-        <Icon className="w-3.5 h-3.5 text-[#010073]" />
+    <div className="flex items-center gap-2.5 px-5 py-3.5 bg-primary/5 border-b border-gray-200">
+      <div className="w-7 h-7 rounded bg-primary/10 flex items-center justify-center shrink-0">
+        <Icon className="w-3.5 h-3.5 text-primary" />
       </div>
-      <h3 className="text-[11px] font-bold text-[#010073] uppercase tracking-wider">{title}</h3>
+      <h3 className="text-[11px] font-bold text-primary uppercase tracking-wider">{title}</h3>
     </div>
     <div className="p-5">{children}</div>
   </div>
@@ -551,8 +551,8 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-2">Key Personnel</p>
               {vendor.personnel.map((p: any, i: number) => (
                 <div key={i} className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5">
-                  <div className="w-7 h-7 rounded-full bg-[#010073]/10 flex items-center justify-center shrink-0">
-                    <User className="w-3.5 h-3.5 text-[#010073]" />
+                  <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <User className="w-3.5 h-3.5 text-primary" />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-800">{p.designation || '—'}</p>
@@ -620,7 +620,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
               <tbody>
                 {vendor.escalationMatrix.map((row: any, i: number) => (
                   <tr key={`${row.srNo || i}-${row.department || i}`} className="border-b border-gray-100">
-                    <td className="px-3 py-2.5 text-sm font-bold text-[#010073]">{row.srNo || '—'}</td>
+                    <td className="px-3 py-2.5 text-sm font-bold text-primary">{row.srNo || '—'}</td>
                     <td className="px-3 py-2.5 text-sm font-semibold text-gray-800">{row.department || '—'}</td>
                     <td className="px-3 py-2.5 text-sm text-gray-700">{row.nameOfPerson || '—'}</td>
                     <td className="px-3 py-2.5 text-sm text-gray-700">{row.designation || '—'}</td>
@@ -767,7 +767,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
         <div className="fixed inset-0 bg-black/50 z-[400] flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-sm w-full overflow-hidden">
             <div className="border-b border-gray-200 px-4 py-3 flex justify-between items-center">
-              <h3 className="font-semibold text-sm flex items-center gap-2 text-gray-900"><Shield className="w-4 h-4 text-[#010073]"/> GST Verification</h3>
+              <h3 className="font-semibold text-sm flex items-center gap-2 text-gray-900"><Shield className="w-4 h-4 text-primary"/> GST Verification</h3>
               <button onClick={() => setState('idle')} className="text-gray-400 hover:text-gray-700"><X className="w-4 h-4"/></button>
             </div>
             <div className="p-5 flex flex-col items-center">
@@ -794,7 +794,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
               <button 
                 onClick={verifyGst}
                 disabled={!captchaInput || state === 'verifying'}
-                className="w-full bg-[#010073] text-white rounded py-2 text-sm font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-primary text-white rounded py-2 text-sm font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
                 {state === 'verifying' && <RefreshCcw className="w-4 h-4 animate-spin" />}
                 {state === 'verifying' ? 'Verifying...' : 'Submit'}
@@ -807,7 +807,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
       {/* Success Details Modal (Right Pane) */}
       {state === 'success' && gstData && (
         <div className="fixed top-0 right-0 h-full w-[52%] bg-white z-[300] shadow-2xl flex flex-col border-l border-gray-200 animate-in slide-in-from-right duration-300">
-          <div className="bg-[#0dc74b] text-white px-5 py-4 flex justify-between items-center shrink-0">
+          <div className="bg-brand-2 text-white px-5 py-4 flex justify-between items-center shrink-0">
             <h3 className="font-semibold flex items-center gap-2"><CheckCircle className="w-5 h-5"/> GST Details Verified</h3>
             <button onClick={() => setState('idle')} className="text-white/80 hover:text-white"><X className="w-5 h-5"/></button>
           </div>
@@ -924,7 +924,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
         <div className="bg-white border-b border-gray-200 shrink-0">
           <div className="px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
+              <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary/90 transition-colors">
                 <ArrowLeft className="w-4 h-4" />
                 Back
               </button>
@@ -937,7 +937,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
             <div className="flex items-center gap-2">
               <button
                 onClick={() => { setShowDocViewer((v) => !v); if (!showDocViewer) { setPreviewUrl(null); setPreviewDocName(""); } }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-md text-xs font-semibold transition-colors ${showDocViewer ? "bg-[#010073] text-white border-[#010073] hover:bg-[#01006a]" : "bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200"}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-md text-xs font-semibold transition-colors ${showDocViewer ? "bg-primary text-white border-primary hover:bg-primary/90" : "bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200"}`}
               >
                 <FileText className="w-3.5 h-3.5" />
                 {showDocViewer ? "Hide Docs" : "Docs"}
@@ -1023,12 +1023,12 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => { setShowDocViewer((v) => !v); if (!showDocViewer) { setPreviewUrl(null); setPreviewDocName(""); } }}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#010073] border border-[#010073]/30 rounded-md hover:bg-[#010073]/5 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-primary border border-primary/30 rounded-md hover:bg-primary/90/5 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
               </button>
-              <button onClick={onClose} className="px-4 py-2 bg-[#010073] text-white rounded-md text-xs font-semibold hover:bg-[#01006a] transition-colors">
+              <button onClick={onClose} className="px-4 py-2 bg-primary text-white rounded-md text-xs font-semibold hover:bg-primary/90 transition-colors">
                 Close
               </button>
             </div>
@@ -1079,7 +1079,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
 // ─────────────────────────────────────────
 // Editable field helpers for Master Vendor Detail
 // ─────────────────────────────────────────
-const editInputCls = "w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/30 focus:border-[#010073] bg-white transition-colors";
+const editInputCls = "w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/90 bg-white transition-colors";
 
 function EditableField({ label, value, isEdit, onChange, type = "text" }: {
   label: string; value: string; isEdit: boolean; onChange: (v: string) => void; type?: string;
@@ -1234,7 +1234,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
         <div className="bg-white border-b border-gray-200 shrink-0">
           <div className="max-w-[1400px] mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
+              <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary/90 transition-colors">
                 <ArrowLeft className="w-4 h-4" />
                 Back to Master Vendor Table
               </button>
@@ -1261,7 +1261,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               )}
               <button
                 onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#010073] border border-[#010073] text-white rounded-md text-xs font-semibold hover:bg-[#01006a] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-primary border border-primary text-white rounded-md text-xs font-semibold hover:bg-primary/90 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
@@ -1519,8 +1519,8 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-2">Key Personnel</p>
                   {personnel.map((p: any, i: number) => (
                     <div key={i} className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 mb-2">
-                      <div className="w-7 h-7 rounded-full bg-[#010073]/10 flex items-center justify-center shrink-0">
-                        <User className="w-3.5 h-3.5 text-[#010073]" />
+                      <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                        <User className="w-3.5 h-3.5 text-primary" />
                       </div>
                       {isEditMode ? (
                         <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -1553,7 +1553,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   return (
                     <div key={label} className={`rounded-lg border px-4 py-3 flex items-center gap-3 ${val ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200"}`}>
                       {isEditMode ? (
-                        <input type="checkbox" checked={!!val} onChange={(e) => setCompliance((prev: any) => ({ ...prev, [label]: e.target.checked }))} className="w-4 h-4 accent-[#010073]" />
+                        <input type="checkbox" checked={!!val} onChange={(e) => setCompliance((prev: any) => ({ ...prev, [label]: e.target.checked }))} className="w-4 h-4 accent-primary" />
                       ) : (
                         val ? <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" /> : <XCircle className="w-4 h-4 text-red-500 shrink-0" />
                       )}
@@ -1593,7 +1593,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <tbody>
                     {escalationMatrix.map((row: any, i: number) => (
                       <tr key={`${row.srNo || i}-${row.department || i}`} className="border-b border-gray-100">
-                        <td className="px-3 py-2.5 text-sm font-bold text-[#010073]">{row.srNo}</td>
+                        <td className="px-3 py-2.5 text-sm font-bold text-primary">{row.srNo}</td>
                         <td className="px-3 py-2.5 text-sm font-semibold text-gray-800">{row.department}</td>
                         {["nameOfPerson", "designation", "emailId", "mobileNo"].map((key) => (
                           <td key={key} className="px-2 py-2">
@@ -1665,7 +1665,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#010073] border border-[#010073]/30 rounded-md hover:bg-[#010073]/5 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-primary border border-primary/30 rounded-md hover:bg-primary/90/5 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
@@ -1675,7 +1675,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               {!isEditMode && (
                 <button
                   onClick={handleEdit}
-                  className="flex items-center gap-2 px-5 py-2 bg-[#010073] text-white rounded-md text-xs font-semibold hover:bg-[#01006a] transition-colors"
+                  className="flex items-center gap-2 px-5 py-2 bg-primary text-white rounded-md text-xs font-semibold hover:bg-primary/90 transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   Edit
@@ -1694,7 +1694,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <button
                     onClick={handleSaveChanges}
                     disabled={isSaving}
-                    className={`flex items-center gap-2 px-5 py-2 rounded-md text-xs font-bold text-white transition-colors ${isSaving ? "bg-[#0dc74b]/60 cursor-wait" : "bg-[#0dc74b] hover:bg-[#0ab040]"}`}
+                    className={`flex items-center gap-2 px-5 py-2 rounded-md text-xs font-bold text-white transition-colors ${isSaving ? "bg-brand-2/60 cursor-wait" : "bg-brand-2 hover:bg-brand-2/90"}`}
                   >
                     <Save className="w-3.5 h-3.5" />
                     {isSaving ? "Saving…" : "Save Changes"}
@@ -1744,7 +1744,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               </div>
             ) : previewUrl === "__LOADING__" ? (
               <div className="h-full flex flex-col items-center justify-center text-gray-500">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#010073] mb-4"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-4"></div>
                 <p>Searching storage for document...</p>
               </div>
             ) : (
@@ -1821,7 +1821,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
       <div className="bg-white border-b border-gray-200 shrink-0">
         <div className="max-w-[1600px] mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
+            <button onClick={onClose} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary/90 transition-colors">
               <ArrowLeft className="w-4 h-4" />
               Back
             </button>
@@ -1856,7 +1856,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                   placeholder="Search vendor name, GSTIN, contact..."
-                  className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073]"
+                  className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90"
                 />
               </div>
             </div>
@@ -1871,7 +1871,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                 <select
                   value={value}
                   onChange={(e) => { set(e.target.value); setPage(1); }}
-                  className="pl-3 pr-7 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] bg-white appearance-none"
+                  className="pl-3 pr-7 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 bg-white appearance-none"
                 >
                   <option value="All">All</option>
                   {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -1949,7 +1949,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
 
                         {/* Category */}
                         <td className="px-4 py-4">
-                          <span className="text-[11px] font-bold bg-[#010073]/8 text-[#010073] px-2 py-0.5 rounded">{vendor.category}</span>
+                          <span className="text-[11px] font-bold bg-primary/8 text-primary px-2 py-0.5 rounded">{vendor.category}</span>
                           {vendor.rejectionType && (
                             <div className="text-[10px] text-orange-600 font-semibold mt-1 flex items-center gap-1">
                               <AlertTriangle className="w-3 h-3" />
@@ -2030,7 +2030,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                     <button
                       key={p}
                       onClick={() => setPage(p)}
-                      className={`px-3 py-1 text-xs rounded font-bold transition-colors ${p === safePage ? "bg-[#010073] text-white" : "border border-gray-300 text-gray-500 hover:bg-gray-100"}`}
+                      className={`px-3 py-1 text-xs rounded font-bold transition-colors ${p === safePage ? "bg-primary text-white" : "border border-gray-300 text-gray-500 hover:bg-gray-100"}`}
                     >
                       {p}
                     </button>
@@ -2107,8 +2107,8 @@ function DeadlineSelector({ value, onChange }: { value: string; onChange: (v: st
           onClick={handleWeek}
           className={`flex-1 px-3 py-2 text-xs font-semibold rounded border transition-colors ${
             mode === "week"
-              ? "bg-[#010073] text-white border-[#010073]"
-              : "bg-white text-gray-600 border-gray-300 hover:border-[#010073] hover:text-[#010073]"
+              ? "bg-primary text-white border-primary"
+              : "bg-white text-gray-600 border-gray-300 hover:border-primary/90 hover:text-primary/90"
           }`}
         >
           1 Week
@@ -2118,22 +2118,22 @@ function DeadlineSelector({ value, onChange }: { value: string; onChange: (v: st
           onClick={handleCustomMode}
           className={`flex-1 px-3 py-2 text-xs font-semibold rounded border transition-colors ${
             mode === "custom"
-              ? "bg-[#010073] text-white border-[#010073]"
-              : "bg-white text-gray-600 border-gray-300 hover:border-[#010073] hover:text-[#010073]"
+              ? "bg-primary text-white border-primary"
+              : "bg-white text-gray-600 border-gray-300 hover:border-primary/90 hover:text-primary/90"
           }`}
         >
           Custom Date
         </button>
       </div>
       {mode === "week" && value && (
-        <p className="text-[11px] text-[#010073] font-medium pl-0.5">{new Date(value + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</p>
+        <p className="text-[11px] text-primary font-medium pl-0.5">{new Date(value + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</p>
       )}
       {mode === "custom" && (
         <input
           type="date"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] transition-colors"
+          className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 transition-colors"
         />
       )}
     </div>
@@ -2689,12 +2689,12 @@ export default function ProcurementDashboard() {
       {/* ── Top Nav ── */}
       <nav className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-[1600px] mx-auto px-6 py-3.5 flex items-center justify-between">
-          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-[#010073] transition-colors">
+          <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary/90 transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
           <div className="flex items-center gap-2.5">
-            <Building2 className="w-4 h-4 text-[#010073]" />
+            <Building2 className="w-4 h-4 text-primary" />
             <h1 className="text-sm font-semibold tracking-wide text-gray-900">Procurement Module</h1>
           </div>
         </div>
@@ -2713,14 +2713,14 @@ export default function ProcurementDashboard() {
                 onClick={() => setActiveTab(tab.key as any)}
                 className={`px-6 py-3.5 text-sm font-semibold border-b-2 transition-colors tracking-wide flex items-center gap-2 ${
                   activeTab === tab.key
-                    ? "border-[#010073] text-[#010073]"
+                    ? "border-primary text-primary"
                     : "border-transparent text-gray-400 hover:text-gray-700 hover:border-gray-300"
                 }`}
               >
                 <span>{tab.label}</span>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   activeTab === tab.key
-                    ? "bg-[#010073] text-white"
+                    ? "bg-primary text-white"
                     : "bg-gray-200 text-gray-600"
                 }`}>
                   {tab.count}
@@ -2741,7 +2741,7 @@ export default function ProcurementDashboard() {
             {/* Link Generator */}
             <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
               <div className="px-6 py-4 border-b border-gray-100">
-                <h2 className="text-sm font-semibold text-[#010073]">Vendor Registration Link Generator</h2>
+                <h2 className="text-sm font-semibold text-primary">Vendor Registration Link Generator</h2>
                 <p className="text-xs text-gray-500 mt-0.5">Generate secure onboarding links for new vendors. Vendors complete the form and upload required documents online.</p>
               </div>
               <div className="px-6 py-4">
@@ -2759,7 +2759,7 @@ export default function ProcurementDashboard() {
                         value={(linkFormData as any)[key]}
                         onChange={(e) => setLinkFormData({ ...linkFormData, [key]: e.target.value })}
                         placeholder={placeholder}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] transition-colors"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 transition-colors"
                       />
                     </div>
                   ))}
@@ -2781,7 +2781,7 @@ export default function ProcurementDashboard() {
                         type="checkbox"
                         checked={linkFormData.includeNda ?? true}
                         onChange={(e) => setLinkFormData({ ...linkFormData, includeNda: e.target.checked })}
-                        className="w-4 h-4 accent-[#010073]"
+                        className="w-4 h-4 accent-primary"
                       />
                       <span className="text-xs font-semibold text-gray-700">Include NDA document step</span>
                       <span className="text-[10px] text-gray-400">(vendor will see the NDA tab in their form)</span>
@@ -2792,7 +2792,7 @@ export default function ProcurementDashboard() {
                         type="checkbox"
                         checked={linkFormData.includeBuilder ?? false}
                         onChange={(e) => setLinkFormData({ ...linkFormData, includeBuilder: e.target.checked })}
-                        className="w-4 h-4 accent-[#010073]"
+                        className="w-4 h-4 accent-primary"
                       />
                       <span className="text-xs font-semibold text-gray-700">Include builder section</span>
                       <span className="text-[10px] text-gray-400">(vendor will see the Technical Capability tab in their form)</span>
@@ -2800,7 +2800,7 @@ export default function ProcurementDashboard() {
                   </div>
                   <button
                     onClick={handleGenerateLink}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-[#0dc74b] text-white rounded-md text-sm font-semibold hover:bg-[#0ab040] active:scale-[0.98] transition-all shadow-sm"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-brand-2 text-white rounded-md text-sm font-semibold hover:bg-brand-2/90 active:scale-[0.98] transition-all shadow-sm"
                   >
                     <Plus className="w-4 h-4" />
                     Generate Vendor Form
@@ -2808,7 +2808,7 @@ export default function ProcurementDashboard() {
                   </button>
                 </div>
                 {showLinkPanel && generatedLink && (
-                  <div className="mt-4 rounded-lg border border-[#0dc74b]/40 bg-gradient-to-br from-[#f0fdf4] to-[#f0f9f4] p-4">
+                  <div className="mt-4 rounded-lg border border-brand-2/40 bg-gradient-to-br from-[#f0fdf4] to-[#f0f9f4] p-4">
                     <div className="flex items-center justify-between mb-3">
                       <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Generated Vendor Form Link</p>
                       <button onClick={() => setShowLinkPanel(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
@@ -2820,7 +2820,7 @@ export default function ProcurementDashboard() {
                         href={generatedLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 text-xs text-[#010073] font-mono truncate select-all hover:underline cursor-pointer"
+                        className="flex-1 text-xs text-primary font-mono truncate select-all hover:underline cursor-pointer"
                       >
                         {generatedLink}
                       </a>
@@ -2829,7 +2829,7 @@ export default function ProcurementDashboard() {
                     <div className="flex items-center gap-2.5">
                       <button
                         onClick={handleCopyLink}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-bold border transition-all ${linkCopied ? "bg-[#0dc74b] text-white border-[#0dc74b]" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-bold border transition-all ${linkCopied ? "bg-brand-2 text-white border-brand-2" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}`}
                       >
                         <Copy className="w-3.5 h-3.5" />
                         {linkCopied ? "Copied!" : "Copy Link"}
@@ -2837,7 +2837,7 @@ export default function ProcurementDashboard() {
                       <button
                         onClick={handleSendLink}
                         disabled={sendingLink}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-bold transition-colors ${sendingLink ? "bg-[#010073]/60 text-white cursor-wait" : "bg-[#010073] text-white hover:bg-[#01006a]"}`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-bold transition-colors ${sendingLink ? "bg-primary/60 text-white cursor-wait" : "bg-primary text-white hover:bg-primary/90"}`}
                       >
                         <Send className="w-3.5 h-3.5" />
                         {sendingLink ? "Sending..." : "Send Link"}
@@ -2852,18 +2852,18 @@ export default function ProcurementDashboard() {
             <div className="grid grid-cols-2 gap-4">
               <button
                 onClick={() => setShowPendingPanel(true)}
-                className="group bg-white border border-gray-200 rounded-lg p-5 shadow-sm hover:border-[#010073]/40 hover:shadow-md transition-all text-left cursor-pointer"
+                className="group bg-white border border-gray-200 rounded-lg p-5 shadow-sm hover:border-primary/90/40 hover:shadow-md transition-all text-left cursor-pointer"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Pending Review</p>
-                    <p className="text-4xl font-bold text-[#010073] leading-none">{pendingVendors.length}</p>
+                    <p className="text-4xl font-bold text-primary leading-none">{pendingVendors.length}</p>
                   </div>
                   <div className="flex flex-col items-center gap-1.5">
                     <div className="w-11 h-11 rounded-lg bg-amber-100 flex items-center justify-center group-hover:bg-amber-200 transition-colors">
                       <FileSearch className="w-5 h-5 text-amber-600" />
                     </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#010073] transition-colors" />
+                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-primary/90 transition-colors" />
                   </div>
                 </div>
                 <div className="h-0.5 w-10 bg-amber-400 rounded-full mb-2" />
@@ -2877,7 +2877,7 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Rejected Vendors</p>
-                    <p className="text-4xl font-bold text-[#010073] leading-none">{rejectedVendors.length}</p>
+                    <p className="text-4xl font-bold text-primary leading-none">{rejectedVendors.length}</p>
                   </div>
                   <div className="flex flex-col items-center gap-1.5">
                     <div className="w-11 h-11 rounded-lg bg-red-100 flex items-center justify-center group-hover:bg-red-200 transition-colors">
@@ -2898,7 +2898,7 @@ export default function ProcurementDashboard() {
                   <h3 className="text-sm font-semibold text-gray-800">Active Onboarding Workflow</h3>
                   <p className="text-xs text-gray-400 mt-0.5">Live queue — vendors under onboarding (Draft · Submitted · Revise · Expired)</p>
                 </div>
-                <span className="text-[10px] font-bold bg-[#010073]/10 text-[#010073] px-2.5 py-1 rounded-full uppercase tracking-wide">
+                <span className="text-[10px] font-bold bg-primary/10 text-primary px-2.5 py-1 rounded-full uppercase tracking-wide">
                   {onboardingVendors.length} in queue
                 </span>
               </div>
@@ -2970,13 +2970,13 @@ export default function ProcurementDashboard() {
                                   </div>
                                   <div className="text-[10px] text-gray-500 font-medium">{pct}% docs · {formPct}% form</div>
                                 </div>
-                                {isNearComplete && <div className="w-2 h-2 rounded-full bg-[#0dc74b] shrink-0 animate-pulse" />}
+                                {isNearComplete && <div className="w-2 h-2 rounded-full bg-brand-2 shrink-0 animate-pulse" />}
                               </div>
                             </td>
                             <td className="px-4 py-3.5">
                               <div className="flex items-center gap-1.5">
                                 {isActivelyEditing(vendor.lastUpdatedAt) && (
-                                  <div className="w-1.5 h-1.5 rounded-full bg-[#0dc74b] animate-pulse" title="Currently Editing" />
+                                  <div className="w-1.5 h-1.5 rounded-full bg-brand-2 animate-pulse" title="Currently Editing" />
                                 )}
                                 <span className="text-xs text-gray-600">{formatTimeSinceUpdate(vendor.lastUpdatedAt)}</span>
                               </div>
@@ -3040,7 +3040,7 @@ export default function ProcurementDashboard() {
                   <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Search</label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input type="text" value={masterSearch} onChange={(e) => setMasterSearch(e.target.value)} placeholder="Vendor ID, name, GST, contact..." className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073]" />
+                    <input type="text" value={masterSearch} onChange={(e) => setMasterSearch(e.target.value)} placeholder="Vendor ID, name, GST, contact..." className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90" />
                   </div>
                 </div>
                 {[
@@ -3050,7 +3050,7 @@ export default function ProcurementDashboard() {
                 ].map(({ label, value, set, options }) => (
                   <div key={label}>
                     <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">{label}</label>
-                    <select value={value} onChange={(e) => set(e.target.value)} className="pl-3 pr-8 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] bg-white appearance-none">
+                    <select value={value} onChange={(e) => set(e.target.value)} className="pl-3 pr-8 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 bg-white appearance-none">
                       <option value="All">All</option>
                       {options.map((o) => <option key={o} value={o}>{o}</option>)}
                     </select>
@@ -3079,9 +3079,9 @@ export default function ProcurementDashboard() {
                     ) : (
                       paginatedMasterVendors.map((vendor, index) => (
                         <tr key={vendor.id} className={`transition-colors hover:bg-blue-50/20 ${index % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
-                          <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-[#010073] bg-blue-50 px-2 py-1 rounded border border-blue-200">{vendor.vendorId}</span></td>
+                          <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-primary bg-blue-50 px-2 py-1 rounded border border-blue-200">{vendor.vendorId}</span></td>
                           <td className="px-4 py-3.5"><div className="font-semibold text-gray-900">{vendor.vendorName}</div><div className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{vendor.city}</div></td>
-                          <td className="px-4 py-3.5"><span className="text-[11px] bg-[#010073]/8 text-[#010073] font-bold px-2 py-0.5 rounded">{vendor.vendorCategory}</span><div className="text-[10px] text-gray-500 mt-1.5 font-medium">{vendor.vendorType}</div></td>
+                          <td className="px-4 py-3.5"><span className="text-[11px] bg-primary/8 text-primary font-bold px-2 py-0.5 rounded">{vendor.vendorCategory}</span><div className="text-[10px] text-gray-500 mt-1.5 font-medium">{vendor.vendorType}</div></td>
                           <td className="px-4 py-3.5"><span className="font-mono text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{vendor.gstNumber}</span></td>
                           <td className="px-4 py-3.5"><div className="text-xs font-medium text-gray-800">{vendor.contactPerson}</div></td>
                           <td className="px-4 py-3.5"><div className="text-xs text-gray-700">{vendor.contactPhone}</div><div className="text-[11px] text-gray-400 mt-0.5">{vendor.contactEmail}</div></td>
@@ -3146,7 +3146,7 @@ export default function ProcurementDashboard() {
                   <p className="text-xs text-gray-400">Showing <strong className="text-gray-600">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, filteredMasterVendors.length)}</strong> of <strong className="text-gray-600">{filteredMasterVendors.length}</strong> vendors</p>
                   <div className="flex items-center gap-1">
                     <button onClick={() => setMasterPage(p => Math.max(1, p - 1))} disabled={masterPage === 1} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
-                    <span className="px-3 py-1 text-xs bg-[#010073] text-white rounded font-bold">{masterPage} of {totalMasterPages}</span>
+                    <span className="px-3 py-1 text-xs bg-primary text-white rounded font-bold">{masterPage} of {totalMasterPages}</span>
                     <button onClick={() => setMasterPage(p => Math.min(totalMasterPages, p + 1))} disabled={masterPage === totalMasterPages} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
                   </div>
                 </div>
@@ -3166,7 +3166,7 @@ export default function ProcurementDashboard() {
         ) : (
           <div className="p-5 space-y-3">
             {pendingVendors.map((vendor) => (
-              <div key={vendor.id} className="bg-white border border-gray-200 rounded-lg p-4 hover:border-[#010073]/30 hover:shadow-sm transition-all">
+              <div key={vendor.id} className="bg-white border border-gray-200 rounded-lg p-4 hover:border-primary/90/30 hover:shadow-sm transition-all">
                 {/* Vendor header */}
                 <div className="flex items-start justify-between mb-3">
                   <div>
@@ -3209,7 +3209,7 @@ export default function ProcurementDashboard() {
                     return (<>
                   <div className="flex items-center justify-between mb-1.5">
                     <p className="text-[10px] text-gray-400 uppercase tracking-wide font-bold">Form Completion</p>
-                    <span className="text-xs font-bold text-[#010073]">{detailPct}%</span>
+                    <span className="text-xs font-bold text-primary">{detailPct}%</span>
                   </div>
                   <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
                     <div
@@ -3226,7 +3226,7 @@ export default function ProcurementDashboard() {
                     <p className="text-[10px] text-gray-500">
                       {isActivelyEditing(vendor.lastUpdatedAt) && (
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#0dc74b] animate-pulse" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-brand-2 animate-pulse" />
                           Currently Editing
                         </span>
                       )}
@@ -3246,7 +3246,7 @@ export default function ProcurementDashboard() {
                 {/* TOP ACTION: View */}
                 <button
                   onClick={() => { setSelectedVendor(vendor); setShowDetailView(true); setShowPendingPanel(false); }}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 mb-2 text-xs font-bold text-[#010073] bg-[#010073]/5 border border-[#010073]/20 rounded hover:bg-[#010073]/10 transition-colors"
+                  className="w-full flex items-center justify-center gap-1.5 py-2 mb-2 text-xs font-bold text-primary bg-primary/5 border border-primary/20 rounded hover:bg-primary/90/10 transition-colors"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   View
@@ -3280,7 +3280,7 @@ export default function ProcurementDashboard() {
 
                   <button
                     onClick={() => { openResendModal(vendor); }}
-                    className="flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-[#010073] bg-white border border-gray-200 rounded hover:bg-gray-50 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-primary bg-white border border-gray-200 rounded hover:bg-gray-50 transition-colors"
                     title="Resend registration link"
                   >
                     <RefreshCcw className="w-3.5 h-3.5" />
@@ -3346,12 +3346,12 @@ export default function ProcurementDashboard() {
             <div className="px-5 py-4 border-t border-gray-200 bg-gray-50 shrink-0 flex items-center justify-end gap-3">
               <button onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} className="px-5 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">Close</button>
               {(selectedVendor.status === "Submitted" || selectedVendor.status === "Revise") && (
-                <button onClick={() => { setShowDetailView(false); openResendModal(selectedVendor); }} className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#010073] bg-white border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"><RefreshCcw className="w-3.5 h-3.5" />Resend Form</button>
+                <button onClick={() => { setShowDetailView(false); openResendModal(selectedVendor); }} className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-primary bg-white border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"><RefreshCcw className="w-3.5 h-3.5" />Resend Form</button>
               )}
               {selectedVendor.status === "Submitted" && (
                 <>
                   <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-4 py-2 bg-red-600 text-white rounded-md text-xs font-semibold hover:bg-red-700 transition-colors">Reject</button>
-                  <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-4 py-2 bg-[#0dc74b] text-white rounded-md text-xs font-semibold hover:bg-[#0ab040] transition-colors">Approve Vendor</button>
+                  <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-4 py-2 bg-brand-2 text-white rounded-md text-xs font-semibold hover:bg-brand-2/90 transition-colors">Approve Vendor</button>
                 </>
               )}
             </div>
@@ -3392,7 +3392,7 @@ export default function ProcurementDashboard() {
       {showApproveModal && selectedVendor && (
         <div className="fixed inset-0 bg-black/50 z-[210] flex items-center justify-center p-4" onClick={() => setShowApproveModal(false)}>
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-[#0dc74b]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-brand-2">
               <h2 className="text-sm font-semibold text-white">Approve Vendor</h2>
               <button onClick={() => setShowApproveModal(false)} className="text-white/70 hover:text-white"><X className="w-5 h-5" /></button>
             </div>
@@ -3404,7 +3404,7 @@ export default function ProcurementDashboard() {
               <p className="text-sm text-gray-600 mb-5 leading-relaxed">Approving this vendor will add them to the Vendor Master Data as an active approved record.</p>
               <div className="flex gap-3">
                 <button onClick={() => setShowApproveModal(false)} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-                <button onClick={() => handleApprove(selectedVendor)} disabled={isApproving} className={`flex-1 px-4 py-2.5 bg-[#0dc74b] text-white rounded-md text-sm font-semibold hover:bg-[#0ab040] ${isApproving ? 'opacity-70 cursor-wait' : ''}`}>{isApproving ? 'Approving...' : 'Confirm Approval'}</button>
+                <button onClick={() => handleApprove(selectedVendor)} disabled={isApproving} className={`flex-1 px-4 py-2.5 bg-brand-2 text-white rounded-md text-sm font-semibold hover:bg-brand-2/90 ${isApproving ? 'opacity-70 cursor-wait' : ''}`}>{isApproving ? 'Approving...' : 'Confirm Approval'}</button>
               </div>
             </div>
           </div>
@@ -3459,19 +3459,19 @@ export default function ProcurementDashboard() {
 
               <div className="bg-gray-50 border border-gray-100 rounded p-4">
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-2">Message to Vendor (optional)</p>
-                <textarea value={resendFormData.reason} onChange={(e) => setResendFormData({ ...resendFormData, reason: e.target.value })} rows={4} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073] resize-none" placeholder="Add a short note for the vendor (e.g., please correct missing signature)..." />
+                <textarea value={resendFormData.reason} onChange={(e) => setResendFormData({ ...resendFormData, reason: e.target.value })} rows={4} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 resize-none" placeholder="Add a short note for the vendor (e.g., please correct missing signature)..." />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-2">New Submission Deadline</label>
-                <input type="date" value={resendFormData.deadline || ''} onChange={(e) => setResendFormData({ ...resendFormData, deadline: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#010073]/25 focus:border-[#010073]" />
+                <input type="date" value={resendFormData.deadline || ''} onChange={(e) => setResendFormData({ ...resendFormData, deadline: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90" />
               </div>
 
 
             </div>
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-end gap-3">
               <button onClick={() => setShowResendModal(false)} className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
-              <button onClick={handleResend} className={`px-4 py-2 bg-[#010073] text-white rounded-md text-sm font-semibold hover:bg-[#01006a] ${sendingLink ? 'opacity-70 cursor-wait' : ''}`}>
+              <button onClick={handleResend} className={`px-4 py-2 bg-primary text-white rounded-md text-sm font-semibold hover:bg-primary/90 ${sendingLink ? 'opacity-70 cursor-wait' : ''}`}>
                 <Send className="w-4 h-4 inline-block mr-2" />
                 {sendingLink ? 'Sending...' : 'Resend'}
               </button>
@@ -3546,7 +3546,7 @@ export default function ProcurementDashboard() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Vendor ID</p>
-                    <p className="text-sm font-mono font-bold text-[#010073]">{selectedMasterVendor.vendorId}</p>
+                    <p className="text-sm font-mono font-bold text-primary">{selectedMasterVendor.vendorId}</p>
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Category</p>

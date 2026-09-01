@@ -130,7 +130,7 @@ export default function CandidatePortal() {
       title: "Employee Information Form",
       description: "Submit your comprehensive profile, education details, and employment history.",
       submitted: onboardingSubmitted,
-      icon: <User className="w-6 h-6 text-[#010073]" />,
+      icon: <User className="w-6 h-6 text-primary" />,
       action: () => {
         if (onboardingStatus === "Approved") return;
         setOnboardingOpen(true);
@@ -143,7 +143,7 @@ export default function CandidatePortal() {
       title: "ESI Form - 1",
       description: "Declaration form under the Employees' State Insurance Act for health benefits.",
       submitted: esiSubmitted,
-      icon: <Shield className="w-6 h-6 text-[#010073]" />,
+      icon: <Shield className="w-6 h-6 text-primary" />,
       link: `/esi-form?candidateId=${candidateId}`,
       isModal: false,
       isDisabled: esiStatus === "Approved",
@@ -153,7 +153,7 @@ export default function CandidatePortal() {
       title: "EPF New Form No. 11",
       description: "Declaration form for Employees' Provident Fund and Pension Scheme.",
       submitted: epfSubmitted,
-      icon: <Landmark className="w-6 h-6 text-[#010073]" />,
+      icon: <Landmark className="w-6 h-6 text-primary" />,
       link: `/epf-form?candidateId=${candidateId}`,
       isModal: false,
       isDisabled: epfStatus === "Approved",
@@ -163,7 +163,7 @@ export default function CandidatePortal() {
       title: "Nomination and Declaration",
       description: "Revised Form No. 2 for declaring EPF and Pension nominees.",
       submitted: nominationSubmitted,
-      icon: <FileText className="w-6 h-6 text-[#010073]" />,
+      icon: <FileText className="w-6 h-6 text-primary" />,
       link: `/nomination-form?candidateId=${candidateId}`,
       isModal: false,
       isDisabled: nominationStatus === "Approved",
@@ -173,7 +173,7 @@ export default function CandidatePortal() {
       title: "Upload Documents",
       description: "Upload your Aadhar, PAN, and Cancelled Check documents.",
       submitted: documentsSubmitted,
-      icon: <FileText className="w-6 h-6 text-[#010073]" />,
+      icon: <FileText className="w-6 h-6 text-primary" />,
       action: () => {
         setDocumentsOpen(true);
       },
@@ -195,7 +195,7 @@ export default function CandidatePortal() {
               <img src={logo} alt="COMPANY Logo" className="max-w-full max-h-full object-contain p-2" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-[#010073]">[Company Name]</h1>
+              <h1 className="text-xl font-bold text-primary">[Company Name]</h1>
               <p className="text-sm text-gray-500 mt-0.5">Candidate Onboarding Portal</p>
             </div>
           </div>
@@ -213,12 +213,12 @@ export default function CandidatePortal() {
               <h2 className="text-base font-semibold text-gray-900">Your Onboarding Checklist</h2>
               <p className="text-xs text-gray-500 mt-0.5">Please fill and submit all the 5 forms below to complete your onboarding process.</p>
             </div>
-            <span className="text-2xl font-bold text-[#010073]">{progressPercent}%</span>
+            <span className="text-2xl font-bold text-primary">{progressPercent}%</span>
           </div>
 
           <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-[#010073] to-[#0dc74b] transition-all duration-500"
+              className="h-full bg-gradient-to-r from-primary to-brand-2 transition-all duration-500"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -270,7 +270,7 @@ export default function CandidatePortal() {
                   onClick={form.action}
                   className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${form.submitted
                     ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200"
-                    : "bg-[#010073] hover:bg-[#000055] text-white"
+                    : "bg-primary hover:bg-primary/90 text-white"
                     }`}
                 >
                   {form.submitted ? "Edit Submission" : "Start Form"}
@@ -280,7 +280,7 @@ export default function CandidatePortal() {
                 <Link
                   to={form.link!}
                   target="_blank"
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors text-center ${form.submitted ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" : "bg-[#010073] hover:bg-[#000055] text-white"}`}
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors text-center ${form.submitted ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" : "bg-primary hover:bg-primary/90 text-white"}`}
                 >
                   {form.submitted ? "Edit Submission" : "Start Form"}
                   <ArrowRight className="w-3.5 h-3.5" />

@@ -306,10 +306,10 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
                             onMouseDown={() => select(a)}
                             onMouseEnter={() => setHighlightIdx(i)}
                             className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors
-                                ${i === highlightIdx ? "bg-[#010073] text-white" : "hover:bg-blue-50"}`}>
+                                ${i === highlightIdx ? "bg-primary text-white" : "hover:bg-blue-50"}`}>
                             {/* IATA badge */}
                             <span className={`shrink-0 w-11 rounded px-1.5 py-0.5 text-center text-xs font-bold tracking-wider
-                                ${i === highlightIdx ? "bg-white/20 text-white" : "bg-[#010073] text-white"}`}>
+                                ${i === highlightIdx ? "bg-white/20 text-white" : "bg-primary text-white"}`}>
                                 {a.iata}
                             </span>
                             {/* Name + location + country */}

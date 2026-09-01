@@ -105,7 +105,7 @@ export default function CandidateDocumentsModal({
               <div className="space-y-1 text-center">
                 <Upload className="mx-auto h-12 w-12 text-gray-400" />
                 <div className="flex text-sm text-gray-600 justify-center">
-                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-[#010073] hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[#010073]">
+                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
                     <span>Upload a file</span>
                     <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'aadhar')} accept=".pdf,image/*" />
                   </label>
@@ -121,7 +121,7 @@ export default function CandidateDocumentsModal({
               <div className="space-y-1 text-center">
                 <Upload className="mx-auto h-12 w-12 text-gray-400" />
                 <div className="flex text-sm text-gray-600 justify-center">
-                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-[#010073] hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[#010073]">
+                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
                     <span>Upload a file</span>
                     <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'pan')} accept=".pdf,image/*" />
                   </label>
@@ -137,7 +137,7 @@ export default function CandidateDocumentsModal({
               <div className="space-y-1 text-center">
                 <Upload className="mx-auto h-12 w-12 text-gray-400" />
                 <div className="flex text-sm text-gray-600 justify-center">
-                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-[#010073] hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[#010073]">
+                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
                     <span>Upload a file</span>
                     <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'cancelledCheck')} accept=".pdf,image/*" />
                   </label>
@@ -154,7 +154,7 @@ export default function CandidateDocumentsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#010073]"
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
             disabled={loading}
           >
             Cancel
@@ -163,7 +163,7 @@ export default function CandidateDocumentsModal({
             type="button"
             onClick={handleSubmit}
             disabled={loading || !files.aadhar || !files.pan || !files.cancelledCheck}
-            className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-[#010073] border border-transparent rounded-lg hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#010073] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-primary border border-transparent rounded-lg hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

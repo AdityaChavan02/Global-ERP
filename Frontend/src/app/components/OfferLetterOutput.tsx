@@ -872,7 +872,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         {/* Toolbar */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold text-[#010073]">
+            <h2 className="text-sm font-semibold text-primary">
               Offer Letter — {data.name}
             </h2>
             <span
@@ -893,7 +893,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
             <button
               onClick={handleSendEmail}
               disabled={sendingEmail}
-              className="px-4 py-1.5 rounded-lg text-xs font-medium text-[#010073] border border-[#010073] hover:bg-blue-50 flex items-center gap-2 disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg text-xs font-medium text-primary border border-primary hover:bg-blue-50 flex items-center gap-2 disabled:opacity-50"
             >
               {sendingEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
               {sendingEmail ? "Sending..." : "Send Email"}

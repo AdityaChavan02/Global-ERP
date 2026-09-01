@@ -105,7 +105,7 @@ const NDA_STEP = {
 // ─── Small shared UI ──────────────────────────────────────────────────────────
 
 const inputCls =
-  "w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]/20 focus:border-[#010073] text-sm bg-white transition-colors placeholder:text-gray-300";
+  "w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-sm bg-white transition-colors placeholder:text-gray-300";
 
 const labelCls = "block text-[11px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider";
 
@@ -699,18 +699,18 @@ export default function VendorRegistrationForm({
               <label key={key}
                 className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all select-none ${
                   checked
-                    ? "border-[#010073] bg-[#010073]/5 shadow-sm"
+                    ? "border-primary bg-primary/5 shadow-sm"
                     : "border-gray-200 hover:border-gray-300 bg-white"
                 }`}>
                 <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-colors ${
-                  checked ? "bg-[#010073] border-[#010073]" : "border-gray-300"
+                  checked ? "bg-primary border-primary" : "border-gray-300"
                 }`}>
                   {checked && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />}
                 </div>
                 <input type="checkbox" checked={checked}
                   onChange={(e) => setNOB(key, e.target.checked ? "Yes" : "")}
                   className="hidden" />
-                <span className={`text-xs font-semibold ${checked ? "text-[#010073]" : "text-gray-700"}`}>
+                <span className={`text-xs font-semibold ${checked ? "text-primary" : "text-gray-700"}`}>
                   {label}
                 </span>
               </label>
@@ -775,7 +775,7 @@ export default function VendorRegistrationForm({
                         updated[ci] = { ...updated[ci], [key]: e.target.value };
                         setExperience(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#010073] focus:border-[#010073] bg-white placeholder:text-gray-300"
+                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300"
                       placeholder="—" />
                   </td>
                 ))}
@@ -815,7 +815,7 @@ export default function VendorRegistrationForm({
                         updated[fi] = { ...updated[fi], [key]: e.target.value };
                         setFinancial(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#010073] focus:border-[#010073] bg-white placeholder:text-gray-300"
+                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300"
                       placeholder="0" />
                   </td>
                 ))}
@@ -831,7 +831,7 @@ export default function VendorRegistrationForm({
                       updated[fi] = { ...updated[fi], caCertified: e.target.value };
                       setFinancial(updated);
                     }}
-                    className="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#010073] bg-white">
+                    className="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary bg-white">
                     <option value="">—</option>
                     <option>Yes</option>
                     <option>No</option>
@@ -876,7 +876,7 @@ export default function VendorRegistrationForm({
                         updated[idx] = { ...updated[idx], [key]: e.target.value };
                         setEquipmentList(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#010073] focus:border-[#010073] bg-white placeholder:text-gray-300" />
+                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300" />
                   </td>
                 ))}
               </tr>
@@ -947,7 +947,7 @@ export default function VendorRegistrationForm({
         })}
         <div className="p-4 bg-gray-50/50 border-t border-gray-100 flex items-center gap-3">
           <input type="text" value={newDocumentName} onChange={e => setNewDocumentName(e.target.value)}
-            className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#010073] focus:border-[#010073] max-w-sm" placeholder="Document Name (e.g. ISO 9001)" />
+            className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 max-w-sm" placeholder="Document Name (e.g. ISO 9001)" />
           <button type="button" onClick={() => {
             const name = newDocumentName.trim();
             if (name && !allComplianceItems.includes(name)) {
@@ -991,7 +991,7 @@ export default function VendorRegistrationForm({
                   <td key={key} className="px-2 py-2 border-l border-gray-100">
                     <input type={type} value={(row as any)[key]} placeholder={ph}
                       onChange={(e) => setEscalation(index, key, e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#010073] focus:border-[#010073] bg-white placeholder:text-gray-300" />
+                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300" />
                   </td>
                 ))}
               </tr>
@@ -1071,7 +1071,7 @@ export default function VendorRegistrationForm({
           onDragLeave={() => setIsNdaDragActive(false)}
           onDrop={(e) => { e.preventDefault(); setIsNdaDragActive(false); handleNdaFileSelection(e.dataTransfer.files?.[0]); }}
           className={`mt-3 rounded-xl border-2 border-dashed px-4 py-8 text-center cursor-pointer transition-colors ${
-            isNdaDragActive ? "border-[#010073] bg-[#010073]/5" : "border-gray-300 bg-gray-50 hover:border-[#010073]/40"
+            isNdaDragActive ? "border-primary bg-primary/5" : "border-gray-300 bg-gray-50 hover:border-primary/90/40"
           }`}>
           {ndaFile ? (
             <div className="flex items-center justify-center gap-2">
@@ -1153,11 +1153,11 @@ export default function VendorRegistrationForm({
                 className={`w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors relative ${
                   isActive ? "bg-white/12" : "hover:bg-white/6"
                 }`}>
-                {isActive && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-[#0dc74b]" />}
+                {isActive && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-brand-2" />}
                 {/* Dot */}
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-all text-[10px] font-semibold ${
                   isActive
-                    ? "bg-[#0dc74b] text-white"
+                    ? "bg-brand-2 text-white"
                     : isDone
                     ? "bg-white/20 text-white/80"
                     : "border border-white/25 text-white/40"

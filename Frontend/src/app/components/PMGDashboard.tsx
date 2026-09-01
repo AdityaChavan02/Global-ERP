@@ -1247,20 +1247,20 @@ const generatePresentation = async () => {
   }, [scrumTasks, selectedScrumProject]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans selection:bg-[#010073] selection:text-white">
+    <div className="min-h-screen bg-gray-50 flex flex-col font-sans selection:bg-primary selection:text-white">
       {/* ── PMG PROJECT WAR ROOM HEADER ── */}
       <header className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm px-6 py-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center border border-[#010073]/15">
-              <Building2 className="w-5 h-5 text-[#010073]" />
+            <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center border border-primary/15">
+              <Building2 className="w-5 h-5 text-primary" />
             </div>
             <div>
               <h1 className="text-base font-bold text-gray-900 tracking-wide">PMG Project War Room</h1>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="text-gray-500 text-[11px] font-medium uppercase tracking-wider">Project Management & Governance</span>
                 <ChevronRight className="w-3 h-3 text-gray-300" />
-                <span className="text-[#010073] text-[11px] font-medium tracking-wide">Control & Execution Hub</span>
+                <span className="text-primary text-[11px] font-medium tracking-wide">Control & Execution Hub</span>
               </div>
             </div>
           </div>
@@ -1307,14 +1307,14 @@ const generatePresentation = async () => {
                 onClick={() => setActiveTab(tab.id as WarRoomTab)}
                 className={`flex items-center gap-2 px-4 py-3.5 text-xs font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? "border-[#010073] text-[#010073] bg-blue-50/60 font-bold"
+                    ? "border-primary text-primary bg-blue-50/60 font-bold"
                     : "border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300"
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? "text-[#010073]" : "text-gray-400"}`} />
+                <Icon className={`w-4 h-4 ${isActive ? "text-primary" : "text-gray-400"}`} />
                 <span>{tab.label}</span>
                 {isActive && (
-                  <span className="text-[10px] font-extrabold bg-[#010073] text-white px-2 py-0.5 rounded-full ml-1 uppercase tracking-wider">
+                  <span className="text-[10px] font-extrabold bg-primary text-white px-2 py-0.5 rounded-full ml-1 uppercase tracking-wider">
                     {tab.badge}
                   </span>
                 )}
@@ -1341,14 +1341,14 @@ const generatePresentation = async () => {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                   <div>
                     <h2 className="text-base font-black text-gray-900 tracking-wide uppercase flex items-center gap-2">
-                      <Layers className="w-5 h-5 text-[#010073]" /> War Room Project Master Overview
+                      <Layers className="w-5 h-5 text-primary" /> War Room Project Master Overview
                     </h2>
                     <p className="text-xs text-gray-500 mt-0.5">
                       Cross-discipline baseline tracking. Click <strong>'+ Create Project'</strong> to initialize auto-generated 4-digit project IDs.
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-100 text-xs font-bold text-[#010073]">
+                  <div className="flex items-center gap-2 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-100 text-xs font-bold text-primary">
                     <Activity className="w-4 h-4 text-blue-600" />
                     <span>Governance Status: 100% Operational</span>
                   </div>
@@ -1392,18 +1392,18 @@ const generatePresentation = async () => {
                         return (
                         <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
                           <td className="py-3.5 px-4 font-bold text-gray-500">{idx + 1}</td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-[#010073]">{row.projectId}</td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
                           <td className="py-3.5 px-4 font-bold text-gray-900">{row.projectName}</td>
 
                           {/* Architecture */}
                           <td className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Architecture deliverables"
                             >
                               <span className="font-mono"><span className={archDone === archCount && archCount > 0 ? "text-emerald-600" : ""}>{archDone}</span>/{archCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
                           </td>
 
@@ -1411,11 +1411,11 @@ const generatePresentation = async () => {
                           <td className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Structural deliverables"
                             >
                               <span className="font-mono"><span className={structDone === structCount && structCount > 0 ? "text-emerald-600" : ""}>{structDone}</span>/{structCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
                           </td>
 
@@ -1423,11 +1423,11 @@ const generatePresentation = async () => {
                           <td className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Mechanical deliverables"
                             >
                               <span className="font-mono"><span className={mechDone === mechCount && mechCount > 0 ? "text-emerald-600" : ""}>{mechDone}</span>/{mechCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
                           </td>
 
@@ -1435,11 +1435,11 @@ const generatePresentation = async () => {
                           <td className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Electrical deliverables"
                             >
                               <span className="font-mono"><span className={elecDone === elecCount && elecCount > 0 ? "text-emerald-600" : ""}>{elecDone}</span>/{elecCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
                           </td>
 
@@ -1447,15 +1447,15 @@ const generatePresentation = async () => {
                           <td className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view PHE & FF deliverables"
                             >
                               <span className="font-mono"><span className={pheFfDone === pheFfCount && pheFfCount > 0 ? "text-emerald-600" : ""}>{pheFfDone}</span>/{pheFfCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4 font-mono font-bold text-[#010073] text-right"><span className={totalDone === totalCount && totalCount > 0 ? "text-emerald-600" : ""}>{totalDone}</span>/{totalCount}</td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-primary text-right"><span className={totalDone === totalCount && totalCount > 0 ? "text-emerald-600" : ""}>{totalDone}</span>/{totalCount}</td>
                         </tr>
                         );
                       })}
@@ -1507,16 +1507,16 @@ const generatePresentation = async () => {
                         return (
                           <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
                             <td className="py-3.5 px-4 font-bold text-gray-500">{idx + 1}</td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-[#010073]">{row.projectId}</td>
+                            <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
                             <td className="py-3.5 px-4 font-bold text-gray-900">{row.projectName}</td>
                             <td className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Architecture deliverables"
                               >
                                 <span>{archCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                             <td className="py-3.5 px-4 font-mono font-bold text-blue-700">
@@ -1532,11 +1532,11 @@ const generatePresentation = async () => {
                             <td className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Mechanical deliverables"
                               >
                                 <span>{mechCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                             <td className="py-3.5 px-4 font-mono font-bold text-amber-700">
@@ -1552,11 +1552,11 @@ const generatePresentation = async () => {
                             <td className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view PHE & FF deliverables"
                               >
                                 <span>{pheFfCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                           </tr>
@@ -1610,16 +1610,16 @@ const generatePresentation = async () => {
                         return (
                           <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
                             <td className="py-3.5 px-4 font-bold text-gray-500">{idx + 1}</td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-[#010073]">{row.projectId}</td>
+                            <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
                             <td className="py-3.5 px-4 font-bold text-gray-900">{row.projectName}</td>
                             <td className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Architecture deliverables"
                               >
                                 <span>{archCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                             <td className="py-3.5 px-4 font-mono font-bold text-blue-700">
@@ -1635,11 +1635,11 @@ const generatePresentation = async () => {
                             <td className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Mechanical deliverables"
                               >
                                 <span>{mechCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                             <td className="py-3.5 px-4 font-mono font-bold text-amber-700">
@@ -1655,11 +1655,11 @@ const generatePresentation = async () => {
                             <td className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view PHE & FF deliverables"
                               >
                                 <span>{pheFfCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                           </tr>
@@ -1677,7 +1677,7 @@ const generatePresentation = async () => {
             <div className="space-y-6">
               <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <Kanban className="w-5 h-5 text-[#010073]" />
+                  <Kanban className="w-5 h-5 text-primary" />
                   <div>
                     <h2 className="text-sm font-black text-gray-900 uppercase">War Room Weekly Scrum & Interactive Kanban Board</h2>
                     <p className="text-[11px] text-gray-500">Live PostgreSQL Backend Synchronization • Add, Edit & Move Sprint Tasks</p>
@@ -1690,7 +1690,7 @@ const generatePresentation = async () => {
                     <select
                       value={selectedScrumProject}
                       onChange={(e) => setSelectedScrumProject(e.target.value)}
-                      className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                      className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
                       <option value="All">All War Room Projects</option>
                       {projects.map((p) => (
@@ -1706,7 +1706,7 @@ const generatePresentation = async () => {
                     <select
                       value={scrumDeptFilter}
                       onChange={(e) => setScrumDeptFilter(e.target.value)}
-                      className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                      className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
                       <option value="All">All Departments</option>
                       <option value="Architecture">Architecture</option>
@@ -1719,7 +1719,7 @@ const generatePresentation = async () => {
 
                   <button
                     onClick={openCreateTaskModal}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#010073] hover:bg-[#000055] text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-xl shadow-sm transition-all"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Scrum Task</span>
@@ -1754,16 +1754,16 @@ const generatePresentation = async () => {
                         return (
                           <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
                             <td className="py-2.5 px-4 font-bold text-gray-500">{idx + 1}</td>
-                            <td className="py-2.5 px-4 font-mono font-bold text-[#010073]">{row.projectId}</td>
+                            <td className="py-2.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
                             <td className="py-2.5 px-4 font-bold text-gray-900">{row.projectName}</td>
                             <td className="py-2.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Architecture deliverables"
                               >
                                 <span>{archCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                             <td className="py-2.5 px-4 font-mono font-bold text-blue-700">
@@ -1779,11 +1779,11 @@ const generatePresentation = async () => {
                             <td className="py-2.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Mechanical deliverables"
                               >
                                 <span>{mechCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                             <td className="py-2.5 px-4 font-mono font-bold text-amber-700">
@@ -1799,11 +1799,11 @@ const generatePresentation = async () => {
                             <td className="py-2.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-[#010073] group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view PHE & FF deliverables"
                               >
                                 <span>{pheFfCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-[#010073] opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </td>
                           </tr>
@@ -1830,7 +1830,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter((t) => t.status === "TO DO" && (scrumDeptFilter === "All" || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all space-y-2.5">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-mono font-bold text-[#010073]">{t.projectName} ({t.projectId})</span>
+                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
                         <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold text-gray-900 leading-snug">{t.task}</p>
@@ -1856,7 +1856,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-white p-4 rounded-xl border border-blue-200 shadow-sm space-y-2.5">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-mono font-bold text-[#010073]">{t.projectName} ({t.projectId})</span>
+                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
                         <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold text-gray-900 leading-snug">{t.task}</p>
@@ -1881,7 +1881,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm space-y-2.5 opacity-90">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-mono font-bold text-[#010073]">{t.projectName} ({t.projectId})</span>
+                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
                         <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold line-through text-gray-500 leading-snug">{t.task}</p>
@@ -1903,7 +1903,7 @@ const generatePresentation = async () => {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                   <div>
                     <h2 className="text-base font-black text-gray-900 tracking-wide uppercase flex items-center gap-2">
-                      <FileCheck className="w-5 h-5 text-[#010073]" /> War Room Project WWW Sheet
+                      <FileCheck className="w-5 h-5 text-primary" /> War Room Project WWW Sheet
                     </h2>
                     <p className="text-xs text-gray-500 mt-0.5">Live PostgreSQL Backend Synchronization • <strong>W</strong>hat, <strong>B</strong>y <strong>W</strong>hen, <strong>B</strong>y <strong>W</strong>ho Action Tracker</p>
                   </div>
@@ -1911,7 +1911,7 @@ const generatePresentation = async () => {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={openCreateWwwModal}
-                      className="flex items-center gap-1.5 px-3.5 py-2 bg-[#010073] hover:bg-[#000055] text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Action Item</span>
@@ -1923,7 +1923,7 @@ const generatePresentation = async () => {
                         placeholder="Search tasks, who or when..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                        className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   </div>
@@ -1949,7 +1949,7 @@ const generatePresentation = async () => {
                         .map((row, idx) => (
                           <tr key={row.id || idx} className="hover:bg-blue-50/40 transition-colors">
                             <td className="py-3.5 px-4 font-bold text-gray-500">{idx + 1}</td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-[#010073]">{row.projectId}</td>
+                            <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
                             <td className="py-3.5 px-4 font-bold text-gray-900">{row.projectName}</td>
                             <td className="py-3.5 px-4 font-semibold text-gray-800">{row.what}</td>
                             <td className="py-3.5 px-4 font-mono text-blue-800 font-bold">{row.byWhen}</td>
@@ -2033,7 +2033,7 @@ const generatePresentation = async () => {
                                             <tr key={d.id || idx} className="hover:bg-rose-50/40 transition-colors">
                                               <td className="py-3 px-4 font-bold text-gray-500">{idx + 1}</td>
                                               <td className="py-3 px-4">
-                                                <span className="font-mono font-bold text-[#010073]">{d.projectId}</span>
+                                                <span className="font-mono font-bold text-primary">{d.projectId}</span>
                                                 <span className="block text-[10px] text-gray-500">{d.projectName}</span>
                                               </td>
                                               <td className="py-3 px-4 font-mono font-bold text-gray-800 text-[11px]">{d.drawingNo}</td>
@@ -2105,7 +2105,7 @@ const generatePresentation = async () => {
                       {premortems.map((row, idx) => (
                         <tr key={row.id || idx} className="hover:bg-blue-50/40 transition-colors">
                           <td className="py-3.5 px-4 font-bold text-gray-500">{idx + 1}</td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-[#010073]">{row.projectId}</td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
                           <td className="py-3.5 px-4 font-bold text-gray-900">{row.projectName}</td>
                           <td className="py-3.5 px-4 font-semibold text-gray-800">{row.riskDescription}</td>
                           <td className="py-3.5 px-4 text-rose-700 font-medium">{row.potentialFailureMode}</td>
@@ -2153,7 +2153,7 @@ const generatePresentation = async () => {
           <div className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#010073]" />
+                <Sparkles className="w-5 h-5 text-primary" />
                 <h3 className="text-base font-extrabold text-gray-900 uppercase tracking-wide">Create New War Room Project</h3>
               </div>
               <button
@@ -2169,7 +2169,7 @@ const generatePresentation = async () => {
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
                   Auto-Generated Project ID
                 </label>
-                <div className="flex items-center gap-2 bg-blue-50/70 border border-blue-200 px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold text-[#010073]">
+                <div className="flex items-center gap-2 bg-blue-50/70 border border-blue-200 px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold text-primary">
                   <Lock className="w-4 h-4 text-blue-600" />
                   <span>{autoGeneratedProjectId}</span>
                   <span className="ml-auto text-[10px] text-blue-600 uppercase font-sans font-extrabold">4-Digit Auto Initial</span>
@@ -2186,7 +2186,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. M&M Chakan Phase 2"
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20 mb-4"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 mb-4"
                 />
               </div>
 
@@ -2201,7 +2201,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. MNMP"
                   value={newProjectOrgCode}
                   onChange={(e) => setNewProjectOrgCode(e.target.value.toUpperCase().slice(0, 4))}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20 uppercase"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 uppercase"
                 />
               </div>
 
@@ -2219,7 +2219,7 @@ const generatePresentation = async () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#010073] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#000055] transition-all flex items-center gap-1.5"
+                  className="px-5 py-2 bg-primary text-white text-xs font-bold rounded-xl shadow-md hover:bg-primary/90 transition-all flex items-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create Project</span>
@@ -2236,7 +2236,7 @@ const generatePresentation = async () => {
           <div className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
-                <Kanban className="w-5 h-5 text-[#010073]" />
+                <Kanban className="w-5 h-5 text-primary" />
                 <h3 className="text-base font-extrabold text-gray-900 uppercase tracking-wide">
                   {editingTask ? "Edit War Room Scrum Task" : "Add New Scrum Task"}
                 </h3>
@@ -2260,7 +2260,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. Main Substation Single Line Diagram (SLD)"
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -2272,7 +2272,7 @@ const generatePresentation = async () => {
                   <select
                     value={taskProjectId}
                     onChange={(e) => setTaskProjectId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {projects.map((p) => (
                       <option key={p.projectId} value={p.projectId}>
@@ -2289,7 +2289,7 @@ const generatePresentation = async () => {
                   <select
                     value={taskDepartment}
                     onChange={(e) => setTaskDepartment(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="Architecture">Architecture</option>
                     <option value="Structural">Structural</option>
@@ -2310,7 +2310,7 @@ const generatePresentation = async () => {
                     placeholder="e.g. Rohan Patel"
                     value={taskAssignedTo}
                     onChange={(e) => setTaskAssignedTo(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -2322,7 +2322,7 @@ const generatePresentation = async () => {
                     type="date"
                     value={taskDueDate}
                     onChange={(e) => setTaskDueDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -2334,7 +2334,7 @@ const generatePresentation = async () => {
                 <select
                   value={taskStatus}
                   onChange={(e) => setTaskStatus(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="TO DO">TO DO</option>
                   <option value="DOING">DOING</option>
@@ -2352,7 +2352,7 @@ const generatePresentation = async () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#010073] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#000055] transition-all flex items-center gap-1.5"
+                  className="px-5 py-2 bg-primary text-white text-xs font-bold rounded-xl shadow-md hover:bg-primary/90 transition-all flex items-center gap-1.5"
                 >
                   <Save className="w-4 h-4" />
                   <span>{editingTask ? "Update Task" : "Create Task"}</span>
@@ -2390,7 +2390,7 @@ const generatePresentation = async () => {
                 <select
                   value={riskProjectId}
                   onChange={(e) => setRiskProjectId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   {projects.map((p) => (
                     <option key={p.projectId} value={p.projectId}>
@@ -2410,7 +2410,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. Delay in Heavy Machine Anchor Bolt Delivery"
                   value={riskDescription}
                   onChange={(e) => setRiskDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -2424,7 +2424,7 @@ const generatePresentation = async () => {
                     placeholder="e.g. Foundation civil work halt"
                     value={potentialFailureMode}
                     onChange={(e) => setPotentialFailureMode(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -2435,7 +2435,7 @@ const generatePresentation = async () => {
                   <select
                     value={riskSeverity}
                     onChange={(e) => setRiskSeverity(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="High">High</option>
                     <option value="Medium">Medium</option>
@@ -2453,7 +2453,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. Advance procurement from approved secondary vendor"
                   value={mitigationPlan}
                   onChange={(e) => setMitigationPlan(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -2466,7 +2466,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. Procurement / PMG"
                   value={riskOwner}
                   onChange={(e) => setRiskOwner(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -2497,7 +2497,7 @@ const generatePresentation = async () => {
           <div className="bg-white rounded-3xl border border-gray-100 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
-                <FileCheck className="w-5 h-5 text-[#010073]" />
+                <FileCheck className="w-5 h-5 text-primary" />
                 <h3 className="text-base font-extrabold text-gray-900 uppercase tracking-wide">
                   {editingWww ? "Edit WWW Action Item" : "Add New WWW Action Item"}
                 </h3>
@@ -2518,7 +2518,7 @@ const generatePresentation = async () => {
                 <select
                   value={wwwProjectId}
                   onChange={(e) => setWwwProjectId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   {projects.map((p) => (
                     <option key={p.projectId} value={p.projectId}>
@@ -2538,7 +2538,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. Machine Foundation Bolt Drawing Issuance"
                   value={wwwWhat}
                   onChange={(e) => setWwwWhat(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -2551,7 +2551,7 @@ const generatePresentation = async () => {
                     type="date"
                     value={wwwByWhen}
                     onChange={(e) => setWwwByWhen(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -2562,7 +2562,7 @@ const generatePresentation = async () => {
                   <select
                     value={wwwStatus}
                     onChange={(e) => setWwwStatus(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="Pending">Pending</option>
                     <option value="In Progress">In Progress</option>
@@ -2580,7 +2580,7 @@ const generatePresentation = async () => {
                   placeholder="e.g. Arjun Mehta (Structural)"
                   value={wwwByWho}
                   onChange={(e) => setWwwByWho(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -2594,7 +2594,7 @@ const generatePresentation = async () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#010073] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#000055] transition-all flex items-center gap-1.5"
+                  className="px-5 py-2 bg-primary text-white text-xs font-bold rounded-xl shadow-md hover:bg-primary/90 transition-all flex items-center gap-1.5"
                 >
                   <Save className="w-4 h-4" />
                   <span>{editingWww ? "Update Action Item" : "Create Action Item"}</span>
@@ -2680,7 +2680,7 @@ const generatePresentation = async () => {
                       <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
                         {filtered.map((d) => (
                           <tr key={d.id} className="hover:bg-blue-50/20 transition-colors">
-                            <td className="py-3 px-4 font-mono font-bold text-[#010073]">{d.drawingNo}</td>
+                            <td className="py-3 px-4 font-mono font-bold text-primary">{d.drawingNo}</td>
                             <td className="py-3 px-4">{d.description}</td>
                             <td className="py-3 px-4 text-gray-600">
                               {d.deadline ? (

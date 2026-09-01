@@ -272,7 +272,7 @@ export default function FinanceTravelAnalytics() {
         <button
           onClick={loadData}
           title="Refresh from PostgreSQL Database"
-          className="flex items-center gap-1.5 text-slate-500 hover:text-[#010073] text-xs transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 text-slate-500 hover:text-primary/90 text-xs transition-colors cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           <span>Refreshed {lastRefresh}</span>
@@ -288,7 +288,7 @@ export default function FinanceTravelAnalytics() {
             value={projectSearch}
             onChange={(e) => setProjectSearch(e.target.value)}
             placeholder="Search Project (Name or Code)…"
-            className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]"
+            className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
         <div className="flex items-center gap-2 text-xs">
@@ -297,14 +297,14 @@ export default function FinanceTravelAnalytics() {
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#010073]"
+            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <span className="text-slate-400">to</span>
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#010073]"
+            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
         {(projectSearch || fromDate || toDate) && (
@@ -330,7 +330,7 @@ export default function FinanceTravelAnalytics() {
               <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">
                 TOTAL REIMBURSABLE (INR)
               </p>
-              <p className="text-4xl lg:text-5xl font-extrabold tracking-tight text-[#010073] font-mono my-2">
+              <p className="text-4xl lg:text-5xl font-extrabold tracking-tight text-primary font-mono my-2">
                 ₹{totalReimbursable.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
               </p>
               <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
@@ -340,7 +340,7 @@ export default function FinanceTravelAnalytics() {
 
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 flex flex-col justify-between flex-1">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-                <h3 className="text-xs font-bold text-[#010073] uppercase tracking-wider">SPEND BY DEPARTMENT</h3>
+                <h3 className="text-xs font-bold text-primary uppercase tracking-wider">SPEND BY DEPARTMENT</h3>
                 <span className="text-[11px] font-semibold text-slate-400">Master Ledger Breakdown</span>
               </div>
 
@@ -378,7 +378,7 @@ export default function FinanceTravelAnalytics() {
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
               <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 mb-4 gap-2">
                 <div>
-                  <h3 className="text-xs font-bold text-[#010073] uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-primary uppercase tracking-wider">
                     REIMBURSABLE TREND — {trendTimeframe === "12M" ? "LAST 12 MONTHS" : trendTimeframe === "6M" ? "LAST 6 MONTHS" : "CUSTOM RANGE"}
                   </h3>
                   <p className="text-[10px] text-slate-400 font-medium">Monthly Expense (INR)</p>
@@ -387,7 +387,7 @@ export default function FinanceTravelAnalytics() {
                   <select
                     value={trendTimeframe}
                     onChange={(e) => setTrendTimeframe(e.target.value as "12M" | "6M" | "CUSTOM")}
-                    className="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white text-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073] cursor-pointer shadow-sm"
+                    className="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white text-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer shadow-sm"
                   >
                     <option value="12M">Last 12 Months (Default)</option>
                     <option value="6M">Last 6 Months</option>
@@ -430,7 +430,7 @@ export default function FinanceTravelAnalytics() {
 
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-                <h3 className="text-xs font-bold text-[#010073] uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-primary uppercase tracking-wider">
                   SPEND BY EXPENSE TYPE
                 </h3>
                 <span className="text-[11px] font-semibold text-slate-400">Expense Categories</span>
@@ -465,7 +465,7 @@ export default function FinanceTravelAnalytics() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-              <h3 className="text-xs font-bold text-[#010073] uppercase tracking-wider">PROJECT BILLING</h3>
+              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">PROJECT BILLING</h3>
             </div>
             {billingChartData.length === 0 ? (
               <div className="h-[300px] flex items-center justify-center text-slate-400 font-medium text-sm">No billing data found</div>
@@ -486,7 +486,7 @@ export default function FinanceTravelAnalytics() {
 
           <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-              <h3 className="text-xs font-bold text-[#010073] uppercase tracking-wider">PROJECT COLLECTIONS</h3>
+              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">PROJECT COLLECTIONS</h3>
             </div>
             {collectionChartData.length === 0 ? (
               <div className="h-[300px] flex items-center justify-center text-slate-400 font-medium text-sm">No collection data found</div>

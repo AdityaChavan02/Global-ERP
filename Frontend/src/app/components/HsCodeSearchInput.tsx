@@ -339,12 +339,12 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                                 onMouseDown={() => selectRecord(record)}
                                 onMouseEnter={() => setHighlightedIndex(index)}
                                 className={`cursor-pointer border-b border-gray-100 px-3 py-2.5 transition-colors last:border-0 ${
-                                    highlighted ? "bg-[#010073] text-white" : "hover:bg-blue-50"
+                                    highlighted ? "bg-primary text-white" : "hover:bg-blue-50"
                                 }`}
                             >
                                 <div className="flex items-start gap-3">
                                     <span className={`shrink-0 rounded px-2 py-1 text-xs font-bold tracking-wide ${
-                                        highlighted ? "bg-white/20 text-white" : "bg-[#010073] text-white"
+                                        highlighted ? "bg-white/20 text-white" : "bg-primary text-white"
                                     }`}>
                                         {record.hscode}
                                     </span>

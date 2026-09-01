@@ -65,7 +65,7 @@ export const ExportInquiryForms: React.FC = () => {
           <p className="text-gray-600 mb-6">{error}</p>
           <button
             onClick={() => navigate("/")}
-            className="bg-[#010073] hover:bg-[#000055] text-white font-bold py-2 px-6 rounded-lg"
+            className="bg-primary hover:bg-primary/90 text-white font-bold py-2 px-6 rounded-lg"
           >
             Go Home
           </button>
@@ -78,7 +78,7 @@ export const ExportInquiryForms: React.FC = () => {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <div className="text-center">
-          <div className="animate-spin h-10 w-10 border-4 border-[#010073] border-t-transparent rounded-full mx-auto mb-4" />
+          <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
           <p className="text-lg text-gray-600">Loading inquiry form...</p>
         </div>
       </div>

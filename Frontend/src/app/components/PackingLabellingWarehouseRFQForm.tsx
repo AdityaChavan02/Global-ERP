@@ -89,12 +89,12 @@ const WAREHOUSE_CHARGES = [
 ];
 
 /* ─── Shared style constants ─────────────────────────────────────────────── */
-const sectionHeaderClass = "bg-[#010073] text-white px-6 py-3";
+const sectionHeaderClass = "bg-primary text-white px-6 py-3";
 const readOnlyInputClass = "mt-1 block w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded text-gray-600 text-sm";
-const editableInputClass = "mt-1 block w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20";
-const editableSelectClass = "mt-1 block w-full px-3 py-2 pr-9 border border-gray-300 rounded-md text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
-const tableCellSelectClass = "w-full px-2 py-1 pr-6 border border-gray-300 rounded text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
-const tableCellInputClass = "w-full px-2 py-1 border border-gray-300 rounded text-sm focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20";
+const editableInputClass = "mt-1 block w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20";
+const editableSelectClass = "mt-1 block w-full px-3 py-2 pr-9 border border-gray-300 rounded-md text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const tableCellSelectClass = "w-full px-2 py-1 pr-6 border border-gray-300 rounded text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const tableCellInputClass = "w-full px-2 py-1 border border-gray-300 rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20";
 const labelClass = "text-gray-700 text-xs font-semibold uppercase tracking-wide";
 
 /* ─── Read-only field ────────────────────────────────────────────────────── */
@@ -131,7 +131,7 @@ const RadioGroup: React.FC<{
                         checked={value === opt}
                         onChange={() => !disabled && onChange(opt)}
                         disabled={disabled}
-                        className="accent-[#010073] h-3.5 w-3.5"
+                        className="accent-primary h-3.5 w-3.5"
                     />
                     <span className="text-gray-700">{opt}</span>
                 </label>
@@ -139,7 +139,7 @@ const RadioGroup: React.FC<{
         </div>
         {/* Show as read-only chip when in view mode */}
         {disabled && value && (
-            <span className="mt-1 inline-block rounded bg-[#010073]/10 px-2 py-0.5 text-xs font-semibold text-[#010073]">{value}</span>
+            <span className="mt-1 inline-block rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{value}</span>
         )}
     </div>
 );
@@ -171,8 +171,8 @@ const MultiSelect: React.FC<{
                             disabled={disabled}
                             className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors
                 ${selected
-                                    ? "border-[#010073] bg-[#010073] text-white"
-                                    : "border-gray-300 bg-white text-gray-600 hover:border-[#010073] hover:text-[#010073]"}
+                                    ? "border-primary bg-primary text-white"
+                                    : "border-gray-300 bg-white text-gray-600 hover:border-primary/90 hover:text-primary/90"}
                 ${disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
                         >
                             {opt}
@@ -356,7 +356,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
         return (
             <div className="flex items-center justify-center min-h-screen bg-gray-50">
                 <div className="text-center">
-                    <div className="animate-spin h-10 w-10 border-4 border-[#010073] border-t-transparent rounded-full mx-auto mb-4" />
+                    <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
                     <p className="text-lg text-gray-600">Loading RFQ form...</p>
                 </div>
             </div>
@@ -386,7 +386,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
             <div className="max-w-[1100px] mx-auto px-4">
 
                 {/* HEADER */}
-                <div className="bg-[#010073] text-white rounded-t-lg flex items-center justify-between px-6 py-4">
+                <div className="bg-primary text-white rounded-t-lg flex items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-5">
                         <div className="rounded bg-white p-2">
                             <img src={logoSrc} alt="COMPANY Logo" className="h-12 w-24 object-contain" />
@@ -608,14 +608,14 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
-                                    <tr className="bg-[#010073] text-white">
-                                        <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-[#010073]">S.No.</th>
-                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Unit</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate (INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-[#010073]">Qty</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Duration</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-32 border border-[#010073]">Amount (INR)<br /><span className="font-normal text-[9px]">Rate×Qty/Duration</span></th>
+                                    <tr className="bg-primary text-white">
+                                        <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-primary">S.No.</th>
+                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-primary">Charge Head</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-primary">Unit</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-primary">Qty</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Duration</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-32 border border-primary">Amount (INR)<br /><span className="font-normal text-[9px]">Rate×Qty/Duration</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -676,9 +676,9 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                             </td>
                                         </tr>
                                     ))}
-                                    <tr className="bg-[#010073] text-white font-bold">
-                                        <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={5}>TOTAL CHARGES (INR)</td>
-                                        <td className="px-1 py-1 border border-[#010073]">
+                                    <tr className="bg-primary text-white font-bold">
+                                        <td className="px-3 py-2 border border-primary text-xs" colSpan={5}>TOTAL CHARGES (INR)</td>
+                                        <td className="px-1 py-1 border border-primary">
                                             <input {...register("sectionF1.totalAmount")}
                                                 onBlur={(event) => setValue("sectionF1.totalAmount", formatIntegerWithTwoDecimals(event.currentTarget.value))}
                                                 disabled={isView} placeholder="0.00"
@@ -701,14 +701,14 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
-                                    <tr className="bg-[#010073] text-white">
-                                        <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-[#010073]">S.No.</th>
-                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Unit</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate (INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-[#010073]">Qty</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Duration</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-32 border border-[#010073]">Amount (INR)<br /><span className="font-normal text-[9px]">Rate×Qty/Duration</span></th>
+                                    <tr className="bg-primary text-white">
+                                        <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-primary">S.No.</th>
+                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-primary">Charge Head</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-primary">Unit</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-20 border border-primary">Qty</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Duration</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-32 border border-primary">Amount (INR)<br /><span className="font-normal text-[9px]">Rate×Qty/Duration</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -769,9 +769,9 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                             </td>
                                         </tr>
                                     ))}
-                                    <tr className="bg-[#010073] text-white font-bold">
-                                        <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={5}>TOTAL CHARGES (INR)</td>
-                                        <td className="px-1 py-1 border border-[#010073]">
+                                    <tr className="bg-primary text-white font-bold">
+                                        <td className="px-3 py-2 border border-primary text-xs" colSpan={5}>TOTAL CHARGES (INR)</td>
+                                        <td className="px-1 py-1 border border-primary">
                                             <input {...register("sectionF2.totalAmount")}
                                                 onBlur={(event) => setValue("sectionF2.totalAmount", formatIntegerWithTwoDecimals(event.currentTarget.value))}
                                                 disabled={isView} placeholder="0.00"
@@ -885,7 +885,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="inline-flex items-center gap-2 bg-[#010073] hover:bg-[#000055] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-2.5 rounded-lg text-sm"
+                                    className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-2.5 rounded-lg text-sm"
                                 >
                                     {submitting ? (
                                         <><span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />Submitting...</>

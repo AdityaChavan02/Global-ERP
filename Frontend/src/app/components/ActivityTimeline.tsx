@@ -32,7 +32,7 @@ export default function ActivityTimeline({ recordId }: { recordId: string }) {
 
   return (
     <div className="bg-white rounded-xl shadow border border-gray-100 p-6 mt-6">
-      <h3 className="text-lg font-semibold text-[#010073] mb-4 flex items-center gap-2">
+      <h3 className="text-lg font-semibold text-primary mb-4 flex items-center gap-2">
         <Clock size={20} />
         Activity Timeline
       </h3>

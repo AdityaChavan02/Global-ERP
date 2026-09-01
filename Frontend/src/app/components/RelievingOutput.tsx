@@ -16,7 +16,7 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
         <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl flex flex-col" style={{ maxHeight: "92vh" }} onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 flex-shrink-0">
-                    <h2 className="text-sm font-semibold text-[#010073]">Relieving Letter — {data.name}</h2>
+                    <h2 className="text-sm font-semibold text-primary">Relieving Letter — {data.name}</h2>
                     <div className="flex gap-2">
                         <button onClick={() => window.print()} className="px-4 py-1.5 rounded-lg text-xs font-medium text-white hover:opacity-90" style={{ backgroundColor: "#010073" }}>
                             Print / Download

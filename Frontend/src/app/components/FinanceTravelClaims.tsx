@@ -308,14 +308,14 @@ export default function FinanceTravelClaims() {
           <button
             onClick={loadData}
             title="Refresh from PostgreSQL Database"
-            className="flex items-center gap-1.5 text-slate-500 hover:text-[#010073] text-xs mr-2 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-slate-500 hover:text-primary/90 text-xs mr-2 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Refreshed {lastRefresh}</span>
           </button>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#0dc74b] text-white border border-[#0dc74b]/20 rounded-lg text-xs font-bold hover:bg-[#0bb243] transition-all shadow-md cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 bg-brand-2 text-white border border-brand-2/20 rounded-lg text-xs font-bold hover:bg-[#0bb243] transition-all shadow-md cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             New Travel Claim
@@ -332,7 +332,7 @@ export default function FinanceTravelClaims() {
             value={projectSearch}
             onChange={(e) => setProjectSearch(e.target.value)}
             placeholder="Search Project (Name or Code)…"
-            className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]"
+            className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
         <div className="flex items-center gap-2 text-xs">
@@ -341,14 +341,14 @@ export default function FinanceTravelClaims() {
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#010073]"
+            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <span className="text-slate-400">to</span>
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#010073]"
+            className="px-2 py-1.5 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
         {(projectSearch || fromDate || toDate) && (
@@ -376,7 +376,7 @@ export default function FinanceTravelClaims() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search Employee, Code, Project, Purpose…"
-              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white font-medium"
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary bg-white font-medium"
             />
           </div>
 
@@ -385,7 +385,7 @@ export default function FinanceTravelClaims() {
             <select
               value={selectedDept}
               onChange={(e) => setSelectedDept(e.target.value)}
-              className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-[#010073]"
+              className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="All">All Departments</option>
               {departmentList.map((d) => (
@@ -401,7 +401,7 @@ export default function FinanceTravelClaims() {
             <select
               value={selectedExpenseType}
               onChange={(e) => setSelectedExpenseType(e.target.value)}
-              className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-[#010073]"
+              className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="All">All Types</option>
               {expenseTypesList.map((t) => (
@@ -417,7 +417,7 @@ export default function FinanceTravelClaims() {
             <select
               value={selectedBillable}
               onChange={(e) => setSelectedBillable(e.target.value)}
-              className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-[#010073]"
+              className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="All">All</option>
               <option value="Yes">Billable (Yes)</option>
@@ -439,7 +439,7 @@ export default function FinanceTravelClaims() {
             </button>
           )}
 
-          <span className="ml-auto text-xs font-bold text-[#010073] font-mono">
+          <span className="ml-auto text-xs font-bold text-primary font-mono">
             Showing {filteredClaims.length} of {claims.length} claims
           </span>
         </div>
@@ -494,7 +494,7 @@ export default function FinanceTravelClaims() {
                       <td className="px-4 py-3.5 font-mono text-slate-600 font-semibold whitespace-nowrap">
                         {claim.employeeCode}
                       </td>
-                      <td className="px-4 py-3.5 font-mono font-bold text-[#010073] bg-blue-50 px-2 py-0.5 rounded border border-blue-200 whitespace-nowrap">
+                      <td className="px-4 py-3.5 font-mono font-bold text-primary bg-blue-50 px-2 py-0.5 rounded border border-blue-200 whitespace-nowrap">
                         {claim.projectCode}
                       </td>
                       <td className="px-4 py-3.5 font-semibold text-slate-800 whitespace-nowrap">
@@ -643,7 +643,7 @@ export default function FinanceTravelClaims() {
                             className="p-3 hover:bg-emerald-50 cursor-pointer transition-colors flex items-center justify-between group"
                           >
                             <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-[#010073] text-white flex items-center justify-center font-bold text-xs font-mono shadow-sm">
+                              <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs font-mono shadow-sm">
                                 {emp.employeeName.substring(0, 2).toUpperCase()}
                               </div>
                               <div>
@@ -683,7 +683,7 @@ export default function FinanceTravelClaims() {
                     value={formData.employeeName}
                     onChange={(e) => setFormData({ ...formData, employeeName: e.target.value })}
                     placeholder="e.g. Aditya Sharma"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -695,7 +695,7 @@ export default function FinanceTravelClaims() {
                     value={formData.employeeCode}
                     onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value })}
                     placeholder="e.g. E001"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -707,7 +707,7 @@ export default function FinanceTravelClaims() {
                     value={formData.projectCode}
                     onChange={(e) => setFormData({ ...formData, projectCode: e.target.value })}
                     placeholder="e.g. PRJ-001"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -719,7 +719,7 @@ export default function FinanceTravelClaims() {
                     value={formData.projectName}
                     onChange={(e) => setFormData({ ...formData, projectName: e.target.value })}
                     placeholder="e.g. Global-ERP"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -728,7 +728,7 @@ export default function FinanceTravelClaims() {
                   <select
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold"
                   >
                     {departmentList.map((d) => (
                       <option key={d} value={d}>
@@ -743,7 +743,7 @@ export default function FinanceTravelClaims() {
                   <select
                     value={formData.expenseType}
                     onChange={(e) => setFormData({ ...formData, expenseType: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold"
                   >
                     {expenseTypesList.map((t) => (
                       <option key={t} value={t}>
@@ -761,7 +761,7 @@ export default function FinanceTravelClaims() {
                     value={formData.fromLocation}
                     onChange={(e) => setFormData({ ...formData, fromLocation: e.target.value })}
                     placeholder="e.g. Delhi"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -773,7 +773,7 @@ export default function FinanceTravelClaims() {
                     value={formData.toLocation}
                     onChange={(e) => setFormData({ ...formData, toLocation: e.target.value })}
                     placeholder="e.g. Mumbai"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -784,7 +784,7 @@ export default function FinanceTravelClaims() {
                     required
                     value={formData.expenseDate}
                     onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -797,7 +797,7 @@ export default function FinanceTravelClaims() {
                     value={formData.expenseAmount}
                     onChange={(e) => setFormData({ ...formData, expenseAmount: Number(e.target.value) })}
                     placeholder="e.g. 8500.00"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] font-mono font-bold"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary font-mono font-bold"
                   />
                 </div>
 
@@ -806,7 +806,7 @@ export default function FinanceTravelClaims() {
                   <select
                     value={formData.clientBillable}
                     onChange={(e) => setFormData({ ...formData, clientBillable: e.target.value as "Yes" | "No" })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold"
                   >
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
@@ -821,7 +821,7 @@ export default function FinanceTravelClaims() {
                     value={formData.purpose}
                     onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
                     placeholder="e.g. Client review meeting"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#010073]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -836,7 +836,7 @@ export default function FinanceTravelClaims() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#010073] text-white font-bold rounded-lg hover:bg-[#000055] transition-colors shadow-md cursor-pointer"
+                  className="px-5 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-md cursor-pointer"
                 >
                   Save
                 </button>

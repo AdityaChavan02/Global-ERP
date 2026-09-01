@@ -314,7 +314,7 @@ export default function DepartmentDeliverablesSchedule({
   // Theme styling helpers
   const themeStyles = {
     purple: { bgHeader: "bg-purple-900", badge: "bg-purple-100 text-purple-900", btn: "bg-purple-700 hover:bg-purple-800" },
-    blue: { bgHeader: "bg-[#010073]", badge: "bg-blue-100 text-blue-900", btn: "bg-blue-700 hover:bg-blue-800" },
+    blue: { bgHeader: "bg-primary", badge: "bg-blue-100 text-blue-900", btn: "bg-blue-700 hover:bg-blue-800" },
     indigo: { bgHeader: "bg-indigo-900", badge: "bg-indigo-100 text-indigo-900", btn: "bg-indigo-700 hover:bg-indigo-800" },
     amber: { bgHeader: "bg-amber-900", badge: "bg-amber-100 text-amber-900", btn: "bg-amber-700 hover:bg-amber-800" },
     teal: { bgHeader: "bg-teal-900", badge: "bg-teal-100 text-teal-900", btn: "bg-teal-700 hover:bg-teal-800" },
@@ -326,7 +326,7 @@ export default function DepartmentDeliverablesSchedule({
       <div className="flex items-center justify-between border-b border-gray-100 pb-3">
         <div>
           <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#010073]" />
+            <FileText className="w-4 h-4 text-primary" />
             {title || `${department} Deliverables & Drawing Schedule (HOD Fill)`}
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -341,7 +341,7 @@ export default function DepartmentDeliverablesSchedule({
       {/* Projects Summary Table */}
       <div className="overflow-x-auto border border-gray-200 rounded-xl">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#010073] text-white font-bold uppercase tracking-wider">
+          <thead className="bg-primary text-white font-bold uppercase tracking-wider">
             <tr>
               <th className="py-3.5 px-4">Project ID</th>
               <th className="py-3.5 px-4">Project Name</th>
@@ -366,9 +366,9 @@ export default function DepartmentDeliverablesSchedule({
                     isSelected ? "bg-blue-50/80 border-l-4 border-l-[#010073]" : "hover:bg-gray-50"
                   }`}
                 >
-                  <td className="py-3.5 px-4 font-mono font-bold text-[#010073]">{p.projectId}</td>
+                  <td className="py-3.5 px-4 font-mono font-bold text-primary">{p.projectId}</td>
                   <td className="py-3.5 px-4 font-bold text-gray-900">{p.projectName}</td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-[#010073] bg-blue-50/50">
+                  <td className="py-3.5 px-4 font-mono font-bold text-primary bg-blue-50/50">
                     <span className="px-2.5 py-1 bg-white border border-blue-300 rounded font-bold">
                       {count} Drawings
                     </span>
@@ -398,11 +398,11 @@ export default function DepartmentDeliverablesSchedule({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
           <div>
             <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#010073]" />
+              <FileText className="w-4 h-4 text-primary" />
               {department} Drawing Schedule — Project {selectedProjectId}
             </h3>
             <p className="text-[11px] text-gray-500 mt-0.5">
-              Showing drawings specifically for selected project: <strong className="text-[#010073] font-mono">{selectedProjectId}</strong> ({filteredDeliverables.length} total)
+              Showing drawings specifically for selected project: <strong className="text-primary font-mono">{selectedProjectId}</strong> ({filteredDeliverables.length} total)
             </p>
           </div>
 
@@ -414,7 +414,7 @@ export default function DepartmentDeliverablesSchedule({
                   onClick={() => setSelectedProjectId(p.projectId)}
                   className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                     selectedProjectId === p.projectId
-                      ? "bg-[#010073] text-white shadow"
+                      ? "bg-primary text-white shadow"
                       : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
                   }`}
                 >
@@ -453,7 +453,7 @@ export default function DepartmentDeliverablesSchedule({
               {filteredDeliverables.map((row, idx) => (
                 <tr key={row.id || idx} className="hover:bg-blue-50/50 transition-colors">
                   <td className="py-3 px-3 text-center font-bold text-gray-500 border-r border-gray-200">{idx + 1}</td>
-                  <td className="py-3 px-4 font-mono font-bold text-[#010073] border-r border-gray-200">{row.drawingNo}</td>
+                  <td className="py-3 px-4 font-mono font-bold text-primary border-r border-gray-200">{row.drawingNo}</td>
                   <td className="py-3 px-4 font-bold text-gray-900 border-r border-gray-200">{row.description}</td>
                   <td className="py-3 px-3 border-r border-gray-200">
                     <span className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${themeStyles.badge}`}>
@@ -537,7 +537,7 @@ export default function DepartmentDeliverablesSchedule({
                 <Hash className="w-4 h-4 text-indigo-600" />
                 <span className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">COMPANY Document Number (Auto-Composed)</span>
               </div>
-              <div className="font-mono text-sm font-black text-[#010073] bg-white px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
+              <div className="font-mono text-sm font-black text-primary bg-white px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
                 {editingItem ? dwgNo : composedDocNo}
               </div>
               <p className="text-[10px] text-indigo-500 mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
@@ -554,7 +554,7 @@ export default function DepartmentDeliverablesSchedule({
                   <select
                     value={selectedProjectId}
                     onChange={(e) => setSelectedProjectId(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {projects.map((p) => (
                       <option key={p.projectId} value={p.projectId}>
@@ -570,7 +570,7 @@ export default function DepartmentDeliverablesSchedule({
                   <select
                     value={orgCode}
                     onChange={(e) => setOrgCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {dynamicOrgCodes.map((o) => (
                       <option key={o.code} value={o.code}>
@@ -590,7 +590,7 @@ export default function DepartmentDeliverablesSchedule({
                   <select
                     value={areaCode}
                     onChange={(e) => setAreaCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {AREA_CODES.map((a) => (
                       <option key={a.code} value={a.code}>
@@ -606,7 +606,7 @@ export default function DepartmentDeliverablesSchedule({
                   <select
                     value={disciplineCode}
                     onChange={(e) => setDisciplineCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20 bg-gray-50"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 bg-gray-50"
                   >
                     {DISCIPLINE_CODES.map((d) => (
                       <option key={d.code} value={d.code}>
@@ -626,7 +626,7 @@ export default function DepartmentDeliverablesSchedule({
                   <select
                     value={docTypeCode}
                     onChange={(e) => setDocTypeCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {(() => {
                       const categories = [...new Set(DOC_TYPE_CODES.map(d => d.category))];
@@ -649,7 +649,7 @@ export default function DepartmentDeliverablesSchedule({
                   <select
                     value={revisionCode}
                     onChange={(e) => setRevisionCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {REVISION_CODES.map((r) => (
                       <option key={r.code} value={r.code}>
@@ -664,7 +664,7 @@ export default function DepartmentDeliverablesSchedule({
               <div className="bg-gray-50 rounded-xl p-3 border border-gray-200">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Sequential No (SSS) — Auto</span>
-                  <span className="font-mono font-black text-[#010073] text-sm">{String(nextSeqNo).padStart(3, "0")}</span>
+                  <span className="font-mono font-black text-primary text-sm">{String(nextSeqNo).padStart(3, "0")}</span>
                 </div>
               </div>
 
@@ -679,7 +679,7 @@ export default function DepartmentDeliverablesSchedule({
                   placeholder="e.g. MASTER PLAN / FOUNDATION LAYOUT / SLD"
                   value={dwgDesc}
                   onChange={(e) => setDwgDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -692,7 +692,7 @@ export default function DepartmentDeliverablesSchedule({
                   type="date"
                   value={dwgDeadline}
                   onChange={(e) => setDwgDeadline(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#010073]/20"
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 

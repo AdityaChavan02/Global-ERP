@@ -192,10 +192,10 @@ export default function AssetProfile() {
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
                 <div className="relative overflow-hidden bg-white rounded-3xl shadow-xl border border-gray-100 p-6 sm:p-8">
-                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#010073] via-sky-500 to-emerald-400" />
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-sky-500 to-emerald-400" />
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                         <div className="flex items-center gap-4">
-                            <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-2xl font-semibold shrink-0 shadow-lg shadow-[#010073]/20" style={{ backgroundColor: "#010073" }}>
+                            <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-2xl font-semibold shrink-0 shadow-lg shadow-primary/20" style={{ backgroundColor: "#010073" }}>
                                 {assignment.employeeName
                                     .split(/\s+/)
                                     .filter(Boolean)
@@ -205,7 +205,7 @@ export default function AssetProfile() {
                                     .toUpperCase()}
                             </div>
                             <div>
-                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#010073]/10 text-[#010073] text-xs font-semibold mb-3">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-3">
                                     <ShieldCheck size={14} />
                                     {assignment.status || "Active"}
                                 </div>
@@ -256,7 +256,7 @@ export default function AssetProfile() {
                                             <>
                                                 <div className="flex items-start justify-between gap-4 mb-4">
                                                     <div>
-                                                        <div className="text-sm font-semibold text-[#010073]">Asset {index + 1}</div>
+                                                        <div className="text-sm font-semibold text-primary">Asset {index + 1}</div>
                                                         <div className="text-lg font-semibold text-gray-900 mt-1">{asset.assetName}</div>
                                                     </div>
                                                     <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-white border border-gray-200 text-gray-700 shadow-sm">
@@ -295,7 +295,7 @@ export default function AssetProfile() {
 
                                                 {hasSelectedSoftware(software) && (
                                                     <div className="mt-4 rounded-lg bg-indigo-50/50 border border-indigo-100 p-4">
-                                                        <div className="text-[#010073] font-semibold mb-3 flex items-center gap-2">
+                                                        <div className="text-primary font-semibold mb-3 flex items-center gap-2">
                                                             <ClipboardList size={16} />
                                                             Assigned Software
                                                         </div>

@@ -443,8 +443,8 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
         onClick={() => setOpen((o) => !o)}
         className={`
           flex w-full items-center justify-between gap-1.5 rounded border
-          ${open ? "border-[#010073] ring-1 ring-[#010073]/30" : "border-gray-300"}
-          bg-white text-left transition-colors hover:border-[#010073]
+          ${open ? "border-primary ring-1 ring-primary/30" : "border-gray-300"}
+          bg-white text-left transition-colors hover:border-primary/90
           ${compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}
           ${className}
         `}
@@ -478,7 +478,7 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
           style={portalStyle}
         >
           {/* Header & Search */}
-          <div className="bg-[#010073] px-3.5 py-2.5 flex flex-col gap-2 shrink-0">
+          <div className="bg-primary px-3.5 py-2.5 flex flex-col gap-2 shrink-0">
             <div className="flex items-center justify-between text-white">
               <span className="text-xs font-bold uppercase tracking-wider">Select Payment Term</span>
               <button
@@ -521,7 +521,7 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
                     className={`
                       w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0
                       transition-colors flex flex-col gap-1
-                      ${isSelected ? "bg-[#010073]/5 border-l-4 border-l-[#010073]" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
+                      ${isSelected ? "bg-primary/5 border-l-4 border-l-[#010073]" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                     `}
                   >
                     <div className="grid grid-cols-[140px_1fr_90px] gap-x-3 w-full items-start text-xs">
@@ -535,7 +535,7 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
 
                       {/* Middle: Term & Description */}
                       <div className="min-w-0">
-                        <span className={`block font-semibold leading-tight ${isSelected ? "text-[#010073]" : "text-gray-800"}`}>
+                        <span className={`block font-semibold leading-tight ${isSelected ? "text-primary" : "text-gray-800"}`}>
                           {item.term}
                         </span>
                         <span className="block text-[11px] text-gray-500 mt-0.5 leading-snug">

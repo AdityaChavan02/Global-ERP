@@ -293,13 +293,13 @@ export default function PayslipGenerationHrms() {
         <TabsList className="h-auto w-full sm:w-fit bg-slate-100 dark:bg-slate-900/80 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:flex">
           <TabsTrigger 
             value="auto" 
-            className="rounded-lg px-6 py-2.5 text-sm font-semibold data-[state=active]:bg-white dark:data-[state=active]:bg-[#010073] data-[state=active]:text-[#010073] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
+            className="rounded-lg px-6 py-2.5 text-sm font-semibold data-[state=active]:bg-white dark:data-[state=active]:bg-primary data-[state=active]:text-primary dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
           >
             Automated (From CTC)
           </TabsTrigger>
           <TabsTrigger 
             value="manual" 
-            className="rounded-lg px-6 py-2.5 text-sm font-semibold data-[state=active]:bg-white dark:data-[state=active]:bg-[#010073] data-[state=active]:text-[#010073] dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
+            className="rounded-lg px-6 py-2.5 text-sm font-semibold data-[state=active]:bg-white dark:data-[state=active]:bg-primary data-[state=active]:text-primary dark:data-[state=active]:text-white data-[state=active]:shadow-sm transition-all"
           >
             Manual (Custom)
           </TabsTrigger>

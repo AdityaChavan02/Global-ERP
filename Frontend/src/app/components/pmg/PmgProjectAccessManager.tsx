@@ -72,12 +72,12 @@ export default function PmgProjectAccessManager() {
         </div>
         <div className="flex items-center h-9">
           <label className="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
-            <input type="checkbox" checked={canEdit} onChange={e => setCanEdit(e.target.checked)} className="w-4 h-4 rounded text-[#010073]" />
+            <input type="checkbox" checked={canEdit} onChange={e => setCanEdit(e.target.checked)} className="w-4 h-4 rounded text-primary" />
             Allow Editing
           </label>
         </div>
         <div>
-          <button disabled={loading} type="submit" className="w-full bg-[#010073] text-white font-bold py-2 rounded text-sm hover:bg-blue-900 transition-colors">
+          <button disabled={loading} type="submit" className="w-full bg-primary text-white font-bold py-2 rounded text-sm hover:bg-blue-900 transition-colors">
             {loading ? "Saving..." : "Grant Access"}
           </button>
         </div>

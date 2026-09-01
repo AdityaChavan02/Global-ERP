@@ -290,7 +290,7 @@ export default function PMGFinancialTracker() {
       step="0.01"
       defaultValue={inputValue(amountFor(entry, metric, month.key))}
       onBlur={(event) => saveMonthlyAmount(entry, metric, month.key, event.target.value, month.isActual)}
-      className={`w-20 rounded-lg border px-2 py-1.5 text-right font-mono text-xs font-bold outline-none transition focus:ring-2 focus:ring-[#010073]/20 ${
+      className={`w-20 rounded-lg border px-2 py-1.5 text-right font-mono text-xs font-bold outline-none transition focus:ring-2 focus:ring-primary/20 ${
         month.isActual ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-gray-200 bg-white text-gray-800"
       }`}
       aria-label={`${entry.projectName} ${metric} ${month.label} amount in crores`}
@@ -309,11 +309,11 @@ export default function PMGFinancialTracker() {
             <h3 className="text-sm font-black uppercase tracking-wide text-gray-900">{portfolio} Portfolio</h3>
             <p className="mt-0.5 text-xs text-gray-500">Values are entered and displayed in ₹ Cr; zero values remain blank, matching the workbook.</p>
           </div>
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#010073]">{portfolioEntries.length} projects</span>
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-primary">{portfolioEntries.length} projects</span>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-[1500px] w-full border-collapse text-left text-xs">
-            <thead className="bg-[#010073] text-white">
+            <thead className="bg-primary text-white">
               <tr className="uppercase tracking-wider">
                 <th rowSpan={2} className="border-r border-white/20 px-3 py-3">Project</th>
                 <th rowSpan={2} className="border-r border-white/20 px-3 py-3">Location</th>
@@ -342,13 +342,13 @@ export default function PMGFinancialTracker() {
                 <tr key={entry.id} className="hover:bg-blue-50/30">
                   <td className="px-3 py-3 font-bold text-gray-900">
                     <span className="mr-2 font-mono text-[10px] text-gray-400">{index + 1}</span>{entry.projectName}
-                    {entry.projectId && <span className="mt-0.5 block font-mono text-[10px] text-[#010073]">{entry.projectId}</span>}
+                    {entry.projectId && <span className="mt-0.5 block font-mono text-[10px] text-primary">{entry.projectId}</span>}
                   </td>
                   <td className="px-3 py-3 text-gray-600">{entry.location || "—"}</td>
                   <td className="px-3 py-3 text-right font-mono font-bold text-gray-800">{formatCrores(entry.openingOrder)}</td>
                   {MONTHS.map((month) => <td key={`billing-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Billing", month)}</td>)}
                   {MONTHS.map((month) => <td key={`collection-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Collection", month)}</td>)}
-                  <td className="px-3 py-3 text-right font-mono font-bold text-[#010073]">
+                  <td className="px-3 py-3 text-right font-mono font-bold text-primary">
                     {formatCrores(entry.currentOpenOrder)}
                     {entry.balanceAsOf && <span className="mt-0.5 block text-[10px] font-medium text-gray-400">as of {entry.balanceAsOf}</span>}
                   </td>
@@ -360,7 +360,7 @@ export default function PMGFinancialTracker() {
                 </tr>
               ))}
             </tbody>
-            <tfoot className="border-t-2 border-[#010073] bg-blue-50/60 font-black text-[#010073]">
+            <tfoot className="border-t-2 border-primary bg-blue-50/60 font-black text-primary">
               <tr>
                 <td colSpan={3} className="px-3 py-3 text-right uppercase tracking-wide">Total Amount</td>
                 {MONTHS.map((month) => <td key={`billing-total-${month.key}`} className="px-2 py-3 text-center font-mono">{formatCrores(portfolioTotals("Billing", month.key))}</td>)}
@@ -380,13 +380,13 @@ export default function PMGFinancialTracker() {
       <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-black uppercase tracking-wide text-gray-900"><BarChart3 className="h-5 w-5 text-[#010073]" /> Billing & Collection Tracker</h2>
+            <h2 className="flex items-center gap-2 text-base font-black uppercase tracking-wide text-gray-900"><BarChart3 className="h-5 w-5 text-primary" /> Billing & Collection Tracker</h2>
             <p className="mt-1 max-w-3xl text-xs text-gray-500">Excel-equivalent PMG tracker. Billing and collection values are stored in INR and automatically converted to crores for reporting.</p>
           </div>
-          <button onClick={openNewEntry} className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#010073] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#000055]"><Plus className="h-4 w-4" /> Add Project</button>
+          <button onClick={openNewEntry} className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary/90"><Plus className="h-4 w-4" /> Add Project</button>
         </div>
         <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-blue-100 bg-blue-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Billing projection</p><p className="mt-1 text-xl font-black text-[#010073]">{formatCrores(totals.billing)}</p></div>
+          <div className="rounded-xl border border-blue-100 bg-blue-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Billing projection</p><p className="mt-1 text-xl font-black text-primary">{formatCrores(totals.billing)}</p></div>
           <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Collection projection</p><p className="mt-1 text-xl font-black text-emerald-700">{formatCrores(totals.collection)}</p></div>
           <div className="rounded-xl border border-amber-100 bg-amber-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Current open order</p><p className="mt-1 text-xl font-black text-amber-800">{formatCrores(totals.currentOpenOrder)}</p></div>
         </div>
@@ -396,10 +396,10 @@ export default function PMGFinancialTracker() {
         <div className="rounded-2xl border border-gray-200 bg-white px-6 py-12 text-center text-sm font-medium text-gray-500">Loading financial tracker…</div>
       ) : entries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-[#010073]" />
+          <CheckCircle2 className="mx-auto h-8 w-8 text-primary" />
           <h3 className="mt-3 text-sm font-black uppercase tracking-wide text-gray-900">Ready for your workbook data</h3>
           <p className="mx-auto mt-1 max-w-lg text-xs text-gray-500">Add each project once, then fill in its monthly Billing and Collection values in crores. Portfolio totals and grand reporting update automatically.</p>
-          <button onClick={openNewEntry} className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#010073] px-4 py-2 text-xs font-bold text-white"><Plus className="h-4 w-4" /> Add first project</button>
+          <button onClick={openNewEntry} className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white"><Plus className="h-4 w-4" /> Add first project</button>
         </div>
       ) : (
         <div className="space-y-6">{portfolios.map(renderPortfolio)}</div>
@@ -408,28 +408,28 @@ export default function PMGFinancialTracker() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between bg-[#010073] p-5 text-white"><h3 className="text-base font-bold">{editingEntry ? "Edit Financial Tracker Project" : "Add Financial Tracker Project"}</h3><button onClick={() => setIsModalOpen(false)} className="rounded p-1 hover:bg-white/10" aria-label="Close"><X className="h-5 w-5" /></button></div>
+            <div className="flex items-center justify-between bg-primary p-5 text-white"><h3 className="text-base font-bold">{editingEntry ? "Edit Financial Tracker Project" : "Add Financial Tracker Project"}</h3><button onClick={() => setIsModalOpen(false)} className="rounded p-1 hover:bg-white/10" aria-label="Close"><X className="h-5 w-5" /></button></div>
             <form onSubmit={saveEntry} className="space-y-4 p-6">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-gray-700 md:col-span-2">Existing PMG Project<select value={draft.projectId} onChange={(event) => selectExistingProject(event.target.value)} disabled={projectsLoading} className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20 disabled:cursor-wait disabled:bg-gray-50"><option value="">{projectsLoading ? "Loading PMG projects…" : "Select a project created in PMG"}</option>{draft.projectId && !projectOptions.some((project) => project.projectId === draft.projectId) && <option value={draft.projectId}>{draft.projectId} — {draft.projectName} (not in current PMG list)</option>}{projectOptions.map((project) => <option key={project.projectId} value={project.projectId}>{project.projectId} — {project.projectName}</option>)}</select><span className="mt-1 block font-normal text-gray-500">Project ID and name are taken directly from PMG Create Project.</span></label>
+                <label className="text-xs font-bold text-gray-700 md:col-span-2">Existing PMG Project<select value={draft.projectId} onChange={(event) => selectExistingProject(event.target.value)} disabled={projectsLoading} className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-wait disabled:bg-gray-50"><option value="">{projectsLoading ? "Loading PMG projects…" : "Select a project created in PMG"}</option>{draft.projectId && !projectOptions.some((project) => project.projectId === draft.projectId) && <option value={draft.projectId}>{draft.projectId} — {draft.projectName} (not in current PMG list)</option>}{projectOptions.map((project) => <option key={project.projectId} value={project.projectId}>{project.projectId} — {project.projectName}</option>)}</select><span className="mt-1 block font-normal text-gray-500">Project ID and name are taken directly from PMG Create Project.</span></label>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <label className="text-xs font-bold text-gray-700">Project ID<input value={draft.projectId} readOnly className="mt-1.5 w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm font-medium text-gray-500 outline-none" /></label>
-                <label className="text-xs font-bold text-gray-700">Portfolio<input value={draft.portfolio} onChange={(event) => setDraft({ ...draft, portfolio: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20" placeholder="Design or Guyana" required /></label>
+                <label className="text-xs font-bold text-gray-700">Portfolio<input value={draft.portfolio} onChange={(event) => setDraft({ ...draft, portfolio: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" placeholder="Design or Guyana" required /></label>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <label className="text-xs font-bold text-gray-700">Project Name<input value={draft.projectName} readOnly className="mt-1.5 w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm font-medium text-gray-500 outline-none" required /></label>
-                <label className="text-xs font-bold text-gray-700">Location<input value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20" /></label>
+                <label className="text-xs font-bold text-gray-700">Location<input value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-gray-700">Opening Order (₹ Cr)<input type="number" min="0" step="0.01" value={draft.openingOrderCr} onChange={(event) => setDraft({ ...draft, openingOrderCr: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20" /></label>
-                <label className="text-xs font-bold text-gray-700">Current Open Order (₹ Cr)<input type="number" min="0" step="0.01" value={draft.currentOpenOrderCr} onChange={(event) => setDraft({ ...draft, currentOpenOrderCr: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20" /></label>
+                <label className="text-xs font-bold text-gray-700">Opening Order (₹ Cr)<input type="number" min="0" step="0.01" value={draft.openingOrderCr} onChange={(event) => setDraft({ ...draft, openingOrderCr: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
+                <label className="text-xs font-bold text-gray-700">Current Open Order (₹ Cr)<input type="number" min="0" step="0.01" value={draft.currentOpenOrderCr} onChange={(event) => setDraft({ ...draft, currentOpenOrderCr: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-gray-700">Balance As Of<input type="date" value={draft.balanceAsOf} onChange={(event) => setDraft({ ...draft, balanceAsOf: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-[#010073]/20" /></label>
-                <label className="text-xs font-bold text-gray-700">Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as TrackerStatus })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-[#010073]/20"><option>On Track</option><option>Attention</option><option>Blocked</option><option>At risk</option></select></label>
+                <label className="text-xs font-bold text-gray-700">Balance As Of<input type="date" value={draft.balanceAsOf} onChange={(event) => setDraft({ ...draft, balanceAsOf: event.target.value })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
+                <label className="text-xs font-bold text-gray-700">Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as TrackerStatus })} className="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-primary/20"><option>On Track</option><option>Attention</option><option>Blocked</option><option>At risk</option></select></label>
               </div>
-              <div className="flex justify-end gap-3 border-t border-gray-100 pt-4"><button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100">Cancel</button><button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-[#010073] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : editingEntry ? "Save Changes" : "Create Project"}</button></div>
+              <div className="flex justify-end gap-3 border-t border-gray-100 pt-4"><button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100">Cancel</button><button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : editingEntry ? "Save Changes" : "Create Project"}</button></div>
             </form>
           </div>
         </div>

@@ -11,7 +11,7 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-6">
       {/* CTC Input Summary */}
-      <div className="bg-gradient-to-r from-[#010073] to-[#0dc74b] rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-r from-primary to-brand-2 rounded-lg p-6 text-white">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
             <p className="text-sm opacity-80 mb-1">Total CTC (Annual)</p>
@@ -30,7 +30,7 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
 
       {/* Employee Side Breakdown */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#010073] border-b-2 border-[#010073] pb-2">Employee Side Breakdown</h3>
+        <h3 className="text-lg font-semibold text-primary border-b-2 border-primary pb-2">Employee Side Breakdown</h3>
 
         {/* Earnings */}
         <div className="bg-gray-50 rounded-lg overflow-hidden">
@@ -100,7 +100,7 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
 
       {/* Employer Side Breakdown */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#010073] border-b-2 border-[#010073] pb-2">Employer Contributions & Benefits</h3>
+        <h3 className="text-lg font-semibold text-primary border-b-2 border-primary pb-2">Employer Contributions & Benefits</h3>
 
         <div className="bg-gray-50 rounded-lg overflow-hidden">
           <table className="w-full text-sm">

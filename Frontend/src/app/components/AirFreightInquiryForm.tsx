@@ -99,12 +99,12 @@ const HANDLING_REQUIREMENTS = [
 // PAYMENT_TERMS_OPTIONS removed as it is now handled by PaymentTermSelect
 
 /* ─── Styles ─────────────────────────────────────────────────────────────── */
-const sectionHeaderClass = "bg-[#010073] text-white px-6 py-3";
+const sectionHeaderClass = "bg-primary text-white px-6 py-3";
 const roInput = "mt-1 block w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded text-gray-600 text-sm";
-const edInput = "mt-1 block w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20";
-const edSelect = "mt-1 block w-full px-3 py-2 pr-9 border border-gray-300 rounded-md text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-[#010073] focus:outline-none focus:ring-2 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
-const tblInput = "w-full px-2 py-1 border border-gray-300 rounded text-sm focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20";
-const tblSelect = "w-full px-2 py-1 pr-6 border border-gray-300 rounded text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-[#010073] focus:outline-none focus:ring-1 focus:ring-[#010073]/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const edInput = "mt-1 block w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20";
+const edSelect = "mt-1 block w-full px-3 py-2 pr-9 border border-gray-300 rounded-md text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
+const tblInput = "w-full px-2 py-1 border border-gray-300 rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20";
+const tblSelect = "w-full px-2 py-1 pr-6 border border-gray-300 rounded text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
 const lbl = "text-gray-700 text-xs font-semibold uppercase tracking-wide";
 const subLbl = "text-xs text-gray-500";
 
@@ -136,7 +136,7 @@ const RadioGroup: React.FC<{
                         checked={value === opt}
                         onChange={() => !disabled && onChange(opt)}
                         disabled={disabled}
-                        className="accent-[#010073]"
+                        className="accent-primary"
                     />
                     {opt}
                 </label>
@@ -162,7 +162,7 @@ const ChipSelect: React.FC<{
                         disabled={disabled}
                         onClick={() => !disabled && onChange(sel ? value.filter((v) => v !== opt) : [...value, opt])}
                         className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors
-                            ${sel ? "border-[#010073] bg-[#010073] text-white" : "border-gray-300 bg-white text-gray-600 hover:border-[#010073]"}
+                            ${sel ? "border-primary bg-primary text-white" : "border-gray-300 bg-white text-gray-600 hover:border-primary/90"}
                             ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                     >{opt}</button>
                 );
@@ -344,7 +344,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
     if (loading) return (
         <div className="flex items-center justify-center min-h-screen bg-gray-50">
             <div className="text-center">
-                <div className="animate-spin h-10 w-10 border-4 border-[#010073] border-t-transparent rounded-full mx-auto mb-4" />
+                <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
                 <p className="text-lg text-gray-600">Loading Air Freight Inquiry form…</p>
             </div>
         </div>
@@ -370,7 +370,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
             <div className="max-w-[1200px] mx-auto px-4">
 
                 {/* ══ HEADER ════════════════════════════════════════════════════ */}
-                <div className="bg-[#010073] text-white rounded-t-lg flex items-center justify-between px-6 py-4">
+                <div className="bg-primary text-white rounded-t-lg flex items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-5">
                         <div className="rounded bg-white p-2">
                             <img src={logoSrc} alt="COMPANY Logo" className="h-12 w-24 object-contain" />
@@ -497,12 +497,12 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
-                                    <tr className="bg-[#010073] text-white">
-                                        <th className="px-3 py-2 text-left text-xs font-semibold w-10 border border-[#010073]">S.No.</th>
-                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-[#010073]">Charge Head</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-[#010073]">Basis</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-16 border border-[#010073]">Qty</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">
+                                    <tr className="bg-primary text-white">
+                                        <th className="px-3 py-2 text-left text-xs font-semibold w-10 border border-primary">S.No.</th>
+                                        <th className="px-3 py-2 text-left text-xs font-semibold border border-primary">Charge Head</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-primary">Basis</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-16 border border-primary">Qty</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">
                                             Currency
                                             {!isView && (
                                                 <div className="flex items-center justify-center gap-1 mt-1 font-normal text-[10px] normal-case">
@@ -513,10 +513,10 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                                 </div>
                                             )}
                                         </th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-[#010073]">Rate (INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Amount(INR)</th>
-                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-[#010073]">Remarks</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Rate</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-24 border border-primary">Rate (INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-primary">Amount(INR)</th>
+                                        <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-primary">Remarks</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -586,7 +586,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                                     className={tblInput + (convertingRates.has(`charge-${ch.sno}`) ? " opacity-50" : "")} />
                                                 {convertingRates.has(`charge-${ch.sno}`) && (
                                                     <div className="absolute inset-0 flex items-center justify-center">
-                                                        <div className="animate-spin h-3 w-3 border-2 border-[#010073] border-t-transparent rounded-full" />
+                                                        <div className="animate-spin h-3 w-3 border-2 border-primary border-t-transparent rounded-full" />
                                                     </div>
                                                 )}
                                             </td>
@@ -602,15 +602,15 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                         </tr>
                                     ))}
                                     {/* Total row */}
-                                    <tr className="bg-[#010073] text-white font-bold">
-                                        <td className="px-3 py-2 border border-[#010073] text-xs" colSpan={9}>TOTAL ESTIMATED COST (INR)</td>
-                                        <td className="px-1 py-1 border border-[#010073]">
+                                    <tr className="bg-primary text-white font-bold">
+                                        <td className="px-3 py-2 border border-primary text-xs" colSpan={9}>TOTAL ESTIMATED COST (INR)</td>
+                                        <td className="px-1 py-1 border border-primary">
                                             <input {...register("sectionD.totalAmount" as any)}
                                                 readOnly
                                                 placeholder="0.00"
                                                 className={tblInput + " !bg-white/10 !text-white !border-white/30"} />
                                         </td>
-                                        <td className="px-3 py-2 border border-[#010073]"></td>
+                                        <td className="px-3 py-2 border border-primary"></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -880,7 +880,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                             {error && <p className="text-red-600 text-sm">{error}</p>}
                             <div className="ml-auto">
                                 <button type="submit" disabled={submitting}
-                                    className="inline-flex items-center gap-2 bg-[#010073] hover:bg-[#000055] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-2.5 rounded-lg text-sm">
+                                    className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-2.5 rounded-lg text-sm">
                                     {submitting
                                         ? <><span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" /> Submitting…</>
                                         : "Submit Air Freight Response"

@@ -167,8 +167,8 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
         aria-expanded={open}
         className={`
           flex min-h-10 w-full items-center justify-between gap-2 rounded border
-          ${open ? "border-[#010073] ring-1 ring-[#010073]/30" : "border-gray-300"}
-          bg-white text-left transition-colors hover:border-[#010073]
+          ${open ? "border-primary ring-1 ring-primary/30" : "border-gray-300"}
+          bg-white text-left transition-colors hover:border-primary/90
           ${compact ? "px-3 py-2 text-sm" : "px-4 py-2.5 text-sm"}
           ${className}
         `}
@@ -208,7 +208,7 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
           style={panelStyle}
         >
           {/* Header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between bg-[#010073] px-4 py-2.5 text-white rounded-t-xl">
+          <div className="sticky top-0 z-10 flex items-center justify-between bg-primary px-4 py-2.5 text-white rounded-t-xl">
             <span className="text-xs font-bold uppercase tracking-widest">Select Container Type</span>
             <button
               type="button"
@@ -252,7 +252,7 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
                         w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0
                         transition-colors group
                         ${isSelected
-                          ? "bg-[#010073]/8 border-l-4 border-l-[#010073]"
+                          ? "bg-primary/8 border-l-4 border-l-[#010073]"
                           : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                       `}
                     >
@@ -269,12 +269,12 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
                               {spec.category}
                             </span>
                             {isSelected && (
-                              <span className="text-[9px] text-[#010073] font-bold">✓ Selected</span>
+                              <span className="text-[9px] text-primary font-bold">✓ Selected</span>
                             )}
                           </div>
                           <div
                             className={`mt-0.5 text-xs font-semibold leading-tight
-                              ${isSelected ? "text-[#010073]" : "text-gray-800 group-hover:text-[#010073]"}`}
+                              ${isSelected ? "text-primary" : "text-gray-800 group-hover:text-primary/90"}`}
                           >
                             {spec.type}
                           </div>

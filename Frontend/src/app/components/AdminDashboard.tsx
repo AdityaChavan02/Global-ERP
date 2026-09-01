@@ -853,7 +853,7 @@ export default function AdminDashboard({
               <button
                 key={item.id}
                 onClick={() => setTab(item.id as AdminDashboardTab)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-blue-50 text-[#010073] border-[#010073]/30" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
+                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-blue-50 text-primary border-primary/30" : "bg-white text-gray-700 border-gray-200 hover:border-primary/90"}`}
               >
                 {item.label}
               </button>
@@ -878,13 +878,13 @@ export default function AdminDashboard({
               <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm w-fit">
                 <button
                   onClick={() => setAssetView("it")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "it" ? "bg-blue-50 text-[#010073]" : "text-gray-700 hover:bg-gray-50"}`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "it" ? "bg-blue-50 text-primary" : "text-gray-700 hover:bg-gray-50"}`}
                 >
                   IT Assets
                 </button>
                 <button
                   onClick={() => setAssetView("vendor")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-blue-50 text-[#010073]" : "text-gray-700 hover:bg-gray-50"}`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-blue-50 text-primary" : "text-gray-700 hover:bg-gray-50"}`}
                 >
                   Vendor Assets
                 </button>
@@ -899,12 +899,12 @@ export default function AdminDashboard({
                     value={assetView === "it" ? itAssetSearch : vendorAssetSearch}
                     onChange={(e) => (assetView === "it" ? setItAssetSearch(e.target.value) : setVendorAssetSearch(e.target.value))}
                     placeholder={assetView === "it" ? "Enter employee no." : "Enter asset name or serial"}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white text-gray-900"
                   />
                 </div>
                 <button
                   onClick={() => navigate("/asset-management")}
-                  className="px-4 py-2 bg-[#010073] text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
+                  className="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
                 >
                   + Add Asset Record
                 </button>
@@ -950,7 +950,7 @@ export default function AdminDashboard({
             <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
               <div className="px-4 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#010073]">
+                  <h3 className="text-sm font-semibold text-primary">
                     {assetView === "it" ? "IT Asset Assigned Details" : "Vendor / Appliance Details"}
                   </h3>
                   <p className="text-xs text-gray-500 mt-1">
@@ -986,7 +986,7 @@ export default function AdminDashboard({
                           <tr key={row.id} className="hover:bg-gray-50 align-top">
                             <td className="px-4 py-3 text-gray-700">{row.employeeId}</td>
                             <td className="px-4 py-3 text-gray-900 font-medium">
-                              <Link to={`/asset-profile/${row.employeeId}`} className="hover:text-[#010073] hover:underline">
+                              <Link to={`/asset-profile/${row.employeeId}`} className="hover:text-primary/90 hover:underline">
                                 {row.employeeName}
                               </Link>
                             </td>
@@ -1019,7 +1019,7 @@ export default function AdminDashboard({
                         filteredVendorAssetRows.map((row) => (
                           <tr key={row.id} className="hover:bg-gray-50 align-top">
                             <td className="px-4 py-3 text-gray-900 font-medium">
-                              <Link to={`/vendor-profile/${row.recordId}`} className="hover:text-[#010073] hover:underline">
+                              <Link to={`/vendor-profile/${row.recordId}`} className="hover:text-primary/90 hover:underline">
                                 {row.vendorName}
                               </Link>
                             </td>
@@ -1052,7 +1052,7 @@ export default function AdminDashboard({
                     setMasterPage(0);
                   }}
                   placeholder="Search by employee no. or name"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white text-gray-900"
                 />
               </div>
 
@@ -1064,7 +1064,7 @@ export default function AdminDashboard({
                     setMasterDeptFilter(e.target.value);
                     setMasterPage(0);
                   }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#010073] bg-white text-gray-900"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white text-gray-900"
                 >
                   {masterDepartments.map((department) => (
                     <option key={department} value={department}>
@@ -1167,7 +1167,7 @@ export default function AdminDashboard({
                           <td className="px-4 py-3 text-gray-900 font-medium">
                             <Link
                               to={`/employee/${record.id}`}
-                              className="hover:text-[#010073] hover:underline"
+                              className="hover:text-primary/90 hover:underline"
                             >
                               {record.form.name || "N/A"}
                             </Link>
@@ -1188,7 +1188,7 @@ export default function AdminDashboard({
                                 {showMasterActions && (
                                   <button
                                     onClick={() => handleOpenCtcModal(record)}
-                                    className="p-1 text-gray-400 hover:text-[#010073] hover:bg-gray-100 rounded transition-colors"
+                                    className="p-1 text-gray-400 hover:text-primary/90 hover:bg-gray-100 rounded transition-colors"
                                     title="Edit CTC / Breakdown"
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
@@ -1199,7 +1199,7 @@ export default function AdminDashboard({
                               showMasterActions ? (
                                 <button
                                   onClick={() => handleOpenCtcModal(record)}
-                                  className="px-2 py-1 bg-blue-50 text-[#010073] border border-blue-200 rounded text-xs hover:bg-blue-100 transition-colors font-medium flex items-center gap-1"
+                                  className="px-2 py-1 bg-blue-50 text-primary border border-blue-200 rounded text-xs hover:bg-blue-100 transition-colors font-medium flex items-center gap-1"
                                 >
                                   <Plus className="w-3 h-3" /> Add CTC
                                 </button>
@@ -1284,7 +1284,7 @@ export default function AdminDashboard({
                     type="button"
                     onClick={() => setMasterPage((page) => Math.max(0, page - 1))}
                     disabled={masterLoading || masterPage === 0}
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-[#010073] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Previous
                   </button>
@@ -1295,7 +1295,7 @@ export default function AdminDashboard({
                     type="button"
                     onClick={() => setMasterPage((page) => Math.min(masterPageCount - 1, page + 1))}
                     disabled={masterLoading || masterTotal === null || masterTotal === 0 || masterPage >= masterPageCount - 1}
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-[#010073] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -1551,12 +1551,12 @@ export default function AdminDashboard({
                 <div>
                   <div className="font-bold text-gray-900">{ctcModalRecord.form.name || "Employee"}</div>
                   <div className="text-xs text-gray-600">
-                    EMPNO: <span className="font-semibold text-[#010073]">{ctcModalRecord.id}</span> | {ctcModalRecord.form.designation || "N/A"} ({ctcModalRecord.form.department || "Admin"})
+                    EMPNO: <span className="font-semibold text-primary">{ctcModalRecord.id}</span> | {ctcModalRecord.form.designation || "N/A"} ({ctcModalRecord.form.department || "Admin"})
                   </div>
                 </div>
                 <button
                   onClick={() => handleGeneratePayslipForRecord(ctcModalRecord)}
-                  className="px-3 py-1.5 bg-[#010073] text-white rounded-lg text-xs font-semibold hover:bg-blue-900 transition-colors flex items-center gap-1.5 shadow-sm"
+                  className="px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-blue-900 transition-colors flex items-center gap-1.5 shadow-sm"
                 >
                   <FileText className="w-3.5 h-3.5" /> Preview Monthly Payslip
                 </button>
@@ -1574,7 +1574,7 @@ export default function AdminDashboard({
                     value={ctcInput}
                     onChange={(e) => setCtcInput(e.target.value)}
                     placeholder="e.g. 600000"
-                    className="w-full pl-8 pr-4 py-2.5 border border-gray-300 rounded-lg text-base font-semibold text-gray-900 focus:ring-2 focus:ring-[#010073] focus:outline-none"
+                    className="w-full pl-8 pr-4 py-2.5 border border-gray-300 rounded-lg text-base font-semibold text-gray-900 focus:ring-2 focus:ring-primary focus:outline-none"
                   />
                 </div>
                 <p className="text-[11px] text-gray-500 mt-1">
@@ -1606,7 +1606,7 @@ export default function AdminDashboard({
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
                         <div className="text-[11px] font-semibold text-blue-800 uppercase">Net Monthly Take-Home</div>
-                        <div className="text-lg font-bold text-[#010073] mt-0.5">
+                        <div className="text-lg font-bold text-primary mt-0.5">
                           ₹{Math.round(m.netSalary || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
@@ -1662,7 +1662,7 @@ export default function AdminDashboard({
               <button
                 onClick={handleSaveCtc}
                 disabled={ctcSaving}
-                className="px-5 py-2 bg-[#010073] text-white rounded-lg font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md"
+                className="px-5 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md"
               >
                 {ctcSaving ? "Saving..." : "Save CTC & Breakdown"}
               </button>
