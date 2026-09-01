@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
+import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins, Trash2 } from "lucide-react";
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
@@ -23,7 +23,7 @@ import {
 } from "../services/formSubmissionApi";
 import { generatePdfFromHtml } from '../utils/pdfGenerator';
 import { uploadFile as uploadFileToR2 } from '../utils/supabaseStorage';
-import { getEmployeesPaged, approveOnboardingForm, getOfferLetters, updateEmployee, getEmployeeByEmpNo, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
+import { getEmployeesPaged, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, getEmployeeByEmpNo, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
 import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
 import VendorAssetProfile from "./VendorAssetProfile";
@@ -1488,11 +1488,22 @@ export default function AdminDashboard({
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-center gap-2">
                               <button
-                                onClick={() => handleGeneratePayslipForRecord(record)}
-                                className="p-2 rounded-lg hover:bg-blue-50 text-[#010073] transition-colors"
-                                title="Generate Monthly Payslip"
+                                onClick={async () => {
+                                  if (!confirm(`Are you sure you want to delete employee ${record.name} (${record.id})? This action cannot be undone.`)) return;
+                                  try {
+                                    await deleteEmployee(record.id);
+                                    notify.success(`Employee ${record.name} deleted successfully`);
+                                    setMasterData((prev) => prev.filter((r) => r.id !== record.id));
+                                    if (masterTotal !== null) setMasterTotal(masterTotal - 1);
+                                  } catch (err: any) {
+                                    console.error("Delete employee failed:", err);
+                                    notify.error(err?.message || "Failed to delete employee");
+                                  }
+                                }}
+                                className="p-2 rounded-lg hover:bg-red-50 text-red-500 transition-colors"
+                                title="Delete Employee"
                               >
-                                <FileText className="w-4 h-4" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                               <button
                                 onClick={() => handleDownloadAllForms(record)}
