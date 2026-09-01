@@ -14,20 +14,20 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
 
     return (
         <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl flex flex-col" style={{ maxHeight: "92vh" }} onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 flex-shrink-0">
+            <div className="bg-card rounded-2xl shadow-xl w-full max-w-4xl flex flex-col" style={{ maxHeight: "92vh" }} onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between px-6 py-3 border-b border-border flex-shrink-0">
                     <h2 className="text-sm font-semibold text-primary">Relieving Letter — {data.name}</h2>
                     <div className="flex gap-2">
-                        <button onClick={() => window.print()} className="px-4 py-1.5 rounded-lg text-xs font-medium text-white hover:opacity-90" style={{ backgroundColor: "#010073" }}>
+                        <button onClick={() => window.print()} className="px-4 py-1.5 rounded-lg text-xs font-medium text-primary-foreground hover:opacity-90" style={{ backgroundColor: "#010073" }}>
                             Print / Download
                         </button>
-                        <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500">
+                        <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground">
                             <X className="w-4 h-4" />
                         </button>
                     </div>
                 </div>
 
-                <div id="printable-area" className="overflow-y-auto flex-1 bg-gray-100 p-4 print:p-0 print:overflow-visible print:bg-white print:absolute print:inset-0">
+                <div id="printable-area" className="overflow-y-auto flex-1 bg-muted p-4 print:p-0 print:overflow-visible print:bg-card print:absolute print:inset-0">
                     <style>{`
                         @media print {
                             body * { visibility: hidden; }
@@ -36,7 +36,7 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
                             .fixed { position: absolute !important; }
                         }
                     `}</style>
-                    <div className="bg-white rounded-xl shadow-sm p-10 text-[14px] leading-7 text-gray-900" style={{ fontFamily: "Arial, sans-serif" }}>
+                    <div className="bg-card rounded-xl shadow-sm p-10 text-caption leading-7 text-foreground" style={{ fontFamily: "Arial, sans-serif" }}>
                         <div className="text-right mb-8">{formatDate(data.relievingDate)}</div>
 
                         <p className="mb-6">To,</p>

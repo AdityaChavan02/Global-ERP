@@ -90,8 +90,8 @@ function R2StorageTest() {
     };
 
     return (
-        <div className="p-6 max-w-4xl mx-auto bg-white rounded-lg shadow-lg">
-            <h2 className="text-2xl font-bold mb-6 text-gray-800">
+        <div className="p-6 max-w-4xl mx-auto bg-card rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold mb-6 text-foreground">
                 ⚡ Cloudflare R2 Document Storage Test
             </h2>
 
@@ -137,10 +137,10 @@ function R2StorageTest() {
             {uploading && (
                 <div className="mb-6">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-gray-700">Uploading to R2...</span>
-                        <span className="text-sm font-medium text-gray-700">{progress.toFixed(0)}%</span>
+                        <span className="text-sm font-medium text-foreground">Uploading to R2...</span>
+                        <span className="text-sm font-medium text-foreground">{progress.toFixed(0)}%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-4">
+                    <div className="w-full bg-secondary rounded-full h-4">
                         <div
                             className="bg-blue-600 h-4 rounded-full transition-all duration-300"
                             style={{ width: `${progress}%` }}
@@ -181,15 +181,15 @@ function R2StorageTest() {
 
             {/* All Files List */}
             {allFiles.length > 0 && (
-                <div className="border rounded-lg p-4 bg-gray-50">
-                    <h3 className="font-semibold mb-3 text-gray-800">📚 All Files ({allFiles.length})</h3>
+                <div className="border rounded-lg p-4 bg-muted">
+                    <h3 className="font-semibold mb-3 text-foreground">📚 All Files ({allFiles.length})</h3>
                     <div className="space-y-2 max-h-96 overflow-y-auto">
                         {allFiles.map((file: any) => (
-                            <div key={file.id} className="p-3 bg-white border rounded hover:shadow-md transition-shadow">
+                            <div key={file.id} className="p-3 bg-card border rounded hover:shadow-md transition-shadow">
                                 <div className="flex items-center justify-between">
                                     <div className="flex-1">
                                         <p className="font-medium text-sm">{file.filename}</p>
-                                        <p className="text-xs text-gray-500">
+                                        <p className="text-xs text-muted-foreground">
                                             {file.folder} • {(file.size / 1024).toFixed(2)} KB • {new Date(file.uploadedAt).toLocaleString()}
                                         </p>
                                     </div>

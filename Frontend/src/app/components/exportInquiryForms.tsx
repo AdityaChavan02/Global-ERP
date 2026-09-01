@@ -58,14 +58,14 @@ export const ExportInquiryForms: React.FC = () => {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="bg-white rounded-lg shadow-lg p-8 text-center max-w-md">
+      <div className="flex items-center justify-center min-h-screen bg-muted">
+        <div className="bg-card rounded-lg shadow-lg p-8 text-center max-w-md">
           <div className="text-red-500 text-5xl mb-4">⚠</div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Error</h1>
-          <p className="text-gray-600 mb-6">{error}</p>
+          <h1 className="text-2xl font-bold text-foreground mb-2">Error</h1>
+          <p className="text-muted-foreground mb-6">{error}</p>
           <button
             onClick={() => navigate("/")}
-            className="bg-primary hover:bg-primary/90 text-white font-bold py-2 px-6 rounded-lg"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-2 px-6 rounded-lg"
           >
             Go Home
           </button>
@@ -76,10 +76,10 @@ export const ExportInquiryForms: React.FC = () => {
 
   if (!token || loadingType || !resolvedFormType) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="flex items-center justify-center min-h-screen bg-muted">
         <div className="text-center">
           <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-          <p className="text-lg text-gray-600">Loading inquiry form...</p>
+          <p className="text-lg text-muted-foreground">Loading inquiry form...</p>
         </div>
       </div>
     );
@@ -120,10 +120,10 @@ export const ExportInquiryForms: React.FC = () => {
         );
       default:
         return (
-          <div className="flex min-h-screen items-center justify-center bg-gray-50">
-            <div className="max-w-md rounded-lg bg-white p-8 text-center shadow-lg">
-              <h1 className="mb-2 text-2xl font-bold text-gray-900">Unsupported Inquiry Form</h1>
-              <p className="text-gray-600">This inquiry type is not mapped to an active vendor form. Please contact the export team.</p>
+          <div className="flex min-h-screen items-center justify-center bg-muted">
+            <div className="max-w-md rounded-lg bg-card p-8 text-center shadow-lg">
+              <h1 className="mb-2 text-2xl font-bold text-foreground">Unsupported Inquiry Form</h1>
+              <p className="text-muted-foreground">This inquiry type is not mapped to an active vendor form. Please contact the export team.</p>
             </div>
           </div>
         );

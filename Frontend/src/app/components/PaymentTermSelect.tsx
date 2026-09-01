@@ -443,25 +443,25 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
         onClick={() => setOpen((o) => !o)}
         className={`
           flex w-full items-center justify-between gap-1.5 rounded border
-          ${open ? "border-primary ring-1 ring-primary/30" : "border-gray-300"}
-          bg-white text-left transition-colors hover:border-primary/90
+          ${open ? "border-primary ring-1 ring-primary/30" : "border-border"}
+          bg-card text-left transition-colors hover:border-primary/90
           ${compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}
           ${className}
         `}
       >
         {selected ? (
           <span className="flex items-center gap-2 min-w-0">
-            <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide
-              ${BADGE_COLORS[selected.category] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}>
+            <span className={`shrink-0 rounded border px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide
+              ${BADGE_COLORS[selected.category] ?? "bg-muted text-muted-foreground border-border"}`}>
               {selected.category}
             </span>
-            <span className="truncate font-semibold text-gray-800">{selected.term}</span>
+            <span className="truncate font-semibold text-foreground">{selected.term}</span>
           </span>
         ) : (
-          <span className="text-gray-400">Select Payment Term...</span>
+          <span className="text-muted-foreground/70">Select Payment Term...</span>
         )}
         <svg
-          className={`shrink-0 h-3.5 w-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 h-3.5 w-3.5 text-muted-foreground/70 transition-transform ${open ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -474,17 +474,17 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
       {/* Dropdown Panel via Portal */}
       {open && createPortal(
         <div
-          className="payment-term-portal-panel rounded-xl border border-gray-200 bg-white shadow-2xl flex flex-col text-gray-800 overflow-hidden"
+          className="payment-term-portal-panel rounded-xl border border-border bg-card shadow-2xl flex flex-col text-foreground overflow-hidden"
           style={portalStyle}
         >
           {/* Header & Search */}
           <div className="bg-primary px-3.5 py-2.5 flex flex-col gap-2 shrink-0">
-            <div className="flex items-center justify-between text-white">
+            <div className="flex items-center justify-between text-primary-foreground">
               <span className="text-xs font-bold uppercase tracking-wider">Select Payment Term</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-white/60 hover:text-white text-lg leading-none font-bold"
+                className="text-primary-foreground/60 hover:text-primary-foreground text-lg leading-none font-bold"
               >
                 ×
               </button>
@@ -495,12 +495,12 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by term, code, category, or description..."
               autoFocus
-              className="w-full px-3 py-1.5 rounded-lg border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-3 py-1.5 rounded-lg border-0 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>
 
           {/* List Columns Heading */}
-          <div className="grid grid-cols-[140px_1fr_90px] gap-x-3 bg-gray-50 border-b border-gray-200 px-4 py-1.5 text-[9px] font-bold uppercase tracking-widest text-gray-400 shrink-0">
+          <div className="grid grid-cols-[140px_1fr_90px] gap-x-3 bg-muted border-b border-border px-4 py-1.5 text-caption font-bold uppercase tracking-widest text-muted-foreground/70 shrink-0">
             <span>Category / Code</span>
             <span>Payment Term & Description</span>
             <span className="text-right">Short Code</span>
@@ -509,7 +509,7 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
           {/* Items List */}
           <div className="flex-1 overflow-y-auto max-h-[300px]">
             {filtered.length === 0 ? (
-              <div className="p-4 text-center text-sm text-gray-500">No payment terms found</div>
+              <div className="p-4 text-center text-sm text-muted-foreground">No payment terms found</div>
             ) : (
               filtered.map((item) => {
                 const isSelected = value === item.term;
@@ -519,32 +519,32 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
                     type="button"
                     onClick={() => select(item)}
                     className={`
-                      w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0
+                      w-full text-left px-4 py-2.5 border-b border-border last:border-0
                       transition-colors flex flex-col gap-1
-                      ${isSelected ? "bg-primary/5 border-l-4 border-l-[#010073]" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
+                      ${isSelected ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                     `}
                   >
                     <div className="grid grid-cols-[140px_1fr_90px] gap-x-3 w-full items-start text-xs">
                       {/* Left: Category Badge */}
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide
-                          ${BADGE_COLORS[item.category] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}>
+                        <span className={`shrink-0 rounded border px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide
+                          ${BADGE_COLORS[item.category] ?? "bg-muted text-muted-foreground border-border"}`}>
                           {item.category}
                         </span>
                       </div>
 
                       {/* Middle: Term & Description */}
                       <div className="min-w-0">
-                        <span className={`block font-semibold leading-tight ${isSelected ? "text-primary" : "text-gray-800"}`}>
+                        <span className={`block font-semibold leading-tight ${isSelected ? "text-primary" : "text-foreground"}`}>
                           {item.term}
                         </span>
-                        <span className="block text-[11px] text-gray-500 mt-0.5 leading-snug">
+                        <span className="block text-caption text-muted-foreground mt-0.5 leading-snug">
                           {item.description}
                         </span>
                       </div>
 
                       {/* Right: Code */}
-                      <span className="text-right font-mono text-[11px] font-bold text-gray-600">
+                      <span className="text-right font-mono text-caption font-bold text-muted-foreground">
                         {item.code !== "—" ? item.code : ""}
                       </span>
                     </div>

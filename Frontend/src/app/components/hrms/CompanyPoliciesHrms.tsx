@@ -109,7 +109,7 @@ export default function CompanyPoliciesHrms() {
           <TabsTrigger value="policies">
             Policies
             {pendingCount > 0 && (
-              <Badge className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-[10px] bg-red-500 text-white border-0">
+              <Badge className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption bg-red-500 text-primary-foreground border-0">
                 {pendingCount}
               </Badge>
             )}

@@ -33,7 +33,7 @@ const DiagramRenderer: React.FC<DiagramRendererProps> = ({ type }) => {
   };
 
   return (
-    <div className="w-full my-4 p-6 bg-white border border-gray-200 rounded-xl shadow-sm">
+    <div className="w-full my-4 p-6 bg-card border border-border rounded-xl shadow-sm">
       {renderDiagram()}
     </div>
   );
@@ -46,7 +46,7 @@ const NBCDoorElevation: React.FC = () => {
       <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Standard Door Elevation
       </h3>
-      <svg width="400" height="500" viewBox="0 0 400 500" className="border border-gray-300">
+      <svg width="400" height="500" viewBox="0 0 400 500" className="border border-border">
         {/* Door frame */}
         <rect x="100" y="50" width="200" height="350" fill="none" stroke="#010073" strokeWidth="3" />
 
@@ -103,7 +103,7 @@ const NBCStaircaseSection: React.FC = () => {
       <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Staircase Section (Clause 4.9)
       </h3>
-      <svg width="500" height="400" viewBox="0 0 500 400" className="border border-gray-300">
+      <svg width="500" height="400" viewBox="0 0 500 400" className="border border-border">
         {/* Ground line */}
         <line x1="50" y1="320" x2="450" y2="320" stroke="#666" strokeWidth="2" />
 
@@ -182,7 +182,7 @@ const MIDCSetbackPlan: React.FC = () => {
       <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
         MIDC - Industrial Plot Setback Requirements
       </h3>
-      <svg width="500" height="500" viewBox="0 0 500 500" className="border border-gray-300">
+      <svg width="500" height="500" viewBox="0 0 500 500" className="border border-border">
         {/* Plot boundary */}
         <rect x="50" y="50" width="400" height="400" fill="none" stroke="#010073" strokeWidth="3" />
 
@@ -250,7 +250,7 @@ const NBCRoomLayout: React.FC = () => {
       <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Minimum Room Dimensions
       </h3>
-      <svg width="500" height="400" viewBox="0 0 500 400" className="border border-gray-300">
+      <svg width="500" height="400" viewBox="0 0 500 400" className="border border-border">
         {/* Living Room */}
         <rect x="50" y="50" width="200" height="150" fill="#0dc74b" opacity="0.15" stroke="#010073" strokeWidth="2" />
         <text x="150" y="115" textAnchor="middle" fontSize="16" fontWeight="bold" fill="#010073">
@@ -321,7 +321,7 @@ const NBCWindowElevation: React.FC = () => {
       <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
         NBC 2016 - Window & Ventilation Requirements
       </h3>
-      <svg width="450" height="450" viewBox="0 0 450 450" className="border border-gray-300">
+      <svg width="450" height="450" viewBox="0 0 450 450" className="border border-border">
         {/* Wall */}
         <rect x="50" y="50" width="350" height="300" fill="#f5f5f5" stroke="#666" strokeWidth="2" />
 
@@ -385,7 +385,7 @@ const MIDCIndustrialLayout: React.FC = () => {
       <h3 className="text-lg font-semibold mb-4" style={{ color: "#010073" }}>
         MIDC - Industrial Building Layout Standards
       </h3>
-      <svg width="550" height="450" viewBox="0 0 550 450" className="border border-gray-300">
+      <svg width="550" height="450" viewBox="0 0 550 450" className="border border-border">
         {/* Building outline */}
         <rect x="100" y="80" width="350" height="250" fill="#010073" opacity="0.1" stroke="#010073" strokeWidth="3" />
 

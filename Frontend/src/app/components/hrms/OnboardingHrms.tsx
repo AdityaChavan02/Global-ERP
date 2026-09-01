@@ -415,7 +415,7 @@ export default function OnboardingHrms() {
                 >
                   {emailSending ? (
                     <>
-                      <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                      <div className="animate-spin w-4 h-4 border-2 border-card border-t-transparent rounded-full"></div>
                       Sending...
                     </>
                   ) : emailSent ? (
@@ -554,20 +554,20 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.submission ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max ${row.submission.status === "Saved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.submission.status === "Saved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.submission.status === "Saved" ? "Saved to Master" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => openReview(row.submission!)}
-                                className="text-[10px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                               >
                                 <Eye className="w-3 h-3" /> Review
                               </button>
                               {row.submission.status === "Saved" && (
                                 <button
                                   onClick={() => handleGeneratePdf(row)}
-                                  className="text-[10px] text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <FileText className="w-3 h-3" /> PDF
                                 </button>
@@ -575,7 +575,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -584,7 +584,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasEsi ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max ${row.esiForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.esiForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.esiForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -592,7 +592,7 @@ export default function OnboardingHrms() {
                                 href={`/esi-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[10px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -619,7 +619,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-[10px] text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -627,7 +627,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -636,7 +636,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasEpf ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max ${row.epfForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.epfForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.epfForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -644,7 +644,7 @@ export default function OnboardingHrms() {
                                 href={`/epf-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[10px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -671,7 +671,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-[10px] text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -679,7 +679,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -688,7 +688,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasNomination ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max ${row.nomForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.nomForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.nomForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -696,7 +696,7 @@ export default function OnboardingHrms() {
                                 href={`/nomination-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[10px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -723,7 +723,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-[10px] text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -731,7 +731,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -740,29 +740,29 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.submission?.form?.documents ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-max bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">
                               Uploaded
                             </span>
                             <div className="flex flex-col gap-1 mt-1">
                               {row.submission.form.documents.aadharUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-[10px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> Aadhar
                                 </ZstdDocumentLink>
                               )}
                               {row.submission.form.documents.panUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.panUrl} className="text-[10px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.panUrl} className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> PAN
                                 </ZstdDocumentLink>
                               )}
                               {row.submission.form.documents.cancelledCheckUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.cancelledCheckUrl} className="text-[10px] text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.cancelledCheckUrl} className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> Cancelled Check
                                 </ZstdDocumentLink>
                               )}
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
                             Pending
                           </span>
                         )}

@@ -840,9 +840,9 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="bg-gray-50">
+    <div className="bg-muted">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-lg font-bold text-gray-900 mb-6">{showTabNavigation ? "Admin Dashboard" : "Master Emp Data"}</h1>
+        <h1 className="text-lg font-bold text-foreground mb-6">{showTabNavigation ? "Admin Dashboard" : "Master Emp Data"}</h1>
         {showTabNavigation && (
           <div className="flex flex-wrap gap-2 mb-6 items-center">
             {[
@@ -853,7 +853,7 @@ export default function AdminDashboard({
               <button
                 key={item.id}
                 onClick={() => setTab(item.id as AdminDashboardTab)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-blue-50 text-primary border-primary/30" : "bg-white text-gray-700 border-gray-200 hover:border-primary/90"}`}
+                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tab === item.id ? "bg-blue-50 text-primary border-primary/30" : "bg-card text-foreground border-border hover:border-primary/90"}`}
               >
                 {item.label}
               </button>
@@ -866,7 +866,7 @@ export default function AdminDashboard({
 
 
         {tab === "billing-collection" && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
             <PMGFinancialTracker />
           </div>
         )}
@@ -875,23 +875,23 @@ export default function AdminDashboard({
         {tab === "assets" && (
           <div className="space-y-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm w-fit">
+              <div className="inline-flex rounded-xl border border-border bg-card p-1 shadow-sm w-fit">
                 <button
                   onClick={() => setAssetView("it")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "it" ? "bg-blue-50 text-primary" : "text-gray-700 hover:bg-gray-50"}`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "it" ? "bg-blue-50 text-primary" : "text-foreground hover:bg-muted"}`}
                 >
                   IT Assets
                 </button>
                 <button
                   onClick={() => setAssetView("vendor")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-blue-50 text-primary" : "text-gray-700 hover:bg-gray-50"}`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${assetView === "vendor" ? "bg-blue-50 text-primary" : "text-foreground hover:bg-muted"}`}
                 >
                   Vendor Assets
                 </button>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="w-full sm:w-72">
-                  <label className="block text-xs font-semibold text-gray-500 mb-1">
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
                     {assetView === "it" ? "Search by Employee No." : "Search by Asset"}
                   </label>
                   <input
@@ -899,18 +899,18 @@ export default function AdminDashboard({
                     value={assetView === "it" ? itAssetSearch : vendorAssetSearch}
                     onChange={(e) => (assetView === "it" ? setItAssetSearch(e.target.value) : setVendorAssetSearch(e.target.value))}
                     placeholder={assetView === "it" ? "Enter employee no." : "Enter asset name or serial"}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white text-gray-900"
+                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
                   />
                 </div>
                 <button
                   onClick={() => navigate("/asset-management")}
-                  className="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
+                  className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg shadow hover:bg-blue-900 transition-colors"
                 >
                   + Add Asset Record
                 </button>
               </div>
-              <div className="px-4 py-3 flex items-center justify-between bg-white">
-                <div className="text-xs text-gray-600">
+              <div className="px-4 py-3 flex items-center justify-between bg-card">
+                <div className="text-xs text-muted-foreground">
                   {assetView === 'it' ? (
                     itAssetLoading ? 'Loading...' : (
                       <>
@@ -933,7 +933,7 @@ export default function AdminDashboard({
                       else setVendorAssetPage(Math.max(0, vendorAssetPage - 1));
                     }}
                     disabled={assetView === 'it' ? itAssetPage === 0 : vendorAssetPage === 0}
-                    className="px-3 py-1 rounded-lg border text-sm bg-white disabled:opacity-50"
+                    className="px-3 py-1 rounded-lg border text-sm bg-card disabled:opacity-50"
                   >Prev</button>
                   <button
                     onClick={() => {
@@ -941,25 +941,25 @@ export default function AdminDashboard({
                       else setVendorAssetPage(vendorAssetPage + 1);
                     }}
                     disabled={assetView === 'it' ? (itAssetTotal !== null && (itAssetPage + 1) * itAssetLimit >= (itAssetTotal ?? 0)) : (vendorAssetTotal !== null && (vendorAssetPage + 1) * vendorAssetLimit >= (vendorAssetTotal ?? 0))}
-                    className="px-3 py-1 rounded-lg border text-sm bg-white disabled:opacity-50"
+                    className="px-3 py-1 rounded-lg border text-sm bg-card disabled:opacity-50"
                   >Next</button>
                 </div>
               </div>
               {/* Removed duplicate right-side pagination (master) per user request */}
             </div>
-            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-4 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
+            <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-4 py-4 border-b border-border flex items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-semibold text-primary">
                     {assetView === "it" ? "IT Asset Assigned Details" : "Vendor / Appliance Details"}
                   </h3>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {assetView === "it"
                       ? "Employee-linked asset assignments, software, warranty, and notes."
                       : "Vendor-linked asset records, serial numbers, warranty, and maintenance."}
                   </p>
                 </div>
-                <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-700">
+                <span className="text-xs font-medium px-3 py-1 rounded-full bg-muted text-foreground">
                   {assetView === "it" ? `${filteredEmployeeAssetRows.length} records` : `${filteredVendorAssetRows.length} records`}
                 </span>
               </div>
@@ -968,32 +968,32 @@ export default function AdminDashboard({
                   <table className="w-full text-sm">
                     <thead style={{ backgroundColor: "#010073" }}>
                       <tr>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee No.</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Asset Name</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Serial / Model</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Warranty Date</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Status</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Employee No.</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Employee Name</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Asset Name</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Serial / Model</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Warranty Date</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-border">
                       {filteredEmployeeAssetRows.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">No IT asset assignments yet</td>
+                          <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">No IT asset assignments yet</td>
                         </tr>
                       ) : (
                         filteredEmployeeAssetRows.map((row) => (
-                          <tr key={row.id} className="hover:bg-gray-50 align-top">
-                            <td className="px-4 py-3 text-gray-700">{row.employeeId}</td>
-                            <td className="px-4 py-3 text-gray-900 font-medium">
+                          <tr key={row.id} className="hover:bg-muted align-top">
+                            <td className="px-4 py-3 text-foreground">{row.employeeId}</td>
+                            <td className="px-4 py-3 text-foreground font-medium">
                               <Link to={`/asset-profile/${row.employeeId}`} className="hover:text-primary/90 hover:underline">
                                 {row.employeeName}
                               </Link>
                             </td>
-                            <td className="px-4 py-3 text-gray-700">{row.assetName}</td>
-                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || "â€”"}</td>
-                            <td className="px-4 py-3 text-gray-700">{getWarrantyDate(row)}</td>
-                            <td className="px-4 py-3 text-gray-700">{row.status}</td>
+                            <td className="px-4 py-3 text-foreground">{row.assetName}</td>
+                            <td className="px-4 py-3 text-foreground">{row.serialNumber || "â€”"}</td>
+                            <td className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</td>
+                            <td className="px-4 py-3 text-foreground">{row.status}</td>
                           </tr>
                         ))
                       )}
@@ -1003,30 +1003,30 @@ export default function AdminDashboard({
                   <table className="w-full text-sm">
                     <thead style={{ backgroundColor: "#010073" }}>
                       <tr>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Vendor</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Appliance Name</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Serial / Model</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Warranty Date</th>
-                        <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Status</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Vendor</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Appliance Name</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Serial / Model</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Warranty Date</th>
+                        <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-border">
                       {filteredVendorAssetRows.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">No vendor appliance records yet</td>
+                          <td colSpan={5} className="px-4 py-8 text-center text-sm text-muted-foreground">No vendor appliance records yet</td>
                         </tr>
                       ) : (
                         filteredVendorAssetRows.map((row) => (
-                          <tr key={row.id} className="hover:bg-gray-50 align-top">
-                            <td className="px-4 py-3 text-gray-900 font-medium">
+                          <tr key={row.id} className="hover:bg-muted align-top">
+                            <td className="px-4 py-3 text-foreground font-medium">
                               <Link to={`/vendor-profile/${row.recordId}`} className="hover:text-primary/90 hover:underline">
                                 {row.vendorName}
                               </Link>
                             </td>
-                            <td className="px-4 py-3 text-gray-700">{row.assetName}</td>
-                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || row.modelName || "â€”"}</td>
-                            <td className="px-4 py-3 text-gray-700">{getWarrantyDate(row)}</td>
-                            <td className="px-4 py-3 text-gray-700">{row.status}</td>
+                            <td className="px-4 py-3 text-foreground">{row.assetName}</td>
+                            <td className="px-4 py-3 text-foreground">{row.serialNumber || row.modelName || "â€”"}</td>
+                            <td className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</td>
+                            <td className="px-4 py-3 text-foreground">{row.status}</td>
                           </tr>
                         ))
                       )}
@@ -1041,9 +1041,9 @@ export default function AdminDashboard({
 
         {tab === "master" && (
           <div className="space-y-4">
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-start">
+            <div className="bg-card border border-border rounded-lg shadow-sm p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-start">
               <div className="w-full md:w-80">
-                <label className="block text-xs font-semibold text-gray-600 mb-1">Search</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Search</label>
                 <input
                   type="text"
                   value={masterSearch}
@@ -1052,19 +1052,19 @@ export default function AdminDashboard({
                     setMasterPage(0);
                   }}
                   placeholder="Search by employee no. or name"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white text-gray-900"
+                  className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
                 />
               </div>
 
               <div className="w-full md:w-72 md:ml-3">
-                <label className="block text-xs font-semibold text-gray-600 mb-1">Department</label>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">Department</label>
                 <select
                   value={masterDeptFilter}
                   onChange={(e) => {
                     setMasterDeptFilter(e.target.value);
                     setMasterPage(0);
                   }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white text-gray-900"
+                  className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
                 >
                   {masterDepartments.map((department) => (
                     <option key={department} value={department}>
@@ -1078,8 +1078,8 @@ export default function AdminDashboard({
             {/* Analytics Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-6">
               {/* Chart 1: Employee Status Distribution */}
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-                <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Employee Status</h3>
+              <div className="bg-card rounded-xl border border-border shadow-sm p-4">
+                <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">Employee Status</h3>
                 <ChartContainer
                   config={{
                     Active: { label: "Active", color: "hsl(160 60% 45%)" },
@@ -1107,8 +1107,8 @@ export default function AdminDashboard({
               </div>
 
               {/* Chart 2: Department Headcount */}
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-                <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Department Headcount</h3>
+              <div className="bg-card rounded-xl border border-border shadow-sm p-4">
+                <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">Department Headcount</h3>
                 <ChartContainer
                   config={{
                     count: { label: "Employees", color: "hsl(220 70% 50%)" }
@@ -1132,39 +1132,39 @@ export default function AdminDashboard({
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+            <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead style={{ backgroundColor: "#010073" }}>
                     <tr>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee No.</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Employee Name</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Designation</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Department</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">CTC (P.A.)</th>
-                      <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Saved</th>
-                      {showMasterActions && <th className="px-4 py-3 text-left text-white uppercase tracking-wider text-xs">Documents</th>}
-                      {showMasterActions && <th className="px-4 py-3 text-center text-white uppercase tracking-wider text-xs">Actions</th>}
+                      <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Employee No.</th>
+                      <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Employee Name</th>
+                      <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Designation</th>
+                      <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Department</th>
+                      <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">CTC (P.A.)</th>
+                      <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Saved</th>
+                      {showMasterActions && <th className="px-4 py-3 text-left text-primary-foreground uppercase tracking-wider text-xs">Documents</th>}
+                      {showMasterActions && <th className="px-4 py-3 text-center text-primary-foreground uppercase tracking-wider text-xs">Actions</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-border">
                     {masterLoading ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           Loading employeesâ€¦
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees found for this department"}
                         </td>
                       </tr>
                     ) : (
                       filteredMasterData.map((record) => (
-                        <tr key={record.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-gray-700">{record.form.employeeNumber || "â€”"}</td>
-                          <td className="px-4 py-3 text-gray-900 font-medium">
+                        <tr key={record.id} className="hover:bg-muted">
+                          <td className="px-4 py-3 text-foreground">{record.form.employeeNumber || "â€”"}</td>
+                          <td className="px-4 py-3 text-foreground font-medium">
                             <Link
                               to={`/employee/${record.id}`}
                               className="hover:text-primary/90 hover:underline"
@@ -1172,23 +1172,23 @@ export default function AdminDashboard({
                               {record.form.name || "N/A"}
                             </Link>
                           </td>
-                          <td className="px-4 py-3 text-gray-700">{record.form.designation || "â€”"}</td>
-                          <td className="px-4 py-3 text-gray-700">{record.form.department || "â€”"}</td>
-                          <td className="px-4 py-3 text-gray-700 font-medium">
+                          <td className="px-4 py-3 text-foreground">{record.form.designation || "â€”"}</td>
+                          <td className="px-4 py-3 text-foreground">{record.form.department || "â€”"}</td>
+                          <td className="px-4 py-3 text-foreground font-medium">
                             {record.ctcPA ? (
                               <div className="flex items-center gap-1.5">
                                 <div>
                                   <span className="font-semibold text-emerald-700 text-xs">
                                     ₹{Number(record.ctcPA).toLocaleString('en-IN')}
                                   </span>
-                                  <span className="block text-[10px] text-gray-400">
+                                  <span className="block text-caption text-muted-foreground/70">
                                     ₹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
                                   </span>
                                 </div>
                                 {showMasterActions && (
                                   <button
                                     onClick={() => handleOpenCtcModal(record)}
-                                    className="p-1 text-gray-400 hover:text-primary/90 hover:bg-gray-100 rounded transition-colors"
+                                    className="p-1 text-muted-foreground/70 hover:text-primary/90 hover:bg-muted rounded transition-colors"
                                     title="Edit CTC / Breakdown"
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
@@ -1204,33 +1204,33 @@ export default function AdminDashboard({
                                   <Plus className="w-3 h-3" /> Add CTC
                                 </button>
                               ) : (
-                                <span className="text-[10px] text-gray-400">â€”</span>
+                                <span className="text-caption text-muted-foreground/70">â€”</span>
                               )
                             )}
                           </td>
-                          <td className="px-4 py-3 text-gray-700">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
+                          <td className="px-4 py-3 text-foreground">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
                           {showMasterActions && (
                           <td className="px-4 py-3">
                             {record.form.documents ? (
                               <div className="flex flex-col gap-1">
                                 {record.form.documents.aadharUrl && (
-                                  <ZstdDocumentLink url={record.form.documents.aadharUrl} className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                  <ZstdDocumentLink url={record.form.documents.aadharUrl} className="text-caption text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
                                     <ExternalLink className="w-3 h-3" /> Aadhar
                                   </ZstdDocumentLink>
                                 )}
                                 {record.form.documents.panUrl && (
-                                  <ZstdDocumentLink url={record.form.documents.panUrl} className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                  <ZstdDocumentLink url={record.form.documents.panUrl} className="text-caption text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
                                     <ExternalLink className="w-3 h-3" /> PAN
                                   </ZstdDocumentLink>
                                 )}
                                 {record.form.documents.cancelledCheckUrl && (
-                                  <ZstdDocumentLink url={record.form.documents.cancelledCheckUrl} className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
+                                  <ZstdDocumentLink url={record.form.documents.cancelledCheckUrl} className="text-caption text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-0.5">
                                     <ExternalLink className="w-3 h-3" /> Cancelled Check
                                   </ZstdDocumentLink>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-[10px] text-gray-400">â€”</span>
+                              <span className="text-caption text-muted-foreground/70">â€”</span>
                             )}
                           </td>
                           )}
@@ -1271,8 +1271,8 @@ export default function AdminDashboard({
                   </tbody>
                 </table>
               </div>
-              <div className="flex flex-col gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-xs text-gray-600">
+              <div className="flex flex-col gap-3 border-t border-border bg-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-muted-foreground">
                   {masterTotal === null
                     ? "Loading employee countâ€¦"
                     : masterTotal === 0
@@ -1284,18 +1284,18 @@ export default function AdminDashboard({
                     type="button"
                     onClick={() => setMasterPage((page) => Math.max(0, page - 1))}
                     disabled={masterLoading || masterPage === 0}
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Previous
                   </button>
-                  <span className="text-xs font-medium text-gray-600">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Page {masterTotal === 0 ? 0 : masterPage + 1} of {masterTotal === 0 ? 0 : masterPageCount}
                   </span>
                   <button
                     type="button"
                     onClick={() => setMasterPage((page) => Math.min(masterPageCount - 1, page + 1))}
                     disabled={masterLoading || masterTotal === null || masterTotal === 0 || masterPage >= masterPageCount - 1}
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:border-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -1310,18 +1310,18 @@ export default function AdminDashboard({
 
       {formsModalRecord && formsModalData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl border border-gray-200">
+          <div className="w-full max-w-lg rounded-xl bg-card shadow-2xl border border-border">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div>
-                <div className="text-sm font-bold text-gray-900">Employee PDF Forms</div>
-                <div className="text-xs text-gray-500 mt-0.5">
+                <div className="text-sm font-bold text-foreground">Employee PDF Forms</div>
+                <div className="text-xs text-muted-foreground mt-0.5">
                   {formsModalRecord.form.name || formsModalRecord.id} &mdash; {formsModalRecord.id}
                 </div>
               </div>
               <button
                 onClick={() => setFormsModalRecord(null)}
-                className="text-gray-400 hover:text-gray-700 text-xl leading-none font-bold"
+                className="text-muted-foreground/70 hover:text-foreground text-xl leading-none font-bold"
                 aria-label="Close"
               >
                 &times;
@@ -1330,16 +1330,16 @@ export default function AdminDashboard({
 
             {/* PDF List */}
             <div className="px-5 py-4 space-y-2">
-              <p className="text-[11px] text-gray-400 mb-3">Click a form to open it (decompressed) in a new tab.</p>
+              <p className="text-caption text-muted-foreground/70 mb-3">Click a form to open it (decompressed) in a new tab.</p>
 
               {/* Onboarding */}
-              <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted">
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold text-gray-800">Onboarding Information Form</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.onboardingPdfUrl ? 'PDF saved' : 'Not generated yet'}</div>
+                  <div className="text-xs font-semibold text-foreground">Onboarding Information Form</div>
+                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.onboardingPdfUrl ? 'PDF saved' : 'Not generated yet'}</div>
                 </div>
                 {formsModalRecord.form.documents?.onboardingPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.onboardingPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">
+                  <ZstdDocumentLink url={formsModalRecord.form.documents.onboardingPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-primary-foreground text-caption font-semibold transition-colors">
                     <ExternalLink className="w-3 h-3" /> Open
                   </ZstdDocumentLink>
                 ) : (
@@ -1367,7 +1367,7 @@ export default function AdminDashboard({
                         notify.error("Failed to generate PDF: " + err.message);
                       }
                     }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
                   >
                     Generate PDF
                   </button>
@@ -1375,13 +1375,13 @@ export default function AdminDashboard({
               </div>
 
               {/* ESI */}
-              <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted">
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold text-gray-800">ESIC Form 1</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.esiPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark ESI as Checked first'}</div>
+                  <div className="text-xs font-semibold text-foreground">ESIC Form 1</div>
+                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.esiPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark ESI as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.esiPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.esiPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">
+                  <ZstdDocumentLink url={formsModalRecord.form.documents.esiPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-primary-foreground text-caption font-semibold transition-colors">
                     <ExternalLink className="w-3 h-3" /> Open
                   </ZstdDocumentLink>
                 ) : formsModalSubmissions?.esi ? (
@@ -1409,23 +1409,23 @@ export default function AdminDashboard({
                         notify.error("Failed to generate PDF: " + err.message);
                       }
                     }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
                   >
                     Generate PDF
                   </button>
                 ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-gray-200 text-gray-400 text-[11px] font-semibold cursor-not-allowed">Not Ready</span>
+                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-secondary text-muted-foreground/70 text-caption font-semibold cursor-not-allowed">Not Ready</span>
                 )}
               </div>
 
               {/* EPF */}
-              <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted">
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold text-gray-800">EPF Form No. 11</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.epfPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark EPF as Checked first'}</div>
+                  <div className="text-xs font-semibold text-foreground">EPF Form No. 11</div>
+                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.epfPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark EPF as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.epfPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.epfPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">
+                  <ZstdDocumentLink url={formsModalRecord.form.documents.epfPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-primary-foreground text-caption font-semibold transition-colors">
                     <ExternalLink className="w-3 h-3" /> Open
                   </ZstdDocumentLink>
                 ) : formsModalSubmissions?.epf ? (
@@ -1453,23 +1453,23 @@ export default function AdminDashboard({
                         notify.error("Failed to generate PDF: " + err.message);
                       }
                     }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
                   >
                     Generate PDF
                   </button>
                 ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-gray-200 text-gray-400 text-[11px] font-semibold cursor-not-allowed">Not Ready</span>
+                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-secondary text-muted-foreground/70 text-caption font-semibold cursor-not-allowed">Not Ready</span>
                 )}
               </div>
 
               {/* Nomination */}
-              <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted">
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold text-gray-800">Nomination & Declaration (Form 2)</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.nominationPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark Nomination as Checked first'}</div>
+                  <div className="text-xs font-semibold text-foreground">Nomination & Declaration (Form 2)</div>
+                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.nominationPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark Nomination as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.nominationPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.nominationPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">
+                  <ZstdDocumentLink url={formsModalRecord.form.documents.nominationPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-primary-foreground text-caption font-semibold transition-colors">
                     <ExternalLink className="w-3 h-3" /> Open
                   </ZstdDocumentLink>
                 ) : formsModalSubmissions?.nomination ? (
@@ -1497,23 +1497,23 @@ export default function AdminDashboard({
                         notify.error("Failed to generate PDF: " + err.message);
                       }
                     }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
                   >
                     Generate PDF
                   </button>
                 ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-gray-200 text-gray-400 text-[11px] font-semibold cursor-not-allowed">Not Ready</span>
+                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-secondary text-muted-foreground/70 text-caption font-semibold cursor-not-allowed">Not Ready</span>
                 )}
               </div>
             </div>
 
             {/* Footer â€” Download ZIP */}
-            <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-between gap-3">
-              <span className="text-[11px] text-gray-400">Downloads all generated PDFs as a ZIP file.</span>
+            <div className="px-5 py-4 border-t border-border flex items-center justify-between gap-3">
+              <span className="text-caption text-muted-foreground/70">Downloads all generated PDFs as a ZIP file.</span>
               <button
                 onClick={() => handleDownloadZip(formsModalRecord)}
                 disabled={zipDownloadLoading}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-primary-foreground text-xs font-bold transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 {zipDownloadLoading ? 'Preparing ZIPâ€¦' : 'Download All as ZIP'}
@@ -1529,16 +1529,16 @@ export default function AdminDashboard({
       {/* â”€â”€â”€ CTC PA & SALARY BREAKDOWN MODAL â”€â”€â”€ */}
       {ctcModalRecord && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150">
+          <div className="bg-card rounded-xl shadow-2xl border border-border w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-card">
               <div className="flex items-center gap-2">
                 <Calculator className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-bold text-base text-gray-900">CTC PA & Salary Breakdown</h3>
+                <h3 className="font-bold text-base text-foreground">CTC PA & Salary Breakdown</h3>
               </div>
               <button
                 onClick={() => setCtcModalRecord(null)}
-                className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100"
+                className="text-muted-foreground/70 hover:text-foreground p-1 rounded-lg hover:bg-muted"
               >
                 âœ•
               </button>
@@ -1549,14 +1549,14 @@ export default function AdminDashboard({
               {/* Employee Info Banner */}
               <div className="bg-blue-50/70 border border-blue-100 rounded-lg p-3 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-gray-900">{ctcModalRecord.form.name || "Employee"}</div>
-                  <div className="text-xs text-gray-600">
+                  <div className="font-bold text-foreground">{ctcModalRecord.form.name || "Employee"}</div>
+                  <div className="text-xs text-muted-foreground">
                     EMPNO: <span className="font-semibold text-primary">{ctcModalRecord.id}</span> | {ctcModalRecord.form.designation || "N/A"} ({ctcModalRecord.form.department || "Admin"})
                   </div>
                 </div>
                 <button
                   onClick={() => handleGeneratePayslipForRecord(ctcModalRecord)}
-                  className="px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-blue-900 transition-colors flex items-center gap-1.5 shadow-sm"
+                  className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-blue-900 transition-colors flex items-center gap-1.5 shadow-sm"
                 >
                   <FileText className="w-3.5 h-3.5" /> Preview Monthly Payslip
                 </button>
@@ -1564,20 +1564,20 @@ export default function AdminDashboard({
 
               {/* Input Field */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1.5">
                   Annual CTC PA (in ₹)
                 </label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold text-base">₹</span>
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-muted-foreground font-bold text-base">₹</span>
                   <input
                     type="number"
                     value={ctcInput}
                     onChange={(e) => setCtcInput(e.target.value)}
                     placeholder="e.g. 600000"
-                    className="w-full pl-8 pr-4 py-2.5 border border-gray-300 rounded-lg text-base font-semibold text-gray-900 focus:ring-2 focus:ring-primary focus:outline-none"
+                    className="w-full pl-8 pr-4 py-2.5 border border-border rounded-lg text-base font-semibold text-foreground focus:ring-2 focus:ring-primary focus:outline-none"
                   />
                 </div>
-                <p className="text-[11px] text-gray-500 mt-1">
+                <p className="text-caption text-muted-foreground mt-1">
                   Enter the employee's total annual package. All monthly earnings and statutory deductions are automatically calculated below.
                 </p>
               </div>
@@ -1593,19 +1593,19 @@ export default function AdminDashboard({
                     {/* Key Summary Cards */}
                     <div className="grid grid-cols-3 gap-3">
                       <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
-                        <div className="text-[11px] font-semibold text-emerald-800 uppercase">Gross Monthly</div>
+                        <div className="text-caption font-semibold text-emerald-800 uppercase">Gross Monthly</div>
                         <div className="text-lg font-bold text-emerald-900 mt-0.5">
                           ₹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-                        <div className="text-[11px] font-semibold text-red-800 uppercase">Monthly Deductions</div>
+                        <div className="text-caption font-semibold text-red-800 uppercase">Monthly Deductions</div>
                         <div className="text-lg font-bold text-red-900 mt-0.5">
                           ₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
-                        <div className="text-[11px] font-semibold text-blue-800 uppercase">Net Monthly Take-Home</div>
+                        <div className="text-caption font-semibold text-blue-800 uppercase">Net Monthly Take-Home</div>
                         <div className="text-lg font-bold text-primary mt-0.5">
                           ₹{Math.round(m.netSalary || 0).toLocaleString('en-IN')}
                         </div>
@@ -1615,12 +1615,12 @@ export default function AdminDashboard({
                     {/* Earnings & Deductions Tables */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Monthly Earnings Table */}
-                      <div className="border border-gray-200 rounded-lg overflow-hidden">
-                        <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
+                      <div className="border border-border rounded-lg overflow-hidden">
+                        <div className="bg-muted px-3 py-2 border-b text-xs font-bold text-foreground uppercase flex justify-between">
                           <span>Monthly Earnings</span>
                           <span>Amount (₹)</span>
                         </div>
-                        <div className="divide-y divide-gray-100 text-xs">
+                        <div className="divide-y divide-border text-xs">
                           <div className="px-3 py-1.5 flex justify-between"><span>Basic Salary (50%)</span><span className="font-semibold">₹{Math.round(m.basicSalary || 0).toLocaleString('en-IN')}</span></div>
                           <div className="px-3 py-1.5 flex justify-between"><span>House Rent Allowance (HRA)</span><span className="font-semibold">₹{Math.round(m.hra || 0).toLocaleString('en-IN')}</span></div>
                           <div className="px-3 py-1.5 flex justify-between"><span>Conveyance Allowance</span><span className="font-semibold">₹{Math.round(m.conveyanceAllowance || 0).toLocaleString('en-IN')}</span></div>
@@ -1631,17 +1631,17 @@ export default function AdminDashboard({
                       </div>
 
                       {/* Monthly Deductions Table */}
-                      <div className="border border-gray-200 rounded-lg overflow-hidden">
-                        <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
+                      <div className="border border-border rounded-lg overflow-hidden">
+                        <div className="bg-muted px-3 py-2 border-b text-xs font-bold text-foreground uppercase flex justify-between">
                           <span>Monthly Deductions</span>
                           <span>Amount (₹)</span>
                         </div>
-                        <div className="divide-y divide-gray-100 text-xs">
+                        <div className="divide-y divide-border text-xs">
                           <div className="px-3 py-1.5 flex justify-between"><span>Employee PF (12%)</span><span className="font-semibold text-red-700">₹{Math.round(m.pf || 0).toLocaleString('en-IN')}</span></div>
                           <div className="px-3 py-1.5 flex justify-between"><span>Professional Tax (PT)</span><span className="font-semibold text-red-700">₹{Math.round(m.pt || 0).toLocaleString('en-IN')}</span></div>
                           <div className="px-3 py-1.5 flex justify-between"><span>Employee ESI</span><span className="font-semibold text-red-700">₹{Math.round(m.esi || 0).toLocaleString('en-IN')}</span></div>
                           <div className="px-3 py-1.5 flex justify-between"><span>Income Tax / TDS</span><span className="font-semibold text-red-700">₹{Math.round(m.tds || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between text-gray-400 italic"><span>Employer PF Contribution</span><span>₹{Math.round(m.pfEmployer || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between text-muted-foreground/70 italic"><span>Employer PF Contribution</span><span>₹{Math.round(m.pfEmployer || 0).toLocaleString('en-IN')}</span></div>
                           <div className="px-3 py-2 bg-red-50/50 font-bold text-red-900 flex justify-between border-t"><span>Total Monthly Deductions</span><span>₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}</span></div>
                         </div>
                       </div>
@@ -1652,17 +1652,17 @@ export default function AdminDashboard({
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-3">
+            <div className="px-6 py-3.5 bg-muted border-t border-border flex items-center justify-end gap-3">
               <button
                 onClick={() => setCtcModalRecord(null)}
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-100 transition-colors"
+                className="px-4 py-2 border border-border text-foreground rounded-lg font-medium hover:bg-muted transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveCtc}
                 disabled={ctcSaving}
-                className="px-5 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md"
+                className="px-5 py-2 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-blue-900 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md"
               >
                 {ctcSaving ? "Saving..." : "Save CTC & Breakdown"}
               </button>

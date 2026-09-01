@@ -49,21 +49,21 @@ export default function PmgProjectAccessManager() {
   };
 
   return (
-    <div className="p-6 bg-white rounded-lg shadow max-w-4xl mx-auto mt-6 border border-slate-200">
-      <h2 className="text-xl font-bold text-slate-800 mb-4">PMG Project Access Manager</h2>
-      <p className="text-sm text-slate-500 mb-6">Assign data visibility and edit rights to specific employees for projects. Only PMG can grant these rights.</p>
+    <div className="p-6 bg-card rounded-lg shadow max-w-4xl mx-auto mt-6 border border-border">
+      <h2 className="text-xl font-bold text-foreground mb-4">PMG Project Access Manager</h2>
+      <p className="text-sm text-muted-foreground mb-6">Assign data visibility and edit rights to specific employees for projects. Only PMG can grant these rights.</p>
       
-      <form onSubmit={handleSubmit} className="mb-8 grid grid-cols-1 md:grid-cols-5 gap-4 items-end bg-slate-50 p-4 rounded border border-slate-200">
+      <form onSubmit={handleSubmit} className="mb-8 grid grid-cols-1 md:grid-cols-5 gap-4 items-end bg-muted p-4 rounded border border-border">
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Project ID</label>
+          <label className="block text-xs font-bold text-foreground mb-1">Project ID</label>
           <input required type="text" value={projectId} onChange={e => setProjectId(e.target.value)} placeholder="e.g. 1007" className="w-full px-3 py-2 border rounded text-sm" />
         </div>
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Employee ID</label>
+          <label className="block text-xs font-bold text-foreground mb-1">Employee ID</label>
           <input required type="text" value={employeeId} onChange={e => setEmployeeId(e.target.value)} placeholder="e.g. EMP001" className="w-full px-3 py-2 border rounded text-sm" />
         </div>
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Visibility Level</label>
+          <label className="block text-xs font-bold text-foreground mb-1">Visibility Level</label>
           <select value={visibilityLevel} onChange={e => setVisibilityLevel(e.target.value)} className="w-full px-3 py-2 border rounded text-sm">
             <option value="Basic">Basic (Status only)</option>
             <option value="Financials">Financials (Billing & Collections)</option>
@@ -71,23 +71,23 @@ export default function PmgProjectAccessManager() {
           </select>
         </div>
         <div className="flex items-center h-9">
-          <label className="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
+          <label className="flex items-center gap-2 text-sm font-bold text-foreground cursor-pointer">
             <input type="checkbox" checked={canEdit} onChange={e => setCanEdit(e.target.checked)} className="w-4 h-4 rounded text-primary" />
             Allow Editing
           </label>
         </div>
         <div>
-          <button disabled={loading} type="submit" className="w-full bg-primary text-white font-bold py-2 rounded text-sm hover:bg-blue-900 transition-colors">
+          <button disabled={loading} type="submit" className="w-full bg-primary text-primary-foreground font-bold py-2 rounded text-sm hover:bg-blue-900 transition-colors">
             {loading ? "Saving..." : "Grant Access"}
           </button>
         </div>
       </form>
 
       <div>
-        <h3 className="text-sm font-bold text-slate-700 mb-3">Current Active Grants</h3>
+        <h3 className="text-sm font-bold text-foreground mb-3">Current Active Grants</h3>
         <div className="overflow-x-auto border rounded">
           <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-slate-100 border-b">
+            <thead className="bg-muted border-b">
               <tr>
                 <th className="p-3 font-semibold">Project ID</th>
                 <th className="p-3 font-semibold">Employee ID</th>
@@ -98,14 +98,14 @@ export default function PmgProjectAccessManager() {
             </thead>
             <tbody className="divide-y">
               {rules.length === 0 ? (
-                <tr><td colSpan={5} className="p-4 text-center text-slate-500">No access rules found.</td></tr>
+                <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">No access rules found.</td></tr>
               ) : rules.map(r => (
-                <tr key={r.id} className="hover:bg-slate-50">
+                <tr key={r.id} className="hover:bg-muted">
                   <td className="p-3 font-mono">{r.projectId}</td>
                   <td className="p-3 font-mono">{r.employeeId}</td>
                   <td className="p-3">{r.visibilityLevel}</td>
                   <td className="p-3">
-                    {r.canEdit ? <span className="text-emerald-600 font-bold">Yes</span> : <span className="text-slate-400">No</span>}
+                    {r.canEdit ? <span className="text-emerald-600 font-bold">Yes</span> : <span className="text-muted-foreground/70">No</span>}
                   </td>
                   <td className="p-3">
                     {r.isActive ? <span className="px-2 py-1 bg-emerald-100 text-emerald-800 text-xs rounded-full font-bold">Active</span> : <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full font-bold">Revoked</span>}

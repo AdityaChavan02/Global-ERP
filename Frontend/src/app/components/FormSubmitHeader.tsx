@@ -83,12 +83,12 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   };
 
   return (
-    <div className="w-full bg-white border-b border-gray-200 py-3 px-6 flex items-center justify-between no-print sticky top-0 z-50 shadow-sm">
+    <div className="w-full bg-card border-b border-border py-3 px-6 flex items-center justify-between no-print sticky top-0 z-50 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="text-sm font-semibold text-gray-800">{formTitle}</div>
-        <div className="h-4 w-px bg-gray-200" />
-        <div className="text-xs text-gray-500">
-          Candidate ID: <span className="font-mono text-gray-700">{candidateId}</span>
+        <div className="text-sm font-semibold text-foreground">{formTitle}</div>
+        <div className="h-4 w-px bg-secondary" />
+        <div className="text-xs text-muted-foreground">
+          Candidate ID: <span className="font-mono text-foreground">{candidateId}</span>
         </div>
         {isReview ? (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
@@ -108,7 +108,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
       <div className="flex items-center gap-2">
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-4 py-2 border border-border rounded-lg text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5" /> Print / PDF
         </button>
@@ -117,7 +117,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
           <button
             onClick={handleSave}
             disabled={submitting}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-primary-foreground transition-colors cursor-pointer disabled:opacity-50"
             style={{ backgroundColor: "#0dc74b" }}
           >
             <Save className="w-3.5 h-3.5" /> {submitting ? "Submitting..." : "Submit"}

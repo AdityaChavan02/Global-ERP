@@ -865,18 +865,18 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-xl w-full max-w-4xl flex flex-col"
+        className="bg-card rounded-2xl shadow-xl w-full max-w-4xl flex flex-col"
         style={{ maxHeight: "92vh" }}
         onClick={e => e.stopPropagation()}
       >
         {/* Toolbar */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-3 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-3">
             <h2 className="text-sm font-semibold text-primary">
               Offer Letter — {data.name}
             </h2>
             <span
-              className="text-xs px-2.5 py-1 rounded-full font-medium text-white"
+              className="text-xs px-2.5 py-1 rounded-full font-medium text-primary-foreground"
               style={{ backgroundColor: isConsultant ? "#0dc74b" : "#010073" }}
             >
               {isConsultant ? "Consultant" : "Full Time"}
@@ -885,7 +885,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
           <div className="flex gap-2">
             <button
               onClick={() => window.print()}
-              className="px-4 py-1.5 rounded-lg text-xs font-medium text-white hover:opacity-90"
+              className="px-4 py-1.5 rounded-lg text-xs font-medium text-primary-foreground hover:opacity-90"
               style={{ backgroundColor: "#010073" }}
             >
               Print / Download
@@ -900,7 +900,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
             </button>
             <button
               onClick={onClose}
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500"
+              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground"
             >
               <X className="w-4 h-4" />
             </button>
@@ -908,7 +908,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         </div>
 
         {/* Scrollable document */}
-        <div id="printable-area" className="overflow-y-auto flex-1 bg-gray-100 p-4 print:p-0 print:overflow-visible print:bg-white print:absolute print:inset-0">
+        <div id="printable-area" className="overflow-y-auto flex-1 bg-muted p-4 print:p-0 print:overflow-visible print:bg-card print:absolute print:inset-0">
           <style>{`
             @media print {
               body * { visibility: hidden; }

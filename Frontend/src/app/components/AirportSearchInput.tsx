@@ -263,7 +263,7 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
         <div ref={containerRef} className="relative">
             <div className="relative">
                 {/* Search icon */}
-                <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400"
+                <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/70"
                     fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
                 </svg>
@@ -282,7 +282,7 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
                 />
                 {/* Loading spinner / clear button */}
                 {loadingCsv ? (
-                    <svg className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-gray-400"
+                    <svg className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-muted-foreground/70"
                         fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
@@ -290,7 +290,7 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
                 ) : query ? (
                     <button type="button"
                         onClick={() => { setQuery(""); onChange(""); setResults([]); setOpen(false); inputRef.current?.focus(); }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-base leading-none">
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground text-base leading-none">
                         ×
                     </button>
                 ) : null}
@@ -299,36 +299,36 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
             {/* Dropdown */}
             {open && results.length > 0 && (
                 <ul ref={listRef}
-                    className="absolute z-[9999] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-xl text-sm"
+                    className="absolute z-[9999] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-border bg-card shadow-xl text-sm"
                     style={{ minWidth: "320px" }}>
                     {results.map((a, i) => (
                         <li key={`${a.iata}-${i}`}
                             onMouseDown={() => select(a)}
                             onMouseEnter={() => setHighlightIdx(i)}
                             className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors
-                                ${i === highlightIdx ? "bg-primary text-white" : "hover:bg-blue-50"}`}>
+                                ${i === highlightIdx ? "bg-primary text-primary-foreground" : "hover:bg-blue-50"}`}>
                             {/* IATA badge */}
                             <span className={`shrink-0 w-11 rounded px-1.5 py-0.5 text-center text-xs font-bold tracking-wider
-                                ${i === highlightIdx ? "bg-white/20 text-white" : "bg-primary text-white"}`}>
+                                ${i === highlightIdx ? "bg-card/20 text-primary-foreground" : "bg-primary text-primary-foreground"}`}>
                                 {a.iata}
                             </span>
                             {/* Name + location + country */}
                             <div className="min-w-0 flex-1">
-                                <p className={`truncate font-medium text-xs ${i === highlightIdx ? "text-white" : "text-gray-800"}`}>
+                                <p className={`truncate font-medium text-xs ${i === highlightIdx ? "text-primary-foreground" : "text-foreground"}`}>
                                     {a.name}
                                     {a.location && a.name !== a.location && (
-                                        <span className={`ml-1 font-normal ${i === highlightIdx ? "text-white/70" : "text-gray-400"}`}>
+                                        <span className={`ml-1 font-normal ${i === highlightIdx ? "text-primary-foreground/70" : "text-muted-foreground/70"}`}>
                                             ({a.location})
                                         </span>
                                     )}
                                 </p>
-                                <p className={`text-[10px] ${i === highlightIdx ? "text-white/70" : "text-gray-400"}`}>
+                                <p className={`text-caption ${i === highlightIdx ? "text-primary-foreground/70" : "text-muted-foreground/70"}`}>
                                     {a.country}{a.region ? ` · ${a.region}` : ""}{a.continent ? ` · ${a.continent}` : ""}
                                 </p>
                             </div>
                         </li>
                     ))}
-                    <li className="px-3 py-1.5 text-[10px] text-gray-400 border-t border-gray-100 bg-gray-50 select-none">
+                    <li className="px-3 py-1.5 text-caption text-muted-foreground/70 border-t border-border bg-muted select-none">
                         {airports.length.toLocaleString()} airports loaded · Showing top {results.length} matches
                     </li>
                 </ul>

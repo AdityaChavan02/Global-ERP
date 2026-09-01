@@ -65,24 +65,24 @@ export default function VendorRegistrationPage() {
   // ── Loading ────────────────────────────────────────────────────────────────
   if (pageState === "loading") {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
+      <div className="min-h-screen flex flex-col bg-muted">
         <header className="sticky top-0 z-40 shadow-md" style={{ backgroundColor: "#010073" }}>
           <div className="max-w-[1400px] mx-auto px-6 py-3.5 flex items-center gap-3">
-            <div className="w-8 h-8 rounded bg-white/15 flex items-center justify-center">
-              <Building2 className="w-4.5 h-4.5 text-white" />
+            <div className="w-8 h-8 rounded bg-card/15 flex items-center justify-center">
+              <Building2 className="w-4.5 h-4.5 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-[10px] text-blue-300 font-medium tracking-widest uppercase">
+              <p className="text-caption text-blue-300 font-medium tracking-widest uppercase">
                 [Company Name]
               </p>
-              <h1 className="text-sm font-bold text-white tracking-wide">Vendor Onboarding Portal</h1>
+              <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-gray-500">Verifying registration link…</p>
+            <p className="text-sm text-muted-foreground">Verifying registration link…</p>
           </div>
         </div>
       </div>
@@ -100,33 +100,33 @@ export default function VendorRegistrationPage() {
       : null;
 
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
+      <div className="min-h-screen flex flex-col bg-muted">
         <header className="sticky top-0 z-40 shadow-md" style={{ backgroundColor: "#010073" }}>
           <div className="max-w-[1400px] mx-auto px-6 py-3.5 flex items-center gap-3">
-            <div className="w-8 h-8 rounded bg-white/15 flex items-center justify-center">
-              <Building2 className="w-4.5 h-4.5 text-white" />
+            <div className="w-8 h-8 rounded bg-card/15 flex items-center justify-center">
+              <Building2 className="w-4.5 h-4.5 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-[10px] text-blue-300 font-medium tracking-widest uppercase">
+              <p className="text-caption text-blue-300 font-medium tracking-widest uppercase">
                 [Company Name]
               </p>
-              <h1 className="text-sm font-bold text-white tracking-wide">Vendor Onboarding Portal</h1>
+              <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
           </div>
         </header>
 
         <div className="flex-1 flex items-center justify-center px-4 py-16">
-          <div className="max-w-md w-full bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="max-w-md w-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
             {/* Red top bar */}
             <div className="h-1.5 w-full bg-red-500" />
             <div className="p-8 flex flex-col items-center text-center">
               <div className="w-16 h-16 rounded-full bg-red-50 border border-red-100 flex items-center justify-center mb-5">
                 <Clock className="w-8 h-8 text-red-500" />
               </div>
-              <h2 className="text-lg font-bold text-gray-900 mb-2">Registration Link Expired</h2>
+              <h2 className="text-lg font-bold text-foreground mb-2">Registration Link Expired</h2>
               {expiredInfo.vendorCompany && (
-                <p className="text-sm text-gray-500 mb-1">
-                  For: <span className="font-semibold text-gray-700">{expiredInfo.vendorCompany}</span>
+                <p className="text-sm text-muted-foreground mb-1">
+                  For: <span className="font-semibold text-foreground">{expiredInfo.vendorCompany}</span>
                 </p>
               )}
               {formattedDeadline && (
@@ -135,7 +135,7 @@ export default function VendorRegistrationPage() {
                 </p>
               )}
 
-              <p className="text-sm text-gray-500 leading-relaxed mb-6">
+              <p className="text-sm text-muted-foreground leading-relaxed mb-6">
                 This vendor registration link is no longer active. The submission deadline has passed and the form can no longer be accessed or submitted.
               </p>
               <div className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 flex items-start gap-3 text-left">
@@ -154,25 +154,25 @@ export default function VendorRegistrationPage() {
   // ── Not found ──────────────────────────────────────────────────────────────
   if (pageState === "not_found") {
     return (
-      <div className="min-h-screen flex flex-col bg-gray-50">
+      <div className="min-h-screen flex flex-col bg-muted">
         <header className="sticky top-0 z-40 shadow-md" style={{ backgroundColor: "#010073" }}>
           <div className="max-w-[1400px] mx-auto px-6 py-3.5 flex items-center gap-3">
-            <div className="w-8 h-8 rounded bg-white/15 flex items-center justify-center">
-              <Building2 className="w-4.5 h-4.5 text-white" />
+            <div className="w-8 h-8 rounded bg-card/15 flex items-center justify-center">
+              <Building2 className="w-4.5 h-4.5 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-[10px] text-blue-300 font-medium tracking-widest uppercase">
+              <p className="text-caption text-blue-300 font-medium tracking-widest uppercase">
                 [Company Name]
               </p>
-              <h1 className="text-sm font-bold text-white tracking-wide">Vendor Onboarding Portal</h1>
+              <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center px-4 py-16">
-          <div className="max-w-md w-full bg-white rounded-2xl border border-gray-200 shadow-sm p-8 text-center">
+          <div className="max-w-md w-full bg-card rounded-2xl border border-border shadow-sm p-8 text-center">
             <p className="text-4xl mb-4">🔍</p>
-            <h2 className="text-lg font-bold text-gray-900 mb-2">Link Not Found</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="text-lg font-bold text-foreground mb-2">Link Not Found</h2>
+            <p className="text-sm text-muted-foreground">
               This registration link is invalid or has been removed. Please contact the Procurement Department.
             </p>
           </div>

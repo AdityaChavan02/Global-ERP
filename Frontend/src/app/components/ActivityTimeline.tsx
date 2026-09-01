@@ -27,41 +27,41 @@ export default function ActivityTimeline({ recordId }: { recordId: string }) {
     if (action.includes("Updated") || action.includes("Edited")) return <Edit3 size={16} className="text-blue-500" />;
     if (action.includes("Deleted") || action.includes("Removed")) return <Trash2 size={16} className="text-red-500" />;
     if (action.includes("Generated") || action.includes("Document")) return <FileText size={16} className="text-purple-500" />;
-    return <Activity size={16} className="text-gray-500" />;
+    return <Activity size={16} className="text-muted-foreground" />;
   };
 
   return (
-    <div className="bg-white rounded-xl shadow border border-gray-100 p-6 mt-6">
+    <div className="bg-card rounded-xl shadow border border-border p-6 mt-6">
       <h3 className="text-lg font-semibold text-primary mb-4 flex items-center gap-2">
         <Clock size={20} />
         Activity Timeline
       </h3>
       
       {loading ? (
-        <div className="text-gray-500 py-4 text-center">Loading timeline...</div>
+        <div className="text-muted-foreground py-4 text-center">Loading timeline...</div>
       ) : logs.length === 0 ? (
-        <div className="text-gray-500 py-4 text-center">No recent activity recorded for this employee.</div>
+        <div className="text-muted-foreground py-4 text-center">No recent activity recorded for this employee.</div>
       ) : (
-        <div className="relative border-l border-gray-200 ml-3 pl-6 space-y-6">
+        <div className="relative border-l border-border ml-3 pl-6 space-y-6">
           {logs.map((log) => (
             <div key={log.id} className="relative">
-              <div className="absolute -left-9 top-1 bg-white p-1 rounded-full border border-gray-200 shadow-sm">
+              <div className="absolute -left-9 top-1 bg-card p-1 rounded-full border border-border shadow-sm">
                 {getIcon(log.action)}
               </div>
-              <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 hover:shadow-sm transition-shadow">
+              <div className="bg-muted p-4 rounded-lg border border-border hover:shadow-sm transition-shadow">
                 <div className="flex justify-between items-start mb-2">
-                  <div className="font-medium text-gray-900">{log.action}</div>
-                  <div className="text-xs text-gray-500 whitespace-nowrap">
+                  <div className="font-medium text-foreground">{log.action}</div>
+                  <div className="text-xs text-muted-foreground whitespace-nowrap">
                     {new Date(log.createdAt).toLocaleString()}
                   </div>
                 </div>
-                <div className="text-sm text-gray-600 flex items-center gap-2 mt-2 pt-2 border-t border-gray-200">
-                  <User size={14} className="text-gray-400" />
-                  <span className="font-medium text-gray-700">{log.employeeName || "System"}</span> 
+                <div className="text-sm text-muted-foreground flex items-center gap-2 mt-2 pt-2 border-t border-border">
+                  <User size={14} className="text-muted-foreground/70" />
+                  <span className="font-medium text-foreground">{log.employeeName || "System"}</span> 
                   {log.designation && log.designation !== "N/A" && (
-                    <span className="text-gray-400">({log.designation})</span>
+                    <span className="text-muted-foreground/70">({log.designation})</span>
                   )}
-                  <span className="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full ml-auto">
+                  <span className="text-xs bg-secondary text-muted-foreground px-2 py-0.5 rounded-full ml-auto">
                     {log.department || "Admin"}
                   </span>
                 </div>

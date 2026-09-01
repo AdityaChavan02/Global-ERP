@@ -385,18 +385,18 @@ export default function FinanceDashboard() {
   };
 
   return (
-    <div className="bg-slate-50 font-sans text-slate-800">
+    <div className="bg-muted font-sans text-foreground">
       {/* ── Top Header Bar ── */}
-      <header className="bg-white border-b border-slate-200 shadow-sm px-6 py-4 flex items-center justify-between">
+      <header className="bg-card border-b border-border shadow-sm px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-lg font-bold text-slate-900 tracking-wide">Finance Department Dashboard</h1>
+          <h1 className="text-lg font-bold text-foreground tracking-wide">Finance Department Dashboard</h1>
         </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={loadData}
             title="Refresh from PostgreSQL Database"
-            className="flex items-center gap-1.5 text-slate-500 hover:text-primary/90 text-xs mr-2 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-muted-foreground hover:text-primary/90 text-xs mr-2 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Refreshed {lastRefresh}</span>
@@ -405,7 +405,7 @@ export default function FinanceDashboard() {
           {activeTab === "data-entry" && (
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-brand-2 text-white border border-brand-2/20 rounded-lg text-xs font-bold hover:bg-[#0bb243] transition-all shadow-md cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 bg-brand-2 text-primary-foreground border border-brand-2/20 rounded-lg text-xs font-bold hover:bg-brand-2 transition-all shadow-md cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               New Travel Claim
@@ -415,14 +415,14 @@ export default function FinanceDashboard() {
       </header>
 
       {/* ── Section Switcher Tabs ── */}
-      <div className="bg-white border-b border-slate-200 px-6 py-2 shadow-sm flex items-center justify-between">
+      <div className="bg-card border-b border-border px-6 py-2 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setActiveTab("analytics")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
               activeTab === "analytics"
                 ? "bg-blue-50 text-primary border-primary/30"
-                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                : "bg-muted text-muted-foreground border-border hover:bg-muted"
             }`}
           >
             <BarChart3 className="w-4 h-4" />
@@ -434,7 +434,7 @@ export default function FinanceDashboard() {
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
               activeTab === "data-entry"
                 ? "bg-blue-50 text-primary border-primary/30"
-                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                : "bg-muted text-muted-foreground border-border hover:bg-muted"
             }`}
           >
             <FileSpreadsheet className="w-4 h-4" />
@@ -446,7 +446,7 @@ export default function FinanceDashboard() {
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold transition-all border cursor-pointer ${
               activeTab === "billing-collection"
                 ? "bg-blue-50 text-primary border-primary/30"
-                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                : "bg-muted text-muted-foreground border-border hover:bg-muted"
             }`}
           >
             <DollarSign className="w-4 h-4" />
@@ -454,7 +454,7 @@ export default function FinanceDashboard() {
           </button>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-semibold text-slate-500 font-mono">
+        <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground font-mono">
           {masterEmployees.length > 0 && (
             <span className="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded border border-emerald-200 flex items-center gap-1">
               <UserCheck className="w-3.5 h-3.5" /> Master Directory: {masterEmployees.length} Employees
@@ -471,8 +471,8 @@ export default function FinanceDashboard() {
         {activeTab === "analytics" && (
           <div className="space-y-6">
             {/* Section Title */}
-            <div className="bg-white border border-slate-200 rounded-xl py-3 px-6 shadow-sm border-l-4 border-l-[#010073]">
-              <h2 className="text-lg font-bold tracking-wide uppercase text-slate-900">Travel Expense</h2>
+            <div className="bg-card border border-border rounded-xl py-3 px-6 shadow-sm border-l-4 border-l-primary">
+              <h2 className="text-lg font-bold tracking-wide uppercase text-foreground">Travel Expense</h2>
             </div>
 
             {/* Top Grid: Left Hero KPI Card & Right Expense Type Distribution */}
@@ -480,14 +480,14 @@ export default function FinanceDashboard() {
               {/* Left Column: Big Hero Navy KPI Box */}
               <div className="lg:col-span-5 flex flex-col gap-4">
                 {/* Big Total Reimbursable Box */}
-                <div className="bg-white rounded-xl shadow-sm p-8 flex flex-col items-center justify-center text-center border border-slate-200 border-t-4 border-t-[#010073] min-h-[220px]">
-                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">
+                <div className="bg-card rounded-xl shadow-sm p-8 flex flex-col items-center justify-center text-center border border-border border-t-4 border-t-primary min-h-[220px]">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">
                     TOTAL REIMBURSABLE (INR)
                   </p>
                   <p className="text-4xl lg:text-5xl font-extrabold tracking-tight text-primary font-mono my-2">
                     ₹{totalReimbursable.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                  <span className="mt-2 inline-flex items-center gap-1 text-caption font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                     <TrendingUp className="w-3.5 h-3.5" /> Database Live Synced
                   </span>
                 </div>
@@ -495,10 +495,10 @@ export default function FinanceDashboard() {
 
 
                 {/* Chart 1: Spend by Department */}
-                <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 flex flex-col justify-between flex-1">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div className="bg-card border border-border rounded-xl shadow-sm p-6 flex flex-col justify-between flex-1">
+                  <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
                     <h3 className="text-xs font-bold text-primary uppercase tracking-wider">SPEND BY DEPARTMENT</h3>
-                    <span className="text-[11px] font-semibold text-slate-400">Master Ledger Breakdown</span>
+                    <span className="text-caption font-semibold text-muted-foreground/70">Master Ledger Breakdown</span>
                   </div>
 
                   <ChartContainer
@@ -524,9 +524,9 @@ export default function FinanceDashboard() {
                     </BarChart>
                   </ChartContainer>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 mt-4">
+                  <div className="pt-3 border-t border-border flex items-center justify-between text-caption text-muted-foreground/70 mt-4">
                     <span>■ Reimbursable (INR)</span>
-                    <span className="font-mono font-semibold text-slate-600">
+                    <span className="font-mono font-semibold text-muted-foreground">
                       Top Spend: Sales (₹{departmentSpend["Sales"]?.toLocaleString("en-IN") || 0})
                     </span>
                   </div>
@@ -536,13 +536,13 @@ export default function FinanceDashboard() {
               {/* Right Column: Reimbursable Trend & Spend by Expense Type */}
               <div className="lg:col-span-7 flex flex-col gap-6">
                 {/* Chart 2: Reimbursable Trend */}
-                <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
-                  <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 mb-4 gap-2">
+                <div className="bg-card border border-border rounded-xl shadow-sm p-6">
+                  <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 mb-4 gap-2">
                     <div>
                       <h3 className="text-xs font-bold text-primary uppercase tracking-wider">
                         REIMBURSABLE TREND — {trendTimeframe === "12M" ? "LAST 12 MONTHS" : trendTimeframe === "6M" ? "LAST 6 MONTHS" : "CUSTOM RANGE"}
                       </h3>
-                      <p className="text-[10px] text-slate-400 font-medium">Monthly Expense (INR)</p>
+                      <p className="text-caption text-muted-foreground/70 font-medium">Monthly Expense (INR)</p>
                     </div>
 
                     {/* Timeframe Selector Dropdown & Custom Range Inputs */}
@@ -550,7 +550,7 @@ export default function FinanceDashboard() {
                       <select
                         value={trendTimeframe}
                         onChange={(e) => setTrendTimeframe(e.target.value as "12M" | "6M" | "CUSTOM")}
-                        className="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white text-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer shadow-sm"
+                        className="px-3 py-1.5 border border-border rounded-lg text-xs font-bold bg-card text-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer shadow-sm"
                       >
                         <option value="12M">Last 12 Months (Default)</option>
                         <option value="6M">Last 6 Months</option>
@@ -558,19 +558,19 @@ export default function FinanceDashboard() {
                       </select>
 
                       {trendTimeframe === "CUSTOM" && (
-                        <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-lg border border-slate-200">
+                        <div className="flex items-center gap-1.5 bg-muted p-1 rounded-lg border border-border">
                           <input
                             type="date"
                             value={customStartDate}
                             onChange={(e) => setCustomStartDate(e.target.value)}
-                            className="px-2 py-1 border border-slate-300 rounded text-[11px] font-mono font-semibold"
+                            className="px-2 py-1 border border-border rounded text-caption font-mono font-semibold"
                           />
-                          <span className="text-slate-400 font-bold text-xs">to</span>
+                          <span className="text-muted-foreground/70 font-bold text-xs">to</span>
                           <input
                             type="date"
                             value={customEndDate}
                             onChange={(e) => setCustomEndDate(e.target.value)}
-                            className="px-2 py-1 border border-slate-300 rounded text-[11px] font-mono font-semibold"
+                            className="px-2 py-1 border border-border rounded text-caption font-mono font-semibold"
                           />
                         </div>
                       )}
@@ -582,7 +582,7 @@ export default function FinanceDashboard() {
                     config={{
                       amount: { label: "Amount", color: "hsl(160 60% 45%)" }
                     }}
-                    className="h-[300px] w-full mt-6 border-b border-slate-200 pb-2"
+                    className="h-[300px] w-full mt-6 border-b border-border pb-2"
                   >
                     <LineChart data={trendTimeframe === "6M" ? last12MonthsData.slice(6) : last12MonthsData}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -594,7 +594,7 @@ export default function FinanceDashboard() {
                     </LineChart>
                   </ChartContainer>
 
-                  <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400 font-medium">
+                  <div className="flex items-center justify-between mt-3 text-caption text-muted-foreground/70 font-medium">
                     {(() => {
                       const list = trendTimeframe === "6M" ? last12MonthsData.slice(6) : last12MonthsData;
                       return (
@@ -612,12 +612,12 @@ export default function FinanceDashboard() {
                 </div>
 
                 {/* Chart 3: Spend by Expense Type */}
-                <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div className="bg-card border border-border rounded-xl shadow-sm p-6">
+                  <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
                     <h3 className="text-xs font-bold text-primary uppercase tracking-wider">
                       SPEND BY EXPENSE TYPE
                     </h3>
-                    <span className="text-[11px] font-semibold text-slate-400">Expense Categories</span>
+                    <span className="text-caption font-semibold text-muted-foreground/70">Expense Categories</span>
                   </div>
 
                   <ChartContainer
@@ -650,9 +650,9 @@ export default function FinanceDashboard() {
                     </PieChart>
                   </ChartContainer>
 
-                  <div className="pt-3 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="pt-3 mt-4 border-t border-border flex items-center justify-between text-caption text-muted-foreground/70">
                     <span>■ Reimbursable Breakdown</span>
-                    <span className="font-mono font-semibold text-slate-600">
+                    <span className="font-mono font-semibold text-muted-foreground">
                       Active Categories: {expenseTypesList.filter((t) => (expenseTypeSpend[t] || 0) > 0).length}
                     </span>
                   </div>
@@ -668,32 +668,32 @@ export default function FinanceDashboard() {
         {activeTab === "data-entry" && (
           <div className="space-y-6">
             {/* Section Title */}
-            <div className="bg-white border border-slate-200 rounded-xl py-3.5 px-6 shadow-sm border-l-4 border-l-[#010073]">
-              <h2 className="text-lg font-bold tracking-wide uppercase text-slate-900">
+            <div className="bg-card border border-border rounded-xl py-3.5 px-6 shadow-sm border-l-4 border-l-primary">
+              <h2 className="text-lg font-bold tracking-wide uppercase text-foreground">
                 Travel Claims: Data Entry
               </h2>
             </div>
 
             {/* Filter Toolbar */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3">
+            <div className="bg-card p-4 rounded-xl border border-border shadow-sm flex flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[240px]">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search Employee, Code, Project, Purpose…"
-                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary bg-white font-medium"
+                  className="w-full pl-9 pr-3 py-2 border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary bg-card font-medium"
                 />
               </div>
 
               {/* Department Filter */}
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-500 uppercase">Dept:</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase">Dept:</span>
                 <select
                   value={selectedDept}
                   onChange={(e) => setSelectedDept(e.target.value)}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="px-3 py-2 border border-border rounded-lg text-xs font-semibold bg-card focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="All">All Departments</option>
                   {departmentList.map((d) => (
@@ -706,11 +706,11 @@ export default function FinanceDashboard() {
 
               {/* Expense Type Filter */}
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-500 uppercase">Expense:</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase">Expense:</span>
                 <select
                   value={selectedExpenseType}
                   onChange={(e) => setSelectedExpenseType(e.target.value)}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="px-3 py-2 border border-border rounded-lg text-xs font-semibold bg-card focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="All">All Types</option>
                   {expenseTypesList.map((t) => (
@@ -723,11 +723,11 @@ export default function FinanceDashboard() {
 
               {/* Billable Filter */}
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-500 uppercase">Billable:</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase">Billable:</span>
                 <select
                   value={selectedBillable}
                   onChange={(e) => setSelectedBillable(e.target.value)}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="px-3 py-2 border border-border rounded-lg text-xs font-semibold bg-card focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="All">All</option>
                   <option value="Yes">Billable (Yes)</option>
@@ -743,7 +743,7 @@ export default function FinanceDashboard() {
                     setSelectedExpenseType("All");
                     setSelectedBillable("All");
                   }}
-                  className="flex items-center gap-1 px-3 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors border border-slate-300 cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-2 text-xs font-semibold text-muted-foreground bg-muted hover:bg-muted rounded-lg transition-colors border border-border cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" /> Clear Filters
                 </button>
@@ -755,11 +755,11 @@ export default function FinanceDashboard() {
             </div>
 
             {/* ── Table Container ── */}
-            <div className="bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden">
+            <div className="bg-card border border-border rounded-xl shadow-md overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr className="bg-muted text-muted-foreground border-b border-border">
                       {[
                         "Employee Name",
                         "Employee Code",
@@ -777,17 +777,17 @@ export default function FinanceDashboard() {
                       ].map((col) => (
                         <th
                           key={col}
-                          className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-left border-r border-slate-200 last:border-r-0 whitespace-nowrap"
+                          className="px-4 py-3.5 text-caption font-bold uppercase tracking-wider text-left border-r border-border last:border-r-0 whitespace-nowrap"
                         >
                           {col}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-border">
                     {filteredClaims.length === 0 ? (
                       <tr>
-                        <td colSpan={13} className="px-4 py-12 text-center text-slate-400 font-semibold">
+                        <td colSpan={13} className="px-4 py-12 text-center text-muted-foreground/70 font-semibold">
                           No travel claims match your filter criteria.
                         </td>
                       </tr>
@@ -796,44 +796,44 @@ export default function FinanceDashboard() {
                         <tr
                           key={claim.id}
                           className={`transition-colors hover:bg-blue-50/50 ${
-                            idx % 2 === 0 ? "bg-white" : "bg-slate-50/60"
+                            idx % 2 === 0 ? "bg-card" : "bg-muted/60"
                           }`}
                         >
-                          <td className="px-4 py-3.5 font-bold text-slate-900 whitespace-nowrap">
+                          <td className="px-4 py-3.5 font-bold text-foreground whitespace-nowrap">
                             {claim.employeeName}
                           </td>
-                          <td className="px-4 py-3.5 font-mono text-slate-600 font-semibold whitespace-nowrap">
+                          <td className="px-4 py-3.5 font-mono text-muted-foreground font-semibold whitespace-nowrap">
                             {claim.employeeCode}
                           </td>
                           <td className="px-4 py-3.5 font-mono font-bold text-primary bg-blue-50 px-2 py-0.5 rounded border border-blue-200 whitespace-nowrap">
                             {claim.projectCode}
                           </td>
-                          <td className="px-4 py-3.5 font-semibold text-slate-800 whitespace-nowrap">
+                          <td className="px-4 py-3.5 font-semibold text-foreground whitespace-nowrap">
                             {claim.projectName}
                           </td>
-                          <td className="px-4 py-3.5 font-semibold text-slate-700 whitespace-nowrap">
+                          <td className="px-4 py-3.5 font-semibold text-foreground whitespace-nowrap">
                             {claim.department}
                           </td>
-                          <td className="px-4 py-3.5 text-slate-600 font-mono whitespace-nowrap">
+                          <td className="px-4 py-3.5 text-muted-foreground font-mono whitespace-nowrap">
                             {claim.expenseDate}
                           </td>
                           <td className="px-4 py-3.5 font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 whitespace-nowrap">
                             {claim.expenseType}
                           </td>
-                          <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">{claim.fromLocation}</td>
-                          <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">{claim.toLocation}</td>
-                          <td className="px-4 py-3.5 text-slate-600 max-w-[200px] truncate" title={claim.purpose}>
+                          <td className="px-4 py-3.5 text-foreground whitespace-nowrap">{claim.fromLocation}</td>
+                          <td className="px-4 py-3.5 text-foreground whitespace-nowrap">{claim.toLocation}</td>
+                          <td className="px-4 py-3.5 text-muted-foreground max-w-[200px] truncate" title={claim.purpose}>
                             {claim.purpose}
                           </td>
-                          <td className="px-4 py-3.5 font-mono font-extrabold text-slate-900 bg-blue-50/40 whitespace-nowrap">
+                          <td className="px-4 py-3.5 font-mono font-extrabold text-foreground bg-blue-50/40 whitespace-nowrap">
                             ₹{Number(claim.expenseAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-caption font-extrabold uppercase ${
                                 claim.clientBillable === "Yes"
                                   ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                  : "bg-slate-100 text-slate-600 border border-slate-300"
+                                  : "bg-muted text-muted-foreground border border-border"
                               }`}
                             >
                               {claim.clientBillable}
@@ -856,7 +856,7 @@ export default function FinanceDashboard() {
               </div>
 
               {/* Table Footer */}
-              <div className="px-6 py-3 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500 font-semibold">
+              <div className="px-6 py-3 bg-muted border-t border-border flex items-center justify-between text-xs text-muted-foreground font-semibold">
                 <span>PostgreSQL Travel Claims Master Ledger (`travel_claims`)</span>
                 <span className="font-mono">
                   Total Reimbursable Displayed: ₹
@@ -875,21 +875,21 @@ export default function FinanceDashboard() {
          ════════════════════════════════════════════════════════════════════ */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 bg-foreground/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setIsModalOpen(false)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden my-auto"
+            className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl border border-border overflow-hidden my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-white border-b border-slate-200 p-5 flex items-center justify-between">
+            <div className="bg-card border-b border-border p-5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Plus className="w-5 h-5 text-emerald-600" />
-                <h3 className="text-base font-bold tracking-wide text-slate-900">Add New Travel Claim (PostgreSQL DB)</h3>
+                <h3 className="text-base font-bold tracking-wide text-foreground">Add New Travel Claim (PostgreSQL DB)</h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground/70 hover:text-foreground transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -900,10 +900,10 @@ export default function FinanceDashboard() {
               {masterEmployees.length > 0 && (
                 <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 space-y-2 relative">
                   <div className="flex items-center justify-between">
-                    <label className="font-bold text-emerald-900 uppercase text-[11px] flex items-center gap-1.5">
+                    <label className="font-bold text-emerald-900 uppercase text-caption flex items-center gap-1.5">
                       <UserCheck className="w-4 h-4 text-emerald-700" /> Master Employee Directory Search
                     </label>
-                    <span className="text-[10px] font-bold text-emerald-700 font-mono">
+                    <span className="text-caption font-bold text-emerald-700 font-mono">
                       {masterEmployees.length} Total Employees
                     </span>
                   </div>
@@ -920,7 +920,7 @@ export default function FinanceDashboard() {
                         setIsEmpDropdownOpen(true);
                       }}
                       placeholder="Type employee name or code (e.g. contributor, EMP001)..."
-                      className="w-full pl-9 pr-8 py-2.5 border border-emerald-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-800 shadow-sm"
+                      className="w-full pl-9 pr-8 py-2.5 border border-emerald-300 rounded-lg text-xs font-semibold bg-card focus:outline-none focus:ring-2 focus:ring-emerald-600 text-foreground shadow-sm"
                     />
                     {empSearch && (
                       <button
@@ -930,7 +930,7 @@ export default function FinanceDashboard() {
                           setSelectedEmpObj(null);
                           setIsEmpDropdownOpen(false);
                         }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground p-1"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -939,20 +939,20 @@ export default function FinanceDashboard() {
 
                   {/* Floating Realistic Live Suggestions List Panel */}
                   {isEmpDropdownOpen && (
-                    <div className="absolute left-3 right-3 top-[76px] z-50 bg-white border border-slate-300 rounded-xl shadow-2xl max-h-64 overflow-y-auto divide-y divide-slate-100 animate-in fade-in slide-in-from-top-2 duration-150">
-                      <div className="p-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <div className="absolute left-3 right-3 top-[76px] z-50 bg-card border border-border rounded-xl shadow-2xl max-h-64 overflow-y-auto divide-y divide-border animate-in fade-in slide-in-from-top-2 duration-150">
+                      <div className="p-2 bg-muted border-b border-border flex items-center justify-between text-caption font-bold text-muted-foreground uppercase tracking-wider">
                         <span>Matching Employees ({filteredMasterEmployees.length})</span>
                         <button
                           type="button"
                           onClick={() => setIsEmpDropdownOpen(false)}
-                          className="text-slate-400 hover:text-slate-700 font-bold"
+                          className="text-muted-foreground/70 hover:text-foreground font-bold"
                         >
                           Close ✕
                         </button>
                       </div>
 
                       {filteredMasterEmployees.length === 0 ? (
-                        <div className="p-4 text-center text-slate-400 font-medium">
+                        <div className="p-4 text-center text-muted-foreground/70 font-medium">
                           No employees matching "{empSearch}"
                         </div>
                       ) : (
@@ -963,19 +963,19 @@ export default function FinanceDashboard() {
                             className="p-3 hover:bg-emerald-50 cursor-pointer transition-colors flex items-center justify-between group"
                           >
                             <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs font-mono shadow-sm">
+                              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs font-mono shadow-sm">
                                 {emp.employeeName.substring(0, 2).toUpperCase()}
                               </div>
                               <div>
-                                <p className="font-bold text-slate-900 text-xs group-hover:text-emerald-900">
+                                <p className="font-bold text-foreground text-xs group-hover:text-emerald-900">
                                   {emp.employeeName}
                                 </p>
-                                <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                                <p className="text-caption text-muted-foreground font-medium mt-0.5">
                                   {emp.department} • {emp.designation || "Staff"}
                                 </p>
                               </div>
                             </div>
-                            <span className="font-mono text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">
+                            <span className="font-mono text-caption font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">
                               {emp.employeeCode}
                             </span>
                           </div>
@@ -997,59 +997,59 @@ export default function FinanceDashboard() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Employee Name</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Employee Name</label>
                   <input
                     type="text"
                     required
                     value={formData.employeeName}
                     onChange={(e) => setFormData({ ...formData, employeeName: e.target.value })}
                     placeholder="e.g. Aditya Sharma"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Employee Code</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Employee Code</label>
                   <input
                     type="text"
                     required
                     value={formData.employeeCode}
                     onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value })}
                     placeholder="e.g. E001"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Project Code</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Project Code</label>
                   <input
                     type="text"
                     required
                     value={formData.projectCode}
                     onChange={(e) => setFormData({ ...formData, projectCode: e.target.value })}
                     placeholder="e.g. PRJ-001"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Project Name</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Project Name</label>
                   <input
                     type="text"
                     required
                     value={formData.projectName}
                     onChange={(e) => setFormData({ ...formData, projectName: e.target.value })}
                     placeholder="e.g. Global-ERP"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Department</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Department</label>
                   <select
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-card font-semibold"
                   >
                     {departmentList.map((d) => (
                       <option key={d} value={d}>
@@ -1060,11 +1060,11 @@ export default function FinanceDashboard() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Expense Type</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Expense Type</label>
                   <select
                     value={formData.expenseType}
                     onChange={(e) => setFormData({ ...formData, expenseType: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-card font-semibold"
                   >
                     {expenseTypesList.map((t) => (
                       <option key={t} value={t}>
@@ -1075,42 +1075,42 @@ export default function FinanceDashboard() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">From Location</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">From Location</label>
                   <input
                     type="text"
                     required
                     value={formData.fromLocation}
                     onChange={(e) => setFormData({ ...formData, fromLocation: e.target.value })}
                     placeholder="e.g. Delhi"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">To Location</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">To Location</label>
                   <input
                     type="text"
                     required
                     value={formData.toLocation}
                     onChange={(e) => setFormData({ ...formData, toLocation: e.target.value })}
                     placeholder="e.g. Mumbai"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Expense Date</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Expense Date</label>
                   <input
                     type="date"
                     required
                     value={formData.expenseDate}
                     onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Expense Amount (₹)</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Expense Amount (₹)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -1118,16 +1118,16 @@ export default function FinanceDashboard() {
                     value={formData.expenseAmount}
                     onChange={(e) => setFormData({ ...formData, expenseAmount: Number(e.target.value) })}
                     placeholder="e.g. 8500.00"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary font-mono font-bold"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary font-mono font-bold"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Client Billable</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Client Billable</label>
                   <select
                     value={formData.clientBillable}
                     onChange={(e) => setFormData({ ...formData, clientBillable: e.target.value as "Yes" | "No" })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-card font-semibold"
                   >
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
@@ -1135,29 +1135,29 @@ export default function FinanceDashboard() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase">Purpose of Visit</label>
+                  <label className="block font-bold text-foreground mb-1 uppercase">Purpose of Visit</label>
                   <input
                     type="text"
                     required
                     value={formData.purpose}
                     onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
                     placeholder="e.g. Client review meeting"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-200 flex justify-end gap-3">
+              <div className="pt-4 border-t border-border flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-semibold hover:bg-slate-100 transition-colors"
+                  className="px-4 py-2 border border-border rounded-lg text-foreground font-semibold hover:bg-muted transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-md cursor-pointer"
+                  className="px-5 py-2 bg-primary text-primary-foreground font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-md cursor-pointer"
                 >
                   Save
                 </button>
@@ -1168,7 +1168,7 @@ export default function FinanceDashboard() {
       )}
 
       {activeTab === "billing-collection" && (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
           <PMGFinancialTracker />
         </div>
       )}

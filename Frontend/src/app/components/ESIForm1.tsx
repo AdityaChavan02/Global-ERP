@@ -113,11 +113,11 @@ const initialForm: FormState = {
 // ─── Shared style helpers ─────────────────────────────────────────────────────
 
 const inp =
-  "w-full bg-transparent outline-none font-serif text-[9.5px] text-black px-0.5 py-0";
+  "w-full bg-transparent outline-none font-serif text-caption text-black px-0.5 py-0";
 const txta =
-  "w-full bg-transparent outline-none font-serif text-[9.5px] text-black px-0.5 py-0 resize-none";
+  "w-full bg-transparent outline-none font-serif text-caption text-black px-0.5 py-0 resize-none";
 const cellBorder = "border border-black";
-const th = `${cellBorder} bg-[#eee] font-bold text-[9px] text-center px-1 py-1 align-middle`;
+const th = `${cellBorder} bg-muted font-bold text-caption text-center px-1 py-1 align-middle`;
 
 // ─── Small reusable cells ─────────────────────────────────────────────────────
 
@@ -125,7 +125,7 @@ function Td({ children, className = "", colSpan = 1, rowSpan = 1, style = {} }: 
   children?: React.ReactNode; className?: string; colSpan?: number; rowSpan?: number; style?: React.CSSProperties;
 }) {
   return (
-    <td className={`${cellBorder} px-1 py-0.5 align-top text-[11px] font-serif ${className}`} colSpan={colSpan} rowSpan={rowSpan} style={style}>
+    <td className={`${cellBorder} px-1 py-0.5 align-top text-caption font-serif ${className}`} colSpan={colSpan} rowSpan={rowSpan} style={style}>
       {children}
     </td>
   );
@@ -155,7 +155,7 @@ function PinBoxes({ values, onChange }: { values: string[]; onChange: (v: string
             updated[i] = e.target.value;
             onChange(updated);
           }}
-          className="outline-none text-center font-serif text-[11px] bg-transparent"
+          className="outline-none text-center font-serif text-caption bg-transparent"
           style={{ border: "1px solid #000", width: 18, height: 18 }}
         />
       ))}
@@ -175,7 +175,7 @@ function SegInput({ value, onChange, width, maxLen, placeholder }: {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="outline-none text-center font-serif text-[11px] bg-transparent"
+      className="outline-none text-center font-serif text-caption bg-transparent"
       style={{ border: "1px solid #000", width: width ?? 30, height: 20 }}
     />
   );
@@ -264,43 +264,43 @@ export default function ESIForm1() {
         <div className="flex justify-end no-print mt-5" style={{ width: 820 }}>
           <button
             onClick={() => window.print()}
-            className="bg-[#00509e] hover:bg-[#003f7e] text-white font-bold px-6 py-2 rounded text-sm"
+            className="bg-primary hover:bg-primary text-primary-foreground font-bold px-6 py-2 rounded text-sm"
           >
             🖨 Print / Save as PDF
           </button>
         </div>
       )}
 
-      <div className="esic-page bg-white">
+      <div className="esic-page bg-card">
 
         {/* ── TOP HEADER ── */}
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <div className="w-14 h-14 rounded-full border border-[#555] flex items-center justify-center shrink-0 overflow-hidden bg-white">
+            <div className="w-14 h-14 rounded-full border border-border flex items-center justify-center shrink-0 overflow-hidden bg-card">
               <img src={esicLogo} alt="ESIC logo" className="max-w-full max-h-full object-contain" />
             </div>
-            <span className="font-bold text-[13px]">Employer's Code No.</span>
+            <span className="font-bold text-caption">Employer's Code No.</span>
           </div>
           <input
             type="text"
             value={form.employerCode}
             onChange={(e) => set("employerCode", e.target.value)}
-            className="outline-none font-serif text-[11px] bg-transparent text-center"
+            className="outline-none font-serif text-caption bg-transparent text-center"
             style={{ border: "1px solid #000", width: 300, height: 26 }}
           />
           <div className="text-right">
-            <div className="font-bold text-[13px] tracking-wide">DECLARATION FORM</div>
-            <div className="font-bold text-[12px]">FORM - 1</div>
+            <div className="font-bold text-caption tracking-wide">DECLARATION FORM</div>
+            <div className="font-bold text-caption">FORM - 1</div>
           </div>
         </div>
 
         {/* ── SECTIONS A + B ── */}
-        <table className="w-full border-collapse border border-black text-[11px] font-serif">
+        <table className="w-full border-collapse border border-black text-caption font-serif">
           <tbody>
             <tr>
               {/* ── SECTION A ── */}
               <td className="border border-black align-top p-0" style={{ width: "55%" }}>
-                <div className="font-bold px-1.5 py-1 text-[11px]">(A) Insured Person's Particulars</div>
+                <div className="font-bold px-1.5 py-1 text-caption">(A) Insured Person's Particulars</div>
                 <table className="w-full border-collapse">
                   <tbody>
                     {/* 1 – Insurance No */}
@@ -313,7 +313,7 @@ export default function ESIForm1() {
                     {/* 2 – Name */}
                     <tr>
                       <Td className="font-bold text-center">2</Td>
-                      <Td>Name<br /><span className="text-[10px]">(in block capital)</span></Td>
+                      <Td>Name<br /><span className="text-caption">(in block capital)</span></Td>
                       <Td><input type="text" className={inp} value={form.name} onChange={(e) => set("name", e.target.value)} /></Td>
                     </tr>
 
@@ -331,24 +331,24 @@ export default function ESIForm1() {
                       <Td>
                         <div className="flex items-end gap-3">
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px]">DD</span>
+                            <span className="text-caption">DD</span>
                             <SegInput value={form.dobDD} onChange={(v) => set("dobDD", v)} width={28} maxLen={2} />
                           </div>
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px]">MM</span>
+                            <span className="text-caption">MM</span>
                             <SegInput value={form.dobMM} onChange={(v) => set("dobMM", v)} width={28} maxLen={2} />
                           </div>
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px]">YY</span>
+                            <span className="text-caption">YY</span>
                             <SegInput value={form.dobYY} onChange={(v) => set("dobYY", v)} width={38} maxLen={4} />
                           </div>
-                          <div className="ml-2 text-[10.5px] flex flex-col gap-1">
+                          <div className="ml-2 text-caption flex flex-col gap-1">
                             <div>
                               <span className="font-bold mr-1">5. Marital Status</span>
                               <select
                                 value={form.maritalStatus}
                                 onChange={(e) => set("maritalStatus", e.target.value)}
-                                className="outline-none font-serif text-[11px] bg-transparent"
+                                className="outline-none font-serif text-caption bg-transparent"
                                 style={{ border: "1px solid #000" }}
                               >
                                 <option value=""></option>
@@ -362,7 +362,7 @@ export default function ESIForm1() {
                               <select
                                 value={form.sex}
                                 onChange={(e) => set("sex", e.target.value)}
-                                className="outline-none font-serif text-[11px] bg-transparent"
+                                className="outline-none font-serif text-caption bg-transparent"
                                 style={{ border: "1px solid #000" }}
                               >
                                 <option value=""></option>
@@ -380,25 +380,25 @@ export default function ESIForm1() {
                       <Td colSpan={3} className="p-0">
                         <div className="flex">
                           <div className="flex-1 border-r border-black px-1.5 py-1.5">
-                            <div className="font-bold text-[10.5px] mb-1">7 &nbsp;Present Address</div>
+                            <div className="font-bold text-caption mb-1">7 &nbsp;Present Address</div>
                             <textarea className={txta} rows={3} value={form.presentAddress} onChange={(e) => set("presentAddress", e.target.value)} />
-                            <div className="flex items-center gap-1 mt-1 text-[10.5px]">
+                            <div className="flex items-center gap-1 mt-1 text-caption">
                               <span>Pin :</span>
                               <PinBoxes values={form.presentPin} onChange={(v) => set("presentPin", v)} />
                             </div>
-                            <div className="mt-1 text-[10.5px] flex items-center gap-1">
+                            <div className="mt-1 text-caption flex items-center gap-1">
                               <span>e-mail address</span>
                               <input type="email" className={inp} style={{ width: 140 }} value={form.presentEmail} onChange={(e) => set("presentEmail", e.target.value)} />
                             </div>
                           </div>
                           <div className="flex-1 px-1.5 py-1.5">
-                            <div className="font-bold text-[10.5px] mb-1">8. Permanent Address</div>
+                            <div className="font-bold text-caption mb-1">8. Permanent Address</div>
                             <textarea className={txta} rows={3} value={form.permanentAddress} onChange={(e) => set("permanentAddress", e.target.value)} />
-                            <div className="flex items-center gap-1 mt-1 text-[10.5px]">
+                            <div className="flex items-center gap-1 mt-1 text-caption">
                               <span>Pin :</span>
                               <PinBoxes values={form.permanentPin} onChange={(v) => set("permanentPin", v)} />
                             </div>
-                            <div className="mt-1 text-[10.5px] flex items-center gap-1">
+                            <div className="mt-1 text-caption flex items-center gap-1">
                               <span>e-mail address</span>
                               <input type="email" className={inp} style={{ width: 140 }} value={form.permanentEmail} onChange={(e) => set("permanentEmail", e.target.value)} />
                             </div>
@@ -411,11 +411,11 @@ export default function ESIForm1() {
                     <tr>
                       <Td colSpan={3} className="p-0">
                         <div className="flex">
-                          <div className="flex-1 border-r border-black px-1.5 py-1.5 text-[10.5px] flex items-center gap-1">
+                          <div className="flex-1 border-r border-black px-1.5 py-1.5 text-caption flex items-center gap-1">
                             <span className="font-bold whitespace-nowrap">Branch office:</span>
                             <input type="text" className={inp} value={form.branchOffice} onChange={(e) => set("branchOffice", e.target.value)} />
                           </div>
-                          <div className="flex-1 px-1.5 py-1.5 text-[10.5px] flex items-center gap-1">
+                          <div className="flex-1 px-1.5 py-1.5 text-caption flex items-center gap-1">
                             <span className="font-bold whitespace-nowrap">Dispensary :</span>
                             <input type="text" className={inp} value={form.dispensary} onChange={(e) => set("dispensary", e.target.value)} />
                           </div>
@@ -428,7 +428,7 @@ export default function ESIForm1() {
 
               {/* ── SECTION B ── */}
               <td className="border border-black align-top p-0" style={{ width: "45%" }}>
-                <div className="font-bold px-1.5 py-1 text-[11px]">(B) Employer's Particulars</div>
+                <div className="font-bold px-1.5 py-1 text-caption">(B) Employer's Particulars</div>
                 <table className="w-full border-collapse">
                   <tbody>
                     {/* 10 – Date of Appointment */}
@@ -439,15 +439,15 @@ export default function ESIForm1() {
                       <Td>
                         <div className="flex items-end gap-2">
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px]">Day</span>
+                            <span className="text-caption">Day</span>
                             <SegInput value={form.dobApptDay} onChange={(v) => set("dobApptDay", v)} width={30} maxLen={2} />
                           </div>
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px]">Month</span>
+                            <span className="text-caption">Month</span>
                             <SegInput value={form.dobApptMonth} onChange={(v) => set("dobApptMonth", v)} width={36} maxLen={2} />
                           </div>
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[9px]">Year</span>
+                            <span className="text-caption">Year</span>
                             <SegInput value={form.dobApptYear} onChange={(v) => set("dobApptYear", v)} width={44} maxLen={4} />
                           </div>
                         </div>
@@ -457,7 +457,7 @@ export default function ESIForm1() {
                     {/* 11 – Employer Name & Address */}
                     <tr>
                       <Td colSpan={2}>
-                        <div className="font-bold text-[10px] mb-0.5">11. Name &amp; Address of the employer</div>
+                        <div className="font-bold text-caption mb-0.5">11. Name &amp; Address of the employer</div>
                         <textarea className={txta} rows={2} value={form.employerNameAddress} onChange={(e) => set("employerNameAddress", e.target.value)} />
                       </Td>
                     </tr>
@@ -465,19 +465,19 @@ export default function ESIForm1() {
                     {/* 12 – Previous Employment */}
                     <tr>
                       <Td colSpan={2}>
-                        <div className="font-bold text-[10px] mb-1">
+                        <div className="font-bold text-caption mb-1">
                           12. &nbsp;In case of any previous employment<br />
                           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;please fillup the details as under:-
                         </div>
-                        <div className="flex items-center gap-1 text-[10px] mb-0.5">
+                        <div className="flex items-center gap-1 text-caption mb-0.5">
                           <span>Previous Ins. No.</span>
                           <input type="text" className={inp} style={{ width: 160 }} value={form.previousInsNo} onChange={(e) => set("previousInsNo", e.target.value)} />
                         </div>
-                        <div className="flex items-center gap-1 text-[10px] mb-0.5">
+                        <div className="flex items-center gap-1 text-caption mb-0.5">
                           <span>Emplrs. Code No.</span>
                           <input type="text" className={inp} style={{ width: 150 }} value={form.previousEmpCode} onChange={(e) => set("previousEmpCode", e.target.value)} />
                         </div>
-                        <div className="font-bold text-[10px] mb-0.5">Name &amp; Address of the previous employer</div>
+                        <div className="font-bold text-caption mb-0.5">Name &amp; Address of the previous employer</div>
                         <textarea className={txta} rows={2} value={form.previousEmployerAddress} onChange={(e) => set("previousEmployerAddress", e.target.value)} />
                       </Td>
                     </tr>
@@ -489,10 +489,10 @@ export default function ESIForm1() {
         </table>
 
         {/* ── SECTION C: Nominee ── */}
-        <div className="mt-1 text-[9px] italic mb-0.5">
+        <div className="mt-1 text-caption italic mb-0.5">
           (c) Details of the nominee u/s 71 of ESI Act1948 / Rule 56(2) of ESI (Central) Rules 1950 for payment of cash benefit in the event of death
         </div>
-        <table className="w-full border-collapse border border-black text-[9.5px] font-serif">
+        <table className="w-full border-collapse border border-black text-caption font-serif">
           <thead>
             <tr>
               <Th style={{ width: "33%" }}>Name of the Nominee</Th>
@@ -518,25 +518,25 @@ export default function ESIForm1() {
         </table>
 
         {/* Declaration */}
-        <div className="mt-1 text-[9px] leading-snug text-justify">
+        <div className="mt-1 text-caption leading-snug text-justify">
           I hereby declare that the above particulars have been given by me and are correct to the best of my knowledge and belief. &nbsp;I also undertake to
           intimate to the corporation any change in the membership of my family within 15 days of such change having occurred.
         </div>
-        <div className="mt-1 font-bold text-[9px]">Counter Signature of the Employer</div>
+        <div className="mt-1 font-bold text-caption">Counter Signature of the Employer</div>
         <div className="flex justify-between mt-2">
-          <div className="text-[9px] text-center">
+          <div className="text-caption text-center">
             <SigLine width={180} /><br />
             <span>Signature with Seal</span>
           </div>
-          <div className="text-[9px] text-center">
+          <div className="text-caption text-center">
             <SigLine width={180} /><br />
             <span>Signature / T.I. of I P</span>
           </div>
         </div>
 
         {/* ── SECTION D: Family Particulars ── */}
-        <div className="mt-2 font-bold text-[9.5px] mb-0.5">(D) FAMILY PARTICULARS OF INSURED PERSON</div>
-        <table className="w-full border-collapse border border-black text-[10.5px] font-serif">
+        <div className="mt-2 font-bold text-caption mb-0.5">(D) FAMILY PARTICULARS OF INSURED PERSON</div>
+        <table className="w-full border-collapse border border-black text-caption font-serif">
           <thead>
             <tr>
               <Th rowSpan={2} style={{ width: "5%" }}>Sl.<br />No.</Th>
@@ -577,9 +577,9 @@ export default function ESIForm1() {
         <div className="flex gap-4 justify-between items-start mt-2">
           {/* TI Card */}
           <div className="flex-1">
-            <div className="text-center font-bold text-[9.5px]">ESI CORPORATION</div>
-            <div className="text-center text-[9px] mb-0.5">Temporary Identity Card</div>
-            <table className="w-full border-collapse border border-black text-[10.5px] font-serif">
+            <div className="text-center font-bold text-caption">ESI CORPORATION</div>
+            <div className="text-center text-caption mb-0.5">Temporary Identity Card</div>
+            <table className="w-full border-collapse border border-black text-caption font-serif">
               <tbody>
                 <tr>
                   <td className={`${cellBorder} font-bold px-1 py-0.5 whitespace-nowrap w-[130px]`}>Name</td>
@@ -613,11 +613,11 @@ export default function ESIForm1() {
                 </tr>
               </tbody>
             </table>
-            <div className="text-[9px] mt-0.5">
+            <div className="text-caption mt-0.5">
               Validity<br />
               Dated &nbsp;<SigLine width={120} />
             </div>
-            <div className="flex justify-between mt-1.5 text-[9px]">
+            <div className="flex justify-between mt-1.5 text-caption">
               <div className="text-center">
                 <SigLine width={120} /><br />
                 <span>Signature / T.I. of I P</span>
@@ -631,7 +631,7 @@ export default function ESIForm1() {
 
           {/* Photo + valid notice */}
           <div className="text-right shrink-0" style={{ width: 160 }}>
-            <div className="text-[9px] mb-1">Valid for 3 months from date of appointment</div>
+            <div className="text-caption mb-1">Valid for 3 months from date of appointment</div>
             <div
               className="border border-black flex items-center justify-center cursor-pointer ml-auto relative overflow-hidden"
               style={{ width: 85, height: 100, fontSize: 8.5, color: "#555", textAlign: "center" }}

@@ -113,8 +113,8 @@ export default function MasterVendorsTable({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-800">Vendor Master Data</h2>
-          <p className="text-xs text-gray-400 mt-0.5">Approved vendor records — permanent ERP master database</p>
+          <h2 className="text-base font-semibold text-foreground">Vendor Master Data</h2>
+          <p className="text-xs text-muted-foreground/70 mt-0.5">Approved vendor records — permanent ERP master database</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -124,19 +124,19 @@ export default function MasterVendorsTable({
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span className="text-xs font-semibold">Export</span>
           </button>
-          <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 uppercase tracking-wide">
+          <span className="text-caption font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200 uppercase tracking-wide">
             {totalVendors} vendors
           </span>
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4">
+      <div className="bg-card rounded-lg border border-border shadow-sm p-4">
         <div className="flex flex-wrap gap-3 items-end">
           <div className="flex-1 min-w-[220px]">
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Search</label>
+            <label className="block text-caption font-bold text-muted-foreground/70 uppercase tracking-wider mb-1.5">Search</label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input type="text" value={masterSearch} onChange={(e) => setMasterSearch(e.target.value)} placeholder="Vendor ID, name, GST, contact..." className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
+              <input type="text" value={masterSearch} onChange={(e) => setMasterSearch(e.target.value)} placeholder="Vendor ID, name, GST, contact..." className="w-full pl-9 pr-3 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90" />
             </div>
           </div>
           {[
@@ -145,48 +145,48 @@ export default function MasterVendorsTable({
             { label: "City", value: masterCityFilter, set: setMasterCityFilter, options: availableCities },
           ].map(({ label, value, set, options }) => (
             <div key={label}>
-              <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">{label}</label>
-              <select value={value} onChange={(e) => set(e.target.value)} className="pl-3 pr-8 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 bg-white appearance-none">
+              <label className="block text-caption font-bold text-muted-foreground/70 uppercase tracking-wider mb-1.5">{label}</label>
+              <select value={value} onChange={(e) => set(e.target.value)} className="pl-3 pr-8 py-2 border border-border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 bg-card appearance-none">
                 <option value="All">All</option>
                 {options.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </div>
           ))}
           {(masterSearch || [masterCategoryFilter, masterTypeFilter, masterCityFilter].some((v) => v !== "All")) && (
-            <button onClick={() => { setMasterSearch(""); setMasterCategoryFilter("All"); setMasterTypeFilter("All"); setMasterCityFilter("All"); }} className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-500 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+            <button onClick={() => { setMasterSearch(""); setMasterCategoryFilter("All"); setMasterTypeFilter("All"); setMasterCityFilter("All"); }} className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-muted-foreground border border-border rounded-md hover:bg-muted transition-colors">
               <X className="w-3.5 h-3.5" />Clear
             </button>
           )}
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-card rounded-lg border border-border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-primary">
                 {["Vendor ID", "Vendor Name", "Vendor Category", "GST Number", "Contact Person", "Contact Details"].map((col) => (
-                  <th key={col} className="px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-left">{col}</th>
+                  <th key={col} className="px-4 py-3 text-caption font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-left">{col}</th>
                 ))}
                 {renderActions && (
-                  <th className="px-4 py-3 text-[10px] font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-right">Actions</th>
+                  <th className="px-4 py-3 text-caption font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-right">Actions</th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={renderActions ? 7 : 6} className="px-4 py-8 text-center text-sm text-gray-500">Loading master vendors...</td></tr>
+                <tr><td colSpan={renderActions ? 7 : 6} className="px-4 py-8 text-center text-sm text-muted-foreground">Loading master vendors...</td></tr>
               ) : masterVendors.length === 0 ? (
-                <tr><td colSpan={renderActions ? 7 : 6} className="px-4 py-16 text-center"><Search className="w-10 h-10 text-gray-200 mx-auto mb-3" /><p className="text-sm text-gray-400">No vendors match your filters</p></td></tr>
+                <tr><td colSpan={renderActions ? 7 : 6} className="px-4 py-16 text-center"><Search className="w-10 h-10 text-muted-foreground/50 mx-auto mb-3" /><p className="text-sm text-muted-foreground/70">No vendors match your filters</p></td></tr>
               ) : (
                 masterVendors.map((vendor, index) => (
-                  <tr key={vendor.id} className={`transition-colors hover:bg-blue-50/20 ${index % 2 === 0 ? "bg-white" : "bg-gray-50/40"}`}>
+                  <tr key={vendor.id} className={`transition-colors hover:bg-blue-50/20 ${index % 2 === 0 ? "bg-card" : "bg-muted/40"}`}>
                     <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-primary bg-blue-50 px-2 py-1 rounded border border-blue-200">{vendor.vendorId}</span></td>
-                    <td className="px-4 py-3.5"><div className="font-semibold text-gray-900">{vendor.vendorName}</div><div className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{vendor.city}</div></td>
-                    <td className="px-4 py-3.5"><span className="text-[11px] bg-primary/8 text-primary font-bold px-2 py-0.5 rounded">{vendor.vendorCategory}</span><div className="text-[10px] text-gray-500 mt-1.5 font-medium">{vendor.vendorType}</div></td>
-                    <td className="px-4 py-3.5"><span className="font-mono text-[11px] text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{vendor.gstNumber}</span></td>
-                    <td className="px-4 py-3.5"><div className="text-xs font-medium text-gray-800">{vendor.contactPerson}</div></td>
-                    <td className="px-4 py-3.5"><div className="text-xs text-gray-700">{vendor.contactPhone}</div><div className="text-[11px] text-gray-400 mt-0.5">{vendor.contactEmail}</div></td>
+                    <td className="px-4 py-3.5"><div className="font-semibold text-foreground">{vendor.vendorName}</div><div className="text-caption text-muted-foreground/70 mt-0.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{vendor.city}</div></td>
+                    <td className="px-4 py-3.5"><span className="text-caption bg-primary/8 text-primary font-bold px-2 py-0.5 rounded">{vendor.vendorCategory}</span><div className="text-caption text-muted-foreground mt-1.5 font-medium">{vendor.vendorType}</div></td>
+                    <td className="px-4 py-3.5"><span className="font-mono text-caption text-foreground bg-muted px-2 py-0.5 rounded">{vendor.gstNumber}</span></td>
+                    <td className="px-4 py-3.5"><div className="text-xs font-medium text-foreground">{vendor.contactPerson}</div></td>
+                    <td className="px-4 py-3.5"><div className="text-xs text-foreground">{vendor.contactPhone}</div><div className="text-caption text-muted-foreground/70 mt-0.5">{vendor.contactEmail}</div></td>
                     {renderActions && (
                       <td className="px-4 py-3.5 text-right">
                         {renderActions(vendor)}
@@ -199,12 +199,12 @@ export default function MasterVendorsTable({
           </table>
         </div>
         {totalVendors > 0 && (
-          <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/60 flex items-center justify-between">
-            <p className="text-xs text-gray-400">Showing <strong className="text-gray-600">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, totalVendors)}</strong> of <strong className="text-gray-600">{totalVendors}</strong> vendors</p>
+          <div className="px-5 py-3 border-t border-border bg-muted/60 flex items-center justify-between">
+            <p className="text-xs text-muted-foreground/70">Showing <strong className="text-muted-foreground">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, totalVendors)}</strong> of <strong className="text-muted-foreground">{totalVendors}</strong> vendors</p>
             <div className="flex items-center gap-1">
-              <button onClick={() => setMasterPage(p => Math.max(1, p - 1))} disabled={masterPage === 1} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
-              <span className="px-3 py-1 text-xs bg-primary text-white rounded font-bold">{masterPage} of {totalPages}</span>
-              <button onClick={() => setMasterPage(p => Math.min(totalPages, p + 1))} disabled={masterPage === totalPages} className="px-3 py-1 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+              <button onClick={() => setMasterPage(p => Math.max(1, p - 1))} disabled={masterPage === 1} className="px-3 py-1 text-xs border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+              <span className="px-3 py-1 text-xs bg-primary text-primary-foreground rounded font-bold">{masterPage} of {totalPages}</span>
+              <button onClick={() => setMasterPage(p => Math.min(totalPages, p + 1))} disabled={masterPage === totalPages} className="px-3 py-1 text-xs border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
             </div>
           </div>
         )}

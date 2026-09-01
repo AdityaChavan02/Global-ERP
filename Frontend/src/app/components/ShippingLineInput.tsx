@@ -70,12 +70,12 @@ export const ShippingLineInput: React.FC<ShippingLineInputProps> = ({
         autoComplete="off"
       />
       {open && filtered.length > 0 && (
-        <ul className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg text-sm">
+        <ul className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-border bg-card shadow-lg text-sm">
           {filtered.map((line) => (
             <li
               key={line}
               onMouseDown={() => { setQuery(line); onChange(line); setOpen(false); }}
-              className="cursor-pointer px-3 py-2 hover:bg-primary/90 hover:text-white"
+              className="cursor-pointer px-3 py-2 hover:bg-primary/90 hover:text-primary-foreground"
             >
               {line}
             </li>

@@ -266,7 +266,7 @@ export default function LeaveHrms() {
           <TabsTrigger value="approvals">
             Approvals
             {queue.length > 0 && (
-              <Badge className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-[10px] bg-red-500 text-white border-0">
+              <Badge className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption bg-red-500 text-primary-foreground border-0">
                 {queue.length}
               </Badge>
             )}
@@ -354,7 +354,7 @@ export default function LeaveHrms() {
                       <div key={b.id} className="rounded-lg border border-border p-3">
                         <div className="text-xs text-muted-foreground">{LEAVE_TYPE_LABELS[b.leaveType]}</div>
                         <div className="text-xl font-semibold text-foreground">{available}</div>
-                        <div className="text-[11px] text-muted-foreground mt-1">
+                        <div className="text-caption text-muted-foreground mt-1">
                           {b.pending > 0 ? `${b.pending} pending` : "days available"}
                         </div>
                       </div>

@@ -66,7 +66,7 @@ const BADGE: Record<string, string> = {
   "Drum":    "bg-purple-100 text-purple-700 border-purple-200",
   "IBC":     "bg-indigo-100 text-indigo-700 border-indigo-200",
   "Roll":    "bg-teal-100 text-teal-700 border-teal-200",
-  "Bulk":    "bg-stone-200 text-stone-700 border-stone-300",
+  "Bulk":    "bg-secondary text-foreground border-border",
   "Special": "bg-rose-100 text-rose-700 border-rose-200",
 };
 
@@ -187,26 +187,26 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
         onClick={() => setOpen((o) => !o)}
         className={`
           flex w-full items-center justify-between gap-1 rounded-lg border
-          ${open ? "border-primary ring-2 ring-primary/20" : "border-gray-300"}
-          bg-white text-left px-3 py-2 text-sm transition-colors hover:border-primary/90
+          ${open ? "border-primary ring-2 ring-primary/20" : "border-border"}
+          bg-card text-left px-3 py-2 text-sm transition-colors hover:border-primary/90
           ${className}
         `}
       >
         {selected ? (
           <span className="flex items-center gap-2 min-w-0">
             <span
-              className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide
-                ${BADGE[selected.category] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}
+              className={`shrink-0 rounded border px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide
+                ${BADGE[selected.category] ?? "bg-muted text-muted-foreground border-border"}`}
             >
               {selected.category}
             </span>
-            <span className="truncate font-medium text-gray-800">{selected.name}</span>
+            <span className="truncate font-medium text-foreground">{selected.name}</span>
           </span>
         ) : (
-          <span className="text-gray-400">7. Package Type</span>
+          <span className="text-muted-foreground/70">7. Package Type</span>
         )}
         <svg
-          className={`shrink-0 h-4 w-4 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 h-4 w-4 text-muted-foreground/70 transition-transform ${open ? "rotate-180" : ""}`}
           fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"
         >
           <polyline points="6 9 12 15 18 9" />
@@ -216,17 +216,17 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
       {/* ── Dropdown panel via Portal ── */}
       {open && createPortal(
         <div
-          className="package-type-portal-panel rounded-xl border border-gray-200 bg-white shadow-2xl flex flex-col overflow-hidden text-gray-800"
+          className="package-type-portal-panel rounded-xl border border-border bg-card shadow-2xl flex flex-col overflow-hidden text-foreground"
           style={portalStyle}
         >
           {/* Header + Search */}
-          <div className="sticky top-0 z-10 bg-primary px-4 py-2.5 text-white rounded-t-xl shrink-0">
+          <div className="sticky top-0 z-10 bg-primary px-4 py-2.5 text-primary-foreground rounded-t-xl shrink-0">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold uppercase tracking-widest">Select Package Type</span>
-              <button type="button" onClick={() => setOpen(false)} className="text-white/60 hover:text-white text-lg leading-none font-bold">×</button>
+              <button type="button" onClick={() => setOpen(false)} className="text-primary-foreground/60 hover:text-primary-foreground text-lg leading-none font-bold">×</button>
             </div>
             <div className="relative">
-              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/50"
+              <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-primary-foreground/50"
                 fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
               </svg>
@@ -236,8 +236,8 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search package type…"
-                className="w-full rounded-lg bg-white/15 pl-8 pr-3 py-1.5 text-xs text-white placeholder-white/50
-                           border border-white/20 focus:outline-none focus:border-white/50"
+                className="w-full rounded-lg bg-card/15 pl-8 pr-3 py-1.5 text-xs text-primary-foreground placeholder-white/50
+                           border border-card/20 focus:outline-none focus:border-card/50"
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -247,7 +247,7 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
           {/* Scrollable list */}
           <div className="overflow-y-auto flex-1 max-h-[300px]">
             {filtered.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm text-gray-400">
+              <div className="px-4 py-6 text-center text-sm text-muted-foreground/70">
                 No package types match "{search}"
               </div>
             ) : (
@@ -257,15 +257,15 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
                 return (
                   <div key={cat}>
                     {/* Category heading */}
-                    <div className="px-4 py-1.5 bg-gray-50 border-b border-gray-200 sticky top-0 z-[1]">
+                    <div className="px-4 py-1.5 bg-muted border-b border-border sticky top-0 z-[1]">
                       <span className="flex items-center gap-2">
                         <span
-                          className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide
-                            ${BADGE[cat] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}
+                          className={`rounded border px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide
+                            ${BADGE[cat] ?? "bg-muted text-muted-foreground border-border"}`}
                         >
                           {cat}
                         </span>
-                        <span className="text-[10px] text-gray-400">{items.length} type{items.length > 1 ? "s" : ""}</span>
+                        <span className="text-caption text-muted-foreground/70">{items.length} type{items.length > 1 ? "s" : ""}</span>
                       </span>
                     </div>
                     {/* Items */}
@@ -277,21 +277,21 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
                           type="button"
                           onClick={() => select(spec)}
                           className={`
-                            w-full text-left px-4 py-2 border-b border-gray-100 last:border-0
+                            w-full text-left px-4 py-2 border-b border-border last:border-0
                             flex items-center gap-3 transition-colors group
                             ${isSelected
-                              ? "bg-primary/5 border-l-4 border-l-[#010073]"
+                              ? "bg-primary/5 border-l-4 border-l-primary"
                               : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                           `}
                         >
                           <span
                             className={`text-sm leading-snug flex-1
-                              ${isSelected ? "text-primary font-semibold" : "text-gray-700 group-hover:text-primary/90"}`}
+                              ${isSelected ? "text-primary font-semibold" : "text-foreground group-hover:text-primary/90"}`}
                           >
                             {spec.name}
                           </span>
                           {isSelected && (
-                            <span className="text-[10px] text-primary font-bold shrink-0">✓</span>
+                            <span className="text-caption text-primary font-bold shrink-0">✓</span>
                           )}
                         </button>
                       );

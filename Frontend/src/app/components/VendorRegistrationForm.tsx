@@ -105,9 +105,9 @@ const NDA_STEP = {
 // ─── Small shared UI ──────────────────────────────────────────────────────────
 
 const inputCls =
-  "w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-sm bg-white transition-colors placeholder:text-gray-300";
+  "w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-sm bg-card transition-colors placeholder:text-muted-foreground/70";
 
-const labelCls = "block text-[11px] font-semibold text-gray-500 mb-1.5 uppercase tracking-wider";
+const labelCls = "block text-caption font-semibold text-muted-foreground mb-1.5 uppercase tracking-wider";
 
 function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -133,21 +133,21 @@ function SectionHead({
     <div className="mb-7">
       <div className="flex items-center gap-3">
         <span
-          className="w-7 h-7 rounded-md flex items-center justify-center text-white text-[11px] font-semibold flex-shrink-0"
+          className="w-7 h-7 rounded-md flex items-center justify-center text-primary-foreground text-caption font-semibold flex-shrink-0"
           style={{ background: accent }}
         >
           {letter}
         </span>
-        <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       </div>
-      {desc && <p className="mt-1.5 text-[13px] text-gray-500 leading-relaxed ml-10">{desc}</p>}
+      {desc && <p className="mt-1.5 text-caption text-muted-foreground leading-relaxed ml-10">{desc}</p>}
     </div>
   );
 }
 
 function SubHead({ title }: { title: string }) {
   return (
-    <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider pb-2 border-b border-gray-100 mb-4">
+    <div className="text-caption font-semibold text-muted-foreground/70 uppercase tracking-wider pb-2 border-b border-border mb-4">
       {title}
     </div>
   );
@@ -585,10 +585,10 @@ export default function VendorRegistrationForm({
           </FieldGroup>
         ))}
         {companyProfile.gstDetails.map((gst, idx) => (
-          <div key={idx} className="md:col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-5 relative border p-4 rounded-xl bg-gray-50/50 border-gray-200">
+          <div key={idx} className="md:col-span-2 xl:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-5 relative border p-4 rounded-xl bg-muted/50 border-border">
             {idx > 0 && (
               <button type="button" onClick={() => setCompanyProfile(prev => ({ ...prev, gstDetails: prev.gstDetails.filter((_, i) => i !== idx) }))}
-                className="absolute -top-3 -right-3 w-7 h-7 bg-white rounded-full border shadow flex items-center justify-center text-red-500 hover:bg-red-50">
+                className="absolute -top-3 -right-3 w-7 h-7 bg-card rounded-full border shadow flex items-center justify-center text-red-500 hover:bg-red-50">
                 &times;
               </button>
             )}
@@ -606,7 +606,7 @@ export default function VendorRegistrationForm({
         ))}
         <div className="md:col-span-2 xl:col-span-3 flex justify-start -mt-2">
            <button type="button" onClick={() => setCompanyProfile(prev => ({ ...prev, gstDetails: [...prev.gstDetails, { gstin: "", location: "" }] }))}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-colors hover:bg-gray-50"
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
               style={{ borderColor: ACCENT, color: ACCENT }}>
               <Plus className="w-3 h-3" /> Add another GSTIN
            </button>
@@ -649,20 +649,20 @@ export default function VendorRegistrationForm({
         ))}
         <FieldGroup label="Cancelled Cheque Copy">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between p-2.5 border border-gray-200 rounded-lg bg-gray-50/50">
+            <div className="flex items-center justify-between p-2.5 border border-border rounded-lg bg-muted/50">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-gray-500" />
-                <span className="text-xs font-semibold text-gray-700">Cheque Copy <span className="text-red-500">*</span></span>
+                <FileText className="w-4 h-4 text-muted-foreground" />
+                <span className="text-xs font-semibold text-foreground">Cheque Copy <span className="text-red-500">*</span></span>
               </div>
               <div className="flex items-center gap-3">
                 {uploadedFiles["CancelledCheque"] && (
-                  <span className="text-[10px] text-gray-500 truncate max-w-[120px]" title={getUploadedFileName(uploadedFiles["CancelledCheque"]) || ""}>
+                  <span className="text-caption text-muted-foreground truncate max-w-[120px]" title={getUploadedFileName(uploadedFiles["CancelledCheque"]) || ""}>
                     {getUploadedFileName(uploadedFiles["CancelledCheque"])}
                   </span>
                 )}
                 <button type="button" onClick={() => fileInputRefs.current["CancelledCheque"]?.click()}
                   disabled={uploadingFiles["CancelledCheque"]}
-                  className="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold rounded border bg-white hover:bg-gray-50 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1 text-caption font-semibold rounded border bg-card hover:bg-muted transition-colors"
                   style={{ borderColor: NAV, color: NAV }}>
                   {uploadedFiles["CancelledCheque"] ? <RefreshCw className="w-3 h-3" /> : <Upload className="w-3 h-3" />}
                   {uploadingFiles["CancelledCheque"] ? "..." : (uploadedFiles["CancelledCheque"] ? "Replace" : "Upload")}
@@ -700,17 +700,17 @@ export default function VendorRegistrationForm({
                 className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all select-none ${
                   checked
                     ? "border-primary bg-primary/5 shadow-sm"
-                    : "border-gray-200 hover:border-gray-300 bg-white"
+                    : "border-border hover:border-border bg-card"
                 }`}>
                 <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-colors ${
-                  checked ? "bg-primary border-primary" : "border-gray-300"
+                  checked ? "bg-primary border-primary" : "border-border"
                 }`}>
-                  {checked && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />}
+                  {checked && <Check className="w-2.5 h-2.5 text-primary-foreground" strokeWidth={3} />}
                 </div>
                 <input type="checkbox" checked={checked}
                   onChange={(e) => setNOB(key, e.target.checked ? "Yes" : "")}
                   className="hidden" />
-                <span className={`text-xs font-semibold ${checked ? "text-primary" : "text-gray-700"}`}>
+                <span className={`text-xs font-semibold ${checked ? "text-primary" : "text-foreground"}`}>
                   {label}
                 </span>
               </label>
@@ -718,7 +718,7 @@ export default function VendorRegistrationForm({
           })}
         </div>
         <div className="mt-4">
-          <label className="text-xs font-semibold text-gray-700 mb-2 block">Other Categories</label>
+          <label className="text-xs font-semibold text-foreground mb-2 block">Other Categories</label>
           <div className="space-y-3">
             {natureOfBusiness.otherCategories.map((cat, idx) => (
               <div key={idx} className="flex items-center gap-3 w-full max-w-md">
@@ -732,7 +732,7 @@ export default function VendorRegistrationForm({
               </div>
             ))}
             <button type="button" onClick={() => setNatureOfBusiness(prev => ({ ...prev, otherCategories: [...prev.otherCategories, ""] }))}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-colors hover:bg-gray-50"
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
               style={{ borderColor: ACCENT, color: ACCENT }}>
               <Plus className="w-3 h-3" /> Add Other Category
             </button>
@@ -745,13 +745,13 @@ export default function VendorRegistrationForm({
   const renderExperience = () => (
     <>
       <SectionHead letter="D" title="Experience details" desc="Up to four representative projects. Contract value in INR." />
-      <div className="overflow-x-auto rounded-xl border border-gray-200">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr style={{ background: NAV }}>
-              <th className="px-4 py-3 text-left text-white font-medium text-xs whitespace-nowrap" style={{ minWidth: 160 }}>Field</th>
+              <th className="px-4 py-3 text-left text-primary-foreground font-medium text-xs whitespace-nowrap" style={{ minWidth: 160 }}>Field</th>
               {["Client 1", "Client 2", "Client 3", "Client 4"].map((c) => (
-                <th key={c} className="px-4 py-3 text-center text-white font-medium text-xs whitespace-nowrap" style={{ minWidth: 170 }}>{c}</th>
+                <th key={c} className="px-4 py-3 text-center text-primary-foreground font-medium text-xs whitespace-nowrap" style={{ minWidth: 170 }}>{c}</th>
               ))}
             </tr>
           </thead>
@@ -765,17 +765,17 @@ export default function VendorRegistrationForm({
               ["Year", "year", "text"],
               ["Completion status", "completionStatus", "text"],
             ] as [string, string, string][]).map(([label, key, type], ri) => (
-              <tr key={key} className={ri % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
-                <td className="px-4 py-2.5 font-semibold text-gray-500 text-xs border-r border-gray-100 whitespace-nowrap">{label}</td>
+              <tr key={key} className={ri % 2 === 0 ? "bg-card" : "bg-muted/60"}>
+                <td className="px-4 py-2.5 font-semibold text-muted-foreground text-xs border-r border-border whitespace-nowrap">{label}</td>
                 {experience.map((exp, ci) => (
-                  <td key={ci} className="px-2 py-2 border-l border-gray-100">
+                  <td key={ci} className="px-2 py-2 border-l border-border">
                     <input type={type} value={(exp as any)[key]}
                       onChange={(e) => {
                         const updated = [...experience];
                         updated[ci] = { ...updated[ci], [key]: e.target.value };
                         setExperience(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300"
+                      className="w-full px-2.5 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70"
                       placeholder="—" />
                   </td>
                 ))}
@@ -790,13 +790,13 @@ export default function VendorRegistrationForm({
   const renderFinancial = () => (
     <>
       <SectionHead letter="E" title="Financial details" desc="Annual turnover and net profit for the last four financial years." />
-      <div className="overflow-x-auto rounded-xl border border-gray-200">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr style={{ background: NAV }}>
-              <th className="px-4 py-3 text-left text-white font-medium text-xs" style={{ minWidth: 200 }}>Field</th>
+              <th className="px-4 py-3 text-left text-primary-foreground font-medium text-xs" style={{ minWidth: 200 }}>Field</th>
               {financialYears.map((fy) => (
-                <th key={fy} className="px-4 py-3 text-center text-white font-medium text-xs whitespace-nowrap" style={{ minWidth: 150 }}>{fy}</th>
+                <th key={fy} className="px-4 py-3 text-center text-primary-foreground font-medium text-xs whitespace-nowrap" style={{ minWidth: 150 }}>{fy}</th>
               ))}
             </tr>
           </thead>
@@ -805,33 +805,33 @@ export default function VendorRegistrationForm({
               ["Annual turnover (INR)", "turnover", "number"],
               ["Net profit (INR)", "netProfit", "number"],
             ] as [string, string, string][]).map(([label, key, type], ri) => (
-              <tr key={key} className={ri % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
-                <td className="px-4 py-2.5 font-semibold text-gray-500 text-xs border-r border-gray-100">{label}</td>
+              <tr key={key} className={ri % 2 === 0 ? "bg-card" : "bg-muted/60"}>
+                <td className="px-4 py-2.5 font-semibold text-muted-foreground text-xs border-r border-border">{label}</td>
                 {financial.map((fin, fi) => (
-                  <td key={fi} className="px-2 py-2 border-l border-gray-100">
+                  <td key={fi} className="px-2 py-2 border-l border-border">
                     <input type={type} value={(fin as any)[key]}
                       onChange={(e) => {
                         const updated = [...financial];
                         updated[fi] = { ...updated[fi], [key]: e.target.value };
                         setFinancial(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300"
+                      className="w-full px-2.5 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70"
                       placeholder="0" />
                   </td>
                 ))}
               </tr>
             ))}
-            <tr className="bg-white">
-              <td className="px-4 py-2.5 font-semibold text-gray-500 text-xs border-r border-gray-100">CA certified</td>
+            <tr className="bg-card">
+              <td className="px-4 py-2.5 font-semibold text-muted-foreground text-xs border-r border-border">CA certified</td>
               {financial.map((fin, fi) => (
-                <td key={fi} className="px-2 py-2 border-l border-gray-100">
+                <td key={fi} className="px-2 py-2 border-l border-border">
                   <select value={fin.caCertified}
                     onChange={(e) => {
                       const updated = [...financial];
                       updated[fi] = { ...updated[fi], caCertified: e.target.value };
                       setFinancial(updated);
                     }}
-                    className="w-full px-2 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary bg-white">
+                    className="w-full px-2 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary bg-card">
                     <option value="">—</option>
                     <option>Yes</option>
                     <option>No</option>
@@ -851,32 +851,32 @@ export default function VendorRegistrationForm({
 
       {/* Equipment */}
       <SubHead title="Equipment list" />
-      <div className="overflow-x-auto rounded-xl border border-gray-200 mb-8">
+      <div className="overflow-x-auto rounded-xl border border-border mb-8">
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr style={{ background: "#3d3d9e" }}>
               {["Equipment name", "Capacity", "Quantity", "Owned / Hired"].map((h) => (
-                <th key={h} className="px-4 py-3 text-center text-white font-medium text-xs">{h}</th>
+                <th key={h} className="px-4 py-3 text-center text-primary-foreground font-medium text-xs">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {equipmentList.map((eq, idx) => (
-              <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
+              <tr key={idx} className={idx % 2 === 0 ? "bg-card" : "bg-muted/60"}>
                 {([
                   ["name", "e.g. Excavator", "text"],
                   ["capacity", "e.g. 1.5 m┬│", "text"],
                   ["quantity", "e.g. 2", "text"],
                   ["ownedHired", "Owned / Hired", "text"],
                 ] as [string, string, string][]).map(([key, ph]) => (
-                  <td key={key} className="px-2 py-2 border-t border-gray-100">
+                  <td key={key} className="px-2 py-2 border-t border-border">
                     <input type="text" value={(eq as any)[key]} placeholder={ph}
                       onChange={(e) => {
                         const updated = [...equipmentList];
                         updated[idx] = { ...updated[idx], [key]: e.target.value };
                         setEquipmentList(updated);
                       }}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300" />
+                      className="w-full px-2.5 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70" />
                   </td>
                 ))}
               </tr>
@@ -891,9 +891,9 @@ export default function VendorRegistrationForm({
   const renderCompliance = () => (
     <>
       <SectionHead letter="F" title="Compliance & documents" desc="Upload each document. Status updates automatically on successful upload." />
-      <div className="rounded-xl border border-gray-200 overflow-hidden">
+      <div className="rounded-xl border border-border overflow-hidden">
         {/* Header */}
-        <div className="grid px-5 py-3 text-[10px] font-semibold text-white uppercase tracking-widest"
+        <div className="grid px-5 py-3 text-caption font-semibold text-primary-foreground uppercase tracking-widest"
           style={{ background: NAV, gridTemplateColumns: "1fr 180px 100px" }}>
           <span>Document</span>
           <span className="text-center">Upload</span>
@@ -906,9 +906,9 @@ export default function VendorRegistrationForm({
           const isAvailable = compliance[item];
           return (
             <div key={item}
-              className={`grid items-center px-5 py-3.5 border-t border-gray-100 transition-colors hover:bg-gray-50/60 ${idx % 2 === 1 ? "bg-gray-50/40" : "bg-white"}`}
+              className={`grid items-center px-5 py-3.5 border-t border-border transition-colors hover:bg-muted/60 ${idx % 2 === 1 ? "bg-muted/40" : "bg-card"}`}
               style={{ gridTemplateColumns: "1fr 180px 100px" }}>
-              <span className="text-sm text-gray-800">{item}</span>
+              <span className="text-sm text-foreground">{item}</span>
 
               <div className="flex justify-center">
                 <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
@@ -917,15 +917,15 @@ export default function VendorRegistrationForm({
                 {uploaded ? (
                   <div className="flex flex-col items-center gap-1">
                     <button type="button" onClick={() => fileInputRefs.current[item]?.click()}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-gray-300 text-gray-600 bg-white hover:border-gray-400 transition-colors">
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-caption font-semibold rounded-lg border border-border text-muted-foreground bg-card hover:border-border transition-colors">
                       <RefreshCw className="w-3 h-3" /> Replace
                     </button>
-                    <span className="text-[10px] text-gray-400 truncate max-w-[160px]" title={uploadedName || ""}>{uploadedName}</span>
+                    <span className="text-caption text-muted-foreground/70 truncate max-w-[160px]" title={uploadedName || ""}>{uploadedName}</span>
                   </div>
                 ) : (
                   <button type="button" onClick={() => fileInputRefs.current[item]?.click()}
                     disabled={isUploading}
-                    className="flex items-center gap-1.5 px-4 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors"
+                    className="flex items-center gap-1.5 px-4 py-1.5 text-caption font-semibold rounded-lg border transition-colors"
                     style={{ borderColor: NAV, color: NAV }}>
                     <Upload className="w-3 h-3" /> {isUploading ? "Uploading" : "Attach"}
                   </button>
@@ -939,15 +939,15 @@ export default function VendorRegistrationForm({
                     <span className="text-xs font-bold" style={{ color: ACCENT }}>Yes</span>
                   </div>
                 ) : (
-                  <span className="text-xs text-gray-400">No</span>
+                  <span className="text-xs text-muted-foreground/70">No</span>
                 )}
               </div>
             </div>
           );
         })}
-        <div className="p-4 bg-gray-50/50 border-t border-gray-100 flex items-center gap-3">
+        <div className="p-4 bg-muted/50 border-t border-border flex items-center gap-3">
           <input type="text" value={newDocumentName} onChange={e => setNewDocumentName(e.target.value)}
-            className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 max-w-sm" placeholder="Document Name (e.g. ISO 9001)" />
+            className="px-3 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 max-w-sm" placeholder="Document Name (e.g. ISO 9001)" />
           <button type="button" onClick={() => {
             const name = newDocumentName.trim();
             if (name && !allComplianceItems.includes(name)) {
@@ -955,7 +955,7 @@ export default function VendorRegistrationForm({
               setNewDocumentName("");
             }
           }}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-white transition-colors hover:bg-gray-50"
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 bg-card transition-colors hover:bg-muted"
             style={{ borderColor: ACCENT, color: ACCENT }}>
             <Plus className="w-3 h-3" /> Add Document
           </button>
@@ -967,31 +967,31 @@ export default function VendorRegistrationForm({
   const renderEscalation = () => (
     <>
       <SectionHead letter="G" title="Business escalation matrix" desc="One SPOC per business function so procurement always has a clear communication path." />
-      <div className="overflow-x-auto rounded-xl border border-gray-200">
+      <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr style={{ background: NAV }}>
               {["Sr.", "Department", "Name", "Designation", "Email", "Mobile"].map((h, i) => (
-                <th key={h} className="px-4 py-3 text-left text-white font-medium text-xs whitespace-nowrap"
+                <th key={h} className="px-4 py-3 text-left text-primary-foreground font-medium text-xs whitespace-nowrap"
                   style={{ minWidth: i === 1 ? 180 : 150 }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {escalationMatrix.map((row, index) => (
-              <tr key={row.srNo} className={index % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
-                <td className="px-4 py-2.5 border-r border-gray-100 font-bold text-xs" style={{ color: NAV }}>{row.srNo}</td>
-                <td className="px-4 py-2.5 border-r border-gray-100 font-semibold text-xs text-gray-700">{row.department}</td>
+              <tr key={row.srNo} className={index % 2 === 0 ? "bg-card" : "bg-muted/60"}>
+                <td className="px-4 py-2.5 border-r border-border font-bold text-xs" style={{ color: NAV }}>{row.srNo}</td>
+                <td className="px-4 py-2.5 border-r border-border font-semibold text-xs text-foreground">{row.department}</td>
                 {([
                   ["nameOfPerson", "Full name", "text"],
                   ["designation", "Role / title", "text"],
                   ["emailId", "email@co.com", "email"],
                   ["mobileNo", "+91 …", "tel"],
                 ] as [string, string, string][]).map(([key, ph, type]) => (
-                  <td key={key} className="px-2 py-2 border-l border-gray-100">
+                  <td key={key} className="px-2 py-2 border-l border-border">
                     <input type={type} value={(row as any)[key]} placeholder={ph}
                       onChange={(e) => setEscalation(index, key, e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-white placeholder:text-gray-300" />
+                      className="w-full px-2.5 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70" />
                   </td>
                 ))}
               </tr>
@@ -999,7 +999,7 @@ export default function VendorRegistrationForm({
           </tbody>
         </table>
       </div>
-      <p className="text-[11px] text-gray-400 mt-3">
+      <p className="text-caption text-muted-foreground/70 mt-3">
         Include the owner / director name for the Owners row wherever possible.
       </p>
     </>
@@ -1012,11 +1012,11 @@ export default function VendorRegistrationForm({
       {/* Step 1 */}
       <div className="flex items-start gap-4 p-4 rounded-xl border mb-3"
         style={{ borderColor: "rgba(13,199,75,0.3)", background: "rgba(13,199,75,0.04)" }}>
-        <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-white text-sm" style={{ background: ACCENT }}>
+        <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-primary-foreground text-sm" style={{ background: ACCENT }}>
           <Check className="w-4 h-4" />
         </div>
         <div>
-          <p className="text-[13px] font-semibold mb-1" style={{ color: "#078b35" }}>Step 1 — Download the NDA</p>
+          <p className="text-caption font-semibold mb-1" style={{ color: "#078b35" }}>Step 1 — Download the NDA</p>
           <p className="text-xs mb-3" style={{ color: "#2f8f55" }}>Click below to download the NDA as a PDF document.</p>
           <button
             type="button"
@@ -1037,7 +1037,7 @@ export default function VendorRegistrationForm({
                 alert("Failed to generate NDA PDF. Please try again.");
               }
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-[11px] font-semibold text-gray-600 hover:border-gray-400 transition-colors cursor-pointer">
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-caption font-semibold text-muted-foreground hover:border-border transition-colors cursor-pointer">
             <Download className="w-3 h-3" /> Download NDA.pdf
           </button>
         </div>
@@ -1045,20 +1045,20 @@ export default function VendorRegistrationForm({
 
       {/* Step 2 */}
       <div className="flex items-start gap-4 p-4 rounded-xl border border-amber-200 bg-amber-50 mb-3">
-        <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-amber-500 text-white text-[13px] font-semibold">2</div>
+        <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-amber-500 text-primary-foreground text-caption font-semibold">2</div>
         <div>
-          <p className="text-[13px] font-semibold text-amber-800 mb-1">Step 2 — Print, sign &amp; scan</p>
+          <p className="text-caption font-semibold text-amber-800 mb-1">Step 2 — Print, sign &amp; scan</p>
           <p className="text-xs text-amber-700">Print the PDF · Sign on the signature page · Scan back to PDF or image.</p>
         </div>
       </div>
 
       {/* Step 3 */}
-      <div className="flex flex-col p-4 rounded-xl border border-gray-200">
+      <div className="flex flex-col p-4 rounded-xl border border-border">
         <div className="flex items-start gap-4">
-          <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border border-gray-200 bg-gray-100 text-[13px] font-semibold text-gray-600">3</div>
+          <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border border-border bg-muted text-caption font-semibold text-muted-foreground">3</div>
           <div>
-            <p className="text-[13px] font-semibold text-gray-900 mb-0.5">Step 3 — Upload signed NDA</p>
-            <p className="text-xs text-gray-500">Accepted: PDF, JPG, PNG · Max size: 10 MB</p>
+            <p className="text-caption font-semibold text-foreground mb-0.5">Step 3 — Upload signed NDA</p>
+            <p className="text-xs text-muted-foreground">Accepted: PDF, JPG, PNG · Max size: 10 MB</p>
           </div>
         </div>
 
@@ -1071,12 +1071,12 @@ export default function VendorRegistrationForm({
           onDragLeave={() => setIsNdaDragActive(false)}
           onDrop={(e) => { e.preventDefault(); setIsNdaDragActive(false); handleNdaFileSelection(e.dataTransfer.files?.[0]); }}
           className={`mt-3 rounded-xl border-2 border-dashed px-4 py-8 text-center cursor-pointer transition-colors ${
-            isNdaDragActive ? "border-primary bg-primary/5" : "border-gray-300 bg-gray-50 hover:border-primary/90/40"
+            isNdaDragActive ? "border-primary bg-primary/5" : "border-border bg-muted hover:border-primary/90/40"
           }`}>
           {ndaFile ? (
             <div className="flex items-center justify-center gap-2">
-              <FileText className="w-4 h-4 text-gray-500 flex-shrink-0" />
-              <span className="text-[13px] font-medium text-gray-800 truncate max-w-[60%]">{ndaFile.name}</span>
+              <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <span className="text-caption font-medium text-foreground truncate max-w-[60%]">{ndaFile.name}</span>
               <button type="button"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1089,15 +1089,15 @@ export default function VendorRegistrationForm({
                   });
                   if (ndaFileInputRef.current) ndaFileInputRef.current.value = "";
                 }}
-                className="w-6 h-6 rounded-full border border-gray-300 bg-white flex items-center justify-center text-gray-500 hover:border-red-300 hover:text-red-500 transition-colors">
+                className="w-6 h-6 rounded-full border border-border bg-card flex items-center justify-center text-muted-foreground hover:border-red-300 hover:text-red-500 transition-colors">
                 <X className="w-3 h-3" />
               </button>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <Upload className="w-6 h-6 text-gray-400" />
-              <p className="text-[13px] text-gray-600">Drag &amp; drop your signed NDA here</p>
-              <p className="text-[11px] text-gray-400">or click to browse files</p>
+              <Upload className="w-6 h-6 text-muted-foreground/70" />
+              <p className="text-caption text-muted-foreground">Drag &amp; drop your signed NDA here</p>
+              <p className="text-caption text-muted-foreground/70">or click to browse files</p>
             </div>
           )}
         </div>
@@ -1127,18 +1127,18 @@ export default function VendorRegistrationForm({
   // Render
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen flex bg-gray-100">
+    <div className="min-h-screen flex bg-muted">
       {/* ── Sidebar ── */}
       <aside className="w-56 flex-shrink-0 flex flex-col sticky top-0 h-screen" style={{ background: NAV }}>
         {/* Logo */}
-        <div className="px-5 py-5 border-b border-white/10">
+        <div className="px-5 py-5 border-b border-card/10">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded bg-white/15 flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-white" />
+            <div className="w-7 h-7 rounded bg-card/15 flex items-center justify-center">
+              <Building2 className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-[9px] text-blue-300 font-semibold tracking-widest uppercase">[Company Name]</p>
-              <p className="text-xs font-semibold text-white">Vendor Onboarding</p>
+              <p className="text-caption text-blue-300 font-semibold tracking-widest uppercase">[Company Name]</p>
+              <p className="text-xs font-semibold text-primary-foreground">Vendor Onboarding</p>
             </div>
           </div>
         </div>
@@ -1151,31 +1151,31 @@ export default function VendorRegistrationForm({
             return (
               <button key={step.id} type="button" onClick={() => setCurrentStep(i)}
                 className={`w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors relative ${
-                  isActive ? "bg-white/12" : "hover:bg-white/6"
+                  isActive ? "bg-card/12" : "hover:bg-card/6"
                 }`}>
                 {isActive && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-brand-2" />}
                 {/* Dot */}
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-all text-[10px] font-semibold ${
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-all text-caption font-semibold ${
                   isActive
-                    ? "bg-brand-2 text-white"
+                    ? "bg-brand-2 text-primary-foreground"
                     : isDone
-                    ? "bg-white/20 text-white/80"
-                    : "border border-white/25 text-white/40"
+                    ? "bg-card/20 text-primary-foreground/80"
+                    : "border border-card/25 text-primary-foreground/40"
                 }`}>
                   {isDone ? <Check className="w-3 h-3" /> : step.letter}
                 </div>
                 <div>
-                  <div className={`text-[12px] font-medium leading-tight ${
-                    isActive ? "text-white" : isDone ? "text-white/70" : "text-white/40"
+                  <div className={`text-caption font-medium leading-tight ${
+                    isActive ? "text-primary-foreground" : isDone ? "text-primary-foreground/70" : "text-primary-foreground/40"
                   }`}>{step.title}</div>
-                  <div className="text-[10px] text-white/30 mt-0.5">{step.sub}</div>
+                  <div className="text-caption text-primary-foreground/30 mt-0.5">{step.sub}</div>
                 </div>
               </button>
             );
           })}
         </nav>
 
-        <div className="px-5 py-4 border-t border-white/10 text-[10px] text-white/30 leading-relaxed">
+        <div className="px-5 py-4 border-t border-card/10 text-caption text-primary-foreground/30 leading-relaxed">
           Auto-saved every 60 s
         </div>
       </aside>
@@ -1183,25 +1183,25 @@ export default function VendorRegistrationForm({
       {/* ── Main ── */}
       <div className="flex-1 flex flex-col min-h-screen">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
+        <header className="sticky top-0 z-30 bg-card border-b border-border shadow-sm">
           <div className="px-8 py-3.5 flex items-center justify-between">
-            <div className="text-sm text-gray-500">
+            <div className="text-sm text-muted-foreground">
               <span>Registration</span>
-              <span className="mx-2 text-gray-300">›</span>
-              <span className="font-medium text-gray-900">{steps[currentStep]?.title}</span>
+              <span className="mx-2 text-muted-foreground/70">›</span>
+              <span className="font-medium text-foreground">{steps[currentStep]?.title}</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-muted-foreground/70">
                 Step {currentStep + 1} of {steps.length}
               </span>
               <button type="button" onClick={handleClose}
-                className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-gray-300 transition-colors">
+                className="text-xs text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg border border-border hover:border-border transition-colors">
                 Cancel
               </button>
             </div>
           </div>
           {/* Progress bar */}
-          <div className="h-0.5 bg-gray-100">
+          <div className="h-0.5 bg-muted">
             <div className="h-full transition-all duration-500" style={{ width: `${progressPct}%`, background: NAV }} />
           </div>
         </header>
@@ -1230,20 +1230,20 @@ export default function VendorRegistrationForm({
         </main>
 
         {/* Footer */}
-        <footer className="sticky bottom-0 bg-white border-t border-gray-200 shadow-[0_-1px_8px_rgba(0,0,0,0.06)]">
+        <footer className="sticky bottom-0 bg-card border-t border-border shadow-[0_-1px_8px_rgba(0,0,0,0.06)]">
           <div className="max-w-4xl mx-auto px-8 py-4 flex items-center justify-between">
-            <p className="text-xs text-gray-400 hidden md:block">
+            <p className="text-xs text-muted-foreground/70 hidden md:block">
               All uploads must be PDF, JPG, or PNG · Max 10 MB
             </p>
             <div className="flex items-center gap-3 ml-auto">
               {currentStep > 0 && (
                 <button type="button" onClick={() => setCurrentStep((s) => s - 1)}
-                  className="px-5 py-2.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:border-gray-300 hover:text-gray-900 transition-colors">
+                  className="px-5 py-2.5 border border-border rounded-lg text-sm font-medium text-muted-foreground hover:border-border hover:text-foreground transition-colors">
                   ← Back
                 </button>
               )}
               <button type="button" onClick={handleNext}
-                className="px-7 py-2.5 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity shadow-sm"
+                className="px-7 py-2.5 rounded-lg text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity shadow-sm"
                 style={{ background: NAV }}>
                 {isLastStep ? "Submit registration" : "Continue →"}
               </button>

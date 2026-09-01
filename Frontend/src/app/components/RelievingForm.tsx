@@ -31,10 +31,10 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
 
     return (
         <div ref={containerRef} className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl shadow-xl w-full max-w-3xl my-8" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 rounded-t-2xl" style={{ backgroundColor: "#010073" }}>
-                    <h2 className="text-xl font-semibold text-white">Relieving Letter Template</h2>
-                    <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-white transition-colors">
+            <div className="bg-card rounded-2xl shadow-xl w-full max-w-3xl my-8" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between px-6 py-4 border-b border-border rounded-t-2xl" style={{ backgroundColor: "#010073" }}>
+                    <h2 className="text-xl font-semibold text-primary-foreground">Relieving Letter Template</h2>
+                    <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-card/10 text-primary-foreground transition-colors">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
@@ -57,13 +57,13 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                             { label: "Reason / Remarks", key: "reason", type: "text", placeholder: "Optional reason or remarks" },
                         ].map((field) => (
                             <div key={field.key} className={field.key === "reason" ? "md:col-span-2" : ""}>
-                                <label className="block text-sm font-medium text-gray-700 mb-1.5">{field.label}</label>
+                                <label className="block text-sm font-medium text-foreground mb-1.5">{field.label}</label>
                                 <input
                                     type={field.type}
                                     required={field.key !== "reason"}
                                     value={(formData as any)[field.key]}
                                     onChange={(e) => set(field.key, e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                                     placeholder={field.placeholder}
                                 />
                             </div>
@@ -71,10 +71,10 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                     </div>
 
                     <div className="flex gap-3 pt-2">
-                        <button type="button" onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                        <button type="button" onClick={onClose} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors">
                             Cancel
                         </button>
-                        <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-white transition-colors" style={{ backgroundColor: "#010073" }}>
+                        <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#010073" }}>
                             Generate Relieving Letter
                         </button>
                     </div>

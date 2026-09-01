@@ -80,17 +80,17 @@ export default function CandidateDocumentsModal({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-card rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/50">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Upload Documents</h2>
-            <p className="text-sm text-gray-500 mt-1">Please provide clear copies of your documents</p>
+            <h2 className="text-xl font-bold text-foreground">Upload Documents</h2>
+            <p className="text-sm text-muted-foreground mt-1">Please provide clear copies of your documents</p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+            className="p-2 text-muted-foreground/70 hover:text-foreground hover:bg-muted rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -100,49 +100,49 @@ export default function CandidateDocumentsModal({
         <div className="p-6 overflow-y-auto flex-1 space-y-6">
           
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Aadhar Card *</label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:bg-gray-50 transition-colors">
+            <label className="block text-sm font-medium text-foreground">Aadhar Card *</label>
+            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-border border-dashed rounded-lg hover:bg-muted transition-colors">
               <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                <div className="flex text-sm text-gray-600 justify-center">
-                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
+                <Upload className="mx-auto h-12 w-12 text-muted-foreground/70" />
+                <div className="flex text-sm text-muted-foreground justify-center">
+                  <label className="relative cursor-pointer bg-card rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
                     <span>Upload a file</span>
                     <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'aadhar')} accept=".pdf,image/*" />
                   </label>
                 </div>
-                <p className="text-xs text-gray-500">{files.aadhar ? files.aadhar.name : "PNG, JPG, PDF up to 10MB"}</p>
+                <p className="text-xs text-muted-foreground">{files.aadhar ? files.aadhar.name : "PNG, JPG, PDF up to 10MB"}</p>
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">PAN Card *</label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:bg-gray-50 transition-colors">
+            <label className="block text-sm font-medium text-foreground">PAN Card *</label>
+            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-border border-dashed rounded-lg hover:bg-muted transition-colors">
               <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                <div className="flex text-sm text-gray-600 justify-center">
-                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
+                <Upload className="mx-auto h-12 w-12 text-muted-foreground/70" />
+                <div className="flex text-sm text-muted-foreground justify-center">
+                  <label className="relative cursor-pointer bg-card rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
                     <span>Upload a file</span>
                     <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'pan')} accept=".pdf,image/*" />
                   </label>
                 </div>
-                <p className="text-xs text-gray-500">{files.pan ? files.pan.name : "PNG, JPG, PDF up to 10MB"}</p>
+                <p className="text-xs text-muted-foreground">{files.pan ? files.pan.name : "PNG, JPG, PDF up to 10MB"}</p>
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Cancelled Check *</label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:bg-gray-50 transition-colors">
+            <label className="block text-sm font-medium text-foreground">Cancelled Check *</label>
+            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-border border-dashed rounded-lg hover:bg-muted transition-colors">
               <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                <div className="flex text-sm text-gray-600 justify-center">
-                  <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
+                <Upload className="mx-auto h-12 w-12 text-muted-foreground/70" />
+                <div className="flex text-sm text-muted-foreground justify-center">
+                  <label className="relative cursor-pointer bg-card rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
                     <span>Upload a file</span>
                     <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'cancelledCheck')} accept=".pdf,image/*" />
                   </label>
                 </div>
-                <p className="text-xs text-gray-500">{files.cancelledCheck ? files.cancelledCheck.name : "PNG, JPG, PDF up to 10MB"}</p>
+                <p className="text-xs text-muted-foreground">{files.cancelledCheck ? files.cancelledCheck.name : "PNG, JPG, PDF up to 10MB"}</p>
               </div>
             </div>
           </div>
@@ -150,11 +150,11 @@ export default function CandidateDocumentsModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-3">
+        <div className="px-6 py-4 border-t border-border bg-muted/50 flex justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+            className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
             disabled={loading}
           >
             Cancel
@@ -163,7 +163,7 @@ export default function CandidateDocumentsModal({
             type="button"
             onClick={handleSubmit}
             disabled={loading || !files.aadhar || !files.pan || !files.cancelledCheck}
-            className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-white bg-primary border border-transparent rounded-lg hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-primary-foreground bg-primary border border-transparent rounded-lg hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

@@ -271,7 +271,7 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
         <div ref={containerRef} className="relative">
             <div className="relative">
                 <svg
-                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
+                    className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/70"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
@@ -297,7 +297,7 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                 />
                 {loading ? (
                     <svg
-                        className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-gray-400"
+                        className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-muted-foreground/70"
                         fill="none"
                         viewBox="0 0 24 24"
                     >
@@ -315,7 +315,7 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                             setOpen(false);
                             inputRef.current?.focus();
                         }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-base leading-none text-gray-400 hover:text-gray-600"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-base leading-none text-muted-foreground/70 hover:text-foreground"
                     >
                         x
                     </button>
@@ -326,7 +326,7 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                 <ul
                     ref={listRef}
                     role="listbox"
-                    className="z-[9999] overflow-y-auto rounded-lg border border-gray-200 bg-white text-sm shadow-xl"
+                    className="z-[9999] overflow-y-auto rounded-lg border border-border bg-card text-sm shadow-xl"
                     style={panelStyle}
                 >
                     {results.map((record, index) => {
@@ -338,24 +338,24 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                                 aria-selected={highlighted}
                                 onMouseDown={() => selectRecord(record)}
                                 onMouseEnter={() => setHighlightedIndex(index)}
-                                className={`cursor-pointer border-b border-gray-100 px-3 py-2.5 transition-colors last:border-0 ${
-                                    highlighted ? "bg-primary text-white" : "hover:bg-blue-50"
+                                className={`cursor-pointer border-b border-border px-3 py-2.5 transition-colors last:border-0 ${
+                                    highlighted ? "bg-primary text-primary-foreground" : "hover:bg-blue-50"
                                 }`}
                             >
                                 <div className="flex items-start gap-3">
                                     <span className={`shrink-0 rounded px-2 py-1 text-xs font-bold tracking-wide ${
-                                        highlighted ? "bg-white/20 text-white" : "bg-primary text-white"
+                                        highlighted ? "bg-card/20 text-primary-foreground" : "bg-primary text-primary-foreground"
                                     }`}>
                                         {record.hscode}
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <p className={`text-xs font-semibold leading-5 ${
-                                            highlighted ? "text-white" : "text-gray-800"
+                                            highlighted ? "text-primary-foreground" : "text-foreground"
                                         }`}>
                                             {record.description}
                                         </p>
-                                        <div className={`mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[10px] ${
-                                            highlighted ? "text-white/75" : "text-gray-500"
+                                        <div className={`mt-1 flex flex-wrap gap-x-4 gap-y-1 text-caption ${
+                                            highlighted ? "text-primary-foreground/75" : "text-muted-foreground"
                                         }`}>
                                             <span><strong>Section:</strong> {record.section || "-"}</span>
                                             <span><strong>Parent:</strong> {record.parent || "-"}</span>
@@ -366,7 +366,7 @@ export const HsCodeSearchInput: React.FC<HsCodeSearchInputProps> = ({
                             </li>
                         );
                     })}
-                    <li className="sticky bottom-0 border-t border-gray-200 bg-gray-50 px-3 py-1.5 text-[10px] text-gray-500">
+                    <li className="sticky bottom-0 border-t border-border bg-muted px-3 py-1.5 text-caption text-muted-foreground">
                         {records.length.toLocaleString()} HS records loaded. Showing top {results.length} matches.
                     </li>
                 </ul>,

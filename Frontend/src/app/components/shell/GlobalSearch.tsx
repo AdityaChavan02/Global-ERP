@@ -60,7 +60,7 @@ export default function GlobalSearch() {
       >
         <Search size={15} />
         <span className="flex-1 text-left">Search features, employees…</span>
-        <kbd className="hidden sm:inline text-[10px] font-medium border border-border rounded px-1.5 py-0.5">Ctrl K</kbd>
+        <kbd className="hidden sm:inline text-caption font-medium border border-border rounded px-1.5 py-0.5">Ctrl K</kbd>
       </button>
 
       <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Search features and employees">

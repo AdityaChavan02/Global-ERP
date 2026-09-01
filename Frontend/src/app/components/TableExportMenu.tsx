@@ -385,11 +385,11 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
         createPortal(
           <div
             ref={panelRef}
-            className="rounded-xl shadow-xl border border-gray-100 overflow-hidden"
+            className="rounded-xl shadow-xl border border-border overflow-hidden"
             style={{ ...menuStyle, backgroundColor: "#fff" }}
           >
             <div
-              className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest"
+              className="px-3 py-2 text-caption font-semibold uppercase tracking-widest"
               style={{ color: "#9CA3AF", borderBottom: "1px solid #F3F4F6", fontFamily: "Montserrat, sans-serif" }}
             >
               Export As

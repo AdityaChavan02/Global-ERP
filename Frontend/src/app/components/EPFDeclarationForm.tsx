@@ -157,7 +157,7 @@ const EPFDeclarationForm: React.FC = () => {
   };
 
   return (
-    <div ref={containerRef} className="flex flex-col items-center min-h-screen bg-[#d0d0d0]">
+    <div ref={containerRef} className="flex flex-col items-center min-h-screen bg-muted">
       <FormSubmitHeader
         formTitle="EPF New Form No. 11"
         storageKeyPrefix="epf_submission_"

@@ -167,8 +167,8 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
         aria-expanded={open}
         className={`
           flex min-h-10 w-full items-center justify-between gap-2 rounded border
-          ${open ? "border-primary ring-1 ring-primary/30" : "border-gray-300"}
-          bg-white text-left transition-colors hover:border-primary/90
+          ${open ? "border-primary ring-1 ring-primary/30" : "border-border"}
+          bg-card text-left transition-colors hover:border-primary/90
           ${compact ? "px-3 py-2 text-sm" : "px-4 py-2.5 text-sm"}
           ${className}
         `}
@@ -176,20 +176,20 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
         {selected ? (
           <span className="flex min-w-0 items-center gap-2" title={selected.type}>
             <span
-              className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide
-                ${BADGE[selected.category] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}
+              className={`shrink-0 rounded border px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide
+                ${BADGE[selected.category] ?? "bg-muted text-muted-foreground border-border"}`}
             >
               {selected.category}
             </span>
-            <span className="truncate font-semibold text-gray-800">{selected.type}</span>
+            <span className="truncate font-semibold text-foreground">{selected.type}</span>
           </span>
         ) : (
-          <span className="whitespace-nowrap text-gray-500">Select container type</span>
+          <span className="whitespace-nowrap text-muted-foreground">Select container type</span>
         )}
 
         {/* chevron */}
         <svg
-          className={`shrink-0 h-3.5 w-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 h-3.5 w-3.5 text-muted-foreground/70 transition-transform ${open ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -204,23 +204,23 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
         <div
           ref={panelRef}
           role="listbox"
-          className="z-[9999] overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-2xl"
+          className="z-[9999] overflow-y-auto rounded-xl border border-border bg-card shadow-2xl"
           style={panelStyle}
         >
           {/* Header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between bg-primary px-4 py-2.5 text-white rounded-t-xl">
+          <div className="sticky top-0 z-10 flex items-center justify-between bg-primary px-4 py-2.5 text-primary-foreground rounded-t-xl">
             <span className="text-xs font-bold uppercase tracking-widest">Select Container Type</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-white/60 hover:text-white text-lg leading-none"
+              className="text-primary-foreground/60 hover:text-primary-foreground text-lg leading-none"
             >
               ×
             </button>
           </div>
 
           {/* Column labels */}
-          <div className="grid grid-cols-[auto_1fr_auto_auto] gap-x-3 bg-gray-50 border-b border-gray-200 px-4 py-1.5 text-[9px] font-bold uppercase tracking-widest text-gray-400">
+          <div className="grid grid-cols-[auto_1fr_auto_auto] gap-x-3 bg-muted border-b border-border px-4 py-1.5 text-caption font-bold uppercase tracking-widest text-muted-foreground/70">
             <span>Type</span>
             <span>Dimensions (L×W×H)</span>
             <span>Capacity</span>
@@ -234,8 +234,8 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
               <div key={group}>
 
                 {/* Group heading */}
-                <div className="px-4 py-1.5 bg-gray-100 border-b border-gray-200">
-                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{group}</span>
+                <div className="px-4 py-1.5 bg-muted border-b border-border">
+                  <span className="text-caption font-bold text-muted-foreground uppercase tracking-widest">{group}</span>
                 </div>
 
                 {/* Rows */}
@@ -249,10 +249,10 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
                       aria-selected={isSelected}
                       onClick={() => select(spec)}
                       className={`
-                        w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0
+                        w-full text-left px-4 py-2.5 border-b border-border last:border-0
                         transition-colors group
                         ${isSelected
-                          ? "bg-primary/8 border-l-4 border-l-[#010073]"
+                          ? "bg-primary/8 border-l-4 border-l-primary"
                           : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                       `}
                     >
@@ -263,18 +263,18 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
                         <div className="w-44 shrink-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
-                              className={`inline-block rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide
-                                ${BADGE[spec.category] ?? "bg-gray-100 text-gray-600 border-gray-200"}`}
+                              className={`inline-block rounded border px-1.5 py-0.5 text-caption font-bold uppercase tracking-wide
+                                ${BADGE[spec.category] ?? "bg-muted text-muted-foreground border-border"}`}
                             >
                               {spec.category}
                             </span>
                             {isSelected && (
-                              <span className="text-[9px] text-primary font-bold">✓ Selected</span>
+                              <span className="text-caption text-primary font-bold">✓ Selected</span>
                             )}
                           </div>
                           <div
                             className={`mt-0.5 text-xs font-semibold leading-tight
-                              ${isSelected ? "text-primary" : "text-gray-800 group-hover:text-primary/90"}`}
+                              ${isSelected ? "text-primary" : "text-foreground group-hover:text-primary/90"}`}
                           >
                             {spec.type}
                           </div>
@@ -282,14 +282,14 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
 
                         {/* Middle: dims + best for */}
                         <div className="flex-1 min-w-0">
-                          <div className="text-[10px] text-gray-500 font-mono">{spec.dims}</div>
-                          <div className="text-[10px] text-gray-400 truncate mt-0.5">{spec.bestFor}</div>
+                          <div className="text-caption text-muted-foreground font-mono">{spec.dims}</div>
+                          <div className="text-caption text-muted-foreground/70 truncate mt-0.5">{spec.bestFor}</div>
                         </div>
 
                         {/* Right: capacity + payload */}
                         <div className="shrink-0 text-right">
-                          <div className="text-[10px] font-semibold text-gray-700">{spec.capacity}</div>
-                          <div className="text-[10px] text-gray-400">{spec.maxPayload}</div>
+                          <div className="text-caption font-semibold text-foreground">{spec.capacity}</div>
+                          <div className="text-caption text-muted-foreground/70">{spec.maxPayload}</div>
                         </div>
 
                       </div>

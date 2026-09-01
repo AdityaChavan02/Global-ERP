@@ -109,12 +109,12 @@ const demoSpecs: DesignSpec[] = [
 
 function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; label: string; value: string | number; sub: string; color: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex items-start gap-4">
+    <div className="bg-card rounded-xl border border-border shadow-sm p-5 flex items-start gap-4">
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${color}`}>{icon}</div>
       <div>
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
-        <p className="text-2xl font-bold text-gray-900">{value}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">{sub}</p>
+        <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider mb-0.5">{label}</p>
+        <p className="text-2xl font-bold text-foreground">{value}</p>
+        <p className="text-caption text-muted-foreground/70 mt-0.5">{sub}</p>
       </div>
     </div>
   );
@@ -428,17 +428,17 @@ export default function ArchitectureDashboard() {
   }, [realProjects, search]);
 
   return (
-    <div className="bg-gray-50 font-sans selection:bg-primary selection:text-white">
+    <div className="bg-muted font-sans selection:bg-primary selection:text-primary-foreground">
       <main className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto space-y-6">
           <div>
-            <h1 className="text-lg font-bold text-gray-900 tracking-wide">Architectural Department Dashboard</h1>
-            <p className="text-xs text-gray-500 mt-0.5">Architecture & Design HOD Hub · Deliverables Control</p>
+            <h1 className="text-lg font-bold text-foreground tracking-wide">Architectural Department Dashboard</h1>
+            <p className="text-xs text-muted-foreground mt-0.5">Architecture & Design HOD Hub · Deliverables Control</p>
           </div>
 
 
           {/* Tab Navigation */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-1.5 flex items-center gap-1">
+          <div className="bg-card rounded-xl border border-border shadow-sm p-1.5 flex items-center gap-1">
             {[
               { key: 'overview', label: 'Overview', icon: <Building2 className="w-4 h-4" /> },
               { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
@@ -449,8 +449,8 @@ export default function ArchitectureDashboard() {
                 onClick={() => setActiveMainTab(tab.key as any)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                   activeMainTab === tab.key
-                    ? 'bg-primary text-white shadow-md'
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-primary text-primary-foreground shadow-md'
+                    : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
                 {tab.icon}
@@ -465,7 +465,7 @@ export default function ArchitectureDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-gray-800">Deliverables Progress</CardTitle>
+                    <CardTitle className="text-sm font-bold text-foreground">Deliverables Progress</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ChartContainer config={{ value: { label: "Count", color: "hsl(210, 100%, 40%)" } }} className="w-full h-[300px]">
@@ -484,7 +484,7 @@ export default function ArchitectureDashboard() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-gray-800">Weekly Task Status</CardTitle>
+                    <CardTitle className="text-sm font-bold text-foreground">Weekly Task Status</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ChartContainer config={{ 
@@ -513,7 +513,7 @@ export default function ArchitectureDashboard() {
 
                 <Card className="lg:col-span-2">
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-gray-800">Monthly Drawing Output Trend</CardTitle>
+                    <CardTitle className="text-sm font-bold text-foreground">Monthly Drawing Output Trend</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ChartContainer config={{ output: { label: "Output", color: "hsl(220, 80%, 50%)" } }} className="w-full h-[300px]">
@@ -536,28 +536,28 @@ export default function ArchitectureDashboard() {
               </div>
 
               {/* Controls Bar */}
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
+              <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                   <Layers className="w-4 h-4 text-primary" /> Architectural Projects
                 </h3>
 
                 <div className="relative w-full md:w-64">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Search projects..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full pl-9 pr-4 py-2 bg-muted border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
 
               {/* Table Container */}
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider">
+                    <thead className="bg-muted/75 border-b border-border text-muted-foreground font-semibold uppercase tracking-wider">
                       <tr>
                         <th className="py-3.5 px-6">Project Name</th>
                         <th className="py-3.5 px-6">Type</th>
@@ -566,23 +566,23 @@ export default function ArchitectureDashboard() {
                         <th className="py-3.5 px-6">Progress</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100 text-gray-700 font-medium">
+                    <tbody className="divide-y divide-border text-foreground font-medium">
                       {filteredProjects.map((p) => (
                         <tr
                           key={p.id}
                           onClick={() => handleProjectClick(p)}
                           className="hover:bg-blue-50/30 transition-colors cursor-pointer"
                         >
-                          <td className="py-4 px-6 font-semibold text-gray-900">{p.projectName}</td>
+                          <td className="py-4 px-6 font-semibold text-foreground">{p.projectName}</td>
                           <td className="py-4 px-6">{p.type}</td>
                           <td className="py-4 px-6">{p.location}</td>
                           <td className="py-4 px-6">{p.leadArchitect}</td>
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
-                              <div className="w-24 bg-gray-200 rounded-full h-2">
+                              <div className="w-24 bg-secondary rounded-full h-2">
                                 <div className="bg-primary h-2 rounded-full" style={{ width: `${p.progress}%` }} />
                               </div>
-                              <span className="text-xs font-bold text-gray-600">{p.progress}%</span>
+                              <span className="text-xs font-bold text-muted-foreground">{p.progress}%</span>
                             </div>
                           </td>
                         </tr>
@@ -595,9 +595,9 @@ export default function ArchitectureDashboard() {
       {/* ── PROJECT MONITORING & DETAILS MODAL ── */}
       {selectedProjectDetails && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             {/* Header */}
-            <div className="bg-primary text-white p-5 flex items-center justify-between border-b border-white/10">
+            <div className="bg-primary text-primary-foreground p-5 flex items-center justify-between border-b border-card/10">
               <div>
                 <h3 className="text-base font-bold tracking-wide">
                   Project Details: {selectedProjectDetails.projectName} ({selectedProjectDetails.id})
@@ -608,7 +608,7 @@ export default function ArchitectureDashboard() {
               </div>
               <button
                 onClick={() => setSelectedProjectDetails(null)}
-                className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg transition-all"
+                className="p-1.5 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg transition-all"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -617,25 +617,25 @@ export default function ArchitectureDashboard() {
             {/* Content */}
             <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
               {/* Project Stats */}
-              <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+              <div className="grid grid-cols-2 gap-4 bg-muted p-4 rounded-xl border border-border">
                 <div>
-                  <span className="text-[10px] font-bold text-gray-400 uppercase">Project Type</span>
-                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.type}</p>
+                  <span className="text-caption font-bold text-muted-foreground/70 uppercase">Project Type</span>
+                  <p className="text-sm font-semibold text-foreground">{selectedProjectDetails.type}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-gray-400 uppercase">Location</span>
-                  <p className="text-sm font-semibold text-gray-800">{selectedProjectDetails.location}</p>
+                  <span className="text-caption font-bold text-muted-foreground/70 uppercase">Location</span>
+                  <p className="text-sm font-semibold text-foreground">{selectedProjectDetails.location}</p>
                 </div>
               </div>
 
               {/* Lead Assignment */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-gray-700 block">Assign Lead Architect:</label>
+                <label className="text-xs font-bold text-foreground block">Assign Lead Architect:</label>
                 <div className="flex gap-2">
                   <select
                     value={tempLeadName}
                     onChange={(e) => setTempLeadName(e.target.value)}
-                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="flex-1 bg-muted border border-border rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">Select Lead Architect</option>
                     <option value="Ananya Deshmukh">Ananya Deshmukh</option>
@@ -647,7 +647,7 @@ export default function ArchitectureDashboard() {
                   </select>
                   <button
                     onClick={handleSaveLead}
-                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-sm transition-all"
                   >
                     Save Assignment
                   </button>
@@ -656,24 +656,24 @@ export default function ArchitectureDashboard() {
 
               {/* Progress Summary */}
               <div className="space-y-2">
-                <span className="text-xs font-bold text-gray-700 block">Deliverables Completion Progress:</span>
+                <span className="text-xs font-bold text-foreground block">Deliverables Completion Progress:</span>
                 <div className="flex items-center gap-3">
-                  <div className="flex-1 bg-gray-200 rounded-full h-3">
+                  <div className="flex-1 bg-secondary rounded-full h-3">
                     <div className="bg-primary h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
                   </div>
                   <span className="text-sm font-black text-primary">{selectedProjectDetails.progress}%</span>
                 </div>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-caption text-muted-foreground">
                   Calculated dynamically from approved/issued drawing deliverables.
                 </p>
               </div>
 
               {/* Deliverables Monitor */}
               <div className="space-y-3">
-                <span className="text-xs font-bold text-gray-700 block">Architecture Deliverables Checklist:</span>
-                <div className="border border-gray-200 rounded-xl overflow-hidden text-xs">
+                <span className="text-xs font-bold text-foreground block">Architecture Deliverables Checklist:</span>
+                <div className="border border-border rounded-xl overflow-hidden text-xs">
                   <table className="w-full text-left">
-                    <thead className="bg-gray-50 text-gray-500 font-bold border-b border-gray-200">
+                    <thead className="bg-muted text-muted-foreground font-bold border-b border-border">
                       <tr>
                         <th className="py-2 px-3">Drawing No</th>
                         <th className="py-2 px-3">Description</th>
@@ -681,18 +681,18 @@ export default function ArchitectureDashboard() {
                         <th className="py-2 px-3">Deadline</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
+                    <tbody className="divide-y divide-border">
                       {archDeliverables.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="py-6 text-center text-gray-400 italic">No drawing deliverables registered yet</td>
+                          <td colSpan={4} className="py-6 text-center text-muted-foreground/70 italic">No drawing deliverables registered yet</td>
                         </tr>
                       ) : (
                         archDeliverables.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
-                          <tr key={d.id} className="hover:bg-gray-50/50">
+                          <tr key={d.id} className="hover:bg-muted/50">
                             <td className="py-2 px-3 font-mono font-bold text-primary">{d.drawingNo}</td>
-                            <td className="py-2 px-3 text-gray-600">{d.description}</td>
+                            <td className="py-2 px-3 text-muted-foreground">{d.description}</td>
                             <td className="py-2 px-3">
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              <span className={`px-2 py-0.5 rounded text-caption font-bold ${
                                 d.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
                                 d.status === "Issued" ? "bg-purple-100 text-purple-800" :
                                 d.status === "In Progress" ? "bg-blue-100 text-blue-800" :
@@ -701,7 +701,7 @@ export default function ArchitectureDashboard() {
                                 {d.status}
                               </span>
                             </td>
-                            <td className="py-2 px-3 font-mono text-gray-500">{d.deadline || "—"}</td>
+                            <td className="py-2 px-3 font-mono text-muted-foreground">{d.deadline || "—"}</td>
                           </tr>
                         ))
                       )}
@@ -711,41 +711,41 @@ export default function ArchitectureDashboard() {
               </div>
             </div>
               {/* Weekly Status & Planning updates */}
-              <div className="space-y-4 border-t border-gray-100 pt-4">
-                <span className="text-xs font-bold text-gray-700 block uppercase tracking-wider flex items-center justify-between">
+              <div className="space-y-4 border-t border-border pt-4">
+                <span className="text-xs font-bold text-foreground block uppercase tracking-wider flex items-center justify-between">
                   <span>Weekly Status & Planning Update</span>
-                  <span className="bg-purple-100 text-purple-700 text-[10px] px-2.5 py-0.5 rounded-full font-bold font-mono">
+                  <span className="bg-purple-100 text-purple-700 text-caption px-2.5 py-0.5 rounded-full font-bold font-mono">
                     {getMonThuWeekRange()}
                   </span>
                 </span>
                 
                 <div className="space-y-3 bg-purple-50/30 p-4 rounded-xl border border-purple-100/50">
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                    <label className="block text-caption font-bold text-foreground uppercase mb-1">
                       1. Current Status (Architectural Department)
                     </label>
                     <textarea
                       value={weeklyStatus}
                       onChange={(e) => setWeeklyStatus(e.target.value)}
                       placeholder="Describe current achievements, layout approvals, GFC releases, etc."
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-white text-gray-900"
+                      className="w-full px-3 py-2 border border-border rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-card text-foreground"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-700 uppercase mb-1">
+                    <label className="block text-caption font-bold text-foreground uppercase mb-1">
                       2. Upcoming Week Plan (Architectural Department)
                     </label>
                     <textarea
                       value={weeklyPlan}
                       onChange={(e) => setWeeklyPlan(e.target.value)}
                       placeholder="Specify targets for next week, drawing submission plans, model updates, etc."
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-white text-gray-900"
+                      className="w-full px-3 py-2 border border-border rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-card text-foreground"
                     />
                   </div>
                   <div className="flex justify-end">
                     <button
                       onClick={handleSaveWeeklyUpdate}
-                      className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-white text-[11px] font-bold rounded-lg shadow-sm transition-all"
+                      className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-caption font-bold rounded-lg shadow-sm transition-all"
                     >
                       Save Weekly Update
                     </button>
@@ -754,10 +754,10 @@ export default function ArchitectureDashboard() {
               </div>
 
             {/* Footer */}
-            <div className="bg-gray-50 p-4 border-t border-gray-100 flex justify-end">
+            <div className="bg-muted p-4 border-t border-border flex justify-end">
               <button
                 onClick={() => setSelectedProjectDetails(null)}
-                className="px-4 py-2 border border-gray-200 hover:bg-gray-100 text-gray-700 text-xs font-semibold rounded-xl transition-all"
+                className="px-4 py-2 border border-border hover:bg-muted text-foreground text-xs font-semibold rounded-xl transition-all"
               >
                 Close Monitor
               </button>
@@ -782,15 +782,15 @@ export default function ArchitectureDashboard() {
       {/* ── HOD ADD ARCHITECTURE DRAWING MODAL — COMPANY Standard ── */}
       {isArchModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
-            <div className="bg-purple-900 text-white p-5 flex items-center justify-between sticky top-0 z-10">
+          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="bg-purple-900 text-primary-foreground p-5 flex items-center justify-between sticky top-0 z-10">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <FileText className="w-5 h-5 text-yellow-300" />
                 <span>Add Architecture Drawing Deliverable</span>
               </h3>
               <button
                 onClick={() => setIsArchModalOpen(false)}
-                className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-lg"
+                className="p-1 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -800,12 +800,12 @@ export default function ArchitectureDashboard() {
             <div className="bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border-b border-indigo-100 px-6 py-3">
               <div className="flex items-center gap-2 mb-1">
                 <Hash className="w-4 h-4 text-indigo-600" />
-                <span className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">COMPANY Document Number (Auto-Composed)</span>
+                <span className="text-caption font-bold text-indigo-700 uppercase tracking-wider">COMPANY Document Number (Auto-Composed)</span>
               </div>
-              <div className="font-mono text-sm font-black text-primary bg-white px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
+              <div className="font-mono text-sm font-black text-primary bg-card px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
                 {archComposedDocNo}
               </div>
-              <p className="text-[10px] text-indigo-500 mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
+              <p className="text-caption text-indigo-500 mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
             </div>
 
             <form onSubmit={handleAddArchDrawing} className="p-6 space-y-4">
@@ -813,13 +813,13 @@ export default function ArchitectureDashboard() {
               {/* Row 1: Project + Organization */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Project (XXXX) <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={selectedProjForDrawing}
                     onChange={(e) => setSelectedProjForDrawing(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {pmgProjects.map((p) => (
                       <option key={p.projectId} value={p.projectId}>
@@ -829,13 +829,13 @@ export default function ArchitectureDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Organization (ORG)
                   </label>
                   <select
                     value={archOrgCode}
                     onChange={(e) => setArchOrgCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {dynamicOrgCodes.map((o) => (
                       <option key={o.code} value={o.code}>
@@ -849,13 +849,13 @@ export default function ArchitectureDashboard() {
               {/* Row 2: Area/Zone + Discipline */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Area / Zone (AA) <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={archAreaCode}
                     onChange={(e) => setArchAreaCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {AREA_CODES.map((a) => (
                       <option key={a.code} value={a.code}>
@@ -865,13 +865,13 @@ export default function ArchitectureDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Discipline (DD)
                   </label>
                   <select
                     value="AR"
                     disabled
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 bg-gray-50 cursor-not-allowed"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 bg-muted cursor-not-allowed"
                   >
                     {DISCIPLINE_CODES.map((d) => (
                       <option key={d.code} value={d.code}>
@@ -885,13 +885,13 @@ export default function ArchitectureDashboard() {
               {/* Row 3: Document Type + Revision */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Document Type (TTT) <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={archDocTypeCode}
                     onChange={(e) => setArchDocTypeCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {(() => {
                       const categories = [...new Set(DOC_TYPE_CODES.map(d => d.category))];
@@ -908,13 +908,13 @@ export default function ArchitectureDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Revision (RR)
                   </label>
                   <select
                     value={archRevisionCode}
                     onChange={(e) => setArchRevisionCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {REVISION_CODES.map((r) => (
                       <option key={r.code} value={r.code}>
@@ -926,16 +926,16 @@ export default function ArchitectureDashboard() {
               </div>
 
               {/* Sequential Number (Read-only) */}
-              <div className="bg-gray-50 rounded-xl p-3 border border-gray-200">
+              <div className="bg-muted rounded-xl p-3 border border-border">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Sequential No (SSS) — Auto</span>
+                  <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">Sequential No (SSS) — Auto</span>
                   <span className="font-mono font-black text-primary text-sm">{String(archNextSeqNo).padStart(3, "0")}</span>
                 </div>
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                   Description <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -944,21 +944,21 @@ export default function ArchitectureDashboard() {
                   placeholder="e.g. MASTER PLAN / PARKING LAYOUT"
                   value={dwgDesc}
                   onChange={(e) => setDwgDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setIsArchModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl transition-all"
+                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-purple-900 text-white text-xs font-bold rounded-xl shadow-md hover:bg-purple-950 transition-all flex items-center gap-1.5"
+                  className="px-5 py-2 bg-purple-900 text-primary-foreground text-xs font-bold rounded-xl shadow-md hover:bg-purple-950 transition-all flex items-center gap-1.5"
                 >
                   <Save className="w-4 h-4" />
                   <span>Add Drawing</span>

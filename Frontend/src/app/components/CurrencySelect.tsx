@@ -1057,24 +1057,24 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
         onClick={() => setOpen((o) => !o)}
         className={`
           flex w-full items-center justify-between gap-1.5 rounded border
-          ${open ? "border-primary ring-1 ring-primary/30" : "border-gray-300"}
-          bg-white text-left transition-colors hover:border-primary/90
+          ${open ? "border-primary ring-1 ring-primary/30" : "border-border"}
+          bg-card text-left transition-colors hover:border-primary/90
           ${compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm"}
           ${className}
         `}
       >
         {selected ? (
           <span className="flex items-center gap-1.5 min-w-0">
-            <span className={`font-bold px-1 py-0.5 rounded text-[10px] ${isDarkBg ? "bg-white/20 text-white" : "text-primary bg-primary/10"}`}>
+            <span className={`font-bold px-1 py-0.5 rounded text-caption ${isDarkBg ? "bg-card/20 text-primary-foreground" : "text-primary bg-primary/10"}`}>
               {selected.code}
             </span>
-            <span className={`font-mono font-bold ${isDarkBg ? "text-white/80" : "text-gray-700"}`}>{selected.symbol}</span>
+            <span className={`font-mono font-bold ${isDarkBg ? "text-primary-foreground/80" : "text-foreground"}`}>{selected.symbol}</span>
           </span>
         ) : (
-          <span className={isDarkBg ? "text-white/50" : "text-gray-400"}>Select Currency...</span>
+          <span className={isDarkBg ? "text-white/50" : "text-muted-foreground/70"}>Select Currency...</span>
         )}
         <svg
-          className={`shrink-0 h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""} ${isDarkBg ? "text-white/60" : "text-gray-400"}`}
+          className={`shrink-0 h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""} ${isDarkBg ? "text-primary-foreground/60" : "text-muted-foreground/70"}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -1087,17 +1087,17 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
       {/* Dropdown Menu via Portal */}
       {open && createPortal(
         <div
-          className="currency-portal-panel rounded-xl border border-gray-200 bg-white shadow-2xl flex flex-col text-gray-800 overflow-hidden"
+          className="currency-portal-panel rounded-xl border border-border bg-card shadow-2xl flex flex-col text-foreground overflow-hidden"
           style={portalStyle}
         >
           {/* Header & Search */}
           <div className="bg-primary px-3.5 py-2.5 flex flex-col gap-2 shrink-0">
-            <div className="flex items-center justify-between text-white">
+            <div className="flex items-center justify-between text-primary-foreground">
               <span className="text-xs font-bold uppercase tracking-wider">Select Currency</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-white/60 hover:text-white text-lg leading-none font-bold"
+                className="text-primary-foreground/60 hover:text-primary-foreground text-lg leading-none font-bold"
               >
                 ×
               </button>
@@ -1108,12 +1108,12 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by code, name, or country..."
               autoFocus
-              className="w-full px-3 py-1.5 rounded-lg border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-3 py-1.5 rounded-lg border-0 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>
 
           {/* List Headings */}
-          <div className="grid grid-cols-[80px_1fr_120px] gap-x-2 bg-gray-50 border-b border-gray-200 px-4 py-1.5 text-[9px] font-bold uppercase tracking-widest text-gray-400 shrink-0">
+          <div className="grid grid-cols-[80px_1fr_120px] gap-x-2 bg-muted border-b border-border px-4 py-1.5 text-caption font-bold uppercase tracking-widest text-muted-foreground/70 shrink-0">
             <span>Code / Sym</span>
             <span>Currency Name</span>
             <span className="text-right">Country / Region</span>
@@ -1122,7 +1122,7 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
           {/* Items Container */}
           <div className="flex-1 overflow-y-auto max-h-[250px]">
             {filtered.length === 0 ? (
-              <div className="p-4 text-center text-sm text-gray-500">No currencies found</div>
+              <div className="p-4 text-center text-sm text-muted-foreground">No currencies found</div>
             ) : (
               filtered.map((curr) => {
                 const isSelected = value === curr.code;
@@ -1132,25 +1132,25 @@ export const CurrencySelect: React.FC<CurrencySelectProps> = ({
                     type="button"
                     onClick={() => select(curr)}
                     className={`
-                      w-full text-left px-4 py-2 border-b border-gray-100 last:border-0
+                      w-full text-left px-4 py-2 border-b border-border last:border-0
                       transition-colors flex items-center justify-between gap-2 text-xs
-                      ${isSelected ? "bg-primary/5 border-l-4 border-l-[#010073]" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
+                      ${isSelected ? "bg-primary/5 border-l-4 border-l-primary" : "hover:bg-blue-50 border-l-4 border-l-transparent"}
                     `}
                   >
                     <div className="grid grid-cols-[80px_1fr_120px] gap-x-2 w-full items-center">
                       {/* Code and Symbol */}
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className={`font-bold px-1 py-0.5 rounded text-[10px] ${isSelected ? "bg-primary text-white" : "bg-gray-100 text-gray-800"}`}>
+                        <span className={`font-bold px-1 py-0.5 rounded text-caption ${isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
                           {curr.code}
                         </span>
-                        <span className="font-mono text-gray-500 font-bold truncate">{curr.symbol}</span>
+                        <span className="font-mono text-muted-foreground font-bold truncate">{curr.symbol}</span>
                       </div>
                       {/* Name */}
-                      <span className={`truncate font-medium ${isSelected ? "text-primary font-bold" : "text-gray-700"}`}>
+                      <span className={`truncate font-medium ${isSelected ? "text-primary font-bold" : "text-foreground"}`}>
                         {curr.name}
                       </span>
                       {/* Country */}
-                      <span className="text-[11px] text-gray-400 truncate text-right">
+                      <span className="text-caption text-muted-foreground/70 truncate text-right">
                         {curr.country}
                       </span>
                     </div>

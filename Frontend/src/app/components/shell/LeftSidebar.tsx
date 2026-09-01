@@ -165,7 +165,7 @@ function NestedCollapsibleNavGroup({
               <div className="mt-1 ml-4 flex flex-col gap-2">
                 {groups.map((group) => (
                   <div key={group.id} className="flex flex-col">
-                    <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-2 py-1.5">{group.label}</div>
+                    <div className="text-caption font-semibold text-muted-foreground uppercase tracking-wider px-2 py-1.5">{group.label}</div>
                     <SidebarMenu className="border-l border-sidebar-border ml-2 pl-2">
                       {group.items.map((item) => (
                         <SidebarMenuItem key={item.id}>

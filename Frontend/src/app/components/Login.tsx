@@ -35,7 +35,7 @@ export default function Login() {
         <div className="light" style={{ colorScheme: 'light' }}>
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
                 <div className="w-full max-w-md px-6">
-                    <div className="bg-white rounded-2xl shadow-xl p-8">
+                    <div className="bg-card rounded-2xl shadow-xl p-8">
                         {/* Header */}
                         <div className="flex flex-col items-center mb-8">
                             <div className="mb-6">
@@ -51,8 +51,8 @@ export default function Login() {
                                     globalerp
                                 </span>
                             </div>
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome Back</h1>
-                            <p className="text-gray-600">Sign in to your AI assistant</p>
+                            <h1 className="text-3xl font-bold text-foreground mb-2">Welcome Back</h1>
+                            <p className="text-muted-foreground">Sign in to your AI assistant</p>
                         </div>
 
                         {/* Form */}
@@ -65,18 +65,18 @@ export default function Login() {
                             )}
                             {/* Email Input */}
                             <div>
-                                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
                                     Email
                                 </label>
                                 <div className="relative">
-                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/70" />
                                     <input
                                         id="email"
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="Enter your email"
-                                        className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full pl-11 pr-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                         required
                                     />
                                 </div>
@@ -84,18 +84,18 @@ export default function Login() {
 
                             {/* Password Input */}
                             <div>
-                                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="password" className="block text-sm font-medium text-foreground mb-2">
                                     Password
                                 </label>
                                 <div className="relative">
-                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/70" />
                                     <input
                                         id="password"
                                         type="password"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="Enter your password"
-                                        className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full pl-11 pr-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                         required
                                     />
                                 </div>
@@ -104,7 +104,7 @@ export default function Login() {
                             {/* Login Button */}
                             <button
                                 type="submit"
-                                className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
+                                className="w-full bg-blue-600 text-primary-foreground py-3 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
                             >
                                 Sign In
                             </button>

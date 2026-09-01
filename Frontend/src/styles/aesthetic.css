@@ -185,15 +185,13 @@
     font-size: var(--fs-caption);
     font-weight: var(--fw-regular);
     line-height: var(--lh-snug);
-    color: var(--muted-foreground);
   }
   .text-overline {
     font-size: var(--fs-overline);
     font-weight: var(--fw-semibold);
     line-height: var(--lh-snug);
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
   }
   .text-metric {
     font-size: var(--fs-metric);

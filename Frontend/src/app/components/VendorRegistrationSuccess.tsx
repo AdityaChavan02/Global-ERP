@@ -68,10 +68,10 @@ export default function VendorRegistrationSuccess() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-6">
-      <div className="bg-white rounded-xl shadow-lg max-w-xl w-full p-8 text-center">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-muted p-6">
+      <div className="bg-card rounded-xl shadow-lg max-w-xl w-full p-8 text-center">
         <h2 className="text-2xl font-bold text-green-600 mb-4">✅ Registration Submitted Successfully</h2>
-        <p className="text-gray-700 mb-6">
+        <p className="text-foreground mb-6">
           Thank you for completing the vendor onboarding process.
           <br />
           Your submission has been sent to the procurement team for review.
@@ -79,14 +79,14 @@ export default function VendorRegistrationSuccess() {
         <div className="flex justify-center gap-4 mb-4">
           <button
             onClick={handleDownload}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-primary-foreground rounded hover:bg-blue-700 transition"
           >
             <Download className="w-4 h-4" />
             Download Submitted Copy
           </button>
           <button
             onClick={handleClose}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-300 text-gray-800 rounded hover:bg-gray-400 transition"
+            className="flex items-center gap-2 px-4 py-2 bg-muted-foreground text-foreground rounded hover:bg-secondary transition"
           >
             <XCircle className="w-4 h-4" />
             Close Page

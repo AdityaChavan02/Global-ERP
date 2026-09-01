@@ -321,15 +321,15 @@ export default function DepartmentDeliverablesSchedule({
   }[themeColor];
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-6">
+    <div className="bg-card rounded-xl border border-border shadow-sm p-6 space-y-6">
       {/* Overview Header */}
-      <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+      <div className="flex items-center justify-between border-b border-border pb-3">
         <div>
-          <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide flex items-center gap-2">
+          <h2 className="text-sm font-bold text-foreground uppercase tracking-wide flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary" />
             {title || `${department} Deliverables & Drawing Schedule (HOD Fill)`}
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Select a project below to manage drawing deliverables. Adding rows auto-increments your department drawing count in PMG Project Overview!
           </p>
         </div>
@@ -339,9 +339,9 @@ export default function DepartmentDeliverablesSchedule({
       </div>
 
       {/* Projects Summary Table */}
-      <div className="overflow-x-auto border border-gray-200 rounded-xl">
+      <div className="overflow-x-auto border border-border rounded-xl">
         <table className="w-full text-left text-xs">
-          <thead className="bg-primary text-white font-bold uppercase tracking-wider">
+          <thead className="bg-primary text-primary-foreground font-bold uppercase tracking-wider">
             <tr>
               <th className="py-3.5 px-4">Project ID</th>
               <th className="py-3.5 px-4">Project Name</th>
@@ -352,7 +352,7 @@ export default function DepartmentDeliverablesSchedule({
               <th className="py-3.5 px-4 text-center">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 text-gray-700 font-medium">
+          <tbody className="divide-y divide-border text-foreground font-medium">
             {projects.map((p) => {
               const count = deliverables.filter(d => d.projectId === p.projectId).length;
               const totalCount = allDeliverables.filter(d => d.projectId === p.projectId).length;
@@ -363,24 +363,24 @@ export default function DepartmentDeliverablesSchedule({
                   key={p.projectId}
                   onClick={() => setSelectedProjectId(p.projectId)}
                   className={`cursor-pointer transition-colors ${
-                    isSelected ? "bg-blue-50/80 border-l-4 border-l-[#010073]" : "hover:bg-gray-50"
+                    isSelected ? "bg-blue-50/80 border-l-4 border-l-primary" : "hover:bg-muted"
                   }`}
                 >
                   <td className="py-3.5 px-4 font-mono font-bold text-primary">{p.projectId}</td>
-                  <td className="py-3.5 px-4 font-bold text-gray-900">{p.projectName}</td>
+                  <td className="py-3.5 px-4 font-bold text-foreground">{p.projectName}</td>
                   <td className="py-3.5 px-4 font-mono font-bold text-primary bg-blue-50/50">
-                    <span className="px-2.5 py-1 bg-white border border-blue-300 rounded font-bold">
+                    <span className="px-2.5 py-1 bg-card border border-blue-300 rounded font-bold">
                       {count} Drawings
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-gray-700 text-right">{totalCount}</td>
+                  <td className="py-3.5 px-4 font-mono font-bold text-foreground text-right">{totalCount}</td>
                   <td className="py-3.5 px-4 text-center">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         openAddModal(p.projectId);
                       }}
-                      className={`px-3 py-1.5 text-white font-bold text-[11px] rounded-lg shadow-sm transition-all flex items-center gap-1 mx-auto cursor-pointer ${themeStyles.btn}`}
+                      className={`px-3 py-1.5 text-primary-foreground font-bold text-caption rounded-lg shadow-sm transition-all flex items-center gap-1 mx-auto cursor-pointer ${themeStyles.btn}`}
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>+ Add Drawing</span>
@@ -394,14 +394,14 @@ export default function DepartmentDeliverablesSchedule({
       </div>
 
       {/* Drawing Schedule Table (Filtered for selected project) */}
-      <div className="pt-4 border-t border-gray-200 space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
+      <div className="pt-4 border-t border-border space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-muted p-3.5 rounded-xl border border-border">
           <div>
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" />
               {department} Drawing Schedule — Project {selectedProjectId}
             </h3>
-            <p className="text-[11px] text-gray-500 mt-0.5">
+            <p className="text-caption text-muted-foreground mt-0.5">
               Showing drawings specifically for selected project: <strong className="text-primary font-mono">{selectedProjectId}</strong> ({filteredDeliverables.length} total)
             </p>
           </div>
@@ -414,8 +414,8 @@ export default function DepartmentDeliverablesSchedule({
                   onClick={() => setSelectedProjectId(p.projectId)}
                   className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                     selectedProjectId === p.projectId
-                      ? "bg-primary text-white shadow"
-                      : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
+                      ? "bg-primary text-primary-foreground shadow"
+                      : "bg-card text-foreground border border-border hover:bg-muted"
                   }`}
                 >
                   {p.projectName} ({p.projectId})
@@ -425,7 +425,7 @@ export default function DepartmentDeliverablesSchedule({
 
             <button
               onClick={() => openAddModal(selectedProjectId)}
-              className={`px-3.5 py-1.5 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${themeStyles.btn}`}
+              className={`px-3.5 py-1.5 text-primary-foreground font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${themeStyles.btn}`}
             >
               <Plus className="w-4 h-4" />
               <span>+ Add Deliverable Row</span>
@@ -433,51 +433,51 @@ export default function DepartmentDeliverablesSchedule({
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-gray-200 rounded-xl">
+        <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full text-left text-xs">
-            <thead className={`${themeStyles.bgHeader} text-white font-bold uppercase tracking-wider`}>
+            <thead className={`${themeStyles.bgHeader} text-primary-foreground font-bold uppercase tracking-wider`}>
               <tr>
-                <th className="py-3 px-3 border-r border-white/10 w-12 text-center">SI No</th>
-                <th className="py-3 px-4 border-r border-white/10">DRAWING NO</th>
-                <th className="py-3 px-4 border-r border-white/10">DESCRIPTION</th>
-                <th className="py-3 px-3 border-r border-white/10">Department</th>
-                <th className="py-3 px-4 border-r border-white/10">Project</th>
-                <th className="py-3 px-4 border-r border-white/10 bg-black/20 text-amber-300">
+                <th className="py-3 px-3 border-r border-card/10 w-12 text-center">SI No</th>
+                <th className="py-3 px-4 border-r border-card/10">DRAWING NO</th>
+                <th className="py-3 px-4 border-r border-card/10">DESCRIPTION</th>
+                <th className="py-3 px-3 border-r border-card/10">Department</th>
+                <th className="py-3 px-4 border-r border-card/10">Project</th>
+                <th className="py-3 px-4 border-r border-card/10 bg-black/20 text-amber-300">
                   HOD Target Deadline 📅
                 </th>
-                <th className="py-3 px-3 border-r border-white/10">Status</th>
+                <th className="py-3 px-3 border-r border-card/10">Status</th>
                 <th className="py-3 px-3 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 text-gray-700 font-medium">
+            <tbody className="divide-y divide-border text-foreground font-medium">
               {filteredDeliverables.map((row, idx) => (
                 <tr key={row.id || idx} className="hover:bg-blue-50/50 transition-colors">
-                  <td className="py-3 px-3 text-center font-bold text-gray-500 border-r border-gray-200">{idx + 1}</td>
-                  <td className="py-3 px-4 font-mono font-bold text-primary border-r border-gray-200">{row.drawingNo}</td>
-                  <td className="py-3 px-4 font-bold text-gray-900 border-r border-gray-200">{row.description}</td>
-                  <td className="py-3 px-3 border-r border-gray-200">
-                    <span className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${themeStyles.badge}`}>
+                  <td className="py-3 px-3 text-center font-bold text-muted-foreground border-r border-border">{idx + 1}</td>
+                  <td className="py-3 px-4 font-mono font-bold text-primary border-r border-border">{row.drawingNo}</td>
+                  <td className="py-3 px-4 font-bold text-foreground border-r border-border">{row.description}</td>
+                  <td className="py-3 px-3 border-r border-border">
+                    <span className={`px-2.5 py-1 rounded-full font-bold text-caption ${themeStyles.badge}`}>
                       {row.department}
                     </span>
                   </td>
-                  <td className="py-3 px-4 border-r border-gray-200 font-semibold text-gray-700">
+                  <td className="py-3 px-4 border-r border-border font-semibold text-foreground">
                     {row.projectName} ({row.projectId})
                   </td>
-                  <td className="py-3 px-4 border-r border-gray-200 bg-amber-50/50">
+                  <td className="py-3 px-4 border-r border-border bg-amber-50/50">
                     <div className="flex items-center gap-1.5">
                       <input
                         type="date"
                         value={row.deadline || ''}
                         onChange={(e) => handleSetDeadline(row.id!, e.target.value)}
-                        className="px-2 py-1 bg-white border border-amber-400 rounded text-xs font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-500/30 cursor-pointer"
+                        className="px-2 py-1 bg-card border border-amber-400 rounded text-xs font-mono font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/30 cursor-pointer"
                       />
                       {row.deadline && (
-                        <span className="text-[9px] text-emerald-600 font-bold whitespace-nowrap">✓ Set</span>
+                        <span className="text-caption text-emerald-600 font-bold whitespace-nowrap">✓ Set</span>
                       )}
                     </div>
                   </td>
-                  <td className="py-3 px-3 border-r border-gray-200">
-                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold text-[11px]">
+                  <td className="py-3 px-3 border-r border-border">
+                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold text-caption">
                       {row.status}
                     </span>
                   </td>
@@ -504,7 +504,7 @@ export default function DepartmentDeliverablesSchedule({
 
               {filteredDeliverables.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-gray-500 font-medium">
+                  <td colSpan={8} className="py-8 text-center text-muted-foreground font-medium">
                     No {department.toLowerCase()} deliverables added for Project {selectedProjectId} yet. Click <strong>'+ Add Deliverable Row'</strong> above to start adding drawings.
                   </td>
                 </tr>
@@ -517,15 +517,15 @@ export default function DepartmentDeliverablesSchedule({
       {/* Modal for Adding / Editing Drawing Deliverable — COMPANY Standard */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
-            <div className={`${themeStyles.bgHeader} text-white p-5 flex items-center justify-between sticky top-0 z-10`}>
+          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
+            <div className={`${themeStyles.bgHeader} text-primary-foreground p-5 flex items-center justify-between sticky top-0 z-10`}>
               <h3 className="text-base font-bold flex items-center gap-2">
                 <FileText className="w-5 h-5 text-yellow-300" />
                 <span>{editingItem ? `Edit ${department} Drawing` : `Add ${department} Drawing Deliverable`}</span>
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-lg"
+                className="p-1 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -535,12 +535,12 @@ export default function DepartmentDeliverablesSchedule({
             <div className="bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border-b border-indigo-100 px-6 py-3">
               <div className="flex items-center gap-2 mb-1">
                 <Hash className="w-4 h-4 text-indigo-600" />
-                <span className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">COMPANY Document Number (Auto-Composed)</span>
+                <span className="text-caption font-bold text-indigo-700 uppercase tracking-wider">COMPANY Document Number (Auto-Composed)</span>
               </div>
-              <div className="font-mono text-sm font-black text-primary bg-white px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
+              <div className="font-mono text-sm font-black text-primary bg-card px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
                 {editingItem ? dwgNo : composedDocNo}
               </div>
-              <p className="text-[10px] text-indigo-500 mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
+              <p className="text-caption text-indigo-500 mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
             </div>
 
             <form onSubmit={handleSaveDrawing} className="p-6 space-y-4">
@@ -548,13 +548,13 @@ export default function DepartmentDeliverablesSchedule({
               {/* Row 1: Project + Organization */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Project (XXXX) <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={selectedProjectId}
                     onChange={(e) => setSelectedProjectId(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {projects.map((p) => (
                       <option key={p.projectId} value={p.projectId}>
@@ -564,13 +564,13 @@ export default function DepartmentDeliverablesSchedule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Organization (ORG)
                   </label>
                   <select
                     value={orgCode}
                     onChange={(e) => setOrgCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {dynamicOrgCodes.map((o) => (
                       <option key={o.code} value={o.code}>
@@ -584,13 +584,13 @@ export default function DepartmentDeliverablesSchedule({
               {/* Row 2: Area/Zone + Discipline */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Area / Zone (AA) <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={areaCode}
                     onChange={(e) => setAreaCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {AREA_CODES.map((a) => (
                       <option key={a.code} value={a.code}>
@@ -600,13 +600,13 @@ export default function DepartmentDeliverablesSchedule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Discipline (DD)
                   </label>
                   <select
                     value={disciplineCode}
                     onChange={(e) => setDisciplineCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 bg-gray-50"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 bg-muted"
                   >
                     {DISCIPLINE_CODES.map((d) => (
                       <option key={d.code} value={d.code}>
@@ -620,13 +620,13 @@ export default function DepartmentDeliverablesSchedule({
               {/* Row 3: Document Type + Revision */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Document Type (TTT) <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={docTypeCode}
                     onChange={(e) => setDocTypeCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {(() => {
                       const categories = [...new Set(DOC_TYPE_CODES.map(d => d.category))];
@@ -643,13 +643,13 @@ export default function DepartmentDeliverablesSchedule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                     Revision (RR)
                   </label>
                   <select
                     value={revisionCode}
                     onChange={(e) => setRevisionCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {REVISION_CODES.map((r) => (
                       <option key={r.code} value={r.code}>
@@ -661,16 +661,16 @@ export default function DepartmentDeliverablesSchedule({
               </div>
 
               {/* Sequential Number (Read-only) */}
-              <div className="bg-gray-50 rounded-xl p-3 border border-gray-200">
+              <div className="bg-muted rounded-xl p-3 border border-border">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Sequential No (SSS) — Auto</span>
+                  <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">Sequential No (SSS) — Auto</span>
                   <span className="font-mono font-black text-primary text-sm">{String(nextSeqNo).padStart(3, "0")}</span>
                 </div>
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                   Description <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -679,34 +679,34 @@ export default function DepartmentDeliverablesSchedule({
                   placeholder="e.g. MASTER PLAN / FOUNDATION LAYOUT / SLD"
                   value={dwgDesc}
                   onChange={(e) => setDwgDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
               {/* Row 4: Target Deadline only */}
               <div>
-                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">
+                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
                   Target Deadline
                 </label>
                 <input
                   type="date"
                   value={dwgDeadline}
                   onChange={(e) => setDwgDeadline(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-xs font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-mono font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl transition-all"
+                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className={`px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 ${themeStyles.btn}`}
+                  className={`px-5 py-2 text-primary-foreground text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 ${themeStyles.btn}`}
                 >
                   <Save className="w-4 h-4" />
                   <span>{editingItem ? "Update Drawing" : "Save Drawing"}</span>

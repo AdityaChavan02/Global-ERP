@@ -183,7 +183,7 @@ export const IncotermInput: React.FC<IncotermInputProps> = ({
     <div ref={containerRef} className="relative">
       <div className="relative">
         {/* Search icon */}
-        <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400"
+        <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/70"
           fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
         </svg>
@@ -212,7 +212,7 @@ export const IncotermInput: React.FC<IncotermInputProps> = ({
         {query ? (
           <button type="button"
             onClick={() => { setQuery(""); onChange(""); setResults([]); setOpen(false); inputRef.current?.focus(); }}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-base leading-none">
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground text-base leading-none">
             ×
           </button>
         ) : null}
@@ -221,25 +221,25 @@ export const IncotermInput: React.FC<IncotermInputProps> = ({
       {/* Dropdown */}
       {open && results.length > 0 && (
         <ul ref={listRef}
-          className="absolute z-[9999] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-xl text-sm"
+          className="absolute z-[9999] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-border bg-card shadow-xl text-sm"
           style={{ minWidth: "320px" }}>
           {results.map((item, i) => (
             <li key={`${item.code}-${i}`}
               onMouseDown={() => select(item)}
               onMouseEnter={() => setHighlightIdx(i)}
               className={`flex items-start gap-3 px-3 py-2.5 cursor-pointer transition-colors
-                ${i === highlightIdx ? "bg-primary text-white" : "hover:bg-blue-50"}`}>
+                ${i === highlightIdx ? "bg-primary text-primary-foreground" : "hover:bg-blue-50"}`}>
               {/* Code badge */}
               <span className={`shrink-0 w-14 rounded px-1.5 py-0.5 text-center text-xs font-bold tracking-wider
-                ${i === highlightIdx ? "bg-white/20 text-white" : "bg-primary text-white"}`}>
+                ${i === highlightIdx ? "bg-card/20 text-primary-foreground" : "bg-primary text-primary-foreground"}`}>
                 {item.code}
               </span>
               {/* Details */}
               <div className="min-w-0 flex-1">
-                <p className={`font-semibold text-xs leading-tight ${i === highlightIdx ? "text-white" : "text-gray-800"}`}>
+                <p className={`font-semibold text-xs leading-tight ${i === highlightIdx ? "text-primary-foreground" : "text-foreground"}`}>
                   {item.name}
                 </p>
-                <p className={`text-[10px] mt-0.5 leading-normal ${i === highlightIdx ? "text-white/80" : "text-gray-500"}`}>
+                <p className={`text-caption mt-0.5 leading-normal ${i === highlightIdx ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
                   {item.description}
                 </p>
               </div>

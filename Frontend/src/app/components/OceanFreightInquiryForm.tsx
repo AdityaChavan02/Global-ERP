@@ -69,7 +69,7 @@ const CHARGE_HEADS: ChargeHead[] = [
 ];
 
 const ROW_BG: Record<RowColor, string> = {
-  white: "bg-white",
+  white: "bg-card",
   blue: "bg-sky-50",
   pink: "bg-rose-50",
   yellow: "bg-amber-50",
@@ -94,12 +94,12 @@ const SAILING_FREQ_OPTIONS = [
 
 /* ─── Styles ─────────────────────────────────────────────────────────────── */
 const sectionHeaderClass = "bg-primary text-white px-6 py-3";
-const roInput = "mt-1 block w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded text-gray-600 text-sm";
-const edInput = "mt-1 block w-full px-3 py-2 border border-gray-300 rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20";
-const edSelect = "mt-1 block w-full px-3 py-2 pr-9 border border-gray-300 rounded-md text-sm bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
-const tblInput = "w-full px-2 py-1 border border-gray-300 rounded text-xs focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20";
-const tblSelect = "w-full px-2 py-1 pr-6 border border-gray-300 rounded text-xs bg-white text-gray-800 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed";
-const lbl = "text-gray-700 text-xs font-semibold uppercase tracking-wide";
+const roInput = "mt-1 block w-full px-3 py-2 bg-muted border border-border rounded text-muted-foreground text-sm";
+const edInput = "mt-1 block w-full px-3 py-2 border border-border rounded text-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20";
+const edSelect = "mt-1 block w-full px-3 py-2 pr-9 border border-border rounded-md text-sm bg-card text-foreground appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center] focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed";
+const tblInput = "w-full px-2 py-1 border border-border rounded text-xs focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20";
+const tblSelect = "w-full px-2 py-1 pr-6 border border-border rounded text-xs bg-card text-foreground appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23010073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_6px_center] focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed";
+const lbl = "text-foreground text-xs font-semibold uppercase tracking-wide";
 
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
 const ReadOnlyField: React.FC<{
@@ -117,8 +117,8 @@ const AuthCard: React.FC<{
   title: string; nameKey: string; sigKey: string; dateKey: string;
   isView: boolean; register: any;
 }> = ({ title, nameKey, sigKey, dateKey, isView, register }) => (
-  <div className="border border-gray-200 rounded-lg p-4">
-    <h4 className="text-sm font-bold text-gray-800 mb-4 uppercase tracking-wide">{title}</h4>
+  <div className="border border-border rounded-lg p-4">
+    <h4 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wide">{title}</h4>
     <div className="space-y-3">
       {[
         { label: "Name", key: nameKey, type: "text" },
@@ -126,7 +126,7 @@ const AuthCard: React.FC<{
         { label: "Date", key: dateKey, type: isView ? "text" : "date" },
       ].map(({ label, key, type }) => (
         <div key={key}>
-          <label className="text-xs text-gray-500">{label}</label>
+          <label className="text-xs text-muted-foreground">{label}</label>
           <input type={type} {...register(key)} disabled={isView}
             className={isView ? roInput : edInput} />
         </div>
@@ -237,19 +237,19 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
 
   /* ─── Guards ──────────────────────────────────────────────────────────── */
   if (loading) return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50">
+    <div className="flex items-center justify-center min-h-screen bg-muted">
       <div className="text-center">
         <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-lg text-gray-600">Loading Ocean Freight Inquiry form…</p>
+        <p className="text-lg text-muted-foreground">Loading Ocean Freight Inquiry form…</p>
       </div>
     </div>
   );
   if (error && !inquiryData) return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50">
-      <div className="bg-white rounded-lg shadow-lg p-8 text-center max-w-md">
+    <div className="flex items-center justify-center min-h-screen bg-muted">
+      <div className="bg-card rounded-lg shadow-lg p-8 text-center max-w-md">
         <div className="text-red-500 text-5xl mb-4">⚠</div>
-        <h1 className="text-xl font-bold text-gray-900 mb-2">Error</h1>
-        <p className="text-gray-600">{error}</p>
+        <h1 className="text-xl font-bold text-foreground mb-2">Error</h1>
+        <p className="text-muted-foreground">{error}</p>
       </div>
     </div>
   );
@@ -263,16 +263,16 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
 
   /* ═══ RENDER ══════════════════════════════════════════════════════════════ */
   return (
-    <div className="min-h-screen bg-gray-100 py-6">
+    <div className="min-h-screen bg-muted py-6">
       <div className="max-w-[1200px] mx-auto px-4">
 
         {/* ══ HEADER ════════════════════════════════════════════════════════ */}
-        <div className="bg-primary text-white rounded-t-lg flex items-center justify-between px-6 py-4">
+        <div className="bg-primary text-primary-foreground rounded-t-lg flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-5">
-            <div className="rounded bg-white p-2">
+            <div className="rounded bg-card p-2">
               <img src={logoSrc} alt="COMPANY Logo" className="h-12 w-24 object-contain" />
             </div>
-            <div className="border-l border-white/30 pl-5">
+            <div className="border-l border-card/30 pl-5">
               <h1 className="text-xl font-bold">Ocean Freight Inquiry Form</h1>
               <p className="text-xs opacity-70">
                 [Company Name] &nbsp;|&nbsp; FCL – 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
@@ -280,9 +280,9 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
           <div className="flex items-center gap-6 text-right text-sm shrink-0">
-            <div><span className="block text-[10px] uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "—"}</span></div>
-            <div><span className="block text-[10px] uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
-            <div><span className="block text-[10px] uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
+            <div><span className="block text-caption uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "—"}</span></div>
+            <div><span className="block text-caption uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
+            <div><span className="block text-caption uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
           </div>
         </div>
 
@@ -314,7 +314,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
         <form onSubmit={handleSubmit(onSubmit)}>
 
           {/* ══ A — INQUIRY DETAILS (read-only) ═══════════════════════════ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
             </div>
@@ -333,7 +333,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
           </div>
 
           {/* ══ B — ROUTING DETAILS (read-only) ═══════════════════════════ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;ROUTING DETAILS</h2>
             </div>
@@ -353,7 +353,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
           </div>
 
           {/* ══ C — CARGO & CONTAINER DETAILS (read-only) ════════════════ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;CARGO &amp; CONTAINER DETAILS</h2>
             </div>
@@ -374,10 +374,10 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             {/* Container / Unit Requirements Table */}
             <div className="px-5 pb-4">
               <p className="text-xs font-semibold text-primary underline mb-2 mt-1">Container / Unit Requirements</p>
-              <div className="overflow-x-auto border border-gray-200 rounded">
+              <div className="overflow-x-auto border border-border rounded">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-primary text-white">
+                    <tr className="bg-primary text-primary-foreground">
                       {["S.No.", "Container Type", "Qty", "Tare Wt (kg)", "Cargo Wt (kg)", "Commodity", "Temperature", "Special Req."].map(h => (
                         <th key={h} className="px-3 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
                       ))}
@@ -385,8 +385,8 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                   </thead>
                   <tbody>
                     {(containerRows.length > 0 ? containerRows : [{}]).map((row: any, i: number) => (
-                      <tr key={i} className={i % 2 === 0 ? "bg-sky-50/40" : "bg-white"}>
-                        <td className="px-3 py-1.5 text-gray-400">{i + 1}</td>
+                      <tr key={i} className={i % 2 === 0 ? "bg-sky-50/40" : "bg-card"}>
+                        <td className="px-3 py-1.5 text-muted-foreground/70">{i + 1}</td>
                         {(["containerType", "qty", "tareWt", "cargoWt", "commodity", "temperature", "specialReq"] as const).map(f => (
                           <td key={f} className="px-2 py-1.5">
                             <input disabled value={row[f] || ""} className={roInput + " !mt-0 !py-1"} />
@@ -402,10 +402,10 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             {/* Dimensions Table */}
             <div className="px-5 pb-5">
               <p className="text-xs font-semibold text-primary underline mb-2">Dimensions</p>
-              <div className="overflow-x-auto border border-gray-200 rounded">
+              <div className="overflow-x-auto border border-border rounded">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-primary text-white">
+                    <tr className="bg-primary text-primary-foreground">
                       {["S.No.", "No. of Packages", "Length", "Width", "Height", "Unit"].map(h => (
                         <th key={h} className="px-3 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
                       ))}
@@ -413,8 +413,8 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                   </thead>
                   <tbody>
                     {(dimensionRows.length > 0 ? dimensionRows : [{}]).map((row: any, i: number) => (
-                      <tr key={i} className={i % 2 === 0 ? "bg-sky-50/40" : "bg-white"}>
-                        <td className="px-3 py-1.5 text-gray-400">{i + 1}</td>
+                      <tr key={i} className={i % 2 === 0 ? "bg-sky-50/40" : "bg-card"}>
+                        <td className="px-3 py-1.5 text-muted-foreground/70">{i + 1}</td>
                         {(["noOfPackages", "length", "width", "height", "unit"] as const).map(f => (
                           <td key={f} className="px-2 py-1.5">
                             <input disabled value={row[f] || ""} className={roInput + " !mt-0 !py-1"} />
@@ -429,7 +429,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
           </div>
 
           {/* ══ D — RATE QUOTATION (vendor-editable) ════════════════════ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">
                 D.&nbsp;&nbsp;RATE QUOTATION&nbsp;
@@ -438,7 +438,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
 
             {/* Colour legend */}
-            <div className="flex flex-wrap items-center gap-4 px-6 py-2 border-b border-gray-100 bg-gray-50 text-xs text-gray-600">
+            <div className="flex flex-wrap items-center gap-4 px-6 py-2 border-b border-border bg-muted text-xs text-muted-foreground">
               <span className="font-semibold">Legend:</span>
               <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded bg-sky-100 border border-sky-300"></span>Port / Handling Charges</span>
               <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded bg-rose-100 border border-rose-300"></span>Documentation / Penalties</span>
@@ -448,13 +448,13 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="bg-primary text-white">
+                  <tr className="bg-primary text-primary-foreground">
                     <th className="px-3 py-2 text-left text-xs font-semibold w-10 border border-primary">S.No.</th>
                     <th className="px-3 py-2 text-left text-xs font-semibold border border-primary">Charge Head</th>
                     <th className="px-3 py-2 text-center text-xs font-semibold w-28 border border-primary">
                       Currency
                       {!isView && (
-                        <div className="flex items-center justify-center gap-1 mt-1 font-normal text-[10px] normal-case">
+                        <div className="flex items-center justify-center gap-1 mt-1 font-normal text-caption normal-case">
                           <input type="checkbox" id="apply-all-curr" checked={applyAllCurrency}
                             onChange={(e) => setApplyAllCurrency(e.target.checked)}
                             className="h-3 w-3 accent-white cursor-pointer" />
@@ -475,9 +475,9 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 <tbody>
                   {CHARGE_HEADS.map((ch, idx) => (
                     <tr key={ch.sno} className={ROW_BG[ch.color]}>
-                      <td className="px-3 py-1.5 border border-gray-200 text-xs text-gray-400 text-center">{ch.sno}</td>
-                      <td className="px-3 py-1.5 border border-gray-200 text-xs font-medium text-gray-800">{ch.name}</td>
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-3 py-1.5 border border-border text-xs text-muted-foreground/70 text-center">{ch.sno}</td>
+                      <td className="px-3 py-1.5 border border-border text-xs font-medium text-foreground">{ch.name}</td>
+                      <td className="px-1 py-1 border border-border">
                         <CurrencySelect
                           value={(watch(`sectionD.charges.${ch.sno}.currency` as any) as string) || ""}
                           onChange={(v) => {
@@ -492,7 +492,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                           compact
                         />
                       </td>
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-1 py-1 border border-border">
                         <input
                           {...register(`sectionD.charges.${ch.sno}.rate` as any)}
                           onBlur={(event) => {
@@ -511,7 +511,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                         />
                       </td>
                       {/* Rate (INR) - converted from Rate based on Currency */}
-                      <td className="px-1 py-1 border border-gray-200 relative">
+                      <td className="px-1 py-1 border border-border relative">
                         <input
                           {...register(`sectionD.charges.${ch.sno}.rateInr` as any)}
                           onBlur={(event) => setValue(`sectionD.charges.${ch.sno}.rateInr` as any, formatIntegerWithTwoDecimals(event.currentTarget.value))}
@@ -526,7 +526,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                         )}
                       </td>
                       {/* Qty */}
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-1 py-1 border border-border">
                         <input
                           {...register(`sectionD.charges.${ch.sno}.qty` as any)}
                           onBlur={(event) => {
@@ -546,7 +546,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                         />
                       </td>
                       {/* Amount (INR) = Qty × Rate (INR) (read-only, auto-calculated) */}
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-1 py-1 border border-border">
                         <input
                           readOnly
                           value={calculateAmount(ch.sno)}
@@ -554,7 +554,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                           className={tblInput + " bg-blue-50 text-blue-800 font-semibold cursor-default"}
                         />
                       </td>
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-1 py-1 border border-border">
                         {isView ? (
                           <input
                             {...register(`sectionD.charges.${ch.sno}.containerType` as any)}
@@ -569,22 +569,22 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                           />
                         )}
                       </td>
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-1 py-1 border border-border">
                         <select {...register(`sectionD.charges.${ch.sno}.perUnit` as any)} disabled={isView} className={tblSelect}>
                           <option value="">— Select —</option>
                           {PER_UNIT_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </td>
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-1 py-1 border border-border">
                         <input type={isView ? "text" : "date"} {...register(`sectionD.charges.${ch.sno}.validity` as any)} disabled={isView} className={tblInput} />
                       </td>
-                      <td className="px-1 py-1 border border-gray-200">
+                      <td className="px-1 py-1 border border-border">
                         <input {...register(`sectionD.charges.${ch.sno}.remarks` as any)} disabled={isView} className={tblInput} />
                       </td>
                     </tr>
                   ))}
                   {/* Total row */}
-                  <tr className="bg-primary text-white font-bold">
+                  <tr className="bg-primary text-primary-foreground font-bold">
                     <td className="px-3 py-2 border border-primary text-xs" colSpan={9}>TOTAL ESTIMATED COST (INR)</td>
                     <td className="px-2 py-1 border border-primary text-right font-mono text-sm">
                       {(() => {
@@ -604,7 +604,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
           </div>
 
           {/* ══ E — TRANSIT & SCHEDULE (vendor-editable) ════════════════ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">
                 E.&nbsp;&nbsp;TRANSIT &amp; SCHEDULE INFORMATION&nbsp;
@@ -682,7 +682,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
           </div>
 
           {/* ══ F — TERMS & CONDITIONS (vendor-editable) ════════════════ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">F.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
             </div>
@@ -722,7 +722,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
           </div>
 
           {/* ══ G — FREIGHT FORWARDER / NVOCC DETAILS (vendor-editable) ═ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">
                 G.&nbsp;&nbsp;FREIGHT FORWARDER / CONSOLIDATOR / NVOCC DETAILS&nbsp;
@@ -762,7 +762,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
           </div>
 
           {/* ══ H — APPROVAL & AUTHORIZATION (vendor-editable) ══════════ */}
-          <div className="bg-white shadow mb-0.5 overflow-hidden">
+          <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
             </div>
@@ -793,13 +793,13 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
 
           {/* ══ SUBMIT ════════════════════════════════════════════════════ */}
           {!isView && (
-            <div className="bg-white shadow rounded-b-lg p-5 flex items-center justify-between">
+            <div className="bg-card shadow rounded-b-lg p-5 flex items-center justify-between">
               {error && <p className="text-red-600 text-sm">{error}</p>}
               <div className="ml-auto">
                 <button type="submit" disabled={submitting}
-                  className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-8 py-2.5 rounded-lg text-sm">
+                  className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold px-8 py-2.5 rounded-lg text-sm">
                   {submitting
-                    ? <><span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" /> Submitting…</>
+                    ? <><span className="animate-spin h-4 w-4 border-2 border-card border-t-transparent rounded-full" /> Submitting…</>
                     : "Submit Ocean Freight Response"
                   }
                 </button>
@@ -809,7 +809,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
         </form>
 
         {/* Footer */}
-        <div className="text-center py-4 text-xs text-gray-400 uppercase tracking-wider">
+        <div className="text-center py-4 text-xs text-muted-foreground/70 uppercase tracking-wider">
           Confidential — [Company Name] | Mumbai, India
         </div>
       </div>
