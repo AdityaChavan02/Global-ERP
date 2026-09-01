@@ -3,6 +3,8 @@ import { Search, X, RefreshCw, Edit2 } from "lucide-react";
 import {
   getBillingCollections,
   upsertBillingCollectionMonth,
+  getPmgProjectAccessRules,
+  PmgProjectAccess,
   PmgBillingCollectionEntry,
 } from "../services/financeApi";
 
@@ -13,6 +15,7 @@ const nextMonthStr = getMonthStr(new Date(now.getFullYear(), now.getMonth() + 1,
 
 export default function FinanceProjectCollections() {
   const [entries, setEntries] = useState<PmgBillingCollectionEntry[]>([]);
+  const [accessRules, setAccessRules] = useState<PmgProjectAccess[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(new Date().toLocaleTimeString());
   const [projectSearch, setProjectSearch] = useState("");
@@ -27,8 +30,12 @@ export default function FinanceProjectCollections() {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const res = await getBillingCollections();
+      const [res, accessRes] = await Promise.all([
+        getBillingCollections(),
+        getPmgProjectAccessRules()
+      ]);
       if (res.success && res.data) setEntries(res.data);
+      if (accessRes.success && accessRes.access) setAccessRules(accessRes.access);
     } catch (err) {
       console.warn("Error loading collections data", err);
     } finally {
@@ -39,7 +46,17 @@ export default function FinanceProjectCollections() {
 
   useEffect(() => { loadData(); }, []);
 
+  const checkCanEdit = (projectId: string | undefined) => {
+    if (!projectId) return false;
+    const rule = accessRules.find(r => r.projectId === projectId);
+    return rule ? rule.canEdit : true;
+  };
+
   const openEdit = (entry: PmgBillingCollectionEntry) => {
+    if (!checkCanEdit(entry.projectId)) {
+      alert("You do not have edit rights for this project.");
+      return;
+    }
     setEditingEntry(entry);
     
     const getAmt = (month: string, isActual: boolean) => 
@@ -62,8 +79,9 @@ export default function FinanceProjectCollections() {
         upsertBillingCollectionMonth(editingEntry.id, { metric: 'Collection', month: nextMonthStr, amount: Number(editNMActual), isActual: true }),
       ]);
       await loadData();
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to update collections", err);
+      alert("Update failed: " + (err.message || "Access Denied"));
     } finally {
       setEditingEntry(null);
     }
@@ -155,6 +173,7 @@ export default function FinanceProjectCollections() {
                       entry.months?.find(m => m.metric === 'Collection' && m.month === month && m.isActual === isActual)?.amount || 0;
                     
                     const actualCollectionsYTD = (entry.months?.filter(m => m.metric === 'Collection' && m.isActual) || []).reduce((sum, m) => sum + m.amount, 0);
+                    const canEdit = checkCanEdit(entry.projectId);
 
                     return (
                       <tr key={entry.id} className={`hover:bg-blue-50/50 ${idx % 2 === 0 ? "bg-white" : "bg-slate-50/60"}`}>
@@ -166,7 +185,11 @@ export default function FinanceProjectCollections() {
                         <td className="px-4 py-3.5 font-mono font-bold text-emerald-700 whitespace-nowrap">{getAmt(nextMonthStr, true).toLocaleString("en-IN")}</td>
                         <td className="px-4 py-3.5 font-mono text-amber-700 font-bold whitespace-nowrap">{actualCollectionsYTD.toLocaleString("en-IN")}</td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
-                          <button onClick={() => openEdit(entry)} className="flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800">
+                          <button 
+                            onClick={() => openEdit(entry)} 
+                            className={`flex items-center gap-1 text-xs font-bold ${canEdit ? 'text-indigo-600 hover:text-indigo-800' : 'text-slate-300 cursor-not-allowed'}`}
+                            title={canEdit ? "Edit Data" : "You do not have edit rights"}
+                          >
                             <Edit2 className="w-3.5 h-3.5" /> Edit Data
                           </button>
                         </td>

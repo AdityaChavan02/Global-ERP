@@ -1062,6 +1062,74 @@ router.post('/billing-collection/:id/months', async (req: Request, res: Response
   }
 });
 
+
+/**
+ * GET /api/pmg/access
+ * Gets all project access rules
+ */
+router.get('/access', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+  try {
+    const rules = await prisma.pmgProjectAccess.findMany();
+    return res.json({ success: true, access: rules });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error getting access:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/access
+ * PMG creates/updates a project access grant
+ */
+router.post('/access', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+  try {
+    if (req.user?.department_id !== 'dept-pmg') {
+      return res.status(403).json({ success: false, error: 'Only PMG can grant access' });
+    }
+    const { projectId, employeeId, visibilityLevel, canEdit } = req.body;
+    
+    const upserted = await prisma.pmgProjectAccess.upsert({
+      where: { projectId_employeeId: { projectId, employeeId } },
+      update: { visibilityLevel, canEdit, grantedBy: req.user?.id || 'unknown' },
+      create: { projectId, employeeId, visibilityLevel, canEdit, grantedBy: req.user?.id || 'unknown', isActive: true }
+    });
+    return res.json({ success: true, access: upserted });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error granting access:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/access/:id/toggle
+ * HOD toggles the active status of an access grant
+ */
+router.patch('/access/:id/toggle', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+  try {
+    const { isActive } = req.body;
+    const ruleId = req.params.id;
+
+    const rule = await prisma.pmgProjectAccess.findUnique({ where: { id: ruleId } });
+    if (!rule) return res.status(404).json({ success: false, error: 'Rule not found' });
+
+    if (req.user?.department_id !== 'dept-pmg') {
+      const emp = await prisma.employee.findUnique({ where: { EMPNO: rule.employeeId } });
+      if (emp?.reportingManagerId !== req.user?.employee_id && req.user?.role !== 'HOD') {
+         return res.status(403).json({ success: false, error: 'Only HOD or PMG can toggle this access' });
+      }
+    }
+
+    const updated = await prisma.pmgProjectAccess.update({
+      where: { id: ruleId },
+      data: { isActive }
+    });
+    return res.json({ success: true, access: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error toggling access:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 export default router;
 
 

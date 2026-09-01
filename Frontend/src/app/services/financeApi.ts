@@ -95,3 +95,36 @@ export async function upsertBillingCollectionMonth(
     body: JSON.stringify(data),
   });
 }
+
+export interface PmgProjectAccess {
+  id: string;
+  projectId: string;
+  employeeId: string;
+  visibilityLevel: string;
+  canEdit: boolean;
+  isActive: boolean;
+  grantedBy: string;
+}
+
+export async function getPmgProjectAccessRules(): Promise<{ success: boolean; access: PmgProjectAccess[] }> {
+  return request<{ success: boolean; access: PmgProjectAccess[] }>("/pmg/access");
+}
+
+export async function grantPmgProjectAccess(
+  data: { projectId: string; employeeId: string; visibilityLevel: string; canEdit: boolean }
+): Promise<{ success: boolean; access: PmgProjectAccess }> {
+  return request<{ success: boolean; access: PmgProjectAccess }>("/pmg/access", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function togglePmgProjectAccess(
+  id: string,
+  isActive: boolean
+): Promise<{ success: boolean; access: PmgProjectAccess }> {
+  return request<{ success: boolean; access: PmgProjectAccess }>(`/pmg/access/${id}/toggle`, {
+    method: "PATCH",
+    body: JSON.stringify({ isActive }),
+  });
+}

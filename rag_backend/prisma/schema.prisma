@@ -1257,6 +1257,21 @@ model PmgProject {
   @@map("pmg_projects")
 }
 
+model PmgProjectAccess {
+  id              String   @id @default(uuid())
+  projectId       String   @map("project_id") // References PmgProject.projectId
+  employeeId      String   @map("employee_id")
+  visibilityLevel String   @default("Basic") @map("visibility_level") // e.g., Full, Financials, Basic
+  canEdit         Boolean  @default(false) @map("can_edit")
+  isActive        Boolean  @default(true) @map("is_active") // Toggleable by Dept Head
+  grantedBy       String   @map("granted_by") // PMG User ID who granted it
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([projectId, employeeId])
+  @@map("pmg_project_access")
+}
+
 // Which employees are staffed on which project, for the dashboard's "my
 // projects" cards. Purely additive: PmgProject/PmgBillingCollectionEntry and
 // every existing PMG dashboard query are untouched. projectId references

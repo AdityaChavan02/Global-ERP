@@ -4,6 +4,8 @@ import {
   getBillingCollections,
   updateBillingCollectionEntry,
   upsertBillingCollectionMonth,
+  getPmgProjectAccessRules,
+  PmgProjectAccess,
   PmgBillingCollectionEntry,
 } from "../services/financeApi";
 
@@ -14,6 +16,7 @@ const nextMonthStr = getMonthStr(new Date(now.getFullYear(), now.getMonth() + 1,
 
 export default function FinanceProjectBilling() {
   const [entries, setEntries] = useState<PmgBillingCollectionEntry[]>([]);
+  const [accessRules, setAccessRules] = useState<PmgProjectAccess[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(new Date().toLocaleTimeString());
   const [projectSearch, setProjectSearch] = useState("");
@@ -30,8 +33,12 @@ export default function FinanceProjectBilling() {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const res = await getBillingCollections();
+      const [res, accessRes] = await Promise.all([
+        getBillingCollections(),
+        getPmgProjectAccessRules()
+      ]);
       if (res.success && res.data) setEntries(res.data);
+      if (accessRes.success && accessRes.access) setAccessRules(accessRes.access);
     } catch (err) {
       console.warn("Error loading billing data", err);
     } finally {
@@ -42,7 +49,23 @@ export default function FinanceProjectBilling() {
 
   useEffect(() => { loadData(); }, []);
 
+  // Helper to check if current user can edit a specific project
+  const checkCanEdit = (projectId: string | undefined) => {
+    // If the user is PMG, they'd ideally be checked differently, but since we fetch all access rules,
+    // we assume backend handles PMG override, or we just rely on backend 403.
+    // For UI purposes, we'll let the button be enabled if we don't have explicit restriction or if we find a rule granting edit.
+    if (!projectId) return false;
+    const rule = accessRules.find(r => r.projectId === projectId);
+    // If no rule found, they might be PMG or an admin, so default to enabled and let backend reject.
+    // If rule found, strictly follow canEdit.
+    return rule ? rule.canEdit : true;
+  };
+
   const openEdit = (entry: PmgBillingCollectionEntry) => {
+    if (!checkCanEdit(entry.projectId)) {
+      alert("You do not have edit rights for this project.");
+      return;
+    }
     setEditingEntry(entry);
     setEditOpeningOrder(entry.openingOrder.toString());
     setEditCurrentOpenOrder(entry.currentOpenOrder.toString());
@@ -71,8 +94,9 @@ export default function FinanceProjectBilling() {
         upsertBillingCollectionMonth(editingEntry.id, { metric: 'Billing', month: nextMonthStr, amount: Number(editNMActual), isActual: true }),
       ]);
       await loadData(); // refresh all to get fresh months
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to update", err);
+      alert("Update failed: " + (err.message || "Access Denied"));
     } finally {
       setEditingEntry(null);
     }
@@ -164,6 +188,7 @@ export default function FinanceProjectBilling() {
                       entry.months?.find(m => m.metric === 'Billing' && m.month === month && m.isActual === isActual)?.amount || 0;
                     
                     const actualBillingYTD = (entry.months?.filter(m => m.metric === 'Billing' && m.isActual) || []).reduce((sum, m) => sum + m.amount, 0);
+                    const canEdit = checkCanEdit(entry.projectId);
 
                     return (
                       <tr key={entry.id} className={`hover:bg-blue-50/50 ${idx % 2 === 0 ? "bg-white" : "bg-slate-50/60"}`}>
@@ -175,7 +200,11 @@ export default function FinanceProjectBilling() {
                         <td className="px-4 py-3.5 font-mono font-bold text-emerald-700 whitespace-nowrap">{getAmt(nextMonthStr, true).toLocaleString("en-IN")}</td>
                         <td className="px-4 py-3.5 font-mono text-amber-700 font-bold whitespace-nowrap">{actualBillingYTD.toLocaleString("en-IN")}</td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
-                          <button onClick={() => openEdit(entry)} className="flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800">
+                          <button 
+                            onClick={() => openEdit(entry)} 
+                            className={`flex items-center gap-1 text-xs font-bold ${canEdit ? 'text-indigo-600 hover:text-indigo-800' : 'text-slate-300 cursor-not-allowed'}`}
+                            title={canEdit ? "Edit Data" : "You do not have edit rights"}
+                          >
                             <Edit2 className="w-3.5 h-3.5" /> Edit Data
                           </button>
                         </td>
