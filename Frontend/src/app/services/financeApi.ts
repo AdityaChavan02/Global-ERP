@@ -48,3 +48,50 @@ export async function deleteTravelClaim(id: string): Promise<{ success: boolean;
 export async function getMasterEmployees(): Promise<{ success: boolean; employees: MasterEmployee[] }> {
   return request<{ success: boolean; employees: MasterEmployee[] }>("/finance/master-employees");
 }
+
+export interface PmgBillingCollectionMonth {
+  id: string;
+  entryId: string;
+  metric: string;
+  month: string;
+  amount: number;
+  isActual: boolean;
+}
+
+export interface PmgBillingCollectionEntry {
+  id: string;
+  srNo: number;
+  projectId?: string;
+  projectName: string;
+  location?: string;
+  portfolio: string;
+  openingOrder: number;
+  currentOpenOrder: number;
+  balanceAsOf?: string;
+  status: string;
+  months: PmgBillingCollectionMonth[];
+}
+
+export async function getBillingCollections(): Promise<{ success: boolean; data: PmgBillingCollectionEntry[] }> {
+  return request<{ success: boolean; data: PmgBillingCollectionEntry[] }>("/pmg/billing-collection");
+}
+
+export async function updateBillingCollectionEntry(
+  id: string,
+  data: Partial<PmgBillingCollectionEntry>
+): Promise<{ success: boolean; data: PmgBillingCollectionEntry }> {
+  return request<{ success: boolean; data: PmgBillingCollectionEntry }>(`/pmg/billing-collection/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function upsertBillingCollectionMonth(
+  id: string,
+  data: { metric: string; month: string; amount: number; isActual: boolean }
+): Promise<{ success: boolean; data: PmgBillingCollectionMonth }> {
+  return request<{ success: boolean; data: PmgBillingCollectionMonth }>(`/pmg/billing-collection/${id}/months`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}

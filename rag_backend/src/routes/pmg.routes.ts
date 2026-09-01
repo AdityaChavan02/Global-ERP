@@ -128,6 +128,18 @@ router.post('/projects', async (req: Request, res: Response) => {
       }
     });
 
+    const newBillingEntry = await prisma.pmgBillingCollectionEntry.create({
+      data: {
+        srNo: count + 1,
+        projectId: newProjectId,
+        projectName: projectName.trim(),
+        portfolio: "Design",
+        openingOrder: 0,
+        currentOpenOrder: 0,
+        status: "On Track"
+      }
+    });
+
     return res.status(201).json({ success: true, project: newProject });
   } catch (error: any) {
     console.error('[PMG Routes] Error creating project:', error);

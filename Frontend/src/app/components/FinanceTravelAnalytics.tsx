@@ -5,9 +5,11 @@ import {
   getMasterEmployees,
   TravelClaimRecord,
   MasterEmployee,
+  getBillingCollections,
+  PmgBillingCollectionEntry,
 } from "../services/financeApi";
 
-import { BarChart, Bar, CartesianGrid, XAxis, YAxis, LineChart, Line, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 
 const fallbackClaims: TravelClaimRecord[] = [
@@ -144,6 +146,7 @@ const last12MonthsData = [
 export default function FinanceTravelAnalytics() {
   const [claims, setClaims] = useState<TravelClaimRecord[]>(fallbackClaims);
   const [masterEmployees, setMasterEmployees] = useState<MasterEmployee[]>([]);
+  const [billingEntries, setBillingEntries] = useState<PmgBillingCollectionEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(new Date().toLocaleTimeString());
 
@@ -166,6 +169,10 @@ export default function FinanceTravelAnalytics() {
       const empRes = await getMasterEmployees();
       if (empRes.success && empRes.employees.length > 0) {
         setMasterEmployees(empRes.employees);
+      }
+      const pmgRes = await getBillingCollections();
+      if (pmgRes.success && pmgRes.data) {
+        setBillingEntries(pmgRes.data);
       }
     } catch (err) {
       console.warn("Backend API offline/error, falling back to local database cache:", err);
@@ -233,10 +240,35 @@ export default function FinanceTravelAnalytics() {
     return map;
   }, [filteredClaims]);
 
+  const billingChartData = useMemo(() => {
+    return billingEntries.map(e => {
+      const actualBilling = (e.months?.filter(m => m.metric === 'Billing') || []).reduce((sum, m) => sum + m.amount, 0);
+      const remainingBill = Math.max(0, e.currentOpenOrder - actualBilling);
+      return {
+        name: e.projectName,
+        actualBilling,
+        remainingBill
+      };
+    }).filter(d => d.actualBilling > 0 || d.remainingBill > 0);
+  }, [billingEntries]);
+
+  const collectionChartData = useMemo(() => {
+    return billingEntries.map(e => {
+      const actualBilling = (e.months?.filter(m => m.metric === 'Billing') || []).reduce((sum, m) => sum + m.amount, 0);
+      const actualCollections = (e.months?.filter(m => m.metric === 'Collection') || []).reduce((sum, m) => sum + m.amount, 0);
+      const remainingCollect = Math.max(0, actualBilling - actualCollections);
+      return {
+        name: e.projectName,
+        actualCollections,
+        remainingCollect
+      };
+    }).filter(d => d.actualCollections > 0 || d.remainingCollect > 0);
+  }, [billingEntries]);
+
   return (
     <div className="bg-slate-50 font-sans text-slate-800 min-h-screen">
       <header className="bg-white border-b border-slate-200 shadow-sm px-6 py-4 flex items-center justify-between">
-        <h1 className="text-lg font-bold text-slate-900 tracking-wide">Travel Expense Analytics</h1>
+        <h1 className="text-lg font-bold text-slate-900 tracking-wide">Finance Dashboard</h1>
         <button
           onClick={loadData}
           title="Refresh from PostgreSQL Database"
@@ -290,9 +322,7 @@ export default function FinanceTravelAnalytics() {
       </div>
 
       <main className="flex-1 p-6 lg:p-8 max-w-[1700px] mx-auto w-full space-y-6">
-        <div className="bg-white border border-slate-200 rounded-xl py-3 px-6 shadow-sm border-l-4 border-l-[#010073]">
-          <h2 className="text-lg font-bold tracking-wide uppercase text-slate-900">Travel Expense Overview</h2>
-        </div>
+
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 flex flex-col gap-4">
@@ -429,6 +459,50 @@ export default function FinanceTravelAnalytics() {
                 </PieChart>
               </ChartContainer>
             </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h3 className="text-xs font-bold text-[#010073] uppercase tracking-wider">PROJECT BILLING</h3>
+            </div>
+            {billingChartData.length === 0 ? (
+              <div className="h-[300px] flex items-center justify-center text-slate-400 font-medium text-sm">No billing data found</div>
+            ) : (
+              <ChartContainer config={{ actualBilling: { label: "Actual Billing", color: "hsl(220 70% 50%)" }, remainingBill: { label: "Remaining to Bill", color: "hsl(var(--chart-2))" } }} className="h-[300px] w-full">
+                <BarChart data={billingChartData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar dataKey="actualBilling" fill="var(--color-actualBilling)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="remainingBill" fill="var(--color-remainingBill)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ChartContainer>
+            )}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h3 className="text-xs font-bold text-[#010073] uppercase tracking-wider">PROJECT COLLECTIONS</h3>
+            </div>
+            {collectionChartData.length === 0 ? (
+              <div className="h-[300px] flex items-center justify-center text-slate-400 font-medium text-sm">No collection data found</div>
+            ) : (
+              <ChartContainer config={{ actualCollections: { label: "Actual Collections", color: "hsl(150 70% 40%)" }, remainingCollect: { label: "Remaining to Collect", color: "hsl(var(--chart-2))" } }} className="h-[300px] w-full">
+                <BarChart data={collectionChartData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 10 }} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar dataKey="actualCollections" fill="var(--color-actualCollections)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="remainingCollect" fill="var(--color-remainingCollect)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ChartContainer>
+            )}
           </div>
         </div>
       </main>
