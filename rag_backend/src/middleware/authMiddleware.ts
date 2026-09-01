@@ -13,7 +13,13 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
 
     if (token) {
         try {
-            const decoded = jwt.verify(token, JWT_SECRET);
+            const decoded = jwt.verify(token, JWT_SECRET) as Record<string, any>;
+            // `empno` is the canonical employee-number claim (used by RLS and
+            // RBAC). Tokens minted before it was added only carry
+            // `employee_id`; backfill it so downstream code can rely on empno.
+            if (decoded && decoded.empno == null && decoded.employee_id != null) {
+                decoded.empno = decoded.employee_id;
+            }
             req.user = decoded;
         } catch (error) {
             console.warn("[AuthMiddleware] Invalid token provided, proceeding as guest user.");

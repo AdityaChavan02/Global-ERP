@@ -1,12 +1,21 @@
 import express from 'express';
 import prisma from '../prisma/client';
+import { authMiddleware } from '../middleware/authMiddleware';
+import { requireAuth } from '../middleware/rbac';
+import { attachRlsDb } from '../middleware/rlsContext';
 
 const router = express.Router();
+
+// data_flags is part of the project-centric cluster: reads/writes go
+// through the RLS-bound req.db client. The notification fan-out below still
+// uses the bypass `prisma` (Employee / hr_notifications are a later
+// cluster).
+router.use(authMiddleware, requireAuth, attachRlsDb);
 
 router.post('/flags', async (req, res) => {
   try {
     const { entityType, entityId, field, remark, flaggedBy, targetDept } = req.body;
-    const flag = await prisma.dataFlag.create({
+    const flag = await req.db!.dataFlag.create({
       data: {
         entityType,
         entityId,
@@ -17,11 +26,7 @@ router.post('/flags', async (req, res) => {
       }
     });
 
-    // Create Notification
-    // Here targetDept could be "finance". We'll just assign it to some generic admin/department head ID
-    // or we'll just not create a notification if it's strictly employee bound and we don't know the employee ID.
-    // Let's create it for 'hr@globalerp.com' employee (EMP123 maybe? or we skip for now).
-    // Let's check for an employee in the target department.
+    // Notify a member of the target department, if one can be found.
     const deptHead = await prisma.employee.findFirst({
       where: { department: targetDept }
     });
@@ -47,7 +52,7 @@ router.post('/flags', async (req, res) => {
 
 router.get('/flags', async (req, res) => {
   try {
-    const flags = await prisma.dataFlag.findMany({
+    const flags = await req.db!.dataFlag.findMany({
       orderBy: { createdAt: 'desc' }
     });
     res.json({ success: true, data: flags });

@@ -1,11 +1,10 @@
 import { Router } from "express";
-import { PrismaClient } from "@prisma/client";
 import { AuditService } from "../services/audit.service";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment } from "../middleware/rbac";
+import { attachRlsDb } from "../middleware/rlsContext";
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // HRMS spec 5.5: HR only — generation and viewing of generated
 // offer letters for any candidate." Applies to all three routes below.
@@ -15,12 +14,12 @@ const prisma = new PrismaClient();
 // that reaches this router regardless of path, including ones meant for
 // routers mounted later (e.g. leave, notifications), 403-ing non-HR
 // users out of completely unrelated endpoints.
-router.use("/offer-letters", authMiddleware, requireAuth, requireHrDepartment);
+router.use("/offer-letters", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb);
 
 // Get all offer letters
 router.get("/offer-letters", async (req, res) => {
   try {
-    const letters = await prisma.offerLetter.findMany({
+    const letters = await (req as AuthRequest).db!.offerLetter.findMany({
       orderBy: { created_at: "desc" },
     });
     res.json({ success: true, data: letters });
@@ -43,7 +42,7 @@ router.post("/offer-letters", async (req: AuthRequest, res) => {
       offer_letter_number,
     } = req.body;
 
-    const newLetter = await prisma.offerLetter.create({
+    const newLetter = await (req as AuthRequest).db!.offerLetter.create({
       data: {
         candidate_name,
         candidate_email,
@@ -78,7 +77,7 @@ router.patch("/offer-letters/:id", async (req: AuthRequest, res) => {
     const { id } = req.params;
     const { sent_status, sent_at } = req.body;
 
-    const updated = await prisma.offerLetter.update({
+    const updated = await (req as AuthRequest).db!.offerLetter.update({
       where: { id: Number(id) },
       data: {
         sent_status,

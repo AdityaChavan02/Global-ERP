@@ -1,9 +1,18 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import { authMiddleware } from '../middleware/authMiddleware';
+import { authMiddleware, AuthRequest } from '../middleware/authMiddleware';
 import { requireAuth, loadEmployeeContext, HrmsRequest } from '../middleware/rbac';
+import { attachRlsDb } from '../middleware/rlsContext';
 
 const router = Router();
+
+// RBAC rollout: the whole PMG dashboard now requires authentication and
+// runs its queries through the RLS-bound `req.db` client (Postgres
+// row-level security enforces project visibility per pmg_project_access).
+// A few system side-effects (the auto-sync of scrum tasks from
+// deliverables, the one-time seed route) must ignore RLS and use
+// `bypassPrisma` explicitly.
+router.use(authMiddleware, requireAuth, attachRlsDb);
 
 const isWithinCurrentWeek = (dateStr: string | undefined | null): boolean => {
   if (!dateStr) return false;
@@ -24,7 +33,7 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null): boolean => {
   return date >= monday && date <= sunday;
 };
 
-const prisma = new PrismaClient();
+const bypassPrisma = new PrismaClient();
 
 /**
  * GET /api/pmg/projects
@@ -32,7 +41,7 @@ const prisma = new PrismaClient();
  */
 router.get('/projects', async (req: Request, res: Response) => {
   try {
-    const projects = await prisma.pmgProject.findMany({
+    const projects = await req.db!.pmgProject.findMany({
       orderBy: { projectId: 'asc' }
     });
     return res.json({ success: true, projects });
@@ -51,19 +60,20 @@ router.get('/projects', async (req: Request, res: Response) => {
  * other route in this file is intentionally unauthenticated today and this
  * one specifically needs to know which employee is asking.
  */
-router.get('/my-projects', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.get('/my-projects', loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
   try {
     if (!req.employee?.EMPNO) {
       return res.json({ success: true, projects: [] });
     }
-    const assignments = await prisma.pmgProjectAssignment.findMany({ where: { employeeId: req.employee.EMPNO } });
+    const db = req.db!;
+    const assignments = await db.pmgProjectAssignment.findMany({ where: { employeeId: req.employee.EMPNO } });
     if (assignments.length === 0) {
       return res.json({ success: true, projects: [] });
     }
     const projectIds = assignments.map((a) => a.projectId);
     const [projects, billingEntries] = await Promise.all([
-      prisma.pmgProject.findMany({ where: { projectId: { in: projectIds } } }),
-      prisma.pmgBillingCollectionEntry.findMany({ where: { projectId: { in: projectIds } } }),
+      db.pmgProject.findMany({ where: { projectId: { in: projectIds } } }),
+      db.pmgBillingCollectionEntry.findMany({ where: { projectId: { in: projectIds } } }),
     ]);
 
     const roleByProjectId = new Map(assignments.map((a) => [a.projectId, a.role]));
@@ -101,7 +111,7 @@ router.post('/projects', async (req: Request, res: Response) => {
     }
 
     // Auto-generate 4-digit numeric Project ID
-    const allProjects = await prisma.pmgProject.findMany({ select: { projectId: true } });
+    const allProjects = await req.db!.pmgProject.findMany({ select: { projectId: true } });
     let maxId = 1000;
     allProjects.forEach((p: { projectId: string }) => {
       const num = parseInt(p.projectId, 10);
@@ -112,9 +122,9 @@ router.post('/projects', async (req: Request, res: Response) => {
 
 
     const newProjectId = String(maxId + 1);
-    const count = await prisma.pmgProject.count();
+    const count = await req.db!.pmgProject.count();
 
-    const newProject = await prisma.pmgProject.create({
+    const newProject = await req.db!.pmgProject.create({
       data: {
         srNo: count + 1,
         projectId: newProjectId,
@@ -128,7 +138,7 @@ router.post('/projects', async (req: Request, res: Response) => {
       }
     });
 
-    const newBillingEntry = await prisma.pmgBillingCollectionEntry.create({
+    const newBillingEntry = await req.db!.pmgBillingCollectionEntry.create({
       data: {
         srNo: count + 1,
         projectId: newProjectId,
@@ -167,7 +177,7 @@ router.patch('/projects/:projectId', async (req: Request, res: Response) => {
       leadPheFf
     } = req.body;
 
-    const existing = await prisma.pmgProject.findUnique({
+    const existing = await req.db!.pmgProject.findUnique({
       where: { projectId: projectIdStr }
     });
 
@@ -183,7 +193,7 @@ router.patch('/projects/:projectId', async (req: Request, res: Response) => {
 
     const totalDrawings = newArch + newStruct + newMech + newElec + newPhe;
 
-    const updated = await prisma.pmgProject.update({
+    const updated = await req.db!.pmgProject.update({
       where: { projectId: projectIdStr },
       data: {
         architecture: newArch,
@@ -215,28 +225,29 @@ router.get('/scrum-tasks', async (req: Request, res: Response) => {
   try {
     const { department } = req.query;
 
-    // 1. Fetch all deliverables matching department if filtered
+    // Steps 1-4 keep the auto_deadline scrum tasks in sync with
+    // deliverables. This is a system housekeeping job, not user data
+    // entry, so it runs on the bypass client regardless of the caller's
+    // project grants. The user only ever *sees* the subset RLS allows
+    // (step 5, on req.db).
     const deliverableWhere: any = {};
     if (department && typeof department === 'string') {
       deliverableWhere.department = department;
     }
-    const deliverables = await prisma.pmgDeliverable.findMany({
+    const deliverables = await bypassPrisma.pmgDeliverable.findMany({
       where: deliverableWhere
     });
 
-    // 2. Filter deliverables falling in the current week
     const weeklyDeliverables = deliverables.filter(d => isWithinCurrentWeek(d.deadline));
 
-    // 3. For each weekly deliverable, ensure it exists in the scrum tasks
     for (const del of weeklyDeliverables) {
-      const existing = await prisma.pmgScrumTask.findFirst({
+      const existing = await bypassPrisma.pmgScrumTask.findFirst({
         where: { deliverableId: del.id }
       });
       const expectedTaskText = `${del.drawingNo}: ${del.description}`;
 
       if (!existing) {
-        // Create auto-deadline task
-        await prisma.pmgScrumTask.create({
+        await bypassPrisma.pmgScrumTask.create({
           data: {
             projectId: del.projectId,
             projectName: del.projectName,
@@ -251,9 +262,8 @@ router.get('/scrum-tasks', async (req: Request, res: Response) => {
           }
         });
       } else {
-        // Sync description or deadline if changed
         if (existing.task !== expectedTaskText || existing.dueDate !== del.deadline) {
-          await prisma.pmgScrumTask.update({
+          await bypassPrisma.pmgScrumTask.update({
             where: { id: existing.id },
             data: {
               task: expectedTaskText,
@@ -264,18 +274,17 @@ router.get('/scrum-tasks', async (req: Request, res: Response) => {
       }
     }
 
-    // 4. Garbage collect auto_deadline scrum tasks that are no longer in the current week (and not started)
-    const autoTasks = await prisma.pmgScrumTask.findMany({
+    const autoTasks = await bypassPrisma.pmgScrumTask.findMany({
       where: { source: 'auto_deadline' }
     });
     for (const task of autoTasks) {
       if (task.deliverableId) {
-        const del = await prisma.pmgDeliverable.findUnique({
+        const del = await bypassPrisma.pmgDeliverable.findUnique({
           where: { id: task.deliverableId }
         });
         if (!del || !isWithinCurrentWeek(del.deadline)) {
           if (task.status === 'TO DO' && task.assignedTo === 'Unassigned') {
-            await prisma.pmgScrumTask.delete({
+            await bypassPrisma.pmgScrumTask.delete({
               where: { id: task.id }
             });
           }
@@ -283,12 +292,12 @@ router.get('/scrum-tasks', async (req: Request, res: Response) => {
       }
     }
 
-    // 5. Query and return all scrum tasks
+    // 5. Return the tasks this caller is allowed to see.
     const whereClause: any = {};
     if (department && typeof department === 'string') {
       whereClause.department = department;
     }
-    const tasks = await prisma.pmgScrumTask.findMany({
+    const tasks = await req.db!.pmgScrumTask.findMany({
       where: whereClause,
       orderBy: { created_at: 'desc' }
     });
@@ -311,7 +320,7 @@ router.post('/scrum-tasks', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'Task description is required' });
     }
 
-    const newTask = await prisma.pmgScrumTask.create({
+    const newTask = await req.db!.pmgScrumTask.create({
       data: {
         projectId: projectId || '1000',
         projectName: projectName || 'General Project',
@@ -342,12 +351,12 @@ router.patch('/scrum-tasks/:id', async (req: Request, res: Response) => {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const { task, department, assignedTo, dueDate, status, projectId, projectName, source, deliverableId, movedBy } = req.body;
 
-    const existing = await prisma.pmgScrumTask.findUnique({ where: { id: idStr } });
+    const existing = await req.db!.pmgScrumTask.findUnique({ where: { id: idStr } });
     if (!existing) {
       return res.status(404).json({ success: false, error: `Task ${idStr} not found` });
     }
 
-    const updated = await prisma.pmgScrumTask.update({
+    const updated = await req.db!.pmgScrumTask.update({
       where: { id: idStr },
       data: {
         task: task !== undefined ? task : existing.task,
@@ -377,7 +386,7 @@ router.patch('/scrum-tasks/:id', async (req: Request, res: Response) => {
 router.delete('/scrum-tasks/:id', async (req: Request, res: Response) => {
   try {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    await prisma.pmgScrumTask.delete({ where: { id: idStr } });
+    await req.db!.pmgScrumTask.delete({ where: { id: idStr } });
     return res.json({ success: true, message: `Task ${idStr} deleted successfully` });
   } catch (error: any) {
     console.error('[PMG Routes] Error deleting scrum task:', error);
@@ -391,7 +400,7 @@ router.delete('/scrum-tasks/:id', async (req: Request, res: Response) => {
  */
 router.get('/premortems', async (req: Request, res: Response) => {
   try {
-    const premortems = await prisma.pmgPremortem.findMany({
+    const premortems = await req.db!.pmgPremortem.findMany({
       orderBy: { srNo: 'asc' }
     });
     return res.json({ success: true, premortems });
@@ -412,9 +421,9 @@ router.post('/premortems', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'Risk description is required' });
     }
 
-    const count = await prisma.pmgPremortem.count();
+    const count = await req.db!.pmgPremortem.count();
 
-    const newPremortem = await prisma.pmgPremortem.create({
+    const newPremortem = await req.db!.pmgPremortem.create({
       data: {
         srNo: count + 1,
         projectId: projectId || '1000',
@@ -444,12 +453,12 @@ router.patch('/premortems/:id', async (req: Request, res: Response) => {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const { riskDescription, potentialFailureMode, severity, mitigationPlan, owner, targetDate, projectId, projectName } = req.body;
 
-    const existing = await prisma.pmgPremortem.findUnique({ where: { id: idStr } });
+    const existing = await req.db!.pmgPremortem.findUnique({ where: { id: idStr } });
     if (!existing) {
       return res.status(404).json({ success: false, error: `Premortem ${idStr} not found` });
     }
 
-    const updated = await prisma.pmgPremortem.update({
+    const updated = await req.db!.pmgPremortem.update({
       where: { id: idStr },
       data: {
         riskDescription: riskDescription !== undefined ? riskDescription : existing.riskDescription,
@@ -477,7 +486,7 @@ router.patch('/premortems/:id', async (req: Request, res: Response) => {
 router.delete('/premortems/:id', async (req: Request, res: Response) => {
   try {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    await prisma.pmgPremortem.delete({ where: { id: idStr } });
+    await req.db!.pmgPremortem.delete({ where: { id: idStr } });
     return res.json({ success: true, message: `Premortem ${idStr} deleted successfully` });
   } catch (error: any) {
     console.error('[PMG Routes] Error deleting premortem:', error);
@@ -491,7 +500,7 @@ router.delete('/premortems/:id', async (req: Request, res: Response) => {
  */
 router.get('/www-items', async (req: Request, res: Response) => {
   try {
-    const wwwItems = await prisma.pmgWwwItem.findMany({
+    const wwwItems = await req.db!.pmgWwwItem.findMany({
       orderBy: { srNo: 'asc' }
     });
     return res.json({ success: true, wwwItems });
@@ -512,9 +521,9 @@ router.post('/www-items', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'WHAT deliverable/action is required' });
     }
 
-    const count = await prisma.pmgWwwItem.count();
+    const count = await req.db!.pmgWwwItem.count();
 
-    const newWwwItem = await prisma.pmgWwwItem.create({
+    const newWwwItem = await req.db!.pmgWwwItem.create({
       data: {
         srNo: count + 1,
         projectId: projectId || '1000',
@@ -542,12 +551,12 @@ router.patch('/www-items/:id', async (req: Request, res: Response) => {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const { what, byWhen, byWho, status, projectId, projectName } = req.body;
 
-    const existing = await prisma.pmgWwwItem.findUnique({ where: { id: idStr } });
+    const existing = await req.db!.pmgWwwItem.findUnique({ where: { id: idStr } });
     if (!existing) {
       return res.status(404).json({ success: false, error: `WWW item ${idStr} not found` });
     }
 
-    const updated = await prisma.pmgWwwItem.update({
+    const updated = await req.db!.pmgWwwItem.update({
       where: { id: idStr },
       data: {
         what: what !== undefined ? what : existing.what,
@@ -573,7 +582,7 @@ router.patch('/www-items/:id', async (req: Request, res: Response) => {
 router.delete('/www-items/:id', async (req: Request, res: Response) => {
   try {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    await prisma.pmgWwwItem.delete({ where: { id: idStr } });
+    await req.db!.pmgWwwItem.delete({ where: { id: idStr } });
     return res.json({ success: true, message: `WWW item ${idStr} deleted successfully` });
   } catch (error: any) {
     console.error('[PMG Routes] Error deleting WWW item:', error);
@@ -607,7 +616,7 @@ router.get('/deliverables/weekly', async (req: Request, res: Response) => {
       whereClause.department = department;
     }
 
-    const deliverables = await prisma.pmgDeliverable.findMany({
+    const deliverables = await req.db!.pmgDeliverable.findMany({
       where: whereClause,
       orderBy: { deadline: 'asc' }
     });
@@ -630,7 +639,7 @@ router.get('/deliverables/30-day', async (req: Request, res: Response) => {
     future.setDate(now.getDate() + 30);
     const futureStr = future.toISOString().split('T')[0];
 
-    const deliverables = await prisma.pmgDeliverable.findMany({
+    const deliverables = await req.db!.pmgDeliverable.findMany({
       where: {
         deadline: { gte: todayStr, lte: futureStr }
       },
@@ -655,7 +664,7 @@ router.get('/deliverables/90-day', async (req: Request, res: Response) => {
     future.setDate(now.getDate() + 90);
     const futureStr = future.toISOString().split('T')[0];
 
-    const deliverables = await prisma.pmgDeliverable.findMany({
+    const deliverables = await req.db!.pmgDeliverable.findMany({
       where: {
         deadline: { gte: todayStr, lte: futureStr }
       },
@@ -685,7 +694,7 @@ router.get('/deliverables', async (req: Request, res: Response) => {
       whereClause.department = department;
     }
 
-    const deliverables = await prisma.pmgDeliverable.findMany({
+    const deliverables = await req.db!.pmgDeliverable.findMany({
       where: whereClause,
       orderBy: { srNo: 'asc' }
     });
@@ -709,9 +718,9 @@ router.post('/deliverables', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'Drawing number and description are required' });
     }
 
-    const count = await prisma.pmgDeliverable.count();
+    const count = await req.db!.pmgDeliverable.count();
 
-    const newDeliverable = await prisma.pmgDeliverable.create({
+    const newDeliverable = await req.db!.pmgDeliverable.create({
       data: {
         srNo: count + 1,
         drawingNo: drawingNo.trim(),
@@ -741,12 +750,12 @@ router.patch('/deliverables/:id', async (req: Request, res: Response) => {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const { drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy } = req.body;
 
-    const existing = await prisma.pmgDeliverable.findUnique({ where: { id: idStr } });
+    const existing = await req.db!.pmgDeliverable.findUnique({ where: { id: idStr } });
     if (!existing) {
       return res.status(404).json({ success: false, error: `Deliverable ${idStr} not found` });
     }
 
-    const updated = await prisma.pmgDeliverable.update({
+    const updated = await req.db!.pmgDeliverable.update({
       where: { id: idStr },
       data: {
         drawingNo: drawingNo !== undefined ? drawingNo : existing.drawingNo,
@@ -776,12 +785,12 @@ router.patch('/deliverables/:id/deadline', async (req: Request, res: Response) =
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const { deadline, deadlineSetBy } = req.body;
 
-    const existing = await prisma.pmgDeliverable.findUnique({ where: { id: idStr } });
+    const existing = await req.db!.pmgDeliverable.findUnique({ where: { id: idStr } });
     if (!existing) {
       return res.status(404).json({ success: false, error: `Deliverable ${idStr} not found` });
     }
 
-    const updated = await prisma.pmgDeliverable.update({
+    const updated = await req.db!.pmgDeliverable.update({
       where: { id: idStr },
       data: {
         deadline: deadline !== undefined ? deadline : existing.deadline,
@@ -803,7 +812,7 @@ router.patch('/deliverables/:id/deadline', async (req: Request, res: Response) =
 router.delete('/deliverables/:id', async (req: Request, res: Response) => {
   try {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    await prisma.pmgDeliverable.delete({ where: { id: idStr } });
+    await req.db!.pmgDeliverable.delete({ where: { id: idStr } });
     return res.json({ success: true, message: `Deliverable ${idStr} deleted successfully` });
   } catch (error: any) {
     console.error('[PMG Routes] Error deleting deliverable:', error);
@@ -815,11 +824,15 @@ router.delete('/deliverables/:id', async (req: Request, res: Response) => {
  * POST /api/pmg/deliverables/seed
  * Seeds initial deliverable drawings matching the user's photo if database is empty
  */
-router.post('/deliverables/seed', async (_req: Request, res: Response) => {
+router.post('/deliverables/seed', async (req: AuthRequest, res: Response) => {
   try {
-    const count = await prisma.pmgDeliverable.count();
+    // One-time bulk seed: bypass RLS but restrict to admins.
+    if (req.user?.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, error: 'Seeding is admin only' });
+    }
+    const count = await bypassPrisma.pmgDeliverable.count();
     if (count > 0) {
-      const all = await prisma.pmgDeliverable.findMany({ orderBy: { srNo: 'asc' } });
+      const all = await bypassPrisma.pmgDeliverable.findMany({ orderBy: { srNo: 'asc' } });
       return res.json({ success: true, message: 'Already seeded', deliverables: all });
     }
 
@@ -844,8 +857,8 @@ router.post('/deliverables/seed', async (_req: Request, res: Response) => {
       { srNo: 18, drawingNo: '1007-CLT-00-PH-001', description: 'RAINWATER HARVESTING & FIRE HYDRANT SCHEMATIC', department: 'PHE&FF', projectId: '1007', projectName: 'M&M Nagpur', deadline: '2026-08-29', status: 'Pending' },
     ];
 
-    await prisma.pmgDeliverable.createMany({ data: initialDrawings });
-    const created = await prisma.pmgDeliverable.findMany({ orderBy: { srNo: 'asc' } });
+    await bypassPrisma.pmgDeliverable.createMany({ data: initialDrawings });
+    const created = await bypassPrisma.pmgDeliverable.findMany({ orderBy: { srNo: 'asc' } });
     return res.status(201).json({ success: true, deliverables: created });
   } catch (error: any) {
     console.error('[PMG Routes] Error seeding deliverables:', error);
@@ -866,7 +879,7 @@ router.get('/weekly-updates', async (req: Request, res: Response) => {
     if (department) filter.department = department as string;
     if (weekIdentifier) filter.weekIdentifier = weekIdentifier as string;
 
-    const updates = await prisma.pmgHodWeeklyUpdate.findMany({
+    const updates = await req.db!.pmgHodWeeklyUpdate.findMany({
       where: filter,
       orderBy: { createdAt: 'desc' }
     });
@@ -888,7 +901,7 @@ router.post('/weekly-updates', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'Missing required fields: projectId, department, weekIdentifier' });
     }
 
-    const newUpdate = await prisma.pmgHodWeeklyUpdate.upsert({
+    const newUpdate = await req.db!.pmgHodWeeklyUpdate.upsert({
       where: {
         projectId_department_weekIdentifier: {
           projectId,
@@ -927,7 +940,7 @@ router.get('/delivery-remarks', async (req: Request, res: Response) => {
     if (projectId) filter.projectId = projectId as string;
     if (weekIdentifier) filter.weekIdentifier = weekIdentifier as string;
 
-    const remarks = await prisma.pmgDeliveryHeadRemark.findMany({
+    const remarks = await req.db!.pmgDeliveryHeadRemark.findMany({
       where: filter,
       orderBy: { createdAt: 'desc' }
     });
@@ -949,7 +962,7 @@ router.post('/delivery-remarks', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'Missing required fields: projectId, weekIdentifier' });
     }
 
-    const newRemark = await prisma.pmgDeliveryHeadRemark.upsert({
+    const newRemark = await req.db!.pmgDeliveryHeadRemark.upsert({
       where: {
         projectId_weekIdentifier: {
           projectId,
@@ -979,7 +992,7 @@ router.post('/delivery-remarks', async (req: Request, res: Response) => {
  */
 router.get('/billing-collection', async (req: Request, res: Response) => {
   try {
-    const entries = await prisma.pmgBillingCollectionEntry.findMany({
+    const entries = await req.db!.pmgBillingCollectionEntry.findMany({
       include: { months: true },
       orderBy: { srNo: 'asc' }
     });
@@ -997,7 +1010,7 @@ router.get('/billing-collection', async (req: Request, res: Response) => {
 router.post('/billing-collection', async (req: Request, res: Response) => {
   try {
     const { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status } = req.body;
-    const newEntry = await prisma.pmgBillingCollectionEntry.create({
+    const newEntry = await req.db!.pmgBillingCollectionEntry.create({
       data: { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status }
     });
     return res.json({ success: true, entry: { ...newEntry, months: [] } });
@@ -1014,7 +1027,7 @@ router.post('/billing-collection', async (req: Request, res: Response) => {
 router.put('/billing-collection/:id', async (req: Request, res: Response) => {
   try {
     const { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status } = req.body;
-    const updated = await prisma.pmgBillingCollectionEntry.update({
+    const updated = await req.db!.pmgBillingCollectionEntry.update({
       where: { id: req.params.id as string },
       data: { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status },
       include: { months: true }
@@ -1032,7 +1045,7 @@ router.put('/billing-collection/:id', async (req: Request, res: Response) => {
  */
 router.delete('/billing-collection/:id', async (req: Request, res: Response) => {
   try {
-    await prisma.pmgBillingCollectionEntry.delete({ where: { id: req.params.id as string } });
+    await req.db!.pmgBillingCollectionEntry.delete({ where: { id: req.params.id as string } });
     return res.json({ success: true, message: 'Deleted' });
   } catch (error: any) {
     console.error('[PMG Routes] Error deleting billing collection:', error);
@@ -1050,7 +1063,7 @@ router.post('/billing-collection/:id/months', async (req: Request, res: Response
     if (!metric || !month || amount === undefined) {
       return res.status(400).json({ success: false, error: 'Missing fields' });
     }
-    const monthRecord = await prisma.pmgBillingCollectionMonth.upsert({
+    const monthRecord = await req.db!.pmgBillingCollectionMonth.upsert({
       where: { entryId_metric_month: { entryId: req.params.id as string, metric, month } },
       update: { amount, isActual: !!isActual },
       create: { entryId: req.params.id as string, metric, month, amount, isActual: !!isActual }
@@ -1067,9 +1080,9 @@ router.post('/billing-collection/:id/months', async (req: Request, res: Response
  * GET /api/pmg/access
  * Gets all project access rules
  */
-router.get('/access', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.get('/access', loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
   try {
-    const rules = await prisma.pmgProjectAccess.findMany();
+    const rules = await req.db!.pmgProjectAccess.findMany();
     return res.json({ success: true, access: rules });
   } catch (error: any) {
     console.error('[PMG Routes] Error getting access:', error);
@@ -1081,14 +1094,14 @@ router.get('/access', authMiddleware, requireAuth, loadEmployeeContext, async (r
  * POST /api/pmg/access
  * PMG creates/updates a project access grant
  */
-router.post('/access', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.post('/access', loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
   try {
     if (req.user?.department_id !== 'dept-pmg') {
       return res.status(403).json({ success: false, error: 'Only PMG can grant access' });
     }
     const { projectId, employeeId, visibilityLevel, canEdit } = req.body;
-    
-    const upserted = await prisma.pmgProjectAccess.upsert({
+
+    const upserted = await req.db!.pmgProjectAccess.upsert({
       where: { projectId_employeeId: { projectId, employeeId } },
       update: { visibilityLevel, canEdit, grantedBy: req.user?.id || 'unknown' },
       create: { projectId, employeeId, visibilityLevel, canEdit, grantedBy: req.user?.id || 'unknown', isActive: true }
@@ -1104,22 +1117,24 @@ router.post('/access', authMiddleware, requireAuth, loadEmployeeContext, async (
  * PATCH /api/pmg/access/:id/toggle
  * HOD toggles the active status of an access grant
  */
-router.patch('/access/:id/toggle', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.patch('/access/:id/toggle', loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
   try {
     const { isActive } = req.body;
     const ruleId = String(req.params.id);
 
-    const rule = await prisma.pmgProjectAccess.findUnique({ where: { id: ruleId } });
+    const rule = await req.db!.pmgProjectAccess.findUnique({ where: { id: ruleId } });
     if (!rule) return res.status(404).json({ success: false, error: 'Rule not found' });
 
     if (req.user?.department_id !== 'dept-pmg') {
-      const emp = await prisma.employee.findUnique({ where: { EMPNO: rule.employeeId } });
-      if (emp?.reportingManagerId !== req.user?.employee_id && req.user?.role !== 'HOD') {
+      // RLS already restricts the row set to grants the caller manages
+      // (their direct reports); this keeps the explicit 403 message.
+      const emp = await bypassPrisma.employee.findUnique({ where: { EMPNO: rule.employeeId } });
+      if (emp?.reportingManagerId !== req.user?.employee_id) {
          return res.status(403).json({ success: false, error: 'Only HOD or PMG can toggle this access' });
       }
     }
 
-    const updated = await prisma.pmgProjectAccess.update({
+    const updated = await req.db!.pmgProjectAccess.update({
       where: { id: ruleId },
       data: { isActive }
     });

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Search, X, RefreshCw, Edit2 } from "lucide-react";
+import { Search, X, RefreshCw, Edit2, Plus } from "lucide-react";
 import {
   getBillingCollections,
   upsertBillingCollectionMonth,
@@ -7,6 +7,7 @@ import {
   PmgProjectAccess,
   PmgBillingCollectionEntry,
 } from "../services/financeApi";
+import AddBillingRecordModal from "./finance/AddBillingRecordModal";
 
 const getMonthStr = (d: Date) => d.toLocaleString("en-US", { month: "short", year: "2-digit" }).toUpperCase().replace(" ", "-");
 const now = new Date();
@@ -20,6 +21,7 @@ export default function FinanceProjectCollections() {
   const [lastRefresh, setLastRefresh] = useState(new Date().toLocaleTimeString());
   const [projectSearch, setProjectSearch] = useState("");
   const [editingEntry, setEditingEntry] = useState<PmgBillingCollectionEntry | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
 
   // Edit states for Collections
   const [editLMBudget, setEditLMBudget] = useState("0");
@@ -95,6 +97,11 @@ export default function FinanceProjectCollections() {
     });
   }, [entries, projectSearch]);
 
+  const canAddRecord = useMemo(
+    () => entries.length === 0 || entries.some((e) => checkCanEdit(e.projectId)),
+    [entries, accessRules]
+  );
+
   const totalActualCollectionsYTD = filteredEntries.reduce((acc, p) => {
     const ytd = (p.months?.filter(m => m.metric === 'Collection' && m.isActual) || []).reduce((sum, m) => sum + m.amount, 0);
     return acc + ytd;
@@ -105,12 +112,29 @@ export default function FinanceProjectCollections() {
       <header className="bg-white border-b border-slate-200 shadow-sm px-6 py-4 flex items-center justify-between">
         <h1 className="text-lg font-bold text-slate-900 tracking-wide">Project Collections</h1>
         <div className="flex items-center gap-3">
+          {canAddRecord && (
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-1.5 bg-[#010073] text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-[#01005a] transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Collection Record
+            </button>
+          )}
           <button onClick={loadData} className="flex items-center gap-1.5 text-slate-500 hover:text-[#010073] text-xs transition-colors">
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Refreshed {lastRefresh}</span>
           </button>
         </div>
       </header>
+
+      {showAddModal && (
+        <AddBillingRecordModal
+          recordType="COLLECTION"
+          entries={entries}
+          onClose={() => setShowAddModal(false)}
+          onSaved={loadData}
+        />
+      )}
 
       <div className="bg-white px-6 py-3 border-b border-slate-200 flex flex-wrap items-center gap-4">
         <div className="relative w-64">
