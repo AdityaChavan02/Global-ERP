@@ -3,6 +3,8 @@ import {
   FileText, CheckCircle2, AlertCircle, Calendar, ArrowLeft,
   RefreshCw, Clock, Search, Send, Check, ShieldAlert, AlertTriangle, Info,
 } from "lucide-react";
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 
 const getMonThuWeekRange = (d = new Date()) => {
   const mon = new Date(d);
@@ -268,6 +270,32 @@ export default function DeliveryHeadDashboard() {
                 style={{ width: `${stats.avgProgress}%` }}
               />
             </div>
+          </div>
+        </div>
+
+        {/* Analytics Grid */}
+        <div className="grid grid-cols-1 gap-6 my-6">
+          {/* Chart: Project Completion Overview */}
+          <div className="bg-white dark:bg-[#0e121f] p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm transition-colors duration-300">
+            <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-4 uppercase tracking-wider">Project Completion Overview</h3>
+            <ChartContainer
+              config={{
+                progress: { label: "Completion (%)", color: "hsl(220 70% 50%)" }
+              }}
+              className="h-[300px] w-full"
+            >
+              <BarChart data={computedProjects.map(p => ({
+                name: p.projectName,
+                progress: p.progress
+              }))}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" />
+                <YAxis domain={[0, 100]} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="progress" fill="var(--color-progress)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ChartContainer>
           </div>
         </div>
 

@@ -75,11 +75,14 @@ export function calculatePayslip(
     employeeName: string;
     designation: string;
     department: string;
+    employmentType?: string;
   },
   payMonth: number,
   payYear: number
 ): PayslipResult {
-  const breakdown = calculateCTCBreakdown(annualCtc);
+  const breakdown = calculateCTCBreakdown(annualCtc, {
+    employmentType: employee.employmentType,
+  });
   const m = breakdown.monthlyBreakdown;
 
   const safeLop = Math.max(0, Math.min(lopDays, totalDays));

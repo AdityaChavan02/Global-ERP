@@ -7,7 +7,7 @@ import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
-import { FileText, Download, Trash2 } from "lucide-react";
+import { FileText, Download, Trash2, Search } from "lucide-react";
 import { hrmsApi, EmployeeDocument, EmployeeDocumentType, DOCUMENT_TYPE_LABELS } from "../../services/hrmsApi";
 import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
 
@@ -106,6 +106,7 @@ export default function DocumentsHrms() {
   const hrOrAdmin = isHrOrAdmin(user);
 
   const [docs, setDocs] = useState<EmployeeDocument[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [docType, setDocType] = useState<EmployeeDocumentType>("OTHER");
   const [uploading, setUploading] = useState(false);
@@ -211,6 +212,14 @@ export default function DocumentsHrms() {
     return (d.employee?.name ?? "").toLowerCase().includes(q) || d.employeeId.toLowerCase().includes(q) || d.filename.toLowerCase().includes(q);
   });
 
+  const filteredDocs = docs.filter((d) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      d.filename.toLowerCase().includes(q) ||
+      DOCUMENT_TYPE_LABELS[d.documentType].toLowerCase().includes(q)
+    );
+  });
+
   if (!empno) {
     return (
       <PageContainer title="Document Center">
@@ -234,7 +243,18 @@ export default function DocumentsHrms() {
         <TabsContent value="mine" className="mt-4">
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">My Documents</div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Documents</div>
+                <div className="relative sm:max-w-xs w-full">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search my documents..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+              </div>
               <div className="flex flex-col sm:flex-row gap-2 mb-4">
                 <Select value={docType} onValueChange={(v) => setDocType(v as EmployeeDocumentType)}>
                   <SelectTrigger className="sm:w-56">
@@ -258,7 +278,7 @@ export default function DocumentsHrms() {
               {uploadError && (
                 <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{uploadError}</div>
               )}
-              <DocumentsTable docs={docs} loading={loading} onDelete={handleDelete} deletingId={deletingId} />
+              <DocumentsTable docs={filteredDocs} loading={loading} onDelete={handleDelete} deletingId={deletingId} />
             </CardContent>
           </Card>
         </TabsContent>

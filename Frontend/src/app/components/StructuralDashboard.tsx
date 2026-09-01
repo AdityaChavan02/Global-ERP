@@ -21,6 +21,9 @@ import {
   Filter,
   Kanban,
 } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
+import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, AreaChart, Area, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface StructuralProject {
@@ -436,6 +439,81 @@ export default function StructuralDashboard() {
 
           {/* ── Toolbar & Projects Table ── */}
           {activeMainTab === 'overview' && (
+            <>
+              {/* ── ANALYTICS SECTION ── */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold text-gray-800">Deliverables Progress</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ChartContainer config={{ value: { label: "Count", color: "hsl(210, 100%, 40%)" } }} className="w-full h-[300px]">
+                      <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={[{ name: 'Completed', value: 45 }, { name: 'Pending', value: 30 }, { name: 'Under Review', value: 15 }]}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                          <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+                          <YAxis fontSize={12} tickLine={false} axisLine={false} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartContainer>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold text-gray-800">Weekly Task Status</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ChartContainer config={{ 
+                      TODO: { label: "TO DO", color: "hsl(0, 0%, 70%)" }, 
+                      DOING: { label: "DOING", color: "hsl(45, 100%, 50%)" }, 
+                      DONE: { label: "DONE", color: "hsl(140, 100%, 40%)" } 
+                    }} className="w-full h-[300px]">
+                      <ResponsiveContainer width="100%" height={300}>
+                        <PieChart>
+                          <Pie data={[
+                            { name: 'TO DO', value: 20, fill: "var(--color-TODO)" },
+                            { name: 'DOING', value: 35, fill: "var(--color-DOING)" },
+                            { name: 'DONE', value: 45, fill: "var(--color-DONE)" }
+                          ]} dataKey="value" nameKey="name" innerRadius={60} strokeWidth={2}>
+                            <Cell key="cell-0" />
+                            <Cell key="cell-1" />
+                            <Cell key="cell-2" />
+                          </Pie>
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <ChartLegend content={<ChartLegendContent />} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </ChartContainer>
+                  </CardContent>
+                </Card>
+
+                <Card className="lg:col-span-2">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold text-gray-800">Monthly Drawing Output Trend</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ChartContainer config={{ output: { label: "Output", color: "hsl(220, 80%, 50%)" } }} className="w-full h-[300px]">
+                      <ResponsiveContainer width="100%" height={300}>
+                        <AreaChart data={[
+                          { month: 'Jan', output: 10 }, { month: 'Feb', output: 25 },
+                          { month: 'Mar', output: 15 }, { month: 'Apr', output: 30 },
+                          { month: 'May', output: 28 }, { month: 'Jun', output: 40 }
+                        ]}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                          <XAxis dataKey="month" fontSize={12} tickLine={false} axisLine={false} />
+                          <YAxis fontSize={12} tickLine={false} axisLine={false} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Area type="monotone" dataKey="output" stroke="var(--color-output)" fill="var(--color-output)" fillOpacity={0.2} />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </ChartContainer>
+                  </CardContent>
+                </Card>
+              </div>
+
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
               {/* Toolbar */}
               <div className="px-5 py-4 flex flex-wrap items-center gap-3 border-b border-gray-100 bg-gray-50/10">
@@ -524,6 +602,7 @@ export default function StructuralDashboard() {
                 <p className="text-[11px] text-gray-400 font-mono">dept-structural · STRUCT</p>
               </div>
             </div>
+            </>
           )}
 
 

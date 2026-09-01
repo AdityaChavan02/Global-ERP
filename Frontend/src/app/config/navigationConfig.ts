@@ -3,6 +3,7 @@ import {
   MessageSquare,
   Users,
   UserPlus,
+  UserMinus,
   Mail,
   Wallet,
   CalendarDays,
@@ -21,6 +22,10 @@ import {
   Droplets,
   Truck,
   ShieldCheck,
+  Laptop,
+  DollarSign,
+  BarChart3,
+  FileSpreadsheet,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, isHrOrAdmin } from "../utils/auth";
@@ -32,6 +37,12 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   visible: (user: CurrentUser | null) => boolean;
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
 }
 
 const always = () => true;
@@ -49,7 +60,6 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
   { id: "procurement-dashboard", label: "Procurement Dashboard", path: "/procurement-dashboard", icon: ClipboardList, visible: (u) => departmentLabel(u?.department_id) === "Procurement" },
   { id: "pmg-dashboard", label: "PMG Dashboard", path: "/pmg-dashboard", icon: HardHat, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
   { id: "structural-dashboard", label: "Structural Dashboard", path: "/structural-dashboard", icon: Ruler, visible: (u) => departmentLabel(u?.department_id) === "Structural" },
-  { id: "finance-dashboard", label: "Finance Dashboard", path: "/finance-dashboard", icon: Landmark, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
   { id: "architecture-dashboard", label: "Architecture Dashboard", path: "/architecture-dashboard", icon: Building2, visible: (u) => departmentLabel(u?.department_id) === "Architecture" },
   { id: "mechanical-dashboard", label: "Mechanical Dashboard", path: "/mechanical-dashboard", icon: Wrench, visible: (u) => departmentLabel(u?.department_id) === "Mechanical" },
   { id: "electrical-dashboard", label: "Electrical Dashboard", path: "/electrical-dashboard", icon: Zap, visible: (u) => departmentLabel(u?.department_id) === "Electrical" },
@@ -57,18 +67,47 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
   { id: "delivery-head-dashboard", label: "Delivery Head Dashboard", path: "/delivery-head-dashboard", icon: Truck, visible: (u) => u?.department_id === "dept-delivery" },
 ];
 
+export const FINANCE_ITEMS: NavItem[] = [
+  { id: "finance-travel-analytics", label: "Travel Expense Analytics", path: "/finance/travel-analytics", icon: BarChart3, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-travel-claims", label: "Travel Claims (Data Entry)", path: "/finance/travel-claims", icon: FileSpreadsheet, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-billing", label: "Project Billing", path: "/finance/billing", icon: DollarSign, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-collections", label: "Project Collections", path: "/finance/collections", icon: Landmark, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+];
+
 // Organisation-level HR tools: visible to HR/Admin only, under their own
 // sidebar section separate from their personal self-service items.
-export const HR_MANAGEMENT_ITEMS: NavItem[] = [
-  { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHrOrAdmin },
-  { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHrOrAdmin },
-  { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHrOrAdmin },
-  { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHrOrAdmin },
-  { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHrOrAdmin },
-  { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHrOrAdmin },
-  { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHrOrAdmin },
-  { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHrOrAdmin },
-  { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHrOrAdmin },
+export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
+  {
+    id: "hr-onboarding-group",
+    label: "Onboarding",
+    items: [
+      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHrOrAdmin },
+      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHrOrAdmin },
+      { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHrOrAdmin },
+    ]
+  },
+  {
+    id: "hr-employment-group",
+    label: "Employment",
+    items: [
+      { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHrOrAdmin },
+      { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: isHrOrAdmin },
+      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHrOrAdmin },
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHrOrAdmin },
+      { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHrOrAdmin },
+      { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHrOrAdmin },
+      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHrOrAdmin },
+    ]
+  },
+  {
+    id: "hr-exit-group",
+    label: "Exit Process",
+    items: [
+      { id: "hr-exit-clearance", label: "Exit Clearance", path: "/hrms/exit-clearance", icon: UserMinus, visible: isHrOrAdmin },
+      { id: "hr-exit-feedback", label: "Exit Feedback", path: "/hrms/exit-feedback", icon: MessageSquare, visible: isHrOrAdmin },
+      { id: "hr-it-asset", label: "IT Asset Clearance", path: "/hrms/it-asset", icon: Laptop, visible: isHrOrAdmin },
+    ]
+  }
 ];
 
 // Personal self-service items: every employee's own HR record, in its own
@@ -76,6 +115,7 @@ export const HR_MANAGEMENT_ITEMS: NavItem[] = [
 // organisation-level tools above, even though a couple of pages reuse the
 // same URL and show a "My X" tab alongside the org-wide one.
 export const MY_HR_ITEMS: NavItem[] = [
+  { id: "my-dashboard", label: "My Dashboard", path: "/hrms/my-dashboard", icon: LayoutDashboard, visible: always },
   { id: "my-salary", label: "My Salary Structure", path: "/hrms/my-salary", icon: Wallet, visible: always },
   { id: "my-payslips", label: "My Payslips", path: "/hrms/my-payslips", icon: FileText, visible: always },
   { id: "my-leave", label: "My Leave", path: "/hrms/leave", icon: CalendarDays, visible: always },

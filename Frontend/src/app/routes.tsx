@@ -20,6 +20,10 @@ import ExportInquiryForms from "./components/exportInquiryForms";
 import { ExportInquiryForm as ExportInquiryFormPage } from "./components/ExportInquiryForm";
 import StructuralDashboard from "./components/StructuralDashboard";
 import FinanceDashboard from "./components/FinanceDashboard";
+import FinanceProjectBilling from "./components/FinanceProjectBilling";
+import FinanceProjectCollections from "./components/FinanceProjectCollections";
+import FinanceTravelAnalytics from "./components/FinanceTravelAnalytics";
+import FinanceTravelClaims from "./components/FinanceTravelClaims";
 import ArchitectureDashboard from "./components/ArchitectureDashboard";
 import MechanicalDashboard from "./components/MechanicalDashboard";
 import ElectricalDashboard from "./components/ElectricalDashboard";
@@ -40,6 +44,13 @@ import MyPayslips from "./components/hrms/MyPayslips";
 import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
 import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
+import ReimbursementHrms from "./components/hrms/ReimbursementHrms";
+
+import EmployeeEditPage from "./components/hrms/EmployeeEditPage";
+import MyDashboardHrms from "./components/hrms/MyDashboardHrms";
+import ExitFormHrms from "./components/hrms/ExitFormHrms";
+import ExitFeedbackHrms from "./components/hrms/ExitFeedbackHrms";
+import ITAssetFormHrms from "./components/hrms/ITAssetFormHrms";
 
 function HrmsEmployeeMaster() {
   return <AdminDashboard initialTab="master" showTabNavigation={false} />;
@@ -56,12 +67,18 @@ export const router = createBrowserRouter([
     children: [
       { path: "/dashboard", Component: DashboardHome },
       { path: "/chat", Component: Chat },
-      { path: "/hrms", Component: AdminDashboard },
+      { path: "/hrms", Component: HrmsEmployeeMaster },
       { path: "/hrms/employees", Component: HrmsEmployeeMaster },
+      { path: "/hrms/reimbursement", Component: ReimbursementHrms },
+      { path: "/hrms/employees/:empNo/edit", Component: EmployeeEditPage },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/my-salary", Component: MySalaryStructure },
+      { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
+      { path: "/hrms/exit", Component: ExitFormHrms },
+      { path: "/hrms/exit-feedback", Component: ExitFeedbackHrms },
+      { path: "/hrms/it-assets", Component: ITAssetFormHrms },
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
       { path: "/hrms/leave", Component: LeaveHrms },
       { path: "/hrms/policy", Component: PolicyConfigHrms },
@@ -75,7 +92,10 @@ export const router = createBrowserRouter([
       { path: "/plumbing-dashboard", Component: PlumbingDashboard },
       { path: "/architecture-dashboard", Component: ArchitectureDashboard },
       { path: "/structural-dashboard", Component: StructuralDashboard },
-      { path: "/finance-dashboard", Component: FinanceDashboard },
+      { path: "/finance/travel-analytics", Component: FinanceTravelAnalytics },
+      { path: "/finance/travel-claims", Component: FinanceTravelClaims },
+      { path: "/finance/billing", Component: FinanceProjectBilling },
+      { path: "/finance/collections", Component: FinanceProjectCollections },
       { path: "/export-dashboard", Component: ExportDashboard },
       { path: "/delivery-head-dashboard", Component: DeliveryHeadDashboard },
       { path: "/admin-dashboard", Component: AdminDashboard },

@@ -33,6 +33,7 @@ export interface CTCBreakdown {
 
 interface CTCCalculationOptions {
   tdsOverride?: number | null;
+  employmentType?: string;
 }
 
 export function calculateCTCBreakdown(
@@ -71,8 +72,16 @@ export function calculateCTCBreakdown(
   const grossSalary =
     basicPlusDa + hra + conveyanceAllowance + medicalAllowance + flexiAllowance;
   const grossMonthly = grossSalary / 12;
-  const esi = grossMonthly > 21000 ? 0 : grossMonthly * 0.0075 * 12;
-  const esiEmployer = grossMonthly > 21000 ? 0 : grossMonthly * 0.0325 * 12;
+  const basicMonthly = basicPlusDa / 12;
+  
+  // ESI condition: must not be CONTRACT, and Basic Salary < 21000
+  let esi = 0;
+  let esiEmployer = 0;
+  if (options.employmentType !== "CONTRACT" && basicMonthly < 21000) {
+    // 0.75% for employee, 3.25% for employer
+    esi = basicMonthly * 0.0075 * 12;
+    esiEmployer = basicMonthly * 0.0325 * 12;
+  }
   const autoTds = calculateNewRegimeTDS(grossSalary);
   const tds =
     typeof options.tdsOverride === "number" && Number.isFinite(options.tdsOverride)

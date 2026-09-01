@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PortSearchInput } from "./PortSearchInput";
+import { BarChart, Bar, CartesianGrid, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 import { ShippingLineInput } from "./ShippingLineInput";
 import { IncotermInput } from "./IncotermInput";
 import { HsCodeSearchInput } from "./HsCodeSearchInput";
@@ -526,6 +528,69 @@ export default function ExportDashboard() {
                                 </div>
                             )}
                         </Panel>
+
+                        {/* Analytics Grid */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-6">
+                            {/* Chart 1: Vendor Distribution by Mode */}
+                            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+                                <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Vendor Distribution by Mode</h3>
+                                <ChartContainer
+                                    config={{
+                                        Sea: { label: "Sea", color: "hsl(220 70% 50%)" },
+                                        Air: { label: "Air", color: "hsl(160 60% 45%)" },
+                                        Courier: { label: "Courier", color: "hsl(30 80% 55%)" },
+                                        "3PL": { label: "3PL", color: "hsl(280 65% 60%)" }
+                                    }}
+                                    className="h-[300px] w-full"
+                                >
+                                    <PieChart>
+                                        <Pie
+                                            data={[
+                                                { name: "Sea", value: filteredVendors.filter(v => getVendorModes(v).includes("Sea")).length, fill: "var(--color-Sea)" },
+                                                { name: "Air", value: filteredVendors.filter(v => getVendorModes(v).includes("Air")).length, fill: "var(--color-Air)" },
+                                                { name: "Courier", value: filteredVendors.filter(v => getVendorModes(v).includes("Courier")).length, fill: "var(--color-Courier)" },
+                                                { name: "3PL", value: filteredVendors.filter(v => getVendorModes(v).includes("3PL")).length, fill: "var(--color-3PL)" }
+                                            ].filter(d => d.value > 0)}
+                                            dataKey="value"
+                                            nameKey="name"
+                                            cx="50%"
+                                            cy="50%"
+                                            innerRadius={60}
+                                            outerRadius={80}
+                                        />
+                                        <ChartTooltip content={<ChartTooltipContent />} />
+                                        <ChartLegend content={<ChartLegendContent />} />
+                                    </PieChart>
+                                </ChartContainer>
+                            </div>
+
+                            {/* Chart 2: Inquiry Status Pipeline */}
+                            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+                                <h3 className="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider">Inquiry Status Pipeline</h3>
+                                <ChartContainer
+                                    config={{
+                                        count: { label: "Count", color: "hsl(220 70% 50%)" }
+                                    }}
+                                    className="h-[300px] w-full"
+                                >
+                                    <BarChart data={[
+                                        { status: "Draft", count: 12 },
+                                        { status: "Published", count: 8 },
+                                        { status: "Bidding", count: 15 },
+                                        { status: "Evaluating", count: 5 },
+                                        { status: "Awarded", count: 20 }
+                                    ]}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                        <XAxis dataKey="status" />
+                                        <YAxis />
+                                        <ChartTooltip content={<ChartTooltipContent />} />
+                                        <ChartLegend content={<ChartLegendContent />} />
+                                        <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
+                                    </BarChart>
+                                </ChartContainer>
+                            </div>
+                        </div>
+
                         <DataTable
                             title="ExportVendorMasterData"
                             empty="No approved export vendors"

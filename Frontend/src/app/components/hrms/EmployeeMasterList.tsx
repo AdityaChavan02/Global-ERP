@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Download, Wallet } from "lucide-react";
+import { Search, Download, Wallet, Edit, Trash2 } from "lucide-react";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Card, CardContent } from "../ui/card";
@@ -14,6 +14,7 @@ import {
 } from "../ui/table";
 import PageContainer from "../shell/PageContainer";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
+import { deleteEmployee } from "../../services/adminApi";
 
 const STATUS_STYLES: Record<string, string> = {
   ACTIVE: "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900",
@@ -27,6 +28,7 @@ export default function EmployeeMasterList() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const timeout = setTimeout(async () => {
@@ -43,7 +45,19 @@ export default function EmployeeMasterList() {
       }
     }, 300);
     return () => clearTimeout(timeout);
-  }, [search]);
+  }, [search, refreshKey]);
+
+  const handleDelete = async (empNo: string) => {
+    if (window.confirm("Are you sure you want to delete this employee?")) {
+      try {
+        await deleteEmployee(empNo);
+        alert("Employee deleted successfully");
+        setRefreshKey(prev => prev + 1);
+      } catch (e: any) {
+        alert(e.message || "Failed to delete employee");
+      }
+    }
+  };
 
   return (
     <PageContainer title="Employee Master">
@@ -120,12 +134,26 @@ export default function EmployeeMasterList() {
                         {emp.dateOfJoining ? new Date(emp.dateOfJoining).toLocaleDateString() : "—"}
                       </TableCell>
                       <TableCell>
-                        <Link
-                          to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/salary`}
-                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
-                        >
-                          <Wallet size={12} /> Salary
-                        </Link>
+                        <div className="flex items-center gap-4">
+                          <Link
+                            to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/salary`}
+                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+                          >
+                            <Wallet size={12} /> Salary
+                          </Link>
+                          <Link
+                            to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/edit`}
+                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+                          >
+                            <Edit size={12} /> Edit
+                          </Link>
+                          <button
+                            onClick={() => handleDelete(emp.EMPNO)}
+                            className="inline-flex items-center gap-1 text-xs text-destructive hover:underline font-medium"
+                          >
+                            <Trash2 size={12} /> Delete
+                          </button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

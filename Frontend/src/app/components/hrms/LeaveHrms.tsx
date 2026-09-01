@@ -10,6 +10,7 @@ import { Checkbox } from "../ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { Search } from "lucide-react";
 import {
   hrmsApi,
   LeaveType,
@@ -61,6 +62,7 @@ export default function LeaveHrms() {
 
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [applications, setApplications] = useState<LeaveApplication[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loadingMyLeave, setLoadingMyLeave] = useState(true);
 
   const [credits, setCredits] = useState<CompOffCredit[]>([]);
@@ -233,6 +235,15 @@ export default function LeaveHrms() {
       setDecidingKey(null);
     }
   }
+
+  const filteredApplications = applications.filter((a) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      LEAVE_TYPE_LABELS[a.leaveType].toLowerCase().includes(q) ||
+      a.status.toLowerCase().includes(q) ||
+      (a.reason || "").toLowerCase().includes(q)
+    );
+  });
 
   if (!empno) {
     return (
@@ -432,7 +443,18 @@ export default function LeaveHrms() {
 
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">My Applications</div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Applications</div>
+                <div className="relative sm:max-w-xs w-full">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search applications..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+              </div>
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -450,13 +472,13 @@ export default function LeaveHrms() {
                         <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading…</TableCell>
                       </TableRow>
                     )}
-                    {!loadingMyLeave && applications.length === 0 && (
+                    {!loadingMyLeave && filteredApplications.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No leave applications yet.</TableCell>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No applications found.</TableCell>
                       </TableRow>
                     )}
                     {!loadingMyLeave &&
-                      applications.map((a) => (
+                      filteredApplications.map((a) => (
                         <TableRow key={a.id} className="hover:bg-muted">
                           <TableCell className="font-medium text-foreground">
                             {LEAVE_TYPE_LABELS[a.leaveType]}

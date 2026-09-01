@@ -11,14 +11,14 @@ import { requireAuth, requireRole, loadEmployeeContext } from "../middleware/rba
 
 const router = Router();
 
-router.use("/grievances", authMiddleware, requireAuth, loadEmployeeContext);
+const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 
 // Employee self-service (spec 6.6): raise an issue, view my own.
-router.post("/grievances", submitMyGrievance);
-router.get("/grievances/my-grievances", listMyGrievancesController);
+router.post("/grievances", ...globalMiddlewares, submitMyGrievance);
+router.get("/grievances/my-grievances", ...globalMiddlewares, listMyGrievancesController);
 
 // HR/Admin only (spec 5.14): the full triage queue and status transitions.
-router.get("/grievances", requireRole(Role.HR, Role.ADMIN), listAllGrievancesController);
-router.patch("/grievances/:id/status", requireRole(Role.HR, Role.ADMIN), updateGrievanceStatusController);
+router.get("/grievances", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), listAllGrievancesController);
+router.patch("/grievances/:id/status", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), updateGrievanceStatusController);
 
 export default router;

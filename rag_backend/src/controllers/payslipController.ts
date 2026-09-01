@@ -75,6 +75,29 @@ export const generatePayslip = async (req: Request, res: Response) => {
       },
     });
     
+    // Auto-email payslip
+    try {
+      const empInfo = await prisma.employee.findUnique({
+        where: { EMPNO: data.empNo },
+        select: { presentEmail: true, name: true }
+      });
+      
+      if (empInfo && empInfo.presentEmail) {
+        import("../services/payslipEmailService").then(({ sendPayslipEmail }) => {
+          sendPayslipEmail(
+            empInfo.presentEmail!,
+            empInfo.name,
+            data.empNo,
+            data.payMonth,
+            data.payYear,
+            payslip
+          );
+        });
+      }
+    } catch (emailErr) {
+      console.error("Error queueing single payslip email:", emailErr);
+    }
+
     return res.json({ success: true, data: payslip });
   } catch (error: any) {
     console.error("Failed to generate payslip:", error);
@@ -157,6 +180,26 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
           },
         });
         results.push(payslip);
+
+        // Auto-email payslip
+        prisma.employee.findUnique({
+          where: { EMPNO: data.empNo },
+          select: { presentEmail: true, name: true }
+        }).then((empInfo) => {
+          if (empInfo && empInfo.presentEmail) {
+            import("../services/payslipEmailService").then(({ sendPayslipEmail }) => {
+              sendPayslipEmail(
+                empInfo.presentEmail!,
+                empInfo.name,
+                data.empNo,
+                data.payMonth,
+                data.payYear,
+                payslip
+              );
+            });
+          }
+        }).catch(err => console.error("Error queueing payslip email in bulk:", err));
+
       } catch (err: any) {
         errors.push({ empNo: data.empNo, error: err.message });
       }
