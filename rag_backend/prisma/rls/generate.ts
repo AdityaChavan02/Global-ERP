@@ -60,12 +60,14 @@ function writeExpr(r: TableRule): string | null {
     case "OWNER": return selectExpr(r);
     case "PROJECT_EDIT":
       return r.parent ? parentExpr(r, "edit") : `rls.project_editable(${r.projectCol})`;
+    case "PROJECT_FIN_EDIT":
+      return r.parent ? parentExpr(r, "finEdit") : `rls.project_financial_editable(${r.projectCol})`;
     default: return null;
   }
 }
 
 // -- child table: EXISTS() over the parent row --------------------------
-function parentExpr(r: TableRule, mode: "select" | "edit"): string {
+function parentExpr(r: TableRule, mode: "select" | "edit" | "finEdit"): string {
   const p = r.parent!;
   const pr = byTable.get(p.table);
   if (!pr) throw new Error(`${r.table}: parent ${p.table} has no rule`);
@@ -73,7 +75,8 @@ function parentExpr(r: TableRule, mode: "select" | "edit"): string {
   let cond: string;
   if (pr.category === "PROJECT" || pr.category === "PROJECT_FINANCIAL") {
     const col = pr.projectCol ?? "project_id";
-    if (mode === "edit") cond = `rls.project_editable(pp.${col})`;
+    if (mode === "finEdit") cond = `rls.project_financial_editable(pp.${col})`;
+    else if (mode === "edit") cond = `rls.project_editable(pp.${col})`;
     else {
       const lvl = p.minLevel ?? (pr.category === "PROJECT_FINANCIAL" ? "Financials" : "Basic");
       cond = `rls.project_visible(pp.${col}, '${lvl}')`;
@@ -96,21 +99,27 @@ function policiesFor(r: TableRule): string {
     out.push(`-- deny-all: RLS on, no policy (only a BYPASSRLS role touches this)`);
     return out.join("\n");
   }
-  out.push(`CREATE POLICY "${r.table}_select" ON ${t} FOR SELECT USING (${selectExpr(r)});`);
+  // DROP-then-CREATE so the UP section is idempotent (re-runnable).
+  const pol = (kind: string, clause: string) => {
+    out.push(`DROP POLICY IF EXISTS "${r.table}_${kind}" ON ${t};`);
+    out.push(`CREATE POLICY "${r.table}_${kind}" ON ${t} ${clause}`);
+  };
+
+  pol("select", `FOR SELECT USING (${selectExpr(r)});`);
 
   const ins = r.raw?.insert ?? writeExpr(r);
   if (ins) {
     const self = r.selfInsert ? ` OR ${r.empCol} = rls.empno()` : "";
-    out.push(`CREATE POLICY "${r.table}_insert" ON ${t} FOR INSERT WITH CHECK (${ins}${self});`);
+    pol("insert", `FOR INSERT WITH CHECK (${ins}${self});`);
   }
   if (!r.immutable) {
     const upd = r.raw?.update ?? writeExpr(r);
     if (upd) {
       const self = r.selfUpdate ? ` OR ${r.empCol} = rls.empno()` : "";
-      out.push(`CREATE POLICY "${r.table}_update" ON ${t} FOR UPDATE USING (${upd}${self}) WITH CHECK (${upd}${self});`);
+      pol("update", `FOR UPDATE USING (${upd}${self}) WITH CHECK (${upd}${self});`);
     }
     const del = r.raw?.delete ?? writeExpr(r);
-    if (del) out.push(`CREATE POLICY "${r.table}_delete" ON ${t} FOR DELETE USING (${del});`);
+    if (del) pol("delete", `FOR DELETE USING (${del});`);
   }
   return out.join("\n");
 }

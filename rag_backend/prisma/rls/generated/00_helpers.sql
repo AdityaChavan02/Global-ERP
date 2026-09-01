@@ -45,6 +45,17 @@ $$ SELECT rls.claim('role') = 'ADMIN' AND rls.claim('department_id') = 'dept-adm
 CREATE OR REPLACE FUNCTION rls.is_pmg() RETURNS boolean
   LANGUAGE sql STABLE AS $$ SELECT rls.claim('department_id') = 'dept-pmg' $$;
 
+-- Finance department: sees every project's financials and may edit
+-- billing / collections / finance records company-wide (they own that
+-- data), but not project delivery content (scrum tasks, deliverables...).
+CREATE OR REPLACE FUNCTION rls.is_finance() RETURNS boolean
+  LANGUAGE sql STABLE AS $$ SELECT rls.claim('department_id') IN ('dept-fin', 'dept-finance') $$;
+
+-- Delivery Head: sees every project and owns the delivery-head remarks /
+-- weekly update content.
+CREATE OR REPLACE FUNCTION rls.is_delivery() RETURNS boolean
+  LANGUAGE sql STABLE AS $$ SELECT rls.claim('department_id') = 'dept-delivery' $$;
+
 -- Does the caller hold an active pmg_project_access grant for this project
 -- id, at or above min_level? PMG department and ADMIN see every project.
 --
@@ -56,8 +67,10 @@ CREATE OR REPLACE FUNCTION rls.project_visible(pid text, min_level text DEFAULT 
   SECURITY DEFINER SET search_path = pg_catalog, public AS
 $$
   SELECT
-    rls.claim('department_id') = 'dept-pmg'
-    OR rls.claim('role') = 'ADMIN'
+    rls.is_pmg()
+    OR rls.is_admin()
+    OR rls.is_delivery()
+    OR (rls.is_finance() AND min_level IN ('Basic', 'Financials'))
     OR EXISTS (
       SELECT 1 FROM public.pmg_project_access a
       WHERE a.project_id = pid
@@ -72,14 +85,16 @@ $$
     )
 $$;
 
--- Can the caller edit rows for this project? (can_edit grant, or PMG/ADMIN)
+-- General project-content edits (scrum tasks, deliverables, premortems,
+-- www items, assignments): can_edit grant, or PMG/ADMIN. NOT finance,
+-- NOT delivery -- those departments own only their own slices (below).
 CREATE OR REPLACE FUNCTION rls.project_editable(pid text)
   RETURNS boolean LANGUAGE sql STABLE
   SECURITY DEFINER SET search_path = pg_catalog, public AS
 $$
   SELECT
-    rls.claim('department_id') = 'dept-pmg'
-    OR rls.claim('role') = 'ADMIN'
+    rls.is_pmg()
+    OR rls.is_admin()
     OR EXISTS (
       SELECT 1 FROM public.pmg_project_access a
       WHERE a.project_id = pid
@@ -88,6 +103,13 @@ $$
         AND a.can_edit
     )
 $$;
+
+-- Billing / collections / finance-record writes: project_editable OR the
+-- Finance department.
+CREATE OR REPLACE FUNCTION rls.project_financial_editable(pid text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT rls.is_finance() OR rls.project_editable(pid) $$;
 
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).

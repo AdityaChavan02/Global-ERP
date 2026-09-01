@@ -5,44 +5,68 @@
 
 -- rag_documents  [REFERENCE]
 ALTER TABLE "rag_documents" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "rag_documents_select" ON "rag_documents";
 CREATE POLICY "rag_documents_select" ON "rag_documents" FOR SELECT USING (rls.is_authenticated());
+DROP POLICY IF EXISTS "rag_documents_insert" ON "rag_documents";
 CREATE POLICY "rag_documents_insert" ON "rag_documents" FOR INSERT WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "rag_documents_update" ON "rag_documents";
 CREATE POLICY "rag_documents_update" ON "rag_documents" FOR UPDATE USING (rls.is_admin()) WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "rag_documents_delete" ON "rag_documents";
 CREATE POLICY "rag_documents_delete" ON "rag_documents" FOR DELETE USING (rls.is_admin());
 
 -- rag_document_chunks  [REFERENCE]
 ALTER TABLE "rag_document_chunks" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "rag_document_chunks_select" ON "rag_document_chunks";
 CREATE POLICY "rag_document_chunks_select" ON "rag_document_chunks" FOR SELECT USING (EXISTS (SELECT 1 FROM "rag_documents" pp WHERE pp.id = "rag_document_chunks"."documentId" AND (rls.is_authenticated())));
+DROP POLICY IF EXISTS "rag_document_chunks_insert" ON "rag_document_chunks";
 CREATE POLICY "rag_document_chunks_insert" ON "rag_document_chunks" FOR INSERT WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "rag_document_chunks_update" ON "rag_document_chunks";
 CREATE POLICY "rag_document_chunks_update" ON "rag_document_chunks" FOR UPDATE USING (rls.is_admin()) WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "rag_document_chunks_delete" ON "rag_document_chunks";
 CREATE POLICY "rag_document_chunks_delete" ON "rag_document_chunks" FOR DELETE USING (rls.is_admin());
 
 -- rag_ingestion_jobs  [REFERENCE]
 ALTER TABLE "rag_ingestion_jobs" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "rag_ingestion_jobs_select" ON "rag_ingestion_jobs";
 CREATE POLICY "rag_ingestion_jobs_select" ON "rag_ingestion_jobs" FOR SELECT USING (rls.is_admin());
+DROP POLICY IF EXISTS "rag_ingestion_jobs_insert" ON "rag_ingestion_jobs";
 CREATE POLICY "rag_ingestion_jobs_insert" ON "rag_ingestion_jobs" FOR INSERT WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "rag_ingestion_jobs_update" ON "rag_ingestion_jobs";
 CREATE POLICY "rag_ingestion_jobs_update" ON "rag_ingestion_jobs" FOR UPDATE USING (rls.is_admin()) WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "rag_ingestion_jobs_delete" ON "rag_ingestion_jobs";
 CREATE POLICY "rag_ingestion_jobs_delete" ON "rag_ingestion_jobs" FOR DELETE USING (rls.is_admin());
 
 -- hr_policy_config  [REFERENCE]
 ALTER TABLE "hr_policy_config" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "hr_policy_config_select" ON "hr_policy_config";
 CREATE POLICY "hr_policy_config_select" ON "hr_policy_config" FOR SELECT USING (rls.is_authenticated());
+DROP POLICY IF EXISTS "hr_policy_config_insert" ON "hr_policy_config";
 CREATE POLICY "hr_policy_config_insert" ON "hr_policy_config" FOR INSERT WITH CHECK (rls.is_hr());
+DROP POLICY IF EXISTS "hr_policy_config_update" ON "hr_policy_config";
 CREATE POLICY "hr_policy_config_update" ON "hr_policy_config" FOR UPDATE USING (rls.is_hr()) WITH CHECK (rls.is_hr());
+DROP POLICY IF EXISTS "hr_policy_config_delete" ON "hr_policy_config";
 CREATE POLICY "hr_policy_config_delete" ON "hr_policy_config" FOR DELETE USING (rls.is_hr());
 
 -- hr_policy_documents  [REFERENCE]
 ALTER TABLE "hr_policy_documents" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "hr_policy_documents_select" ON "hr_policy_documents";
 CREATE POLICY "hr_policy_documents_select" ON "hr_policy_documents" FOR SELECT USING (rls.is_authenticated());
+DROP POLICY IF EXISTS "hr_policy_documents_insert" ON "hr_policy_documents";
 CREATE POLICY "hr_policy_documents_insert" ON "hr_policy_documents" FOR INSERT WITH CHECK (rls.is_hr());
+DROP POLICY IF EXISTS "hr_policy_documents_update" ON "hr_policy_documents";
 CREATE POLICY "hr_policy_documents_update" ON "hr_policy_documents" FOR UPDATE USING (rls.is_hr()) WITH CHECK (rls.is_hr());
+DROP POLICY IF EXISTS "hr_policy_documents_delete" ON "hr_policy_documents";
 CREATE POLICY "hr_policy_documents_delete" ON "hr_policy_documents" FOR DELETE USING (rls.is_hr());
 
 -- Department  [REFERENCE]
 ALTER TABLE "Department" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Department_select" ON "Department";
 CREATE POLICY "Department_select" ON "Department" FOR SELECT USING (rls.is_authenticated());
+DROP POLICY IF EXISTS "Department_insert" ON "Department";
 CREATE POLICY "Department_insert" ON "Department" FOR INSERT WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "Department_update" ON "Department";
 CREATE POLICY "Department_update" ON "Department" FOR UPDATE USING (rls.is_admin()) WITH CHECK (rls.is_admin());
+DROP POLICY IF EXISTS "Department_delete" ON "Department";
 CREATE POLICY "Department_delete" ON "Department" FOR DELETE USING (rls.is_admin());
 
 -- vendor_sequence  [SYSTEM]
@@ -55,9 +79,13 @@ ALTER TABLE "inquiry_reference_sequences" ENABLE ROW LEVEL SECURITY;
 
 -- User  [SYSTEM]
 ALTER TABLE "User" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "User_select" ON "User";
 CREATE POLICY "User_select" ON "User" FOR SELECT USING (employee_id = rls.empno() OR email = rls.email() OR rls.is_hr() OR rls.is_admin());
+DROP POLICY IF EXISTS "User_insert" ON "User";
 CREATE POLICY "User_insert" ON "User" FOR INSERT WITH CHECK (rls.is_hr());
+DROP POLICY IF EXISTS "User_update" ON "User";
 CREATE POLICY "User_update" ON "User" FOR UPDATE USING (rls.is_hr()) WITH CHECK (rls.is_hr());
+DROP POLICY IF EXISTS "User_delete" ON "User";
 CREATE POLICY "User_delete" ON "User" FOR DELETE USING (rls.is_hr());
 
 -- RefreshToken  [SYSTEM  //  auth path only, pre-JWT, on the global client]
@@ -66,28 +94,42 @@ ALTER TABLE "RefreshToken" ENABLE ROW LEVEL SECURITY;
 
 -- Personalization  [SYSTEM]
 ALTER TABLE "Personalization" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Personalization_select" ON "Personalization";
 CREATE POLICY "Personalization_select" ON "Personalization" FOR SELECT USING (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "Personalization".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())));
+DROP POLICY IF EXISTS "Personalization_insert" ON "Personalization";
 CREATE POLICY "Personalization_insert" ON "Personalization" FOR INSERT WITH CHECK (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "Personalization".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())));
+DROP POLICY IF EXISTS "Personalization_update" ON "Personalization";
 CREATE POLICY "Personalization_update" ON "Personalization" FOR UPDATE USING (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "Personalization".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email()))) WITH CHECK (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "Personalization".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())));
+DROP POLICY IF EXISTS "Personalization_delete" ON "Personalization";
 CREATE POLICY "Personalization_delete" ON "Personalization" FOR DELETE USING (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "Personalization".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())));
 
 -- ChatSession  [SYSTEM]
 ALTER TABLE "ChatSession" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "ChatSession_select" ON "ChatSession";
 CREATE POLICY "ChatSession_select" ON "ChatSession" FOR SELECT USING (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "ChatSession".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin());
+DROP POLICY IF EXISTS "ChatSession_insert" ON "ChatSession";
 CREATE POLICY "ChatSession_insert" ON "ChatSession" FOR INSERT WITH CHECK (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "ChatSession".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin());
+DROP POLICY IF EXISTS "ChatSession_update" ON "ChatSession";
 CREATE POLICY "ChatSession_update" ON "ChatSession" FOR UPDATE USING (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "ChatSession".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin()) WITH CHECK (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "ChatSession".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin());
+DROP POLICY IF EXISTS "ChatSession_delete" ON "ChatSession";
 CREATE POLICY "ChatSession_delete" ON "ChatSession" FOR DELETE USING (EXISTS (SELECT 1 FROM "User" u WHERE u.id = "ChatSession".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin());
 
 -- Message  [SYSTEM]
 ALTER TABLE "Message" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Message_select" ON "Message";
 CREATE POLICY "Message_select" ON "Message" FOR SELECT USING (EXISTS (SELECT 1 FROM "ChatSession" pp WHERE pp.id = "Message".session_id AND (EXISTS (SELECT 1 FROM "User" u WHERE u.id = pp.user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin())));
+DROP POLICY IF EXISTS "Message_insert" ON "Message";
 CREATE POLICY "Message_insert" ON "Message" FOR INSERT WITH CHECK (EXISTS (SELECT 1 FROM "ChatSession" pp WHERE pp.id = "Message".session_id AND (EXISTS (SELECT 1 FROM "User" u WHERE u.id = pp.user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin())));
+DROP POLICY IF EXISTS "Message_update" ON "Message";
 CREATE POLICY "Message_update" ON "Message" FOR UPDATE USING (EXISTS (SELECT 1 FROM "ChatSession" pp WHERE pp.id = "Message".session_id AND (EXISTS (SELECT 1 FROM "User" u WHERE u.id = pp.user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin()))) WITH CHECK (EXISTS (SELECT 1 FROM "ChatSession" pp WHERE pp.id = "Message".session_id AND (EXISTS (SELECT 1 FROM "User" u WHERE u.id = pp.user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin())));
+DROP POLICY IF EXISTS "Message_delete" ON "Message";
 CREATE POLICY "Message_delete" ON "Message" FOR DELETE USING (EXISTS (SELECT 1 FROM "ChatSession" pp WHERE pp.id = "Message".session_id AND (EXISTS (SELECT 1 FROM "User" u WHERE u.id = pp.user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin())));
 
 -- audit_logs  [SYSTEM]
 ALTER TABLE "audit_logs" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "audit_logs_select" ON "audit_logs";
 CREATE POLICY "audit_logs_select" ON "audit_logs" FOR SELECT USING (rls.is_admin() OR rls.is_hr());
+DROP POLICY IF EXISTS "audit_logs_insert" ON "audit_logs";
 CREATE POLICY "audit_logs_insert" ON "audit_logs" FOR INSERT WITH CHECK (rls.is_authenticated());
 
 -- _prisma_migrations  [SYSTEM]

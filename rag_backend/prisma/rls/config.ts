@@ -31,7 +31,7 @@ export interface TableRule {
   readAllAuth?: boolean;
 
   /** who may write (INSERT/UPDATE/DELETE). "NONE" => no write policy at all. */
-  write?: "HR" | "ADMIN" | "ADMIN_DEPT" | "PMG" | "PROJECT_EDIT" | "DEPT" | "OWNER" | "AUTH" | "NONE";
+  write?: "HR" | "ADMIN" | "ADMIN_DEPT" | "PMG" | "PROJECT_EDIT" | "PROJECT_FIN_EDIT" | "DEPT" | "OWNER" | "AUTH" | "NONE";
 
   /** append-only: emit SELECT/INSERT policies but never UPDATE/DELETE */
   immutable?: boolean;
@@ -67,11 +67,17 @@ export const RULES: TableRule[] = [
   { table: "pmg_www_items", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
   { table: "pmg_deliverables", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
   { table: "pmg_hod_weekly_updates", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
-  { table: "pmg_delivery_head_remarks", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
-  { table: "pmg_billing_collection_entries", cluster: 1, category: "PROJECT_FINANCIAL", projectCol: "project_id", write: "PROJECT_EDIT" },
+  { table: "pmg_delivery_head_remarks", cluster: 1, category: "PROJECT", projectCol: "project_id",
+    raw: {
+      insert: "rls.is_delivery() OR rls.project_editable(project_id)",
+      update: "rls.is_delivery() OR rls.project_editable(project_id)",
+      delete: "rls.is_delivery() OR rls.project_editable(project_id)",
+    },
+    note: "delivery head owns these remarks" },
+  { table: "pmg_billing_collection_entries", cluster: 1, category: "PROJECT_FINANCIAL", projectCol: "project_id", write: "PROJECT_FIN_EDIT" },
   { table: "pmg_billing_collection_months", cluster: 1, category: "PROJECT_FINANCIAL",
-    parent: { table: "pmg_billing_collection_entries", localKey: "entry_id", parentKey: "id", minLevel: "Financials" }, write: "PROJECT_EDIT" },
-  { table: "project_finance_records", cluster: 1, category: "PROJECT_FINANCIAL", projectCol: "project_id", write: "PROJECT_EDIT" },
+    parent: { table: "pmg_billing_collection_entries", localKey: "entry_id", parentKey: "id", minLevel: "Financials" }, write: "PROJECT_FIN_EDIT" },
+  { table: "project_finance_records", cluster: 1, category: "PROJECT_FINANCIAL", projectCol: "project_id", write: "PROJECT_FIN_EDIT" },
   { table: "data_flags", cluster: 1, category: "PROJECT",
     raw: { select: "rls.is_authenticated()", insert: "rls.is_authenticated()", update: "rls.is_pmg() OR rls.is_admin() OR \"flaggedBy\" = rls.empno()", delete: "rls.is_pmg() OR rls.is_admin()" },
     note: "polymorphic entityType/entityId; coarse until entity resolution added" },
