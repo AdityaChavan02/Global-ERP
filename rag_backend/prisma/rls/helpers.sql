@@ -111,6 +111,26 @@ CREATE OR REPLACE FUNCTION rls.project_financial_editable(pid text)
   SECURITY DEFINER SET search_path = pg_catalog, public AS
 $$ SELECT rls.is_finance() OR rls.project_editable(pid) $$;
 
+-- Can the caller see this approval request? applicant, any approver in the
+-- chain, or HR. SECURITY DEFINER so the hr_approval_requests /
+-- hr_approval_steps policies can call it without recursing into each other.
+CREATE OR REPLACE FUNCTION rls.approval_visible(req_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$
+  SELECT rls.is_hr() OR EXISTS (
+    SELECT 1 FROM public.hr_approval_requests r
+    WHERE r.id = req_id
+      AND (
+        r.applicant_id = rls.empno()
+        OR EXISTS (
+          SELECT 1 FROM public.hr_approval_steps s
+          WHERE s.approval_request_id = r.id AND s.approver_employee_id = rls.empno()
+        )
+      )
+  )
+$$;
+
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).
 GRANT USAGE ON SCHEMA rls TO erp_app;

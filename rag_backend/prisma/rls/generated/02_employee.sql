@@ -130,7 +130,7 @@ CREATE POLICY "hr_policy_acknowledgments_insert" ON "hr_policy_acknowledgments" 
 -- hr_approval_requests  [EMPLOYEE]
 ALTER TABLE "hr_approval_requests" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "hr_approval_requests_select" ON "hr_approval_requests";
-CREATE POLICY "hr_approval_requests_select" ON "hr_approval_requests" FOR SELECT USING (applicant_id = rls.empno() OR rls.is_hr() OR EXISTS (SELECT 1 FROM hr_approval_steps s WHERE s.approval_request_id = hr_approval_requests.id AND s.approver_employee_id = rls.empno()));
+CREATE POLICY "hr_approval_requests_select" ON "hr_approval_requests" FOR SELECT USING (rls.approval_visible(id));
 DROP POLICY IF EXISTS "hr_approval_requests_insert" ON "hr_approval_requests";
 CREATE POLICY "hr_approval_requests_insert" ON "hr_approval_requests" FOR INSERT WITH CHECK (rls.is_hr());
 DROP POLICY IF EXISTS "hr_approval_requests_update" ON "hr_approval_requests";
@@ -141,7 +141,7 @@ CREATE POLICY "hr_approval_requests_delete" ON "hr_approval_requests" FOR DELETE
 -- hr_approval_steps  [EMPLOYEE]
 ALTER TABLE "hr_approval_steps" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "hr_approval_steps_select" ON "hr_approval_steps";
-CREATE POLICY "hr_approval_steps_select" ON "hr_approval_steps" FOR SELECT USING (EXISTS (SELECT 1 FROM "hr_approval_requests" pp WHERE pp.id = "hr_approval_steps".approval_request_id AND (applicant_id = rls.empno() OR rls.is_hr() OR EXISTS (SELECT 1 FROM hr_approval_steps s WHERE s.approval_request_id = hr_approval_requests.id AND s.approver_employee_id = rls.empno()))));
+CREATE POLICY "hr_approval_steps_select" ON "hr_approval_steps" FOR SELECT USING (rls.approval_visible(approval_request_id));
 DROP POLICY IF EXISTS "hr_approval_steps_insert" ON "hr_approval_steps";
 CREATE POLICY "hr_approval_steps_insert" ON "hr_approval_steps" FOR INSERT WITH CHECK (rls.is_hr());
 DROP POLICY IF EXISTS "hr_approval_steps_update" ON "hr_approval_steps";
