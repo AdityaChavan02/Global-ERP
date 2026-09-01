@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
 
 export const getAuditLogs = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const { employee, user, department, module, actionType, startDate, endDate } = req.query;
         
@@ -10,7 +11,7 @@ export const getAuditLogs = async (req: AuthRequest, res: Response) => {
         
         // Enforce department isolation for non-admins
         if (req.user && req.user.department_id !== "dept-admin") {
-            const userDept = await prisma.department.findUnique({
+            const userDept = await db.department.findUnique({
                 where: { id: req.user.department_id }
             });
             if (userDept) {
@@ -48,7 +49,7 @@ export const getAuditLogs = async (req: AuthRequest, res: Response) => {
             }
         }
 
-        const logs = await prisma.auditLog.findMany({
+        const logs = await db.auditLog.findMany({
             where: whereClause,
             orderBy: { createdAt: 'desc' },
             take: 500, // Limit to 500 for performance
@@ -62,10 +63,11 @@ export const getAuditLogs = async (req: AuthRequest, res: Response) => {
 };
 
 export const getEmployeeTimeline = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const { empId } = req.params;
         
-        const logs = await prisma.auditLog.findMany({
+        const logs = await db.auditLog.findMany({
             where: {
                 recordId: String(empId),
             },

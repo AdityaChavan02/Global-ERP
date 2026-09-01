@@ -7,6 +7,7 @@ import { AuthRequest } from "../middleware/authMiddleware";
 // ─────────────────────────────────────────────────────────────────
 
 export const submitExitClearance = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const {
             empNo,
@@ -27,7 +28,7 @@ export const submitExitClearance = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ success: false, message: "empNo and employeeName are required" });
         }
 
-        const clearance = await prisma.exitClearance.upsert({
+        const clearance = await db.exitClearance.upsert({
             where: { empNo },
             update: {
                 employeeName,
@@ -68,9 +69,10 @@ export const submitExitClearance = async (req: AuthRequest, res: Response) => {
 };
 
 export const getExitClearance = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const { empNo } = req.params;
-        const clearance = await prisma.exitClearance.findUnique({ where: { empNo: empNo as string } });
+        const clearance = await db.exitClearance.findUnique({ where: { empNo: empNo as string } });
         if (!clearance) {
             return res.status(404).json({ success: false, message: "No exit clearance found" });
         }
@@ -82,6 +84,7 @@ export const getExitClearance = async (req: Request, res: Response) => {
 };
 
 export const getAllExitClearances = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const search = (req.query.search as string) ?? "";
         const limit = Math.min(parseInt(req.query.limit as string) || 50, 200);
@@ -97,13 +100,13 @@ export const getAllExitClearances = async (req: Request, res: Response) => {
             : {};
 
         const [data, total] = await Promise.all([
-            prisma.exitClearance.findMany({
+            db.exitClearance.findMany({
                 where,
                 orderBy: { createdAt: "desc" },
                 take: limit,
                 skip: offset,
             }),
-            prisma.exitClearance.count({ where }),
+            db.exitClearance.count({ where }),
         ]);
 
         return res.status(200).json({ success: true, data, total });
@@ -118,6 +121,7 @@ export const getAllExitClearances = async (req: Request, res: Response) => {
 // ─────────────────────────────────────────────────────────────────
 
 export const submitExitFeedback = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const {
             empNo,
@@ -137,7 +141,7 @@ export const submitExitFeedback = async (req: AuthRequest, res: Response) => {
             return res.status(400).json({ success: false, message: "empNo and employeeName are required" });
         }
 
-        const feedback = await prisma.exitFeedback.upsert({
+        const feedback = await db.exitFeedback.upsert({
             where: { empNo },
             update: {
                 employeeName,
@@ -176,9 +180,10 @@ export const submitExitFeedback = async (req: AuthRequest, res: Response) => {
 };
 
 export const getExitFeedback = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const { empNo } = req.params;
-        const feedback = await prisma.exitFeedback.findUnique({ where: { empNo: empNo as string } });
+        const feedback = await db.exitFeedback.findUnique({ where: { empNo: empNo as string } });
         if (!feedback) {
             return res.status(404).json({ success: false, message: "No exit feedback found" });
         }
@@ -190,6 +195,7 @@ export const getExitFeedback = async (req: Request, res: Response) => {
 };
 
 export const getAllExitFeedbacks = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
     try {
         const search = (req.query.search as string) ?? "";
         const limit = Math.min(parseInt(req.query.limit as string) || 50, 200);
@@ -205,13 +211,13 @@ export const getAllExitFeedbacks = async (req: Request, res: Response) => {
             : {};
 
         const [data, total] = await Promise.all([
-            prisma.exitFeedback.findMany({
+            db.exitFeedback.findMany({
                 where,
                 orderBy: { createdAt: "desc" },
                 take: limit,
                 skip: offset,
             }),
-            prisma.exitFeedback.count({ where }),
+            db.exitFeedback.count({ where }),
         ]);
 
         return res.status(200).json({ success: true, data, total });

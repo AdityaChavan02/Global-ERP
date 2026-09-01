@@ -1,18 +1,20 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
+import { AuthRequest } from "../middleware/authMiddleware";
 
 export const getPersonalization = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const { userId } = req.params;
     const userIdStr = Array.isArray(userId) ? userId[0] : userId;
 
-    let settings = await prisma.personalization.findUnique({
+    let settings = await db.personalization.findUnique({
       where: { user_id: parseInt(userIdStr, 10) }
     });
 
     if (!settings) {
       // Create default settings if they don't exist
-      settings = await prisma.personalization.create({
+      settings = await db.personalization.create({
         data: { user_id: parseInt(userIdStr, 10) }
       });
     }
@@ -24,6 +26,7 @@ export const getPersonalization = async (req: Request, res: Response) => {
 };
 
 export const updatePersonalization = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const { userId } = req.params;
     const data = req.body || {};
@@ -42,7 +45,7 @@ export const updatePersonalization = async (req: Request, res: Response) => {
       }
     }
 
-    const updated = await prisma.personalization.upsert({
+    const updated = await db.personalization.upsert({
       where: { user_id: userIdInt },
       update: sanitizedData,
       create: { ...sanitizedData, user_id: userIdInt }

@@ -1,8 +1,10 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
+import { AuthRequest } from "../middleware/authMiddleware";
 import { syncVendorEscalationContacts } from "../services/vendorEscalationContacts";
 
 export const createVendorRegistration = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const { formData, requestId, formToken, vendorEmail, submissionDeadline } = req.body;
 
@@ -11,7 +13,7 @@ export const createVendorRegistration = async (req: Request, res: Response) => {
     let registration = null;
     if (requestId) {
       console.log(`🔍 Looking for existing registration with requestId: ${requestId}`);
-      registration = await prisma.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
+      registration = await db.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
       console.log(`${registration ? '✅ Found' : '❌ Not found'} existing registration`);
     }
 
@@ -20,7 +22,7 @@ export const createVendorRegistration = async (req: Request, res: Response) => {
         return res.status(400).json({ success: false, message: "Missing vendorEmail or formToken" });
       }
       console.log(`📝 Creating new vendor registration for ${vendorEmail}`);
-      registration = await prisma.vendorRegistrationRequest.create({
+      registration = await db.vendorRegistrationRequest.create({
         data: {
           formToken,
           vendorEmail,
@@ -31,7 +33,7 @@ export const createVendorRegistration = async (req: Request, res: Response) => {
       console.log(`✅ Created new registration with id: ${registration.id}`);
     } else {
       console.log(`📝 Updating existing registration ${registration.id} to SUBMITTED`);
-      registration = await prisma.vendorRegistrationRequest.update({
+      registration = await db.vendorRegistrationRequest.update({
         where: { id: registration.id },
         data: {
           vendorEmail: vendorEmail || registration.vendorEmail,
@@ -44,7 +46,7 @@ export const createVendorRegistration = async (req: Request, res: Response) => {
 
     // Store the full form JSON in VendorRegistrationData linked to this request
     console.log(`📝 Upserting form data for registration ${registration.id}`);
-    await prisma.vendorRegistrationData.upsert({
+    await db.vendorRegistrationData.upsert({
       where: { registrationRequestId: registration.id },
       create: {
         registrationRequestId: registration.id,

@@ -76,6 +76,7 @@ const recordInquiryAudit = async (
 // ─── EXIM: Create new inquiry & send vendor emails ────────────────────────────
 
 export const createInquiry = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const { formType, sectionA, sectionB, sectionC, sectionD, vendorIds, vendorEmails, expiresAt } = req.body;
     const userEmail = (req.user?.email as string | undefined) || "system";
@@ -100,7 +101,7 @@ export const createInquiry = async (req: AuthRequest, res: Response) => {
     // Auto-populate inquiryRefNo in sectionA with the generated reference number
     const sectionAWithRef = { ...sectionA, inquiryRefNo: referenceNumber };
 
-    const inquiry = await prisma.exportInquiry.create({
+    const inquiry = await db.exportInquiry.create({
       data: {
         referenceNumber,
         formType: normalizedFormType as InquiryFormType,
@@ -172,10 +173,11 @@ export const createInquiry = async (req: AuthRequest, res: Response) => {
 // ─── VENDOR: Get inquiry by access token ─────────────────────────────────────
 
 export const getInquiryByToken = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const token = String(req.params.token);
 
-    const assignment = await prisma.inquiryVendorAssignment.findUnique({
+    const assignment = await db.inquiryVendorAssignment.findUnique({
       where: { accessToken: token },
       include: { inquiry: true, submission: true },
     });
@@ -230,11 +232,12 @@ export const getInquiryByToken = async (req: Request, res: Response) => {
 // ─── VENDOR: Submit inquiry response ─────────────────────────────────────────
 
 export const submitInquiryResponse = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const token = String(req.params.token);
     const { sectionD, sectionE, sectionF, sectionF1, sectionF2, sectionG, sectionH } = req.body;
 
-    const assignment = await prisma.inquiryVendorAssignment.findUnique({
+    const assignment = await db.inquiryVendorAssignment.findUnique({
       where: { accessToken: token },
       include: { submission: true, inquiry: true },
     });
@@ -249,7 +252,7 @@ export const submitInquiryResponse = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: "Form has already been submitted. You cannot resubmit." });
     }
 
-    const submission = await (prisma.inquirySubmission as any).upsert({
+    const submission = await (db.inquirySubmission as any).upsert({
       where: { assignmentId: assignment.id },
       update: {
         sectionD, sectionE, sectionF, sectionF1, sectionF2, sectionG, sectionH,
@@ -267,12 +270,12 @@ export const submitInquiryResponse = async (req: Request, res: Response) => {
       },
     });
 
-    await prisma.exportInquiry.update({ where: { id: assignment.inquiryId }, data: { status: "SUBMITTED" } });
+    await db.exportInquiry.update({ where: { id: assignment.inquiryId }, data: { status: "SUBMITTED" } });
     await recordInquiryAudit(assignment.inquiryId, assignment.submission?.status === "REJECTED" ? "RESUBMITTED" : "SUBMITTED", assignment.vendorEmail, submission.id);
 
     // Notify EXIM team that a vendor submitted
     try {
-      const inquiry = await prisma.exportInquiry.findUnique({ where: { id: assignment.inquiryId } });
+      const inquiry = await db.exportInquiry.findUnique({ where: { id: assignment.inquiryId } });
       const eximEmail = inquiry?.createdBy && inquiry.createdBy !== "system"
         ? inquiry.createdBy
         : process.env.MAIL_USER || "";
@@ -300,12 +303,13 @@ export const submitInquiryResponse = async (req: Request, res: Response) => {
 // ─── VENDOR: Get own submissions ──────────────────────────────────────────────
 
 export const getVendorSubmissions = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const vendorEmail = (req.user?.email as string | undefined) || "";
     if (!vendorEmail) {
       return res.status(400).json({ success: false, message: "Vendor email is required" });
     }
-    const submissions = await prisma.inquirySubmission.findMany({
+    const submissions = await db.inquirySubmission.findMany({
       where: { vendorEmail },
       include: { inquiry: true },
       orderBy: { createdAt: "desc" },
@@ -320,10 +324,11 @@ export const getVendorSubmissions = async (req: AuthRequest, res: Response) => {
 // ─── EXIM: Get all submissions for one inquiry ────────────────────────────────
 
 export const getInquirySubmissions = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const inquiryId = String(req.params.inquiryId);
     const status = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
-    const submissions = await prisma.inquirySubmission.findMany({
+    const submissions = await db.inquirySubmission.findMany({
       where: {
         inquiryId,
         ...(status ? { status: status as any } : {}),
@@ -339,6 +344,7 @@ export const getInquirySubmissions = async (req: Request, res: Response) => {
 };
 
 export const listRejectedInquirySubmissions = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const take = Math.max(1, Math.min(100, parseInt((req.query.limit as string) || "50", 10)));
     const skip = Math.max(0, parseInt((req.query.offset as string) || "0", 10));
@@ -357,14 +363,14 @@ export const listRejectedInquirySubmissions = async (req: Request, res: Response
     };
 
     const [submissions, total] = await Promise.all([
-      prisma.inquirySubmission.findMany({
+      db.inquirySubmission.findMany({
         where,
         include: { inquiry: true },
         orderBy: { rejectedAt: "desc" },
         take,
         skip,
       }),
-      prisma.inquirySubmission.count({ where }),
+      db.inquirySubmission.count({ where }),
     ]);
 
     return res.status(200).json({ success: true, data: submissions, pagination: { total, limit: take, offset: skip } });
@@ -377,9 +383,10 @@ export const listRejectedInquirySubmissions = async (req: Request, res: Response
 // ─── EXIM: Send inquiry to vendors (resend) ───────────────────────────────────
 
 export const sendInquiry = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const { inquiryId } = req.body as { inquiryId: string };
-    const inquiry = await prisma.exportInquiry.findFirst({
+    const inquiry = await db.exportInquiry.findFirst({
       where: { id: inquiryId, deletedAt: null },
       include: { vendorAssignments: true },
     });
@@ -403,7 +410,7 @@ export const sendInquiry = async (req: Request, res: Response) => {
       })
     );
 
-    const updatedInquiry = await prisma.exportInquiry.update({
+    const updatedInquiry = await db.exportInquiry.update({
       where: { id: inquiryId },
       data: { status: "SENT", sentAt: new Date() },
     });
@@ -418,17 +425,18 @@ export const sendInquiry = async (req: Request, res: Response) => {
 // ─── EXIM: Approve submission ─────────────────────────────────────────────────
 
 export const approveSubmission = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const submissionId = String(req.params.submissionId);
     const userEmail = (req.user?.email as string | undefined) || "system";
     
-    const submission = await prisma.inquirySubmission.findUnique({
+    const submission = await db.inquirySubmission.findUnique({
       where: { id: submissionId },
       include: { inquiry: true },
     });
     if (!submission) return res.status(404).json({ success: false, message: "Submission not found" });
 
-    const updated = await prisma.inquirySubmission.update({
+    const updated = await db.inquirySubmission.update({
       where: { id: submissionId },
       data: { status: "APPROVED", approvedAt: new Date(), reviewedBy: userEmail },
     });
@@ -503,11 +511,12 @@ export const approveSubmission = async (req: AuthRequest, res: Response) => {
 // ─── EXIM: Reject submission ──────────────────────────────────────────────────
 
 export const rejectSubmission = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const submissionId = String(req.params.submissionId);
     const { remarks } = req.body as { remarks: string };
     const userEmail = (req.user?.email as string | undefined) || "system";
-    const submission = await prisma.inquirySubmission.update({
+    const submission = await db.inquirySubmission.update({
       where: { id: submissionId },
       data: { status: "REJECTED", rejectedAt: new Date(), reviewedBy: userEmail, remarks },
       include: { inquiry: true },
@@ -516,7 +525,7 @@ export const rejectSubmission = async (req: AuthRequest, res: Response) => {
 
     // Email vendor with resubmit link
     try {
-      const assignment = await prisma.inquiryVendorAssignment.findUnique({ where: { id: submission.assignmentId } });
+      const assignment = await db.inquiryVendorAssignment.findUnique({ where: { id: submission.assignmentId } });
       const resubmitLink = assignment
         ? buildInquiryFormLink(assignment.accessToken, submission.inquiry.formType)
         : `${APP_BASE_URL}/export/inquiry-form`;
@@ -542,6 +551,7 @@ export const rejectSubmission = async (req: AuthRequest, res: Response) => {
 // ─── EXIM: List all inquiries ─────────────────────────────────────────────────
 
 export const listInquiries = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const take = Math.max(1, Math.min(100, parseInt((req.query.limit as string) || "20", 10)));
     const skip = Math.max(0, parseInt((req.query.offset as string) || "0", 10));
@@ -576,14 +586,14 @@ export const listInquiries = async (req: Request, res: Response) => {
     };
 
     const [inquiries, total] = await Promise.all([
-      prisma.exportInquiry.findMany({
+      db.exportInquiry.findMany({
         where,
         include: { vendorAssignments: { include: { submission: true } } },
         orderBy: { createdAt: "desc" },
         take,
         skip,
       }),
-      prisma.exportInquiry.count({ where }),
+      db.exportInquiry.count({ where }),
     ]);
 
     return res.status(200).json({ success: true, data: inquiries, pagination: { total, limit: take, offset: skip } });
@@ -594,6 +604,7 @@ export const listInquiries = async (req: Request, res: Response) => {
 };
 
 export const listApprovedInquiryArchives = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const take = Math.max(1, Math.min(100, parseInt((req.query.limit as string) || "50", 10)));
     const skip = Math.max(0, parseInt((req.query.offset as string) || "0", 10));
@@ -627,6 +638,7 @@ export const listApprovedInquiryArchives = async (req: Request, res: Response) =
 };
 
 export const compareApprovedInquiry = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const archiveId = String(req.params.archiveId);
     const inquiryId = typeof req.query.inquiryId === "string" ? req.query.inquiryId : undefined;
@@ -635,7 +647,7 @@ export const compareApprovedInquiry = async (req: Request, res: Response) => {
     if (!archive) return res.status(404).json({ success: false, message: "Approved inquiry archive not found" });
 
     const inquiry = inquiryId
-      ? await prisma.exportInquiry.findUnique({
+      ? await db.exportInquiry.findUnique({
         where: { id: inquiryId },
         include: { vendorAssignments: { include: { submission: true } }, submissions: true },
       })
@@ -649,6 +661,7 @@ export const compareApprovedInquiry = async (req: Request, res: Response) => {
 };
 
 export const deleteInquiry = async (req: AuthRequest, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const inquiryId = String(req.params.inquiryId);
     const { reason } = req.body as { reason?: string };
@@ -657,12 +670,12 @@ export const deleteInquiry = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ success: false, message: "Reason for deletion is required" });
     }
 
-    const inquiry = await prisma.exportInquiry.findUnique({ where: { id: inquiryId } });
+    const inquiry = await db.exportInquiry.findUnique({ where: { id: inquiryId } });
     if (!inquiry || (inquiry as any).deletedAt) {
       return res.status(404).json({ success: false, message: "Inquiry not found" });
     }
 
-    const deleted = await prisma.exportInquiry.update({
+    const deleted = await db.exportInquiry.update({
       where: { id: inquiryId },
       data: { deletedAt: new Date(), deletedBy: userEmail, deletionReason: reason.trim() },
     });

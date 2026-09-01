@@ -1,6 +1,7 @@
 import express, { Response, NextFunction } from "express";
 import * as inquiryController from "../controllers/inquiryController";
 import { AuthRequest, authMiddleware } from "../middleware/authMiddleware";
+import { attachRlsDb } from "../middleware/rlsContext";
 
 const router = express.Router();
 
@@ -17,16 +18,16 @@ const isEXIM = (req: AuthRequest, res: Response, next: NextFunction) => {
 };
 
 // EXIM Routes (Protected — auth first, then department check)
-router.post("/inquiry", authMiddleware, isEXIM, inquiryController.createInquiry);
-router.get("/inquiry", authMiddleware, isEXIM, inquiryController.listInquiries);
-router.post("/inquiry/send", authMiddleware, isEXIM, inquiryController.sendInquiry);
-router.get("/inquiry/archives/approved", authMiddleware, isEXIM, inquiryController.listApprovedInquiryArchives);
-router.get("/inquiry/archives/approved/:archiveId/compare", authMiddleware, isEXIM, inquiryController.compareApprovedInquiry);
-router.delete("/inquiry/:inquiryId", authMiddleware, isEXIM, inquiryController.deleteInquiry);
-router.get("/inquiry/submissions/rejected", authMiddleware, isEXIM, inquiryController.listRejectedInquirySubmissions);
-router.get("/inquiry/submissions/:inquiryId", authMiddleware, isEXIM, inquiryController.getInquirySubmissions);
-router.patch("/inquiry/submissions/:submissionId/approve", authMiddleware, isEXIM, inquiryController.approveSubmission);
-router.patch("/inquiry/submissions/:submissionId/reject", authMiddleware, isEXIM, inquiryController.rejectSubmission);
+router.post("/inquiry", authMiddleware, isEXIM, attachRlsDb, inquiryController.createInquiry);
+router.get("/inquiry", authMiddleware, isEXIM, attachRlsDb, inquiryController.listInquiries);
+router.post("/inquiry/send", authMiddleware, isEXIM, attachRlsDb, inquiryController.sendInquiry);
+router.get("/inquiry/archives/approved", authMiddleware, isEXIM, attachRlsDb, inquiryController.listApprovedInquiryArchives);
+router.get("/inquiry/archives/approved/:archiveId/compare", authMiddleware, isEXIM, attachRlsDb, inquiryController.compareApprovedInquiry);
+router.delete("/inquiry/:inquiryId", authMiddleware, isEXIM, attachRlsDb, inquiryController.deleteInquiry);
+router.get("/inquiry/submissions/rejected", authMiddleware, isEXIM, attachRlsDb, inquiryController.listRejectedInquirySubmissions);
+router.get("/inquiry/submissions/:inquiryId", authMiddleware, isEXIM, attachRlsDb, inquiryController.getInquirySubmissions);
+router.patch("/inquiry/submissions/:submissionId/approve", authMiddleware, isEXIM, attachRlsDb, inquiryController.approveSubmission);
+router.patch("/inquiry/submissions/:submissionId/reject", authMiddleware, isEXIM, attachRlsDb, inquiryController.rejectSubmission);
 
 // Vendor Routes (Token-based access)
 router.get("/inquiry/:token", inquiryController.getInquiryByToken);

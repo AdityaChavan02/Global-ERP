@@ -1,6 +1,7 @@
 // src/controllers/procurementController.ts
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
+import { AuthRequest } from "../middleware/authMiddleware";
 import { sendVendorRegistrationRevisionEmail } from "../services/mailService";
 import {
   getVendorEscalationContacts,
@@ -208,6 +209,7 @@ async function autoExpireIfNeeded(requestId: string): Promise<ExpiryResolution> 
  * requestId is the VendorRegistrationRequest.id (UUID)
  */
 export const saveDraftRegistration = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   const requestId = Array.isArray(req.params.requestId) ? req.params.requestId[0] : req.params.requestId;
   const { formData, formToken } = req.body;
 
@@ -222,7 +224,7 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
 
   try {
     // Fetch current status before doing anything to prevent overwriting terminal states
-    const existing = await prisma.vendorRegistrationRequest.findUnique({
+    const existing = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
       select: { status: true, formToken: true, autoSubmittedAt: true },
     });
@@ -265,7 +267,7 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
       });
     }
 
-    const existingData = await prisma.vendorRegistrationData.findUnique({
+    const existingData = await db.vendorRegistrationData.findUnique({
       where: { registrationRequestId: requestId || "" }
     });
     const mergedFormData = deepMerge(existingData?.formData || {}, formData);
@@ -285,7 +287,7 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
     // Update status to DRAFT if it was previously PENDING or something else, but NOT CORRECTION_REQUIRED
     if (existing?.status !== "DRAFT" && existing?.status !== "CORRECTION_REQUIRED") {
       console.log(`📝 Updating status to DRAFT for registration ${requestId}`);
-      await prisma.vendorRegistrationRequest.update({
+      await db.vendorRegistrationRequest.update({
         where: { id: requestId },
         data: { status: "DRAFT" },
       });
@@ -293,7 +295,7 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
     }
 
     // Touch updatedAt timestamp
-    await prisma.vendorRegistrationRequest.update({
+    await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: { updatedAt: new Date() },
     });
@@ -307,6 +309,7 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
 
 // PATCH endpoint to submit a vendor registration (finalize draft)
 export const submitRegistration = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   const requestId = Array.isArray(req.params.requestId) ? req.params.requestId[0] : req.params.requestId;
   const { formData, formToken } = req.body;
 
@@ -318,7 +321,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
   }
 
   try {
-    const existing = await prisma.vendorRegistrationRequest.findUnique({
+    const existing = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
       select: { status: true, formToken: true },
     });
@@ -354,7 +357,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
     // Save the final form data snapshot
     if (formData) {
       console.log(`📝 Saving final form data for registration ${requestId}`);
-      const existingData = await prisma.vendorRegistrationData.findUnique({
+      const existingData = await db.vendorRegistrationData.findUnique({
         where: { registrationRequestId: requestId }
       });
       const mergedFormData = deepMerge(existingData?.formData || {}, formData);
@@ -371,7 +374,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
     }
 
     // Update status to SUBMITTED
-    const updated = await prisma.vendorRegistrationRequest.update({
+    const updated = await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: { status: "SUBMITTED" },
     });
@@ -385,6 +388,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
 };
 
 export const getVendorRegistrationByRequestId = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const requestIdRaw = req.params.requestId;
     const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
@@ -393,7 +397,7 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
     if (!requestId) return res.status(400).json({ success: false, message: "Missing requestId" });
     if (!isUUID(requestId)) return res.status(400).json({ success: false, message: "Invalid requestId format" });
 
-    const registration = await prisma.vendorRegistrationRequest.findUnique({
+    const registration = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
     });
 
@@ -409,7 +413,7 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
     const expiry = await autoExpireIfNeeded(requestId);
     if (expiry.expired) {
       // Fetch updated registration after auto-submit
-      const updatedReg = await prisma.vendorRegistrationRequest.findUnique({
+      const updatedReg = await db.vendorRegistrationRequest.findUnique({
         where: { id: requestId },
       });
       
@@ -425,7 +429,7 @@ export const getVendorRegistrationByRequestId = async (req: Request, res: Respon
       });
     }
 
-    const registrationData = await prisma.vendorRegistrationData.findUnique({
+    const registrationData = await db.vendorRegistrationData.findUnique({
       where: { registrationRequestId: requestId },
     });
     const escalationContacts = await getVendorEscalationContacts(prisma, requestId);
@@ -472,6 +476,7 @@ export async function sweepExpiredVendorRegistrations(): Promise<{ checked: numb
 }
 
 export const sweepExpiredForms = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const result = await sweepExpiredVendorRegistrations();
     return res.json({
@@ -486,8 +491,9 @@ export const sweepExpiredForms = async (req: Request, res: Response) => {
 };
 
 export const getOnboardingVendors = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
-    const vendors = await prisma.vendorRegistrationRequest.findMany({
+    const vendors = await db.vendorRegistrationRequest.findMany({
       where: {
         status: {
           in: ["DRAFT", "SUBMITTED", "PENDING", "IN_REVIEW", "CORRECTION_REQUIRED", "EXPIRED", "APPROVED", "REJECTED", "BLACKLISTED"],
@@ -497,11 +503,11 @@ export const getOnboardingVendors = async (req: Request, res: Response) => {
     
     // Fetch related registration data separately
     const vendorsWithData = await Promise.all(vendors.map(async (v) => {
-      const registrationData = await prisma.vendorRegistrationData.findUnique({
+      const registrationData = await db.vendorRegistrationData.findUnique({
         where: { registrationRequestId: v.id },
       });
       const escalationContacts = await getVendorEscalationContacts(prisma, v.id);
-      const documents = await prisma.vendorDocument.findMany({
+      const documents = await db.vendorDocument.findMany({
         where: { registrationRequestId: v.id },
         include: { documentType: true },
       });
@@ -522,6 +528,7 @@ export const getOnboardingVendors = async (req: Request, res: Response) => {
 
 // Reject a vendor registration
 export const rejectVendor = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   const requestIdRaw = req.params.requestId;
   const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
   const { rejectionReason, rejectedBy } = req.body;
@@ -538,7 +545,7 @@ export const rejectVendor = async (req: Request, res: Response) => {
   }
 
   try {
-    const existing = await prisma.vendorRegistrationRequest.findUnique({
+    const existing = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
       select: { status: true, vendorEmail: true, vendorCompany: true },
     });
@@ -548,7 +555,7 @@ export const rejectVendor = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: `Cannot reject vendor in ${existing.status} status.` });
     }
 
-    const updated = await prisma.vendorRegistrationRequest.update({
+    const updated = await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: {
         status: "REJECTED",
@@ -569,6 +576,7 @@ export const rejectVendor = async (req: Request, res: Response) => {
 
 // Approve a vendor registration and create/update the Vendor master record
 export const approveVendor = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   const requestIdRaw = req.params.requestId;
   const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
   const { approvedBy } = req.body;
@@ -580,7 +588,7 @@ export const approveVendor = async (req: Request, res: Response) => {
   }
 
   try {
-    const existing = await prisma.vendorRegistrationRequest.findUnique({
+    const existing = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
       select: { status: true },
     });
@@ -591,7 +599,7 @@ export const approveVendor = async (req: Request, res: Response) => {
     }
 
     // 1. Mark the registration request as APPROVED
-    const updated = await prisma.vendorRegistrationRequest.update({
+    const updated = await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: { 
         status: "APPROVED",
@@ -601,7 +609,7 @@ export const approveVendor = async (req: Request, res: Response) => {
     });
 
     // 2. Pull the submitted form data to populate the Vendor master table
-    const regData = await prisma.vendorRegistrationData.findUnique({
+    const regData = await db.vendorRegistrationData.findUnique({
       where: { registrationRequestId: requestId },
     });
 
@@ -619,14 +627,14 @@ export const approveVendor = async (req: Request, res: Response) => {
       companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "—";
 
     // 3. Check if vendor already exists (for re-approval scenario)
-    const existingVendor = await prisma.vendor.findUnique({
+    const existingVendor = await db.vendor.findUnique({
       where: { createdFromRequestId: requestId },
     });
 
     let vendorMaster;
     if (existingVendor) {
       // Re-approval: update existing vendor
-      vendorMaster = await prisma.vendor.update({
+      vendorMaster = await db.vendor.update({
         where: { createdFromRequestId: requestId },
         data: {
           companyName,
@@ -639,7 +647,7 @@ export const approveVendor = async (req: Request, res: Response) => {
     } else {
       // First-time approval: generate new vendor ID
       const vendorId = await generateNextVendorId();
-      vendorMaster = await prisma.vendor.create({
+      vendorMaster = await db.vendor.create({
         data: {
           vendorId,
           companyName,
@@ -665,6 +673,7 @@ export const approveVendor = async (req: Request, res: Response) => {
 
 // Re-approve a previously rejected vendor registration
 export const reapproveVendor = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   const requestIdRaw = req.params.requestId;
   const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
   const { reapprovalReason, approvedBy } = req.body;
@@ -676,7 +685,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
   }
 
   try {
-    const existing = await prisma.vendorRegistrationRequest.findUnique({
+    const existing = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
       select: { status: true, procurementRemarks: true },
     });
@@ -691,7 +700,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
     const newRemarks = `${existingRemarks}[Re-approved by ${approvedBy || "Admin"}]: ${reapprovalReason || "No reason provided"}`;
 
     // 1. Mark the registration request as APPROVED
-    const updated = await prisma.vendorRegistrationRequest.update({
+    const updated = await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: { 
         status: "APPROVED",
@@ -702,7 +711,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
     });
 
     // 2. Pull the submitted form data to populate the Vendor master table
-    const regData = await prisma.vendorRegistrationData.findUnique({
+    const regData = await db.vendorRegistrationData.findUnique({
       where: { registrationRequestId: requestId },
     });
 
@@ -720,14 +729,14 @@ export const reapproveVendor = async (req: Request, res: Response) => {
       companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "—";
 
     // 3. Check if vendor already exists
-    const existingVendor = await prisma.vendor.findUnique({
+    const existingVendor = await db.vendor.findUnique({
       where: { createdFromRequestId: requestId },
     });
 
     let vendorMaster;
     if (existingVendor) {
       // Re-approval: update existing vendor
-      vendorMaster = await prisma.vendor.update({
+      vendorMaster = await db.vendor.update({
         where: { createdFromRequestId: requestId },
         data: {
           companyName,
@@ -742,7 +751,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
       // Create new vendor if they don't exist yet
       const { generateNextVendorId } = await import("../utils/vendorSequence");
       const vendorId = await generateNextVendorId();
-      vendorMaster = await prisma.vendor.create({
+      vendorMaster = await db.vendor.create({
         data: {
           vendorId,
           companyName,
@@ -765,6 +774,7 @@ export const reapproveVendor = async (req: Request, res: Response) => {
 
 // Request correction from vendor
 export const requestCorrectionFromVendor = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
 
 
   const requestIdRaw = req.params.requestId;
@@ -783,7 +793,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
   }
 
   try {
-    const existing = await prisma.vendorRegistrationRequest.findUnique({
+    const existing = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
       select: { status: true },
     });
@@ -794,7 +804,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
     }
 
     // Update vendor status in database
-    const updated = await prisma.vendorRegistrationRequest.update({
+    const updated = await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: {
         status: "CORRECTION_REQUIRED",
@@ -848,6 +858,7 @@ export const requestCorrectionFromVendor = async (req: Request, res: Response) =
 
 // Update vendor master record (admin edit of approved vendor data)
 export const updateVendorMasterRecord = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   const requestIdRaw = req.params.requestId;
   const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
   const { formData } = req.body;
@@ -863,7 +874,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
 
   try {
     // Verify the vendor registration request exists and is APPROVED
-    const registration = await prisma.vendorRegistrationRequest.findUnique({
+    const registration = await db.vendorRegistrationRequest.findUnique({
       where: { id: requestId },
     });
 
@@ -876,7 +887,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     }
 
     // Upsert the form data (master record edit)
-    const existingData = await prisma.vendorRegistrationData.findUnique({
+    const existingData = await db.vendorRegistrationData.findUnique({
       where: { registrationRequestId: requestId }
     });
     const mergedFormData = deepMerge(existingData?.formData || {}, formData);
@@ -901,13 +912,13 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     const contactDetails = companyProfile?.mobile || companyProfile?.email || registration.vendorEmail || "—";
 
     // Check if vendor exists, if not create with new ID
-    const existingVendor = await prisma.vendor.findUnique({
+    const existingVendor = await db.vendor.findUnique({
       where: { createdFromRequestId: requestId },
     });
 
     if (existingVendor) {
       // Update existing vendor
-      await prisma.vendor.update({
+      await db.vendor.update({
         where: { createdFromRequestId: requestId },
         data: {
           companyName,
@@ -920,7 +931,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     } else {
       // Create new vendor with sequential ID
       const vendorId = await generateNextVendorId();
-      await prisma.vendor.create({
+      await db.vendor.create({
         data: {
           vendorId,
           companyName,
@@ -934,7 +945,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     }
 
     // Touch updatedAt on the request record
-    await prisma.vendorRegistrationRequest.update({
+    await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: { updatedAt: new Date() },
     });
@@ -953,6 +964,7 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
 
 // GET all Vendor master records
 export const getVendorMasters = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
@@ -976,7 +988,7 @@ export const getVendorMasters = async (req: Request, res: Response) => {
     }
 
     // 2. Fetch from DB (fetch all matching search term, do exact filters in memory to get full filter lists)
-    const vendors = await prisma.vendor.findMany({
+    const vendors = await db.vendor.findMany({
       where: whereClause,
       orderBy: { createdAt: "asc" },
       include: {
@@ -1071,15 +1083,16 @@ export const getVendorMasters = async (req: Request, res: Response) => {
 
 // GET all blacklisted vendor registrations
 export const getBlacklistedVendors = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
-    const blacklisted = await prisma.vendorRegistrationRequest.findMany({
+    const blacklisted = await db.vendorRegistrationRequest.findMany({
       where: { status: "BLACKLISTED" },
       orderBy: { blacklistedAt: "desc" },
     });
     
     // Fetch related registration data
     const vendorsWithData = await Promise.all(blacklisted.map(async (v) => {
-      const registrationData = await prisma.vendorRegistrationData.findUnique({
+      const registrationData = await db.vendorRegistrationData.findUnique({
         where: { registrationRequestId: v.id },
       });
       const escalationContacts = await getVendorEscalationContacts(prisma, v.id);
@@ -1102,6 +1115,7 @@ export const getBlacklistedVendors = async (req: Request, res: Response) => {
 
 // Blacklist a vendor permanently
 export const blacklistVendor = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   const requestIdRaw = req.params.requestId;
   const requestId = Array.isArray(requestIdRaw) ? requestIdRaw[0] : requestIdRaw;
   const { blacklistReason } = req.body;
@@ -1117,10 +1131,10 @@ export const blacklistVendor = async (req: Request, res: Response) => {
   }
 
   try {
-    const existing = await prisma.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
+    const existing = await db.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
     if (!existing) return res.status(404).json({ success: false, message: "Vendor not found" });
 
-    const updated = await prisma.vendorRegistrationRequest.update({
+    const updated = await db.vendorRegistrationRequest.update({
       where: { id: requestId },
       data: {
         status: "BLACKLISTED",
@@ -1131,7 +1145,7 @@ export const blacklistVendor = async (req: Request, res: Response) => {
     });
 
     // Also update the Vendor master record if it exists
-    await prisma.vendor.updateMany({
+    await db.vendor.updateMany({
       where: { createdFromRequestId: requestId },
       data: { status: "BLACKLISTED" },
     });
@@ -1149,6 +1163,7 @@ export const blacklistVendor = async (req: Request, res: Response) => {
   }
 };
 export const resendVendorLink = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const {
       vendorEmail,
@@ -1181,7 +1196,7 @@ export const resendVendorLink = async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: "Invalid requestId format" });
     }
 
-    const registration: any = await prisma.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
+    const registration: any = await db.vendorRegistrationRequest.findUnique({ where: { id: requestId } });
     if (!registration) {
       return res.status(404).json({ success: false, message: "Vendor registration request not found" });
     }
@@ -1196,7 +1211,7 @@ export const resendVendorLink = async (req: Request, res: Response) => {
 
     const finalLink = link;
 
-    await prisma.vendorRegistrationRequest.update({
+    await db.vendorRegistrationRequest.update({
       where: { id: registration.id },
       data: {
         vendorEmail,
@@ -1256,9 +1271,10 @@ export const logVendorAction = async (requestId: string, action: string, actor: 
 };
 
 export const getVendorAuditLogs = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
     const { requestId } = req.params;
-    const logs = await prisma.vendorAuditLog.findMany({
+    const logs = await db.vendorAuditLog.findMany({
       where: { registrationRequestId: String(requestId) },
       orderBy: { createdAt: 'desc' }
     });
@@ -1270,8 +1286,9 @@ export const getVendorAuditLogs = async (req: Request, res: Response) => {
 };
 
 export const getAllVendorAuditLogs = async (req: Request, res: Response) => {
+  const db = (req as AuthRequest).db ?? prisma;
   try {
-    const logs = await prisma.vendorAuditLog.findMany({
+    const logs = await db.vendorAuditLog.findMany({
       orderBy: { createdAt: 'desc' },
       include: { registrationRequest: { select: { vendorCompany: true, vendorEmail: true } } }
     });
