@@ -1254,21 +1254,37 @@ model PmgProject {
   created_at       DateTime @default(now())
   updated_at       DateTime @updatedAt
 
+  // Every pmg_* child references a project by this human-readable projectId
+  // (not the uuid `id`), matching how the tables were already linked by
+  // string before FKs existed.
+  accessGrants        PmgProjectAccess[]
+  assignments         PmgProjectAssignment[]
+  scrumTasks          PmgScrumTask[]
+  premortems          PmgPremortem[]
+  wwwItems            PmgWwwItem[]
+  deliverables        PmgDeliverable[]
+  billingEntries      PmgBillingCollectionEntry[]
+  hodWeeklyUpdates    PmgHodWeeklyUpdate[]
+  deliveryHeadRemarks PmgDeliveryHeadRemark[]
+  financeRecords      ProjectFinanceRecord[]
+
   @@map("pmg_projects")
 }
 
 model PmgProjectAccess {
-  id              String   @id @default(uuid())
-  projectId       String   @map("project_id") // References PmgProject.projectId
-  employeeId      String   @map("employee_id")
-  visibilityLevel String   @default("Basic") @map("visibility_level") // e.g., Full, Financials, Basic
-  canEdit         Boolean  @default(false) @map("can_edit")
-  isActive        Boolean  @default(true) @map("is_active") // Toggleable by Dept Head
-  grantedBy       String   @map("granted_by") // PMG User ID who granted it
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  id              String     @id @default(uuid())
+  projectId       String     @map("project_id")
+  project         PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  employeeId      String     @map("employee_id")
+  visibilityLevel String     @default("Basic") @map("visibility_level") // e.g., Full, Financials, Basic
+  canEdit         Boolean    @default(false) @map("can_edit")
+  isActive        Boolean    @default(true) @map("is_active") // Toggleable by Dept Head
+  grantedBy       String     @map("granted_by") // PMG User ID who granted it
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
 
   @@unique([projectId, employeeId])
+  @@index([employeeId, projectId, isActive])
   @@map("pmg_project_access")
 }
 
@@ -1279,12 +1295,13 @@ model PmgProjectAccess {
 // not a foreign key to PmgProject.id, matching how PmgBillingCollectionEntry
 // and every other pmg_* table already reference projects by that same id.
 model PmgProjectAssignment {
-  id         String   @id @default(uuid())
-  employeeId String   @map("employee_id")
-  employee   Employee @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
-  projectId  String   @map("project_id")
+  id         String     @id @default(uuid())
+  employeeId String     @map("employee_id")
+  employee   Employee   @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  projectId  String     @map("project_id")
+  project    PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
   role       String?
-  created_at DateTime @default(now())
+  created_at DateTime   @default(now())
 
   @@unique([employeeId, projectId])
   @@index([projectId])
@@ -1292,76 +1309,85 @@ model PmgProjectAssignment {
 }
 
 model PmgScrumTask {
-  id            String   @id @default(uuid())
-  projectId     String   @map("project_id")
-  projectName   String   @map("project_name")
+  id            String     @id @default(uuid())
+  projectId     String     @map("project_id")
+  project       PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  projectName   String     @map("project_name")
   task          String
   department    String
-  assignedTo    String   @map("assigned_to")
-  dueDate       String?  @map("due_date")
-  status        String   @default("TO DO")
-  source        String   @default("manual") @map("source") // "manual" | "auto_deadline"
-  deliverableId String?  @map("deliverable_id") // Link to PmgDeliverable if auto-generated
-  movedBy       String?  @map("moved_by") // "Architecture HOD", "Structural HOD", etc.
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  assignedTo    String     @map("assigned_to")
+  dueDate       String?    @map("due_date")
+  status        String     @default("TO DO")
+  source        String     @default("manual") @map("source") // "manual" | "auto_deadline"
+  deliverableId String?    @map("deliverable_id") // Link to PmgDeliverable if auto-generated
+  movedBy       String?    @map("moved_by") // "Architecture HOD", "Structural HOD", etc.
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
 
+  @@index([projectId])
   @@map("pmg_scrum_tasks")
 }
 
 model PmgPremortem {
-  id                   String   @id @default(uuid())
-  srNo                 Int      @default(1)
-  projectId            String   @map("project_id")
-  projectName          String   @map("project_name")
-  riskDescription      String   @map("risk_description")
-  potentialFailureMode String   @map("potential_failure_mode")
-  severity             String   @default("Medium")
-  mitigationPlan       String   @map("mitigation_plan")
+  id                   String     @id @default(uuid())
+  srNo                 Int        @default(1)
+  projectId            String     @map("project_id")
+  project              PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  projectName          String     @map("project_name")
+  riskDescription      String     @map("risk_description")
+  potentialFailureMode String     @map("potential_failure_mode")
+  severity             String     @default("Medium")
+  mitigationPlan       String     @map("mitigation_plan")
   owner                String
-  targetDate           String?  @map("target_date")
-  created_at           DateTime @default(now())
-  updated_at           DateTime @updatedAt
+  targetDate           String?    @map("target_date")
+  created_at           DateTime   @default(now())
+  updated_at           DateTime   @updatedAt
 
+  @@index([projectId])
   @@map("pmg_premortems")
 }
 
 model PmgWwwItem {
-  id          String   @id @default(uuid())
-  srNo        Int      @default(1)
-  projectId   String   @map("project_id")
-  projectName String   @map("project_name")
+  id          String     @id @default(uuid())
+  srNo        Int        @default(1)
+  projectId   String     @map("project_id")
+  project     PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  projectName String     @map("project_name")
   what        String
-  byWhen      String   @map("by_when")
-  byWho       String   @map("by_who")
-  status      String   @default("Pending")
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  byWhen      String     @map("by_when")
+  byWho       String     @map("by_who")
+  status      String     @default("Pending")
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
 
+  @@index([projectId])
   @@map("pmg_www_items")
 }
 
 model PmgDeliverable {
-  id            String   @id @default(uuid())
-  srNo          Int      @default(1)
-  drawingNo     String   @map("drawing_no")
+  id            String     @id @default(uuid())
+  srNo          Int        @default(1)
+  drawingNo     String     @map("drawing_no")
   description   String
   department    String // 'Architecture' | 'Structural' | 'Mechanical' | 'Electrical' | 'PHE&FF'
-  projectId     String   @map("project_id")
-  projectName   String   @map("project_name")
-  deadline      String?  @map("deadline")
-  deadlineSetBy String?  @map("deadline_set_by") // e.g. "Architecture HOD", "Structural HOD"
-  status        String   @default("Pending")
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  projectId     String     @map("project_id")
+  project       PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  projectName   String     @map("project_name")
+  deadline      String?    @map("deadline")
+  deadlineSetBy String?    @map("deadline_set_by") // e.g. "Architecture HOD", "Structural HOD"
+  status        String     @default("Pending")
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
 
+  @@index([projectId])
   @@map("pmg_deliverables")
 }
 
 model PmgBillingCollectionEntry {
   id               String                      @id @default(uuid())
   srNo             Int                         @default(1) @map("sr_no")
-  projectId        String?                     @map("project_id")
+  projectId        String                      @map("project_id")
+  project          PmgProject                  @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
   projectName      String                      @map("project_name")
   location         String?
   portfolio        String                      @default("Design")
@@ -1373,6 +1399,7 @@ model PmgBillingCollectionEntry {
   created_at       DateTime                    @default(now())
   updated_at       DateTime                    @updatedAt
 
+  @@index([projectId])
   @@map("pmg_billing_collection_entries")
 }
 
@@ -1406,29 +1433,54 @@ model VendorAuditLog {
 }
 
 model PmgHodWeeklyUpdate {
-  id             String   @id @default(uuid())
-  projectId      String   @map("project_id")
+  id             String     @id @default(uuid())
+  projectId      String     @map("project_id")
+  project        PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
   department     String
-  weekIdentifier String   @map("week_identifier")
-  currentStatus  String   @default("") @map("current_status")
-  upcomingPlan   String   @default("") @map("upcoming_plan")
-  updatedAt      DateTime @updatedAt @map("updated_at")
-  createdAt      DateTime @default(now()) @map("created_at")
+  weekIdentifier String     @map("week_identifier")
+  currentStatus  String     @default("") @map("current_status")
+  upcomingPlan   String     @default("") @map("upcoming_plan")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
 
   @@unique([projectId, department, weekIdentifier])
   @@map("pmg_hod_weekly_updates")
 }
 
 model PmgDeliveryHeadRemark {
-  id             String   @id @default(uuid())
-  projectId      String   @map("project_id")
-  weekIdentifier String   @map("week_identifier")
-  remark         String   @default("")
-  updatedAt      DateTime @updatedAt @map("updated_at")
-  createdAt      DateTime @default(now()) @map("created_at")
+  id             String     @id @default(uuid())
+  projectId      String     @map("project_id")
+  project        PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  weekIdentifier String     @map("week_identifier")
+  remark         String     @default("")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
 
   @@unique([projectId, weekIdentifier])
   @@map("pmg_delivery_head_remarks")
+}
+
+// Explicit billing / collection records for a project, with the provenance
+// of the invoice they were extracted from (Finance Invoice OCR feature).
+// recordType is "BILLING" or "COLLECTION". extractedMetadata holds the raw
+// OCR/vision response so a misread can always be traced back to the source.
+model ProjectFinanceRecord {
+  id                String     @id @default(uuid())
+  projectId         String     @map("project_id")
+  project           PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  recordType        String     @map("record_type")
+  invoiceNumber     String?    @map("invoice_number")
+  date              DateTime
+  particulars       String?
+  amount            Float
+  documentUrl       String?    @map("document_url")
+  extractedMetadata Json?      @map("extracted_metadata")
+  uploadedBy        String     @map("uploaded_by")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  @@index([projectId, recordType])
+  @@map("project_finance_records")
 }
 
 model Payslip {
