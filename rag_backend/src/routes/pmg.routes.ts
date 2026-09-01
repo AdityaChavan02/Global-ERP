@@ -1107,7 +1107,7 @@ router.post('/access', authMiddleware, requireAuth, loadEmployeeContext, async (
 router.patch('/access/:id/toggle', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
   try {
     const { isActive } = req.body;
-    const ruleId = req.params.id;
+    const ruleId = String(req.params.id);
 
     const rule = await prisma.pmgProjectAccess.findUnique({ where: { id: ruleId } });
     if (!rule) return res.status(404).json({ success: false, error: 'Rule not found' });
