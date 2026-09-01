@@ -190,7 +190,7 @@ export default function PayslipGenerationHrms() {
         { name: "Employer ESI Contribution", amount: result.employerEsi, ytd: result.fullMonthly.employerEsi * payslipMonth },
       ],
     };
-    downloadHtmlAsPdf(buildPayslipHtml(), Payslip___.pdf);
+    downloadHtmlAsPdf(buildPayslipHtml(payslipData), "Payslip.pdf");
 
     setPayslipGenerating(record.id);
     try {
@@ -274,7 +274,7 @@ export default function PayslipGenerationHrms() {
         { name: "Employer ESI Contribution", amount: p.employerEsi, ytd: 0 },
       ],
     };
-    downloadHtmlAsPdf(buildPayslipHtml(), Payslip___.pdf);
+    downloadHtmlAsPdf(buildPayslipHtml(payslipData), "Payslip.pdf");
   };
 
   const handlePayslipBasicChange = (val: number) => {
@@ -859,7 +859,7 @@ export default function PayslipGenerationHrms() {
                         { name: "Employer ESI", amount: Number(payslipEmployerEsi), ytd: Number(payslipEmployerEsiYtd) },
                       ]
                     };
-                    downloadHtmlAsPdf(buildPayslipHtml(), Payslip___.pdf);
+                    downloadHtmlAsPdf(buildPayslipHtml(data), "Payslip.pdf");
                   } catch (e: any) {
                     setSaveError(e?.message ?? "Failed to save payslip.");
                   } finally {
@@ -878,3 +878,9 @@ export default function PayslipGenerationHrms() {
     </PageContainer>
   );
 }
+
+
+
+
+
+

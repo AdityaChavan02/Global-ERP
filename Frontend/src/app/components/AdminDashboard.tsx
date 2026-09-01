@@ -259,7 +259,7 @@ export default function AdminDashboard({
       ],
     };
 
-    downloadHtmlAsPdf(buildPayslipHtml(), Payslip.pdf);
+    downloadHtmlAsPdf(buildPayslipHtml(payslipData), "Payslip.pdf");
   };
 
   // â”€â”€â”€ New Payslip Generation State â”€â”€â”€
@@ -355,7 +355,7 @@ export default function AdminDashboard({
         { name: "Employer ESI Contribution", amount: result.employerEsi, ytd: result.fullMonthly.employerEsi * payslipMonth },
       ],
     };
-    downloadHtmlAsPdf(buildPayslipHtml(), Payslip.pdf);
+    downloadHtmlAsPdf(buildPayslipHtml(payslipData), "Payslip.pdf");
 
     // Save to backend
     setPayslipGenerating(record.id);
@@ -442,7 +442,7 @@ export default function AdminDashboard({
         { name: "Employer ESI Contribution", amount: p.employerEsi, ytd: 0 },
       ],
     };
-    downloadHtmlAsPdf(buildPayslipHtml(), Payslip.pdf);
+    downloadHtmlAsPdf(buildPayslipHtml(payslipData), "Payslip.pdf");
   };
   const [offerLettersLoading, setOfferLettersLoading] = useState(false);
   const [relievingFormOpen, setRelievingFormOpen] = useState(false);
@@ -1673,3 +1673,4 @@ export default function AdminDashboard({
     </div>
   );
 }
+
