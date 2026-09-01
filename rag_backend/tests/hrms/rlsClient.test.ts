@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { testPrisma } from "../helpers/testDb";
 import { createRlsClient, disconnectRlsClient } from "../../src/prisma/rlsClient";
+import { resetPmgRls } from "../helpers/rlsFixture";
 import type { RlsClaims } from "../../src/auth/rlsClaims";
 
 /**
@@ -29,6 +30,9 @@ describe("RLS-bound Prisma client", () => {
         if (!process.env.RLS_DATABASE_URL) {
             throw new Error("RLS_DATABASE_URL must be set for this test (erp_app role on the test DB)");
         }
+        // Isolate from the generated project-cluster policies other test
+        // files apply to this shared DB.
+        await resetPmgRls();
         await testPrisma.pmgProject.deleteMany({ where: { projectId: { startsWith: "RLSTEST-" } } });
         await testPrisma.pmgProject.createMany({
             data: [
@@ -51,6 +55,7 @@ describe("RLS-bound Prisma client", () => {
     });
 
     afterAll(async () => {
+        await resetPmgRls();
         await testPrisma.$executeRawUnsafe(`DROP POLICY IF EXISTS rlstest_select ON "pmg_projects"`);
         await testPrisma.$executeRawUnsafe(`ALTER TABLE "pmg_projects" NO FORCE ROW LEVEL SECURITY`);
         await testPrisma.$executeRawUnsafe(`ALTER TABLE "pmg_projects" DISABLE ROW LEVEL SECURITY`);

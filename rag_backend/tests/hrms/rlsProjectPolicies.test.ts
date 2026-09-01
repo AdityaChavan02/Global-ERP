@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { readFileSync } from "fs";
-import { join } from "path";
-import { Client } from "pg";
 import { testPrisma } from "../helpers/testDb";
 import { createRlsClient, disconnectRlsClient } from "../../src/prisma/rlsClient";
+import { setupProjectClusterRls, resetPmgRls } from "../helpers/rlsFixture";
 import type { RlsClaims } from "../../src/auth/rlsClaims";
 
 /**
@@ -12,30 +10,12 @@ import type { RlsClaims } from "../../src/auth/rlsClaims";
  * Prisma client. Requires RLS_DATABASE_URL (erp_app on the test DB).
  */
 
-const RLS_DIR = join(__dirname, "..", "..", "prisma", "rls", "generated");
 const claims = (o: Partial<RlsClaims>): RlsClaims => ({ empno: "", role: "EMPLOYEE", department_id: "", email: "", ...o });
 
 const PA = "RLSPOL-A";
 const PB = "RLSPOL-B";
 const EMP = "RLSPOL-EMP";
 const MGR = "RLSPOL-MGR";
-
-// Raw pg client: handles multi-statement SQL and $$-quoted function bodies,
-// which Prisma's $executeRawUnsafe (single prepared statement) cannot.
-async function withPg<T>(fn: (c: Client) => Promise<T>): Promise<T> {
-  const c = new Client({ connectionString: process.env.TEST_DATABASE_URL });
-  await c.connect();
-  try { return await fn(c); } finally { await c.end(); }
-}
-async function exec(sqlFile: string) {
-  const sql = readFileSync(join(RLS_DIR, sqlFile), "utf8").split("/* =========================== DOWN")[0];
-  await withPg((c) => c.query(sql));
-}
-async function execDown(sqlFile: string) {
-  const raw = readFileSync(join(RLS_DIR, sqlFile), "utf8");
-  const down = raw.split("/* =========================== DOWN ===========================")[1]?.split("*/")[0];
-  if (down) await withPg((c) => c.query(down)).catch(() => { /* best effort */ });
-}
 
 describe("Cluster 1 project RLS policies", () => {
   beforeAll(async () => {
@@ -58,12 +38,11 @@ describe("Cluster 1 project RLS policies", () => {
     // EMP: active Basic grant on PA only
     await testPrisma.pmgProjectAccess.create({ data: { projectId: PA, employeeId: EMP, visibilityLevel: "Basic", canEdit: false, isActive: true, grantedBy: "test" } });
 
-    await exec("00_helpers.sql");
-    await exec("01_project.sql");
+    await setupProjectClusterRls();
   });
 
   afterAll(async () => {
-    await execDown("01_project.sql");
+    await resetPmgRls();
     await testPrisma.pmgBillingCollectionMonth.deleteMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
     await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
     await testPrisma.pmgScrumTask.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
@@ -116,6 +95,27 @@ describe("Cluster 1 project RLS policies", () => {
     const admin = createRlsClient(claims({ role: "ADMIN", empno: "SOMEONE" }));
     expect((await pmg.pmgScrumTask.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
     expect((await admin.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
+  });
+
+  it("Finance department sees all billing and can edit it, but not project content", async () => {
+    const fin = createRlsClient(claims({ role: "EMPLOYEE", department_id: "dept-fin", empno: "FIN-1" }));
+    const entries = await fin.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    expect(entries.length).toBe(2);
+    // can edit billing
+    const e = entries[0];
+    await expect(fin.pmgBillingCollectionEntry.update({ where: { id: e.id }, data: { status: "Reviewed" } })).resolves.toBeTruthy();
+    // cannot create project content
+    await expect(
+      fin.pmgScrumTask.create({ data: { projectId: PA, projectName: PA, task: "x", department: "Architecture", assignedTo: "FIN-1" } })
+    ).rejects.toThrow();
+  });
+
+  it("Delivery Head sees all projects and owns delivery-head remarks", async () => {
+    const dh = createRlsClient(claims({ role: "EMPLOYEE", department_id: "dept-delivery", empno: "DH-1" }));
+    expect((await dh.pmgScrumTask.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
+    const r = await dh.pmgDeliveryHeadRemark.create({ data: { projectId: PA, weekIdentifier: "2026-W40", remark: "on track" } });
+    expect(r.id).toBeTruthy();
+    await testPrisma.pmgDeliveryHeadRemark.delete({ where: { id: r.id } });
   });
 
   it("an inactive grant is ignored", async () => {

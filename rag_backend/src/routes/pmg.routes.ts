@@ -2,8 +2,17 @@ import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authMiddleware } from '../middleware/authMiddleware';
 import { requireAuth, loadEmployeeContext, HrmsRequest } from '../middleware/rbac';
+import { attachRlsDb } from '../middleware/rlsContext';
 
 const router = Router();
+
+// RBAC rollout (Phase 4): routes touching the project-centric cluster
+// (pmg_project_access, billing/collection) run through the RLS-bound
+// `req.db` client. Every other route in this file still uses the module
+// `prisma` (below), which connects as the BYPASSRLS role, until it is
+// migrated in a follow-up.
+const rlsAuthed = [authMiddleware, requireAuth, attachRlsDb];
+const rlsAuthedCtx = [authMiddleware, requireAuth, loadEmployeeContext, attachRlsDb];
 
 const isWithinCurrentWeek = (dateStr: string | undefined | null): boolean => {
   if (!dateStr) return false;
@@ -51,19 +60,20 @@ router.get('/projects', async (req: Request, res: Response) => {
  * other route in this file is intentionally unauthenticated today and this
  * one specifically needs to know which employee is asking.
  */
-router.get('/my-projects', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.get('/my-projects', ...rlsAuthedCtx, async (req: HrmsRequest, res: Response) => {
   try {
     if (!req.employee?.EMPNO) {
       return res.json({ success: true, projects: [] });
     }
-    const assignments = await prisma.pmgProjectAssignment.findMany({ where: { employeeId: req.employee.EMPNO } });
+    const db = req.db!;
+    const assignments = await db.pmgProjectAssignment.findMany({ where: { employeeId: req.employee.EMPNO } });
     if (assignments.length === 0) {
       return res.json({ success: true, projects: [] });
     }
     const projectIds = assignments.map((a) => a.projectId);
     const [projects, billingEntries] = await Promise.all([
-      prisma.pmgProject.findMany({ where: { projectId: { in: projectIds } } }),
-      prisma.pmgBillingCollectionEntry.findMany({ where: { projectId: { in: projectIds } } }),
+      db.pmgProject.findMany({ where: { projectId: { in: projectIds } } }),
+      db.pmgBillingCollectionEntry.findMany({ where: { projectId: { in: projectIds } } }),
     ]);
 
     const roleByProjectId = new Map(assignments.map((a) => [a.projectId, a.role]));
@@ -977,9 +987,9 @@ router.post('/delivery-remarks', async (req: Request, res: Response) => {
  * GET /api/pmg/billing-collection
  * Retrieves all billing collection entries with their months
  */
-router.get('/billing-collection', async (req: Request, res: Response) => {
+router.get('/billing-collection', ...rlsAuthed, async (req: Request, res: Response) => {
   try {
-    const entries = await prisma.pmgBillingCollectionEntry.findMany({
+    const entries = await req.db!.pmgBillingCollectionEntry.findMany({
       include: { months: true },
       orderBy: { srNo: 'asc' }
     });
@@ -994,10 +1004,10 @@ router.get('/billing-collection', async (req: Request, res: Response) => {
  * POST /api/pmg/billing-collection
  * Creates a new billing collection entry
  */
-router.post('/billing-collection', async (req: Request, res: Response) => {
+router.post('/billing-collection', ...rlsAuthed, async (req: Request, res: Response) => {
   try {
     const { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status } = req.body;
-    const newEntry = await prisma.pmgBillingCollectionEntry.create({
+    const newEntry = await req.db!.pmgBillingCollectionEntry.create({
       data: { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status }
     });
     return res.json({ success: true, entry: { ...newEntry, months: [] } });
@@ -1011,10 +1021,10 @@ router.post('/billing-collection', async (req: Request, res: Response) => {
  * PUT /api/pmg/billing-collection/:id
  * Updates a billing collection entry
  */
-router.put('/billing-collection/:id', async (req: Request, res: Response) => {
+router.put('/billing-collection/:id', ...rlsAuthed, async (req: Request, res: Response) => {
   try {
     const { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status } = req.body;
-    const updated = await prisma.pmgBillingCollectionEntry.update({
+    const updated = await req.db!.pmgBillingCollectionEntry.update({
       where: { id: req.params.id as string },
       data: { srNo, projectId, projectName, location, portfolio, openingOrder, currentOpenOrder, balanceAsOf, status },
       include: { months: true }
@@ -1030,9 +1040,9 @@ router.put('/billing-collection/:id', async (req: Request, res: Response) => {
  * DELETE /api/pmg/billing-collection/:id
  * Deletes a billing collection entry
  */
-router.delete('/billing-collection/:id', async (req: Request, res: Response) => {
+router.delete('/billing-collection/:id', ...rlsAuthed, async (req: Request, res: Response) => {
   try {
-    await prisma.pmgBillingCollectionEntry.delete({ where: { id: req.params.id as string } });
+    await req.db!.pmgBillingCollectionEntry.delete({ where: { id: req.params.id as string } });
     return res.json({ success: true, message: 'Deleted' });
   } catch (error: any) {
     console.error('[PMG Routes] Error deleting billing collection:', error);
@@ -1044,13 +1054,13 @@ router.delete('/billing-collection/:id', async (req: Request, res: Response) => 
  * POST /api/pmg/billing-collection/:id/months
  * Upserts a month amount for a billing collection entry
  */
-router.post('/billing-collection/:id/months', async (req: Request, res: Response) => {
+router.post('/billing-collection/:id/months', ...rlsAuthed, async (req: Request, res: Response) => {
   try {
     const { metric, month, amount, isActual } = req.body;
     if (!metric || !month || amount === undefined) {
       return res.status(400).json({ success: false, error: 'Missing fields' });
     }
-    const monthRecord = await prisma.pmgBillingCollectionMonth.upsert({
+    const monthRecord = await req.db!.pmgBillingCollectionMonth.upsert({
       where: { entryId_metric_month: { entryId: req.params.id as string, metric, month } },
       update: { amount, isActual: !!isActual },
       create: { entryId: req.params.id as string, metric, month, amount, isActual: !!isActual }
@@ -1067,9 +1077,9 @@ router.post('/billing-collection/:id/months', async (req: Request, res: Response
  * GET /api/pmg/access
  * Gets all project access rules
  */
-router.get('/access', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.get('/access', ...rlsAuthedCtx, async (req: HrmsRequest, res: Response) => {
   try {
-    const rules = await prisma.pmgProjectAccess.findMany();
+    const rules = await req.db!.pmgProjectAccess.findMany();
     return res.json({ success: true, access: rules });
   } catch (error: any) {
     console.error('[PMG Routes] Error getting access:', error);
@@ -1081,14 +1091,14 @@ router.get('/access', authMiddleware, requireAuth, loadEmployeeContext, async (r
  * POST /api/pmg/access
  * PMG creates/updates a project access grant
  */
-router.post('/access', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.post('/access', ...rlsAuthedCtx, async (req: HrmsRequest, res: Response) => {
   try {
     if (req.user?.department_id !== 'dept-pmg') {
       return res.status(403).json({ success: false, error: 'Only PMG can grant access' });
     }
     const { projectId, employeeId, visibilityLevel, canEdit } = req.body;
-    
-    const upserted = await prisma.pmgProjectAccess.upsert({
+
+    const upserted = await req.db!.pmgProjectAccess.upsert({
       where: { projectId_employeeId: { projectId, employeeId } },
       update: { visibilityLevel, canEdit, grantedBy: req.user?.id || 'unknown' },
       create: { projectId, employeeId, visibilityLevel, canEdit, grantedBy: req.user?.id || 'unknown', isActive: true }
@@ -1104,22 +1114,24 @@ router.post('/access', authMiddleware, requireAuth, loadEmployeeContext, async (
  * PATCH /api/pmg/access/:id/toggle
  * HOD toggles the active status of an access grant
  */
-router.patch('/access/:id/toggle', authMiddleware, requireAuth, loadEmployeeContext, async (req: HrmsRequest, res: Response) => {
+router.patch('/access/:id/toggle', ...rlsAuthedCtx, async (req: HrmsRequest, res: Response) => {
   try {
     const { isActive } = req.body;
     const ruleId = String(req.params.id);
 
-    const rule = await prisma.pmgProjectAccess.findUnique({ where: { id: ruleId } });
+    const rule = await req.db!.pmgProjectAccess.findUnique({ where: { id: ruleId } });
     if (!rule) return res.status(404).json({ success: false, error: 'Rule not found' });
 
     if (req.user?.department_id !== 'dept-pmg') {
+      // RLS already restricts the row set to grants the caller manages
+      // (their direct reports); this keeps the explicit 403 message.
       const emp = await prisma.employee.findUnique({ where: { EMPNO: rule.employeeId } });
-      if (emp?.reportingManagerId !== req.user?.employee_id && req.user?.role !== 'HOD') {
+      if (emp?.reportingManagerId !== req.user?.employee_id) {
          return res.status(403).json({ success: false, error: 'Only HOD or PMG can toggle this access' });
       }
     }
 
-    const updated = await prisma.pmgProjectAccess.update({
+    const updated = await req.db!.pmgProjectAccess.update({
       where: { id: ruleId },
       data: { isActive }
     });
