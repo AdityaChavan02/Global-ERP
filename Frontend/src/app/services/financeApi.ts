@@ -85,3 +85,13 @@ export async function updateBillingCollectionEntry(
     body: JSON.stringify(data),
   });
 }
+
+export async function upsertBillingCollectionMonth(
+  id: string,
+  data: { metric: string; month: string; amount: number; isActual: boolean }
+): Promise<{ success: boolean; data: PmgBillingCollectionMonth }> {
+  return request<{ success: boolean; data: PmgBillingCollectionMonth }>(`/pmg/billing-collection/${id}/months`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
