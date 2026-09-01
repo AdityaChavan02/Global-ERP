@@ -138,8 +138,10 @@ export const RULES: TableRule[] = [
   { table: "export_inquiries", cluster: 3, category: "DOMAIN", dept: "dept-export", write: "DEPT" },
   { table: "inquiry_vendor_assignments", cluster: 3, category: "DOMAIN",
     parent: { table: "export_inquiries", localKey: "\"inquiryId\"", parentKey: "id" }, dept: "dept-export", write: "DEPT" },
-  { table: "inquiry_submissions", cluster: 3, category: "DOMAIN",
-    parent: { table: "inquiry_vendor_assignments", localKey: "\"assignmentId\"", parentKey: "id" }, dept: "dept-export", write: "DEPT" },
+  { table: "inquiry_submissions", cluster: 3, category: "DOMAIN", dept: "dept-export", write: "DEPT",
+    // two-hop chain (assignment -> inquiry); flat so the generator's
+    // single "pp" alias doesn't collide across nesting levels.
+    raw: { select: "rls.dept() = 'dept-export' OR rls.is_admin()" } },
   { table: "approved_inquiry_archives", cluster: 3, category: "DOMAIN", dept: "dept-export", write: "DEPT", immutable: true },
   { table: "inquiry_audit_logs", cluster: 3, category: "DOMAIN", dept: "dept-export", write: "DEPT", immutable: true },
 
@@ -168,5 +170,4 @@ export const RULES: TableRule[] = [
     parent: { table: "ChatSession", localKey: "session_id", parentKey: "id" }, write: "OWNER" },
   { table: "audit_logs", cluster: 4, category: "SYSTEM", immutable: true,
     raw: { select: "rls.is_admin() OR rls.is_hr()", insert: "rls.is_authenticated()" } },
-  { table: "_prisma_migrations", cluster: 4, category: "SYSTEM", rlsOnly: true },
 ];
