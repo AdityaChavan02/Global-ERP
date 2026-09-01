@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins, Trash2 } from "lucide-react";
@@ -135,7 +135,7 @@ interface MasterRecord {
   form: StoredOnboardingForm;
 }
 
-type AdminDashboardTab = "master" | "assets" | "audit_logs" | "billing-collection" | "payslip";
+type AdminDashboardTab = "master" | "assets" | "billing-collection";
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTab;
@@ -145,10 +145,10 @@ interface AdminDashboardProps {
 }
 
 const formatDisplayDate = (value?: string | null) => {
-  if (!value) return "—";
+  if (!value) return "â€”";
 
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-GB");
+  return Number.isNaN(date.getTime()) ? "â€”" : date.toLocaleDateString("en-GB");
 };
 
 const getWarrantyDate = (row: { warrantyDate?: string | null; dateExpires?: string | null }) =>
@@ -230,14 +230,14 @@ export default function AdminDashboard({
     const payslipData = {
       employeeCode: record.id,
       employeeName: record.form.name || "Employee",
-      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "—"),
+      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "â€”"),
       designation: record.form.designation || "N/A",
       workingDays: 26,
       lopDays: 0,
       bankName: (record.form as any)?.bankName || "HDFC Bank",
-      bankAccount: (record.form as any)?.accountNumber || "—",
-      uan: (record.form as any)?.uanNo || "—",
-      pan: (record.form as any)?.panNo || "—",
+      bankAccount: (record.form as any)?.accountNumber || "â€”",
+      uan: (record.form as any)?.uanNo || "â€”",
+      pan: (record.form as any)?.panNo || "â€”",
       payMonth: currentMonthYear,
       earnings: [
         { name: "Basic Salary", amount: m.basicSalary || ((breakdown.basicSalary || 0) / 12), ytd: (m.basicSalary || (breakdown.basicSalary || 0)) },
@@ -261,7 +261,7 @@ export default function AdminDashboard({
     openPrintableWindow(buildPayslipHtml(payslipData));
   };
 
-  // ─── New Payslip Generation State ───
+  // â”€â”€â”€ New Payslip Generation State â”€â”€â”€
   const now = new Date();
   const [payslipMonth, setPayslipMonth] = useState(now.getMonth() + 1); // 1-12
   const [payslipYear, setPayslipYear] = useState(now.getFullYear());
@@ -327,14 +327,14 @@ export default function AdminDashboard({
     const payslipData = {
       employeeCode: result.empNo,
       employeeName: result.employeeName,
-      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "—"),
+      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "â€”"),
       designation: result.designation,
       workingDays: result.totalDays,
       lopDays: result.lopDays,
-      bankName: (record.form as any)?.bankName || "—",
-      bankAccount: (record.form as any)?.accountNumber || "—",
-      uan: (record.form as any)?.uanNo || "—",
-      pan: (record.form as any)?.panNo || "—",
+      bankName: (record.form as any)?.bankName || "â€”",
+      bankAccount: (record.form as any)?.accountNumber || "â€”",
+      uan: (record.form as any)?.uanNo || "â€”",
+      pan: (record.form as any)?.panNo || "â€”",
       payMonth: formatPayMonth(result.payMonth, result.payYear),
       earnings: [
         { name: "Basic Salary", amount: result.basicSalary, ytd: result.fullMonthly.basicSalary * payslipMonth },
@@ -360,7 +360,7 @@ export default function AdminDashboard({
     setPayslipGenerating(record.id);
     try {
       await apiGeneratePayslip(result);
-      notify.success(`Payslip generated for ${result.employeeName} — ${formatPayMonth(payslipMonth, payslipYear)}`);
+      notify.success(`Payslip generated for ${result.employeeName} â€” ${formatPayMonth(payslipMonth, payslipYear)}`);
       await loadPayslipHistory(payslipMonth, payslipYear);
     } catch (e: any) {
       console.error("Failed to save payslip:", e);
@@ -414,14 +414,14 @@ export default function AdminDashboard({
     const payslipData = {
       employeeCode: p.empNo,
       employeeName: p.employeeName,
-      dateOfJoining: "—",
+      dateOfJoining: "â€”",
       designation: p.designation || "N/A",
       workingDays: p.totalDays,
       lopDays: p.lopDays,
-      bankName: "—",
-      bankAccount: "—",
-      uan: "—",
-      pan: "—",
+      bankName: "â€”",
+      bankAccount: "â€”",
+      uan: "â€”",
+      pan: "â€”",
       payMonth: formatPayMonth(p.payMonth, p.payYear),
       earnings: [
         { name: "Basic Salary", amount: p.basicSalary, ytd: 0 },
@@ -603,8 +603,8 @@ export default function AdminDashboard({
             status: assignment.status,
             assignedAt: undefined,
             submittedAt: assignment.submittedAt,
-            assetName: "—",
-            assetId: "—",
+            assetName: "â€”",
+            assetId: "â€”",
             assetType: null,
             serialNumber: null,
             modelName: null,
@@ -662,11 +662,11 @@ export default function AdminDashboard({
             vendorAddress: record.vendorAddress,
             status: record.status,
             submittedAt: record.submittedAt,
-            assetType: "—",
-            assetName: "—",
+            assetType: "â€”",
+            assetName: "â€”",
             modelName: null,
             serialNumber: null,
-            assetId: "—",
+            assetId: "â€”",
             dateAssigned: undefined,
             dateExpires: null,
             warrantyDate: null,
@@ -726,7 +726,7 @@ export default function AdminDashboard({
   // (onboarding/esiForms/epfForms/nomForms), which moved to
   // hrms/OnboardingHrms.tsx along with that tab. The real data source for
   // this modal is the per-record async fetch in handleDownloadAllForms
-  // (formsModalSubmissions, via getCandidateAllSubmissions) — this is now
+  // (formsModalSubmissions, via getCandidateAllSubmissions) â€” this is now
   // just a stable placeholder so the render gate below
   // (formsModalRecord && formsModalData) still passes and the
   // formsModalSubmissions?.x?.formData fallbacks in printFilledForm degrade
@@ -860,271 +860,8 @@ export default function AdminDashboard({
           </div>
         )}
 
-        {tab === "payslip" && (
-          <div className="space-y-6">
-            {/* ─── Header: Month/Year Selector + Actions ─── */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900">Monthly Pay Slip Generation</h3>
-                  <p className="text-xs text-gray-500">Select month, enter absent (LOP) days per employee, and generate payslips automatically from CTC.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => { setPayslipShowHistory(!payslipShowHistory); if (!payslipShowHistory) loadPayslipHistory(payslipMonth, payslipYear); }}
-                    className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${payslipShowHistory ? "bg-blue-50 text-[#010073] border-[#010073]/30" : "bg-white text-gray-700 border-gray-200 hover:border-[#010073]"}`}
-                  >
-                    <Eye className="w-3.5 h-3.5 inline mr-1" /> {payslipShowHistory ? "Hide" : "View"} History
-                  </button>
-                </div>
-              </div>
 
-              {/* Controls Row */}
-              <div className="flex flex-wrap items-end gap-4 bg-gray-50/70 rounded-xl p-4 border border-gray-100">
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Month</label>
-                  <select
-                    value={payslipMonth}
-                    onChange={(e) => { setPayslipMonth(Number(e.target.value)); setPayslipLopMap({}); }}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-[#010073] focus:outline-none"
-                  >
-                    {Array.from({ length: 12 }, (_, i) => (
-                      <option key={i + 1} value={i + 1}>
-                        {new Date(2026, i, 1).toLocaleString("default", { month: "long" })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Year</label>
-                  <select
-                    value={payslipYear}
-                    onChange={(e) => { setPayslipYear(Number(e.target.value)); setPayslipLopMap({}); }}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-[#010073] focus:outline-none"
-                  >
-                    {[2024, 2025, 2026, 2027, 2028].map(y => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Working Days</label>
-                  <input
-                    type="number"
-                    value={payslipTotalDays}
-                    onChange={(e) => setPayslipTotalDays(Math.max(1, Number(e.target.value)))}
-                    min={1}
-                    max={31}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-semibold w-20 focus:ring-2 focus:ring-[#010073] focus:outline-none"
-                  />
-                </div>
-                <div className="flex-grow" />
-                <div className="flex items-center gap-3">
-                  <div className="text-xs text-gray-500">
-                    <span className="font-bold text-[#010073]">{payslipEligibleEmployees.length}</span> employees with CTC
-                  </div>
-                  <button
-                    onClick={handleBulkGeneratePayslips}
-                    disabled={payslipGenerating === "bulk" || payslipEligibleEmployees.length === 0}
-                    className="px-4 py-2 bg-[#010073] hover:bg-blue-900 text-white text-xs font-bold rounded-lg shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    {payslipGenerating === "bulk" ? (
-                      <>⏳ Generating...</>
-                    ) : (
-                      <><Coins className="w-4 h-4" /> Generate All Payslips</>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
 
-            {/* ─── Employee Payslip Table ─── */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="bg-gray-50 border-b border-gray-200">
-                      <th className="px-4 py-3 text-left text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">EMPNO</th>
-                      <th className="px-4 py-3 text-left text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">Employee Name</th>
-                      <th className="px-4 py-3 text-left text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">Designation</th>
-                      <th className="px-4 py-3 text-right text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">Annual CTC</th>
-                      <th className="px-4 py-3 text-right text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">Monthly Gross</th>
-                      <th className="px-4 py-3 text-center text-[11px] font-extrabold text-red-600 uppercase tracking-wider">LOP Days</th>
-                      <th className="px-4 py-3 text-center text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">Paid Days</th>
-                      <th className="px-4 py-3 text-right text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider">Net Payable</th>
-                      <th className="px-4 py-3 text-center text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {payslipEligibleEmployees.length === 0 ? (
-                      <tr>
-                        <td colSpan={9} className="px-4 py-12 text-center text-gray-400">
-                          <div className="flex flex-col items-center gap-2">
-                            <DollarSign className="w-8 h-8 text-gray-300" />
-                            <p className="font-semibold text-sm">No employees with CTC set</p>
-                            <p className="text-xs">Go to <span className="text-[#010073] font-bold cursor-pointer" onClick={() => setTab("master" as typeof tab)}>Master Employee Data</span> → click "Add CTC" to set annual salary for employees first.</p>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : (
-                      payslipEligibleEmployees.map((record) => {
-                        const ctcVal = Number(record.ctcPA || 0);
-                        const lopDays = payslipLopMap[record.id] || 0;
-                        const result = calculatePayslip(
-                          ctcVal,
-                          payslipTotalDays,
-                          lopDays,
-                          {
-                            empNo: record.id,
-                            employeeName: record.form.name || "Employee",
-                            designation: record.form.designation || "N/A",
-                            department: record.form.department || "N/A",
-                          },
-                          payslipMonth,
-                          payslipYear
-                        );
-                        const existingPayslip = payslipHistory.find(p => p.empNo === record.id);
-                        const hasLop = lopDays > 0;
-
-                        return (
-                          <tr key={record.id} className={`hover:bg-gray-50/50 transition-colors ${hasLop ? "bg-red-50/30" : ""}`}>
-                            <td className="px-4 py-3 text-xs font-bold text-[#010073]">{record.id}</td>
-                            <td className="px-4 py-3">
-                              <div className="text-sm font-semibold text-gray-900">{record.form.name || "—"}</div>
-                              <div className="text-[10px] text-gray-400">{record.form.department || ""}</div>
-                            </td>
-                            <td className="px-4 py-3 text-xs text-gray-600">{record.form.designation || "—"}</td>
-                            <td className="px-4 py-3 text-xs text-right font-semibold text-gray-800">
-                              ₹{ctcVal.toLocaleString("en-IN")}
-                            </td>
-                            <td className="px-4 py-3 text-xs text-right font-semibold text-gray-700">
-                              ₹{result.fullMonthly.grossEarnings.toLocaleString("en-IN")}
-                            </td>
-                            <td className="px-4 py-3 text-center">
-                              <input
-                                type="number"
-                                min={0}
-                                max={payslipTotalDays}
-                                value={lopDays}
-                                onChange={(e) => {
-                                  const val = Math.max(0, Math.min(payslipTotalDays, Number(e.target.value) || 0));
-                                  setPayslipLopMap(prev => ({ ...prev, [record.id]: val }));
-                                }}
-                                className={`w-16 text-center text-xs font-bold border rounded-lg px-2 py-1.5 focus:ring-2 focus:ring-[#010073] focus:outline-none ${hasLop ? "border-red-300 bg-red-50 text-red-700" : "border-gray-200 bg-white text-gray-700"}`}
-                              />
-                            </td>
-                            <td className="px-4 py-3 text-center text-xs font-bold text-gray-700">
-                              {result.paidDays}/{payslipTotalDays}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <span className={`text-sm font-bold ${hasLop ? "text-orange-600" : "text-emerald-700"}`}>
-                                ₹{result.netPayable.toLocaleString("en-IN")}
-                              </span>
-                              {hasLop && (
-                                <div className="text-[10px] text-red-500 font-medium">
-                                  −₹{(result.fullMonthly.netPayable - result.netPayable).toLocaleString("en-IN")} deducted
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <button
-                                  onClick={() => handleGeneratePayslipNew(record)}
-                                  disabled={payslipGenerating === record.id}
-                                  className="px-2.5 py-1.5 bg-[#010073] text-white rounded-lg text-[11px] font-bold hover:bg-blue-900 transition-colors disabled:opacity-50 flex items-center gap-1"
-                                  title="Generate & Print Payslip"
-                                >
-                                  <FileText className="w-3 h-3" />
-                                  {payslipGenerating === record.id ? "..." : "Generate"}
-                                </button>
-                                {existingPayslip && (
-                                  <span className="text-[10px] text-emerald-600 font-semibold" title={`Generated on ${new Date(existingPayslip.generatedAt || "").toLocaleDateString("en-GB")}`}>
-                                    <Check className="w-3.5 h-3.5 inline" />
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* ─── Payslip History Section ─── */}
-            {payslipShowHistory && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h4 className="text-sm font-bold text-gray-900">
-                    📋 Generated Payslips — {formatPayMonth(payslipMonth, payslipYear)}
-                  </h4>
-                  <button
-                    onClick={() => loadPayslipHistory(payslipMonth, payslipYear)}
-                    className="text-xs text-[#010073] font-semibold hover:underline"
-                  >
-                    Refresh
-                  </button>
-                </div>
-
-                {payslipHistoryLoading ? (
-                  <div className="text-center py-8 text-gray-400 text-sm">Loading...</div>
-                ) : payslipHistory.length === 0 ? (
-                  <div className="text-center py-8 text-gray-400 text-sm">
-                    No payslips generated for {formatPayMonth(payslipMonth, payslipYear)} yet.
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead>
-                        <tr className="border-b border-gray-200 text-gray-500">
-                          <th className="px-3 py-2 text-left font-bold">EMPNO</th>
-                          <th className="px-3 py-2 text-left font-bold">Name</th>
-                          <th className="px-3 py-2 text-center font-bold">LOP</th>
-                          <th className="px-3 py-2 text-right font-bold">Gross</th>
-                          <th className="px-3 py-2 text-right font-bold">Deductions</th>
-                          <th className="px-3 py-2 text-right font-bold">Net Payable</th>
-                          <th className="px-3 py-2 text-center font-bold">Generated</th>
-                          <th className="px-3 py-2 text-center font-bold">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-50">
-                        {payslipHistory.map((p) => (
-                          <tr key={p.id} className="hover:bg-gray-50">
-                            <td className="px-3 py-2 font-bold text-[#010073]">{p.empNo}</td>
-                            <td className="px-3 py-2 font-semibold text-gray-800">{p.employeeName}</td>
-                            <td className="px-3 py-2 text-center">
-                              {p.lopDays > 0 ? (
-                                <span className="text-red-600 font-bold">{p.lopDays}</span>
-                              ) : (
-                                <span className="text-gray-400">0</span>
-                              )}
-                            </td>
-                            <td className="px-3 py-2 text-right font-semibold">₹{Math.round(p.grossEarnings).toLocaleString("en-IN")}</td>
-                            <td className="px-3 py-2 text-right font-semibold text-red-600">₹{Math.round(p.totalDeductions).toLocaleString("en-IN")}</td>
-                            <td className="px-3 py-2 text-right font-bold text-emerald-700">₹{Math.round(p.netPayable).toLocaleString("en-IN")}</td>
-                            <td className="px-3 py-2 text-center text-gray-400">
-                              {p.generatedAt ? new Date(p.generatedAt).toLocaleDateString("en-GB") : "—"}
-                            </td>
-                            <td className="px-3 py-2 text-center">
-                              <button
-                                onClick={() => handleViewSavedPayslip(p)}
-                                className="px-2 py-1 bg-blue-50 text-[#010073] rounded text-[10px] font-bold hover:bg-blue-100 transition-colors"
-                              >
-                                <Eye className="w-3 h-3 inline mr-0.5" /> View
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
 
 
         {tab === "billing-collection" && (
@@ -1253,7 +990,7 @@ export default function AdminDashboard({
                               </Link>
                             </td>
                             <td className="px-4 py-3 text-gray-700">{row.assetName}</td>
-                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || "—"}</td>
+                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || "â€”"}</td>
                             <td className="px-4 py-3 text-gray-700">{getWarrantyDate(row)}</td>
                             <td className="px-4 py-3 text-gray-700">{row.status}</td>
                           </tr>
@@ -1286,7 +1023,7 @@ export default function AdminDashboard({
                               </Link>
                             </td>
                             <td className="px-4 py-3 text-gray-700">{row.assetName}</td>
-                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || row.modelName || "—"}</td>
+                            <td className="px-4 py-3 text-gray-700">{row.serialNumber || row.modelName || "â€”"}</td>
                             <td className="px-4 py-3 text-gray-700">{getWarrantyDate(row)}</td>
                             <td className="px-4 py-3 text-gray-700">{row.status}</td>
                           </tr>
@@ -1413,7 +1150,7 @@ export default function AdminDashboard({
                     {masterLoading ? (
                       <tr>
                         <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">
-                          Loading employees…
+                          Loading employeesâ€¦
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
@@ -1425,7 +1162,7 @@ export default function AdminDashboard({
                     ) : (
                       filteredMasterData.map((record) => (
                         <tr key={record.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-gray-700">{record.form.employeeNumber || "—"}</td>
+                          <td className="px-4 py-3 text-gray-700">{record.form.employeeNumber || "â€”"}</td>
                           <td className="px-4 py-3 text-gray-900 font-medium">
                             <Link
                               to={`/employee/${record.id}`}
@@ -1434,17 +1171,17 @@ export default function AdminDashboard({
                               {record.form.name || "N/A"}
                             </Link>
                           </td>
-                          <td className="px-4 py-3 text-gray-700">{record.form.designation || "—"}</td>
-                          <td className="px-4 py-3 text-gray-700">{record.form.department || "—"}</td>
+                          <td className="px-4 py-3 text-gray-700">{record.form.designation || "â€”"}</td>
+                          <td className="px-4 py-3 text-gray-700">{record.form.department || "â€”"}</td>
                           <td className="px-4 py-3 text-gray-700 font-medium">
                             {record.ctcPA ? (
                               <div className="flex items-center gap-1.5">
                                 <div>
                                   <span className="font-semibold text-emerald-700 text-xs">
-                                    ₹{Number(record.ctcPA).toLocaleString('en-IN')}
+                                    â‚¹{Number(record.ctcPA).toLocaleString('en-IN')}
                                   </span>
                                   <span className="block text-[10px] text-gray-400">
-                                    ₹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
+                                    â‚¹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
                                   </span>
                                 </div>
                                 {showMasterActions && (
@@ -1466,7 +1203,7 @@ export default function AdminDashboard({
                                   <Plus className="w-3 h-3" /> Add CTC
                                 </button>
                               ) : (
-                                <span className="text-[10px] text-gray-400">—</span>
+                                <span className="text-[10px] text-gray-400">â€”</span>
                               )
                             )}
                           </td>
@@ -1492,7 +1229,7 @@ export default function AdminDashboard({
                                 )}
                               </div>
                             ) : (
-                              <span className="text-[10px] text-gray-400">—</span>
+                              <span className="text-[10px] text-gray-400">â€”</span>
                             )}
                           </td>
                           )}
@@ -1536,10 +1273,10 @@ export default function AdminDashboard({
               <div className="flex flex-col gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-gray-600">
                   {masterTotal === null
-                    ? "Loading employee count…"
+                    ? "Loading employee countâ€¦"
                     : masterTotal === 0
                       ? "No employees found"
-                      : <>Showing <strong>{masterPage * masterLimit + 1}–{Math.min((masterPage + 1) * masterLimit, masterTotal)}</strong> of <strong>{masterTotal}</strong> employees</>}
+                      : <>Showing <strong>{masterPage * masterLimit + 1}â€“{Math.min((masterPage + 1) * masterLimit, masterTotal)}</strong> of <strong>{masterTotal}</strong> employees</>}
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -1640,7 +1377,7 @@ export default function AdminDashboard({
               <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold text-gray-800">ESIC Form 1</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.esiPdfUrl ? 'PDF saved' : 'Not generated yet — mark ESI as Checked first'}</div>
+                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.esiPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark ESI as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.esiPdfUrl ? (
                   <ZstdDocumentLink url={formsModalRecord.form.documents.esiPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">
@@ -1684,7 +1421,7 @@ export default function AdminDashboard({
               <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold text-gray-800">EPF Form No. 11</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.epfPdfUrl ? 'PDF saved' : 'Not generated yet — mark EPF as Checked first'}</div>
+                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.epfPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark EPF as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.epfPdfUrl ? (
                   <ZstdDocumentLink url={formsModalRecord.form.documents.epfPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">
@@ -1728,7 +1465,7 @@ export default function AdminDashboard({
               <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold text-gray-800">Nomination & Declaration (Form 2)</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.nominationPdfUrl ? 'PDF saved' : 'Not generated yet — mark Nomination as Checked first'}</div>
+                  <div className="text-[10px] text-gray-400 mt-0.5">{formsModalRecord.form.documents?.nominationPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark Nomination as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.nominationPdfUrl ? (
                   <ZstdDocumentLink url={formsModalRecord.form.documents.nominationPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition-colors">
@@ -1769,7 +1506,7 @@ export default function AdminDashboard({
               </div>
             </div>
 
-            {/* Footer — Download ZIP */}
+            {/* Footer â€” Download ZIP */}
             <div className="px-5 py-4 border-t border-gray-100 flex items-center justify-between gap-3">
               <span className="text-[11px] text-gray-400">Downloads all generated PDFs as a ZIP file.</span>
               <button
@@ -1778,7 +1515,7 @@ export default function AdminDashboard({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white text-xs font-bold transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
-                {zipDownloadLoading ? 'Preparing ZIP…' : 'Download All as ZIP'}
+                {zipDownloadLoading ? 'Preparing ZIPâ€¦' : 'Download All as ZIP'}
               </button>
             </div>
           </div>
@@ -1788,7 +1525,7 @@ export default function AdminDashboard({
 
 
 
-      {/* ─── CTC PA & SALARY BREAKDOWN MODAL ─── */}
+      {/* â”€â”€â”€ CTC PA & SALARY BREAKDOWN MODAL â”€â”€â”€ */}
       {ctcModalRecord && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150">
@@ -1802,7 +1539,7 @@ export default function AdminDashboard({
                 onClick={() => setCtcModalRecord(null)}
                 className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -1827,10 +1564,10 @@ export default function AdminDashboard({
               {/* Input Field */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  Annual CTC PA (in ₹)
+                  Annual CTC PA (in â‚¹)
                 </label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold text-base">₹</span>
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold text-base">â‚¹</span>
                   <input
                     type="number"
                     value={ctcInput}
@@ -1857,19 +1594,19 @@ export default function AdminDashboard({
                       <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
                         <div className="text-[11px] font-semibold text-emerald-800 uppercase">Gross Monthly</div>
                         <div className="text-lg font-bold text-emerald-900 mt-0.5">
-                          ₹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}
+                          â‚¹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
                         <div className="text-[11px] font-semibold text-red-800 uppercase">Monthly Deductions</div>
                         <div className="text-lg font-bold text-red-900 mt-0.5">
-                          ₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}
+                          â‚¹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
                         <div className="text-[11px] font-semibold text-blue-800 uppercase">Net Monthly Take-Home</div>
                         <div className="text-lg font-bold text-[#010073] mt-0.5">
-                          ₹{Math.round(m.netSalary || 0).toLocaleString('en-IN')}
+                          â‚¹{Math.round(m.netSalary || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
                     </div>
@@ -1880,15 +1617,15 @@ export default function AdminDashboard({
                       <div className="border border-gray-200 rounded-lg overflow-hidden">
                         <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
                           <span>Monthly Earnings</span>
-                          <span>Amount (₹)</span>
+                          <span>Amount (â‚¹)</span>
                         </div>
                         <div className="divide-y divide-gray-100 text-xs">
-                          <div className="px-3 py-1.5 flex justify-between"><span>Basic Salary (50%)</span><span className="font-semibold">₹{Math.round(m.basicSalary || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>House Rent Allowance (HRA)</span><span className="font-semibold">₹{Math.round(m.hra || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Conveyance Allowance</span><span className="font-semibold">₹{Math.round(m.conveyanceAllowance || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Medical Allowance</span><span className="font-semibold">₹{Math.round(m.medicalAllowance || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Special / Flexi Allowance</span><span className="font-semibold">₹{Math.round(m.flexiAllowance || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-2 bg-emerald-50/50 font-bold text-emerald-900 flex justify-between border-t"><span>Gross Monthly Salary</span><span>₹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Basic Salary (50%)</span><span className="font-semibold">â‚¹{Math.round(m.basicSalary || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>House Rent Allowance (HRA)</span><span className="font-semibold">â‚¹{Math.round(m.hra || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Conveyance Allowance</span><span className="font-semibold">â‚¹{Math.round(m.conveyanceAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Medical Allowance</span><span className="font-semibold">â‚¹{Math.round(m.medicalAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Special / Flexi Allowance</span><span className="font-semibold">â‚¹{Math.round(m.flexiAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-2 bg-emerald-50/50 font-bold text-emerald-900 flex justify-between border-t"><span>Gross Monthly Salary</span><span>â‚¹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}</span></div>
                         </div>
                       </div>
 
@@ -1896,15 +1633,15 @@ export default function AdminDashboard({
                       <div className="border border-gray-200 rounded-lg overflow-hidden">
                         <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
                           <span>Monthly Deductions</span>
-                          <span>Amount (₹)</span>
+                          <span>Amount (â‚¹)</span>
                         </div>
                         <div className="divide-y divide-gray-100 text-xs">
-                          <div className="px-3 py-1.5 flex justify-between"><span>Employee PF (12%)</span><span className="font-semibold text-red-700">₹{Math.round(m.pf || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Professional Tax (PT)</span><span className="font-semibold text-red-700">₹{Math.round(m.pt || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Employee ESI</span><span className="font-semibold text-red-700">₹{Math.round(m.esi || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Income Tax / TDS</span><span className="font-semibold text-red-700">₹{Math.round(m.tds || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between text-gray-400 italic"><span>Employer PF Contribution</span><span>₹{Math.round(m.pfEmployer || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-2 bg-red-50/50 font-bold text-red-900 flex justify-between border-t"><span>Total Monthly Deductions</span><span>₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Employee PF (12%)</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.pf || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Professional Tax (PT)</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.pt || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Employee ESI</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.esi || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Income Tax / TDS</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.tds || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between text-gray-400 italic"><span>Employer PF Contribution</span><span>â‚¹{Math.round(m.pfEmployer || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-2 bg-red-50/50 font-bold text-red-900 flex justify-between border-t"><span>Total Monthly Deductions</span><span>â‚¹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}</span></div>
                         </div>
                       </div>
                     </div>
