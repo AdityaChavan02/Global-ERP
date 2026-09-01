@@ -74,10 +74,10 @@ export function calculateCTCBreakdown(
   const grossMonthly = grossSalary / 12;
   const basicMonthly = basicPlusDa / 12;
   
-  // ESI condition: must not be CONTRACT, and Basic Salary < 21000
+  // ESI condition: must not be CONTRACT, and Basic Salary > 21000
   let esi = 0;
   let esiEmployer = 0;
-  if (options.employmentType !== "CONTRACT" && basicMonthly < 21000) {
+  if (options.employmentType !== "CONTRACT" && basicMonthly > 21000) {
     // 0.75% for employee, 3.25% for employer
     esi = basicMonthly * 0.0075 * 12;
     esiEmployer = basicMonthly * 0.0325 * 12;

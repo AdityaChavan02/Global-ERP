@@ -157,6 +157,7 @@ export default function PayslipGenerationHrms() {
         employeeName: record.form.name || "Employee",
         designation: record.form.designation || "N/A",
         department: record.form.department || "N/A",
+        employmentType: record.form.employmentType,
       },
       payslipMonth,
       payslipYear
@@ -227,6 +228,7 @@ export default function PayslipGenerationHrms() {
             employeeName: record.form.name || "Employee",
             designation: record.form.designation || "N/A",
             department: record.form.department || "N/A",
+            employmentType: record.form.employmentType,
           },
           payslipMonth,
           payslipYear
@@ -284,8 +286,8 @@ export default function PayslipGenerationHrms() {
     setPayslipEpf(Math.round(val * 0.12));
     setPayslipEmployerEpf(Math.round(val * 0.12));
     setPayslipGratuity(Math.round(val * 0.0481));
-    setPayslipEsi(Math.round(val * 0.0075));
-    setPayslipEmployerEsi(Math.round(val * 0.0325));
+    setPayslipEsi(val > 21000 ? Math.round(val * 0.0075) : 0);
+    setPayslipEmployerEsi(val > 21000 ? Math.round(val * 0.0325) : 0);
   };
 
   return (
@@ -420,6 +422,7 @@ export default function PayslipGenerationHrms() {
                             employeeName: record.form.name || "Employee",
                             designation: record.form.designation || "N/A",
                             department: record.form.department || "N/A",
+                            employmentType: record.form.employmentType,
                           },
                           payslipMonth,
                           payslipYear

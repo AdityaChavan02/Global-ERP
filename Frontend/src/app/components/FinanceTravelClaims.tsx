@@ -366,11 +366,7 @@ export default function FinanceTravelClaims() {
       </div>
 
       <main className="flex-1 p-6 lg:p-8 max-w-[1700px] mx-auto w-full space-y-6">
-        <div className="bg-white border border-slate-200 rounded-xl py-3.5 px-6 shadow-sm border-l-4 border-l-[#010073]">
-          <h2 className="text-lg font-bold tracking-wide uppercase text-slate-900">
-            Travel Claims List
-          </h2>
-        </div>
+
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[240px]">
