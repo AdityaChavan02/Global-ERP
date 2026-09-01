@@ -1178,10 +1178,10 @@ export default function AdminDashboard({
                               <div className="flex items-center gap-1.5">
                                 <div>
                                   <span className="font-semibold text-emerald-700 text-xs">
-                                    â‚¹{Number(record.ctcPA).toLocaleString('en-IN')}
+                                    ₹{Number(record.ctcPA).toLocaleString('en-IN')}
                                   </span>
                                   <span className="block text-[10px] text-gray-400">
-                                    â‚¹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
+                                    ₹{Math.round(Number(record.ctcPA) / 12).toLocaleString('en-IN')}/mo
                                   </span>
                                 </div>
                                 {showMasterActions && (
@@ -1564,10 +1564,10 @@ export default function AdminDashboard({
               {/* Input Field */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  Annual CTC PA (in â‚¹)
+                  Annual CTC PA (in ₹)
                 </label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold text-base">â‚¹</span>
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 font-bold text-base">₹</span>
                   <input
                     type="number"
                     value={ctcInput}
@@ -1594,19 +1594,19 @@ export default function AdminDashboard({
                       <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
                         <div className="text-[11px] font-semibold text-emerald-800 uppercase">Gross Monthly</div>
                         <div className="text-lg font-bold text-emerald-900 mt-0.5">
-                          â‚¹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}
+                          ₹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
                         <div className="text-[11px] font-semibold text-red-800 uppercase">Monthly Deductions</div>
                         <div className="text-lg font-bold text-red-900 mt-0.5">
-                          â‚¹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}
+                          ₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
                         <div className="text-[11px] font-semibold text-blue-800 uppercase">Net Monthly Take-Home</div>
                         <div className="text-lg font-bold text-[#010073] mt-0.5">
-                          â‚¹{Math.round(m.netSalary || 0).toLocaleString('en-IN')}
+                          ₹{Math.round(m.netSalary || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
                     </div>
@@ -1617,15 +1617,15 @@ export default function AdminDashboard({
                       <div className="border border-gray-200 rounded-lg overflow-hidden">
                         <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
                           <span>Monthly Earnings</span>
-                          <span>Amount (â‚¹)</span>
+                          <span>Amount (₹)</span>
                         </div>
                         <div className="divide-y divide-gray-100 text-xs">
-                          <div className="px-3 py-1.5 flex justify-between"><span>Basic Salary (50%)</span><span className="font-semibold">â‚¹{Math.round(m.basicSalary || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>House Rent Allowance (HRA)</span><span className="font-semibold">â‚¹{Math.round(m.hra || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Conveyance Allowance</span><span className="font-semibold">â‚¹{Math.round(m.conveyanceAllowance || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Medical Allowance</span><span className="font-semibold">â‚¹{Math.round(m.medicalAllowance || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Special / Flexi Allowance</span><span className="font-semibold">â‚¹{Math.round(m.flexiAllowance || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-2 bg-emerald-50/50 font-bold text-emerald-900 flex justify-between border-t"><span>Gross Monthly Salary</span><span>â‚¹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Basic Salary (50%)</span><span className="font-semibold">₹{Math.round(m.basicSalary || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>House Rent Allowance (HRA)</span><span className="font-semibold">₹{Math.round(m.hra || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Conveyance Allowance</span><span className="font-semibold">₹{Math.round(m.conveyanceAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Medical Allowance</span><span className="font-semibold">₹{Math.round(m.medicalAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Special / Flexi Allowance</span><span className="font-semibold">₹{Math.round(m.flexiAllowance || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-2 bg-emerald-50/50 font-bold text-emerald-900 flex justify-between border-t"><span>Gross Monthly Salary</span><span>₹{Math.round(m.grossSalary || 0).toLocaleString('en-IN')}</span></div>
                         </div>
                       </div>
 
@@ -1633,15 +1633,15 @@ export default function AdminDashboard({
                       <div className="border border-gray-200 rounded-lg overflow-hidden">
                         <div className="bg-gray-100 px-3 py-2 border-b text-xs font-bold text-gray-800 uppercase flex justify-between">
                           <span>Monthly Deductions</span>
-                          <span>Amount (â‚¹)</span>
+                          <span>Amount (₹)</span>
                         </div>
                         <div className="divide-y divide-gray-100 text-xs">
-                          <div className="px-3 py-1.5 flex justify-between"><span>Employee PF (12%)</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.pf || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Professional Tax (PT)</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.pt || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Employee ESI</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.esi || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between"><span>Income Tax / TDS</span><span className="font-semibold text-red-700">â‚¹{Math.round(m.tds || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-1.5 flex justify-between text-gray-400 italic"><span>Employer PF Contribution</span><span>â‚¹{Math.round(m.pfEmployer || 0).toLocaleString('en-IN')}</span></div>
-                          <div className="px-3 py-2 bg-red-50/50 font-bold text-red-900 flex justify-between border-t"><span>Total Monthly Deductions</span><span>â‚¹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Employee PF (12%)</span><span className="font-semibold text-red-700">₹{Math.round(m.pf || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Professional Tax (PT)</span><span className="font-semibold text-red-700">₹{Math.round(m.pt || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Employee ESI</span><span className="font-semibold text-red-700">₹{Math.round(m.esi || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between"><span>Income Tax / TDS</span><span className="font-semibold text-red-700">₹{Math.round(m.tds || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-1.5 flex justify-between text-gray-400 italic"><span>Employer PF Contribution</span><span>₹{Math.round(m.pfEmployer || 0).toLocaleString('en-IN')}</span></div>
+                          <div className="px-3 py-2 bg-red-50/50 font-bold text-red-900 flex justify-between border-t"><span>Total Monthly Deductions</span><span>₹{Math.round((m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0)).toLocaleString('en-IN')}</span></div>
                         </div>
                       </div>
                     </div>
