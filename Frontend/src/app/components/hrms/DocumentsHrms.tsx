@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { FileText, Download, Trash2, Search } from "lucide-react";
 import { hrmsApi, EmployeeDocument, EmployeeDocumentType, DOCUMENT_TYPE_LABELS } from "../../services/hrmsApi";
-import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
+import { getCurrentUser, isHr } from "../../utils/auth";
 
 const DOCUMENT_TYPE_OPTIONS: EmployeeDocumentType[] = [
   "ID_PROOF", "ADDRESS_PROOF", "EDUCATIONAL_CERTIFICATE", "EXPERIENCE_LETTER",
@@ -103,7 +103,7 @@ function DocumentsTable({
 export default function DocumentsHrms() {
   const user = getCurrentUser();
   const empno = user?.employee_id ?? null;
-  const hrOrAdmin = isHrOrAdmin(user);
+  const hrOrAdmin = isHr(user);
 
   const [docs, setDocs] = useState<EmployeeDocument[]>([]);
   const [searchQuery, setSearchQuery] = useState("");

@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { Role } from "@prisma/client";
 import {
     submitMyGrievance,
     listMyGrievancesController,
@@ -7,7 +6,7 @@ import {
     updateGrievanceStatusController,
 } from "../controllers/grievanceController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole, loadEmployeeContext } from "../middleware/rbac";
+import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
 
 const router = Router();
 
@@ -17,8 +16,8 @@ const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 router.post("/grievances", ...globalMiddlewares, submitMyGrievance);
 router.get("/grievances/my-grievances", ...globalMiddlewares, listMyGrievancesController);
 
-// HR/Admin only (spec 5.14): the full triage queue and status transitions.
-router.get("/grievances", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), listAllGrievancesController);
-router.patch("/grievances/:id/status", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), updateGrievanceStatusController);
+// HR only (spec 5.14): the full triage queue and status transitions.
+router.get("/grievances", ...globalMiddlewares, requireHrDepartment, listAllGrievancesController);
+router.patch("/grievances/:id/status", ...globalMiddlewares, requireHrDepartment, updateGrievanceStatusController);
 
 export default router;

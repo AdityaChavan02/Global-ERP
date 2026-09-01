@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { HrmsRequest } from "../middleware/rbac";
+import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { requestCompOffWork, decideCompOffWorkRequest, listCompOffCredits, CompOffValidationError } from "../services/compOffWork.service";
 
 export const requestMyCompOffWork = async (req: HrmsRequest, res: Response) => {
@@ -35,7 +35,7 @@ export const decideCompOffWorkController = async (req: HrmsRequest, res: Respons
         const result = await decideCompOffWorkRequest({
             creditId: id as string,
             decidingEmpno: req.employee.EMPNO,
-            decidingRole: (req.user?.role ?? "EMPLOYEE") as any,
+            decidingRole: (isHrDepartmentUser(req) ? "HR" : "EMPLOYEE") as any,
             decision,
             reason,
         });

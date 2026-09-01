@@ -19,12 +19,17 @@ export function getCurrentUser(): CurrentUser | null {
   }
 }
 
-export function isHrOrAdmin(user: CurrentUser | null): boolean {
-  return user?.role === "HR" || user?.role === "ADMIN";
+export function isHr(user: CurrentUser | null): boolean {
+  return user?.role === "HR" && user.department_id === "dept-hr";
 }
 
-export function isHr(user: CurrentUser | null): boolean {
-  return user?.role === "HR";
+export function isAdmin(user: CurrentUser | null): boolean {
+  return user?.role === "ADMIN" && user.department_id === "dept-admin";
+}
+
+/** Employee Master is the only HRMS view shared with the Admin department. */
+export function canReadEmployeeMaster(user: CurrentUser | null): boolean {
+  return isHr(user) || isAdmin(user);
 }
 
 export function getUserInitials(name?: string): string {

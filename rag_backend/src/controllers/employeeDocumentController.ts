@@ -47,7 +47,7 @@ export const listMyDocuments = async (req: HrmsRequest, res: Response) => {
     return res.status(200).json({ success: true, data: docs });
 };
 
-// HR/Admin only: view or upload on behalf of any employee (spec 5.12 —
+// HR only: view or upload on behalf of any employee (spec 5.12 —
 // personal ID/statutory documents, not manager-visible like leave/attendance).
 export const listDocumentsForEmployee = async (req: HrmsRequest, res: Response) => {
     const { empNo } = req.params;
@@ -78,7 +78,7 @@ export const uploadDocumentForEmployee = async (req: HrmsRequest, res: Response)
     }
 };
 
-// Delete is allowed for the document's own owner or HR/Admin — the target
+// Delete is allowed for the document's own owner or HR — the target
 // EMPNO isn't in the URL (only the document id is), so ownership is checked
 // against the document's own employeeId once it's loaded, not via the usual
 // requireEmployeeOwnership route-param middleware.
@@ -103,7 +103,7 @@ export const deleteDocument = async (req: HrmsRequest, res: Response) => {
     }
 };
 
-// HR/Admin only: org-wide document list (browse view, not one EMPNO at a time).
+// HR only: org-wide document list (browse view, not one EMPNO at a time).
 export const listAllDocuments = async (_req: HrmsRequest, res: Response) => {
     const docs = await listAllEmployeeDocuments();
     return res.status(200).json({ success: true, data: docs });

@@ -66,7 +66,7 @@ export async function createApprovalRequest(params: {
 /**
  * Returns the EMPNOs currently authorized to act on the given stage for the
  * given applicant. MANAGER resolves the applicant's live reportingManagerId
- * (not a snapshot); HR/MANAGEMENT_OVERRIDE resolve to every HR/Admin login
+ * (not a snapshot); HR/MANAGEMENT_OVERRIDE resolve to every HR-department login
  * with a linked Employee record.
  */
 export async function resolveApproverCandidates(applicantId: string, stage: ApprovalStage): Promise<string[]> {
@@ -78,9 +78,9 @@ export async function resolveApproverCandidates(applicantId: string, stage: Appr
         return applicant?.reportingManagerId ? [applicant.reportingManagerId] : [];
     }
 
-    // HR and MANAGEMENT_OVERRIDE are both HR/Admin-actionable stages.
+    // HR and MANAGEMENT_OVERRIDE are both HR-department-actionable stages.
     const hrUsers = await prisma.user.findMany({
-        where: { role: { in: [Role.HR, Role.ADMIN] } },
+        where: { role: Role.HR, department_id: "dept-hr" },
         select: { employee_id: true },
     });
     return Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
@@ -120,13 +120,13 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
         throw new Error("No pending step found for the current stage.");
     }
 
-    const isHrOrAdmin = params.decidingRole === Role.HR || params.decidingRole === Role.ADMIN;
-    if (currentStage === ApprovalStage.MANAGER && !isHrOrAdmin) {
+    const isHr = params.decidingRole === Role.HR;
+    if (currentStage === ApprovalStage.MANAGER && !isHr) {
         const authorized = await resolveApproverCandidates(request.applicantId, ApprovalStage.MANAGER);
         if (!authorized.includes(params.decidingEmpno)) {
             throw new NotAuthorizedApproverError(currentStage);
         }
-    } else if ((currentStage === ApprovalStage.HR || currentStage === ApprovalStage.MANAGEMENT_OVERRIDE) && !isHrOrAdmin) {
+    } else if ((currentStage === ApprovalStage.HR || currentStage === ApprovalStage.MANAGEMENT_OVERRIDE) && !isHr) {
         throw new NotAuthorizedApproverError(currentStage);
     }
 
@@ -198,7 +198,7 @@ export async function getApprovalRequestWithSteps(approvalRequestId: string) {
 /** Pending approval requests where the given employee is currently the
  * resolved approver — used for HR/manager "my approval queue" views. */
 export async function listPendingApprovalsForApprover(empno: string, role: Role): Promise<string[]> {
-    const isHrOrAdmin = role === Role.HR || role === Role.ADMIN;
+    const isHr = role === Role.HR;
     const pendingRequests = await prisma.approvalRequest.findMany({
         where: { status: ApprovalStatus.PENDING },
         select: { id: true, applicantId: true, stages: true, currentStageIndex: true },
@@ -210,7 +210,7 @@ export async function listPendingApprovalsForApprover(empno: string, role: Role)
         if (currentStage === ApprovalStage.MANAGER) {
             const candidates = await resolveApproverCandidates(req.applicantId, ApprovalStage.MANAGER);
             if (candidates.includes(empno)) matches.push(req.id);
-        } else if (isHrOrAdmin) {
+        } else if (isHr) {
             matches.push(req.id);
         }
     }

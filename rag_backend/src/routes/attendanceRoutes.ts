@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { Role } from "@prisma/client";
 import {
     punchInController,
     punchOutController,
@@ -11,7 +10,7 @@ import {
     getOrgDashboardStatsController,
 } from "../controllers/attendanceController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
+import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
 
 const router = Router();
 
@@ -23,12 +22,12 @@ router.post("/attendance/punch-out", ...globalMiddlewares, punchOutController);
 router.get("/attendance/my-records", ...globalMiddlewares, listMyAttendance);
 router.get("/attendance/my-summary", ...globalMiddlewares, getMyAttendanceSummary);
 
-// Manager/HR view of a direct report or, for HR/Admin, any employee.
+// Manager/HR view of a direct report or, for HR, any employee.
 router.get("/employee/:empNo/attendance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), listAttendanceForEmployee);
 router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getAttendanceSummaryForEmployee);
 
-// HR/Admin only: org-wide today's-status report.
-router.get("/attendance/org-overview", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), getOrgAttendanceOverviewController);
-router.get("/attendance/org-dashboard", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), getOrgDashboardStatsController);
+// HR only: org-wide today's-status report.
+router.get("/attendance/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgAttendanceOverviewController);
+router.get("/attendance/org-dashboard", ...globalMiddlewares, requireHrDepartment, getOrgDashboardStatsController);
 
 export default router;

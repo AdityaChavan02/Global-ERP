@@ -7,7 +7,7 @@ import {
 } from "../services/salaryStructure.service";
 import prisma from "../prisma/client";
 
-// HR/Admin only (enforced at route level): create a new salary structure
+// HR only (enforced at route level): create a new salary structure
 // version for an employee. Requires a "reason" whenever a prior structure
 // already exists (HRMS spec 5.3: "require a reason field" when editing).
 export const createSalaryStructureForEmployee = async (req: AuthRequest, res: Response) => {
@@ -43,7 +43,7 @@ export const createSalaryStructureForEmployee = async (req: AuthRequest, res: Re
     }
 };
 
-// HR/Admin (any employee) or the employee themself (own record only) — see
+// HR (any employee) or the employee themself (own record only) — see
 // route-level requireEmployeeOwnership. Never manager-visible, per the
 // RBAC matrix: salary/statutory data is not a "basic field."
 export const getSalaryStructureForEmployee = async (req: AuthRequest, res: Response) => {

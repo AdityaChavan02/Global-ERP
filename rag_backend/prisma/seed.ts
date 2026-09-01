@@ -21,8 +21,8 @@ const departmentsData = [
 ];
 
 const usersData = [
-  { email: "test@example.com", username: "Test User", employee_id: "EMP001", departmentIndex: 0 },
-  { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1 },
+  { email: "test@example.com", username: "Admin User", employee_id: "EMP001", departmentIndex: 0, role: "ADMIN" as const },
+  { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1, role: "HR" as const },
   { email: "export@example.com", username: "Export Manager", employee_id: "EMP003", departmentIndex: 2 },
   { email: "eng1@example.com", username: "Engineer One", employee_id: "EMP004", departmentIndex: 3 },
   { email: "fin1@example.com", username: "Finance One", employee_id: "EMP005", departmentIndex: 4 },
@@ -125,7 +125,9 @@ async function main() {
         where: { email: user.email },
         update: {
           employee_id: user.employee_id,
+          department_id: departmentsData[user.departmentIndex]?.id,
           password_hash: passwordHash,
+          role: user.role ?? "EMPLOYEE",
         },
         create: {
           email: user.email,
@@ -133,6 +135,7 @@ async function main() {
           employee_id: user.employee_id,
           department_id: departmentsData[user.departmentIndex]?.id,
           password_hash: passwordHash,
+          role: user.role ?? "EMPLOYEE",
         },
       })
     )

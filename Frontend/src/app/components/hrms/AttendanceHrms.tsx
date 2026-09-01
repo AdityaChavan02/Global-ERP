@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Search } from "lucide-react";
 import { hrmsApi, AttendanceRecord, AttendanceSummary, OrgAttendanceOverviewRow, HrmsEmployee } from "../../services/hrmsApi";
-import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
+import { getCurrentUser, isHr } from "../../utils/auth";
 
 const PENALTY_STYLES: Record<string, string> = {
   NONE: "bg-muted text-muted-foreground border-border",
@@ -150,7 +150,7 @@ function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loadi
 export default function AttendanceHrms() {
   const user = getCurrentUser();
   const empno = user?.employee_id ?? null;
-  const hrOrAdmin = isHrOrAdmin(user);
+  const hrOrAdmin = isHr(user);
 
   const [today, setToday] = useState<AttendanceRecord | null>(null);
   const [month, setMonth] = useState(currentMonth());

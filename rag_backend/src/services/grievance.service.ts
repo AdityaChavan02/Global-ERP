@@ -47,7 +47,7 @@ export async function submitGrievance(params: { employeeId: string; subject: str
         newValue: { employeeId: params.employeeId, subject: params.subject },
     });
 
-    const hrUsers = await prisma.user.findMany({ where: { role: { in: [Role.HR, Role.ADMIN] } }, select: { employee_id: true } });
+    const hrUsers = await prisma.user.findMany({ where: { role: Role.HR, department_id: "dept-hr" }, select: { employee_id: true } });
     const hrRecipients = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean);
     await Promise.all(
         hrRecipients.map((recipientEmployeeId) =>

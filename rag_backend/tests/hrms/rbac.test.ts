@@ -5,20 +5,23 @@ import {
     getEmployeeAccessLevel,
     requireAuth,
     requireRole,
+    requireHrDepartment,
+    requireEmployeeMasterReadAccess,
     requireEmployeeOwnership,
 } from "../../src/middleware/rbac";
 import { createMockReq, createMockRes } from "../helpers/mockExpress";
 
 describe("RBAC: canAccessEmployeeResource / getEmployeeAccessLevel", () => {
     it("HR can access any employee's resource", () => {
-        const req = createMockReq({ user: { id: 1, role: Role.HR }, employee: null });
+        const req = createMockReq({ user: { id: 1, role: Role.HR, department_id: "dept-hr" }, employee: null });
         expect(canAccessEmployeeResource(req, "EMP999")).toBe(true);
         expect(getEmployeeAccessLevel(req, "EMP999")).toBe("FULL");
     });
 
     it("Admin can access any employee's resource", () => {
-        const req = createMockReq({ user: { id: 1, role: Role.ADMIN }, employee: null });
-        expect(canAccessEmployeeResource(req, "EMP999")).toBe(true);
+        const req = createMockReq({ user: { id: 1, role: Role.ADMIN, department_id: "dept-admin" }, employee: null });
+        expect(canAccessEmployeeResource(req, "EMP999")).toBe(false);
+        expect(getEmployeeAccessLevel(req, "EMP999")).toBe("FULL");
     });
 
     it("an employee can access their own resource", () => {
@@ -57,6 +60,12 @@ describe("RBAC: canAccessEmployeeResource / getEmployeeAccessLevel", () => {
         const req = createMockReq({ user: { id: 4 }, employee: { EMPNO: "EMP1", reportingManagerId: null, status: "ACTIVE" } });
         expect(canAccessEmployeeResource(req, "EMP1")).toBe(true); // self still works
         expect(canAccessEmployeeResource(req, "EMP2")).toBe(false); // but not org-wide access
+    });
+
+    it("does not grant HR-wide access to an HR role assigned to Admin", () => {
+        const req = createMockReq({ user: { id: 1, role: Role.HR, department_id: "dept-admin" }, employee: null });
+        expect(canAccessEmployeeResource(req, "EMP999")).toBe(false);
+        expect(getEmployeeAccessLevel(req, "EMP999")).toBe("NONE");
     });
 });
 
@@ -104,6 +113,31 @@ describe("RBAC middleware: requireRole", () => {
         requireRole(Role.HR)(req, res, () => { nextCalled = true; });
         expect(nextCalled).toBe(false);
         expect(res.statusCode).toBe(401);
+    });
+});
+
+describe("Department-bound privileged access", () => {
+    it("accepts only an HR role assigned to the HR department for HRMS management", () => {
+        const req = createMockReq({ user: { id: 1, role: Role.HR, department_id: "dept-hr" } });
+        const res = createMockRes();
+        let nextCalled = false;
+        requireHrDepartment(req, res, () => { nextCalled = true; });
+        expect(nextCalled).toBe(true);
+    });
+
+    it("rejects an HR role assigned to the Admin department", () => {
+        const req = createMockReq({ user: { id: 1, role: Role.HR, department_id: "dept-admin" } });
+        const res = createMockRes();
+        requireHrDepartment(req, res, () => { });
+        expect(res.statusCode).toBe(403);
+    });
+
+    it("allows Admin to read the shared Employee Master but not HRMS management", () => {
+        const req = createMockReq({ user: { id: 1, role: Role.ADMIN, department_id: "dept-admin" } });
+        const res = createMockRes();
+        let nextCalled = false;
+        requireEmployeeMasterReadAccess(req, res, () => { nextCalled = true; });
+        expect(nextCalled).toBe(true);
     });
 });
 

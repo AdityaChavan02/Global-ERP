@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Search } from "lucide-react";
 import { hrmsApi, Grievance, GrievanceStatus } from "../../services/hrmsApi";
+import { getCurrentUser, isHr } from "../../utils/auth";
 
 function getMyEmpno(): string | null {
   try {
@@ -18,16 +19,6 @@ function getMyEmpno(): string | null {
     return JSON.parse(raw)?.employee_id ?? null;
   } catch {
     return null;
-  }
-}
-
-function getCurrentRole(): "HR" | "ADMIN" | "EMPLOYEE" {
-  try {
-    const raw = localStorage.getItem("user");
-    if (!raw) return "EMPLOYEE";
-    return JSON.parse(raw)?.role ?? "EMPLOYEE";
-  } catch {
-    return "EMPLOYEE";
   }
 }
 
@@ -55,8 +46,7 @@ function isOverdue(g: Grievance): boolean {
 
 export default function GrievanceHrms() {
   const empno = getMyEmpno();
-  const role = getCurrentRole();
-  const isHrOrAdmin = role === "HR" || role === "ADMIN";
+  const isHrUser = isHr(getCurrentUser());
 
   const [myGrievances, setMyGrievances] = useState<Grievance[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -87,7 +77,7 @@ export default function GrievanceHrms() {
   }
 
   async function loadQueue() {
-    if (!isHrOrAdmin) return;
+    if (!isHrUser) return;
     setLoadingQueue(true);
     setQueueError(null);
     try {
@@ -176,7 +166,7 @@ export default function GrievanceHrms() {
       <Tabs defaultValue="mine" className="w-full">
         <TabsList>
           <TabsTrigger value="mine">Raise an Issue</TabsTrigger>
-          {isHrOrAdmin && (
+          {isHrUser && (
             <TabsTrigger value="queue">
               Issue Queue
               {queue.filter((g) => g.status === "OPEN").length > 0 && (
@@ -267,7 +257,7 @@ export default function GrievanceHrms() {
           </Card>
         </TabsContent>
 
-        {isHrOrAdmin && (
+        {isHrUser && (
           <TabsContent value="queue" className="mt-4">
             <Card className="border-border">
               <CardContent className="pt-6">

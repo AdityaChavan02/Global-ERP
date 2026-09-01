@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { LeaveType } from "@prisma/client";
-import { HrmsRequest } from "../middleware/rbac";
+import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import {
     submitLeaveApplication,
     decideLeaveApplication,
@@ -100,7 +100,9 @@ export const decideLeaveApplicationController = async (req: HrmsRequest, res: Re
         const result = await decideLeaveApplication({
             leaveApplicationId: id as string,
             decidingEmpno: req.employee.EMPNO,
-            decidingRole: (req.user?.role ?? "EMPLOYEE") as any,
+            // Only an HR login assigned to dept-hr may use the HR approval
+            // stage.  Every other caller is evaluated solely as a manager.
+            decidingRole: (isHrDepartmentUser(req) ? "HR" : "EMPLOYEE") as any,
             decision,
             reason,
         });
@@ -127,13 +129,13 @@ export const listMyLeaveApplications = async (req: HrmsRequest, res: Response) =
 
 // Reporting-manager / HR queue: applications where the current stage is
 // this person's to act on. Managers see only their own direct reports'
-// requests; HR/Admin see everything at the HR stage.
+// requests; HR sees everything at the HR stage.
 export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response) => {
     if (!req.employee?.EMPNO) {
         return res.status(200).json({ success: true, data: [] });
     }
     const { listPendingApprovalsForApprover } = await import("../services/approvalWorkflow.service");
-    const approvalRequestIds = await listPendingApprovalsForApprover(req.employee.EMPNO, req.user?.role ?? ("EMPLOYEE" as any));
+    const approvalRequestIds = await listPendingApprovalsForApprover(req.employee.EMPNO, isHrDepartmentUser(req) ? "HR" as any : "EMPLOYEE" as any);
     if (approvalRequestIds.length === 0) {
         return res.status(200).json({ success: true, data: [] });
     }
@@ -144,7 +146,7 @@ export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response)
     return res.status(200).json({ success: true, data: applications });
 };
 
-// HR/Admin-only org-wide leave report (spec 5.7.6): browse/report view of
+// HR-only org-wide leave report (spec 5.7.6): browse/report view of
 // every active employee's balance and leave status, distinct from the
 // approval queue below (action-oriented) and from an employee's own leave.
 export const getOrgLeaveOverviewController = async (_req: HrmsRequest, res: Response) => {
@@ -160,6 +162,6 @@ export const listPendingApprovalQueue = async (req: HrmsRequest, res: Response) 
         return res.status(200).json({ success: true, data: [] });
     }
     const { listPendingApprovalItemsForApprover } = await import("../services/approvalWorkflow.service");
-    const items = await listPendingApprovalItemsForApprover(req.employee.EMPNO, req.user?.role ?? ("EMPLOYEE" as any));
+    const items = await listPendingApprovalItemsForApprover(req.employee.EMPNO, isHrDepartmentUser(req) ? "HR" as any : "EMPLOYEE" as any);
     return res.status(200).json({ success: true, data: items });
 };

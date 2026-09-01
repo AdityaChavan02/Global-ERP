@@ -40,9 +40,56 @@ export const requireRole = (...roles: Role[]) => {
 };
 
 /**
+ * Privileged HRMS roles are bound to their owning department.  This keeps a
+ * role from accidentally turning an Admin-department account into an HR
+ * account (or the reverse) when user data is seeded or maintained.
+ */
+export const isHrDepartmentUser = (req: AuthRequest): boolean =>
+    req.user?.role === Role.HR && req.user.department_id === "dept-hr";
+
+export const isAdminDepartmentUser = (req: AuthRequest): boolean =>
+    req.user?.role === Role.ADMIN && req.user.department_id === "dept-admin";
+
+/** HR owns HRMS management functions. */
+export const requireHrDepartment = (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (!req.user?.id) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+    if (!isHrDepartmentUser(req)) {
+        return res.status(403).json({ success: false, message: "This action is available to the HR department only" });
+    }
+    next();
+};
+
+/**
+ * Employee Master is the sole shared HRMS resource: HR can manage it and
+ * Admin can read every row.  Other HRMS resources remain HR-only.
+ */
+export const requireEmployeeMasterReadAccess = (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (!req.user?.id) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+    if (!isHrDepartmentUser(req) && !isAdminDepartmentUser(req)) {
+        return res.status(403).json({ success: false, message: "Employee Master is available to the HR and Admin departments only" });
+    }
+    next();
+};
+
+/** Employee Master list access also preserves the existing manager-only view. */
+export const requireEmployeeMasterListAccess = (req: HrmsRequest, res: Response, next: NextFunction) => {
+    if (!req.user?.id) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+    if (isHrDepartmentUser(req) || isAdminDepartmentUser(req) || (req.directReportEmpnos?.size ?? 0) > 0) {
+        return next();
+    }
+    return res.status(403).json({ success: false, message: "You do not have permission to list employees" });
+};
+
+/**
  * Loads the requesting user's own Employee row (if any) and the EMPNOs of
  * their direct reports, so downstream ownership checks don't each re-query
- * the database. HR/Admin accounts frequently have no Employee row at all
+ * the database. HR accounts frequently have no Employee row at all
  * (they are system/back-office logins, not necessarily onboarded staff) —
  * that is expected, not an error.
  */
@@ -83,7 +130,7 @@ type OwnershipOptions = {
 
 /**
  * Row-level ownership check (HRMS spec Section 3.2):
- *   HR/Admin              -> always allowed
+ *   HR                    -> always allowed
  *   Self                  -> allowed if the resource belongs to the requester
  *   Reporting manager      -> allowed ONLY when allowManagerOfTarget is set
  */
@@ -93,7 +140,7 @@ export const canAccessEmployeeResource = (
     options: OwnershipOptions = {}
 ): boolean => {
     const role: Role = req.user?.role ?? Role.EMPLOYEE;
-    if (role === Role.HR || role === Role.ADMIN) return true;
+    if (role === Role.HR && isHrDepartmentUser(req)) return true;
     if (req.employee?.EMPNO === targetEmpno) return true;
     if (options.allowManagerOfTarget && req.directReportEmpnos?.has(targetEmpno)) return true;
     return false;
@@ -103,7 +150,8 @@ export type EmployeeAccessLevel = "FULL" | "BASIC" | "NONE";
 
 /**
  * Like canAccessEmployeeResource, but also tells the caller HOW MUCH they
- * may see — some HRMS views (Employee Master 5.1) grant a reporting manager
+ * may see — Employee Master grants an Admin-department user full read-only
+ * access, while some HRMS views grant a reporting manager
  * only a "basic fields" subset of a direct report's record, never the full
  * row. Controllers use this to decide which fields to project, not just
  * whether to allow the request through.
@@ -113,7 +161,8 @@ export const getEmployeeAccessLevel = (
     targetEmpno: string
 ): EmployeeAccessLevel => {
     const role: Role = req.user?.role ?? Role.EMPLOYEE;
-    if (role === Role.HR || role === Role.ADMIN) return "FULL";
+    if (role === Role.HR && isHrDepartmentUser(req)) return "FULL";
+    if (role === Role.ADMIN && isAdminDepartmentUser(req)) return "FULL";
     if (req.employee?.EMPNO === targetEmpno) return "FULL";
     if (req.directReportEmpnos?.has(targetEmpno)) return "BASIC";
     return "NONE";
@@ -138,5 +187,29 @@ export const requireEmployeeOwnership = (
             return res.status(403).json({ success: false, message: "You do not have permission to access this resource" });
         }
         next();
+    };
+};
+
+/**
+ * Row-level guard for Employee Master detail reads.  It deliberately adds
+ * Admin to the normal HR/self/manager matrix, but only for this shared
+ * read-only resource; do not reuse it for salary, PII, leave, documents, or
+ * other HRMS data.
+ */
+export const requireEmployeeMasterRecordReadAccess = (
+    paramName: string,
+    options: OwnershipOptions = {}
+) => {
+    return (req: HrmsRequest, res: Response, next: NextFunction) => {
+        const rawParam = req.params[paramName];
+        const targetEmpno = Array.isArray(rawParam) ? rawParam[0] : rawParam;
+        if (!targetEmpno) {
+            return res.status(400).json({ success: false, message: `Missing ${paramName} parameter` });
+        }
+
+        if (isHrDepartmentUser(req) || isAdminDepartmentUser(req)) return next();
+        if (canAccessEmployeeResource(req, targetEmpno, options)) return next();
+
+        return res.status(403).json({ success: false, message: "You do not have permission to access this resource" });
     };
 };

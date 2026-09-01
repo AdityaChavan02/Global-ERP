@@ -1,8 +1,7 @@
 import { Router } from "express";
-import { Role } from "@prisma/client";
 import { listPolicyConfig, updatePolicyConfig } from "../controllers/policyConfigController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole } from "../middleware/rbac";
+import { requireAuth, requireHrDepartment } from "../middleware/rbac";
 
 const router = Router();
 
@@ -13,9 +12,9 @@ const router = Router();
 // this router is mounted at the shared "/api" prefix alongside many others
 // (see app.ts) — an unscoped router.use() here would run for every request
 // that reaches this router regardless of path, including ones meant for
-// routers mounted later (e.g. leave, notifications), 403-ing non-HR/ADMIN
+// routers mounted later (e.g. leave, notifications), 403-ing non-HR
 // users out of completely unrelated endpoints.
-router.use("/policy-config", authMiddleware, requireAuth, requireRole(Role.HR, Role.ADMIN));
+router.use("/policy-config", authMiddleware, requireAuth, requireHrDepartment);
 
 router.get("/policy-config", listPolicyConfig);
 router.put("/policy-config/:key", updatePolicyConfig);

@@ -9,8 +9,7 @@ import {
     sendExportVendorRegistrationLinks,
     sendVendorRegistrationLink,} from "../controllers/mailController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole } from "../middleware/rbac";
-import { Role } from "@prisma/client";
+import { requireAuth, requireHrDepartment } from "../middleware/rbac";
 
 const router = express.Router();
 
@@ -23,8 +22,8 @@ router.post("/mail/welcome", sendWelcome);
 // Route to send password reset email
 router.post("/mail/password-reset", sendPasswordReset);
 
-// Route to send offer letter email — HRMS spec 5.5: HR/Admin only.
-router.post("/mail/offer-letter", authMiddleware, requireAuth, requireRole(Role.HR, Role.ADMIN), sendOfferLetter);
+// Route to send offer letter email — HRMS spec 5.5: HR only.
+router.post("/mail/offer-letter", authMiddleware, requireAuth, requireHrDepartment, sendOfferLetter);
 
 // Route to send employee onboarding email
 router.post("/mail/onboarding", sendOnboarding);

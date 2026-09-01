@@ -28,7 +28,7 @@ import {
   FileSpreadsheet,
   type LucideIcon,
 } from "lucide-react";
-import { CurrentUser, isHrOrAdmin, isHr } from "../utils/auth";
+import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 export interface NavItem {
@@ -74,14 +74,14 @@ export const FINANCE_ITEMS: NavItem[] = [
   { id: "finance-collections", label: "Project Collections", path: "/finance/collections", icon: Landmark, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
 ];
 
-// Organisation-level HR tools: visible to HR/Admin only, under their own
-// sidebar section separate from their personal self-service items.
+// HR manages HRMS tools. Employee Master is the one shared read-only view
+// available to the Admin department as well.
 export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   {
     id: "hr-onboarding-group",
     label: "Onboarding",
     items: [
-      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: isHr },
+      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: canReadEmployeeMaster },
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHr },
       { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHr },
     ]
@@ -111,7 +111,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
 ];
 
 // Personal self-service items: every employee's own HR record, in its own
-// sidebar section. HR/Admin users see this too, separate from the
+// sidebar section. HR users see this too, separate from the
 // organisation-level tools above, even though a couple of pages reuse the
 // same URL and show a "My X" tab alongside the org-wide one.
 export const MY_HR_ITEMS: NavItem[] = [

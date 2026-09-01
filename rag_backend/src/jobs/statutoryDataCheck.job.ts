@@ -29,7 +29,7 @@ export function registerStatutoryDataCheckJob() {
             if (candidates.length === 0) return;
 
             const hrUsers = await prisma.user.findMany({
-                where: { role: { in: [Role.HR, Role.ADMIN] }, employee_id: { not: undefined } },
+                where: { role: Role.HR, department_id: "dept-hr", employee_id: { not: undefined } },
                 select: { employee_id: true },
             });
             const hrEmpnos = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];

@@ -288,7 +288,7 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// Get master employee records. HR/Admin get the full org-wide, searchable
+// Get master employee records. HR and Admin get the full org-wide, searchable
 // list. A plain employee who happens to be a reporting manager gets a
 // read-only, basic-fields-only list scoped to their own direct reports
 // (HRMS spec 5.1 RBAC row) — anyone else gets 403.
@@ -301,9 +301,9 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
     const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
     const skip = Math.max(0, parseInt(offset || "0", 10));
     const role: Role = req.user?.role ?? Role.EMPLOYEE;
-    const isHrOrAdmin = role === Role.HR || role === Role.ADMIN;
+    const isEmployeeMasterReader = role === Role.HR || role === Role.ADMIN;
 
-    if (!isHrOrAdmin && (!req.directReportEmpnos || req.directReportEmpnos.size === 0)) {
+    if (!isEmployeeMasterReader && (!req.directReportEmpnos || req.directReportEmpnos.size === 0)) {
       return res.status(403).json({ success: false, message: "You do not have permission to list employees." });
     }
 
@@ -329,13 +329,13 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
 
     const departmentClause = department ? { department } : {};
 
-    const scopeClause = isHrOrAdmin
+    const scopeClause = isEmployeeMasterReader
       ? {}
       : { EMPNO: { in: Array.from(req.directReportEmpnos!) } };
 
     const where = { ...searchClause, ...statusClause, ...departmentClause, ...scopeClause };
 
-    if (isHrOrAdmin) {
+    if (isEmployeeMasterReader) {
       const [total, employees] = await Promise.all([
         prisma.employee.count({ where }),
         prisma.employee.findMany({ where, orderBy: { EMPNO: "asc" }, skip, take }),
@@ -360,7 +360,7 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
 };
 
 // Fetch a single master employee record by EMPNO. Route-level
-// requireEmployeeOwnership already guarantees the caller is HR/Admin, the
+// route-level access middleware already guarantees the caller is HR/Admin, the
 // employee themself, or (for basic fields) their reporting manager — this
 // handler decides how MUCH of the record to project based on that same
 // access level, and PII fields are always masked (see 3.3 / revealEmployeePiiField).
@@ -393,7 +393,7 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
   }
 };
 
-// Update an employee record by EMPNO. HR/Admin only (enforced at route
+// Update an employee record by EMPNO. HR only (enforced at route
 // level) — Employee Master has no self-edit path; specific downstream
 // resources (leave applications, attachments, etc.) are separately writable
 // by the employee themself.
@@ -514,7 +514,7 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// CSV export of the Employee Master, HR/Admin only. Every cell is passed
+// CSV export of the Employee Master, HR only. Every cell is passed
 // through sanitizeCsvCell to defeat formula injection (a name/designation
 // starting with =, +, -, or @ must not execute as a formula when the export
 // is opened in Excel/Sheets — OWASP-relevant, and explicitly called out in
@@ -574,7 +574,7 @@ export const exportEmployeesCsv = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// Reveal an unmasked PII field (aadhaar or panNo). Self or HR/Admin only
+// Reveal an unmasked PII field (aadhaar or panNo). Self or HR only
 // (route-level requireEmployeeOwnership), rate-limited (route-level
 // createRateLimiter), and every reveal is individually audit-logged —
 // this is a *read* action but must still be logged per Section 8/A09

@@ -51,9 +51,10 @@ import MyDashboardHrms from "./components/hrms/MyDashboardHrms";
 import ExitFormHrms from "./components/hrms/ExitFormHrms";
 import ExitFeedbackHrms from "./components/hrms/ExitFeedbackHrms";
 import ITAssetFormHrms from "./components/hrms/ITAssetFormHrms";
+import { getCurrentUser, isHr } from "./utils/auth";
 
 function HrmsEmployeeMaster() {
-  return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={true} />;
+  return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={isHr(getCurrentUser())} />;
 }
 
 export const router = createBrowserRouter([

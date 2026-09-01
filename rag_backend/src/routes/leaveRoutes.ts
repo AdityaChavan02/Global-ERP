@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { Role } from "@prisma/client";
 import {
     getMyLeaveBalances,
     getLeaveBalancesForEmployee,
@@ -13,7 +12,7 @@ import {
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
+import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
 
 const router = Router();
 
@@ -38,13 +37,13 @@ router.post("/comp-off/request-work", ...globalMiddlewares, requestMyCompOffWork
 router.patch("/comp-off/:id/decide-work", ...globalMiddlewares, decideCompOffWorkController);
 router.get("/comp-off/my-credits", ...globalMiddlewares, listMyCompOffCredits);
 
-// HR/Admin only: view any employee's balance, and enter a past-dated
+// HR only: view any employee's balance, and enter a past-dated
 // regularization on their behalf (never available to the employee themself).
 router.get("/employee/:empNo/leave-balance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getLeaveBalancesForEmployee);
-router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), regularizeLeaveForEmployee);
+router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireHrDepartment, regularizeLeaveForEmployee);
 
-// HR/Admin only: org-wide leave report (browse/report view, not the
+// HR only: org-wide leave report (browse/report view, not the
 // action-oriented approval queue above).
-router.get("/leave/org-overview", ...globalMiddlewares, requireRole(Role.HR, Role.ADMIN), getOrgLeaveOverviewController);
+router.get("/leave/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgLeaveOverviewController);
 
 export default router;

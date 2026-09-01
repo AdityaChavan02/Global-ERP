@@ -12,6 +12,12 @@ async function main() {
     create: { id: "dept-admin", name: "Admin", code: "ADM" },
   });
 
+  await prisma.department.upsert({
+    where: { id: "dept-hr" },
+    update: { name: "HR", code: "HR" },
+    create: { id: "dept-hr", name: "HR", code: "HR" },
+  });
+
   const mgr = await prisma.employee.upsert({
     where: { EMPNO: "EMP-1001" },
     update: {},
@@ -87,13 +93,13 @@ async function main() {
 
   const hrUser = await prisma.user.upsert({
     where: { email: "hr@example.com" },
-    update: { password_hash: hashedPassword, role: Role.HR, department_id: "dept-admin" },
+    update: { password_hash: hashedPassword, role: Role.HR, department_id: "dept-hr" },
     create: {
       email: "hr@example.com",
-      username: "HR Admin",
+      username: "HR User",
       password_hash: hashedPassword,
       employee_id: "EMP-1003",
-      department_id: "dept-admin",
+      department_id: "dept-hr",
       role: Role.HR,
     },
   });

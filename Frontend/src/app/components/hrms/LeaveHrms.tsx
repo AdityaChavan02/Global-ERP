@@ -21,7 +21,7 @@ import {
   PendingApprovalItem,
   OrgLeaveOverviewRow,
 } from "../../services/hrmsApi";
-import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
+import { getCurrentUser, isHr } from "../../utils/auth";
 
 function getMyEmpno(): string | null {
   try {
@@ -54,7 +54,7 @@ const fmt = (d: string) => new Date(d).toLocaleDateString();
 export default function LeaveHrms() {
   const empno = getMyEmpno();
   const user = getCurrentUser();
-  const hrOrAdmin = isHrOrAdmin(user);
+  const hrOrAdmin = isHr(user);
 
   const [orgOverview, setOrgOverview] = useState<OrgLeaveOverviewRow[]>([]);
   const [loadingOrgOverview, setLoadingOrgOverview] = useState(true);

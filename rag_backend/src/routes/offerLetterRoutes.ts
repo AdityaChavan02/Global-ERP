@@ -1,21 +1,21 @@
 import { Router } from "express";
-import { PrismaClient, Role } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import { AuditService } from "../services/audit.service";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
-import { requireAuth, requireRole } from "../middleware/rbac";
+import { requireAuth, requireHrDepartment } from "../middleware/rbac";
 
 const router = Router();
 const prisma = new PrismaClient();
 
-// HRMS spec 5.5: "HR/Admin only — generation and viewing of generated
+// HRMS spec 5.5: HR only — generation and viewing of generated
 // offer letters for any candidate." Applies to all three routes below.
 // Scoped to "/offer-letters" specifically (not a bare router.use) because
 // this router is mounted at the shared "/api" prefix alongside many others
 // (see app.ts) — an unscoped router.use() here would run for every request
 // that reaches this router regardless of path, including ones meant for
-// routers mounted later (e.g. leave, notifications), 403-ing non-HR/ADMIN
+// routers mounted later (e.g. leave, notifications), 403-ing non-HR
 // users out of completely unrelated endpoints.
-router.use("/offer-letters", authMiddleware, requireAuth, requireRole(Role.HR, Role.ADMIN));
+router.use("/offer-letters", authMiddleware, requireAuth, requireHrDepartment);
 
 // Get all offer letters
 router.get("/offer-letters", async (req, res) => {

@@ -35,7 +35,7 @@ function isValidStatus(value: unknown): value is GrievanceStatus {
     return typeof value === "string" && value in GrievanceStatus;
 }
 
-// HR/Admin only: the full queue, optionally filtered by status.
+// HR only: the full queue, optionally filtered by status.
 export const listAllGrievancesController = async (req: HrmsRequest, res: Response) => {
     const { status } = req.query as { status?: string };
     const filter = isValidStatus(status) ? status : undefined;

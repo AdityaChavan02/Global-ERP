@@ -7,6 +7,7 @@ import { calculateCTCBreakdown } from "../utils/ctcCalculator";
 import { getAllESISubmissions, getAllEPFSubmissions, getAllOnboardingSubmissions } from "../services/formSubmissionApi";
 import { getAssetAssignmentByEmployee } from "../services/assetApi";
 import ActivityTimeline from "./ActivityTimeline";
+import { getCurrentUser, isHr } from "../utils/auth";
 const formatValue = (value?: string) => value?.trim() || "Not available";
 
 const initialsFromName = (name?: string) =>
@@ -164,6 +165,7 @@ export default function EmployeeProfile() {
     const [form, setForm] = useState<Partial<EmployeeData>>({});
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const canManageEmployee = isHr(getCurrentUser());
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -216,7 +218,7 @@ export default function EmployeeProfile() {
                                         {employee.updatedBy && <div>Last updated by: {employee.updatedBy}</div>}
                                     </div>
                                 )}
-                                {!isEditing ? (
+                                {canManageEmployee && !isEditing ? (
                                     <button
                                         onClick={() => {
                                             setForm({
@@ -240,7 +242,7 @@ export default function EmployeeProfile() {
                                     >
                                         Edit
                                     </button>
-                                ) : (
+                                ) : canManageEmployee && isEditing ? (
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={async () => {
@@ -274,7 +276,7 @@ export default function EmployeeProfile() {
                                             Cancel
                                         </button>
                                     </div>
-                                )}
+                                ) : null}
                             </div>
                             {saveError && (
                                 <div className="mt-2 text-sm text-red-600">

@@ -5,7 +5,7 @@ import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig, ChartLegend, ChartLegendContent } from "../ui/chart";
 import { FolderKanban, ClipboardCheck, CalendarClock, UserCheck, UserX, CalendarOff, Clock, LogOut, Users, Trophy } from "lucide-react";
-import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
+import { getCurrentUser, isHr } from "../../utils/auth";
 import { hrmsApi, LeaveBalance, LEAVE_TYPE_LABELS, PendingApprovalItem, OrgDashboardStats } from "../../services/hrmsApi";
 import { projectApi, MyProject } from "../../services/projectApi";
 
@@ -95,7 +95,7 @@ const resourceAllocationConfig: ChartConfig = {
 
 export default function DashboardHome() {
   const user = getCurrentUser();
-  const hrOrAdmin = isHrOrAdmin(user);
+  const hrOrAdmin = isHr(user);
 
   const [projects, setProjects] = useState<MyProject[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);

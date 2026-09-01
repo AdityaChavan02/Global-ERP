@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { ShieldCheck, FileText, CheckCircle2 } from "lucide-react";
 import { hrmsApi, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
-import { getCurrentUser, isHrOrAdmin } from "../../utils/auth";
+import { getCurrentUser, isHr } from "../../utils/auth";
 
 function fmt(iso: string): string {
   return new Date(iso).toLocaleString();
@@ -17,7 +17,7 @@ function fmt(iso: string): string {
 
 export default function CompanyPoliciesHrms() {
   const user = getCurrentUser();
-  const hrOrAdmin = isHrOrAdmin(user);
+  const hrOrAdmin = isHr(user);
 
   const [docs, setDocs] = useState<PolicyDocumentWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
