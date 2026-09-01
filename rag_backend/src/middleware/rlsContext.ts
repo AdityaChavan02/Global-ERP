@@ -13,9 +13,11 @@ import { createRlsClient } from "../prisma/rlsClient";
  * other route keeps using the global `prisma` client (which bypasses RLS)
  * so unmigrated features keep working unchanged.
  *
- * If the RLS client can't be constructed (e.g. `RLS_DATABASE_URL` unset),
- * this fails the request rather than silently falling back to the
- * bypass-RLS client — a migrated route must never serve unfiltered data.
+ * During the staged rollout, if `RLS_DATABASE_URL` is not configured the
+ * RLS client transparently falls back to the default (BYPASSRLS) client
+ * and warns once (see rlsClient.ts) so migrated routes keep working
+ * unenforced until the env var is set. A genuine construction failure
+ * (bad URL, unreachable pooler) still fails the request closed.
  */
 export const attachRlsDb = (req: AuthRequest, res: Response, next: NextFunction) => {
     if (!req.user?.id) {
