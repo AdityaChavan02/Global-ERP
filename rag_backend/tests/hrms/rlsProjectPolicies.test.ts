@@ -1,0 +1,127 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { Client } from "pg";
+import { testPrisma } from "../helpers/testDb";
+import { createRlsClient, disconnectRlsClient } from "../../src/prisma/rlsClient";
+import type { RlsClaims } from "../../src/auth/rlsClaims";
+
+/**
+ * Applies the generated Cluster 1 (project) RLS policies to the test DB and
+ * verifies the project-centric visibility rules end to end through the RLS
+ * Prisma client. Requires RLS_DATABASE_URL (erp_app on the test DB).
+ */
+
+const RLS_DIR = join(__dirname, "..", "..", "prisma", "rls", "generated");
+const claims = (o: Partial<RlsClaims>): RlsClaims => ({ empno: "", role: "EMPLOYEE", department_id: "", email: "", ...o });
+
+const PA = "RLSPOL-A";
+const PB = "RLSPOL-B";
+const EMP = "RLSPOL-EMP";
+const MGR = "RLSPOL-MGR";
+
+// Raw pg client: handles multi-statement SQL and $$-quoted function bodies,
+// which Prisma's $executeRawUnsafe (single prepared statement) cannot.
+async function withPg<T>(fn: (c: Client) => Promise<T>): Promise<T> {
+  const c = new Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await c.connect();
+  try { return await fn(c); } finally { await c.end(); }
+}
+async function exec(sqlFile: string) {
+  const sql = readFileSync(join(RLS_DIR, sqlFile), "utf8").split("/* =========================== DOWN")[0];
+  await withPg((c) => c.query(sql));
+}
+async function execDown(sqlFile: string) {
+  const raw = readFileSync(join(RLS_DIR, sqlFile), "utf8");
+  const down = raw.split("/* =========================== DOWN ===========================")[1]?.split("*/")[0];
+  if (down) await withPg((c) => c.query(down)).catch(() => { /* best effort */ });
+}
+
+describe("Cluster 1 project RLS policies", () => {
+  beforeAll(async () => {
+    // clean
+    await testPrisma.pmgBillingCollectionMonth.deleteMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
+    await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgScrumTask.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgProjectAccess.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgProject.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.employee.deleteMany({ where: { EMPNO: { startsWith: "RLSPOL-" } } });
+
+    await testPrisma.employee.create({ data: { EMPNO: MGR, name: "Pol Mgr" } });
+    await testPrisma.employee.create({ data: { EMPNO: EMP, name: "Pol Emp", reportingManagerId: MGR } });
+    for (const p of [PA, PB]) {
+      await testPrisma.pmgProject.create({ data: { id: `rlspol-${p}`, srNo: 1, projectId: p, projectName: p } });
+      await testPrisma.pmgScrumTask.create({ data: { projectId: p, projectName: p, task: `task ${p}`, department: "Architecture", assignedTo: EMP } });
+      const e = await testPrisma.pmgBillingCollectionEntry.create({ data: { projectId: p, projectName: p, portfolio: "Design" } });
+      await testPrisma.pmgBillingCollectionMonth.create({ data: { entryId: e.id, metric: "Billing", month: "JAN-26", amount: 100 } });
+    }
+    // EMP: active Basic grant on PA only
+    await testPrisma.pmgProjectAccess.create({ data: { projectId: PA, employeeId: EMP, visibilityLevel: "Basic", canEdit: false, isActive: true, grantedBy: "test" } });
+
+    await exec("00_helpers.sql");
+    await exec("01_project.sql");
+  });
+
+  afterAll(async () => {
+    await execDown("01_project.sql");
+    await testPrisma.pmgBillingCollectionMonth.deleteMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
+    await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgScrumTask.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgProjectAccess.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgProject.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.employee.deleteMany({ where: { EMPNO: { startsWith: "RLSPOL-" } } });
+    await disconnectRlsClient();
+    await testPrisma.$disconnect();
+  });
+
+  it("employee with a Basic grant sees that project's scrum tasks and no others", async () => {
+    const db = createRlsClient(claims({ role: "EMPLOYEE", empno: EMP }));
+    const tasks = await db.pmgScrumTask.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    expect(tasks.map((t) => t.projectId)).toEqual([PA]);
+  });
+
+  it("Basic grant does NOT expose financial rows", async () => {
+    const db = createRlsClient(claims({ role: "EMPLOYEE", empno: EMP }));
+    const entries = await db.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    expect(entries).toHaveLength(0);
+    const months = await db.pmgBillingCollectionMonth.findMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
+    expect(months).toHaveLength(0);
+  });
+
+  it("raising the grant to Financials exposes billing for that project only", async () => {
+    await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { visibilityLevel: "Financials" } });
+    const db = createRlsClient(claims({ role: "EMPLOYEE", empno: EMP }));
+    const entries = await db.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    expect(entries.map((e) => e.projectId)).toEqual([PA]);
+    const months = await db.pmgBillingCollectionMonth.findMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
+    expect(months).toHaveLength(1);
+    await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { visibilityLevel: "Basic" } });
+  });
+
+  it("no can_edit -> write blocked; granting can_edit -> write allowed", async () => {
+    const db = createRlsClient(claims({ role: "EMPLOYEE", empno: EMP }));
+    await expect(
+      db.pmgScrumTask.create({ data: { projectId: PA, projectName: PA, task: "nope", department: "Architecture", assignedTo: EMP } })
+    ).rejects.toThrow();
+
+    await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { canEdit: true } });
+    const ok = await db.pmgScrumTask.create({ data: { projectId: PA, projectName: PA, task: "yes", department: "Architecture", assignedTo: EMP } });
+    expect(ok.id).toBeTruthy();
+    await testPrisma.pmgScrumTask.delete({ where: { id: ok.id } });
+    await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { canEdit: false } });
+  });
+
+  it("PMG department and ADMIN see every project", async () => {
+    const pmg = createRlsClient(claims({ role: "EMPLOYEE", department_id: "dept-pmg", empno: "SOMEONE" }));
+    const admin = createRlsClient(claims({ role: "ADMIN", empno: "SOMEONE" }));
+    expect((await pmg.pmgScrumTask.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
+    expect((await admin.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
+  });
+
+  it("an inactive grant is ignored", async () => {
+    await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { isActive: false } });
+    const db = createRlsClient(claims({ role: "EMPLOYEE", empno: EMP }));
+    expect(await db.pmgScrumTask.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).toHaveLength(0);
+    await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { isActive: true } });
+  });
+});
