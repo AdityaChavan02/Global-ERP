@@ -1,11 +1,9 @@
 import { Request, Response } from "express";
 import * as bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import prisma from "../prisma/client";
 import { AuditService } from "../services/audit.service";
-
-const JWT_SECRET = process.env.JWT_SECRET || "your_very_secret_key_123";
+import { signAccessToken } from "../auth/rlsClaims";
 
 export const loginUser = async (req: Request, res: Response) => {
     try {
@@ -16,11 +14,7 @@ export const loginUser = async (req: Request, res: Response) => {
             return res.status(401).json({ message: "Invalid email or password" });
         }
 
-        const accessToken = jwt.sign(
-            { id: user.id, email: user.email, employee_id: user.employee_id, department_id: user.department_id, role: user.role },
-            JWT_SECRET,
-            { expiresIn: "15m" }
-        );
+        const accessToken = signAccessToken(user);
 
         const refreshToken = crypto.randomBytes(40).toString('hex');
         const expiresAt = new Date();
@@ -140,11 +134,7 @@ export const refreshUserToken = async (req: Request, res: Response) => {
     await prisma.refreshToken.delete({ where: { id: tokenRecord.id } });
 
     // 2. Generate a new access token
-    const accessToken = jwt.sign(
-        { id: tokenRecord.user.id, email: tokenRecord.user.email, employee_id: tokenRecord.user.employee_id, department_id: tokenRecord.user.department_id, role: tokenRecord.user.role },
-        JWT_SECRET,
-        { expiresIn: "15m" }
-    );
+    const accessToken = signAccessToken(tokenRecord.user);
 
     // 3. Generate a NEW refresh token and reset the 7-day clock
     const newRefreshToken = crypto.randomBytes(40).toString('hex');
