@@ -16,6 +16,11 @@
 
 BEGIN;
 
+-- CREATE ROLE accepts the explicit NO* attributes (Supabase's `postgres`
+-- can create a locked-down role), but ALTER ROLE touching SUPERUSER /
+-- BYPASSRLS / REPLICATION requires the SUPERUSER attribute, which
+-- Supabase's `postgres` does not have. So set the security-sensitive
+-- attributes once at CREATE, and only ever ALTER the login/password.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'erp_app') THEN
@@ -25,11 +30,8 @@ BEGIN
 END
 $$;
 
--- Enforce the intended attributes even if the role already existed, and
--- (re)set the password.
-ALTER ROLE erp_app WITH LOGIN
-  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
-  PASSWORD :'apppw';
+-- (Re)set the password and ensure LOGIN. Safe to re-run.
+ALTER ROLE erp_app WITH LOGIN PASSWORD :'apppw';
 
 -- DML only. No CREATE on the schema, no TRUNCATE / REFERENCES / TRIGGER,
 -- no DDL. RLS policies (added in later phases) do the row-level filtering.
