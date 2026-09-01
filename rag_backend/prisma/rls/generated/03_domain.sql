@@ -134,7 +134,7 @@ CREATE POLICY "inquiry_vendor_assignments_delete" ON "inquiry_vendor_assignments
 -- inquiry_submissions  [DOMAIN]
 ALTER TABLE "inquiry_submissions" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "inquiry_submissions_select" ON "inquiry_submissions";
-CREATE POLICY "inquiry_submissions_select" ON "inquiry_submissions" FOR SELECT USING (EXISTS (SELECT 1 FROM "inquiry_vendor_assignments" pp WHERE pp.id = "inquiry_submissions"."assignmentId" AND (EXISTS (SELECT 1 FROM "export_inquiries" pp WHERE pp.id = pp."inquiryId" AND (rls.dept() = 'dept-export' OR rls.is_admin())))));
+CREATE POLICY "inquiry_submissions_select" ON "inquiry_submissions" FOR SELECT USING (rls.dept() = 'dept-export' OR rls.is_admin());
 DROP POLICY IF EXISTS "inquiry_submissions_insert" ON "inquiry_submissions";
 CREATE POLICY "inquiry_submissions_insert" ON "inquiry_submissions" FOR INSERT WITH CHECK (rls.dept() = 'dept-export' OR rls.is_admin());
 DROP POLICY IF EXISTS "inquiry_submissions_update" ON "inquiry_submissions";

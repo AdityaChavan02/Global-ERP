@@ -29,7 +29,9 @@ function schemaTables(): string[] {
       if (line.trim() === "}") { names.push(cur); cur = null; }
     }
   }
-  names.push("_prisma_migrations");
+  // _prisma_migrations is Prisma-internal: only the migration role (which
+  // bypasses RLS) ever touches it, so it is intentionally left out of the
+  // policy set.
   return names;
 }
 
@@ -150,6 +152,12 @@ function validate(): string[] {
     if (r.category === "EMPLOYEE" && !r.empCol && !r.parent && !r.raw?.select)
       errs.push(`${r.table}: EMPLOYEE rule needs empCol | parent | raw.select`);
     if ((r.selfInsert || r.selfUpdate) && !r.empCol) errs.push(`${r.table}: selfInsert/selfUpdate needs empCol`);
+    if (r.parent) {
+      const pr = RULES.find((x) => x.table === r.parent!.table);
+      if (pr?.parent && !pr.raw?.select) {
+        errs.push(`${r.table}: parent ${r.parent.table} itself has a parent -- the generator's single alias would collide; give ${r.table} a raw.select`);
+      }
+    }
   }
   for (const p of physSet) if (!seen.has(p)) errs.push(`no rule for table: ${p}`);
   return errs;
