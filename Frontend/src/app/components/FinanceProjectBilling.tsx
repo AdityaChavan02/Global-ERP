@@ -9,6 +9,19 @@ import {
   PmgBillingCollectionEntry,
 } from "../services/financeApi";
 import AddBillingRecordModal from "./finance/AddBillingRecordModal";
+import { Card } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
 
 const getMonthStr = (d: Date) => d.toLocaleString("en-US", { month: "short", year: "2-digit" }).toUpperCase().replace(" ", "-");
 const now = new Date();
@@ -71,10 +84,10 @@ export default function FinanceProjectBilling() {
     setEditingEntry(entry);
     setEditOpeningOrder(entry.openingOrder.toString());
     setEditCurrentOpenOrder(entry.currentOpenOrder.toString());
-    
-    const getAmt = (month: string, isActual: boolean) => 
+
+    const getAmt = (month: string, isActual: boolean) =>
       entry.months?.find(m => m.metric === 'Billing' && m.month === month && m.isActual === isActual)?.amount || 0;
-      
+
     setEditLMBudget(getAmt(lastMonthStr, false).toString());
     setEditLMActual(getAmt(lastMonthStr, true).toString());
     setEditNMBudget(getAmt(nextMonthStr, false).toString());
@@ -123,20 +136,20 @@ export default function FinanceProjectBilling() {
     return acc + ytd;
   }, 0);
 
+  const totalLMActual = filteredEntries.reduce((acc, p) => acc + (p.months?.find(m => m.metric === 'Billing' && m.month === lastMonthStr && m.isActual)?.amount || 0), 0);
+  const totalNMBudget = filteredEntries.reduce((acc, p) => acc + (p.months?.find(m => m.metric === 'Billing' && m.month === nextMonthStr && !m.isActual)?.amount || 0), 0);
+
   return (
-    <div className="bg-slate-50 font-sans text-slate-800 min-h-screen flex flex-col">
-      <header className="bg-white border-b border-slate-200 shadow-sm px-6 py-4 flex items-center justify-between">
-        <h1 className="text-lg font-bold text-slate-900 tracking-wide">Project Billing</h1>
+    <div className="bg-background text-foreground min-h-screen flex flex-col">
+      <header className="bg-card border-b border-border px-gutter py-4 flex items-center justify-between">
+        <h1 className="text-page-title text-foreground">Project Billing</h1>
         <div className="flex items-center gap-3">
           {canAddRecord && (
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-1.5 bg-[#010073] text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-[#01005a] transition-colors"
-            >
+            <Button size="sm" onClick={() => setShowAddModal(true)}>
               <Plus className="w-3.5 h-3.5" /> Add Billing Record
-            </button>
+            </Button>
           )}
-          <button onClick={loadData} className="flex items-center gap-1.5 text-slate-500 hover:text-[#010073] text-xs transition-colors">
+          <button onClick={loadData} className="flex items-center gap-1.5 text-muted-foreground hover:text-primary text-caption transition-fast">
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Refreshed {lastRefresh}</span>
           </button>
@@ -152,143 +165,136 @@ export default function FinanceProjectBilling() {
         />
       )}
 
-      <div className="bg-white px-6 py-3 border-b border-slate-200 flex flex-wrap items-center gap-4">
+      <div className="bg-card px-gutter py-3 border-b border-border flex flex-wrap items-center gap-4">
         <div className="relative w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
             type="text" value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)}
             placeholder="Search Project (Name or Code)…"
-            className="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#010073]"
+            className="pl-9 h-9"
           />
         </div>
         {projectSearch && (
-          <button onClick={() => setProjectSearch("")} className="flex items-center gap-1 px-2 py-1 text-xs font-semibold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded border border-slate-200">
+          <Button variant="secondary" size="sm" onClick={() => setProjectSearch("")}>
             <X className="w-3 h-3" /> Clear Filters
-          </button>
+          </Button>
         )}
       </div>
 
-      <main className="flex-1 p-6 lg:p-8 max-w-[1700px] mx-auto w-full space-y-6">
-        
+      <main className="flex-1 p-gutter lg:p-8 max-w-[1700px] mx-auto w-full space-y-6">
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 flex flex-col">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Total {lastMonthStr} Actual</h3>
-            <div className="text-2xl font-extrabold text-[#010073]">
-              ₹{filteredEntries.reduce((acc, p) => acc + (p.months?.find(m => m.metric === 'Billing' && m.month === lastMonthStr && m.isActual)?.amount || 0), 0).toLocaleString("en-IN")}
-            </div>
-          </div>
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 flex flex-col">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Total {nextMonthStr} Budget</h3>
-            <div className="text-2xl font-extrabold text-[#010073]">
-              ₹{filteredEntries.reduce((acc, p) => acc + (p.months?.find(m => m.metric === 'Billing' && m.month === nextMonthStr && !m.isActual)?.amount || 0), 0).toLocaleString("en-IN")}
-            </div>
-          </div>
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 flex flex-col">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Total Actual Billing (YTD)</h3>
-            <div className="text-2xl font-extrabold text-emerald-600">₹{totalActualBillingYTD.toLocaleString("en-IN")}</div>
-          </div>
+          {[
+            { label: `Total ${lastMonthStr} Actual`, value: totalLMActual, tone: "text-primary" },
+            { label: `Total ${nextMonthStr} Budget`, value: totalNMBudget, tone: "text-primary" },
+            { label: "Total Actual Billing (YTD)", value: totalActualBillingYTD, tone: "text-good" },
+          ].map((kpi, i) => (
+            <Card key={kpi.label} className="p-6 gap-2 animate-in-rise" style={{ "--i": i } as React.CSSProperties}>
+              <span className="text-overline">{kpi.label}</span>
+              <span className={`text-metric ${kpi.tone}`}>₹{kpi.value.toLocaleString("en-IN")}</span>
+            </Card>
+          ))}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden">
+        <Card className="p-0 gap-0 overflow-hidden shadow-raised animate-in-rise" style={{ "--i": 3 } as React.CSSProperties}>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left border-r border-slate-200">Project Code</th>
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left border-r border-slate-200">Project Name</th>
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left border-r border-slate-200">{lastMonthStr} Budget (₹)</th>
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left border-r border-slate-200">{lastMonthStr} Actual (₹)</th>
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left border-r border-slate-200">{nextMonthStr} Budget (₹)</th>
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left border-r border-slate-200">{nextMonthStr} Actual (₹)</th>
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left border-r border-slate-200">Actual Billing (YTD)</th>
-                  <th className="px-4 py-3.5 text-[11px] font-bold uppercase text-left">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
+            <Table className="text-caption">
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="text-overline">Project Code</TableHead>
+                  <TableHead className="text-overline">Project Name</TableHead>
+                  <TableHead className="text-overline">{lastMonthStr} Budget (₹)</TableHead>
+                  <TableHead className="text-overline">{lastMonthStr} Actual (₹)</TableHead>
+                  <TableHead className="text-overline">{nextMonthStr} Budget (₹)</TableHead>
+                  <TableHead className="text-overline">{nextMonthStr} Actual (₹)</TableHead>
+                  <TableHead className="text-overline">Actual Billing (YTD)</TableHead>
+                  <TableHead className="text-overline">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredEntries.length === 0 ? (
-                  <tr><td colSpan={8} className="px-4 py-12 text-center text-slate-400 font-semibold">No projects found.</td></tr>
+                  <TableRow>
+                    <TableCell colSpan={8} className="py-12 text-center text-muted-foreground text-label">No projects found.</TableCell>
+                  </TableRow>
                 ) : (
-                  filteredEntries.map((entry, idx) => {
-                    const getAmt = (month: string, isActual: boolean) => 
+                  filteredEntries.map((entry) => {
+                    const getAmt = (month: string, isActual: boolean) =>
                       entry.months?.find(m => m.metric === 'Billing' && m.month === month && m.isActual === isActual)?.amount || 0;
-                    
+
                     const actualBillingYTD = (entry.months?.filter(m => m.metric === 'Billing' && m.isActual) || []).reduce((sum, m) => sum + m.amount, 0);
                     const canEdit = checkCanEdit(entry.projectId);
 
                     return (
-                      <tr key={entry.id} className={`hover:bg-blue-50/50 ${idx % 2 === 0 ? "bg-white" : "bg-slate-50/60"}`}>
-                        <td className="px-4 py-3.5 font-mono font-bold text-[#010073] whitespace-nowrap">{entry.projectId || "—"}</td>
-                        <td className="px-4 py-3.5 font-semibold text-slate-800 whitespace-nowrap">{entry.projectName}</td>
-                        <td className="px-4 py-3.5 font-mono text-slate-600 whitespace-nowrap">{getAmt(lastMonthStr, false).toLocaleString("en-IN")}</td>
-                        <td className="px-4 py-3.5 font-mono font-bold text-emerald-700 whitespace-nowrap">{getAmt(lastMonthStr, true).toLocaleString("en-IN")}</td>
-                        <td className="px-4 py-3.5 font-mono text-slate-600 whitespace-nowrap">{getAmt(nextMonthStr, false).toLocaleString("en-IN")}</td>
-                        <td className="px-4 py-3.5 font-mono font-bold text-emerald-700 whitespace-nowrap">{getAmt(nextMonthStr, true).toLocaleString("en-IN")}</td>
-                        <td className="px-4 py-3.5 font-mono text-amber-700 font-bold whitespace-nowrap">{actualBillingYTD.toLocaleString("en-IN")}</td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <button 
-                            onClick={() => openEdit(entry)} 
-                            className={`flex items-center gap-1 text-xs font-bold ${canEdit ? 'text-indigo-600 hover:text-indigo-800' : 'text-slate-300 cursor-not-allowed'}`}
+                      <TableRow key={entry.id}>
+                        <TableCell className="font-mono font-semibold text-primary whitespace-nowrap">{entry.projectId || "—"}</TableCell>
+                        <TableCell className="font-semibold text-foreground whitespace-nowrap">{entry.projectName}</TableCell>
+                        <TableCell className="tabular text-muted-foreground whitespace-nowrap">{getAmt(lastMonthStr, false).toLocaleString("en-IN")}</TableCell>
+                        <TableCell className="tabular font-semibold text-good whitespace-nowrap">{getAmt(lastMonthStr, true).toLocaleString("en-IN")}</TableCell>
+                        <TableCell className="tabular text-muted-foreground whitespace-nowrap">{getAmt(nextMonthStr, false).toLocaleString("en-IN")}</TableCell>
+                        <TableCell className="tabular font-semibold text-good whitespace-nowrap">{getAmt(nextMonthStr, true).toLocaleString("en-IN")}</TableCell>
+                        <TableCell className="tabular font-semibold text-warn whitespace-nowrap">{actualBillingYTD.toLocaleString("en-IN")}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          <button
+                            onClick={() => openEdit(entry)}
+                            className={`flex items-center gap-1 text-label transition-fast ${canEdit ? 'text-primary hover:opacity-80' : 'text-muted-foreground/50 cursor-not-allowed'}`}
                             title={canEdit ? "Edit Data" : "You do not have edit rights"}
                           >
                             <Edit2 className="w-3.5 h-3.5" /> Edit Data
                           </button>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
       </main>
 
-      {editingEntry && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="bg-white border-b border-slate-200 p-4 flex items-center justify-between">
-              <h3 className="font-bold text-slate-900">Update Project: {editingEntry.projectName}</h3>
-              <button onClick={() => setEditingEntry(null)} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>
+      <Dialog open={!!editingEntry} onOpenChange={(o) => { if (!o) setEditingEntry(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-section">Update Project: {editingEntry?.projectName}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUpdate} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-label">Opening Order (₹)</Label>
+                <Input type="number" className="tabular" value={editOpeningOrder} onChange={e => setEditOpeningOrder(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-label">Current Open Order (₹)</Label>
+                <Input type="number" className="tabular" value={editCurrentOpenOrder} onChange={e => setEditCurrentOpenOrder(e.target.value)} />
+              </div>
             </div>
-            <form onSubmit={handleUpdate} className="p-4 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Opening Order (₹)</label>
-                  <input type="number" value={editOpeningOrder} onChange={e => setEditOpeningOrder(e.target.value)} className="w-full px-3 py-2 border rounded" />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Current Open Order (₹)</label>
-                  <input type="number" value={editCurrentOpenOrder} onChange={e => setEditCurrentOpenOrder(e.target.value)} className="w-full px-3 py-2 border rounded" />
-                </div>
+            <div className="grid grid-cols-2 gap-4 bg-muted/50 p-3 rounded-field border border-border">
+              <div className="space-y-1.5">
+                <Label className="text-label">{lastMonthStr} Budget (₹)</Label>
+                <Input type="number" className="tabular" value={editLMBudget} onChange={e => setEditLMBudget(e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded border">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">{lastMonthStr} Budget (₹)</label>
-                  <input type="number" value={editLMBudget} onChange={e => setEditLMBudget(e.target.value)} className="w-full px-3 py-2 border rounded" />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">{lastMonthStr} Actual (₹)</label>
-                  <input type="number" value={editLMActual} onChange={e => setEditLMActual(e.target.value)} className="w-full px-3 py-2 border rounded" />
-                </div>
+              <div className="space-y-1.5">
+                <Label className="text-label">{lastMonthStr} Actual (₹)</Label>
+                <Input type="number" className="tabular" value={editLMActual} onChange={e => setEditLMActual(e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded border">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">{nextMonthStr} Budget (₹)</label>
-                  <input type="number" value={editNMBudget} onChange={e => setEditNMBudget(e.target.value)} className="w-full px-3 py-2 border rounded" />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">{nextMonthStr} Actual (₹)</label>
-                  <input type="number" value={editNMActual} onChange={e => setEditNMActual(e.target.value)} className="w-full px-3 py-2 border rounded" />
-                </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4 bg-muted/50 p-3 rounded-field border border-border">
+              <div className="space-y-1.5">
+                <Label className="text-label">{nextMonthStr} Budget (₹)</Label>
+                <Input type="number" className="tabular" value={editNMBudget} onChange={e => setEditNMBudget(e.target.value)} />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setEditingEntry(null)} className="px-3 py-1.5 bg-slate-200 font-bold rounded">Cancel</button>
-                <button type="submit" className="px-3 py-1.5 bg-[#010073] text-white font-bold rounded">Save Changes</button>
+              <div className="space-y-1.5">
+                <Label className="text-label">{nextMonthStr} Actual (₹)</Label>
+                <Input type="number" className="tabular" value={editNMActual} onChange={e => setEditNMActual(e.target.value)} />
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button type="button" variant="secondary" onClick={() => setEditingEntry(null)}>Cancel</Button>
+              <Button type="submit">Save Changes</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

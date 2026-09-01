@@ -1,11 +1,22 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { X, UploadCloud, Loader2, FileText, AlertTriangle } from "lucide-react";
+import { UploadCloud, Loader2, FileText, AlertTriangle } from "lucide-react";
 import {
   uploadInvoiceFile,
   confirmInvoiceRecord,
   InvoiceUploadResult,
   PmgBillingCollectionEntry,
 } from "../../services/financeApi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 type RecordType = "BILLING" | "COLLECTION";
 
@@ -104,22 +115,21 @@ export default function AddBillingRecordModal({ recordType, entries, onClose, on
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="bg-white border-b border-slate-200 p-4 flex items-center justify-between">
-          <h3 className="font-bold text-slate-900">Add {label(recordType)} Record</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>
-        </div>
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-lg gap-5">
+        <DialogHeader>
+          <DialogTitle className="text-section">Add {label(recordType)} Record</DialogTitle>
+        </DialogHeader>
 
-        <div className="p-4 space-y-4 text-xs">
+        <div className="space-y-4">
           {/* Drop zone */}
           <div
             onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
             onDragLeave={() => setDragActive(false)}
             onDrop={onDrop}
             onClick={() => inputRef.current?.click()}
-            className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-              dragActive ? "border-[#010073] bg-blue-50" : "border-slate-300 hover:border-slate-400"
+            className={`rounded-card border-2 border-dashed p-6 text-center cursor-pointer transition-base ${
+              dragActive ? "border-primary bg-accent" : "border-border hover:border-muted-foreground/60"
             }`}
           >
             <input
@@ -130,89 +140,87 @@ export default function AddBillingRecordModal({ recordType, entries, onClose, on
               onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
             />
             {scanning ? (
-              <div className="flex flex-col items-center gap-2 text-[#010073]">
+              <div className="flex flex-col items-center gap-2 text-primary">
                 <Loader2 className="w-6 h-6 animate-spin" />
-                <span className="font-semibold">Scanning Document...</span>
+                <span className="text-label">Scanning Document...</span>
               </div>
             ) : fileName ? (
-              <div className="flex flex-col items-center gap-1 text-slate-700">
-                <FileText className="w-6 h-6 text-[#010073]" />
-                <span className="font-semibold">{fileName}</span>
-                <span className="text-slate-400">Click to choose a different file</span>
+              <div className="flex flex-col items-center gap-1 text-foreground">
+                <FileText className="w-6 h-6 text-primary" />
+                <span className="text-label">{fileName}</span>
+                <span className="text-caption">Click to choose a different file</span>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-1 text-slate-500">
+              <div className="flex flex-col items-center gap-1 text-muted-foreground">
                 <UploadCloud className="w-7 h-7" />
-                <span className="font-semibold text-slate-700">Drag an invoice here, or click to browse</span>
-                <span className="text-slate-400">PDF or image</span>
+                <span className="text-label text-foreground">Drag an invoice here, or click to browse</span>
+                <span className="text-caption">PDF or image</span>
               </div>
             )}
           </div>
 
           {ocrNote && (
-            <div className="flex items-start gap-2 text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
+            <div className="flex items-start gap-2 rounded-field border border-warn/30 bg-warn-soft p-2 text-caption text-warn">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{ocrNote}</span>
             </div>
           )}
           {error && (
-            <div className="flex items-start gap-2 text-red-700 bg-red-50 border border-red-200 rounded p-2">
+            <div className="flex items-start gap-2 rounded-field border border-crit/30 bg-crit-soft p-2 text-caption text-crit">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Verification form */}
-          <form onSubmit={handleSave} className="space-y-3">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Project</label>
-              <select
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-                className="w-full px-3 py-2 border rounded bg-white"
-              >
-                <option value="">Select a project…</option>
-                {projectOptions.map((p) => (
-                  <option key={p.id} value={p.id}>{p.id} — {p.name}</option>
-                ))}
-              </select>
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-label">Project</Label>
+              <Select value={projectId} onValueChange={setProjectId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a project…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {projectOptions.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.id} — {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Invoice Number</label>
-                <input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} className="w-full px-3 py-2 border rounded" />
+              <div className="space-y-1.5">
+                <Label className="text-label">Invoice Number</Label>
+                <Input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} />
               </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Date</label>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-3 py-2 border rounded" />
+              <div className="space-y-1.5">
+                <Label className="text-label">Date</Label>
+                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </div>
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Particulars</label>
-              <input value={particulars} onChange={(e) => setParticulars(e.target.value)} className="w-full px-3 py-2 border rounded" />
+            <div className="space-y-1.5">
+              <Label className="text-label">Particulars</Label>
+              <Input value={particulars} onChange={(e) => setParticulars(e.target.value)} />
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Amount (₹)</label>
-              <input type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2 border rounded" />
+            <div className="space-y-1.5">
+              <Label className="text-label">Amount (₹)</Label>
+              <Input type="number" step="0.01" className="tabular" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="px-3 py-1.5 bg-slate-200 font-bold rounded">Cancel</button>
-              <button
-                type="submit"
-                disabled={saving || scanning}
-                className="px-3 py-1.5 bg-[#010073] text-white font-bold rounded disabled:opacity-50 flex items-center gap-1.5"
-              >
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button type="submit" disabled={saving || scanning}>
                 {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Save Record
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </form>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
