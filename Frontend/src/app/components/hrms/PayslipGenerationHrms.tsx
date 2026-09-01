@@ -14,15 +14,12 @@ import {
 } from "../../services/adminApi";
 import { notify } from "../ui/notify";
 
+import { downloadHtmlAsPdf } from "../../utils/pdfUtils";
+
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-const openPrintableWindow = (html: string) => {
-  const win = window.open("", "_blank");
-  if (!win) return false;
-  win.document.write(html);
-  win.document.close();
-  return true;
-};
+// removed openPrintableWindow
+
 
 interface MasterRecord {
   id: string;
@@ -193,7 +190,7 @@ export default function PayslipGenerationHrms() {
         { name: "Employer ESI Contribution", amount: result.employerEsi, ytd: result.fullMonthly.employerEsi * payslipMonth },
       ],
     };
-    openPrintableWindow(buildPayslipHtml(payslipData));
+    downloadHtmlAsPdf(buildPayslipHtml(), Payslip___.pdf);
 
     setPayslipGenerating(record.id);
     try {
@@ -277,7 +274,7 @@ export default function PayslipGenerationHrms() {
         { name: "Employer ESI Contribution", amount: p.employerEsi, ytd: 0 },
       ],
     };
-    openPrintableWindow(buildPayslipHtml(payslipData));
+    downloadHtmlAsPdf(buildPayslipHtml(), Payslip___.pdf);
   };
 
   const handlePayslipBasicChange = (val: number) => {
@@ -862,7 +859,7 @@ export default function PayslipGenerationHrms() {
                         { name: "Employer ESI", amount: Number(payslipEmployerEsi), ytd: Number(payslipEmployerEsiYtd) },
                       ]
                     };
-                    openPrintableWindow(buildPayslipHtml(data));
+                    downloadHtmlAsPdf(buildPayslipHtml(), Payslip___.pdf);
                   } catch (e: any) {
                     setSaveError(e?.message ?? "Failed to save payslip.");
                   } finally {

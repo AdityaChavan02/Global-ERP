@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins, Trash2 } from "lucide-react";
@@ -35,6 +35,7 @@ import RelievingOutput from "./RelievingOutput";
 import { calculateCTCBreakdown } from "../utils/ctcCalculator";
 import { calculatePayslip, formatPayMonth, getDefaultWorkingDays } from "../utils/payslipCalculator";
 import { buildEmployeeFormHtml, buildESIFormHtml, buildEPFFormHtml, buildNominationFormHtml, buildPayslipHtml } from "../utils/hrDocumentBuilders";
+import { downloadHtmlAsPdf } from "../utils/pdfUtils";
 
 
 interface AssetRow {
@@ -258,7 +259,7 @@ export default function AdminDashboard({
       ],
     };
 
-    openPrintableWindow(buildPayslipHtml(payslipData));
+    downloadHtmlAsPdf(buildPayslipHtml(), Payslip.pdf);
   };
 
   // â”€â”€â”€ New Payslip Generation State â”€â”€â”€
@@ -354,7 +355,7 @@ export default function AdminDashboard({
         { name: "Employer ESI Contribution", amount: result.employerEsi, ytd: result.fullMonthly.employerEsi * payslipMonth },
       ],
     };
-    openPrintableWindow(buildPayslipHtml(payslipData));
+    downloadHtmlAsPdf(buildPayslipHtml(), Payslip.pdf);
 
     // Save to backend
     setPayslipGenerating(record.id);
@@ -441,7 +442,7 @@ export default function AdminDashboard({
         { name: "Employer ESI Contribution", amount: p.employerEsi, ytd: 0 },
       ],
     };
-    openPrintableWindow(buildPayslipHtml(payslipData));
+    downloadHtmlAsPdf(buildPayslipHtml(), Payslip.pdf);
   };
   const [offerLettersLoading, setOfferLettersLoading] = useState(false);
   const [relievingFormOpen, setRelievingFormOpen] = useState(false);
