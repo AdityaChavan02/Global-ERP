@@ -128,3 +128,66 @@ export async function togglePmgProjectAccess(
     body: JSON.stringify({ isActive }),
   });
 }
+
+// ─────────────────────────────────────────────────────────────────
+// Invoice OCR — upload a billing/collection document, verify, save
+// ─────────────────────────────────────────────────────────────────
+export interface ExtractedInvoice {
+  invoiceNumber: string | null;
+  date: string | null;
+  particulars: string | null;
+  amount: number | null;
+}
+
+export interface InvoiceUploadResult {
+  success: boolean;
+  ocrError: string | null;
+  documentUrl: string;
+  storagePath: string;
+  extracted: ExtractedInvoice;
+  extractedMetadata: unknown;
+}
+
+/** Multipart upload — cannot go through `request()` (which forces a JSON
+ *  Content-Type); the browser must set the multipart boundary itself. */
+export async function uploadInvoiceFile(file: File): Promise<InvoiceUploadResult> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch("/api/finance/invoice/upload", {
+    method: "POST",
+    body: fd,
+    credentials: "same-origin",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || `Upload failed (${res.status})`);
+  return data as InvoiceUploadResult;
+}
+
+export interface ProjectFinanceRecord {
+  id: string;
+  projectId: string;
+  recordType: "BILLING" | "COLLECTION";
+  invoiceNumber: string | null;
+  date: string;
+  particulars: string | null;
+  amount: number;
+  documentUrl: string | null;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export async function confirmInvoiceRecord(data: {
+  projectId: string;
+  recordType: "BILLING" | "COLLECTION";
+  invoiceNumber?: string | null;
+  date: string;
+  particulars?: string | null;
+  amount: number;
+  documentUrl?: string | null;
+  extractedMetadata?: unknown;
+}): Promise<{ success: boolean; record: ProjectFinanceRecord }> {
+  return request<{ success: boolean; record: ProjectFinanceRecord }>("/finance/invoice/confirm", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
