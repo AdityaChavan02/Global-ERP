@@ -31,7 +31,14 @@ EXPOSE 5000
 # Compile TypeScript to JavaScript
 RUN npx tsc
 
-# Start backend server properly in production
-# Removing `npx prisma generate` from CMD as it's already done during the build phase.
-# Downloading the prisma engine at runtime takes too long and causes Render port scan timeouts.
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
+# Start backend server properly in production.
+# `npx prisma generate` is not in the CMD — it runs during the build phase;
+# downloading the engine at runtime causes Render port-scan timeouts.
+#
+# `migrate deploy` is bounded by `timeout` and its failure does NOT block
+# server start: a migration that hangs (e.g. lock contention with the
+# still-serving old instance during a zero-downtime deploy) must not brick
+# every future deploy. Pending migrations in this repo are also applied by
+# hand (see prisma/migrations/*/RLS_apply.sql), so a skipped run is
+# recoverable; a wedged deploy loop is not.
+CMD ["sh", "-c", "timeout 210 npx prisma migrate deploy || echo '[startup] prisma migrate deploy did not finish cleanly; starting server anyway (apply pending migrations manually)'; exec node dist/server.js"]
