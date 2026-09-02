@@ -67,8 +67,15 @@ section bands, both layouts) + extend its backend, NOT a new component.
       section-header rows, Mechanical sub-discipline bands, reused COMPANY composer
       modal, one-click mark-complete) + sub-dept dashboard (analytics + items
       pending).
-- [ ] **C8** (also: seed a project with Inspections/Materials later — see below) Seed local test data: a Mechanical project with all 5
-      sub-disciplines + revisions; a Utility-only employee, a Mechanical HOD.
+- [x] **C8** ✅ APPLIED TO PROD 2026-09-02 (`c8_prod_seed.sql`). Project 1007
+      (M&M Nagpur): Architecture 7 rows (Tender+GFC), Structural 5, Mechanical 9
+      banded across all 5 sub-disciplines (General/ELV/FireFighting/
+      Instrumentation/Utility), Electrical 3, PHE&FF 3 — 27 drawings, 40
+      revisions, deadline cache recomputed. Sub-discipline test logins:
+      `karan.singh.demo@example.test` = Mechanical/Utility, `sneha.kulkarni.demo@example.test`
+      = Mechanical/ELV (password 123456); `mechanical@globalerp.com` (EMP_MECH_01)
+      = Mechanical HOD, sees all bands. RLS_apply_v2_ownership.sql also applied
+      to prod same day, helpers + Utility band-scoping verified.
 - [x] **C9** ✅ RLS e2e on local test DB: Utility employee sees only Utility
       band; Mechanical HOD (no sub-discipline) sees all bands; PMG sees all
       bands + revisions. project_visible + design_dept_name + design_sub all
@@ -112,8 +119,9 @@ section bands, both layouts) + extend its backend, NOT a new component.
       project-access gate and full visibility; design depts still can't see
       PMG-only data. Was the cause of "add sheet did nothing" (RLS blocked the
       insert, frontend ignored the response). Verified on local test DB.
-      ⚠️ **PROD: apply `prisma/migrations/20260902120000_design_department/RLS_apply_v2_ownership.sql`**
-      (idempotent, no DDL, one txn) after a fresh backup. NOT auto-applied.
+      ✅ APPLIED TO PROD 2026-09-02 (`RLS_apply_v2_ownership.sql`, one txn).
+      Fresh backup taken first: `globalerp-backups/globalerp_public_20260902_163619.dump`
+      (+ schema + rls-schema). Prod helper resolution + Utility band-scoping verified.
 - [x] **PMG Overview redesign** (commit 2865b3e) — War Room Overview tab is now
       a delivery board: KPI row + "Needs PMG attention" panel + per-project
       progress bars (planned vs issued, live from the register). Derived-only,
