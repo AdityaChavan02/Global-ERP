@@ -363,6 +363,97 @@ export default function PMGDashboard() {
     return { totalProjectsCount, totalDrawingsBaseline, critical30DayTarget, activeTasksCount };
   }, [projects, scrumTasks]);
 
+  // ── Project Overview delivery board (derived, read-only) ──
+  // Planned = the PMG baseline on the project record; issued / overdue are
+  // counted live from the drawing register (deliverables) exactly as each
+  // department marks its rows. No new fetch: reuses projects + deliverables
+  // + premortems + wwwItems already loaded above.
+  const overviewBoard = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const isIssued = (s: string) => s === "Issued" || s === "Approved";
+    const DEPTS: { key: string; label: string; field: keyof ProjectOverviewItem }[] = [
+      { key: "Architecture", label: "Architecture", field: "architecture" },
+      { key: "Structural", label: "Structural", field: "structural" },
+      { key: "Mechanical", label: "Mechanical", field: "mechanical" },
+      { key: "Electrical", label: "Electrical", field: "electrical" },
+      { key: "PHE&FF", label: "PHE & FF", field: "pheFf" },
+    ];
+
+    const rows = projects.map((p) => {
+      const projDeliv = deliverables.filter((d) => d.projectId === p.projectId);
+      const disciplines = DEPTS.map((dep) => {
+        const all = projDeliv.filter((d) => d.department === dep.key);
+        const issued = all.filter((d) => isIssued(d.status)).length;
+        const overdue = all.filter(
+          (d) => !isIssued(d.status) && d.deadline && new Date(d.deadline) < today,
+        ).length;
+        const planned = Math.max(Number(p[dep.field]) || 0, all.length);
+        return { ...dep, planned, issued, overdue };
+      });
+      const plannedTotal = disciplines.reduce((n, d) => n + d.planned, 0) || p.totalDrawings || 0;
+      const issuedTotal = disciplines.reduce((n, d) => n + d.issued, 0);
+      const overdueTotal = disciplines.reduce((n, d) => n + d.overdue, 0);
+      const highRisk = premortems.filter((r) => r.projectId === p.projectId && r.severity === "High").length;
+      const pct = plannedTotal > 0 ? Math.round((issuedTotal / plannedTotal) * 100) : 0;
+      const health: "delayed" | "risk" | "ok" =
+        overdueTotal > 0 ? "delayed" : highRisk > 0 ? "risk" : "ok";
+      const nextDl =
+        projDeliv
+          .filter((d) => !isIssued(d.status) && d.deadline && new Date(d.deadline) >= today)
+          .map((d) => d.deadline as string)
+          .sort()[0] || null;
+      return { projectId: p.projectId, projectName: p.projectName, disciplines, plannedTotal, issuedTotal, overdueTotal, pct, health, nextDl };
+    });
+
+    const kpi = {
+      activeProjects: projects.length,
+      delayed: rows.filter((r) => r.health === "delayed").length,
+      atRisk: rows.filter((r) => r.health === "risk").length,
+      issued: rows.reduce((n, r) => n + r.issuedTotal, 0),
+      planned: rows.reduce((n, r) => n + r.plannedTotal, 0),
+      overdue: rows.reduce((n, r) => n + r.overdueTotal, 0),
+      highRisk: premortems.filter((r) => r.severity === "High").length,
+      openRisks: premortems.length,
+    };
+
+    const attention: { kind: "overdue" | "risk" | "action"; title: string; who: string; meta: string }[] = [];
+    for (const d of deliverables) {
+      if (isIssued(d.status) || !d.deadline) continue;
+      const dl = new Date(d.deadline);
+      if (isNaN(dl.getTime()) || dl >= today) continue;
+      const days = Math.round((today.getTime() - dl.getTime()) / 86400000);
+      const proj = projects.find((p) => p.projectId === d.projectId);
+      attention.push({
+        kind: "overdue",
+        title: `${d.drawingNo} ${d.description}`,
+        who: `${proj?.projectName ?? d.projectId} · ${d.department}`,
+        meta: `${days} day${days === 1 ? "" : "s"} overdue`,
+      });
+    }
+    for (const r of premortems) {
+      if (r.severity !== "High") continue;
+      const proj = projects.find((p) => p.projectId === r.projectId);
+      attention.push({
+        kind: "risk",
+        title: r.riskDescription,
+        who: `${proj?.projectName ?? r.projectId} · owner ${r.owner}`,
+        meta: r.targetDate ? `target ${r.targetDate}` : "high severity",
+      });
+    }
+    for (const w of wwwItems) {
+      if (w.status === "Completed" || !w.byWhen) continue;
+      const bw = new Date(w.byWhen);
+      if (isNaN(bw.getTime()) || bw >= today) continue;
+      const days = Math.round((today.getTime() - bw.getTime()) / 86400000);
+      attention.push({ kind: "action", title: w.what, who: `${w.projectName} · ${w.byWho}`, meta: `action ${days}d late` });
+    }
+    const rank = { overdue: 0, risk: 1, action: 2 };
+    attention.sort((a, b) => rank[a.kind] - rank[b.kind]);
+
+    return { rows, kpi, attention };
+  }, [projects, deliverables, premortems, wwwItems]);
+
   // Create Project Action (PM Only)
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1340,134 +1431,127 @@ const generatePresentation = async () => {
             )}
 
             {activeTab === "overview" && (
-            <div className="space-y-6">
-
-
-              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
-                  <div>
-                    <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <Layers className="w-5 h-5 text-primary" /> War Room Project Master Overview
-                    </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Cross-discipline baseline tracking. Click <strong>'+ Create Project'</strong> to initialize auto-generated 4-digit project IDs.
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 bg-primary/5 px-3 py-1.5 rounded-card border border-primary/15 text-xs font-bold text-primary">
-                    <Activity className="w-4 h-4 text-primary" />
-                    <span>Governance Status: 100% Operational</span>
+            <div className="space-y-5">
+              {/* KPI row */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-card border border-border rounded-card p-4">
+                  <div className="text-overline text-muted-foreground">Active projects</div>
+                  <div className="text-metric mt-1.5 tabular">{overviewBoard.kpi.activeProjects}</div>
+                  <div className="text-caption text-muted-foreground mt-1.5">
+                    {overviewBoard.kpi.delayed} delayed, {overviewBoard.kpi.atRisk} at risk
                   </div>
                 </div>
-
-                {/* Project Table */}
-                <div className="overflow-x-auto min-w-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Sr No</TableHead>
-                        <TableHead>Project ID</TableHead>
-                        <TableHead>Project Name</TableHead>
-                        <TableHead>Architecture</TableHead>
-                        <TableHead>Structural</TableHead>
-                        <TableHead>Mechanical</TableHead>
-                        <TableHead>Electrical</TableHead>
-                        <TableHead>PHE & FF</TableHead>
-                        <TableHead className="text-right">Total Drawings</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {projects.map((row, idx) => {
-                        const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture").length;
-                        const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural").length;
-                        const mechCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Mechanical").length;
-                        const elecCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical").length;
-                        const pheFfCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF").length;
-                        const totalCount = archCount + structCount + mechCount + elecCount + pheFfCount;
-                        // Completed = Scrum task is DONE
-                        const isCompleted = (d: any) => {
-                          const task = scrumTasks.find(t => t.deliverableId === d.id);
-                          return task ? task.status === "DONE" : false;
-                        };
-                        const archDone = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture" && isCompleted(d)).length;
-                        const structDone = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural" && isCompleted(d)).length;
-                        const mechDone = deliverables.filter(d => d.projectId === row.projectId && d.department === "Mechanical" && isCompleted(d)).length;
-                        const elecDone = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical" && isCompleted(d)).length;
-                        const pheFfDone = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isCompleted(d)).length;
-                        const totalDone = archDone + structDone + mechDone + elecDone + pheFfDone;
-                        return (
-                        <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
-                          <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
-                          <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                          <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
-
-                          {/* Architecture */}
-                          <TableCell className="py-3.5 px-4">
-                            <div
-                              onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
-                              title="Click to view Architecture deliverables"
-                            >
-                              <span className="font-mono"><span className={archDone === archCount && archCount > 0 ? "text-good" : ""}>{archDone}</span>/{archCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </TableCell>
-
-                          {/* Structural */}
-                          <TableCell className="py-3.5 px-4">
-                            <div
-                              onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
-                              title="Click to view Structural deliverables"
-                            >
-                              <span className="font-mono"><span className={structDone === structCount && structCount > 0 ? "text-good" : ""}>{structDone}</span>/{structCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </TableCell>
-
-                          {/* Mechanical */}
-                          <TableCell className="py-3.5 px-4">
-                            <div
-                              onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
-                              title="Click to view Mechanical deliverables"
-                            >
-                              <span className="font-mono"><span className={mechDone === mechCount && mechCount > 0 ? "text-good" : ""}>{mechDone}</span>/{mechCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </TableCell>
-
-                          {/* Electrical */}
-                          <TableCell className="py-3.5 px-4">
-                            <div
-                              onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
-                              title="Click to view Electrical deliverables"
-                            >
-                              <span className="font-mono"><span className={elecDone === elecCount && elecCount > 0 ? "text-good" : ""}>{elecDone}</span>/{elecCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </TableCell>
-
-                          {/* PHE & FF */}
-                          <TableCell className="py-3.5 px-4">
-                            <div
-                              onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
-                              title="Click to view PHE & FF deliverables"
-                            >
-                              <span className="font-mono"><span className={pheFfDone === pheFfCount && pheFfCount > 0 ? "text-good" : ""}>{pheFfDone}</span>/{pheFfCount}</span>
-                              <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </TableCell>
-
-                          <TableCell className="py-3.5 px-4 font-mono font-bold text-primary text-right"><span className={totalDone === totalCount && totalCount > 0 ? "text-good" : ""}>{totalDone}</span>/{totalCount}</TableCell>
-                        </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                <div className="bg-card border border-border rounded-card p-4">
+                  <div className="text-overline text-muted-foreground">Drawings issued</div>
+                  <div className="text-metric mt-1.5 tabular">
+                    {overviewBoard.kpi.issued}
+                    <span className="text-body text-muted-foreground font-normal"> / {overviewBoard.kpi.planned}</span>
+                  </div>
+                  <div className="mt-1.5">
+                    <Badge variant="success">
+                      {overviewBoard.kpi.planned > 0 ? Math.round((overviewBoard.kpi.issued / overviewBoard.kpi.planned) * 100) : 0}% complete
+                    </Badge>
+                  </div>
                 </div>
+                <div className="bg-card border border-border rounded-card p-4">
+                  <div className="text-overline text-muted-foreground">Overdue drawings</div>
+                  <div className="text-metric mt-1.5 tabular">{overviewBoard.kpi.overdue}</div>
+                  <div className="mt-1.5">
+                    {overviewBoard.kpi.overdue > 0
+                      ? <Badge variant="critical">needs PMG push</Badge>
+                      : <Badge variant="secondary">all clear</Badge>}
+                  </div>
+                </div>
+                <div className="bg-card border border-border rounded-card p-4">
+                  <div className="text-overline text-muted-foreground">Open risks</div>
+                  <div className="text-metric mt-1.5 tabular">{overviewBoard.kpi.openRisks}</div>
+                  <div className="mt-1.5">
+                    {overviewBoard.kpi.highRisk > 0
+                      ? <Badge variant="warning">{overviewBoard.kpi.highRisk} high severity</Badge>
+                      : <Badge variant="secondary">none high</Badge>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Needs PMG attention */}
+              {overviewBoard.attention.length > 0 && (
+                <div className="bg-card border border-border rounded-card overflow-hidden">
+                  <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-primary" />
+                    <span className="text-label font-semibold text-foreground">Needs PMG attention</span>
+                    <span className="text-caption text-muted-foreground">{overviewBoard.attention.length} open</span>
+                  </div>
+                  <div className="divide-y divide-border">
+                    {overviewBoard.attention.slice(0, 8).map((a, i) => {
+                      const Icon = a.kind === "overdue" ? Clock : a.kind === "risk" ? AlertTriangle : ListTodo;
+                      return (
+                        <div key={i} className="px-4 py-2.5 flex items-center gap-3">
+                          <Icon className={`w-4 h-4 shrink-0 ${a.kind === "overdue" ? "text-crit" : "text-warn"}`} />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-caption text-foreground truncate">{a.title}</div>
+                            <div className="text-caption text-muted-foreground truncate">{a.who}</div>
+                          </div>
+                          <span className="text-caption text-muted-foreground whitespace-nowrap">{a.meta}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Project delivery board */}
+              <div className="space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-label font-semibold text-foreground">Project delivery board</span>
+                  <span className="text-caption text-muted-foreground">planned vs issued, live from the register</span>
+                </div>
+                {overviewBoard.rows.map((r) => {
+                  const shades = ["bg-primary", "bg-primary/70", "bg-primary/50", "bg-primary/30", "bg-primary/20"];
+                  return (
+                    <div key={r.projectId} className="bg-card border border-border rounded-card p-4">
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-caption text-primary bg-primary/10 rounded-field px-2 py-0.5">{r.projectId}</span>
+                        <span className="text-section text-foreground">{r.projectName}</span>
+                        <span className="flex-1" />
+                        {r.health === "delayed"
+                          ? <Badge variant="critical">Delayed</Badge>
+                          : r.health === "risk"
+                            ? <Badge variant="warning">At risk</Badge>
+                            : <Badge variant="success">On track</Badge>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-3 text-caption text-muted-foreground">
+                        <span><span className="text-foreground font-semibold tabular">{r.issuedTotal}</span> / {r.plannedTotal} issued</span>
+                        <span><span className="text-foreground font-semibold tabular">{r.pct}%</span> complete</span>
+                        <span className={r.overdueTotal > 0 ? "text-crit font-semibold" : ""}>{r.overdueTotal} overdue</span>
+                        {r.nextDl && <span>next target <span className="text-foreground font-semibold">{r.nextDl}</span></span>}
+                      </div>
+                      <div className="mt-3 h-2 rounded-full overflow-hidden flex bg-muted">
+                        {r.disciplines.map((d, idx) => (
+                          <span
+                            key={d.key}
+                            className={shades[idx]}
+                            style={{ width: `${r.plannedTotal > 0 ? (d.issued / r.plannedTotal) * 100 : 0}%` }}
+                          />
+                        ))}
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
+                        {r.disciplines.map((d, idx) => (
+                          <button
+                            key={d.key}
+                            type="button"
+                            onClick={() => setViewingDeliverables({ projectId: r.projectId, projectName: r.projectName, department: d.key, filterType: "all" })}
+                            className="flex items-center gap-1.5 text-caption text-muted-foreground hover:text-primary transition-fast"
+                            title={`View ${d.label} deliverables`}
+                          >
+                            <span className={`inline-block w-2 h-2 rounded-full ${shades[idx]}`} />
+                            {d.label} <span className="tabular text-foreground">{d.issued}/{d.planned}</span>
+                            {d.overdue > 0 && <span className="text-crit">({d.overdue})</span>}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
