@@ -717,18 +717,27 @@ router.post('/deliverables', async (req: Request, res: Response) => {
       sectionGroup, subDiscipline, totalDeliverables, remarks, createdBy,
     } = req.body;
 
-    if (!drawingNo || !drawingNo.trim() || !description || !description.trim()) {
+    const dept = department || 'Architecture';
+    const isDesignRegister = ['Architecture', 'Structural', 'Mechanical', 'Electrical', 'PHE&FF'].includes(dept);
+
+    // The drawing register is edited as a spreadsheet: a new row starts blank
+    // and is filled in place. Only require drawingNo + description for the
+    // legacy single-form add path (non-design callers).
+    if (!isDesignRegister && (!drawingNo || !drawingNo.trim() || !description || !description.trim())) {
       return res.status(400).json({ success: false, error: 'Drawing number and description are required' });
     }
 
-    const count = await req.db!.pmgDeliverable.count();
-    const dept = department || 'Architecture';
+    // srNo: next within this project + department (falls back to global count).
+    const scoped = projectId
+      ? await req.db!.pmgDeliverable.aggregate({ where: { projectId, department: dept }, _max: { srNo: true } })
+      : null;
+    const nextSrNo = (scoped?._max.srNo ?? (await req.db!.pmgDeliverable.count())) + 1;
 
     const newDeliverable = await req.db!.pmgDeliverable.create({
       data: {
-        srNo: count + 1,
-        drawingNo: drawingNo.trim(),
-        description: description.trim(),
+        srNo: nextSrNo,
+        drawingNo: (drawingNo ?? '').trim(),
+        description: (description ?? '').trim(),
         department: dept,
         projectId: projectId || '1007',
         projectName: projectName || 'M&M Nagpur',
