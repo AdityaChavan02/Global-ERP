@@ -2,7 +2,6 @@ import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useMemo, useEffect } from "react";
 import {
   Building2,
-  ChevronRight,
   Eye,
   Search,
   Layers,
@@ -1494,20 +1493,14 @@ const generatePresentation = async () => {
   return (
     <div className="min-h-screen bg-muted flex flex-col font-sans selection:bg-primary selection:text-primary-foreground">
       {/* ── PMG PROJECT WAR ROOM HEADER ── */}
-      <header className="sticky top-0 z-40 bg-card border-b border-border shadow-sm px-6 py-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-primary/5 rounded-lg flex items-center justify-center border border-primary/15">
-              <Building2 className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-foreground tracking-wide">PMG Project War Room</h1>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-muted-foreground text-caption font-medium uppercase tracking-wider">Project Management & Governance</span>
-                <ChevronRight className="w-3 h-3 text-muted-foreground/70" />
-                <span className="text-primary text-caption font-medium tracking-wide">Control & Execution Hub</span>
-              </div>
-            </div>
+      <header className="sticky top-0 z-40 bg-card border-b border-border px-6 py-4 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-primary/5 rounded-field flex items-center justify-center border border-primary/15">
+            <Building2 className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-page-title text-foreground">PMG Project War Room</h1>
+            <p className="text-caption text-muted-foreground mt-0.5">Project management &amp; governance</p>
           </div>
         </div>
 
@@ -1529,16 +1522,16 @@ const generatePresentation = async () => {
       </header>
 
       {/* ── WAR ROOM NAVIGATION SUB-BAR ── */}
-      <div className="bg-card border-b border-border shadow-sm sticky top-[72px] z-30 overflow-x-auto">
+      <div className="bg-card border-b border-border sticky top-[72px] z-30 overflow-x-auto">
         <div className="max-w-[1600px] mx-auto px-6 flex items-center gap-1">
           {[
-            { id: "overview", label: "Project Overview", icon: Layers, badge: "Master Baseline" },
-            { id: "planning", label: "Delivery Plan", icon: Calendar, badge: "90 / 30 / Week" },
-            { id: "scrum", label: "Weekly Scrum", icon: Kanban, badge: "Sprint Execution" },
-            { id: "www", label: "WWW Sheet", icon: FileCheck, badge: "Action Tracker" },
-            { id: "billing-collection", label: "Billing & Collection", icon: BarChart3, badge: "Financials" },
-            { id: "premortem", label: "Backlog & Premortem", icon: AlertTriangle, badge: "Risk Mitigation" },
-            { id: "vendor-master", label: "Vendor Master Data", icon: UserCheck, badge: "Procurement Registry" },
+            { id: "overview", label: "Project Overview", icon: Layers },
+            { id: "planning", label: "Delivery Plan", icon: Calendar },
+            { id: "scrum", label: "Weekly Scrum", icon: Kanban },
+            { id: "www", label: "WWW Sheet", icon: FileCheck },
+            { id: "billing-collection", label: "Billing & Collection", icon: BarChart3 },
+            { id: "premortem", label: "Backlog & Premortem", icon: AlertTriangle },
+            { id: "vendor-master", label: "Vendor Master Data", icon: UserCheck },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1546,19 +1539,14 @@ const generatePresentation = async () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as WarRoomTab)}
-                className={`flex items-center gap-2 px-4 py-3.5 text-xs font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-3.5 text-label border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? "border-primary text-primary bg-primary/10 font-bold"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
+                    ? "border-primary text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? "text-primary" : "text-muted-foreground/70"}`} />
                 <span>{tab.label}</span>
-                {isActive && (
-                  <span className="text-caption font-extrabold bg-primary text-primary-foreground px-2 py-0.5 rounded-full ml-1 uppercase tracking-wider">
-                    {tab.badge}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -1728,13 +1716,13 @@ const generatePresentation = async () => {
             const DEPTS = ["Architecture", "Structural", "Mechanical", "Electrical", "PHE&FF"];
             return (
               <div className="space-y-6">
-                <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
+                <div className="bg-card rounded-card border border-border p-6 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
                     <div>
-                      <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
+                      <h2 className="text-section text-foreground flex items-center gap-2">
                         <Calendar className="w-5 h-5 text-primary" /> Delivery Plan
                       </h2>
-                      <p className="text-xs text-muted-foreground mt-0.5">
+                      <p className="text-caption text-muted-foreground mt-0.5">
                         Drawings with a target date in the {horizonLabel}, by discipline. Click a number to open the list.
                       </p>
                     </div>
@@ -1800,12 +1788,12 @@ const generatePresentation = async () => {
           {/* 4. WEEKLY SCRUM */}
           {activeTab === "scrum" && (
             <div className="space-y-6">
-              <div className="bg-card rounded-card border border-border shadow-sm p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="bg-card rounded-card border border-border p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <Kanban className="w-5 h-5 text-primary" />
                   <div>
-                    <h2 className="text-sm font-black text-foreground uppercase">War Room Weekly Scrum & Interactive Kanban Board</h2>
-                    <p className="text-caption text-muted-foreground">Live PostgreSQL Backend Synchronization • Add, Edit & Move Sprint Tasks</p>
+                    <h2 className="text-section text-foreground">Weekly Scrum</h2>
+                    <p className="text-caption text-muted-foreground">Add, edit and move sprint tasks. Synced to the backend.</p>
                   </div>
                 </div>
 
@@ -1852,7 +1840,7 @@ const generatePresentation = async () => {
                 {/* TO DO */}
                 <div className="bg-muted/80 border border-border rounded-card p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="text-xs font-black text-foreground uppercase tracking-wider flex items-center gap-2">
+                    <span className="text-overline text-muted-foreground flex items-center gap-2">
                       <ListTodo className="w-4 h-4 text-muted-foreground" /> TO DO
                     </span>
                     <span className="bg-secondary text-foreground text-caption font-bold px-2.5 py-0.5 rounded-full">
@@ -1861,7 +1849,7 @@ const generatePresentation = async () => {
                   </div>
 
                   {filteredScrumTasks.filter((t) => t.status === "TO DO" && (scrumDeptFilter === "All" || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-card border border-border shadow-sm hover:shadow-md transition-all space-y-2.5">
+                    <div key={t.id} className="bg-card p-4 rounded-card border border-border transition-colors space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
                         <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
                         <span className="px-2 py-0.5 bg-muted text-foreground font-semibold rounded">{t.department}</span>
@@ -1877,9 +1865,9 @@ const generatePresentation = async () => {
                 </div>
 
                 {/* DOING */}
-                <div className="bg-primary/5/80 border border-primary/20 rounded-card p-4 flex flex-col gap-3">
+                <div className="bg-primary/5 border border-primary/20 rounded-card p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between pb-2 border-b border-primary/20">
-                    <span className="text-xs font-black text-primary uppercase tracking-wider flex items-center gap-2">
+                    <span className="text-overline text-primary flex items-center gap-2">
                       <Clock className="w-4 h-4 text-primary" /> DOING
                     </span>
                     <span className="bg-primary/20 text-primary text-caption font-bold px-2.5 py-0.5 rounded-full">
@@ -1887,7 +1875,7 @@ const generatePresentation = async () => {
                     </span>
                   </div>
                   {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-card border border-primary/20 shadow-sm space-y-2.5">
+                    <div key={t.id} className="bg-card p-4 rounded-card border border-primary/20 space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
                         <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
                         <span className="px-2 py-0.5 bg-primary/10 text-primary font-semibold rounded">{t.department}</span>
@@ -1904,7 +1892,7 @@ const generatePresentation = async () => {
                 {/* DONE */}
                 <div className="bg-good-soft border border-good/20 rounded-card p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between pb-2 border-b border-good/20">
-                    <span className="text-xs font-black text-good uppercase tracking-wider flex items-center gap-2">
+                    <span className="text-overline text-good flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-good" /> DONE
                     </span>
                     <span className="bg-good/20 text-good text-caption font-bold px-2.5 py-0.5 rounded-full">
@@ -1912,7 +1900,7 @@ const generatePresentation = async () => {
                     </span>
                   </div>
                   {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-card border border-good/20 shadow-sm space-y-2.5 opacity-90">
+                    <div key={t.id} className="bg-card p-4 rounded-card border border-good/20 space-y-2.5 opacity-90">
                       <div className="flex items-center justify-between text-caption">
                         <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
                         <span className="px-2 py-0.5 bg-good-soft text-good font-semibold rounded">{t.department}</span>
@@ -1932,13 +1920,13 @@ const generatePresentation = async () => {
           {/* 5. WWW SHEET (FULL BACKEND CONNECTED & EDITABLE) */}
           {activeTab === "www" && (
             <div className="space-y-6">
-              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
+              <div className="bg-card rounded-card border border-border p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
-                    <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <FileCheck className="w-5 h-5 text-primary" /> War Room Project WWW Sheet
+                    <h2 className="text-section text-foreground flex items-center gap-2">
+                      <FileCheck className="w-5 h-5 text-primary" /> WWW Sheet
                     </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Live PostgreSQL Backend Synchronization • <strong>W</strong>hat, <strong>B</strong>y <strong>W</strong>hen, <strong>B</strong>y <strong>W</strong>ho Action Tracker</p>
+                    <p className="text-caption text-muted-foreground mt-0.5">What, by when, by who. The project action tracker.</p>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -2031,10 +2019,10 @@ const generatePresentation = async () => {
                               });
                               if (overdueItems.length === 0) return null;
                               return (
-                                <div className="bg-card rounded-card border border-crit/20 shadow-sm p-6 space-y-4">
+                                <div className="bg-card rounded-card border border-crit/20 p-6 space-y-4">
                                   <div className="flex items-center justify-between border-b border-crit/20 pb-4">
                                     <div>
-                                      <h2 className="text-base font-black text-crit tracking-wide uppercase flex items-center gap-2">
+                                      <h2 className="text-section text-crit flex items-center gap-2">
                                         <Clock className="w-5 h-5 text-crit" /> Overdue Deliverables Backlog
                                         <span className="ml-2 px-2.5 py-0.5 bg-crit-soft text-crit rounded-full text-caption font-bold">{overdueItems.length} Overdue</span>
                                       </h2>
@@ -2078,7 +2066,7 @@ const generatePresentation = async () => {
                                               </TableCell>
                                               <TableCell className="py-3 px-4 font-mono text-crit font-bold">{dl.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</TableCell>
                                               <TableCell className="py-3 px-4">
-                                                <span className={`px-2.5 py-1 rounded-full text-caption font-black ${
+                                                <span className={`px-2.5 py-1 rounded-full text-caption font-semibold ${
                                                   daysOver >= 7 ? "bg-crit-soft text-crit" : daysOver >= 3 ? "bg-warn-soft text-warn" : "bg-warn-soft text-warn"
                                                 }`}>{daysOver} day{daysOver !== 1 ? "s" : ""}</span>
                                               </TableCell>
@@ -2092,13 +2080,13 @@ const generatePresentation = async () => {
                               );
                             })()}
 
-                    <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
+                    <div className="bg-card rounded-card border border-border p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
-                    <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <AlertTriangle className="w-5 h-5 text-warn" /> War Room Backlog & Premortem Analysis
+                    <h2 className="text-section text-foreground flex items-center gap-2">
+                      <AlertTriangle className="w-5 h-5 text-warn" /> Backlog & Premortem
                     </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Live PostgreSQL Backend Synchronization • Add, Edit & Manage Risk Mitigation Plans</p>
+                    <p className="text-caption text-muted-foreground mt-0.5">Risks, failure modes and mitigation plans.</p>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -2106,10 +2094,6 @@ const generatePresentation = async () => {
                       <Plus className="w-4 h-4" />
                       <span>Add Risk Item</span>
                     </Button>
-                    <div className="flex items-center gap-2 bg-warn-soft px-3 py-2 rounded-card border border-warn/20 text-xs font-bold text-warn">
-                      <ShieldAlert className="w-4 h-4 text-warn" />
-                      <span>Risk Mitigation Hub</span>
-                    </div>
                   </div>
                 </div>
 
@@ -2166,7 +2150,7 @@ const generatePresentation = async () => {
 
           {/* 7. VENDOR MASTER DATA */}
           {activeTab === "vendor-master" && (
-            <div className="bg-card rounded-card border border-border shadow-sm p-6">
+            <div className="bg-card rounded-card border border-border p-6">
               <MasterVendorsTable renderActions={renderActions} />
             </div>
           )}
