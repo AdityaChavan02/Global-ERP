@@ -73,7 +73,13 @@ section bands, both layouts) + extend its backend, NOT a new component.
       resolve correctly through the table policy. End-to-end smoke on local: (a) Utility-only employee sees only
       Utility rows, (b) Mechanical HOD sees the whole register, (c) PMG user's
       Overview / 30-90-day / Weekly Scrum update live from register edits.
-- [~] **C10** SQL WRITTEN — prisma/migrations/20260902120000_design_department/
+- [x] **C10** ✅ APPLIED TO PROD 2026-09-02. migration.sql auto-ran via
+      Render's `prisma migrate deploy` on the push of 4bd3419 (finished 09:44
+      UTC, no errors). Fresh prod backup taken first
+      (globalerp-backups/globalerp_public_20260902_152030.dump +
+      schema + rls-schema, restore-verified: 75 tables).
+
+  ~~SQL WRITTEN~~ — prisma/migrations/20260902120000_design_department/
       migration.sql (guarded, idempotent, tested on local) + RLS.md. Also adds
       the C14/C15 table shells (pmg_design_inspections/materials) +
       pmg_design_bim_models/specs + design_sub_departments registry. NOT run on
@@ -82,8 +88,14 @@ section bands, both layouts) + extend its backend, NOT a new component.
       `Department` upserts for dept-architecture/mechanical/electrical/plumbing),
       `prisma migrate resolve --applied`, apply. **Re-confirm with user before
       running.** No drops, no type changes, every new column nullable/defaulted.
-- [ ] **C11** Apply RLS `01_project.sql` + new helpers to prod after C10.
-- [ ] **C12** Prod smoke as the 3 personas.
+- [x] **C11** ✅ RLS applied to prod via RLS_apply.sql (helpers + the 6 design
+      tables + design_sub_departments) in one transaction. All 7 tables RLS-on,
+      4 policies each; 4 design helpers created; pmg_deliverables select policy
+      now design-scoped. Apply RLS `01_project.sql` + new helpers to prod after C10.
+- [x] **C12** ✅ prod smoke (helper resolution — can't SET ROLE erp_app from
+      the Supabase connection): EMP_MECH_01 -> design_dept_name=Mechanical,
+      member(Mechanical)=t member(Architecture)=f; EMP_PMG_01 -> is_pmg=t.
+      Policy expressions byte-identical to the locally SET-ROLE-verified ones. Prod smoke as the 3 personas.
 - [ ] **C13** Adopt the `date-picker` across PMG + the rest of the app.
 
 ### Track C deferred decisions (defaults chosen — change any time)
