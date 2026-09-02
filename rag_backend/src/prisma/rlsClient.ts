@@ -29,6 +29,26 @@ let baseRlsClient: PrismaClient | null = null;
 let warnedNoRlsUrl = false;
 
 /**
+ * Force `pgbouncer=true` onto a Supabase pooler URL. Prisma uses this flag
+ * to stop relying on persistent server-side prepared statements, which the
+ * transaction-mode pooler (port 6543) silently drops between checkouts —
+ * the cause of `prepared statement "sNN" does not exist`. Harmless on a
+ * direct connection. Applied defensively so a Render env var that omits the
+ * query string still behaves.
+ */
+const forcePgBouncer = (url: string): string => {
+    try {
+        const u = new URL(url);
+        if (u.searchParams.get("pgbouncer") !== "true") {
+            u.searchParams.set("pgbouncer", "true");
+        }
+        return u.toString();
+    } catch {
+        return url;
+    }
+};
+
+/**
  * The shared underlying client for the RLS role. Lazily constructed.
  *
  * Staged rollout: if `RLS_DATABASE_URL` is not configured yet, fall back to
@@ -55,14 +75,26 @@ const getBaseRlsClient = (): PrismaClient => {
         return baseRlsClient;
     }
 
-    baseRlsClient = new PrismaClient({ datasources: { db: { url } } });
+    baseRlsClient = new PrismaClient({ datasources: { db: { url: forcePgBouncer(url) } } });
     return baseRlsClient;
 };
 
 export type RlsClient = ReturnType<typeof buildRlsClient>;
 
 const buildRlsClient = (base: PrismaClient, claims: RlsClaims) => {
-    const claimsJson = JSON.stringify(claims);
+    // Inlined as an escaped SQL literal rather than a bound parameter on
+    // purpose. A parameterised tagged-template ($executeRaw`...${x}`) makes
+    // Prisma allocate a *named* server-side prepared statement ("s54", ...).
+    // Against the Supabase transaction-mode pooler those names do not
+    // survive between pooled checkouts, so a later query on a rotated
+    // backend fails with `prepared statement "sNN" does not exist`
+    // (SQLSTATE 26000). $executeRawUnsafe with no bind params uses the
+    // simple query protocol, which prepares nothing. The value is a
+    // JSON.stringify of a small, server-built claims object (role / empno /
+    // email / department_id); we still double every single quote so a stray
+    // apostrophe in an email or name can never break out of the literal.
+    const claimsLiteral = JSON.stringify(claims).replace(/'/g, "''");
+    const setClaimsSql = `SELECT set_config('request.jwt.claims', '${claimsLiteral}', true)`;
 
     return base.$extends({
         name: "rls-claims",
@@ -73,7 +105,7 @@ const buildRlsClient = (base: PrismaClient, claims: RlsClaims) => {
                 // `true` third arg to set_config makes it transaction-local,
                 // so it is rolled back automatically and never leaks.
                 const [, result] = await base.$transaction([
-                    base.$executeRaw`SELECT set_config('request.jwt.claims', ${claimsJson}, true)`,
+                    base.$executeRawUnsafe(setClaimsSql),
                     query(args),
                 ]);
                 return result;
