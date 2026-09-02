@@ -1,7 +1,10 @@
 import React, { useState } from "react";
-import { X, Upload, CheckCircle2, Loader2 } from "lucide-react";
+import { Upload, CheckCircle2, Loader2 } from "lucide-react";
 import { notify } from "./ui/notify";
 import { uploadFile as uploadToStorage } from "../utils/supabaseStorage";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Label } from "./ui/label";
 
 interface CandidateDocumentsModalProps {
   open: boolean;
@@ -31,8 +34,6 @@ export default function CandidateDocumentsModal({
   });
 
   const [loading, setLoading] = useState(false);
-
-  if (!open) return null;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, type: keyof typeof files) => {
     if (e.target.files && e.target.files[0]) {
@@ -67,7 +68,7 @@ export default function CandidateDocumentsModal({
         panUrl,
         cancelledCheckUrl
       });
-      
+
       notify.success("Documents uploaded successfully!");
       onClose();
     } catch (err: any) {
@@ -78,102 +79,52 @@ export default function CandidateDocumentsModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-card rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/50">
-          <div>
-            <h2 className="text-xl font-bold text-foreground">Upload Documents</h2>
-            <p className="text-sm text-muted-foreground mt-1">Please provide clear copies of your documents</p>
+  const uploadBox = (label: string, type: keyof typeof files) => (
+    <div className="space-y-2">
+      <Label className="text-label">{label}</Label>
+      <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-border border-dashed rounded-card hover:bg-muted transition-colors">
+        <div className="space-y-1 text-center">
+          <Upload className="mx-auto h-12 w-12 text-muted-foreground/70" />
+          <div className="flex text-body text-muted-foreground justify-center">
+            <label className="relative cursor-pointer bg-card rounded-field font-medium text-primary hover:text-primary/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
+              <span>Upload a file</span>
+              <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, type)} accept=".pdf,image/*" />
+            </label>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 text-muted-foreground/70 hover:text-foreground hover:bg-muted rounded-full transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-6">
-          
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-foreground">Aadhar Card *</label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-border border-dashed rounded-lg hover:bg-muted transition-colors">
-              <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-muted-foreground/70" />
-                <div className="flex text-sm text-muted-foreground justify-center">
-                  <label className="relative cursor-pointer bg-card rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
-                    <span>Upload a file</span>
-                    <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'aadhar')} accept=".pdf,image/*" />
-                  </label>
-                </div>
-                <p className="text-xs text-muted-foreground">{files.aadhar ? files.aadhar.name : "PNG, JPG, PDF up to 10MB"}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-foreground">PAN Card *</label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-border border-dashed rounded-lg hover:bg-muted transition-colors">
-              <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-muted-foreground/70" />
-                <div className="flex text-sm text-muted-foreground justify-center">
-                  <label className="relative cursor-pointer bg-card rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
-                    <span>Upload a file</span>
-                    <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'pan')} accept=".pdf,image/*" />
-                  </label>
-                </div>
-                <p className="text-xs text-muted-foreground">{files.pan ? files.pan.name : "PNG, JPG, PDF up to 10MB"}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-foreground">Cancelled Check *</label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-border border-dashed rounded-lg hover:bg-muted transition-colors">
-              <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-muted-foreground/70" />
-                <div className="flex text-sm text-muted-foreground justify-center">
-                  <label className="relative cursor-pointer bg-card rounded-md font-medium text-primary hover:text-blue-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
-                    <span>Upload a file</span>
-                    <input type="file" className="sr-only" onChange={(e) => handleFileChange(e, 'cancelledCheck')} accept=".pdf,image/*" />
-                  </label>
-                </div>
-                <p className="text-xs text-muted-foreground">{files.cancelledCheck ? files.cancelledCheck.name : "PNG, JPG, PDF up to 10MB"}</p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-border bg-muted/50 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
-            disabled={loading}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={loading || !files.aadhar || !files.pan || !files.cancelledCheck}
-            className="flex items-center gap-2 px-6 py-2 text-sm font-medium text-primary-foreground bg-primary border border-transparent rounded-lg hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4" />
-            )}
-            {loading ? "Uploading..." : "Submit Documents"}
-          </button>
+          <p className="text-caption text-muted-foreground">{files[type] ? files[type]!.name : "PNG, JPG, PDF up to 10MB"}</p>
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-section">Upload Documents</DialogTitle>
+          <p className="text-body text-muted-foreground mt-1">Please provide clear copies of your documents</p>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {uploadBox("Aadhar Card *", "aadhar")}
+          {uploadBox("PAN Card *", "pan")}
+          {uploadBox("Cancelled Check *", "cancelledCheck")}
+        </div>
+
+        <DialogFooter className="gap-3 sm:gap-3">
+          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={loading || !files.aadhar || !files.pan || !files.cancelledCheck}
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+            {loading ? "Uploading..." : "Submit Documents"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

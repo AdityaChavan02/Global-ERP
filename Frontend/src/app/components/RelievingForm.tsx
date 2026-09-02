@@ -1,6 +1,10 @@
 import { useRef, useState } from "react";
-import { Briefcase, X } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import { useFormNavigation } from "../hooks/useFormNavigation";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 interface RelievingFormProps {
     onClose: () => void;
@@ -30,17 +34,14 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
     };
 
     return (
-        <div ref={containerRef} className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-card rounded-2xl shadow-xl w-full max-w-3xl my-8" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between px-6 py-4 border-b border-border rounded-t-2xl" style={{ backgroundColor: "#010073" }}>
-                    <h2 className="text-xl font-semibold text-primary-foreground">Relieving Letter Template</h2>
-                    <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-card/10 text-primary-foreground transition-colors">
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
+        <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+            <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle className="text-section">Relieving Letter Template</DialogTitle>
+                </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                <form ref={containerRef} onSubmit={handleSubmit} className="space-y-6">
+                    <div className="flex items-center gap-2 text-label text-primary">
                         <Briefcase className="w-4 h-4" />
                         Employee Details
                     </div>
@@ -56,14 +57,13 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                             { label: "Reporting Manager *", key: "reportingManager", type: "text", placeholder: "Enter reporting manager" },
                             { label: "Reason / Remarks", key: "reason", type: "text", placeholder: "Optional reason or remarks" },
                         ].map((field) => (
-                            <div key={field.key} className={field.key === "reason" ? "md:col-span-2" : ""}>
-                                <label className="block text-sm font-medium text-foreground mb-1.5">{field.label}</label>
-                                <input
+                            <div key={field.key} className={field.key === "reason" ? "md:col-span-2 space-y-1.5" : "space-y-1.5"}>
+                                <Label className="text-label">{field.label}</Label>
+                                <Input
                                     type={field.type}
                                     required={field.key !== "reason"}
                                     value={(formData as any)[field.key]}
                                     onChange={(e) => set(field.key, e.target.value)}
-                                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                                     placeholder={field.placeholder}
                                 />
                             </div>
@@ -71,15 +71,15 @@ export default function RelievingForm({ onClose, onSubmit }: RelievingFormProps)
                     </div>
 
                     <div className="flex gap-3 pt-2">
-                        <button type="button" onClick={onClose} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors">
+                        <Button type="button" variant="outline" onClick={onClose} className="flex-1">
                             Cancel
-                        </button>
-                        <button type="submit" className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors" style={{ backgroundColor: "#010073" }}>
+                        </Button>
+                        <Button type="submit" className="flex-1">
                             Generate Relieving Letter
-                        </button>
+                        </Button>
                     </div>
                 </form>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
