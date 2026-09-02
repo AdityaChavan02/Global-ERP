@@ -98,6 +98,26 @@ section bands, both layouts) + extend its backend, NOT a new component.
       the Supabase connection): EMP_MECH_01 -> design_dept_name=Mechanical,
       member(Mechanical)=t member(Architecture)=f; EMP_PMG_01 -> is_pmg=t.
       Policy expressions byte-identical to the locally SET-ROLE-verified ones. Prod smoke as the 3 personas.
+- [x] **C7b** (2026-09-02) Drawing Register rebuilt as an editable spreadsheet
+      (commit f5ebd33): matches sample-drawing-register.xlsx — Architecture =
+      Tender+Schematic+GFC, others GFC only; inline-editable Drawing No /
+      Description / Remarks / Total / Status / revision dates; full-width
+      renameable section headers with per-section "Add drawing"; "New section"
+      from the footer; "+" on a family header adds an empty revision column;
+      footer rollup. Add-sheet modal removed. Every write surfaces rejections.
+- [x] **C7c RLS ownership fix** (commit c97c77f) — the drawing register is now
+      OWNED by the design department: a design HOD/member reads+writes their own
+      department's rows on EVERY project with no pmg_project_access grant
+      (Mechanical still banded by design_sub_discipline). PMG keeps its
+      project-access gate and full visibility; design depts still can't see
+      PMG-only data. Was the cause of "add sheet did nothing" (RLS blocked the
+      insert, frontend ignored the response). Verified on local test DB.
+      ⚠️ **PROD: apply `prisma/migrations/20260902120000_design_department/RLS_apply_v2_ownership.sql`**
+      (idempotent, no DDL, one txn) after a fresh backup. NOT auto-applied.
+- [x] **PMG Overview redesign** (commit 2865b3e) — War Room Overview tab is now
+      a delivery board: KPI row + "Needs PMG attention" panel + per-project
+      progress bars (planned vs issued, live from the register). Derived-only,
+      no logic change.
 - [~] **C13** DatePicker adopted in the PMG/Finance/Design cluster:
       DepartmentDeliverablesSchedule, DepartmentScrumBoard, PMGFinancialTracker,
       AddBillingRecordModal, FinanceDashboard, FinanceTravelClaims,
