@@ -1,5 +1,3 @@
-import { randomUUID } from "crypto";
-
 const ESCALATION_DEPARTMENTS = [
   { srNo: "A", department: "Owners" },
   { srNo: "B", department: "Director" },
@@ -26,58 +24,47 @@ const normalizeEscalationRows = (formData: any) => {
   });
 };
 
+// Uses Prisma model methods rather than $executeRaw. Parameterised raw
+// statements allocate named server-side prepared statements ("sNN"), which
+// the Supabase transaction-mode pooler drops between checkouts -- inside the
+// interactive $transaction this runs in, that surfaced as
+// `prepared statement "sNN" does not exist` (SQLSTATE 26000) on vendor
+// registration submit. Model calls go through Prisma's pooler-safe path.
 export const syncVendorEscalationContacts = async (prisma: any, registrationRequestId: string, formData: any) => {
   const rows = normalizeEscalationRows(formData);
   if (!rows) return;
 
-  await prisma.$executeRaw`
-    DELETE FROM "vendor_escalation_contacts"
-    WHERE "registration_request_id" = ${registrationRequestId}::uuid
-  `;
+  await prisma.vendorEscalationContact.deleteMany({
+    where: { registrationRequestId },
+  });
 
-  for (const row of rows) {
-    await prisma.$executeRaw`
-      INSERT INTO "vendor_escalation_contacts" (
-        "id",
-        "registration_request_id",
-        "sr_no",
-        "department",
-        "name_of_person",
-        "designation",
-        "email_id",
-        "mobile_no",
-        "sort_order",
-        "updated_at"
-      )
-      VALUES (
-        ${randomUUID()}::uuid,
-        ${registrationRequestId}::uuid,
-        ${row.srNo},
-        ${row.department},
-        ${row.nameOfPerson},
-        ${row.designation},
-        ${row.emailId},
-        ${row.mobileNo},
-        ${row.sortOrder},
-        NOW()
-      )
-    `;
-  }
+  await prisma.vendorEscalationContact.createMany({
+    data: rows.map((row) => ({
+      registrationRequestId,
+      srNo: row.srNo,
+      department: row.department,
+      nameOfPerson: row.nameOfPerson,
+      designation: row.designation,
+      emailId: row.emailId,
+      mobileNo: row.mobileNo,
+      sortOrder: row.sortOrder,
+    })),
+  });
 };
 
 export const getVendorEscalationContacts = async (prisma: any, registrationRequestId: string): Promise<any[]> => {
-  return prisma.$queryRaw`
-    SELECT
-      "sr_no" AS "srNo",
-      "department",
-      "name_of_person" AS "nameOfPerson",
-      "designation",
-      "email_id" AS "emailId",
-      "mobile_no" AS "mobileNo"
-    FROM "vendor_escalation_contacts"
-    WHERE "registration_request_id" = ${registrationRequestId}::uuid
-    ORDER BY "sort_order" ASC, "sr_no" ASC
-  `;
+  return prisma.vendorEscalationContact.findMany({
+    where: { registrationRequestId },
+    orderBy: [{ sortOrder: "asc" }, { srNo: "asc" }],
+    select: {
+      srNo: true,
+      department: true,
+      nameOfPerson: true,
+      designation: true,
+      emailId: true,
+      mobileNo: true,
+    },
+  });
 };
 
 export const withEscalationMatrix = (registrationData: any, escalationContacts: any[]) => {
