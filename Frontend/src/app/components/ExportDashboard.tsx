@@ -55,7 +55,7 @@ const logisticsModes = [
 const seaAirServiceOptions = ["CHA", "Freight Forwarder", "CHA cum Freight-forwarder"];
 const seaOnlyServiceOptions = ["CFS"];
 const inputClass = "w-full rounded-field border border-border px-3 py-2 text-label focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20";
-const labelClass = "mb-1 block text-overline font-semibold uppercase tracking-wide text-muted-foreground";
+const labelClass = "mb-1 block text-label text-muted-foreground";
 const primaryButtonClass = "inline-flex items-center gap-2 rounded-field bg-primary px-4 py-2 text-label font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60";
 const mutedButtonClass = "inline-flex items-center gap-2 rounded-field border border-border bg-card px-4 py-2 text-label font-semibold text-foreground hover:bg-muted";
 
@@ -397,30 +397,28 @@ export default function ExportDashboard() {
 
     return (
         <div className="bg-muted">
-            <div className="bg-primary shadow-sm">
+            <div className="bg-card border-b border-border">
                 <div className="mx-auto flex max-w-7xl items-center px-4 py-4 sm:px-6 lg:px-8">
-                    <div className="text-primary-foreground font-semibold">Export Department Workflow</div>
+                    <h1 className="text-page-title text-foreground">Export Department</h1>
                 </div>
-                <div className="border-t border-card/10">
-                    <div className="mx-auto flex max-w-7xl gap-1 px-4 sm:px-6 lg:px-8">
-                        {[
-                            { key: "onboarding", label: "Vendor Onboarding", icon: ClipboardList },
-                            { key: "master", label: "Vendor Master Data", icon: Building2 },
-                            { key: "rejected", label: "Rejected Vendors", icon: Ban },
-                            { key: "inquiry", label: "Inquiry Forms", icon: FileText },
-                            { key: "audit_logs", label: "Audit Logs", icon: ShieldCheck },
-                        ].map(({ key, label, icon: Icon }) => (
-                            <button
-                                key={key}
-                                type="button"
-                                onClick={() => setActiveTab(key as any)}
-                                className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition-colors ${activeTab === key ? "border-card text-primary-foreground" : "border-transparent text-primary-foreground/70 hover:text-primary-foreground"}`}
-                            >
-                                <Icon className="h-4 w-4" />
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+                <div className="mx-auto flex max-w-7xl gap-1 px-4 sm:px-6 lg:px-8 overflow-x-auto">
+                    {[
+                        { key: "onboarding", label: "Vendor Onboarding", icon: ClipboardList },
+                        { key: "master", label: "Vendor Master Data", icon: Building2 },
+                        { key: "rejected", label: "Rejected Vendors", icon: Ban },
+                        { key: "inquiry", label: "Inquiry Forms", icon: FileText },
+                        { key: "audit_logs", label: "Audit Logs", icon: ShieldCheck },
+                    ].map(({ key, label, icon: Icon }) => (
+                        <button
+                            key={key}
+                            type="button"
+                            onClick={() => setActiveTab(key as any)}
+                            className={`flex items-center gap-2 border-b-2 px-3 py-3 text-label whitespace-nowrap transition-colors ${activeTab === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+                        >
+                            <Icon className={`h-4 w-4 ${activeTab === key ? "text-primary" : "text-muted-foreground/70"}`} />
+                            {label}
+                        </button>
+                    ))}
                 </div>
             </div>
 
@@ -534,8 +532,8 @@ export default function ExportDashboard() {
                         {/* Analytics Grid */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-6">
                             {/* Chart 1: Vendor Distribution by Mode */}
-                            <div className="bg-card rounded-card border border-border shadow-sm p-6">
-                                <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">Vendor Distribution by Mode</h3>
+                            <div className="bg-card rounded-card border border-border p-6">
+                                <h3 className="text-label text-foreground mb-4">Vendor Distribution by Mode</h3>
                                 <ChartContainer
                                     config={{
                                         Sea: { label: "Sea", color: "var(--chart-1)" },
@@ -567,8 +565,8 @@ export default function ExportDashboard() {
                             </div>
 
                             {/* Chart 2: Inquiry Status Pipeline */}
-                            <div className="bg-card rounded-card border border-border shadow-sm p-6">
-                                <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">Inquiry Status Pipeline</h3>
+                            <div className="bg-card rounded-card border border-border p-6">
+                                <h3 className="text-label text-foreground mb-4">Inquiry Status Pipeline</h3>
                                 <ChartContainer
                                     config={{
                                         count: { label: "Count", color: "var(--chart-1)" }
@@ -868,7 +866,7 @@ function CreateInquiryModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="max-h-[95vh] w-full max-w-6xl overflow-y-auto rounded-card bg-card shadow-2xl">
+            <div className="max-h-[95vh] w-full max-w-6xl overflow-y-auto rounded-card bg-card shadow-overlay">
                 <div className="sticky top-0 z-10 flex items-center justify-between bg-primary px-6 py-4 text-primary-foreground">
                     <h2 className="text-xl font-bold">Create New Inquiry</h2>
                     <button onClick={onClose} className="text-2xl text-primary-foreground hover:text-muted-foreground/50">x</button>
@@ -892,14 +890,14 @@ function CreateInquiryModal({
                 >
                     {/* FORM TYPE SELECTOR */}
                     <div>
-                        <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Form / Inquiry Type</label>
+                        <label className="mb-1 block text-label text-muted-foreground">Form / Inquiry Type</label>
                         <div className="flex gap-3">
                             {[
                                 { value: 'OCEAN_FREIGHT', label: 'Ocean Freight Inquiry' },
                                 { value: 'PACKING_LABELLING_WH_RFQ', label: 'Packing, Labelling & Warehouse RFQ' },
                                 { value: 'AIR_FREIGHT', label: 'Air Freight Inquiry' },
                             ].map((opt) => (
-                                <label key={opt.value} className={`flex flex-1 cursor-pointer items-center gap-2 rounded-field border-2 px-4 py-3 text-sm font-semibold transition-colors ${selectedFormType === opt.value ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:border-border'}`}>
+                                <label key={opt.value} className={`flex flex-1 cursor-pointer items-center gap-2 rounded-field border px-4 py-3 text-sm font-semibold transition-colors ${selectedFormType === opt.value ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:border-border'}`}>
                                     <input type="radio" name="formType" value={opt.value} checked={selectedFormType === opt.value} onChange={() => setSelectedFormType(opt.value as any)} className="accent-primary" />
                                     {opt.label}
                                 </label>
@@ -911,7 +909,7 @@ function CreateInquiryModal({
                     {selectedFormType === 'OCEAN_FREIGHT' && (<>
                         {/* A. INQUIRY DETAILS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">A. INQUIRY DETAILS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">A. INQUIRY DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <input type="text" placeholder="Inquiry Ref. No. (auto-generated)" value={sA.inquiryRefNo || ''} disabled className={inputClass + ' bg-muted text-muted-foreground cursor-not-allowed'} />
                                 <input type="text" placeholder="Service Type (Inquiry Type)" value={sA.serviceType || ''} onChange={(e) => setA('serviceType', e.target.value)} className={inputClass} />
@@ -931,7 +929,7 @@ function CreateInquiryModal({
 
                         {/* B. ROUTING DETAILS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">B. ROUTING DETAILS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">B. ROUTING DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <PortSearchInput value={sB.placeOfReceipt || ''} onChange={(v) => setB('placeOfReceipt', v)} placeholder="Place of Receipt" className={inputClass} />
                                 <PortSearchInput value={sB.placeOfDelivery || ''} onChange={(v) => setB('placeOfDelivery', v)} placeholder="Place of Delivery" className={inputClass} />
@@ -954,7 +952,7 @@ function CreateInquiryModal({
 
                         {/* C. CARGO & CONTAINER DETAILS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">C. CARGO {"&"} CONTAINER DETAILS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">C. CARGO {"&"} CONTAINER DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3 mb-4">
                                 <textarea placeholder="1. Commodity Description" value={sC.commodityDescription || ''} onChange={(e) => setC('commodityDescription', e.target.value)} rows={2} className={`col-span-2 ${inputClass}`} />
                                 <HsCodeSearchInput value={sC.hsCode || ''} onChange={(v) => setC('hsCode', v)} className={inputClass} />
@@ -1112,7 +1110,7 @@ function CreateInquiryModal({
                     {selectedFormType === 'PACKING_LABELLING_WH_RFQ' && (<>
                         {/* A. INQUIRY DETAILS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">A. INQUIRY DETAILS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">A. INQUIRY DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <input type="text" placeholder="Inquiry Ref. No. (auto-generated)" disabled className={inputClass + ' bg-muted text-muted-foreground cursor-not-allowed col-span-2'} />
                                 <input type="text" placeholder="Shipment Reference" value={rfqData.sectionA.shipmentReference} onChange={(e) => setRfqA('shipmentReference', e.target.value)} className={inputClass} />
@@ -1146,7 +1144,7 @@ function CreateInquiryModal({
 
                         {/* B. CARGO & PACKING SPECIFICATIONS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">B. CARGO &amp; PACKING SPECIFICATIONS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">B. CARGO &amp; PACKING SPECIFICATIONS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <textarea placeholder="Commodity Description" value={rfqData.sectionB.commodityDescription} onChange={(e) => setRfqB('commodityDescription', e.target.value)} rows={2} className={`col-span-2 ${inputClass}`} />
                                 <input type="number" min="0" placeholder="Total Quantity" value={rfqData.sectionB.totalQuantity} onChange={(e) => setRfqB('totalQuantity', e.target.value)} className={inputClass} />
@@ -1208,7 +1206,7 @@ function CreateInquiryModal({
 
                         {/* C. LABELLING SPECIFICATIONS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">C. LABELLING SPECIFICATIONS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">C. LABELLING SPECIFICATIONS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Label Type / Format</label>
@@ -1275,7 +1273,7 @@ function CreateInquiryModal({
 
                         {/* D. STORAGE REQUIREMENTS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">D. STORAGE REQUIREMENTS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">D. STORAGE REQUIREMENTS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <input type="number" min="0" placeholder="Total Area Required (sq.ft.)" value={rfqData.sectionD.totalArea} onChange={(e) => setRfqD('totalArea', e.target.value)} className={inputClass} />
                                 <input type="number" min="0" placeholder="Total Volume (CBM)" value={rfqData.sectionD.totalVolume} onChange={(e) => setRfqD('totalVolume', e.target.value)} className={inputClass} />
@@ -1325,7 +1323,7 @@ function CreateInquiryModal({
                     {selectedFormType === 'AIR_FREIGHT' && (<>
                         {/* A. INQUIRY DETAILS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">A. INQUIRY DETAILS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">A. INQUIRY DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <input type="text" placeholder="Inquiry Ref. No. (auto-generated)" disabled
                                     className={inputClass + ' bg-muted text-muted-foreground cursor-not-allowed col-span-2'} />
@@ -1388,7 +1386,7 @@ function CreateInquiryModal({
 
                         {/* B. AIR FREIGHT CARGO DETAILS */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">B. AIR FREIGHT CARGO DETAILS</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">B. AIR FREIGHT CARGO DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 {/* Commodity — searchable datalist */}
                                 <div className="col-span-2">
@@ -1439,7 +1437,7 @@ function CreateInquiryModal({
 
                         {/* C. ROUTING & SCHEDULE */}
                         <div>
-                            <h3 className="mb-3 border-b pb-2 text-base font-bold text-primary">C. ROUTING &amp; SCHEDULE</h3>
+                            <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">C. ROUTING &amp; SCHEDULE</h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Airport of Origin</label>
@@ -1517,7 +1515,7 @@ function CreateInquiryModal({
                     {/* COMMON SELECT VENDORS SECTION */}
                     <div className="mt-6 border-t pt-6">
                         <div className="mb-3 flex items-center justify-between">
-                            <h3 className="text-base font-bold text-primary">SELECT VENDORS</h3>
+                            <h3 className="text-section text-foreground">Select vendors</h3>
                             <div className="flex items-center gap-2">
                                 <label className="text-sm font-medium text-foreground">Filter by Mode:</label>
                                 <select
@@ -1561,7 +1559,7 @@ function CreateInquiryModal({
    ═══════════════════════════════════════════════════════════════════════════ */
 const SField: React.FC<{ label: string; value?: any; wide?: boolean }> = ({ label, value, wide }) => (
     <div className={wide ? "col-span-2 md:col-span-4" : ""}>
-        <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground/70 mb-0.5">{label}</p>
+        <p className="text-caption text-muted-foreground mb-0.5">{label}</p>
         <p className="text-sm text-foreground font-medium break-words">
             {Array.isArray(value) ? value.join(", ") || "—" : (value ?? "—") === "" ? "—" : String(value ?? "—")}
         </p>
@@ -1570,7 +1568,7 @@ const SField: React.FC<{ label: string; value?: any; wide?: boolean }> = ({ labe
 
 const SSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
     <div className="mb-5">
-        <div className="bg-primary text-primary-foreground px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t mb-0">
+        <div className="bg-muted border border-border border-b-0 rounded-t px-4 py-2.5 text-label text-foreground mb-0">
             {title}
         </div>
         <div className="border border-t-0 border-border rounded-b p-4 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
@@ -1585,7 +1583,7 @@ const ChargeTable: React.FC<{ title: string; charges: any; heads: { sno: number;
     if (!charges) return null;
     return (
         <div className="mb-5">
-            <div className="bg-primary text-primary-foreground px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t">{title}</div>
+            <div className="bg-muted border border-border border-b-0 rounded-t px-4 py-2.5 text-label text-foreground">{title}</div>
             <div className="overflow-x-auto border border-t-0 border-border rounded-b">
                 <table className="w-full text-xs">
                     <thead className="bg-muted">
@@ -1618,7 +1616,7 @@ const ChargeTable: React.FC<{ title: string; charges: any; heads: { sno: number;
                         })}
                         {/* totals */}
                         {(charges.totalUsd || charges.totalInr || charges.totalAmount) && (
-                            <tr className="bg-primary text-primary-foreground font-bold">
+                            <tr className="bg-muted text-foreground">
                                 <td className="px-3 py-2" colSpan={2 + extraCols.length}>TOTAL</td>
                                 <td className="px-3 py-2">{charges.totalCurrency || "—"}</td>
                                 <td className="px-3 py-2">{charges.totalUsd || "—"}</td>
@@ -1652,7 +1650,7 @@ const OceanChargeTable: React.FC<{ charges: any }> = ({ charges }) => {
     ];
     return (
         <div className="mb-5">
-            <div className="bg-primary text-primary-foreground px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t">D. Rate Quotation</div>
+            <div className="bg-muted border border-border border-b-0 rounded-t px-4 py-2.5 text-label text-foreground">D. Rate Quotation</div>
             <div className="overflow-x-auto border border-t-0 border-border rounded-b">
                 <table className="w-full text-xs">
                     <thead className="bg-muted">
@@ -1684,7 +1682,7 @@ const OceanChargeTable: React.FC<{ charges: any }> = ({ charges }) => {
                             );
                         })}
                         {(charges.totalRate || charges.totalCurrency) && (
-                            <tr className="bg-primary text-primary-foreground font-bold">
+                            <tr className="bg-muted text-foreground">
                                 <td className="px-3 py-2" colSpan={2}>TOTAL ESTIMATED COST</td>
                                 <td className="px-3 py-2">{charges.totalCurrency || "—"}</td>
                                 <td className="px-3 py-2">{charges.totalRate || "—"}</td>
@@ -1702,7 +1700,7 @@ const PLChargeTable: React.FC<{ title: string; charges: any; heads: { sno: numbe
     if (!charges) return null;
     return (
         <div className="mb-5">
-            <div className="bg-primary text-primary-foreground px-4 py-2 text-xs font-bold tracking-wider uppercase rounded-t">{title}</div>
+            <div className="bg-muted border border-border border-b-0 rounded-t px-4 py-2.5 text-label text-foreground">{title}</div>
             <div className="overflow-x-auto border border-t-0 border-border rounded-b">
                 <table className="w-full text-xs">
                     <thead className="bg-muted">
@@ -1730,7 +1728,7 @@ const PLChargeTable: React.FC<{ title: string; charges: any; heads: { sno: numbe
                             );
                         })}
                         {charges.total && (
-                            <tr className="bg-primary text-primary-foreground font-bold">
+                            <tr className="bg-muted text-foreground">
                                 <td className="px-3 py-2" colSpan={5}>TOTAL CHARGES (INR)</td>
                                 <td className="px-3 py-2">{charges.total}</td>
                             </tr>
@@ -1805,7 +1803,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
 
     return (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 overflow-y-auto py-6 px-4">
-            <div className="w-full max-w-5xl rounded-card bg-card shadow-2xl">
+            <div className="w-full max-w-5xl rounded-card bg-card shadow-overlay">
 
                 {/* ── Header ── */}
                 <div className="bg-primary text-primary-foreground rounded-t-card px-6 py-4 flex items-center justify-between">
@@ -1828,10 +1826,10 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
 
                     {/* ── Meta strip ── */}
                     <div className="flex flex-wrap gap-6 bg-muted rounded-field px-4 py-3 mb-4 text-sm">
-                        <div><span className="text-muted-foreground/70 text-xs uppercase font-semibold">Vendor</span><p className="font-semibold text-foreground">{submission.vendorEmail}</p></div>
-                        <div><span className="text-muted-foreground/70 text-xs uppercase font-semibold">Submitted</span><p className="font-semibold text-foreground">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}</p></div>
-                        {submission.reviewedBy && <div><span className="text-muted-foreground/70 text-xs uppercase font-semibold">Reviewed By</span><p className="font-semibold text-foreground">{submission.reviewedBy}</p></div>}
-                        {submission.remarks && <div><span className="text-muted-foreground/70 text-xs uppercase font-semibold">Remarks</span><p className="font-semibold text-warn">{submission.remarks}</p></div>}
+                        <div><span className="text-caption text-muted-foreground">Vendor</span><p className="font-semibold text-foreground">{submission.vendorEmail}</p></div>
+                        <div><span className="text-caption text-muted-foreground">Submitted</span><p className="font-semibold text-foreground">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}</p></div>
+                        {submission.reviewedBy && <div><span className="text-caption text-muted-foreground">Reviewed By</span><p className="font-semibold text-foreground">{submission.reviewedBy}</p></div>}
+                        {submission.remarks && <div><span className="text-caption text-muted-foreground">Remarks</span><p className="font-semibold text-warn">{submission.remarks}</p></div>}
                     </div>
 
                     {/* ════════ ADMIN-FILLED SECTIONS (inquiry data) ════════ */}
@@ -2105,7 +2103,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         <div className="border-t border-border pt-4 space-y-3">
                             {showRevisionInput ? (
                                 <div className="space-y-2">
-                                    <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Revision Remarks <span className="text-crit">*</span></label>
+                                    <label className="text-label text-muted-foreground">Revision Remarks <span className="text-crit">*</span></label>
                                     <textarea
                                         value={revisionRemarks}
                                         onChange={(e) => setRevisionRemarks(e.target.value)}
@@ -2406,7 +2404,7 @@ function InquiryDashboardSection() {
                 <p className="text-sm text-muted-foreground">Manage Ocean Freight, Air Freight and Packing, Labelling &amp; Warehouse RFQ inquiry workflows.</p>
             </Panel>
 
-            <section className="overflow-hidden rounded-card border border-border bg-card shadow-sm">
+            <section className="overflow-hidden rounded-card border border-border bg-card">
                 <div className="flex border-b border-border">
                     <button
                         onClick={() => setActiveInquiryTab("sent")}
@@ -2654,10 +2652,10 @@ function InquiryDashboardSection() {
 
             {deletingInquiry && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="w-full max-w-md rounded-card bg-card p-6 shadow-xl">
+                    <div className="w-full max-w-md rounded-card bg-card p-6 shadow-overlay">
                         <h3 className="text-lg font-bold text-foreground">Delete Inquiry</h3>
                         <p className="mt-2 text-sm text-muted-foreground">This will soft delete {deletingInquiry.referenceNumber}. The record remains in audit history.</p>
-                        <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reason for Deletion</label>
+                        <label className="mt-4 block text-label text-muted-foreground">Reason for Deletion</label>
                         <textarea value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} rows={3} className={`${inputClass} mt-1`} placeholder="Enter reason" />
                         <div className="mt-5 flex justify-end gap-3">
                             <button onClick={() => setDeletingInquiry(null)} className={mutedButtonClass}>Cancel</button>
@@ -2708,9 +2706,9 @@ function CompareSummary({ title, inquiry, submission }: { title: string; inquiry
 
 function Panel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
     return (
-        <section className="rounded-card border border-border bg-card p-5 shadow-sm">
+        <section className="rounded-card border border-border bg-card p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-base font-semibold text-foreground">{title}</h2>
+                <h2 className="text-section text-foreground">{title}</h2>
                 {action}
             </div>
             {children}
@@ -2939,7 +2937,7 @@ function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: (
         }
 
         if (isTotal) {
-            colorClass += " font-extrabold text-base border-t-2 border-card shadow-md z-10 relative";
+            colorClass += " font-semibold text-base border-t-2 border-card z-10 relative";
         } else {
             colorClass += " font-bold border-b border-card/30";
         }
@@ -2948,14 +2946,14 @@ function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: (
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="flex max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-card bg-card shadow-2xl">
-                <div className="bg-primary p-6 text-primary-foreground flex justify-between items-center shadow-md z-20">
+            <div className="flex max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-card bg-card shadow-overlay">
+                <div className="bg-primary p-6 text-primary-foreground flex justify-between items-center z-20">
                     <div>
                         <h2 className="text-2xl font-bold tracking-wide">Quotation Comparison Matrix</h2>
                         <p className="mt-1 text-primary-foreground/60">Ref: {inquiry.referenceNumber}</p>
                     </div>
                     <div className="flex items-center gap-4">
-                        <button onClick={() => printComparisonReport(inquiry, submissions.map((v: any) => v.submission))} className="flex items-center gap-2 rounded bg-card/10 px-4 py-2 font-semibold text-primary-foreground hover:bg-card/20 transition-colors border border-card/20 shadow-sm">
+                        <button onClick={() => printComparisonReport(inquiry, submissions.map((v: any) => v.submission))} className="flex items-center gap-2 rounded bg-card/10 px-4 py-2 font-semibold text-primary-foreground hover:bg-card/20 transition-colors border border-card/20">
                             <Printer className="h-4 w-4" /> Export PDF
                         </button>
                         <button onClick={onClose} className="text-3xl leading-none text-primary-foreground/70 hover:text-primary-foreground transition-colors">&times;</button>
@@ -2966,13 +2964,13 @@ function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: (
                     {submissions.length === 0 ? (
                         <div className="flex h-64 items-center justify-center text-muted-foreground font-medium bg-card rounded-field border border-dashed border-border">No submissions available for comparison.</div>
                     ) : (
-                        <div className="rounded-card border border-border bg-card shadow-sm overflow-hidden">
+                        <div className="rounded-card border border-border bg-card overflow-hidden">
                             <table className="w-full text-sm text-left border-collapse">
                                 <thead>
                                     <tr>
-                                        <th className="sticky top-0 z-20 bg-muted px-5 py-4 font-bold text-foreground border-b border-r shadow-sm w-1/3">Charge Head</th>
+                                        <th className="sticky top-0 z-20 bg-muted px-5 py-4 font-bold text-foreground border-b border-r w-1/3">Charge Head</th>
                                         {submissions.map((va: any, i: number) => (
-                                            <th key={i} className="sticky top-0 z-20 bg-muted px-5 py-4 font-bold text-foreground text-center border-b border-r shadow-sm">
+                                            <th key={i} className="sticky top-0 z-20 bg-muted px-5 py-4 font-bold text-foreground text-center border-b border-r">
                                                 <div className="text-primary mb-1">{va.vendorName || `Vendor ${i + 1}`}</div>
                                                 <div className="text-xs font-normal text-muted-foreground bg-card inline-block px-2 py-0.5 rounded border">ID: {va.vendorId.slice(0, 8)}...</div>
                                             </th>
@@ -2984,8 +2982,8 @@ function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: (
                                         const isTotal = row.name === "TOTAL AMOUNT (INR)";
                                         const rowBg = rIdx % 2 === 0 ? "bg-card" : "bg-muted";
                                         return (
-                                            <tr key={rIdx} className={`${rowBg} ${isTotal ? 'border-t-4 border-double border-border' : ''}`}>
-                                                <td className={`px-5 py-3 border-r font-medium text-foreground align-middle ${isTotal ? 'font-extrabold text-base bg-card z-10 relative shadow-sm' : 'border-b border-border'}`}>
+                                            <tr key={rIdx} className={`${rowBg} ${isTotal ? 'border-t-2 border-border' : ''}`}>
+                                                <td className={`px-5 py-3 border-r font-medium text-foreground align-middle ${isTotal ? 'font-semibold text-base bg-card z-10 relative' : 'border-b border-border'}`}>
                                                     {row.name}
                                                 </td>
                                                 {row.rates.map((rate, cIdx) => (
@@ -3005,11 +3003,11 @@ function CompareQuotationsModal({ inquiry, onClose }: { inquiry: any, onClose: (
                 {submissions.length > 0 && (
                     <div className="bg-card border-t p-4 px-6 flex items-center justify-between text-sm shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] relative z-20">
                         <div className="flex gap-6">
-                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-good/80 to-good shadow-sm"></div><span className="text-muted-foreground font-medium">Lowest Rate</span></div>
-                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-warn/80 to-warn shadow-sm"></div><span className="text-muted-foreground font-medium">Medium Rate</span></div>
-                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-crit/80 to-crit shadow-sm"></div><span className="text-muted-foreground font-medium">Highest Rate</span></div>
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-good/80 to-good"></div><span className="text-muted-foreground font-medium">Lowest Rate</span></div>
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-warn/80 to-warn"></div><span className="text-muted-foreground font-medium">Medium Rate</span></div>
+                            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-gradient-to-b from-crit/80 to-crit"></div><span className="text-muted-foreground font-medium">Highest Rate</span></div>
                         </div>
-                        <button onClick={onClose} className="px-6 py-2 bg-primary text-primary-foreground rounded-field font-semibold hover:bg-primary/90 transition-colors shadow-sm">Close Comparison</button>
+                        <button onClick={onClose} className="px-6 py-2 bg-primary text-primary-foreground rounded-field font-semibold hover:bg-primary/90 transition-colors">Close Comparison</button>
                     </div>
                 )}
             </div>
