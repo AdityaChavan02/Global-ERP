@@ -302,6 +302,11 @@ model Employee {
   ctcPA               String?
   ctcBreakdown        Json?
 
+  // Design Department: which Mechanical sub-discipline band this employee owns
+  // (General | ELV | FireFighting | Instrumentation | Utility). NULL = the
+  // employee is not sub-discipline-scoped (Mechanical HOD, or non-Mechanical).
+  designSubDiscipline String? @map("design_sub_discipline")
+
   createdBy  String?
   updatedBy  String?
   approvedBy String?
@@ -1376,11 +1381,48 @@ model PmgDeliverable {
   deadline      String?    @map("deadline")
   deadlineSetBy String?    @map("deadline_set_by") // e.g. "Architecture HOD", "Structural HOD"
   status        String     @default("Pending")
-  created_at    DateTime   @default(now())
-  updated_at    DateTime   @updatedAt
+
+  // ── Design Department drawing-register fields (additive, all optional) ──
+  // Section header the row sits under ("CHCE BUILDING", "SITE PLAN", …).
+  sectionGroup      String? @map("section_group")
+  // Mechanical only: which sub-discipline band the row belongs to
+  // (General | ELV | FireFighting | Instrumentation | Utility).
+  subDiscipline     String? @map("sub_discipline")
+  // "ARCH" (Tender + Schematic + GFC families) for Architecture, else "GFC".
+  registerLayout    String  @default("GFC") @map("register_layout")
+  // Expected number of revisions for this drawing (the "Total deliverables" col).
+  totalDeliverables Int?    @map("total_deliverables")
+  createdBy         String? @map("created_by")
+
+  revisions PmgDrawingRevision[]
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@index([projectId])
+  @@index([department, subDiscipline])
   @@map("pmg_deliverables")
+}
+
+// One revision of a drawing. The register's dynamic revision sub-columns
+// (T1…Tn / S1…Sn / R0…Rn) are these rows. Adding a revision = inserting a row
+// with plannedDate set; issuing it = filling issuedDate + isActual.
+model PmgDrawingRevision {
+  id          String         @id @default(uuid())
+  drawingId   String         @map("drawing_id")
+  drawing     PmgDeliverable @relation(fields: [drawingId], references: [id], onDelete: Cascade)
+  family      String // "TENDER" | "SCHEMATIC" | "GFC"
+  code        String // "T1" | "S2" | "R0" | "R6" …  (dynamic, no fixed set)
+  plannedDate String?        @map("planned_date") // target date the HOD sets (ISO YYYY-MM-DD)
+  issuedDate  String?        @map("issued_date") // filled when the revision is actually issued
+  isActual    Boolean        @default(false) @map("is_actual")
+  createdBy   String?        @map("created_by")
+  created_at  DateTime       @default(now())
+  updated_at  DateTime       @updatedAt
+
+  @@unique([drawingId, family, code])
+  @@index([drawingId])
+  @@map("pmg_drawing_revisions")
 }
 
 model PmgBillingCollectionEntry {
