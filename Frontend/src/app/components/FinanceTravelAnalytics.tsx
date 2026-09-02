@@ -11,6 +11,10 @@ import {
 
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
+import { Card, CardContent } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 const fallbackClaims: TravelClaimRecord[] = [
   {
@@ -266,58 +270,50 @@ export default function FinanceTravelAnalytics() {
   }, [billingEntries]);
 
   return (
-    <div className="bg-muted font-sans text-foreground min-h-screen">
+    <div className="text-foreground min-h-screen">
       <header className="bg-card border-b border-border shadow-sm px-6 py-4 flex items-center justify-between">
-        <h1 className="text-lg font-bold text-foreground tracking-wide">Finance Dashboard</h1>
-        <button
+        <h1 className="text-page-title text-foreground">Finance Dashboard</h1>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={loadData}
           title="Refresh from PostgreSQL Database"
-          className="flex items-center gap-1.5 text-muted-foreground hover:text-primary/90 text-xs transition-colors cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           <span>Refreshed {lastRefresh}</span>
-        </button>
+        </Button>
       </header>
 
       {/* Global Filter Section */}
       <div className="bg-card px-6 py-3 border-b border-border flex flex-wrap items-center gap-4">
         <div className="relative w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
-          <input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70 z-10" />
+          <Input
             type="text"
             value={projectSearch}
             onChange={(e) => setProjectSearch(e.target.value)}
             placeholder="Search Project (Name or Code)…"
-            className="w-full pl-9 pr-3 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+            className="pl-9"
           />
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 text-caption">
           <span className="font-semibold text-muted-foreground">Date Range:</span>
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="px-2 py-1.5 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-          />
+          <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="h-9 w-auto" />
           <span className="text-muted-foreground/70">to</span>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="px-2 py-1.5 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-          />
+          <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="h-9 w-auto" />
         </div>
         {(projectSearch || fromDate || toDate) && (
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => {
               setProjectSearch("");
               setFromDate("");
               setToDate("");
             }}
-            className="flex items-center gap-1 px-2 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted hover:bg-muted rounded transition-colors border border-border"
           >
             <X className="w-3 h-3" /> Clear Filters
-          </button>
+          </Button>
         )}
       </div>
 
@@ -326,26 +322,29 @@ export default function FinanceTravelAnalytics() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 flex flex-col gap-4">
-            <div className="bg-card rounded-xl shadow-sm p-8 flex flex-col items-center justify-center text-center border border-border border-t-4 border-t-primary min-h-[220px]">
-              <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground/70 mb-2">
-                TOTAL REIMBURSABLE (INR)
-              </p>
-              <p className="text-4xl lg:text-5xl font-extrabold tracking-tight text-primary font-mono my-2">
-                ₹{totalReimbursable.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-              </p>
-              <span className="mt-2 inline-flex items-center gap-1 text-caption font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                <TrendingUp className="w-3.5 h-3.5" /> Database Live Synced
-              </span>
-            </div>
+            <Card className="border-t-4 border-t-primary">
+              <CardContent className="p-8 flex flex-col items-center justify-center text-center min-h-[220px]">
+                <p className="text-overline text-muted-foreground/70 mb-2">
+                  Total Reimbursable (INR)
+                </p>
+                <p className="text-display tracking-tight text-primary font-mono my-2">
+                  ₹{totalReimbursable.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                </p>
+                <span className="mt-2 inline-flex items-center gap-1 text-caption font-semibold text-good bg-good-soft px-3 py-1 rounded-pill border border-good/20">
+                  <TrendingUp className="w-3.5 h-3.5" /> Database Live Synced
+                </span>
+              </CardContent>
+            </Card>
 
-            <div className="bg-card border border-border rounded-xl shadow-sm p-6 flex flex-col justify-between flex-1">
+            <Card className="flex flex-col justify-between flex-1">
+              <CardContent className="p-6 flex flex-col justify-between flex-1">
               <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-                <h3 className="text-xs font-bold text-primary uppercase tracking-wider">SPEND BY DEPARTMENT</h3>
+                <h3 className="text-overline text-primary">Spend by Department</h3>
                 <span className="text-caption font-semibold text-muted-foreground/70">Master Ledger Breakdown</span>
               </div>
 
               <ChartContainer
-                config={{ amount: { label: "Spend", color: "hsl(220 70% 50%)" } }}
+                config={{ amount: { label: "Spend", color: "var(--chart-1)" } }}
                 className="h-[300px] w-full"
               >
                 <BarChart
@@ -371,50 +370,40 @@ export default function FinanceTravelAnalytics() {
                   Top Spend: Sales (₹{departmentSpend["Sales"]?.toLocaleString("en-IN") || 0})
                 </span>
               </div>
-            </div>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="lg:col-span-7 flex flex-col gap-6">
-            <div className="bg-card border border-border rounded-xl shadow-sm p-6">
+            <Card><CardContent className="p-6">
               <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 mb-4 gap-2">
                 <div>
-                  <h3 className="text-xs font-bold text-primary uppercase tracking-wider">
-                    REIMBURSABLE TREND — {trendTimeframe === "12M" ? "LAST 12 MONTHS" : trendTimeframe === "6M" ? "LAST 6 MONTHS" : "CUSTOM RANGE"}
+                  <h3 className="text-overline text-primary">
+                    Reimbursable Trend — {trendTimeframe === "12M" ? "Last 12 Months" : trendTimeframe === "6M" ? "Last 6 Months" : "Custom Range"}
                   </h3>
                   <p className="text-caption text-muted-foreground/70 font-medium">Monthly Expense (INR)</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={trendTimeframe}
-                    onChange={(e) => setTrendTimeframe(e.target.value as "12M" | "6M" | "CUSTOM")}
-                    className="px-3 py-1.5 border border-border rounded-lg text-xs font-bold bg-card text-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer shadow-sm"
-                  >
-                    <option value="12M">Last 12 Months (Default)</option>
-                    <option value="6M">Last 6 Months</option>
-                    <option value="CUSTOM">Custom Range</option>
-                  </select>
+                  <Select value={trendTimeframe} onValueChange={(v) => setTrendTimeframe(v as "12M" | "6M" | "CUSTOM")}>
+                    <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="12M">Last 12 Months (Default)</SelectItem>
+                      <SelectItem value="6M">Last 6 Months</SelectItem>
+                      <SelectItem value="CUSTOM">Custom Range</SelectItem>
+                    </SelectContent>
+                  </Select>
                   {trendTimeframe === "CUSTOM" && (
-                    <div className="flex items-center gap-1.5 bg-muted p-1 rounded-lg border border-border">
-                      <input
-                        type="date"
-                        value={customStartDate}
-                        onChange={(e) => setCustomStartDate(e.target.value)}
-                        className="px-2 py-1 border border-border rounded text-caption font-mono font-semibold"
-                      />
+                    <div className="flex items-center gap-1.5 bg-muted p-1 rounded-field border border-border">
+                      <Input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)} className="h-8 w-auto font-mono" />
                       <span className="text-muted-foreground/70 font-bold text-xs">to</span>
-                      <input
-                        type="date"
-                        value={customEndDate}
-                        onChange={(e) => setCustomEndDate(e.target.value)}
-                        className="px-2 py-1 border border-border rounded text-caption font-mono font-semibold"
-                      />
+                      <Input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)} className="h-8 w-auto font-mono" />
                     </div>
                   )}
                 </div>
               </div>
 
               <ChartContainer
-                config={{ amount: { label: "Amount", color: "hsl(160 60% 45%)" } }}
+                config={{ amount: { label: "Amount", color: "var(--chart-3)" } }}
                 className="h-[300px] w-full mt-6 border-b border-border pb-2"
               >
                 <LineChart data={trendTimeframe === "6M" ? last12MonthsData.slice(6) : last12MonthsData}>
@@ -426,18 +415,18 @@ export default function FinanceTravelAnalytics() {
                   <Line type="monotone" dataKey="amount" stroke="var(--color-amount)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                 </LineChart>
               </ChartContainer>
-            </div>
+            </CardContent></Card>
 
-            <div className="bg-card border border-border rounded-xl shadow-sm p-6">
+            <Card><CardContent className="p-6">
               <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-                <h3 className="text-xs font-bold text-primary uppercase tracking-wider">
-                  SPEND BY EXPENSE TYPE
+                <h3 className="text-overline text-primary">
+                  Spend by Expense Type
                 </h3>
                 <span className="text-caption font-semibold text-muted-foreground/70">Expense Categories</span>
               </div>
 
               <ChartContainer
-                config={{ amount: { label: "Amount", color: "hsl(220 70% 50%)" } }}
+                config={{ amount: { label: "Amount", color: "var(--chart-1)" } }}
                 className="h-[300px] w-full"
               >
                 <PieChart>
@@ -458,19 +447,19 @@ export default function FinanceTravelAnalytics() {
                   <ChartLegend content={<ChartLegendContent />} />
                 </PieChart>
               </ChartContainer>
-            </div>
+            </CardContent></Card>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-card border border-border rounded-xl shadow-sm p-6">
+          <Card><CardContent className="p-6">
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">PROJECT BILLING</h3>
+              <h3 className="text-overline text-primary">Project Billing</h3>
             </div>
             {billingChartData.length === 0 ? (
-              <div className="h-[300px] flex items-center justify-center text-muted-foreground/70 font-medium text-sm">No billing data found</div>
+              <div className="h-[300px] flex items-center justify-center text-muted-foreground/70 font-medium text-body">No billing data found</div>
             ) : (
-              <ChartContainer config={{ actualBilling: { label: "Actual Billing", color: "hsl(220 70% 50%)" }, remainingBill: { label: "Remaining to Bill", color: "hsl(var(--chart-2))" } }} className="h-[300px] w-full">
+              <ChartContainer config={{ actualBilling: { label: "Actual Billing", color: "var(--chart-1)" }, remainingBill: { label: "Remaining to Bill", color: "var(--chart-2)" } }} className="h-[300px] w-full">
                 <BarChart data={billingChartData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 10 }} />
@@ -482,16 +471,16 @@ export default function FinanceTravelAnalytics() {
                 </BarChart>
               </ChartContainer>
             )}
-          </div>
+          </CardContent></Card>
 
-          <div className="bg-card border border-border rounded-xl shadow-sm p-6">
+          <Card><CardContent className="p-6">
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">PROJECT COLLECTIONS</h3>
+              <h3 className="text-overline text-primary">Project Collections</h3>
             </div>
             {collectionChartData.length === 0 ? (
-              <div className="h-[300px] flex items-center justify-center text-muted-foreground/70 font-medium text-sm">No collection data found</div>
+              <div className="h-[300px] flex items-center justify-center text-muted-foreground/70 font-medium text-body">No collection data found</div>
             ) : (
-              <ChartContainer config={{ actualCollections: { label: "Actual Collections", color: "hsl(150 70% 40%)" }, remainingCollect: { label: "Remaining to Collect", color: "hsl(var(--chart-2))" } }} className="h-[300px] w-full">
+              <ChartContainer config={{ actualCollections: { label: "Actual Collections", color: "var(--chart-3)" }, remainingCollect: { label: "Remaining to Collect", color: "var(--chart-2)" } }} className="h-[300px] w-full">
                 <BarChart data={collectionChartData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 10 }} />
@@ -503,7 +492,7 @@ export default function FinanceTravelAnalytics() {
                 </BarChart>
               </ChartContainer>
             )}
-          </div>
+          </CardContent></Card>
         </div>
       </main>
     </div>
