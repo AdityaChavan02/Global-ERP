@@ -392,7 +392,7 @@ export default function MechanicalDashboard() {
 
               {/* Table Container */}
               <div className="bg-card border border-border rounded-card shadow-flat overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table className="text-caption">
                     <TableHeader>
                       <TableRow className="bg-muted/75">

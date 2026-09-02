@@ -1361,7 +1361,7 @@ const generatePresentation = async () => {
                 </div>
 
                 {/* Project Table */}
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1489,7 +1489,7 @@ const generatePresentation = async () => {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1592,7 +1592,7 @@ const generatePresentation = async () => {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1731,7 +1731,7 @@ const generatePresentation = async () => {
               {/* Weekly Plan Matrix */}
               <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-3">
                 <h3 className="text-xs font-black text-muted-foreground uppercase tracking-wider">Weekly Sprint Plan Matrix</h3>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1927,7 +1927,7 @@ const generatePresentation = async () => {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -2009,7 +2009,7 @@ const generatePresentation = async () => {
                                       <p className="text-xs text-crit mt-0.5">Auto-generated from deliverables past deadline that are not yet Approved/Issued</p>
                                     </div>
                                   </div>
-                                  <div className="overflow-x-auto">
+                                  <div className="overflow-x-auto min-w-0">
                                     <Table>
                                       <TableHeader>
                                         <TableRow>
@@ -2081,7 +2081,7 @@ const generatePresentation = async () => {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>

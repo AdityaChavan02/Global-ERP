@@ -37,7 +37,7 @@ function DocumentsTable({
 }) {
   const colSpan = showOwner ? 6 : 5;
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto min-w-0">
       <Table>
         <TableHeader>
           <TableRow>

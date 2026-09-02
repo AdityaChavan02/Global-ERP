@@ -284,7 +284,7 @@ export default function LeaveHrms() {
                   <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Every Employee's Leave Status</div>
                   <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -455,7 +455,7 @@ export default function LeaveHrms() {
                   />
                 </div>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -536,7 +536,7 @@ export default function LeaveHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">My Comp-Off Credits</div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -581,7 +581,7 @@ export default function LeaveHrms() {
               {queueError && (
                 <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{queueError}</div>
               )}
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow>

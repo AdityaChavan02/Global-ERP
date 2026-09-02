@@ -88,7 +88,7 @@ export default function EmployeeMasterList() {
             </div>
           )}
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
                 <TableRow>

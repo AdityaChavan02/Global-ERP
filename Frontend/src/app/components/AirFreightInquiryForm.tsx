@@ -494,7 +494,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                             <strong>Note:</strong> Rates are based on Chargeable Weight = max(Gross Weight, CBM × 167 KG).
                             DG shipments require DGD. Rates subject to space confirmation.
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto min-w-0">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
                                     <tr className="bg-primary text-primary-foreground">

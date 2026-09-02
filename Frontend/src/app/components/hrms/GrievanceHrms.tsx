@@ -218,7 +218,7 @@ export default function GrievanceHrms() {
                   />
                 </div>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow>

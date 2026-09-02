@@ -316,7 +316,7 @@ export default function PMGFinancialTracker() {
           </div>
           <Badge variant="secondary">{portfolioEntries.length} projects</Badge>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto min-w-0">
           <table className="min-w-[1500px] w-full border-collapse text-left text-caption">
             <thead className="bg-primary text-primary-foreground">
               <tr className="uppercase tracking-wider">

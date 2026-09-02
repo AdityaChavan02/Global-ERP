@@ -205,7 +205,7 @@ export default function CompanyPoliciesHrms() {
                   <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acknowledgment Audit Log</div>
                 </div>
                 <p className="text-xs text-muted-foreground mb-4">Every signature ever recorded, across every employee and every document version. This log is create-only and cannot be edited.</p>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>

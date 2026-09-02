@@ -165,7 +165,7 @@ export default function MasterVendorsTable({
       </div>
 
       <div className="bg-card rounded-card border border-border shadow-flat overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto min-w-0">
           <Table className="text-caption">
             <TableHeader>
               <TableRow className="bg-primary hover:bg-primary">

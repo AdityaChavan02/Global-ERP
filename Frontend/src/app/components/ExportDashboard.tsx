@@ -2441,7 +2441,7 @@ function InquiryDashboardSection() {
                         ) : inquiries.length === 0 ? (
                             <p className="py-8 text-center text-muted-foreground">No inquiries created yet.</p>
                         ) : (
-                            <div className="overflow-x-auto">
+                            <div className="overflow-x-auto min-w-0">
                                 <table className="w-full text-sm">
                                     <thead className="bg-muted">
                                         <tr>
@@ -2566,7 +2566,7 @@ function InquiryDashboardSection() {
                         ) : archives.length === 0 ? (
                             <p className="py-8 text-center text-muted-foreground">No approved archives.</p>
                         ) : (
-                            <div className="overflow-x-auto">
+                            <div className="overflow-x-auto min-w-0">
                                 <table className="w-full text-sm">
                                     <thead className="bg-muted">
                                         <tr>
@@ -2607,7 +2607,7 @@ function InquiryDashboardSection() {
                         ) : rejectedSubmissions.length === 0 ? (
                             <p className="py-8 text-center text-muted-foreground">No rejected submissions.</p>
                         ) : (
-                            <div className="overflow-x-auto">
+                            <div className="overflow-x-auto min-w-0">
                                 <table className="w-full text-sm">
                                     <thead className="bg-muted">
                                         <tr>
@@ -2723,7 +2723,7 @@ function DataTable({ title, headers, rows, empty, loading }: { title: string; he
                 <h2 className="text-base font-semibold text-foreground">{title}</h2>
                 <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">{rows.length} total</span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto min-w-0">
                 <table className="w-full text-sm">
                     <thead className="bg-primary text-primary-foreground">
                         <tr>{headers.map((header) => <th key={header} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">{header}</th>)}</tr>
@@ -2791,7 +2791,7 @@ function ReviewTable({ title, rows }: { title: string; rows: any }) {
             {safeRows.length === 0 || headers.length === 0 ? (
                 <p className="px-4 py-4 text-sm text-muted-foreground/70">No information submitted.</p>
             ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                     <table className="w-full text-sm">
                         <thead className="bg-card text-muted-foreground">
                             <tr>{headers.map((header) => <th key={header} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">{prettifyKey(header)}</th>)}</tr>

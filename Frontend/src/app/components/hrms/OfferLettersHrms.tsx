@@ -41,7 +41,7 @@ export default function OfferLettersHrms() {
           <Button onClick={() => setOfferLetterFormOpen(true)}>+ Create Offer Letter</Button>
         </div>
         <div className="bg-card rounded-card shadow-raised border border-border overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-w-0">
             <Table className="text-caption text-muted-foreground">
               <TableHeader>
                 <TableRow className="bg-muted">

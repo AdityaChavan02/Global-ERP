@@ -560,7 +560,7 @@ export default function StructuralDashboard() {
               </div>
 
               {/* ── PROJECTS TABLE ── */}
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-primary hover:bg-primary">

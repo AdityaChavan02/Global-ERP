@@ -785,7 +785,7 @@ export default function FinanceDashboard() {
 
             {/* ── Table Container ── */}
             <Card className="p-0 gap-0 overflow-hidden shadow-raised">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <Table className="text-caption">
                   <TableHeader>
                     <TableRow className="bg-muted/50">

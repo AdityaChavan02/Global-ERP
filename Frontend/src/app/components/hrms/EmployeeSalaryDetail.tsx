@@ -187,7 +187,7 @@ export default function EmployeeSalaryDetail() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Salary Components</div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
                     <TableRow>

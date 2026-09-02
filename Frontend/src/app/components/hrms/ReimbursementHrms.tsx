@@ -155,7 +155,7 @@ export default function ReimbursementHrms() {
 
       <Card>
         <CardContent className="pt-6">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
                 <TableRow>

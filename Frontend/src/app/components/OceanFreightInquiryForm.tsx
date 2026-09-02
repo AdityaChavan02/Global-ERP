@@ -445,7 +445,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
               <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded bg-amber-100 border border-amber-300"></span>Reefer Charges</span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto min-w-0">
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr className="bg-primary text-primary-foreground">

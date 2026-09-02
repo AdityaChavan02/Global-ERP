@@ -963,7 +963,7 @@ export default function AdminDashboard({
                   {assetView === "it" ? `${filteredEmployeeAssetRows.length} records` : `${filteredVendorAssetRows.length} records`}
                 </span>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 {assetView === "it" ? (
                   <table className="w-full text-sm">
                     <thead style={{ backgroundColor: "#010073" }}>
@@ -1133,7 +1133,7 @@ export default function AdminDashboard({
             </div>
 
             <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <table className="w-full text-sm">
                   <thead style={{ backgroundColor: "#010073" }}>
                     <tr>

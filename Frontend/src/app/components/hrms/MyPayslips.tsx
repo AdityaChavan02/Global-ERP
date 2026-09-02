@@ -131,7 +131,7 @@ export default function MyPayslips() {
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline mb-4">Current &amp; Past Payslips</div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -380,7 +380,7 @@ export default function PayslipGenerationHrms() {
             </div>
 
             <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <table className="w-full">
                   <thead>
                     <tr className="bg-muted border-b border-border">
@@ -515,7 +515,7 @@ export default function PayslipGenerationHrms() {
                     No payslips generated for {formatPayMonth(payslipMonth, payslipYear)} yet.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto min-w-0">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-border text-muted-foreground">

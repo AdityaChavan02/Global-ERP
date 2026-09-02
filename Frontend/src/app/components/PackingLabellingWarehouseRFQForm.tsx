@@ -605,7 +605,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY VENDOR)</span>
                             </h2>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto min-w-0">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
                                     <tr className="bg-primary text-primary-foreground">
@@ -698,7 +698,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY VENDOR / WAREHOUSE)</span>
                             </h2>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto min-w-0">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
                                     <tr className="bg-primary text-primary-foreground">

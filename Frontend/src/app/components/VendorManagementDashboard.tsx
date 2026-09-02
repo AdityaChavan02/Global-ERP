@@ -468,7 +468,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
 
         <VendorDetailSection icon={BarChart2} title="Financial Details">
           {vendor.financial && vendor.financial.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto min-w-0">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted">
@@ -522,7 +522,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
 
         <VendorDetailSection icon={Wrench} title="Technical Capability">
           {vendor.equipmentList && vendor.equipmentList.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto min-w-0">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted">
@@ -608,7 +608,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
 
       <VendorDetailSection icon={User} title="Business Escalation Matrix">
         {vendor.escalationMatrix && vendor.escalationMatrix.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-w-0">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted">
@@ -1417,7 +1417,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
             {/* Financial Details */}
             <VendorDetailSection icon={BarChart2} title="Financial Details">
               {financial && financial.length > 0 ? (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-muted">
@@ -1581,7 +1581,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
             </VendorDetailSection>
 
             <VendorDetailSection icon={User} title="Business Escalation Matrix">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted">
@@ -1900,7 +1900,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
       <div className="flex-1 overflow-y-auto bg-muted">
         <div className="max-w-[1600px] mx-auto px-6 py-5">
           <div className="bg-card rounded-lg border border-border shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto min-w-0">
               <table className="w-full text-sm" style={{ minWidth: "1100px" }}>
                 <thead>
                   <tr className="bg-muted border-b border-border">
@@ -2902,7 +2902,7 @@ export default function ProcurementDashboard() {
                   {onboardingVendors.length} in queue
                 </span>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted border-b border-border">
@@ -3064,7 +3064,7 @@ export default function ProcurementDashboard() {
               </div>
             </div>
             <div className="bg-card rounded-lg border border-border shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto min-w-0">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted border-b border-border">

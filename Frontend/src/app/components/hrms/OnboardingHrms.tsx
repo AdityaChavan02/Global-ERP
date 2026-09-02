@@ -517,7 +517,7 @@ export default function OnboardingHrms() {
               />
             </div>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-w-0">
             <table className="w-full text-sm">
               <thead className="bg-primary">
                 <tr>

@@ -137,7 +137,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto min-w-0">
         <Table className="text-caption text-left">
           <TableHeader>
             <TableRow className="bg-muted text-muted-foreground">

@@ -97,7 +97,7 @@ function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
 
 function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loading: boolean }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto min-w-0">
       <Table>
         <TableHeader>
           <TableRow>
@@ -422,7 +422,7 @@ export default function AttendanceHrms() {
                   <>
                     <div className="text-sm font-medium text-foreground mb-3">{detailEmpName} <span className="text-xs text-muted-foreground font-mono">({detailEmpNo})</span></div>
                     <SummaryRow summary={detailSummary} />
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto min-w-0">
                       <Table>
                         <TableHeader>
                           <TableRow>
@@ -488,7 +488,7 @@ export default function AttendanceHrms() {
                   <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Today's Attendance, Every Employee</div>
                   <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
                       <TableRow>
