@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { DatePicker } from "../ui/date-picker";
 import { getTravelClaims, createTravelClaim, TravelClaimRecord } from "../../services/financeApi";
 
 export default function ReimbursementHrms() {
@@ -88,48 +89,52 @@ export default function ReimbursementHrms() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Employee Code</label>
+              <div className="space-y-1">
+                <Label className="text-label">Employee Code</Label>
                 <Input name="employeeCode" value={formData.employeeCode || ""} onChange={handleChange} required />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Employee Name</label>
+              <div className="space-y-1">
+                <Label className="text-label">Employee Name</Label>
                 <Input name="employeeName" value={formData.employeeName || ""} onChange={handleChange} required />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Department</label>
+              <div className="space-y-1">
+                <Label className="text-label">Department</Label>
                 <Input name="department" value={formData.department || ""} onChange={handleChange} required />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Expense Date</label>
-                <Input type="date" name="expenseDate" value={formData.expenseDate || ""} onChange={handleChange} required />
+              <div className="space-y-1">
+                <Label className="text-label">Expense Date</Label>
+                <DatePicker
+                  value={formData.expenseDate || null}
+                  onChange={(v) => setFormData({ ...formData, expenseDate: v ?? "" })}
+                  className="w-full"
+                />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Expense Type</label>
+              <div className="space-y-1">
+                <Label className="text-label">Expense Type</Label>
                 <Input name="expenseType" placeholder="e.g. Flights, Hotel" value={formData.expenseType || ""} onChange={handleChange} required />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Expense Amount</label>
+              <div className="space-y-1">
+                <Label className="text-label">Expense Amount</Label>
                 <Input type="number" name="expenseAmount" value={formData.expenseAmount || ""} onChange={handleChange} required />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">From Location</label>
+              <div className="space-y-1">
+                <Label className="text-label">From Location</Label>
                 <Input name="fromLocation" value={formData.fromLocation || ""} onChange={handleChange} />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">To Location</label>
+              <div className="space-y-1">
+                <Label className="text-label">To Location</Label>
                 <Input name="toLocation" value={formData.toLocation || ""} onChange={handleChange} />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Purpose</label>
+              <div className="space-y-1">
+                <Label className="text-label">Purpose</Label>
                 <Input name="purpose" value={formData.purpose || ""} onChange={handleChange} required />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Project Code</label>
+              <div className="space-y-1">
+                <Label className="text-label">Project Code</Label>
                 <Input name="projectCode" value={formData.projectCode || ""} onChange={handleChange} />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Project Name</label>
+              <div className="space-y-1">
+                <Label className="text-label">Project Name</Label>
                 <Input name="projectName" value={formData.projectName || ""} onChange={handleChange} />
               </div>
               <div className="space-y-1">
@@ -186,12 +191,12 @@ export default function ReimbursementHrms() {
                       <TableCell>{c.expenseType}</TableCell>
                       <TableCell>₹{c.expenseAmount.toLocaleString()}</TableCell>
                       <TableCell>
-                        <Badge variant={c.status === 'Approved' ? 'default' : c.status === 'Pending' ? 'secondary' : 'destructive'}>
+                        <Badge variant={c.status === 'Approved' ? 'success' : c.status === 'Pending' ? 'warning' : 'critical'}>
                           {c.status || "Pending"}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{c.addedByRole || "Unknown"}</Badge>
+                        <Badge variant="secondary">{c.addedByRole || "Unknown"}</Badge>
                       </TableCell>
                     </TableRow>
                   ))
