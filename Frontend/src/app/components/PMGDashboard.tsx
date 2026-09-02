@@ -25,9 +25,6 @@ import {
   X,
   Save,
   Shield,
-  Activity,
-  Target,
-  Flame,
   Radio,
   BarChart3,
   Crosshair,
@@ -139,8 +136,7 @@ const initialPremortemData: PremortemItem[] = [
 ];
 
 type WarRoomTab = "master-deliverables" | "overview"
-  | "plan90"
-  | "plan30"
+  | "planning"
   | "scrum"
   | "www"
   | "billing-collection"
@@ -183,6 +179,8 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
 
 export default function PMGDashboard() {
   const [activeTab, setActiveTab] = useState<WarRoomTab>("master-deliverables");
+  // Delivery Plan tab: one matrix, horizon chosen here (was 3 separate tabs).
+  const [planHorizon, setPlanHorizon] = useState<"90day" | "30day" | "weekly">("90day");
   const [searchQuery, setSearchQuery] = useState("");
   const [masterDetailVendor, setMasterDetailVendor] = useState<any | null>(null);
   const [masterDetailMeta, setMasterDetailMeta] = useState<MasterVendor | null>(null);
@@ -1388,8 +1386,7 @@ const generatePresentation = async () => {
         <div className="max-w-[1600px] mx-auto px-6 flex items-center gap-1">
           {[
             { id: "overview", label: "Project Overview", icon: Layers, badge: "Master Baseline" },
-            { id: "plan90", label: "90 Days Plan", icon: Calendar, badge: "Quarterly Target" },
-            { id: "plan30", label: "30 Days Plan", icon: Clock, badge: "Monthly Critical" },
+            { id: "planning", label: "Delivery Plan", icon: Calendar, badge: "90 / 30 / Week" },
             { id: "scrum", label: "Weekly Scrum", icon: Kanban, badge: "Sprint Execution" },
             { id: "www", label: "WWW Sheet", icon: FileCheck, badge: "Action Tracker" },
             { id: "billing-collection", label: "Billing & Collection", icon: BarChart3, badge: "Financials" },
@@ -1556,211 +1553,83 @@ const generatePresentation = async () => {
             </div>
           )}
 
-          {/* 2. 90 DAYS PLAN */}
-          {activeTab === "plan90" && (
-            <div className="space-y-6">
-              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-border pb-4">
-                  <div>
-                    <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <Calendar className="w-5 h-5 text-primary" /> War Room 90-Day Strategic Plan
-                    </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Quarterly engineering drawing issuance targets per discipline</p>
+          {/* 2. DELIVERY PLAN (90 / 30 / week, one matrix) */}
+          {activeTab === "planning" && (() => {
+            const within = (dl: string | undefined | null) =>
+              planHorizon === "weekly" ? isWithinCurrentWeek(dl) : isWithinDays(dl, planHorizon === "90day" ? 90 : 30);
+            const horizonLabel =
+              planHorizon === "90day" ? "next 90 days" : planHorizon === "30day" ? "next 30 days" : "this week";
+            const DEPTS = ["Architecture", "Structural", "Mechanical", "Electrical", "PHE&FF"];
+            return (
+              <div className="space-y-6">
+                <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
+                    <div>
+                      <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
+                        <Calendar className="w-5 h-5 text-primary" /> Delivery Plan
+                      </h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Drawings with a target date in the {horizonLabel}, by discipline. Click a number to open the list.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-label text-muted-foreground">Horizon</span>
+                      <Select value={planHorizon} onValueChange={(v) => setPlanHorizon(v as "90day" | "30day" | "weekly")}>
+                        <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="90day">Next 90 days</SelectItem>
+                          <SelectItem value="30day">Next 30 days</SelectItem>
+                          <SelectItem value="weekly">This week</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 bg-primary/5 px-3 py-1.5 rounded-card border border-primary/15 text-xs font-bold text-primary">
-                    <Target className="w-4 h-4 text-primary" />
-                    <span>Quarterly Target Horizon</span>
-                  </div>
-                </div>
 
-                <div className="overflow-x-auto min-w-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Sr No</TableHead>
-                        <TableHead>Project ID</TableHead>
-                        <TableHead>Project Name</TableHead>
-                        <TableHead>Architecture</TableHead>
-                        <TableHead>Structural</TableHead>
-                        <TableHead>Mechanical</TableHead>
-                        <TableHead>Electrical</TableHead>
-                        <TableHead>PHE & FF</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {projects.map((row, idx) => {
-                        const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture" && isWithinDays(d.deadline, 90)).length;
-                        const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural" && isWithinDays(d.deadline, 90)).length;
-                        const mechCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Mechanical" && isWithinDays(d.deadline, 90)).length;
-                        const elecCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical" && isWithinDays(d.deadline, 90)).length;
-                        const pheFfCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isWithinDays(d.deadline, 90)).length;
-                        return (
+                  <div className="overflow-x-auto min-w-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Sr No</TableHead>
+                          <TableHead>Project ID</TableHead>
+                          <TableHead>Project Name</TableHead>
+                          <TableHead>Architecture</TableHead>
+                          <TableHead>Structural</TableHead>
+                          <TableHead>Mechanical</TableHead>
+                          <TableHead>Electrical</TableHead>
+                          <TableHead>PHE & FF</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {projects.map((row, idx) => (
                           <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
-                            <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Architecture deliverables"
-                              >
-                                <span>{archCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Structural deliverables"
-                              >
-                                <span>{structCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Mechanical deliverables"
-                              >
-                                <span>{mechCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono font-bold text-warn">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-warn group w-fit"
-                                title="Click to view Electrical deliverables"
-                              >
-                                <span>{elecCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-warn opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view PHE & FF deliverables"
-                              >
-                                <span>{pheFfCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
+                            <TableCell className="py-3 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="py-3 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
+                            <TableCell className="py-3 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            {DEPTS.map((dep) => {
+                              const n = deliverables.filter((d) => d.projectId === row.projectId && d.department === dep && within(d.deadline)).length;
+                              return (
+                                <TableCell key={dep} className="py-3 px-4">
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: dep, filterType: planHorizon })}
+                                    className="flex items-center gap-1.5 hover:bg-muted/50 p-1 px-2 rounded-field font-bold text-primary group transition-fast"
+                                    title={`View ${dep} deliverables`}
+                                  >
+                                    <span className="tabular">{n}</span>
+                                    <Eye className="w-3.5 h-3.5 opacity-40 group-hover:opacity-100 transition-opacity" />
+                                  </button>
+                                </TableCell>
+                              );
+                            })}
                           </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          {/* 3. 30 DAYS PLAN */}
-          {activeTab === "plan30" && (
-            <div className="space-y-6">
-              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-border pb-4">
-                  <div>
-                    <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <Clock className="w-5 h-5 text-good" /> War Room 30-Day Critical Path
-                    </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">High-priority monthly drawing deliverables and sign-offs</p>
-                  </div>
-                  <div className="flex items-center gap-2 bg-good-soft px-3 py-1.5 rounded-card border border-good/20 text-xs font-bold text-good">
-                    <Flame className="w-4 h-4 text-good animate-pulse" />
-                    <span>Monthly Critical Path</span>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto min-w-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Sr No</TableHead>
-                        <TableHead>Project ID</TableHead>
-                        <TableHead>Project Name</TableHead>
-                        <TableHead>Architecture</TableHead>
-                        <TableHead>Structural</TableHead>
-                        <TableHead>Mechanical</TableHead>
-                        <TableHead>Electrical</TableHead>
-                        <TableHead>PHE & FF</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {projects.map((row, idx) => {
-                        const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture" && isWithinDays(d.deadline, 30)).length;
-                        const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural" && isWithinDays(d.deadline, 30)).length;
-                        const mechCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Mechanical" && isWithinDays(d.deadline, 30)).length;
-                        const elecCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical" && isWithinDays(d.deadline, 30)).length;
-                        const pheFfCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isWithinDays(d.deadline, 30)).length;
-                        return (
-                          <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
-                            <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Architecture deliverables"
-                              >
-                                <span>{archCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Structural deliverables"
-                              >
-                                <span>{structCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Mechanical deliverables"
-                              >
-                                <span>{mechCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono font-bold text-warn">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-warn group w-fit"
-                                title="Click to view Electrical deliverables"
-                              >
-                                <span>{elecCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-warn opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-3.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view PHE & FF deliverables"
-                              >
-                                <span>{pheFfCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* 4. WEEKLY SCRUM */}
           {activeTab === "scrum" && (
@@ -1809,93 +1678,6 @@ const generatePresentation = async () => {
                     <Plus className="w-4 h-4" />
                     <span>Add Scrum Task</span>
                   </Button>
-                </div>
-              </div>
-
-              {/* Weekly Plan Matrix */}
-              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-3">
-                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-wider">Weekly Sprint Plan Matrix</h3>
-                <div className="overflow-x-auto min-w-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Sr No</TableHead>
-                        <TableHead>Project ID</TableHead>
-                        <TableHead>Project Name</TableHead>
-                        <TableHead>Architecture</TableHead>
-                        <TableHead>Structural</TableHead>
-                        <TableHead>Mechanical</TableHead>
-                        <TableHead>Electrical</TableHead>
-                        <TableHead>PHE & FF</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {projects.map((row, idx) => {
-                        const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture" && isWithinCurrentWeek(d.deadline)).length;
-                        const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural" && isWithinCurrentWeek(d.deadline)).length;
-                        const mechCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Mechanical" && isWithinCurrentWeek(d.deadline)).length;
-                        const elecCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical" && isWithinCurrentWeek(d.deadline)).length;
-                        const pheFfCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isWithinCurrentWeek(d.deadline)).length;
-                        return (
-                          <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
-                            <TableCell className="py-2.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
-                            <TableCell className="py-2.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                            <TableCell className="py-2.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
-                            <TableCell className="py-2.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Architecture deliverables"
-                              >
-                                <span>{archCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-2.5 px-4 font-mono font-bold text-primary">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Structural deliverables"
-                              >
-                                <span>{structCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-2.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view Mechanical deliverables"
-                              >
-                                <span>{mechCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-2.5 px-4 font-mono font-bold text-warn">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-warn group w-fit"
-                                title="Click to view Electrical deliverables"
-                              >
-                                <span>{elecCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-warn opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="py-2.5 px-4 font-mono">
-                              <div
-                                onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
-                                title="Click to view PHE & FF deliverables"
-                              >
-                                <span>{pheFfCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
                 </div>
               </div>
 
