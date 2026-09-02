@@ -20,6 +20,17 @@ additive/reversible steps before the prod migration).
 
 ## Track C — Design Department module  (spec: `design-department-module-spec.md`)
 
+### Existing foundation to BUILD ON (do not rebuild)
+Commit **`44cf087` "Pmg" — contributor (contributor), 2026-08-11** is the design-
+department base: the 5 dept dashboards, `DepartmentDeliverablesSchedule.tsx`
+(drawing register + COMPANY doc-number composer + add/edit/delete + set-deadline),
+`DepartmentScrumBoard.tsx`, `pmg.routes.ts`, `pmg_deliverables`,
+`constants/documentNumberStandard.ts`, `rag_backend/seed-test-drawings.ts`.
+Verified 2026-09-02: **nothing has been lost** — all of it is live, only
+token-migrated this session (commits 262943d / cb028a2 / the 5 dashboards).
+Track C = enhance `DepartmentDeliverablesSchedule` in place (revision sub-rows,
+section bands, both layouts) + extend its backend, NOT a new component.
+
 - [ ] **C1** `Frontend/src/app/constants/designDepartment.ts` — 5 sub-depts
       (Architecture, Structural, Mechanical, Electrical, Plumbing) +
       `MECHANICAL_SUB_DISCIPLINES = [General, ELV, FireFighting, Instrumentation, Utility]`
