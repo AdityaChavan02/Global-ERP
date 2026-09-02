@@ -160,8 +160,19 @@ hrms/ReimbursementHrms, OfferLetterForm, OfferLetterOutput, MasterVendorsTable,
 AuditLogsViewer.
 
 ### Done 2026-09-02 (fast items)
-hrms/ExitFormHrms (DatePicker + status tokens, commit 896aad1),
-hrms/ReimbursementHrms (DatePicker + Label + status tokens, commit 4c7e87f).
+hrms/ExitFormHrms (896aad1), hrms/ReimbursementHrms (4c7e87f),
+hrms/EmployeeEditPage (6128dbb), hrms/EmployeeMasterList (11b1ffe),
+hrms/EmployeeSalaryDetail (5b1dd76), EmployeeProfile (this batch).
+Pattern for these: raw <label>/<input> -> <Label>/<Input>, native date -> <DatePicker>,
+custom green/amber/red badge classes -> semantic Badge variants
+(success/warning/critical/secondary), rounded-lg/md -> rounded-card/field,
+text-xs/sm -> text-caption / text-label / text-overline roles. Govt-form
+FACSIMILE output (ESI/EPF/Nomination PDFs) is OUT OF SCOPE - product UI only.
+
+### Fast list remaining
+hrms/AttendanceHrms (552, PENALTY_STYLES map + 2 date inputs + green badges),
+hrms/LeaveHrms (646, 3 selects), hrms/AttendanceHrms popover.
+Then the giants + statutory-form product screens (NOT the PDF facsimiles).
 
 ### Remaining — giants (each a focused pass)
 - [ ] `ExportDashboard.tsx` (3018 L)
