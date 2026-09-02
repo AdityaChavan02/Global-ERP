@@ -1,0 +1,136 @@
+# Rollout backlog — Track A (UI), Track B (infra), Track C (Design Dept)
+
+Living checklist so nothing is dropped. Tick items as they land; keep the
+"deferred decisions" section current.
+
+Last updated: 2026-09-02 (session working step-wise through Track C first,
+additive/reversible steps before the prod migration).
+
+---
+
+## Working order (chosen for "won't cause problems later")
+
+1. **Track C foundation — additive & reversible first, prod migration last.**
+   New files and local-only DB work can't break anything shipped; the one
+   risky step (prod DDL) comes only after every piece is proven locally.
+2. Track A giants + Track B `pca_model` decision resume after Track C is
+   functionally complete on the local test DB.
+
+---
+
+## Track C — Design Department module  (spec: `design-department-module-spec.md`)
+
+- [ ] **C1** `Frontend/src/app/constants/designDepartment.ts` — 5 sub-depts
+      (Architecture, Structural, Mechanical, Electrical, Plumbing) +
+      `MECHANICAL_SUB_DISCIPLINES = [General, ELV, FireFighting, Instrumentation, Utility]`
+      + nav config. *(new file, zero risk)*
+- [ ] **C2** `Frontend/src/app/components/ui/date-picker.tsx` — Popover + Calendar +
+      Button trigger showing the formatted date. *(new component, zero risk)*
+- [ ] **C3** Schema additions in `schema.prisma`: `PmgDeliverable` +6 cols
+      (`sectionGroup`, `subDiscipline`, `registerLayout`, `totalDeliverables`,
+      `createdBy`, `revisions[]`); new `PmgDrawingRevision`; new
+      `Employee.designSubDiscipline`. Apply to LOCAL test DB (`:55432`,
+      `prisma db push`) only.
+- [ ] **C4** RLS: add `pmg_deliverables` dept/sub-discipline predicate +
+      `pmg_drawing_revisions` (parent-inherit) to `prisma/rls/config.ts` +
+      `TAXONOMY.md`; new helpers `rls.design_dept_name()`, `rls.is_design_hod()`,
+      `rls.is_design_member()`; regenerate; **review the SQL diff** (not applied).
+- [ ] **C5** Backend routes (extend `pmg.routes.ts`, all on `req.db`):
+      `GET /design/my-register`, `GET /design/projects`,
+      `POST /deliverables/:id/revisions`, `PATCH /deliverables/:id/revisions/:revId`,
+      extend `POST /deliverables` + `PATCH /deliverables/:id` (mark-complete).
+- [ ] **C6** `pmg_deliverables_pmg` VIEW (raw SQL, `security_invoker`) + point
+      `/deliverables`, `/30-day`, `/90-day`, `/deliverables/weekly` at it via
+      `$queryRaw`. Local first.
+- [ ] **C7** Frontend: sub-department shell wiring + nav config + Projects cards +
+      `DrawingRegisterTable.tsx` (both layouts, dynamic revision sub-cols,
+      section-header rows, Mechanical sub-discipline bands, reused COMPANY composer
+      modal, one-click mark-complete) + sub-dept dashboard (analytics + items
+      pending).
+- [ ] **C8** Seed local test data: a Mechanical project with all 5
+      sub-disciplines + revisions; a Utility-only employee, a Mechanical HOD.
+- [ ] **C9** End-to-end smoke on local: (a) Utility-only employee sees only
+      Utility rows, (b) Mechanical HOD sees the whole register, (c) PMG user's
+      Overview / 30-90-day / Weekly Scrum update live from register edits.
+- [ ] **C10** ⚠️ **PROD MIGRATION** — hand-written guarded DDL (`ADD COLUMN IF
+      NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE VIEW`,
+      `Department` upserts for dept-architecture/mechanical/electrical/plumbing),
+      `prisma migrate resolve --applied`, apply. **Re-confirm with user before
+      running.** No drops, no type changes, every new column nullable/defaulted.
+- [ ] **C11** Apply RLS `01_project.sql` + new helpers to prod after C10.
+- [ ] **C12** Prod smoke as the 3 personas.
+- [ ] **C13** Adopt the `date-picker` across PMG + the rest of the app.
+
+### Track C deferred decisions (defaults chosen — change any time)
+- 5a: PMG view = **raw `$queryRaw`** (no Prisma `views` preview flag).
+- 5b: sub-discipline lives on **`Employee.designSubDiscipline`** (one per person).
+- 5c: section groups = **free-text `sectionGroup`** on each drawing row (no lookup table).
+- 5d: **5 top-level sub-departments** (Plumbing = today's "PHE & FF"); NO separate
+      top-level "Fire Fighting".
+
+---
+
+## Track A — UI design-system rollout  (remaining)
+
+All remaining files already pass `no-restricted-syntax` (token codemod done);
+what's left is `<table>`/`<select>`/`fixed inset-0` → primitive + role/token
+polish. **Never touch logic / fetches / handlers / effects / RBAC / routing.**
+
+### Done this session
+FinanceDashboard, FinanceTravelClaims, Electrical/Mechanical/Plumbing/Structural/
+Architecture dashboards, RelievingForm, RelievingOutput, CandidateDocumentsModal,
+CTCCalculatorDisplay, hrms/OfferLettersHrms, hrms/MyPayslips,
+hrms/ReimbursementHrms, OfferLetterForm, OfferLetterOutput, MasterVendorsTable,
+AuditLogsViewer.
+
+### Remaining — giants (each a focused pass)
+- [ ] `ExportDashboard.tsx` (3018 L)
+- [ ] `VendorManagementDashboard.tsx` (3659 L)
+- [ ] `chat.tsx` (3125 L)
+- [ ] `AdminDashboard.tsx` (1676 L)
+
+### Remaining — big forms / PDFs
+- [ ] `OnboardingFormModal.tsx` (928)  — 3 select, 6 table, 1 modal
+- [ ] `hrms/OnboardingHrms.tsx` (822)  — 1 table
+- [ ] `hrms/PayslipGenerationHrms.tsx` (886)  — 1 select, 2 table
+- [ ] `AssetManagementForm.tsx` (745)  — 1 modal
+- [ ] `EmployeeProfile.tsx` (552)  — inputs/textareas only
+- [ ] `hrms/EmployeeMasterList.tsx` (173), `hrms/EmployeeEditPage.tsx` (177),
+      `hrms/EmployeeSalaryDetail.tsx` — check
+- [ ] `VendorRegistrationForm.tsx` (1256)  — 5 table/select
+- [ ] `ExportVendorRegistrationForm.tsx` (1035), `ExportVendorRegistrationPdf.tsx`
+      (476, mostly doc-layout tables — verify before touching)
+- [ ] `AirFreightInquiryForm.tsx` (903), `OceanFreightInquiryForm.tsx` (818),
+      `PackingLabellingWarehouseRFQForm.tsx` (903)
+- [ ] `ESIForm1.tsx` (655), `EPFDeclarationForm.tsx` (1113),
+      `NominationandDeclarationForm.tsx` (638)
+- [ ] `ExportInquiryResponsePdf.tsx` (428, doc-layout — verify)
+- [ ] `TableExportMenu.tsx` (427)
+- [ ] procurement inquiry forms (check `components/procurement/`)
+- [ ] `Login.tsx`
+
+### Remaining — cleanup / primitives
+- [ ] Delete the ~60-line `!important` dark-mode block from
+      `Frontend/src/styles/theme.css` (do LAST, once components fully use tokens
+      — risky, verify dark mode after).
+- [ ] Polish primitives: `input` / `select` / `table` / `tabs` / `tooltip` for
+      token consistency.
+- [ ] Recipe components still pending: StatTile / DataTable / FormRow / SectionCard.
+
+---
+
+## Track B — infra
+
+- [x] Removed `eng.traineddata`, stray `sample_test.pdf`, stray `Frontend/rag_backend/`
+      (~5.4 MB). Committed `e1c4ae9`.
+- [ ] **DECISION NEEDED:** `rag_backend/models/pca_model.json` (33.8 MB). Loaded
+      via `PCA_MODEL_PATH`, in the Docker image via `COPY . .`. `git rm` it only
+      if prod provides it another way (volume / deploy download). Otherwise keep.
+- [ ] **RECOMMENDED (not blocking):** recompress `Frontend/src/imports/image-19.png`
+      (6.8 MB PPTX cover) — it's used, so optimise don't delete.
+- [ ] Platform (user): Cloudflare Pages — prune old preview deployments; Render —
+      Clear build cache + check log retention.
+
+### History bloat (needs `git filter-repo` / BFG — separate, destructive, do only if asked)
+`rag_backend/temp_*.pdf` (6.9 MB), `report_*.html` (~2 MB), `old_pmg.tsx` (296 KB)
+are gone from HEAD but still in history.
