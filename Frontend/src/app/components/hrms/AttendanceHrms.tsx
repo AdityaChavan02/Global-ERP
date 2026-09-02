@@ -4,6 +4,7 @@ import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { DatePicker } from "../ui/date-picker";
 import { Checkbox } from "../ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
@@ -11,10 +12,10 @@ import { Search } from "lucide-react";
 import { hrmsApi, AttendanceRecord, AttendanceSummary, OrgAttendanceOverviewRow, HrmsEmployee } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 
-const PENALTY_STYLES: Record<string, string> = {
-  NONE: "bg-muted text-muted-foreground border-border",
-  HALF_DAY: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900",
-  FULL_DAY: "bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-900",
+const PENALTY_VARIANTS: Record<string, "secondary" | "warning" | "critical"> = {
+  NONE: "secondary",
+  HALF_DAY: "warning",
+  FULL_DAY: "critical",
 };
 
 function currentMonth(): string {
@@ -75,19 +76,19 @@ function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
   if (!summary) return null;
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-      <div className="rounded-lg border border-border p-3">
+      <div className="rounded-field border border-border p-3">
         <div className="text-xs text-muted-foreground">Days Recorded</div>
         <div className="text-xl font-semibold text-foreground">{summary.totalDaysRecorded}</div>
       </div>
-      <div className="rounded-lg border border-border p-3">
+      <div className="rounded-field border border-border p-3">
         <div className="text-xs text-muted-foreground">Red Days</div>
         <div className="text-xl font-semibold text-foreground">{summary.redDays}</div>
       </div>
-      <div className="rounded-lg border border-border p-3">
+      <div className="rounded-field border border-border p-3">
         <div className="text-xs text-muted-foreground">Penalties (½ / Full)</div>
         <div className="text-xl font-semibold text-foreground">{summary.halfDayPenalties} / {summary.fullDayPenalties}</div>
       </div>
-      <div className="rounded-lg border border-border p-3">
+      <div className="rounded-field border border-border p-3">
         <div className="text-xs text-muted-foreground">Total Hours</div>
         <div className="text-xl font-semibold text-foreground">{summary.totalHoursWorked.toFixed(1)}</div>
       </div>
@@ -129,7 +130,7 @@ function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loadi
                 <TableCell className="text-muted-foreground">{r.hoursWorked != null ? r.hoursWorked.toFixed(1) : "—"}</TableCell>
                 <TableCell>
                   {r.punchOut ? (
-                    <Badge variant="outline" className={r.isRedDay ? PENALTY_STYLES.HALF_DAY : "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900"}>
+                    <Badge variant={r.isRedDay ? "warning" : "success"}>
                       {r.isRedDay ? (r.isLate && r.isShortHours ? "Late + Short Hours" : r.isLate ? "Late" : "Short Hours") : "On Time"}
                     </Badge>
                   ) : (
@@ -137,7 +138,7 @@ function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loadi
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={PENALTY_STYLES[r.penalty]}>{r.penalty.replace("_", " ")}</Badge>
+                  <Badge variant={PENALTY_VARIANTS[r.penalty]}>{r.penalty.replace("_", " ")}</Badge>
                 </TableCell>
               </TableRow>
             ))}
@@ -386,7 +387,7 @@ export default function AttendanceHrms() {
                       />
                     </div>
                     {pickerOpen && pickerResults.length > 0 && (
-                      <div className="absolute z-20 mt-1 w-full bg-popover border border-border rounded-lg shadow-md max-h-64 overflow-y-auto">
+                      <div className="absolute z-20 mt-1 w-full bg-popover border border-border rounded-field shadow-md max-h-64 overflow-y-auto">
                         {pickerResults.map((emp) => (
                           <button
                             key={emp.EMPNO}
@@ -402,11 +403,11 @@ export default function AttendanceHrms() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">From Date</label>
-                    <Input type="date" value={detailFrom} onChange={(e) => setDetailFrom(e.target.value)} className="h-9 w-40" />
+                    <DatePicker value={detailFrom || null} onChange={(v) => setDetailFrom(v ?? "")} size="sm" className="h-9 w-40" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">To Date</label>
-                    <Input type="date" value={detailTo} onChange={(e) => setDetailTo(e.target.value)} className="h-9 w-40" />
+                    <DatePicker value={detailTo || null} onChange={(v) => setDetailTo(v ?? "")} size="sm" className="h-9 w-40" />
                   </div>
                   <label className="flex items-center gap-1.5 text-sm text-foreground pb-2 cursor-pointer">
                     <Checkbox checked={filterLate} onCheckedChange={(v) => setFilterLate(v === true)} />
@@ -448,7 +449,7 @@ export default function AttendanceHrms() {
                           )}
                           {!detailLoading &&
                             registerRows.map((row) => (
-                              <TableRow key={row.date} className={`hover:bg-muted ${!row.record ? "bg-red-50/40 dark:bg-red-950/20" : ""}`}>
+                              <TableRow key={row.date} className={`hover:bg-muted ${!row.record ? "bg-crit-soft/40" : ""}`}>
                                 <TableCell className="text-foreground">{fmtDate(row.date)}</TableCell>
                                 <TableCell className="text-muted-foreground">{row.day}</TableCell>
                                 <TableCell className="text-muted-foreground">{row.record ? fmtTime(row.record.punchIn) : "—"}</TableCell>
@@ -456,9 +457,9 @@ export default function AttendanceHrms() {
                                 <TableCell className="text-muted-foreground">{row.record?.hoursWorked != null ? row.record.hoursWorked.toFixed(1) : "—"}</TableCell>
                                 <TableCell>
                                   {!row.record ? (
-                                    <Badge variant="outline" className={PENALTY_STYLES.FULL_DAY}>Absent</Badge>
+                                    <Badge variant="critical">Absent</Badge>
                                   ) : row.record.punchOut ? (
-                                    <Badge variant="outline" className={row.record.isRedDay ? PENALTY_STYLES.HALF_DAY : "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900"}>
+                                    <Badge variant={row.record.isRedDay ? "warning" : "success"}>
                                       {row.record.isRedDay ? (row.record.isLate && row.record.isShortHours ? "Late + Short Hours" : row.record.isLate ? "Late" : "Short Hours") : "On Time"}
                                     </Badge>
                                   ) : (
@@ -466,7 +467,7 @@ export default function AttendanceHrms() {
                                   )}
                                 </TableCell>
                                 <TableCell>
-                                  <Badge variant="outline" className={PENALTY_STYLES[row.record?.penalty ?? "NONE"]}>{(row.record?.penalty ?? "NONE").replace("_", " ")}</Badge>
+                                  <Badge variant={PENALTY_VARIANTS[row.record?.penalty ?? "NONE"]}>{(row.record?.penalty ?? "NONE").replace("_", " ")}</Badge>
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -475,7 +476,7 @@ export default function AttendanceHrms() {
                     </div>
                   </>
                 ) : (
-                  <div className="text-sm text-muted-foreground py-8 text-center border border-dashed border-border rounded-lg">
+                  <div className="text-sm text-muted-foreground py-8 text-center border border-dashed border-border rounded-field">
                     Select an employee above to view their attendance register.
                   </div>
                 )}
@@ -524,7 +525,7 @@ export default function AttendanceHrms() {
                             <TableCell className="text-muted-foreground">{fmtTime(row.punchOutToday)}</TableCell>
                             <TableCell>
                               {row.punchInToday ? (
-                                <Badge variant="outline" className={row.isRedDayToday ? PENALTY_STYLES.HALF_DAY : "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900"}>
+                                <Badge variant={row.isRedDayToday ? "warning" : "success"}>
                                   {row.isRedDayToday ? "Red Day" : "Present"}
                                 </Badge>
                               ) : (
