@@ -118,6 +118,9 @@ section bands, both layouts) + extend its backend, NOT a new component.
       a delivery board: KPI row + "Needs PMG attention" panel + per-project
       progress bars (planned vs issued, live from the register). Derived-only,
       no logic change.
+- [x] **PMG tab consolidation** (commit after 2865b3e) — 90-day + 30-day + weekly
+      matrix merged into one "Delivery Plan" tab with a Horizon selector; weekly
+      matrix removed from the Weekly Scrum tab (kanban only). 8 tabs -> 6.
 - [~] **C13** DatePicker adopted in the PMG/Finance/Design cluster:
       DepartmentDeliverablesSchedule, DepartmentScrumBoard, PMGFinancialTracker,
       AddBillingRecordModal, FinanceDashboard, FinanceTravelClaims,
