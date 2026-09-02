@@ -7,6 +7,35 @@ Last updated: 2026-09-02. C1-C3 done (local only). Also this session: a
 clean/open design pass (--shadow-flat none, airier tables, quiet sidebar
 active state, +page gutter) + tables-scroll fix + smaller small-text scale.
 
+### 2026-09-02 (later) — bug fixes, redesign, PMG dept-scope
+
+Shipped to main:
+- Supabase pooler `26000 / prepared statement "sNN"` fixed at both
+  sources: RLS claims injection now `$executeRawUnsafe` + forced
+  `pgbouncer=true` (09f85c1); vendor escalation-contact sync moved off
+  raw SQL onto Prisma model methods (0cd2db3).
+- Clean-aesthetic redesign (look/feel only, no layout change): Login
+  (bebb04f), Finance dashboard (bac27bd). Method: strip decorative
+  chrome — `border-l-4` accent cards -> plain headings, filled-pill tabs
+  -> underline tabs, `font-bold`/`text-primary` on every cell -> one
+  medium column + muted rest, drop shadows, trim copy. NEXT: roll this
+  same pass through PMG / Export / Vendor / Admin / HRMS.
+- ExportDashboard: colour+radius token pass (864ff01); DataTable/
+  ReviewTable -> `<Table>`, shared Modal -> `<Dialog>` (4f92276). STILL
+  deferred: 27 native `<select>`, the 4 standalone inline modals.
+
+On feat/project-centric-rbac, NOT yet merged (needs the user's go — the
+migration auto-applies on the Render deploy):
+- PMG project department-scope. New `pmg_project_department_scope` table
+  + backfill (all existing projects fully in scope). `rls.project_dept
+  _in_scope()` AND-ed onto the 6 design-table policies. Backend: POST
+  /pmg/projects `{ scope }`, GET/PATCH `/pmg/projects/:id/scope`.
+  Frontend: create-dialog checkboxes (Mechanical -> 5 bands), a Scope
+  editor per War Room card, greyed out-of-scope columns.
+  APPLY ORDER once merged: (1) Render runs migration.sql; (2) hand-run
+  `20260902220000_pmg_project_department_scope/RLS_apply.sql` via psql
+  after a pg_dump. (commits 4dc70a1, e42170e)
+
 ---
 
 ## Working order (chosen for "won't cause problems later")
