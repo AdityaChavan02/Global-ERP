@@ -57,12 +57,15 @@ section bands, both layouts) + extend its backend, NOT a new component.
       existing `/deliverables` + 30/90/weekly endpoints read it unchanged —
       simpler and lower-risk than a security_invoker view + `$queryRaw` rewrite.
       (5a is therefore moot.)
-- [ ] **C7** Frontend: sub-department shell wiring + nav config + Projects cards +
+- [~] **C7** IN PROGRESS — nav + DesignProjects + DrawingRegister (both layouts,
+      revision sub-cols, section/sub-discipline bands, COMPANY add-sheet,
+      mark-complete, inline remarks) DONE. Still: sub-dept dashboard "items
+      pending" panel, and 'add revision column' UX polish. Frontend: sub-department shell wiring + nav config + Projects cards +
       `DrawingRegisterTable.tsx` (both layouts, dynamic revision sub-cols,
       section-header rows, Mechanical sub-discipline bands, reused COMPANY composer
       modal, one-click mark-complete) + sub-dept dashboard (analytics + items
       pending).
-- [ ] **C8** Seed local test data: a Mechanical project with all 5
+- [ ] **C8** (also: seed a project with Inspections/Materials later — see below) Seed local test data: a Mechanical project with all 5
       sub-disciplines + revisions; a Utility-only employee, a Mechanical HOD.
 - [ ] **C9** End-to-end smoke on local: (a) Utility-only employee sees only
       Utility rows, (b) Mechanical HOD sees the whole register, (c) PMG user's
@@ -149,3 +152,13 @@ AuditLogsViewer.
 ### History bloat (needs `git filter-repo` / BFG — separate, destructive, do only if asked)
 `rag_backend/temp_*.pdf` (6.9 MB), `report_*.html` (~2 MB), `old_pmg.tsx` (296 KB)
 are gone from HEAD but still in history.
+
+
+### Restored-feature phases (user sign-off 2026-09-02, Track C later)
+- [ ] **C14** Inspections / QA-QC log per sub-department — real backend table
+      (project + sub-dept scoped, RLS), dashboard tab. Was in the Jun-19
+      StructuralDashboard, dropped Aug 11. See design-department-feature-history.md.
+- [ ] **C15** Materials procurement pipeline per sub-department — same treatment.
+- [ ] **C16** clean up the orphaned demo code (demoDrawings / demoInspections /
+      demoMaterials / tabs / statusOptions) in StructuralDashboard once C14/C15
+      land (or sooner if dropping them).
