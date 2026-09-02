@@ -24,12 +24,19 @@ import {
   Edit3,
   ShieldCheck,
   Building,
-  X,
   Building2,
   Kanban,
   Hash,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Badge } from "./ui/badge";
+import { Textarea } from "./ui/textarea";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "./ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, AreaChart, Area, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 
@@ -109,14 +116,16 @@ const demoSpecs: DesignSpec[] = [
 
 function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; label: string; value: string | number; sub: string; color: string }) {
   return (
-    <div className="bg-card rounded-xl border border-border shadow-sm p-5 flex items-start gap-4">
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${color}`}>{icon}</div>
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider mb-0.5">{label}</p>
-        <p className="text-2xl font-bold text-foreground">{value}</p>
-        <p className="text-caption text-muted-foreground/70 mt-0.5">{sub}</p>
-      </div>
-    </div>
+    <Card>
+      <CardContent className="p-5 flex items-start gap-4">
+        <div className={`w-10 h-10 rounded-field flex items-center justify-center shrink-0 ${color}`}>{icon}</div>
+        <div>
+          <p className="text-overline text-muted-foreground/70 mb-0.5">{label}</p>
+          <p className="text-metric text-foreground">{value}</p>
+          <p className="text-caption text-muted-foreground/70 mt-0.5">{sub}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -428,17 +437,17 @@ export default function ArchitectureDashboard() {
   }, [realProjects, search]);
 
   return (
-    <div className="bg-muted font-sans selection:bg-primary selection:text-primary-foreground">
+    <div className="selection:bg-primary selection:text-primary-foreground">
       <main className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto space-y-6">
           <div>
-            <h1 className="text-lg font-bold text-foreground tracking-wide">Architectural Department Dashboard</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">Architecture & Design HOD Hub · Deliverables Control</p>
+            <h1 className="text-page-title text-foreground">Architectural Department Dashboard</h1>
+            <p className="text-caption text-muted-foreground mt-0.5">Architecture & Design HOD Hub · Deliverables Control</p>
           </div>
 
 
           {/* Tab Navigation */}
-          <div className="bg-card rounded-xl border border-border shadow-sm p-1.5 flex items-center gap-1">
+          <div className="bg-card border border-border rounded-card shadow-flat p-1.5 flex items-center gap-1">
             {[
               { key: 'overview', label: 'Overview', icon: <Building2 className="w-4 h-4" /> },
               { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
@@ -447,9 +456,9 @@ export default function ArchitectureDashboard() {
               <button
                 key={tab.key}
                 onClick={() => setActiveMainTab(tab.key as any)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-4 py-2.5 text-label rounded-field transition-base cursor-pointer ${
                   activeMainTab === tab.key
-                    ? 'bg-primary text-primary-foreground shadow-md'
+                    ? 'bg-primary text-primary-foreground shadow-raised'
                     : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
@@ -465,10 +474,10 @@ export default function ArchitectureDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-foreground">Deliverables Progress</CardTitle>
+                    <CardTitle className="text-section text-foreground">Deliverables Progress</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ChartContainer config={{ value: { label: "Count", color: "hsl(210, 100%, 40%)" } }} className="w-full h-[300px]">
+                    <ChartContainer config={{ value: { label: "Count", color: "var(--chart-1)" } }} className="w-full h-[300px]">
                       <ResponsiveContainer width="100%" height={300}>
                         <BarChart data={[{ name: 'Completed', value: 45 }, { name: 'Pending', value: 30 }, { name: 'Under Review', value: 15 }]}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -484,13 +493,13 @@ export default function ArchitectureDashboard() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-foreground">Weekly Task Status</CardTitle>
+                    <CardTitle className="text-section text-foreground">Weekly Task Status</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ChartContainer config={{ 
-                      TODO: { label: "TO DO", color: "hsl(0, 0%, 70%)" }, 
-                      DOING: { label: "DOING", color: "hsl(45, 100%, 50%)" }, 
-                      DONE: { label: "DONE", color: "hsl(140, 100%, 40%)" } 
+                    <ChartContainer config={{
+                      TODO: { label: "TO DO", color: "var(--chart-4)" },
+                      DOING: { label: "DOING", color: "var(--chart-2)" },
+                      DONE: { label: "DONE", color: "var(--chart-3)" }
                     }} className="w-full h-[300px]">
                       <ResponsiveContainer width="100%" height={300}>
                         <PieChart>
@@ -513,10 +522,10 @@ export default function ArchitectureDashboard() {
 
                 <Card className="lg:col-span-2">
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-foreground">Monthly Drawing Output Trend</CardTitle>
+                    <CardTitle className="text-section text-foreground">Monthly Drawing Output Trend</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ChartContainer config={{ output: { label: "Output", color: "hsl(220, 80%, 50%)" } }} className="w-full h-[300px]">
+                    <ChartContainer config={{ output: { label: "Output", color: "var(--chart-1)" } }} className="w-full h-[300px]">
                       <ResponsiveContainer width="100%" height={300}>
                         <AreaChart data={[
                           { month: 'Jan', output: 10 }, { month: 'Feb', output: 25 },
@@ -536,235 +545,214 @@ export default function ArchitectureDashboard() {
               </div>
 
               {/* Controls Bar */}
-              <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+              <div className="bg-card border border-border rounded-card shadow-flat p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                <h3 className="text-overline text-muted-foreground flex items-center gap-2">
                   <Layers className="w-4 h-4 text-primary" /> Architectural Projects
                 </h3>
 
                 <div className="relative w-full md:w-64">
-                  <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
+                  <Input
                     type="text"
                     placeholder="Search projects..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-muted border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="pl-9"
                   />
                 </div>
               </div>
 
               {/* Table Container */}
-              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+              <div className="bg-card border border-border rounded-card shadow-flat overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-muted/75 border-b border-border text-muted-foreground font-semibold uppercase tracking-wider">
-                      <tr>
-                        <th className="py-3.5 px-6">Project Name</th>
-                        <th className="py-3.5 px-6">Type</th>
-                        <th className="py-3.5 px-6">Location</th>
-                        <th className="py-3.5 px-6">Lead Architect</th>
-                        <th className="py-3.5 px-6">Progress</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-foreground font-medium">
+                  <Table className="text-caption">
+                    <TableHeader>
+                      <TableRow className="bg-muted/75">
+                        <TableHead className="text-overline">Project Name</TableHead>
+                        <TableHead className="text-overline">Type</TableHead>
+                        <TableHead className="text-overline">Location</TableHead>
+                        <TableHead className="text-overline">Lead Architect</TableHead>
+                        <TableHead className="text-overline">Progress</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {filteredProjects.map((p) => (
-                        <tr
+                        <TableRow
                           key={p.id}
                           onClick={() => handleProjectClick(p)}
-                          className="hover:bg-blue-50/30 transition-colors cursor-pointer"
+                          className="cursor-pointer"
                         >
-                          <td className="py-4 px-6 font-semibold text-foreground">{p.projectName}</td>
-                          <td className="py-4 px-6">{p.type}</td>
-                          <td className="py-4 px-6">{p.location}</td>
-                          <td className="py-4 px-6">{p.leadArchitect}</td>
-                          <td className="py-4 px-6">
+                          <TableCell className="font-semibold text-foreground">{p.projectName}</TableCell>
+                          <TableCell>{p.type}</TableCell>
+                          <TableCell>{p.location}</TableCell>
+                          <TableCell>{p.leadArchitect}</TableCell>
+                          <TableCell>
                             <div className="flex items-center gap-3">
-                              <div className="w-24 bg-secondary rounded-full h-2">
-                                <div className="bg-primary h-2 rounded-full" style={{ width: `${p.progress}%` }} />
+                              <div className="w-24 bg-secondary rounded-pill h-2">
+                                <div className="bg-primary h-2 rounded-pill" style={{ width: `${p.progress}%` }} />
                               </div>
-                              <span className="text-xs font-bold text-muted-foreground">{p.progress}%</span>
+                              <span className="text-label text-muted-foreground">{p.progress}%</span>
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
 
 
       {/* ── PROJECT MONITORING & DETAILS MODAL ── */}
-      {selectedProjectDetails && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-            {/* Header */}
-            <div className="bg-primary text-primary-foreground p-5 flex items-center justify-between border-b border-card/10">
-              <div>
-                <h3 className="text-base font-bold tracking-wide">
+      <Dialog open={!!selectedProjectDetails} onOpenChange={(o) => { if (!o) setSelectedProjectDetails(null); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          {selectedProjectDetails && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-section">
                   Project Details: {selectedProjectDetails.projectName} ({selectedProjectDetails.id})
-                </h3>
-                <p className="text-xs text-blue-200 mt-0.5">
+                </DialogTitle>
+                <p className="text-caption text-muted-foreground mt-0.5">
                   Monitor deliverables and manage department assignment
                 </p>
-              </div>
-              <button
-                onClick={() => setSelectedProjectDetails(null)}
-                className="p-1.5 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg transition-all"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+              </DialogHeader>
 
-            {/* Content */}
-            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-              {/* Project Stats */}
-              <div className="grid grid-cols-2 gap-4 bg-muted p-4 rounded-xl border border-border">
-                <div>
-                  <span className="text-caption font-bold text-muted-foreground/70 uppercase">Project Type</span>
-                  <p className="text-sm font-semibold text-foreground">{selectedProjectDetails.type}</p>
-                </div>
-                <div>
-                  <span className="text-caption font-bold text-muted-foreground/70 uppercase">Location</span>
-                  <p className="text-sm font-semibold text-foreground">{selectedProjectDetails.location}</p>
-                </div>
-              </div>
-
-              {/* Lead Assignment */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-foreground block">Assign Lead Architect:</label>
-                <div className="flex gap-2">
-                  <select
-                    value={tempLeadName}
-                    onChange={(e) => setTempLeadName(e.target.value)}
-                    className="flex-1 bg-muted border border-border rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="">Select Lead Architect</option>
-                    <option value="Ananya Deshmukh">Ananya Deshmukh</option>
-                    <option value="Rohit Sharma">Rohit Sharma</option>
-                    <option value="Priya Roy">Priya Roy</option>
-                    <option value="Karan Johar">Karan Johar</option>
-                    <option value="Arjun Mehta">Arjun Mehta</option>
-                    <option value="Vikram Malhotra">Vikram Malhotra</option>
-                  </select>
-                  <button
-                    onClick={handleSaveLead}
-                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-sm transition-all"
-                  >
-                    Save Assignment
-                  </button>
-                </div>
-              </div>
-
-              {/* Progress Summary */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-foreground block">Deliverables Completion Progress:</span>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 bg-secondary rounded-full h-3">
-                    <div className="bg-primary h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
+              <div className="space-y-6">
+                {/* Project Stats */}
+                <div className="grid grid-cols-2 gap-4 bg-muted p-4 rounded-card border border-border">
+                  <div>
+                    <span className="text-overline text-muted-foreground/70">Project Type</span>
+                    <p className="text-body font-semibold text-foreground">{selectedProjectDetails.type}</p>
                   </div>
-                  <span className="text-sm font-black text-primary">{selectedProjectDetails.progress}%</span>
+                  <div>
+                    <span className="text-overline text-muted-foreground/70">Location</span>
+                    <p className="text-body font-semibold text-foreground">{selectedProjectDetails.location}</p>
+                  </div>
                 </div>
-                <p className="text-caption text-muted-foreground">
-                  Calculated dynamically from approved/issued drawing deliverables.
-                </p>
-              </div>
 
-              {/* Deliverables Monitor */}
-              <div className="space-y-3">
-                <span className="text-xs font-bold text-foreground block">Architecture Deliverables Checklist:</span>
-                <div className="border border-border rounded-xl overflow-hidden text-xs">
-                  <table className="w-full text-left">
-                    <thead className="bg-muted text-muted-foreground font-bold border-b border-border">
-                      <tr>
-                        <th className="py-2 px-3">Drawing No</th>
-                        <th className="py-2 px-3">Description</th>
-                        <th className="py-2 px-3">Status</th>
-                        <th className="py-2 px-3">Deadline</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {archDeliverables.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="py-6 text-center text-muted-foreground/70 italic">No drawing deliverables registered yet</td>
-                        </tr>
-                      ) : (
-                        archDeliverables.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
-                          <tr key={d.id} className="hover:bg-muted/50">
-                            <td className="py-2 px-3 font-mono font-bold text-primary">{d.drawingNo}</td>
-                            <td className="py-2 px-3 text-muted-foreground">{d.description}</td>
-                            <td className="py-2 px-3">
-                              <span className={`px-2 py-0.5 rounded text-caption font-bold ${
-                                d.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
-                                d.status === "Issued" ? "bg-purple-100 text-purple-800" :
-                                d.status === "In Progress" ? "bg-blue-100 text-blue-800" :
-                                "bg-amber-100 text-amber-800"
-                              }`}>
-                                {d.status}
-                              </span>
-                            </td>
-                            <td className="py-2 px-3 font-mono text-muted-foreground">{d.deadline || "—"}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                {/* Lead Assignment */}
+                <div className="space-y-2">
+                  <Label className="text-label">Assign Lead Architect:</Label>
+                  <div className="flex gap-2">
+                    <Select value={tempLeadName} onValueChange={setTempLeadName}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Select Lead Architect" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Ananya Deshmukh">Ananya Deshmukh</SelectItem>
+                        <SelectItem value="Rohit Sharma">Rohit Sharma</SelectItem>
+                        <SelectItem value="Priya Roy">Priya Roy</SelectItem>
+                        <SelectItem value="Karan Johar">Karan Johar</SelectItem>
+                        <SelectItem value="Arjun Mehta">Arjun Mehta</SelectItem>
+                        <SelectItem value="Vikram Malhotra">Vikram Malhotra</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button onClick={handleSaveLead}>Save Assignment</Button>
+                  </div>
                 </div>
-              </div>
-            </div>
-              {/* Weekly Status & Planning updates */}
-              <div className="space-y-4 border-t border-border pt-4">
-                <span className="text-xs font-bold text-foreground block uppercase tracking-wider flex items-center justify-between">
-                  <span>Weekly Status & Planning Update</span>
-                  <span className="bg-purple-100 text-purple-700 text-caption px-2.5 py-0.5 rounded-full font-bold font-mono">
-                    {getMonThuWeekRange()}
+
+                {/* Progress Summary */}
+                <div className="space-y-2">
+                  <span className="text-label text-foreground block">Deliverables Completion Progress:</span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 bg-secondary rounded-pill h-3">
+                      <div className="bg-primary h-3 rounded-pill transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
+                    </div>
+                    <span className="text-body font-black text-primary">{selectedProjectDetails.progress}%</span>
+                  </div>
+                  <p className="text-caption text-muted-foreground">
+                    Calculated dynamically from approved/issued drawing deliverables.
+                  </p>
+                </div>
+
+                {/* Deliverables Monitor */}
+                <div className="space-y-3">
+                  <span className="text-label text-foreground block">Architecture Deliverables Checklist:</span>
+                  <div className="border border-border rounded-card overflow-hidden">
+                    <Table className="text-caption">
+                      <TableHeader>
+                        <TableRow className="bg-muted">
+                          <TableHead className="text-overline">Drawing No</TableHead>
+                          <TableHead className="text-overline">Description</TableHead>
+                          <TableHead className="text-overline">Status</TableHead>
+                          <TableHead className="text-overline">Deadline</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {archDeliverables.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={4} className="py-6 text-center text-muted-foreground/70 italic">No drawing deliverables registered yet</TableCell>
+                          </TableRow>
+                        ) : (
+                          archDeliverables.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
+                            <TableRow key={d.id}>
+                              <TableCell className="font-mono font-bold text-primary">{d.drawingNo}</TableCell>
+                              <TableCell className="text-muted-foreground">{d.description}</TableCell>
+                              <TableCell>
+                                <Badge variant={
+                                  d.status === "Approved" ? "success" :
+                                  d.status === "Issued" ? "secondary" :
+                                  d.status === "In Progress" ? "default" :
+                                  "warning"
+                                }>
+                                  {d.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="font-mono text-muted-foreground">{d.deadline || "—"}</TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+
+                {/* Weekly Status & Planning updates */}
+                <div className="space-y-4 border-t border-border pt-4">
+                  <span className="text-overline text-foreground flex items-center justify-between">
+                    <span>Weekly Status & Planning Update</span>
+                    <span className="bg-secondary/10 text-secondary text-caption px-2.5 py-0.5 rounded-pill font-bold font-mono">
+                      {getMonThuWeekRange()}
+                    </span>
                   </span>
-                </span>
-                
-                <div className="space-y-3 bg-purple-50/30 p-4 rounded-xl border border-purple-100/50">
-                  <div>
-                    <label className="block text-caption font-bold text-foreground uppercase mb-1">
-                      1. Current Status (Architectural Department)
-                    </label>
-                    <textarea
-                      value={weeklyStatus}
-                      onChange={(e) => setWeeklyStatus(e.target.value)}
-                      placeholder="Describe current achievements, layout approvals, GFC releases, etc."
-                      className="w-full px-3 py-2 border border-border rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-card text-foreground"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-caption font-bold text-foreground uppercase mb-1">
-                      2. Upcoming Week Plan (Architectural Department)
-                    </label>
-                    <textarea
-                      value={weeklyPlan}
-                      onChange={(e) => setWeeklyPlan(e.target.value)}
-                      placeholder="Specify targets for next week, drawing submission plans, model updates, etc."
-                      className="w-full px-3 py-2 border border-border rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-card text-foreground"
-                    />
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      onClick={handleSaveWeeklyUpdate}
-                      className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-caption font-bold rounded-lg shadow-sm transition-all"
-                    >
-                      Save Weekly Update
-                    </button>
+
+                  <div className="space-y-3 bg-muted/50 p-4 rounded-card border border-border">
+                    <div>
+                      <Label className="text-overline text-foreground mb-1 block">
+                        1. Current Status (Architectural Department)
+                      </Label>
+                      <Textarea
+                        value={weeklyStatus}
+                        onChange={(e) => setWeeklyStatus(e.target.value)}
+                        placeholder="Describe current achievements, layout approvals, GFC releases, etc."
+                        className="h-20 resize-none"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-overline text-foreground mb-1 block">
+                        2. Upcoming Week Plan (Architectural Department)
+                      </Label>
+                      <Textarea
+                        value={weeklyPlan}
+                        onChange={(e) => setWeeklyPlan(e.target.value)}
+                        placeholder="Specify targets for next week, drawing submission plans, model updates, etc."
+                        className="h-20 resize-none"
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <Button size="sm" onClick={handleSaveWeeklyUpdate}>Save Weekly Update</Button>
+                    </div>
                   </div>
                 </div>
               </div>
 
-            {/* Footer */}
-            <div className="bg-muted p-4 border-t border-border flex justify-end">
-              <button
-                onClick={() => setSelectedProjectDetails(null)}
-                className="px-4 py-2 border border-border hover:bg-muted text-foreground text-xs font-semibold rounded-xl transition-all"
-              >
-                Close Monitor
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <DialogFooter>
+                <Button variant="secondary" onClick={() => setSelectedProjectDetails(null)}>
+                  Close Monitor
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
               </div>
             </>
           )}
@@ -780,194 +768,164 @@ export default function ArchitectureDashboard() {
       </main>
 
       {/* ── HOD ADD ARCHITECTURE DRAWING MODAL — COMPANY Standard ── */}
-      {isArchModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
-            <div className="bg-purple-900 text-primary-foreground p-5 flex items-center justify-between sticky top-0 z-10">
-              <h3 className="text-base font-bold flex items-center gap-2">
-                <FileText className="w-5 h-5 text-yellow-300" />
-                <span>Add Architecture Drawing Deliverable</span>
-              </h3>
-              <button
-                onClick={() => setIsArchModalOpen(false)}
-                className="p-1 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Dialog open={isArchModalOpen} onOpenChange={setIsArchModalOpen}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-section flex items-center gap-2">
+              <FileText className="w-5 h-5 text-primary" />
+              <span>Add Architecture Drawing Deliverable</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* Live Document Number Preview */}
+          <div className="bg-muted/50 border border-border rounded-card px-6 py-3">
+            <div className="flex items-center gap-2 mb-1">
+              <Hash className="w-4 h-4 text-primary" />
+              <span className="text-overline text-primary">COMPANY Document Number (Auto-Composed)</span>
             </div>
-
-            {/* Live Document Number Preview */}
-            <div className="bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border-b border-indigo-100 px-6 py-3">
-              <div className="flex items-center gap-2 mb-1">
-                <Hash className="w-4 h-4 text-indigo-600" />
-                <span className="text-caption font-bold text-indigo-700 uppercase tracking-wider">COMPANY Document Number (Auto-Composed)</span>
-              </div>
-              <div className="font-mono text-sm font-black text-primary bg-card px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
-                {archComposedDocNo}
-              </div>
-              <p className="text-caption text-indigo-500 mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
+            <div className="font-mono text-body font-black text-primary bg-card px-3 py-2 rounded-field border border-border tracking-wider">
+              {archComposedDocNo}
             </div>
-
-            <form onSubmit={handleAddArchDrawing} className="p-6 space-y-4">
-
-              {/* Row 1: Project + Organization */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Project (XXXX) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={selectedProjForDrawing}
-                    onChange={(e) => setSelectedProjForDrawing(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {pmgProjects.map((p) => (
-                      <option key={p.projectId} value={p.projectId}>
-                        {p.projectName} ({p.projectId})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Organization (ORG)
-                  </label>
-                  <select
-                    value={archOrgCode}
-                    onChange={(e) => setArchOrgCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {dynamicOrgCodes.map((o) => (
-                      <option key={o.code} value={o.code}>
-                        {o.code} — {o.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 2: Area/Zone + Discipline */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Area / Zone (AA) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={archAreaCode}
-                    onChange={(e) => setArchAreaCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {AREA_CODES.map((a) => (
-                      <option key={a.code} value={a.code}>
-                        {a.code} — {a.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Discipline (DD)
-                  </label>
-                  <select
-                    value="AR"
-                    disabled
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 bg-muted cursor-not-allowed"
-                  >
-                    {DISCIPLINE_CODES.map((d) => (
-                      <option key={d.code} value={d.code}>
-                        {d.code} — {d.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 3: Document Type + Revision */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Document Type (TTT) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={archDocTypeCode}
-                    onChange={(e) => setArchDocTypeCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {(() => {
-                      const categories = [...new Set(DOC_TYPE_CODES.map(d => d.category))];
-                      return categories.map(cat => (
-                        <optgroup key={cat} label={cat}>
-                          {DOC_TYPE_CODES.filter(d => d.category === cat).map(d => (
-                            <option key={d.code} value={d.code}>
-                              {d.code} — {d.description}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ));
-                    })()}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Revision (RR)
-                  </label>
-                  <select
-                    value={archRevisionCode}
-                    onChange={(e) => setArchRevisionCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {REVISION_CODES.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.code} — {r.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Sequential Number (Read-only) */}
-              <div className="bg-muted rounded-xl p-3 border border-border">
-                <div className="flex items-center justify-between">
-                  <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">Sequential No (SSS) — Auto</span>
-                  <span className="font-mono font-black text-primary text-sm">{String(archNextSeqNo).padStart(3, "0")}</span>
-                </div>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                  Description <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. MASTER PLAN / PARKING LAYOUT"
-                  value={dwgDesc}
-                  onChange={(e) => setDwgDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsArchModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-purple-900 text-primary-foreground text-xs font-bold rounded-xl shadow-md hover:bg-purple-950 transition-all flex items-center gap-1.5"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>Add Drawing</span>
-                </button>
-              </div>
-            </form>
+            <p className="text-caption text-muted-foreground mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
           </div>
-        </div>
-      )}
+
+          <form onSubmit={handleAddArchDrawing} className="space-y-4">
+
+            {/* Row 1: Project + Organization */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-overline text-foreground">
+                  Project (XXXX) <span className="text-crit">*</span>
+                </Label>
+                <Select value={selectedProjForDrawing} onValueChange={setSelectedProjForDrawing}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {pmgProjects.map((p) => (
+                      <SelectItem key={p.projectId} value={p.projectId}>
+                        {p.projectName} ({p.projectId})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-overline text-foreground">Organization (ORG)</Label>
+                <Select value={archOrgCode} onValueChange={setArchOrgCode}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {dynamicOrgCodes.map((o) => (
+                      <SelectItem key={o.code} value={o.code}>
+                        {o.code} — {o.description}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Row 2: Area/Zone + Discipline */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-overline text-foreground">
+                  Area / Zone (AA) <span className="text-crit">*</span>
+                </Label>
+                <Select value={archAreaCode} onValueChange={setArchAreaCode}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {AREA_CODES.map((a) => (
+                      <SelectItem key={a.code} value={a.code}>
+                        {a.code} — {a.description}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-overline text-foreground">Discipline (DD)</Label>
+                <Select value="AR" disabled>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {DISCIPLINE_CODES.map((d) => (
+                      <SelectItem key={d.code} value={d.code}>
+                        {d.code} — {d.description}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Row 3: Document Type + Revision */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-overline text-foreground">
+                  Document Type (TTT) <span className="text-crit">*</span>
+                </Label>
+                <Select value={archDocTypeCode} onValueChange={setArchDocTypeCode}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[...new Set(DOC_TYPE_CODES.map(d => d.category))].map(cat => (
+                      <SelectGroup key={cat}>
+                        <SelectLabel>{cat}</SelectLabel>
+                        {DOC_TYPE_CODES.filter(d => d.category === cat).map(d => (
+                          <SelectItem key={d.code} value={d.code}>
+                            {d.code} — {d.description}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-overline text-foreground">Revision (RR)</Label>
+                <Select value={archRevisionCode} onValueChange={setArchRevisionCode}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {REVISION_CODES.map((r) => (
+                      <SelectItem key={r.code} value={r.code}>
+                        {r.code} — {r.description}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Sequential Number (Read-only) */}
+            <div className="bg-muted rounded-card p-3 border border-border">
+              <div className="flex items-center justify-between">
+                <span className="text-overline text-muted-foreground">Sequential No (SSS) — Auto</span>
+                <span className="font-mono font-black text-primary text-body">{String(archNextSeqNo).padStart(3, "0")}</span>
+              </div>
+            </div>
+
+            {/* Description */}
+            <div className="space-y-1.5">
+              <Label className="text-overline text-foreground">
+                Description <span className="text-crit">*</span>
+              </Label>
+              <Input
+                type="text"
+                required
+                placeholder="e.g. MASTER PLAN / PARKING LAYOUT"
+                value={dwgDesc}
+                onChange={(e) => setDwgDesc(e.target.value)}
+              />
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button type="button" variant="secondary" onClick={() => setIsArchModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                <Save className="w-4 h-4" />
+                <span>Add Drawing</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );
