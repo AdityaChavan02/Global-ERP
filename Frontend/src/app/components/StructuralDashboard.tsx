@@ -22,6 +22,14 @@ import {
   Kanban,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Badge } from "./ui/badge";
+import { Textarea } from "./ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "./ui/chart";
 import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, AreaChart, Area, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 
@@ -108,41 +116,38 @@ const demoMaterials: MaterialItem[] = [
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+type BadgeVariant = "success" | "warning" | "critical" | "secondary" | "default";
 function statusBadge(status: string) {
-  const map: Record<string, string> = {
-    Active: "bg-emerald-100 text-emerald-700 border border-emerald-200",
-    Completed: "bg-blue-100 text-blue-700 border border-blue-200",
-    "On Hold": "bg-amber-100 text-amber-700 border border-amber-200",
-    Review: "bg-purple-100 text-purple-700 border border-purple-200",
-    Approved: "bg-emerald-100 text-emerald-700 border border-emerald-200",
-    "Under Review": "bg-amber-100 text-amber-700 border border-amber-200",
-    Superseded: "bg-muted text-muted-foreground border border-border",
-    Draft: "bg-muted text-muted-foreground border border-border",
-    Pass: "bg-emerald-100 text-emerald-700 border border-emerald-200",
-    Fail: "bg-red-100 text-red-700 border border-red-200",
-    Conditional: "bg-amber-100 text-amber-700 border border-amber-200",
-    Delivered: "bg-emerald-100 text-emerald-700 border border-emerald-200",
-    "In Transit": "bg-blue-100 text-blue-700 border border-blue-200",
-    Ordered: "bg-purple-100 text-purple-700 border border-purple-200",
-    Pending: "bg-amber-100 text-amber-700 border border-amber-200",
+  const map: Record<string, BadgeVariant> = {
+    Active: "success",
+    Completed: "default",
+    "On Hold": "warning",
+    Review: "secondary",
+    Approved: "success",
+    "Under Review": "warning",
+    Superseded: "secondary",
+    Draft: "secondary",
+    Pass: "success",
+    Fail: "critical",
+    Conditional: "warning",
+    Delivered: "success",
+    "In Transit": "default",
+    Ordered: "secondary",
+    Pending: "warning",
   };
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-caption font-bold uppercase tracking-wide ${map[status] ?? "bg-muted text-muted-foreground"}`}>
-      {status}
-    </span>
-  );
+  return <Badge variant={map[status] ?? "secondary"}>{status}</Badge>;
 }
 
 function priorityDot(priority: string) {
-  const c = { High: "bg-red-500", Medium: "bg-amber-400", Low: "bg-emerald-500" }[priority] ?? "bg-muted-foreground";
-  return <span className={`inline-block w-2 h-2 rounded-full ${c} mr-1.5`} />;
+  const c = { High: "bg-crit", Medium: "bg-warn", Low: "bg-good" }[priority] ?? "bg-muted-foreground";
+  return <span className={`inline-block w-2 h-2 rounded-pill ${c} mr-1.5`} />;
 }
 
 function ProgressBar({ value }: { value: number }) {
-  const color = value === 100 ? "bg-emerald-500" : value >= 60 ? "bg-primary" : value >= 30 ? "bg-amber-400" : "bg-red-400";
+  const color = value === 100 ? "bg-good" : value >= 60 ? "bg-primary" : value >= 30 ? "bg-warn" : "bg-crit";
   return (
-    <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-      <div className={`h-1.5 rounded-full transition-all ${color}`} style={{ width: `${value}%` }} />
+    <div className="w-full bg-muted rounded-pill h-1.5 overflow-hidden">
+      <div className={`h-1.5 rounded-pill transition-all ${color}`} style={{ width: `${value}%` }} />
     </div>
   );
 }
@@ -150,14 +155,16 @@ function ProgressBar({ value }: { value: number }) {
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; label: string; value: string | number; sub: string; color: string }) {
   return (
-    <div className={`bg-card rounded-xl border border-border shadow-sm p-5 flex items-start gap-4`}>
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${color}`}>{icon}</div>
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider mb-0.5">{label}</p>
-        <p className="text-2xl font-bold text-foreground">{value}</p>
-        <p className="text-caption text-muted-foreground/70 mt-0.5">{sub}</p>
-      </div>
-    </div>
+    <Card>
+      <CardContent className="p-5 flex items-start gap-4">
+        <div className={`w-10 h-10 rounded-field flex items-center justify-center shrink-0 ${color}`}>{icon}</div>
+        <div>
+          <p className="text-overline text-muted-foreground/70 mb-0.5">{label}</p>
+          <p className="text-metric text-foreground">{value}</p>
+          <p className="text-caption text-muted-foreground/70 mt-0.5">{sub}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -375,12 +382,12 @@ export default function StructuralDashboard() {
   };
 
   return (
-    <div className="bg-muted font-sans selection:bg-primary selection:text-primary-foreground">
+    <div className="selection:bg-primary selection:text-primary-foreground">
       <main className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto space-y-6">
           <div>
-            <h1 className="text-lg font-bold text-foreground tracking-wide">Structural Dashboard</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">Structural Engineering · Project Control Centre</p>
+            <h1 className="text-page-title text-foreground">Structural Dashboard</h1>
+            <p className="text-caption text-muted-foreground mt-0.5">Structural Engineering · Project Control Centre</p>
           </div>
 
           {/* ── KPI Cards ── */}
@@ -390,33 +397,33 @@ export default function StructuralDashboard() {
               label="Active Projects"
               value={activeProjects}
               sub="Across all site locations"
-              color="bg-primary/8"
+              color="bg-primary/10"
             />
             <StatCard
-              icon={<CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+              icon={<CheckCircle2 className="w-5 h-5 text-good" />}
               label="Approved Drawings"
               value={approvedDrawings}
               sub={`of ${demoDrawings.length} total drawings`}
-              color="bg-emerald-50"
+              color="bg-good-soft"
             />
             <StatCard
-              icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+              icon={<AlertTriangle className="w-5 h-5 text-warn" />}
               label="Pending Actions"
               value={pendingInspections}
               sub="Inspection follow-ups required"
-              color="bg-amber-50"
+              color="bg-warn-soft"
             />
             <StatCard
-              icon={<Activity className="w-5 h-5 text-blue-600" />}
+              icon={<Activity className="w-5 h-5 text-primary" />}
               label="Materials in Pipeline"
               value={inTransitMaterials}
               sub="Orders & transit combined"
-              color="bg-blue-50"
+              color="bg-primary/10"
             />
           </div>
 
           {/* Tab Navigation */}
-          <div className="bg-card rounded-xl border border-border shadow-sm p-1.5 flex items-center gap-1">
+          <div className="bg-card border border-border rounded-card shadow-flat p-1.5 flex items-center gap-1">
             {[
               { key: 'overview', label: 'Overview', icon: <Building2 className="w-4 h-4" /> },
               { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
@@ -425,9 +432,9 @@ export default function StructuralDashboard() {
               <button
                 key={tab.key}
                 onClick={() => setActiveMainTab(tab.key as any)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-4 py-2.5 text-label rounded-field transition-base cursor-pointer ${
                   activeMainTab === tab.key
-                    ? 'bg-primary text-primary-foreground shadow-md'
+                    ? 'bg-primary text-primary-foreground shadow-raised'
                     : 'text-muted-foreground hover:bg-muted'
                 }`}
               >
@@ -444,10 +451,10 @@ export default function StructuralDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-foreground">Deliverables Progress</CardTitle>
+                    <CardTitle className="text-section text-foreground">Deliverables Progress</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ChartContainer config={{ value: { label: "Count", color: "hsl(210, 100%, 40%)" } }} className="w-full h-[300px]">
+                    <ChartContainer config={{ value: { label: "Count", color: "var(--chart-1)" } }} className="w-full h-[300px]">
                       <ResponsiveContainer width="100%" height={300}>
                         <BarChart data={[{ name: 'Completed', value: 45 }, { name: 'Pending', value: 30 }, { name: 'Under Review', value: 15 }]}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -463,13 +470,13 @@ export default function StructuralDashboard() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-foreground">Weekly Task Status</CardTitle>
+                    <CardTitle className="text-section text-foreground">Weekly Task Status</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ChartContainer config={{ 
-                      TODO: { label: "TO DO", color: "hsl(0, 0%, 70%)" }, 
-                      DOING: { label: "DOING", color: "hsl(45, 100%, 50%)" }, 
-                      DONE: { label: "DONE", color: "hsl(140, 100%, 40%)" } 
+                      TODO: { label: "TO DO", color: "var(--chart-4)" },
+                      DOING: { label: "DOING", color: "var(--chart-2)" },
+                      DONE: { label: "DONE", color: "var(--chart-3)" } 
                     }} className="w-full h-[300px]">
                       <ResponsiveContainer width="100%" height={300}>
                         <PieChart>
@@ -492,10 +499,10 @@ export default function StructuralDashboard() {
 
                 <Card className="lg:col-span-2">
                   <CardHeader>
-                    <CardTitle className="text-sm font-bold text-foreground">Monthly Drawing Output Trend</CardTitle>
+                    <CardTitle className="text-section text-foreground">Monthly Drawing Output Trend</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ChartContainer config={{ output: { label: "Output", color: "hsl(220, 80%, 50%)" } }} className="w-full h-[300px]">
+                    <ChartContainer config={{ output: { label: "Output", color: "var(--chart-1)" } }} className="w-full h-[300px]">
                       <ResponsiveContainer width="100%" height={300}>
                         <AreaChart data={[
                           { month: 'Jan', output: 10 }, { month: 'Feb', output: 25 },
@@ -514,40 +521,38 @@ export default function StructuralDashboard() {
                 </Card>
               </div>
 
-            <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+            <div className="bg-card border border-border rounded-card shadow-flat overflow-hidden">
               {/* Toolbar */}
               <div className="px-5 py-4 flex flex-wrap items-center gap-3 border-b border-border bg-muted/10">
-                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-overline text-muted-foreground flex items-center gap-2">
                   <Layers className="w-4 h-4 text-primary" /> Structural Projects
                 </h3>
                 <div className="relative flex-1 min-w-[220px] ml-4">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
-                  <input
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70 z-10" />
+                  <Input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search projects..."
-                    className="w-full pl-9 pr-3 py-2 border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 bg-card"
+                    className="pl-9"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="pl-3 pr-8 py-2 border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/90 bg-card"
-                  >
-                    <option value="All">All Status</option>
-                    {["Active", "On Hold", "Completed", "Review"].map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="All">All Status</SelectItem>
+                      {["Active", "On Hold", "Completed", "Review"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
                 {(search || statusFilter !== "All") && (
-                  <button
-                    onClick={() => { setSearch(""); setStatusFilter("All"); }}
-                    className="flex items-center gap-1 px-3 py-2 text-xs text-muted-foreground border border-border rounded-lg hover:bg-muted transition-colors"
-                  >
+                  <Button variant="outline" size="sm" onClick={() => { setSearch(""); setStatusFilter("All"); }}>
                     <X className="w-3.5 h-3.5" /> Clear
-                  </button>
+                  </Button>
                 )}
                 <span className="ml-auto text-caption text-muted-foreground/70 font-medium">
                   {filteredProjects.length} projects
@@ -556,44 +561,44 @@ export default function StructuralDashboard() {
 
               {/* ── PROJECTS TABLE ── */}
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-primary">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-primary hover:bg-primary">
                       {["Project ID", "Project Name", "Type", "Location", "Progress", "Priority", "Lead Engineer", "Dates", "Budget"].map((col) => (
-                        <th key={col} className="px-4 py-3 text-caption font-bold text-blue-200 uppercase tracking-wider whitespace-nowrap text-left">{col}</th>
+                        <TableHead key={col} className="text-overline text-primary-foreground/70 whitespace-nowrap">{col}</TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filteredProjects.length === 0 ? (
-                      <tr><td colSpan={9} className="px-4 py-16 text-center text-sm text-muted-foreground/70">No projects match your filters</td></tr>
-                    ) : filteredProjects.map((p, i) => (
-                      <tr
+                      <TableRow><TableCell colSpan={9} className="px-4 py-16 text-center text-body text-muted-foreground/70">No projects match your filters</TableCell></TableRow>
+                    ) : filteredProjects.map((p) => (
+                      <TableRow
                         key={p.id}
                         onClick={() => handleProjectClick(p)}
-                        className={`transition-colors hover:bg-blue-50/30 cursor-pointer ${i % 2 === 0 ? "bg-card" : "bg-muted/40"}`}
+                        className="cursor-pointer"
                       >
-                        <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-primary bg-blue-50 px-2 py-1 rounded border border-blue-200">{p.id}</span></td>
-                        <td className="px-4 py-3.5 max-w-[220px]"><div className="font-semibold text-foreground text-xs leading-snug">{p.projectName}</div></td>
-                        <td className="px-4 py-3.5"><span className="text-caption bg-primary/8 text-primary font-bold px-2 py-0.5 rounded">{p.type}</span></td>
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground">{p.location}</td>
-                        <td className="px-4 py-3.5 min-w-[110px]">
+                        <TableCell><span className="font-mono text-caption font-bold text-primary bg-primary/10 px-2 py-1 rounded-field border border-primary/20">{p.id}</span></TableCell>
+                        <TableCell className="max-w-[220px]"><div className="font-semibold text-foreground text-caption leading-snug">{p.projectName}</div></TableCell>
+                        <TableCell><span className="text-caption bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-field">{p.type}</span></TableCell>
+                        <TableCell className="text-caption text-muted-foreground">{p.location}</TableCell>
+                        <TableCell className="min-w-[110px]">
                           <div className="flex items-center gap-2">
                             <ProgressBar value={p.progress} />
                             <span className="text-caption font-bold text-muted-foreground shrink-0">{p.progress}%</span>
                           </div>
-                        </td>
-                        <td className="px-4 py-3.5"><span className="flex items-center text-xs font-semibold text-foreground">{priorityDot(p.priority)}{p.priority}</span></td>
-                        <td className="px-4 py-3.5 text-xs text-foreground">{p.engineer}</td>
-                        <td className="px-4 py-3.5 text-caption text-muted-foreground whitespace-nowrap">
+                        </TableCell>
+                        <TableCell><span className="flex items-center text-caption font-semibold text-foreground">{priorityDot(p.priority)}{p.priority}</span></TableCell>
+                        <TableCell className="text-caption text-foreground">{p.engineer}</TableCell>
+                        <TableCell className="text-caption text-muted-foreground whitespace-nowrap">
                           <div>{p.startDate}</div>
                           <div className="text-muted-foreground/70">→ {p.endDate}</div>
-                        </td>
-                        <td className="px-4 py-3.5 text-xs font-semibold text-foreground">{p.budget}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell className="text-caption font-semibold text-foreground">{p.budget}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
               {/* Footer row */}
@@ -608,180 +613,159 @@ export default function StructuralDashboard() {
 
 
       {/* ── PROJECT MONITORING & DETAILS MODAL ── */}
-      {selectedProjectDetails && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-            {/* Header */}
-            <div className="bg-primary text-primary-foreground p-5 flex items-center justify-between border-b border-card/10">
-              <div>
-                <h3 className="text-base font-bold tracking-wide">
+      <Dialog open={!!selectedProjectDetails} onOpenChange={(o) => { if (!o) setSelectedProjectDetails(null); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          {selectedProjectDetails && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-section">
                   Project Details: {selectedProjectDetails.projectName} ({selectedProjectDetails.id})
-                </h3>
-                <p className="text-xs text-blue-200 mt-0.5">
+                </DialogTitle>
+                <p className="text-caption text-muted-foreground mt-0.5">
                   Monitor deliverables and manage department assignment
                 </p>
-              </div>
-              <button
-                onClick={() => setSelectedProjectDetails(null)}
-                className="p-1.5 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg transition-all"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+              </DialogHeader>
 
-            {/* Content */}
-            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-              {/* Project Stats */}
-              <div className="grid grid-cols-3 gap-4 bg-muted p-4 rounded-xl border border-border">
-                <div>
-                  <span className="text-caption font-bold text-muted-foreground/70 uppercase">Project Type</span>
-                  <p className="text-sm font-semibold text-foreground">{selectedProjectDetails.type}</p>
-                </div>
-                <div>
-                  <span className="text-caption font-bold text-muted-foreground/70 uppercase">Location</span>
-                  <p className="text-sm font-semibold text-foreground">{selectedProjectDetails.location}</p>
-                </div>
-                <div>
-                  <span className="text-caption font-bold text-muted-foreground/70 uppercase">Priority</span>
-                  <p className="text-sm font-semibold text-foreground">{selectedProjectDetails.priority}</p>
-                </div>
-              </div>
-
-              {/* Lead Assignment */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-foreground block">Assign Lead Structural Engineer:</label>
-                <div className="flex gap-2">
-                  <select
-                    value={tempLeadName}
-                    onChange={(e) => setTempLeadName(e.target.value)}
-                    className="flex-1 bg-muted border border-border rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="">Select Lead Engineer</option>
-                    <option value="Arjun Mehta">Arjun Mehta</option>
-                    <option value="Vikram Malhotra">Vikram Malhotra</option>
-                    <option value="Sanjay Kumar">Sanjay Kumar</option>
-                    <option value="Anil Deshpande">Anil Deshpande</option>
-                  </select>
-                  <button
-                    onClick={handleSaveLead}
-                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-sm transition-all"
-                  >
-                    Save Assignment
-                  </button>
-                </div>
-              </div>
-
-              {/* Progress Summary */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-foreground block">Deliverables Completion Progress:</span>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 bg-secondary rounded-full h-3">
-                    <div className="bg-primary h-3 rounded-full transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
+              <div className="space-y-6">
+                {/* Project Stats */}
+                <div className="grid grid-cols-3 gap-4 bg-muted p-4 rounded-card border border-border">
+                  <div>
+                    <span className="text-overline text-muted-foreground/70">Project Type</span>
+                    <p className="text-body font-semibold text-foreground">{selectedProjectDetails.type}</p>
                   </div>
-                  <span className="text-sm font-black text-primary">{selectedProjectDetails.progress}%</span>
+                  <div>
+                    <span className="text-overline text-muted-foreground/70">Location</span>
+                    <p className="text-body font-semibold text-foreground">{selectedProjectDetails.location}</p>
+                  </div>
+                  <div>
+                    <span className="text-overline text-muted-foreground/70">Priority</span>
+                    <p className="text-body font-semibold text-foreground">{selectedProjectDetails.priority}</p>
+                  </div>
                 </div>
-                <p className="text-caption text-muted-foreground">
-                  Calculated dynamically from approved/issued structural deliverables.
-                </p>
-              </div>
 
-              {/* Deliverables Monitor */}
-              <div className="space-y-3">
-                <span className="text-xs font-bold text-foreground block">Structural Deliverables Checklist:</span>
-                <div className="border border-border rounded-xl overflow-hidden text-xs">
-                  <table className="w-full text-left">
-                    <thead className="bg-muted text-muted-foreground font-bold border-b border-border">
-                      <tr>
-                        <th className="py-2 px-3">Drawing No</th>
-                        <th className="py-2 px-3">Description</th>
-                        <th className="py-2 px-3">Status</th>
-                        <th className="py-2 px-3">Deadline</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {structDeliverables.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="py-6 text-center text-muted-foreground/70 italic">No drawing deliverables registered yet</td>
-                        </tr>
-                      ) : (
-                        structDeliverables.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
-                          <tr key={d.id} className="hover:bg-muted/50">
-                            <td className="py-2 px-3 font-mono font-bold text-primary">{d.drawingNo}</td>
-                            <td className="py-2 px-3 text-muted-foreground">{d.description}</td>
-                            <td className="py-2 px-3">
-                              <span className={`px-2 py-0.5 rounded text-caption font-bold ${
-                                d.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
-                                d.status === "Issued" ? "bg-purple-100 text-purple-800" :
-                                d.status === "In Progress" ? "bg-blue-100 text-blue-800" :
-                                "bg-amber-100 text-amber-800"
-                              }`}>
-                                {d.status}
-                              </span>
-                            </td>
-                            <td className="py-2 px-3 font-mono text-muted-foreground">{d.deadline || "—"}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                {/* Lead Assignment */}
+                <div className="space-y-2">
+                  <Label className="text-label">Assign Lead Structural Engineer:</Label>
+                  <div className="flex gap-2">
+                    <Select value={tempLeadName} onValueChange={setTempLeadName}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Select Lead Engineer" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Arjun Mehta">Arjun Mehta</SelectItem>
+                        <SelectItem value="Vikram Malhotra">Vikram Malhotra</SelectItem>
+                        <SelectItem value="Sanjay Kumar">Sanjay Kumar</SelectItem>
+                        <SelectItem value="Anil Deshpande">Anil Deshpande</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button onClick={handleSaveLead}>Save Assignment</Button>
+                  </div>
                 </div>
-              </div>
-            </div>
-              {/* Weekly Status & Planning updates */}
-              <div className="space-y-4 border-t border-border pt-4">
-                <span className="text-xs font-bold text-foreground block uppercase tracking-wider flex items-center justify-between">
-                  <span>Weekly Status & Planning Update</span>
-                  <span className="bg-purple-100 text-purple-700 text-caption px-2.5 py-0.5 rounded-full font-bold font-mono">
-                    {getMonThuWeekRange()}
+
+                {/* Progress Summary */}
+                <div className="space-y-2">
+                  <span className="text-label text-foreground block">Deliverables Completion Progress:</span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 bg-secondary rounded-pill h-3">
+                      <div className="bg-primary h-3 rounded-pill transition-all" style={{ width: `${selectedProjectDetails.progress}%` }} />
+                    </div>
+                    <span className="text-body font-black text-primary">{selectedProjectDetails.progress}%</span>
+                  </div>
+                  <p className="text-caption text-muted-foreground">
+                    Calculated dynamically from approved/issued structural deliverables.
+                  </p>
+                </div>
+
+                {/* Deliverables Monitor */}
+                <div className="space-y-3">
+                  <span className="text-label text-foreground block">Structural Deliverables Checklist:</span>
+                  <div className="border border-border rounded-card overflow-hidden">
+                    <Table className="text-caption">
+                      <TableHeader>
+                        <TableRow className="bg-muted">
+                          <TableHead className="text-overline">Drawing No</TableHead>
+                          <TableHead className="text-overline">Description</TableHead>
+                          <TableHead className="text-overline">Status</TableHead>
+                          <TableHead className="text-overline">Deadline</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {structDeliverables.filter(d => d.projectId === selectedProjectDetails.id).length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={4} className="py-6 text-center text-muted-foreground/70 italic">No drawing deliverables registered yet</TableCell>
+                          </TableRow>
+                        ) : (
+                          structDeliverables.filter(d => d.projectId === selectedProjectDetails.id).map(d => (
+                            <TableRow key={d.id}>
+                              <TableCell className="font-mono font-bold text-primary">{d.drawingNo}</TableCell>
+                              <TableCell className="text-muted-foreground">{d.description}</TableCell>
+                              <TableCell>
+                                <Badge variant={
+                                  d.status === "Approved" ? "success" :
+                                  d.status === "Issued" ? "secondary" :
+                                  d.status === "In Progress" ? "default" :
+                                  "warning"
+                                }>
+                                  {d.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="font-mono text-muted-foreground">{d.deadline || "—"}</TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+
+                {/* Weekly Status & Planning updates */}
+                <div className="space-y-4 border-t border-border pt-4">
+                  <span className="text-overline text-foreground flex items-center justify-between">
+                    <span>Weekly Status & Planning Update</span>
+                    <span className="bg-secondary/10 text-secondary text-caption px-2.5 py-0.5 rounded-pill font-bold font-mono">
+                      {getMonThuWeekRange()}
+                    </span>
                   </span>
-                </span>
-                
-                <div className="space-y-3 bg-purple-50/30 p-4 rounded-xl border border-purple-100/50">
-                  <div>
-                    <label className="block text-caption font-bold text-foreground uppercase mb-1">
-                      1. Current Status (Structural Department)
-                    </label>
-                    <textarea
-                      value={weeklyStatus}
-                      onChange={(e) => setWeeklyStatus(e.target.value)}
-                      placeholder="Describe current achievements, layout approvals, GFC releases, etc."
-                      className="w-full px-3 py-2 border border-border rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-card text-foreground"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-caption font-bold text-foreground uppercase mb-1">
-                      2. Upcoming Week Plan (Structural Department)
-                    </label>
-                    <textarea
-                      value={weeklyPlan}
-                      onChange={(e) => setWeeklyPlan(e.target.value)}
-                      placeholder="Specify targets for next week, drawing submission plans, model updates, etc."
-                      className="w-full px-3 py-2 border border-border rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-900/20 h-20 resize-none bg-card text-foreground"
-                    />
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      onClick={handleSaveWeeklyUpdate}
-                      className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-caption font-bold rounded-lg shadow-sm transition-all"
-                    >
-                      Save Weekly Update
-                    </button>
+
+                  <div className="space-y-3 bg-muted/50 p-4 rounded-card border border-border">
+                    <div>
+                      <Label className="text-overline text-foreground mb-1 block">
+                        1. Current Status (Structural Department)
+                      </Label>
+                      <Textarea
+                        value={weeklyStatus}
+                        onChange={(e) => setWeeklyStatus(e.target.value)}
+                        placeholder="Describe current achievements, layout approvals, GFC releases, etc."
+                        className="h-20 resize-none"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-overline text-foreground mb-1 block">
+                        2. Upcoming Week Plan (Structural Department)
+                      </Label>
+                      <Textarea
+                        value={weeklyPlan}
+                        onChange={(e) => setWeeklyPlan(e.target.value)}
+                        placeholder="Specify targets for next week, drawing submission plans, model updates, etc."
+                        className="h-20 resize-none"
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <Button size="sm" onClick={handleSaveWeeklyUpdate}>Save Weekly Update</Button>
+                    </div>
                   </div>
                 </div>
               </div>
 
-            {/* Footer */}
-            <div className="bg-muted p-4 border-t border-border flex justify-end">
-              <button
-                onClick={() => setSelectedProjectDetails(null)}
-                className="px-4 py-2 border border-border hover:bg-muted text-foreground text-xs font-semibold rounded-xl transition-all"
-              >
-                Close Monitor
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <DialogFooter>
+                <Button variant="secondary" onClick={() => setSelectedProjectDetails(null)}>
+                  Close Monitor
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
           {activeMainTab === 'deliverables' && (
             <DepartmentDeliverablesSchedule department="Structural" themeColor="blue" />
           )}
@@ -793,13 +777,13 @@ export default function StructuralDashboard() {
           {/* ── Bottom Row: Site Activity + Team ── */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Site Activity Feed */}
-            <div className="lg:col-span-2 bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+            <div className="lg:col-span-2 bg-card border border-border rounded-card shadow-flat overflow-hidden">
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Activity className="w-4 h-4 text-primary" />
-                  <h3 className="text-sm font-bold text-foreground">Site Activity Feed</h3>
+                  <h3 className="text-section text-foreground">Site Activity Feed</h3>
                 </div>
-                <span className="text-caption font-bold bg-primary text-primary-foreground px-2.5 py-1 rounded-full">Live</span>
+                <span className="text-caption font-bold bg-primary text-primary-foreground px-2.5 py-1 rounded-pill">Live</span>
               </div>
               <div className="divide-y divide-border">
                 {[
@@ -810,14 +794,14 @@ export default function StructuralDashboard() {
                   { time: "Yesterday, 02:15 PM", text: "Material delivery: 450 cum M40 RMC received at Mumbai site", type: "info" },
                   { time: "Yesterday, 11:00 AM", text: "Pre-stress check passed — Flyover Deck Span 3 & 4", type: "success" },
                 ].map((item, idx) => {
-                  const dot = { success: "bg-emerald-500", warning: "bg-amber-400", error: "bg-red-500", info: "bg-blue-500" }[item.type];
+                  const dot = { success: "bg-good", warning: "bg-warn", error: "bg-crit", info: "bg-primary" }[item.type];
                   return (
                     <div key={idx} className="px-5 py-3.5 flex items-start gap-3 hover:bg-muted/50 transition-colors">
                       <div className="mt-1.5 shrink-0">
-                        <span className={`w-2 h-2 rounded-full ${dot} block`} />
+                        <span className={`w-2 h-2 rounded-pill ${dot} block`} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs text-foreground leading-snug">{item.text}</p>
+                        <p className="text-caption text-foreground leading-snug">{item.text}</p>
                         <p className="text-caption text-muted-foreground/70 mt-0.5">{item.time}</p>
                       </div>
                     </div>
@@ -827,29 +811,29 @@ export default function StructuralDashboard() {
             </div>
 
             {/* Team Contacts */}
-            <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+            <div className="bg-card border border-border rounded-card shadow-flat overflow-hidden">
               <div className="px-5 py-4 border-b border-border flex items-center gap-2">
                 <Users className="w-4 h-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Structural Team</h3>
+                <h3 className="text-section text-foreground">Structural Team</h3>
               </div>
               <div className="divide-y divide-border">
                 {[
                   { name: "Arjun Mehta", role: "Lead Structural Engineer", initial: "AM", color: "bg-primary" },
-                  { name: "Priya Sharma", role: "Steel Structures", initial: "PS", color: "bg-emerald-600" },
-                  { name: "Suresh Nair", role: "Bridge & Civil", initial: "SN", color: "bg-purple-600" },
-                  { name: "Kavita Rao", role: "RCC Design", initial: "KR", color: "bg-amber-600" },
-                  { name: "Deepak Singh", role: "Geotechnical", initial: "DS", color: "bg-blue-600" },
-                  { name: "Rahul Verma", role: "Project Coordinator", initial: "RV", color: "bg-rose-600" },
+                  { name: "Priya Sharma", role: "Steel Structures", initial: "PS", color: "bg-good" },
+                  { name: "Suresh Nair", role: "Bridge & Civil", initial: "SN", color: "bg-secondary" },
+                  { name: "Kavita Rao", role: "RCC Design", initial: "KR", color: "bg-warn" },
+                  { name: "Deepak Singh", role: "Geotechnical", initial: "DS", color: "bg-primary" },
+                  { name: "Rahul Verma", role: "Project Coordinator", initial: "RV", color: "bg-crit" },
                 ].map((member, idx) => (
                   <div key={idx} className="px-5 py-3 flex items-center gap-3 hover:bg-muted/50 transition-colors">
-                    <div className={`w-8 h-8 rounded-full ${member.color} flex items-center justify-center text-primary-foreground text-xs font-bold shrink-0`}>
+                    <div className={`w-8 h-8 rounded-pill ${member.color} flex items-center justify-center text-primary-foreground text-xs font-bold shrink-0`}>
                       {member.initial}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-foreground truncate">{member.name}</p>
+                      <p className="text-caption font-semibold text-foreground truncate">{member.name}</p>
                       <p className="text-caption text-muted-foreground/70 truncate">{member.role}</p>
                     </div>
-                    <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" title="Online" />
+                    <span className="ml-auto w-1.5 h-1.5 rounded-pill bg-good shrink-0" title="Online" />
                   </div>
                 ))}
               </div>
