@@ -10,13 +10,19 @@ import {
   ArrowRight,
   RotateCcw,
   Calendar,
-  X,
   Save,
-  Filter,
   Check,
   RefreshCw
 } from "lucide-react";
 import { REVISION_CODES } from "../constants/documentNumberStandard";
+import { Card } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Badge } from "./ui/badge";
+import { Textarea } from "./ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 interface DepartmentScrumBoardProps {
   department: "Architecture" | "Structural" | "Mechanical" | "Electrical" | "PHE&FF";
@@ -55,13 +61,12 @@ interface PMGProject {
 
 export default function DepartmentScrumBoard({
   department,
-  themeColor = "blue",
 }: DepartmentScrumBoardProps) {
   const [tasks, setTasks] = useState<ScrumTask[]>([]);
   const [weeklyDeliverables, setWeeklyDeliverables] = useState<DeliverableItem[]>([]);
   const [allDeliverables, setAllDeliverables] = useState<DeliverableItem[]>([]);
   const [projects, setProjects] = useState<PMGProject[]>([]);
-  
+
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<ScrumTask | null>(null);
@@ -72,7 +77,7 @@ export default function DepartmentScrumBoard({
   const [revisingDeliverable, setRevisingDeliverable] = useState<DeliverableItem | null>(null);
   const [newDeadline, setNewDeadline] = useState("");
   const [newRevision, setNewRevision] = useState("R1");
-  
+
   // Form State
   const [taskDesc, setTaskDesc] = useState("");
   const [selectedProject, setSelectedProject] = useState("");
@@ -224,13 +229,6 @@ export default function DepartmentScrumBoard({
     }
   };
 
-  // Helper: Get deliverable status by deliverableId
-  const getDeliverableStatus = (deliverableId?: string) => {
-    if (!deliverableId) return null;
-    const d = allDeliverables.find((item) => item.id === deliverableId);
-    return d ? d.status : null;
-  };
-
   // Approve Deliverable Handler
   const handleApproveDeliverable = async (deliverableId: string) => {
     try {
@@ -253,14 +251,14 @@ export default function DepartmentScrumBoard({
   const handleOpenRevisionModal = (task: ScrumTask, deliverable: DeliverableItem) => {
     setRevisingTask(task);
     setRevisingDeliverable(deliverable);
-    
+
     // Auto-calculate next revision code
     const parts = deliverable.drawingNo.split("-");
     const currentRev = parts[parts.length - 1] || "R0";
     const revs = ["R0", "R1", "R2", "R3", "R4", "R5"];
     const idx = revs.indexOf(currentRev);
     const nextRev = (idx !== -1 && idx < revs.length - 1) ? revs[idx + 1] : "R1";
-    
+
     setNewRevision(nextRev);
     setNewDeadline(deliverable.deadline || "");
     setIsRevisionModalOpen(true);
@@ -318,128 +316,119 @@ export default function DepartmentScrumBoard({
     }
   };
 
-  // Theme Styles
-  const themeStyles = {
-    purple: { bgHeader: "bg-purple-900", badge: "bg-purple-100 text-purple-900", btn: "bg-purple-700 hover:bg-purple-800", icon: "text-purple-600", border: "border-purple-200" },
-    blue: { bgHeader: "bg-primary", badge: "bg-blue-100 text-blue-900", btn: "bg-primary hover:bg-primary/90", icon: "text-primary", border: "border-blue-200" },
-    indigo: { bgHeader: "bg-indigo-900", badge: "bg-indigo-100 text-indigo-900", btn: "bg-indigo-700 hover:bg-indigo-800", icon: "text-indigo-600", border: "border-indigo-200" },
-    amber: { bgHeader: "bg-amber-900", badge: "bg-amber-100 text-amber-900", btn: "bg-amber-700 hover:bg-amber-800", icon: "text-amber-600", border: "border-amber-200" },
-    teal: { bgHeader: "bg-teal-900", badge: "bg-teal-100 text-teal-900", btn: "bg-teal-700 hover:bg-teal-800", icon: "text-teal-600", border: "border-teal-200" },
-  }[themeColor];
-
   // KPIs
   const targetsCount = weeklyDeliverables.length;
   const inProgressCount = tasks.filter((t) => t.status === "DOING").length;
   const completedCount = tasks.filter((t) => t.status === "DONE").length;
 
+  const taskCardHeader = (t: ScrumTask) => (
+    <div className="flex items-center justify-between text-caption">
+      <span className="font-mono font-semibold text-primary">{t.projectName} ({t.projectId})</span>
+      <Badge variant="secondary">{t.department}</Badge>
+    </div>
+  );
+
   return (
-    <div className="bg-card rounded-xl border border-border shadow-sm p-6 space-y-6">
-      
+    <Card className="p-6 space-y-6">
+
       {/* Header & KPI Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-foreground uppercase tracking-wide flex items-center gap-2">
-            <Kanban className={`w-5 h-5 ${themeStyles.icon}`} />
+          <h2 className="text-overline text-foreground flex items-center gap-2">
+            <Kanban className="w-5 h-5 text-primary" />
             {department} Scrum Board
           </h2>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-caption text-muted-foreground mt-1">
             Manage your department's weekly tasks, deliverables, and sprint progress.
           </p>
         </div>
-        
+
         <div className="flex gap-3">
-          <div className="bg-muted border border-border rounded-lg px-4 py-2 flex flex-col items-center justify-center min-w-[100px]">
-            <span className="text-xl font-black text-foreground">{targetsCount}</span>
-            <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">This Week</span>
+          <div className="bg-muted border border-border rounded-card px-4 py-2 flex flex-col items-center justify-center min-w-[100px]">
+            <span className="text-metric text-foreground">{targetsCount}</span>
+            <span className="text-overline text-muted-foreground">This Week</span>
           </div>
-          <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-2 flex flex-col items-center justify-center min-w-[100px]">
-            <span className="text-xl font-black text-blue-700">{inProgressCount}</span>
-            <span className="text-caption font-bold text-blue-600 uppercase tracking-wider">In Progress</span>
+          <div className="bg-primary/5 border border-primary/20 rounded-card px-4 py-2 flex flex-col items-center justify-center min-w-[100px]">
+            <span className="text-metric text-primary">{inProgressCount}</span>
+            <span className="text-overline text-primary">In Progress</span>
           </div>
-          <div className="bg-emerald-50 border border-emerald-100 rounded-lg px-4 py-2 flex flex-col items-center justify-center min-w-[100px]">
-            <span className="text-xl font-black text-emerald-700">{completedCount}</span>
-            <span className="text-caption font-bold text-emerald-600 uppercase tracking-wider">Completed</span>
+          <div className="bg-good-soft border border-good/20 rounded-card px-4 py-2 flex flex-col items-center justify-center min-w-[100px]">
+            <span className="text-metric text-good">{completedCount}</span>
+            <span className="text-overline text-good">Completed</span>
           </div>
         </div>
       </div>
 
       {/* This Week's Deadlines Reference Panel */}
-      <div className={`bg-muted rounded-xl border ${themeStyles.border} overflow-hidden`}>
-        <div className={`px-4 py-2.5 ${themeStyles.bgHeader} text-primary-foreground flex items-center gap-2`}>
-          <Calendar className="w-4 h-4 text-yellow-300" />
-          <h3 className="text-xs font-bold uppercase tracking-wider">This Week's Target Deliverables (Reference Only)</h3>
+      <div className="bg-muted rounded-card border border-border overflow-hidden">
+        <div className="px-4 py-2.5 bg-primary text-primary-foreground flex items-center gap-2">
+          <Calendar className="w-4 h-4" />
+          <h3 className="text-overline">This Week's Target Deliverables (Reference Only)</h3>
         </div>
         <div className="p-3">
           {weeklyDeliverables.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {weeklyDeliverables.map((d) => (
-                <div key={d.id} className="bg-card p-3 rounded-lg border border-border shadow-sm flex flex-col gap-1.5">
+                <div key={d.id} className="bg-card p-3 rounded-card border border-border shadow-flat flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-foreground">{d.drawingNo}</span>
-                    <span className="text-caption px-2 py-0.5 bg-muted rounded text-muted-foreground font-bold">{d.projectId}</span>
+                    <span className="font-mono text-caption font-semibold text-foreground">{d.drawingNo}</span>
+                    <span className="text-caption px-2 py-0.5 bg-muted rounded-field text-muted-foreground font-semibold">{d.projectId}</span>
                   </div>
-                  <p className="text-xs font-medium text-foreground line-clamp-2">{d.description}</p>
+                  <p className="text-caption font-medium text-foreground line-clamp-2">{d.description}</p>
                   <div className="flex items-center justify-between mt-1 pt-2 border-t border-border text-caption">
-                    <span className="font-semibold text-rose-600 flex items-center gap-1">
+                    <span className="font-semibold text-crit flex items-center gap-1">
                       <Clock className="w-3 h-3" /> {d.deadline || "TBD"}
                     </span>
-                    <span className="font-bold text-muted-foreground">{d.status}</span>
+                    <span className="font-semibold text-muted-foreground">{d.status}</span>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground font-medium py-2 px-1">No deliverables scheduled with deadlines this week.</p>
+            <p className="text-caption text-muted-foreground font-medium py-2 px-1">No deliverables scheduled with deadlines this week.</p>
           )}
         </div>
       </div>
 
       {/* Kanban Board Header & Controls */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-black text-foreground uppercase">Weekly Sprint Board</h3>
-        <button
-          onClick={openAddModal}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 text-primary-foreground text-xs font-bold rounded-xl shadow-sm transition-all ${themeStyles.btn}`}
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Task</span>
-        </button>
+        <h3 className="text-section text-foreground">Weekly Sprint Board</h3>
+        <Button onClick={openAddModal}>
+          <Plus className="w-4 h-4" /> Add Task
+        </Button>
       </div>
 
       {/* 3-Column Kanban Board */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
+
         {/* TO DO Column */}
-        <div className="bg-muted/80 border border-border rounded-2xl p-4 flex flex-col gap-3">
+        <div className="bg-muted/80 border border-border rounded-card p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between pb-2 border-b border-border">
-            <span className="text-xs font-black text-foreground uppercase tracking-wider flex items-center gap-2">
+            <span className="text-overline text-foreground flex items-center gap-2">
               <ListTodo className="w-4 h-4 text-muted-foreground" /> TO DO
             </span>
-            <span className="bg-secondary text-foreground text-caption font-bold px-2.5 py-0.5 rounded-full">
+            <span className="bg-secondary text-foreground text-caption font-semibold px-2.5 py-0.5 rounded-pill">
               {tasks.filter((t) => t.status === "TO DO").length}
             </span>
           </div>
 
           {tasks.filter((t) => t.status === "TO DO").map((t) => (
-            <div key={t.id} className="bg-card p-4 rounded-xl border border-border shadow-sm hover:shadow-md transition-all space-y-2.5">
-              <div className="flex items-center justify-between text-caption">
-                <span className={`font-mono font-bold ${themeStyles.icon}`}>{t.projectName} ({t.projectId})</span>
-                <span className={`px-2 py-0.5 rounded font-semibold ${themeStyles.badge}`}>{t.department}</span>
-              </div>
-              <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
+            <div key={t.id} className="bg-card p-4 rounded-card border border-border shadow-flat hover:shadow-raised transition-all space-y-2.5">
+              {taskCardHeader(t)}
+              <p className="text-caption font-semibold text-foreground leading-snug">{t.task}</p>
 
               <div className="flex items-center justify-between text-caption text-muted-foreground pt-2 border-t border-border">
-                <span>👤 {t.assignedTo}</span>
+                <span>{t.assignedTo}</span>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => openEditModal(t)} className="text-muted-foreground/70 hover:text-blue-600 p-0.5">
+                  <button onClick={() => openEditModal(t)} className="text-muted-foreground/70 hover:text-primary p-0.5">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => handleDeleteTask(t.id)} className="text-muted-foreground/70 hover:text-rose-600 p-0.5">
+                  <button onClick={() => handleDeleteTask(t.id)} className="text-muted-foreground/70 hover:text-crit p-0.5">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => moveTaskStatus(t.id, "DOING")}
-                    className="px-2 py-0.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded font-bold flex items-center gap-1 text-caption"
+                    className="px-2 py-0.5 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-field font-semibold flex items-center gap-1 text-caption"
                   >
                     Start <ArrowRight className="w-3 h-3" />
                   </button>
@@ -450,39 +439,36 @@ export default function DepartmentScrumBoard({
         </div>
 
         {/* DOING Column */}
-        <div className="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between pb-2 border-b border-blue-200">
-            <span className="text-xs font-black text-blue-900 uppercase tracking-wider flex items-center gap-2">
-              <Clock className="w-4 h-4 text-blue-600" /> DOING
+        <div className="bg-primary/5 border border-primary/20 rounded-card p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between pb-2 border-b border-primary/20">
+            <span className="text-overline text-primary flex items-center gap-2">
+              <Clock className="w-4 h-4 text-primary" /> DOING
             </span>
-            <span className="bg-blue-200 text-blue-900 text-caption font-bold px-2.5 py-0.5 rounded-full">
+            <span className="bg-primary/20 text-primary text-caption font-semibold px-2.5 py-0.5 rounded-pill">
               {tasks.filter((t) => t.status === "DOING").length}
             </span>
           </div>
 
           {tasks.filter((t) => t.status === "DOING").map((t) => (
-            <div key={t.id} className="bg-card p-4 rounded-xl border border-blue-200 shadow-sm hover:shadow-md transition-all space-y-2.5">
-              <div className="flex items-center justify-between text-caption">
-                <span className={`font-mono font-bold ${themeStyles.icon}`}>{t.projectName} ({t.projectId})</span>
-                <span className={`px-2 py-0.5 rounded font-semibold ${themeStyles.badge}`}>{t.department}</span>
-              </div>
-              <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
+            <div key={t.id} className="bg-card p-4 rounded-card border border-primary/20 shadow-flat hover:shadow-raised transition-all space-y-2.5">
+              {taskCardHeader(t)}
+              <p className="text-caption font-semibold text-foreground leading-snug">{t.task}</p>
 
               <div className="flex items-center justify-between text-caption text-muted-foreground pt-2 border-t border-border">
-                <span>👤 {t.assignedTo}</span>
+                <span>{t.assignedTo}</span>
                 <div className="flex items-center gap-2">
                   <button onClick={() => moveTaskStatus(t.id, "TO DO")} className="text-muted-foreground/70 hover:text-foreground p-0.5" title="Move back to TO DO">
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => openEditModal(t)} className="text-muted-foreground/70 hover:text-blue-600 p-0.5">
+                  <button onClick={() => openEditModal(t)} className="text-muted-foreground/70 hover:text-primary p-0.5">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
-                  <button onClick={() => handleDeleteTask(t.id)} className="text-muted-foreground/70 hover:text-rose-600 p-0.5">
+                  <button onClick={() => handleDeleteTask(t.id)} className="text-muted-foreground/70 hover:text-crit p-0.5">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => moveTaskStatus(t.id, "DONE")}
-                    className="px-2 py-0.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded font-bold flex items-center gap-1 text-caption"
+                    className="px-2 py-0.5 bg-good-soft text-good hover:bg-good/20 border border-good/20 rounded-field font-semibold flex items-center gap-1 text-caption"
                   >
                     Complete <CheckCircle2 className="w-3 h-3" />
                   </button>
@@ -493,12 +479,12 @@ export default function DepartmentScrumBoard({
         </div>
 
         {/* DONE Column */}
-        <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between pb-2 border-b border-emerald-200">
-            <span className="text-xs font-black text-emerald-900 uppercase tracking-wider flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" /> DONE
+        <div className="bg-good-soft border border-good/20 rounded-card p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between pb-2 border-b border-good/20">
+            <span className="text-overline text-good flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-good" /> DONE
             </span>
-            <span className="bg-emerald-200 text-emerald-900 text-caption font-bold px-2.5 py-0.5 rounded-full">
+            <span className="bg-good/20 text-good text-caption font-semibold px-2.5 py-0.5 rounded-pill">
               {tasks.filter((t) => t.status === "DONE").length}
             </span>
           </div>
@@ -507,26 +493,23 @@ export default function DepartmentScrumBoard({
             const deliverable = allDeliverables.find(d => d.id === t.deliverableId);
             const dwgStatus = deliverable?.status || null;
             const isApproved = dwgStatus === "Approved";
-            
+
             return (
-              <div key={t.id} className="bg-card p-4 rounded-xl border border-emerald-200 shadow-sm space-y-2.5 opacity-90">
-                <div className="flex items-center justify-between text-caption">
-                  <span className={`font-mono font-bold ${themeStyles.icon}`}>{t.projectName} ({t.projectId})</span>
-                  <span className={`px-2 py-0.5 rounded font-semibold ${themeStyles.badge}`}>{t.department}</span>
-                </div>
-                <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
+              <div key={t.id} className="bg-card p-4 rounded-card border border-good/20 shadow-flat space-y-2.5 opacity-90">
+                {taskCardHeader(t)}
+                <p className="text-caption font-semibold text-foreground leading-snug">{t.task}</p>
 
                 <div className="flex flex-col gap-2 pt-2 border-t border-border">
-                  <div className="flex items-center justify-between text-caption text-emerald-700 font-medium">
-                    <span>👤 {t.assignedTo}</span>
+                  <div className="flex items-center justify-between text-caption text-good font-medium">
+                    <span>{t.assignedTo}</span>
                     <div className="flex items-center gap-1.5">
-                      <button onClick={() => moveTaskStatus(t.id, "DOING")} className="text-muted-foreground/70 hover:text-blue-600 p-0.5" title="Reopen task to DOING">
+                      <button onClick={() => moveTaskStatus(t.id, "DOING")} className="text-muted-foreground/70 hover:text-primary p-0.5" title="Reopen task to DOING">
                         <RotateCcw className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => openEditModal(t)} className="text-muted-foreground/70 hover:text-blue-600 p-0.5">
+                      <button onClick={() => openEditModal(t)} className="text-muted-foreground/70 hover:text-primary p-0.5">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => handleDeleteTask(t.id)} className="text-muted-foreground/70 hover:text-rose-600 p-0.5">
+                      <button onClick={() => handleDeleteTask(t.id)} className="text-muted-foreground/70 hover:text-crit p-0.5">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -536,26 +519,18 @@ export default function DepartmentScrumBoard({
                   {t.deliverableId && deliverable ? (
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-dashed border-border">
                       {isApproved ? (
-                        <div className="w-full flex items-center justify-center gap-1 px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-caption font-bold">
+                        <div className="w-full flex items-center justify-center gap-1 px-3 py-1.5 bg-good-soft text-good rounded-field text-caption font-semibold">
                           <Check className="w-3.5 h-3.5" />
-                          <span>Approved & Completed</span>
+                          <span>Approved &amp; Completed</span>
                         </div>
                       ) : (
                         <>
-                          <button
-                            onClick={() => handleApproveDeliverable(t.deliverableId!)}
-                            className="flex-1 flex items-center justify-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-primary-foreground rounded-lg text-caption font-bold transition-all cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Approve</span>
-                          </button>
-                          <button
-                            onClick={() => handleOpenRevisionModal(t, deliverable)}
-                            className="flex-1 flex items-center justify-center gap-1 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-primary-foreground rounded-lg text-caption font-bold transition-all cursor-pointer"
-                          >
-                            <RefreshCw className="w-3 h-3 animate-spin-slow" />
-                            <span>Revise</span>
-                          </button>
+                          <Button size="sm" className="flex-1" onClick={() => handleApproveDeliverable(t.deliverableId!)}>
+                            <Check className="w-3.5 h-3.5" /> Approve
+                          </Button>
+                          <Button size="sm" variant="outline" className="flex-1 border-warn/40 text-warn hover:bg-warn-soft" onClick={() => handleOpenRevisionModal(t, deliverable)}>
+                            <RefreshCw className="w-3 h-3" /> Revise
+                          </Button>
                         </>
                       )}
                     </div>
@@ -573,200 +548,145 @@ export default function DepartmentScrumBoard({
       </div>
 
       {/* Modal for Add / Edit Task */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-            <div className={`${themeStyles.bgHeader} text-primary-foreground p-5 flex items-center justify-between`}>
-              <h3 className="text-base font-bold flex items-center gap-2">
-                <Kanban className="w-5 h-5 text-yellow-300" />
-                <span>{editingTask ? `Edit Task` : `Add New Scrum Task`}</span>
-              </h3>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Kanban className="w-5 h-5 text-primary" />
+              <span>{editingTask ? `Edit Task` : `Add New Scrum Task`}</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveTask} className="space-y-4">
+            <div className="space-y-1">
+              <Label>Task Description <span className="text-crit">*</span></Label>
+              <Textarea
+                required
+                rows={3}
+                value={taskDesc}
+                onChange={(e) => setTaskDesc(e.target.value)}
+                className="resize-none"
+                placeholder="Describe the task..."
+              />
             </div>
 
-            <form onSubmit={handleSaveTask} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Task Description <span className="text-rose-500">*</span>
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  value={taskDesc}
-                  onChange={(e) => setTaskDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none"
-                  placeholder="Describe the task..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Project <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={selectedProject}
-                  onChange={(e) => setSelectedProject(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                >
-                  <option value="">Select a Project...</option>
+            <div className="space-y-1">
+              <Label>Project <span className="text-crit">*</span></Label>
+              <Select value={selectedProject} onValueChange={setSelectedProject}>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Select a Project..." /></SelectTrigger>
+                <SelectContent>
                   {projects.map((p) => (
-                    <option key={p.projectId} value={p.projectId}>
-                      {p.projectName} ({p.projectId})
-                    </option>
+                    <SelectItem key={p.projectId} value={p.projectId}>{p.projectName} ({p.projectId})</SelectItem>
                   ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Assigned To <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={assignedTo}
-                    onChange={(e) => setAssignedTo(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="E.g. John D."
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Due Date
-                  </label>
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Status
-                </label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                >
-                  <option value="TO DO">TO DO</option>
-                  <option value="DOING">DOING</option>
-                  <option value="DONE">DONE</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className={`px-5 py-2 text-primary-foreground text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 ${themeStyles.btn}`}
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{editingTask ? "Update Task" : "Save Task"}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-      {/* ── REVISION / RESCHEDULE MODAL ── */}
-      {isRevisionModalOpen && revisingDeliverable && revisingTask && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-            <div className={`${themeStyles.bgHeader} text-primary-foreground p-5 flex items-center justify-between`}>
-              <h3 className="text-base font-bold flex items-center gap-2">
-                <RotateCcw className="w-5 h-5 text-yellow-300" />
-                <span>Revise Drawing & Reschedule</span>
-              </h3>
-              <button
-                onClick={() => setIsRevisionModalOpen(false)}
-                className="p-1 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
+                </SelectContent>
+              </Select>
             </div>
 
-            <form onSubmit={handleSaveRevision} className="p-6 space-y-4">
-              <div>
-                <label className="block text-caption font-bold text-muted-foreground uppercase tracking-wider mb-1">
-                  Current Drawing No
-                </label>
-                <div className="font-mono bg-muted border border-border text-foreground rounded-xl px-3.5 py-2.5 text-xs font-bold shadow-inner">
-                  {revisingDeliverable.drawingNo}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                  New Revision Code <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={newRevision}
-                  onChange={(e) => setNewRevision(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  {REVISION_CODES.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {r.code} — {r.description}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                  New Target Deadline <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="date"
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>Assigned To <span className="text-crit">*</span></Label>
+                <Input
+                  type="text"
                   required
-                  value={newDeadline}
-                  onChange={(e) => setNewDeadline(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-mono font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  value={assignedTo}
+                  onChange={(e) => setAssignedTo(e.target.value)}
+                  placeholder="E.g. John D."
                 />
               </div>
-
-              <div className="bg-amber-50 rounded-xl p-3.5 border border-amber-250">
-                <p className="text-caption text-amber-800 leading-normal font-medium">
-                  <strong>Workflow Action:</strong> Saving this will update the drawing's suffix code, reset its status to <strong>Pending</strong>, and move this Scrum task back to the <strong>TO DO</strong> column with the new deadline.
-                </p>
+              <div className="space-y-1">
+                <Label>Due Date</Label>
+                <Input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                />
               </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsRevisionModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className={`px-5 py-2 text-primary-foreground text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 ${themeStyles.btn}`}
-                >
-                  <Save className="w-4 h-4" />
-                  <span>Update & Reschedule</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+            <div className="space-y-1">
+              <Label>Status</Label>
+              <Select value={status} onValueChange={(v) => setStatus(v as "TO DO" | "DOING" | "DONE")}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="TO DO">TO DO</SelectItem>
+                  <SelectItem value="DOING">DOING</SelectItem>
+                  <SelectItem value="DONE">DONE</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+              <Button type="submit">
+                <Save className="w-4 h-4" />
+                <span>{editingTask ? "Update Task" : "Save Task"}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* REVISION / RESCHEDULE MODAL */}
+      <Dialog open={isRevisionModalOpen} onOpenChange={setIsRevisionModalOpen}>
+        <DialogContent className="max-w-md">
+          {revisingDeliverable && revisingTask && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <RotateCcw className="w-5 h-5 text-primary" />
+                  <span>Revise Drawing &amp; Reschedule</span>
+                </DialogTitle>
+              </DialogHeader>
+
+              <form onSubmit={handleSaveRevision} className="space-y-4">
+                <div className="space-y-1">
+                  <Label>Current Drawing No</Label>
+                  <div className="font-mono bg-muted border border-border text-foreground rounded-field px-3.5 py-2.5 text-caption font-semibold">
+                    {revisingDeliverable.drawingNo}
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label>New Revision Code <span className="text-crit">*</span></Label>
+                  <Select value={newRevision} onValueChange={setNewRevision}>
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {REVISION_CODES.map((r) => (
+                        <SelectItem key={r.code} value={r.code}>{r.code} — {r.description}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label>New Target Deadline <span className="text-crit">*</span></Label>
+                  <Input
+                    type="date"
+                    required
+                    value={newDeadline}
+                    onChange={(e) => setNewDeadline(e.target.value)}
+                    className="font-mono"
+                  />
+                </div>
+
+                <div className="bg-warn-soft rounded-card p-3.5 border border-warn/30">
+                  <p className="text-caption text-warn leading-normal font-medium">
+                    <strong>Workflow Action:</strong> Saving this will update the drawing's suffix code, reset its status to <strong>Pending</strong>, and move this Scrum task back to the <strong>TO DO</strong> column with the new deadline.
+                  </p>
+                </div>
+
+                <DialogFooter>
+                  <Button type="button" variant="ghost" onClick={() => setIsRevisionModalOpen(false)}>Cancel</Button>
+                  <Button type="submit">
+                    <Save className="w-4 h-4" />
+                    <span>Update &amp; Reschedule</span>
+                  </Button>
+                </DialogFooter>
+              </form>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }
