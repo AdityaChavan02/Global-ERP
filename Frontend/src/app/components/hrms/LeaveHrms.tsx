@@ -4,6 +4,7 @@ import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { DatePicker } from "../ui/date-picker";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { Checkbox } from "../ui/checkbox";
@@ -33,18 +34,20 @@ function getMyEmpno(): string | null {
   }
 }
 
-const LEAVE_STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900",
-  APPROVED: "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900",
-  REJECTED: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-400 border-red-200 dark:border-red-900",
-  CANCELLED: "bg-muted text-muted-foreground border-border",
+type StatusVariant = "secondary" | "warning" | "success" | "critical";
+
+const LEAVE_STATUS_VARIANTS: Record<string, StatusVariant> = {
+  PENDING: "warning",
+  APPROVED: "success",
+  REJECTED: "critical",
+  CANCELLED: "secondary",
 };
 
-const COMP_OFF_STATUS_STYLES: Record<string, string> = {
-  PENDING_WORK_APPROVAL: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900",
-  CREDITED: "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900",
-  USED: "bg-muted text-muted-foreground border-border",
-  EXPIRED: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-400 border-red-200 dark:border-red-900",
+const COMP_OFF_STATUS_VARIANTS: Record<string, StatusVariant> = {
+  PENDING_WORK_APPROVAL: "warning",
+  CREDITED: "success",
+  USED: "secondary",
+  EXPIRED: "critical",
 };
 
 const LEAVE_TYPE_OPTIONS: LeaveType[] = ["CL", "SL", "EL", "COMP_OFF", "MATERNITY", "PATERNITY", "PMS", "MISCARRIAGE", "PROBATION"];
@@ -266,7 +269,7 @@ export default function LeaveHrms() {
           <TabsTrigger value="approvals">
             Approvals
             {queue.length > 0 && (
-              <Badge className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption bg-red-500 text-primary-foreground border-0">
+              <Badge variant="destructive" className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption">
                 {queue.length}
               </Badge>
             )}
@@ -321,9 +324,9 @@ export default function LeaveHrms() {
                             <TableCell className="text-foreground">{row.balances.EL ?? 0}</TableCell>
                             <TableCell>
                               {row.onLeaveToday ? (
-                                <Badge variant="outline" className="bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900">On Leave Today</Badge>
+                                <Badge variant="warning">On Leave Today</Badge>
                               ) : (
-                                <Badge variant="outline" className="bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">Available</Badge>
+                                <Badge variant="success">Available</Badge>
                               )}
                             </TableCell>
                             <TableCell className="text-muted-foreground">{row.pendingApplications > 0 ? row.pendingApplications : "—"}</TableCell>
@@ -351,7 +354,7 @@ export default function LeaveHrms() {
                   {balances.map((b) => {
                     const available = b.accrued + b.carriedForward - b.used - b.pending;
                     return (
-                      <div key={b.id} className="rounded-lg border border-border p-3">
+                      <div key={b.id} className="rounded-field border border-border p-3">
                         <div className="text-xs text-muted-foreground">{LEAVE_TYPE_LABELS[b.leaveType]}</div>
                         <div className="text-xl font-semibold text-foreground">{available}</div>
                         <div className="text-caption text-muted-foreground mt-1">
@@ -407,11 +410,11 @@ export default function LeaveHrms() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label className="mb-1.5">Start Date</Label>
-                    <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                    <DatePicker value={startDate || null} onChange={(v) => setStartDate(v ?? "")} className="w-full" />
                   </div>
                   <div>
                     <Label className="mb-1.5">End Date</Label>
-                    <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+                    <DatePicker value={endDate || null} onChange={(v) => setEndDate(v ?? "")} className="w-full" />
                   </div>
                 </div>
 
@@ -426,10 +429,10 @@ export default function LeaveHrms() {
                 </div>
 
                 {applyError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3">{applyError}</div>
+                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{applyError}</div>
                 )}
                 {applySuccess && (
-                  <div className="text-sm text-green-700 dark:text-green-400 bg-green-100/60 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg px-4 py-3">
+                  <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
                     {applySuccess}
                   </div>
                 )}
@@ -489,7 +492,7 @@ export default function LeaveHrms() {
                           </TableCell>
                           <TableCell className="text-muted-foreground max-w-xs truncate">{a.reason || "—"}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={LEAVE_STATUS_STYLES[a.status]}>{a.status}</Badge>
+                            <Badge variant={LEAVE_STATUS_VARIANTS[a.status]}>{a.status}</Badge>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{fmt(a.appliedAt)}</TableCell>
                         </TableRow>
@@ -512,17 +515,17 @@ export default function LeaveHrms() {
               <form onSubmit={handleRequestCompOff} className="space-y-4">
                 <div>
                   <Label className="mb-1.5">Work Date (must be a Saturday)</Label>
-                  <Input type="date" value={workDate} onChange={(e) => setWorkDate(e.target.value)} required />
+                  <DatePicker value={workDate || null} onChange={(v) => setWorkDate(v ?? "")} className="w-full" />
                 </div>
                 <div>
                   <Label className="mb-1.5">Reason (optional)</Label>
                   <Textarea value={workReason} onChange={(e) => setWorkReason(e.target.value)} rows={3} />
                 </div>
                 {workError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3">{workError}</div>
+                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{workError}</div>
                 )}
                 {workSuccess && (
-                  <div className="text-sm text-green-700 dark:text-green-400 bg-green-100/60 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg px-4 py-3">
+                  <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
                     {workSuccess}
                   </div>
                 )}
@@ -561,7 +564,7 @@ export default function LeaveHrms() {
                         <TableRow key={c.id} className="hover:bg-muted">
                           <TableCell className="text-foreground">{fmt(c.earnedDate)}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={COMP_OFF_STATUS_STYLES[c.status]}>{c.status.replace(/_/g, " ")}</Badge>
+                            <Badge variant={COMP_OFF_STATUS_VARIANTS[c.status]}>{c.status.replace(/_/g, " ")}</Badge>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{c.expiryDate ? fmt(c.expiryDate) : "—"}</TableCell>
                         </TableRow>
@@ -579,7 +582,7 @@ export default function LeaveHrms() {
             <CardContent className="pt-6">
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Pending My Approval</div>
               {queueError && (
-                <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{queueError}</div>
+                <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
               )}
               <div className="overflow-x-auto min-w-0">
                 <Table>
