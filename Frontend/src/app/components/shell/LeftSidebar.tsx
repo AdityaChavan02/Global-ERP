@@ -27,7 +27,7 @@ function NavButton({ item, isActive, collapsed, onClick }: { item: NavItem; isAc
       title={collapsed ? item.label : undefined}
       className={`${collapsed ? "justify-center" : ""} ${
         isActive
-          ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+          ? "bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
           : "text-sidebar-foreground hover:bg-sidebar-accent"
       }`}
     >
