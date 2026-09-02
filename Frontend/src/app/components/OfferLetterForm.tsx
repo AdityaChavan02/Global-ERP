@@ -1,7 +1,12 @@
 import { useRef, useState } from "react";
-import { X, Briefcase, UserCheck } from "lucide-react";
+import { Briefcase, UserCheck } from "lucide-react";
 import { calculateCTCBreakdown } from "../utils/ctcCalculator";
 import { useFormNavigation } from "../hooks/useFormNavigation";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 interface OfferLetterFormProps {
   onClose: () => void;
@@ -123,23 +128,20 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
   ];
 
   return (
-    <div ref={containerRef} className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-card rounded-2xl shadow-xl w-full max-w-4xl my-8" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border rounded-t-2xl" style={{ backgroundColor: "#010073" }}>
-          <h2 className="text-lg font-semibold text-primary-foreground">Offer Letter Template</h2>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-card/10 text-primary-foreground transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-section">Offer Letter Template</DialogTitle>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 max-h-[calc(100vh-100px)] overflow-y-auto">
+        <form ref={containerRef} onSubmit={handleSubmit} className="space-y-4">
           <div className="flex gap-3">
             <button
               type="button"
               onClick={() => setEmploymentType("fulltime")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border-2 font-medium text-sm transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-field border-2 font-medium text-body transition-all ${
                 employmentType === "fulltime"
-                  ? "border-primary bg-primary text-primary-foreground shadow-md"
+                  ? "border-primary bg-primary text-primary-foreground shadow-raised"
                   : "border-border bg-card text-muted-foreground hover:border-border"
               }`}
             >
@@ -149,9 +151,9 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
             <button
               type="button"
               onClick={() => setEmploymentType("consultant")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border-2 font-medium text-sm transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-field border-2 font-medium text-body transition-all ${
                 employmentType === "consultant"
-                  ? "border-primary bg-primary text-primary-foreground shadow-md"
+                  ? "border-primary bg-primary text-primary-foreground shadow-raised"
                   : "border-border bg-card text-muted-foreground hover:border-border"
               }`}
             >
@@ -160,18 +162,17 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
             </button>
           </div>
 
-          <div className="bg-muted border border-border rounded-lg p-3">
-            <h3 className="text-sm font-semibold text-primary mb-2">Employee Information</h3>
+          <div className="bg-muted border border-border rounded-card p-3">
+            <h3 className="text-label text-primary mb-2">Employee Information</h3>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {employeeFields.map(({ label, key, ph, type }) => (
-                <div key={key}>
-                  <label className="block text-xs font-medium text-foreground mb-1">{label}</label>
-                  <input
+                <div key={key} className="space-y-1">
+                  <Label className="text-caption">{label}</Label>
+                  <Input
                     type={type}
                     required
                     value={(formData as any)[key]}
                     onChange={e => set(key, e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                     placeholder={ph}
                   />
                 </div>
@@ -181,50 +182,52 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
 
           {employmentType === "fulltime" && (
             <>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <h3 className="text-sm font-semibold text-primary mb-2">Salary Structure - Annexure 1 (CTC Basis)</h3>
+              <div className="bg-primary/10 border border-primary/20 rounded-card p-3">
+                <h3 className="text-label text-primary mb-2">Salary Structure - Annexure 1 (CTC Basis)</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-                  <div>
-                    <label className="block text-xs font-medium text-foreground mb-1">CTC Per Annum (Rs.) *</label>
-                    <input
+                  <div className="space-y-1">
+                    <Label className="text-caption">CTC Per Annum (Rs.) *</Label>
+                    <Input
                       type="number"
                       required
                       min="0"
                       step="0.01"
                       value={formData.ctcPA}
                       onChange={e => set("ctcPA", e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       placeholder="e.g. 910000"
                     />
                   </div>
-                  <div className="bg-card rounded-lg p-3 border-2 border-brand-2">
-                    <label className="block text-xs font-medium text-muted-foreground mb-1">BASIC + DA (50% of CTC)</label>
-                    <p className="text-lg font-bold text-primary">Rs. {fmt(ftSalary.basicPlusDa)}</p>
-                    <p className="text-xs text-muted-foreground/70">PM: Rs. {fmt(ftSalary.basicPlusDa / 12)}</p>
+                  <div className="bg-card rounded-card p-3 border-2 border-brand-2">
+                    <Label className="text-caption text-muted-foreground">BASIC + DA (50% of CTC)</Label>
+                    <p className="text-section text-primary">Rs. {fmt(ftSalary.basicPlusDa)}</p>
+                    <p className="text-caption text-muted-foreground/70">PM: Rs. {fmt(ftSalary.basicPlusDa / 12)}</p>
                   </div>
                 </div>
 
-                <div className="bg-card rounded-lg border border-border overflow-hidden">
-                  <table className="w-full text-sm">
-                    <tbody className="divide-y divide-border">
-                      <tr className="bg-muted">
-                        <td className="px-3 py-1.5 font-semibold text-foreground">Components</td>
-                        <td className="px-3 py-1.5 font-semibold text-foreground text-right">Annual</td>
-                        <td className="px-3 py-1.5 font-semibold text-foreground text-right">Monthly</td>
-                      </tr>
+                <div className="bg-card rounded-card border border-border overflow-hidden">
+                  <Table className="text-caption">
+                    <TableHeader>
+                      <TableRow className="bg-muted">
+                        <TableHead className="text-overline text-foreground">Components</TableHead>
+                        <TableHead className="text-overline text-foreground text-right">Annual</TableHead>
+                        <TableHead className="text-overline text-foreground text-right">Monthly</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {autoComponents.map(row => (
-                        <tr key={row.label} className={row.label === "Gross Salary" || row.label === "Net Salary" || row.label === "Total CTC" ? "bg-yellow-50 font-semibold" : ""}>
-                          <td className="px-3 py-1 text-foreground text-xs">{row.label}</td>
-                          <td className="px-3 py-1 text-right text-foreground text-xs">Rs. {fmt(row.annual)}</td>
-                          <td className="px-3 py-1 text-right text-foreground text-xs">Rs. {fmt(row.monthly)}</td>
-                        </tr>
+                        <TableRow key={row.label} className={row.label === "Gross Salary" || row.label === "Net Salary" || row.label === "Total CTC" ? "bg-warn-soft font-semibold" : ""}>
+                          <TableCell className="py-1 text-foreground text-caption">{row.label}</TableCell>
+                          <TableCell className="py-1 text-right text-foreground text-caption tabular">Rs. {fmt(row.annual)}</TableCell>
+                          <TableCell className="py-1 text-right text-foreground text-caption tabular">Rs. {fmt(row.monthly)}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
 
-              <div className="rounded-lg p-4 text-primary-foreground" style={{ background: "linear-gradient(135deg, #010073, #0dc74b)" }}>
+              <div className="rounded-card p-4 text-primary-foreground bg-gradient-to-br from-primary to-brand-2">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {[
                     { label: "Gross Salary (PM)", val: ftSalary.grossSalary / 12 },
@@ -234,7 +237,7 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
                   ].map(({ label, val }) => (
                     <div key={label}>
                       <p className="text-caption opacity-80 mb-0.5">{label}</p>
-                      <p className="text-lg font-bold">Rs. {fmt(val)}</p>
+                      <p className="text-section font-bold">Rs. {fmt(val)}</p>
                     </div>
                   ))}
                 </div>
@@ -244,36 +247,35 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
 
           {employmentType === "consultant" && (
             <>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <h3 className="text-sm font-semibold text-primary mb-2">Fee Structure - Annexure 1 (Monthly Basis)</h3>
+              <div className="bg-primary/10 border border-primary/20 rounded-card p-3">
+                <h3 className="text-label text-primary mb-2">Fee Structure - Annexure 1 (Monthly Basis)</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-foreground mb-1">Monthly Gross Fee (Rs.) *</label>
-                    <input
+                  <div className="space-y-1">
+                    <Label className="text-caption">Monthly Gross Fee (Rs.) *</Label>
+                    <Input
                       type="number"
                       required
                       min="0"
                       step="0.01"
                       value={formData.monthlyGrossFee}
                       onChange={e => set("monthlyGrossFee", e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                       placeholder="e.g. 50000"
                     />
                   </div>
 
-                  <div className="bg-card rounded-lg p-3 border border-border">
-                    <label className="block text-xs font-medium text-muted-foreground mb-1">TDS Deduction (10%)</label>
-                    <p className="text-sm font-semibold text-red-600">- Rs. {fmt(conSalary.tds)}</p>
+                  <div className="bg-card rounded-card p-3 border border-border">
+                    <Label className="text-caption text-muted-foreground">TDS Deduction (10%)</Label>
+                    <p className="text-body font-semibold text-crit">- Rs. {fmt(conSalary.tds)}</p>
                   </div>
 
-                  <div className="bg-card rounded-lg p-3 border-2 border-brand-2">
-                    <label className="block text-xs font-medium text-muted-foreground mb-1">Net Monthly Fee</label>
-                    <p className="text-lg font-bold text-primary">Rs. {fmt(conSalary.netMonthlyFee)}</p>
+                  <div className="bg-card rounded-card p-3 border-2 border-brand-2">
+                    <Label className="text-caption text-muted-foreground">Net Monthly Fee</Label>
+                    <p className="text-section text-primary">Rs. {fmt(conSalary.netMonthlyFee)}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-lg p-4 text-primary-foreground" style={{ background: "linear-gradient(135deg, #010073, #0dc74b)" }}>
+              <div className="rounded-card p-4 text-primary-foreground bg-gradient-to-br from-primary to-brand-2">
                 <div className="grid grid-cols-3 gap-3">
                   {[
                     { label: "Monthly Gross Fee", val: conSalary.monthlyGrossFee },
@@ -282,7 +284,7 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
                   ].map(({ label, val }) => (
                     <div key={label}>
                       <p className="text-caption opacity-80 mb-0.5">{label}</p>
-                      <p className="text-lg font-bold">Rs. {fmt(val)}</p>
+                      <p className="text-section font-bold">Rs. {fmt(val)}</p>
                     </div>
                   ))}
                 </div>
@@ -291,15 +293,15 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
           )}
 
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 px-6 py-2 border-2 border-primary rounded-lg text-sm font-medium text-primary hover:bg-blue-50 transition-colors">
+            <Button type="button" variant="outline" onClick={onClose} className="flex-1">
               Cancel
-            </button>
-            <button type="submit" className="flex-1 px-6 py-2 rounded-lg text-sm font-medium text-primary-foreground transition-colors hover:opacity-90" style={{ backgroundColor: "#010073" }}>
+            </Button>
+            <Button type="submit" className="flex-1">
               Generate Offer Letter
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { X, Mail, Loader2 } from "lucide-react";
+import { Mail, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
 import logo from "../../imports/image-1.png";
 import signatureImage from "../../imports/image-18.png";
 import jsPDF from "jspdf";
@@ -860,52 +863,33 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   //  RENDER
   // ══════════════════════════════════════════════════════════════════════════
   return (
-    <div
-      className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-card rounded-2xl shadow-xl w-full max-w-4xl flex flex-col"
-        style={{ maxHeight: "92vh" }}
-        onClick={e => e.stopPropagation()}
-      >
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-4xl max-h-[92vh] flex flex-col p-0 gap-0">
         {/* Toolbar */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-border flex-shrink-0">
+        <DialogHeader className="flex-row items-center justify-between px-6 py-3 border-b border-border flex-shrink-0 space-y-0">
           <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold text-primary">
+            <DialogTitle className="text-section text-primary">
               Offer Letter — {data.name}
-            </h2>
-            <span
-              className="text-xs px-2.5 py-1 rounded-full font-medium text-primary-foreground"
-              style={{ backgroundColor: isConsultant ? "#0dc74b" : "#010073" }}
-            >
+            </DialogTitle>
+            <Badge variant={isConsultant ? "success" : "default"}>
               {isConsultant ? "Consultant" : "Full Time"}
-            </span>
+            </Badge>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => window.print()}
-              className="px-4 py-1.5 rounded-lg text-xs font-medium text-primary-foreground hover:opacity-90"
-              style={{ backgroundColor: "#010073" }}
-            >
+          <div className="flex gap-2 mr-8">
+            <Button size="sm" onClick={() => window.print()}>
               Print / Download
-            </button>
-            <button
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
               onClick={handleSendEmail}
               disabled={sendingEmail}
-              className="px-4 py-1.5 rounded-lg text-xs font-medium text-primary border border-primary hover:bg-blue-50 flex items-center gap-2 disabled:opacity-50"
             >
               {sendingEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
               {sendingEmail ? "Sending..." : "Send Email"}
-            </button>
-            <button
-              onClick={onClose}
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
-        </div>
+        </DialogHeader>
 
         {/* Scrollable document */}
         <div id="printable-area" className="overflow-y-auto flex-1 bg-muted p-4 print:p-0 print:overflow-visible print:bg-card print:absolute print:inset-0">
@@ -930,7 +914,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
           {/* Page 3: Annexure 1 */}
           {isConsultant ? <AnnexureConsultant /> : <AnnexureFullTime />}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
