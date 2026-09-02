@@ -67,22 +67,24 @@ export const RULES: TableRule[] = [
   { table: "pmg_www_items", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
   { table: "pmg_deliverables", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT",
     raw: {
-      // project-visible AND: PMG/admin/delivery see all; a non-design caller
-      // with project access keeps full visibility; a design-department caller
-      // sees only their own sub-department's rows (Mechanical further banded
-      // by the caller's sub-discipline).
-      select: "rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL OR rls.is_design_member(department, sub_discipline))",
-      insert: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline))",
-      update: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline))",
-      delete: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department))",
+      // The drawing register is OWNED by the engineering department, not gated
+      // per project: a design member/HOD sees and edits their own department's
+      // rows on every project (Mechanical further banded by the caller's
+      // sub-discipline), no pmg_project_access grant needed. The PMG side keeps
+      // its project-access gate -- PMG/admin/delivery, or a non-design caller
+      // (design_dept_name() IS NULL) with a grant on the project.
+      select: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL))",
+      insert: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      update: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      delete: "rls.is_design_hod(department) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
     },
-    note: "drawing register: project access + owning design sub-department / Mechanical band" },
+    note: "drawing register: owned by the design department; PMG side keeps project-access gate" },
   { table: "pmg_drawing_revisions", cluster: 1, category: "PROJECT",
     raw: {
-      select: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND rls.project_visible(d.project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL OR rls.is_design_member(d.department, d.sub_discipline)))",
-      insert: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND rls.project_editable(d.project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(d.department) OR rls.is_design_member(d.department, d.sub_discipline)))",
-      update: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND rls.project_editable(d.project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(d.department) OR rls.is_design_member(d.department, d.sub_discipline)))",
-      delete: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND rls.project_editable(d.project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(d.department) OR rls.is_design_member(d.department, d.sub_discipline)))",
+      select: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND ((rls.is_design_hod(d.department) OR rls.is_design_member(d.department, d.sub_discipline)) OR (rls.project_visible(d.project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL))))",
+      insert: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND ((rls.is_design_hod(d.department) OR rls.is_design_member(d.department, d.sub_discipline)) OR (rls.project_editable(d.project_id) AND (rls.is_pmg() OR rls.is_admin()))))",
+      update: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND ((rls.is_design_hod(d.department) OR rls.is_design_member(d.department, d.sub_discipline)) OR (rls.project_editable(d.project_id) AND (rls.is_pmg() OR rls.is_admin()))))",
+      delete: "EXISTS (SELECT 1 FROM pmg_deliverables d WHERE d.id = pmg_drawing_revisions.drawing_id AND ((rls.is_design_hod(d.department) OR rls.is_design_member(d.department, d.sub_discipline)) OR (rls.project_editable(d.project_id) AND (rls.is_pmg() OR rls.is_admin()))))",
     },
     note: "a revision inherits its drawing's project + design-department visibility" },
   // Design sub-department records: same predicate as pmg_deliverables (project
@@ -90,34 +92,34 @@ export const RULES: TableRule[] = [
   // sub_discipline column -> is_design_member(department, NULL).
   { table: "pmg_design_inspections", cluster: 1, category: "PROJECT", projectCol: "project_id",
     raw: {
-      select: "rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL OR rls.is_design_member(department, sub_discipline))",
-      insert: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline))",
-      update: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline))",
-      delete: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department))",
+      select: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL))",
+      insert: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      update: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      delete: "rls.is_design_hod(department) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
     },
     note: "QA/QC log" },
   { table: "pmg_design_materials", cluster: 1, category: "PROJECT", projectCol: "project_id",
     raw: {
-      select: "rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.dept() = 'dept-procurement' OR rls.design_dept_name() IS NULL OR rls.is_design_member(department, sub_discipline))",
-      insert: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline))",
-      update: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline))",
-      delete: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department))",
+      select: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.dept() = 'dept-procurement' OR rls.design_dept_name() IS NULL))",
+      insert: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      update: "(rls.is_design_hod(department) OR rls.is_design_member(department, sub_discipline)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      delete: "rls.is_design_hod(department) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
     },
     note: "procurement pipeline; Procurement dept may also read (material demand)" },
   { table: "pmg_design_bim_models", cluster: 1, category: "PROJECT", projectCol: "project_id",
     raw: {
-      select: "rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL OR rls.is_design_member(department, NULL))",
-      insert: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, NULL))",
-      update: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, NULL))",
-      delete: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department))",
+      select: "rls.is_design_member(department, NULL) OR (rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL))",
+      insert: "rls.is_design_member(department, NULL) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      update: "rls.is_design_member(department, NULL) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      delete: "rls.is_design_hod(department) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
     },
     note: "Architecture BIM/model register" },
   { table: "pmg_design_specs", cluster: 1, category: "PROJECT", projectCol: "project_id",
     raw: {
-      select: "rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL OR rls.is_design_member(department, NULL))",
-      insert: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, NULL))",
-      update: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department) OR rls.is_design_member(department, NULL))",
-      delete: "rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_design_hod(department))",
+      select: "rls.is_design_member(department, NULL) OR (rls.project_visible(project_id) AND (rls.is_pmg() OR rls.is_admin() OR rls.is_delivery() OR rls.design_dept_name() IS NULL))",
+      insert: "rls.is_design_member(department, NULL) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      update: "rls.is_design_member(department, NULL) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
+      delete: "rls.is_design_hod(department) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
     },
     note: "Architecture design-spec tracker" },
   { table: "pmg_hod_weekly_updates", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
