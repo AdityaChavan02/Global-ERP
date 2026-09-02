@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { FileText, Plus, Save, X, Trash2, Pencil, CheckCircle2, Hash } from "lucide-react";
+import { FileText, Plus, Save, Trash2, Pencil, Hash } from "lucide-react";
 import {
   ORG_CODES,
   AREA_CODES,
@@ -10,6 +10,14 @@ import {
   deriveOrgCode,
   composeDocNumber,
 } from "../constants/documentNumberStandard";
+import { Card } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Badge } from "./ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "./ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 export interface DepartmentDeliverablesProps {
   department: "Architecture" | "Structural" | "Mechanical" | "Electrical" | "PHE&FF";
@@ -44,7 +52,6 @@ interface PMGProject {
 export default function DepartmentDeliverablesSchedule({
   department,
   title,
-  themeColor = "blue",
 }: DepartmentDeliverablesProps) {
   const [projects, setProjects] = useState<PMGProject[]>([
     { projectId: "1007", projectName: "M&M Nagpur", architecture: 16, structural: 4, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 20 },
@@ -295,9 +302,9 @@ export default function DepartmentDeliverablesSchedule({
       const res = await fetch(`/api/pmg/deliverables/${id}/deadline`, { credentials: "same-origin",
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          deadline: deadlineDate, 
-          deadlineSetBy: `${department} HOD` 
+        body: JSON.stringify({
+          deadline: deadlineDate,
+          deadlineSetBy: `${department} HOD`
         }),
       });
       const data = await res.json();
@@ -311,93 +318,78 @@ export default function DepartmentDeliverablesSchedule({
 
   const filteredDeliverables = deliverables.filter((d) => d.projectId === selectedProjectId);
 
-  // Theme styling helpers
-  const themeStyles = {
-    purple: { bgHeader: "bg-purple-900", badge: "bg-purple-100 text-purple-900", btn: "bg-purple-700 hover:bg-purple-800" },
-    blue: { bgHeader: "bg-primary", badge: "bg-blue-100 text-blue-900", btn: "bg-blue-700 hover:bg-blue-800" },
-    indigo: { bgHeader: "bg-indigo-900", badge: "bg-indigo-100 text-indigo-900", btn: "bg-indigo-700 hover:bg-indigo-800" },
-    amber: { bgHeader: "bg-amber-900", badge: "bg-amber-100 text-amber-900", btn: "bg-amber-700 hover:bg-amber-800" },
-    teal: { bgHeader: "bg-teal-900", badge: "bg-teal-100 text-teal-900", btn: "bg-teal-700 hover:bg-teal-800" },
-  }[themeColor];
-
   return (
-    <div className="bg-card rounded-xl border border-border shadow-sm p-6 space-y-6">
+    <Card className="p-6 space-y-6">
       {/* Overview Header */}
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div>
-          <h2 className="text-sm font-bold text-foreground uppercase tracking-wide flex items-center gap-2">
+          <h2 className="text-overline text-foreground flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary" />
             {title || `${department} Deliverables & Drawing Schedule (HOD Fill)`}
           </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-caption text-muted-foreground mt-0.5">
             Select a project below to manage drawing deliverables. Adding rows auto-increments your department drawing count in PMG Project Overview!
           </p>
         </div>
-        <span className={`px-3 py-1 rounded-full text-xs font-bold ${themeStyles.badge}`}>
-          {department} HOD Active ✏️
-        </span>
+        <Badge variant="secondary">{department} HOD Active</Badge>
       </div>
 
       {/* Projects Summary Table */}
-      <div className="overflow-x-auto border border-border rounded-xl">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-primary text-primary-foreground font-bold uppercase tracking-wider">
-            <tr>
-              <th className="py-3.5 px-4">Project ID</th>
-              <th className="py-3.5 px-4">Project Name</th>
-              <th className="py-3.5 px-4 bg-blue-900 text-yellow-300">
-                {department} Drawings Count (Auto-Inc ⚡)
-              </th>
-              <th className="py-3.5 px-4 text-right">Total Project Drawings</th>
-              <th className="py-3.5 px-4 text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border text-foreground font-medium">
+      <div className="overflow-x-auto border border-border rounded-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Project ID</TableHead>
+              <TableHead>Project Name</TableHead>
+              <TableHead>{department} Drawings Count (Auto-Inc)</TableHead>
+              <TableHead className="text-right">Total Project Drawings</TableHead>
+              <TableHead className="text-center">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {projects.map((p) => {
               const count = deliverables.filter(d => d.projectId === p.projectId).length;
               const totalCount = allDeliverables.filter(d => d.projectId === p.projectId).length;
               const isSelected = selectedProjectId === p.projectId;
 
               return (
-                <tr
+                <TableRow
                   key={p.projectId}
                   onClick={() => setSelectedProjectId(p.projectId)}
-                  className={`cursor-pointer transition-colors ${
-                    isSelected ? "bg-blue-50/80 border-l-4 border-l-primary" : "hover:bg-muted"
-                  }`}
+                  className={`cursor-pointer ${isSelected ? "bg-primary/5 border-l-4 border-l-primary" : ""}`}
                 >
-                  <td className="py-3.5 px-4 font-mono font-bold text-primary">{p.projectId}</td>
-                  <td className="py-3.5 px-4 font-bold text-foreground">{p.projectName}</td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-primary bg-blue-50/50">
-                    <span className="px-2.5 py-1 bg-card border border-blue-300 rounded font-bold">
+                  <TableCell className="font-mono font-semibold text-primary">{p.projectId}</TableCell>
+                  <TableCell className="font-semibold text-foreground">{p.projectName}</TableCell>
+                  <TableCell className="font-mono font-semibold text-primary">
+                    <span className="px-2.5 py-1 bg-card border border-primary/30 rounded-field font-semibold">
                       {count} Drawings
                     </span>
-                  </td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-foreground text-right">{totalCount}</td>
-                  <td className="py-3.5 px-4 text-center">
-                    <button
+                  </TableCell>
+                  <TableCell className="font-mono font-semibold text-foreground text-right">{totalCount}</TableCell>
+                  <TableCell className="text-center">
+                    <Button
+                      size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
                         openAddModal(p.projectId);
                       }}
-                      className={`px-3 py-1.5 text-primary-foreground font-bold text-caption rounded-lg shadow-sm transition-all flex items-center gap-1 mx-auto cursor-pointer ${themeStyles.btn}`}
+                      className="mx-auto"
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>+ Add Drawing</span>
-                    </button>
-                  </td>
-                </tr>
+                      <Plus className="w-3.5 h-3.5" /> Add Drawing
+                    </Button>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Drawing Schedule Table (Filtered for selected project) */}
       <div className="pt-4 border-t border-border space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-muted p-3.5 rounded-xl border border-border">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-muted p-3.5 rounded-card border border-border">
           <div>
-            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-overline text-foreground flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" />
               {department} Drawing Schedule — Project {selectedProjectId}
             </h3>
@@ -409,313 +401,246 @@ export default function DepartmentDeliverablesSchedule({
           <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
             <div className="flex items-center gap-1.5 overflow-x-auto">
               {projects.map((p) => (
-                <button
+                <Button
                   key={p.projectId}
+                  size="sm"
+                  variant={selectedProjectId === p.projectId ? "default" : "outline"}
                   onClick={() => setSelectedProjectId(p.projectId)}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
-                    selectedProjectId === p.projectId
-                      ? "bg-primary text-primary-foreground shadow"
-                      : "bg-card text-foreground border border-border hover:bg-muted"
-                  }`}
+                  className="whitespace-nowrap"
                 >
                   {p.projectName} ({p.projectId})
-                </button>
+                </Button>
               ))}
             </div>
 
-            <button
-              onClick={() => openAddModal(selectedProjectId)}
-              className={`px-3.5 py-1.5 text-primary-foreground font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${themeStyles.btn}`}
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ Add Deliverable Row</span>
-            </button>
+            <Button onClick={() => openAddModal(selectedProjectId)} className="shrink-0">
+              <Plus className="w-4 h-4" /> Add Deliverable Row
+            </Button>
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-border rounded-xl">
-          <table className="w-full text-left text-xs">
-            <thead className={`${themeStyles.bgHeader} text-primary-foreground font-bold uppercase tracking-wider`}>
-              <tr>
-                <th className="py-3 px-3 border-r border-card/10 w-12 text-center">SI No</th>
-                <th className="py-3 px-4 border-r border-card/10">DRAWING NO</th>
-                <th className="py-3 px-4 border-r border-card/10">DESCRIPTION</th>
-                <th className="py-3 px-3 border-r border-card/10">Department</th>
-                <th className="py-3 px-4 border-r border-card/10">Project</th>
-                <th className="py-3 px-4 border-r border-card/10 bg-black/20 text-amber-300">
-                  HOD Target Deadline 📅
-                </th>
-                <th className="py-3 px-3 border-r border-card/10">Status</th>
-                <th className="py-3 px-3 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-foreground font-medium">
+        <div className="overflow-x-auto border border-border rounded-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-12 text-center">SI No</TableHead>
+                <TableHead>Drawing No</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Project</TableHead>
+                <TableHead>HOD Target Deadline</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-center">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {filteredDeliverables.map((row, idx) => (
-                <tr key={row.id || idx} className="hover:bg-blue-50/50 transition-colors">
-                  <td className="py-3 px-3 text-center font-bold text-muted-foreground border-r border-border">{idx + 1}</td>
-                  <td className="py-3 px-4 font-mono font-bold text-primary border-r border-border">{row.drawingNo}</td>
-                  <td className="py-3 px-4 font-bold text-foreground border-r border-border">{row.description}</td>
-                  <td className="py-3 px-3 border-r border-border">
-                    <span className={`px-2.5 py-1 rounded-full font-bold text-caption ${themeStyles.badge}`}>
-                      {row.department}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 border-r border-border font-semibold text-foreground">
+                <TableRow key={row.id || idx}>
+                  <TableCell className="text-center font-semibold text-muted-foreground">{idx + 1}</TableCell>
+                  <TableCell className="font-mono font-semibold text-primary">{row.drawingNo}</TableCell>
+                  <TableCell className="font-semibold text-foreground">{row.description}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{row.department}</Badge>
+                  </TableCell>
+                  <TableCell className="font-semibold text-foreground">
                     {row.projectName} ({row.projectId})
-                  </td>
-                  <td className="py-3 px-4 border-r border-border bg-amber-50/50">
+                  </TableCell>
+                  <TableCell>
                     <div className="flex items-center gap-1.5">
-                      <input
+                      <Input
                         type="date"
                         value={row.deadline || ''}
                         onChange={(e) => handleSetDeadline(row.id!, e.target.value)}
-                        className="px-2 py-1 bg-card border border-amber-400 rounded text-xs font-mono font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/30 cursor-pointer"
+                        className="h-8 w-auto font-mono"
                       />
                       {row.deadline && (
-                        <span className="text-caption text-emerald-600 font-bold whitespace-nowrap">✓ Set</span>
+                        <span className="text-caption text-good font-semibold whitespace-nowrap">Set</span>
                       )}
                     </div>
-                  </td>
-                  <td className="py-3 px-3 border-r border-border">
-                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold text-caption">
-                      {row.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 text-center">
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="success">{row.status}</Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
                     <div className="flex items-center justify-center gap-1">
                       <button
                         onClick={() => openEditModal(row)}
-                        className="p-1.5 text-blue-600 hover:bg-blue-100 rounded transition-colors"
+                        className="p-1.5 text-primary hover:bg-muted rounded-field transition-colors"
                         title="Edit Drawing Deliverable"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDeleteDrawing(row.id)}
-                        className="p-1.5 text-rose-600 hover:bg-rose-100 rounded transition-colors"
+                        className="p-1.5 text-crit hover:bg-crit-soft rounded-field transition-colors"
                         title="Delete Drawing Deliverable"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
 
               {filteredDeliverables.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center text-muted-foreground font-medium">
-                    No {department.toLowerCase()} deliverables added for Project {selectedProjectId} yet. Click <strong>'+ Add Deliverable Row'</strong> above to start adding drawings.
-                  </td>
-                </tr>
+                <TableRow>
+                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground font-medium">
+                    No {department.toLowerCase()} deliverables added for Project {selectedProjectId} yet. Click <strong>'Add Deliverable Row'</strong> above to start adding drawings.
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
       {/* Modal for Adding / Editing Drawing Deliverable — COMPANY Standard */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
-            <div className={`${themeStyles.bgHeader} text-primary-foreground p-5 flex items-center justify-between sticky top-0 z-10`}>
-              <h3 className="text-base font-bold flex items-center gap-2">
-                <FileText className="w-5 h-5 text-yellow-300" />
-                <span>{editingItem ? `Edit ${department} Drawing` : `Add ${department} Drawing Deliverable`}</span>
-              </h3>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 text-primary-foreground/80 hover:text-primary-foreground hover:bg-card/10 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-primary" />
+              <span>{editingItem ? `Edit ${department} Drawing` : `Add ${department} Drawing Deliverable`}</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* Live Document Number Preview */}
+          <div className="bg-primary/5 border border-primary/20 rounded-card px-4 py-3">
+            <div className="flex items-center gap-2 mb-1">
+              <Hash className="w-4 h-4 text-primary" />
+              <span className="text-overline text-primary">COMPANY Document Number (Auto-Composed)</span>
             </div>
-
-            {/* Live Document Number Preview */}
-            <div className="bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border-b border-indigo-100 px-6 py-3">
-              <div className="flex items-center gap-2 mb-1">
-                <Hash className="w-4 h-4 text-indigo-600" />
-                <span className="text-caption font-bold text-indigo-700 uppercase tracking-wider">COMPANY Document Number (Auto-Composed)</span>
-              </div>
-              <div className="font-mono text-sm font-black text-primary bg-card px-3 py-2 rounded-lg border border-indigo-200 shadow-inner tracking-wider">
-                {editingItem ? dwgNo : composedDocNo}
-              </div>
-              <p className="text-caption text-indigo-500 mt-1 font-medium">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
+            <div className="font-mono text-body font-semibold text-primary bg-card px-3 py-2 rounded-field border border-primary/20 tracking-wider">
+              {editingItem ? dwgNo : composedDocNo}
             </div>
-
-            <form onSubmit={handleSaveDrawing} className="p-6 space-y-4">
-
-              {/* Row 1: Project + Organization */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Project (XXXX) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={selectedProjectId}
-                    onChange={(e) => setSelectedProjectId(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {projects.map((p) => (
-                      <option key={p.projectId} value={p.projectId}>
-                        {p.projectName} ({p.projectId})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Organization (ORG)
-                  </label>
-                  <select
-                    value={orgCode}
-                    onChange={(e) => setOrgCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {dynamicOrgCodes.map((o) => (
-                      <option key={o.code} value={o.code}>
-                        {o.code} — {o.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 2: Area/Zone + Discipline */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Area / Zone (AA) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={areaCode}
-                    onChange={(e) => setAreaCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {AREA_CODES.map((a) => (
-                      <option key={a.code} value={a.code}>
-                        {a.code} — {a.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Discipline (DD)
-                  </label>
-                  <select
-                    value={disciplineCode}
-                    onChange={(e) => setDisciplineCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 bg-muted"
-                  >
-                    {DISCIPLINE_CODES.map((d) => (
-                      <option key={d.code} value={d.code}>
-                        {d.code} — {d.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 3: Document Type + Revision */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Document Type (TTT) <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={docTypeCode}
-                    onChange={(e) => setDocTypeCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {(() => {
-                      const categories = [...new Set(DOC_TYPE_CODES.map(d => d.category))];
-                      return categories.map(cat => (
-                        <optgroup key={cat} label={cat}>
-                          {DOC_TYPE_CODES.filter(d => d.category === cat).map(d => (
-                            <option key={d.code} value={d.code}>
-                              {d.code} — {d.description}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ));
-                    })()}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                    Revision (RR)
-                  </label>
-                  <select
-                    value={revisionCode}
-                    onChange={(e) => setRevisionCode(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {REVISION_CODES.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.code} — {r.description}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Sequential Number (Read-only) */}
-              <div className="bg-muted rounded-xl p-3 border border-border">
-                <div className="flex items-center justify-between">
-                  <span className="text-caption font-bold text-muted-foreground uppercase tracking-wider">Sequential No (SSS) — Auto</span>
-                  <span className="font-mono font-black text-primary text-sm">{String(nextSeqNo).padStart(3, "0")}</span>
-                </div>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                  Description <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. MASTER PLAN / FOUNDATION LAYOUT / SLD"
-                  value={dwgDesc}
-                  onChange={(e) => setDwgDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              {/* Row 4: Target Deadline only */}
-              <div>
-                <label className="block text-caption font-bold text-foreground uppercase tracking-wider mb-1">
-                  Target Deadline
-                </label>
-                <input
-                  type="date"
-                  value={dwgDeadline}
-                  onChange={(e) => setDwgDeadline(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-border rounded-xl text-xs font-mono font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className={`px-5 py-2 text-primary-foreground text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 ${themeStyles.btn}`}
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{editingItem ? "Update Drawing" : "Save Drawing"}</span>
-                </button>
-              </div>
-            </form>
+            <p className="text-caption text-muted-foreground mt-1">Format: XXXX-ORG-AA-DD-SSS-TTT-RR</p>
           </div>
-        </div>
-      )}
-    </div>
+
+          <form onSubmit={handleSaveDrawing} className="space-y-4">
+            {/* Row 1: Project + Organization */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Project (XXXX) <span className="text-crit">*</span></Label>
+                <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {projects.map((p) => (
+                      <SelectItem key={p.projectId} value={p.projectId}>{p.projectName} ({p.projectId})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Organization (ORG)</Label>
+                <Select value={orgCode} onValueChange={setOrgCode}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {dynamicOrgCodes.map((o) => (
+                      <SelectItem key={o.code} value={o.code}>{o.code} — {o.description}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Row 2: Area/Zone + Discipline */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Area / Zone (AA) <span className="text-crit">*</span></Label>
+                <Select value={areaCode} onValueChange={setAreaCode}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {AREA_CODES.map((a) => (
+                      <SelectItem key={a.code} value={a.code}>{a.code} — {a.description}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Discipline (DD)</Label>
+                <Select value={disciplineCode} onValueChange={setDisciplineCode}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {DISCIPLINE_CODES.map((d) => (
+                      <SelectItem key={d.code} value={d.code}>{d.code} — {d.description}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Row 3: Document Type + Revision */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Document Type (TTT) <span className="text-crit">*</span></Label>
+                <Select value={docTypeCode} onValueChange={setDocTypeCode}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[...new Set(DOC_TYPE_CODES.map(d => d.category))].map(cat => (
+                      <SelectGroup key={cat}>
+                        <SelectLabel>{cat}</SelectLabel>
+                        {DOC_TYPE_CODES.filter(d => d.category === cat).map(d => (
+                          <SelectItem key={d.code} value={d.code}>{d.code} — {d.description}</SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Revision (RR)</Label>
+                <Select value={revisionCode} onValueChange={setRevisionCode}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {REVISION_CODES.map((r) => (
+                      <SelectItem key={r.code} value={r.code}>{r.code} — {r.description}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Sequential Number (Read-only) */}
+            <div className="bg-muted rounded-card p-3 border border-border">
+              <div className="flex items-center justify-between">
+                <span className="text-overline text-muted-foreground">Sequential No (SSS) — Auto</span>
+                <span className="font-mono font-semibold text-primary text-body">{String(nextSeqNo).padStart(3, "0")}</span>
+              </div>
+            </div>
+
+            {/* Description */}
+            <div className="space-y-1">
+              <Label>Description <span className="text-crit">*</span></Label>
+              <Input
+                type="text"
+                required
+                placeholder="e.g. MASTER PLAN / FOUNDATION LAYOUT / SLD"
+                value={dwgDesc}
+                onChange={(e) => setDwgDesc(e.target.value)}
+              />
+            </div>
+
+            {/* Row 4: Target Deadline only */}
+            <div className="space-y-1">
+              <Label>Target Deadline</Label>
+              <Input
+                type="date"
+                value={dwgDeadline}
+                onChange={(e) => setDwgDeadline(e.target.value)}
+                className="font-mono"
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+              <Button type="submit">
+                <Save className="w-4 h-4" />
+                <span>{editingItem ? "Update Drawing" : "Save Drawing"}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }
