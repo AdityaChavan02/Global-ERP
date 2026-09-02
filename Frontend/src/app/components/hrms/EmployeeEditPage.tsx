@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { DatePicker } from "../ui/date-picker";
 import { Button } from "../ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Badge } from "../ui/badge";
@@ -59,7 +61,7 @@ export default function EmployeeEditPage() {
           <CardTitle>Employee Details <Badge>{(data as any).status || "ACTIVE"}</Badge></CardTitle>
         </CardHeader>
         <CardContent>
-          {error && <div className="text-destructive mb-4">{error}</div>}
+          {error && <div className="text-crit text-caption mb-4">{error}</div>}
           <Tabs defaultValue="personal">
             <TabsList className="mb-4">
               <TabsTrigger value="personal">Personal</TabsTrigger>
@@ -70,96 +72,96 @@ export default function EmployeeEditPage() {
 
             <TabsContent value="personal" className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium">Name</label>
+                <Label className="text-label">Name</Label>
                 <Input value={data.name || ""} onChange={(e) => handleChange("name", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Date of Birth</label>
-                <Input type="date" value={data.dateOfBirth?.split("T")[0] || ""} onChange={(e) => handleChange("dateOfBirth", e.target.value)} />
+                <Label className="text-label">Date of Birth</Label>
+                <DatePicker value={data.dateOfBirth?.split("T")[0] || null} onChange={(v) => handleChange("dateOfBirth", v ?? "")} className="w-full" />
               </div>
               <div>
-                <label className="text-sm font-medium">Gender</label>
+                <Label className="text-label">Gender</Label>
                 <Input value={(data as any).gender || ""} onChange={(e) => handleChange("gender" as any, e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Marital Status</label>
+                <Label className="text-label">Marital Status</Label>
                 <Input value={data.maritalStatus || ""} onChange={(e) => handleChange("maritalStatus", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Nationality</label>
+                <Label className="text-label">Nationality</Label>
                 <Input value={data.nationality || ""} onChange={(e) => handleChange("nationality", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Blood Group</label>
+                <Label className="text-label">Blood Group</Label>
                 <Input value={data.bloodGroup || ""} onChange={(e) => handleChange("bloodGroup", e.target.value)} />
               </div>
             </TabsContent>
 
             <TabsContent value="employment" className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium">EMPNO (Read-only)</label>
+                <Label className="text-label">EMPNO (Read-only)</Label>
                 <Input value={data.EMPNO || ""} disabled />
               </div>
               <div>
-                <label className="text-sm font-medium">Designation</label>
+                <Label className="text-label">Designation</Label>
                 <Input value={data.designation || ""} onChange={(e) => handleChange("designation", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Department</label>
+                <Label className="text-label">Department</Label>
                 <Input value={data.department || ""} onChange={(e) => handleChange("department", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Employment Type</label>
+                <Label className="text-label">Employment Type</Label>
                 <Input value={(data as any).employmentType || ""} onChange={(e) => handleChange("employmentType" as any, e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Status</label>
+                <Label className="text-label">Status</Label>
                 <Input value={(data as any).status || ""} onChange={(e) => handleChange("status" as any, e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Date of Joining</label>
-                <Input type="date" value={(data as any).dateOfJoining?.split("T")[0] || ""} onChange={(e) => handleChange("dateOfJoining" as any, e.target.value)} />
+                <Label className="text-label">Date of Joining</Label>
+                <DatePicker value={(data as any).dateOfJoining?.split("T")[0] || null} onChange={(v) => handleChange("dateOfJoining" as any, v ?? "")} className="w-full" />
               </div>
             </TabsContent>
 
             <TabsContent value="contact" className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium">Present Address</label>
+                <Label className="text-label">Present Address</Label>
                 <Input value={data.presentAddress || ""} onChange={(e) => handleChange("presentAddress", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Permanent Address</label>
+                <Label className="text-label">Permanent Address</Label>
                 <Input value={data.permanentAddress || ""} onChange={(e) => handleChange("permanentAddress", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Phone</label>
+                <Label className="text-label">Phone</Label>
                 <Input value={data.presentMobile || ""} onChange={(e) => handleChange("presentMobile", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Email</label>
+                <Label className="text-label">Email</Label>
                 <Input value={data.presentEmail || ""} onChange={(e) => handleChange("presentEmail", e.target.value)} />
               </div>
               <div className="col-span-2">
-                <label className="text-sm font-medium">Emergency Contact</label>
+                <Label className="text-label">Emergency Contact</Label>
                 <Input value={data.emergencyContactPerson || ""} onChange={(e) => handleChange("emergencyContactPerson", e.target.value)} />
               </div>
             </TabsContent>
 
             <TabsContent value="statutory" className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium">PAN</label>
+                <Label className="text-label">PAN</Label>
                 <Input value={data.panNo || ""} onChange={(e) => handleChange("panNo", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Aadhaar</label>
+                <Label className="text-label">Aadhaar</Label>
                 <Input value={data.aadhaar || ""} onChange={(e) => handleChange("aadhaar", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Passport No</label>
+                <Label className="text-label">Passport No</Label>
                 <Input value={data.passportNo || ""} onChange={(e) => handleChange("passportNo", e.target.value)} />
               </div>
               <div>
-                <label className="text-sm font-medium">Driving License</label>
+                <Label className="text-label">Driving License</Label>
                 <Input value={data.licenseNo || ""} onChange={(e) => handleChange("licenseNo", e.target.value)} />
               </div>
             </TabsContent>
