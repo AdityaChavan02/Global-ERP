@@ -175,17 +175,19 @@ CREATE OR REPLACE FUNCTION rls.is_design_hod(dep text) RETURNS boolean
   LANGUAGE sql STABLE AS
 $$ SELECT rls.design_dept_name() = dep AND rls.design_sub() IS NULL $$;
 
--- Is design department `dep` (optionally its sub-discipline band `sub`) in
--- scope for project `p_project_id`? PMG picks the scope at project creation
--- and edits it later; a pmg_project_department_scope row present = in scope.
--- Empty sub_disciplines means every Mechanical band. A caller with no band
--- (HOD / generalist / non-Mechanical) passes `sub` = NULL and matches any
--- scoped row for the department. Used to gate the design-ownership branch of
--- the pmg_deliverables / drawing-revision / design-* policies.
--- SECURITY DEFINER so the scope lookup is not itself RLS-filtered (a design
--- caller has no SELECT grant on pmg_project_department_scope). Cannot recurse
--- -- that table's own policy never calls this.
-CREATE OR REPLACE FUNCTION rls.project_dept_in_scope(p_project_id text, p_department text, p_sub_discipline text)
+-- Is the CALLER's design department `dep` in scope for project
+-- `p_project_id`? PMG picks the scope at project creation and edits it
+-- later; a pmg_project_department_scope row present = the department is in
+-- scope. For Mechanical, `sub_disciplines` narrows to specific bands and the
+-- check is against the CALLER's own band (rls.design_sub()), not any row's
+-- sub_discipline -- so a Utility member sees nothing on a project scoped to
+-- ELV only, while the Mechanical HOD (design_sub() NULL) and members of an
+-- in-scope band still see every row their is_design_member grant allows
+-- (banded + unbanded). Empty sub_disciplines = every band.
+-- SECURITY DEFINER so the lookup is not itself RLS-filtered (a design caller
+-- has no SELECT grant on pmg_project_department_scope). Cannot recurse --
+-- that table's own policy never calls this.
+CREATE OR REPLACE FUNCTION rls.project_dept_in_scope(p_project_id text, p_department text)
   RETURNS boolean LANGUAGE sql STABLE
   SECURITY DEFINER SET search_path = pg_catalog, public AS
 $$ SELECT EXISTS (
@@ -194,10 +196,11 @@ $$ SELECT EXISTS (
        AND s.department = p_department
        AND (
          cardinality(s.sub_disciplines) = 0
-         OR p_sub_discipline IS NULL
-         OR p_sub_discipline = ANY (s.sub_disciplines)
+         OR rls.design_sub() IS NULL
+         OR rls.design_sub() = ANY (s.sub_disciplines)
        )
    ) $$;
+DROP FUNCTION IF EXISTS rls.project_dept_in_scope(text, text, text);
 
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).
