@@ -40,6 +40,15 @@ import {
   Presentation
 } from "lucide-react";
 import pptxgen from "pptxgenjs";
+import { Card } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Badge } from "./ui/badge";
+import { Textarea } from "./ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import coverSlideImage from "../../imports/image-19.png";
 import companyLogoImage from "../../imports/image-1.png";
@@ -766,7 +775,7 @@ export default function PMGDashboard() {
       {vendor.rawRegistration && (
         <button
           onClick={() => openMasterVendorView(vendor)}
-          className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+          className="p-1.5 text-primary hover:bg-muted rounded transition-colors"
           title="View Form"
         >
           <Eye className="w-4 h-4" />
@@ -1252,7 +1261,7 @@ const generatePresentation = async () => {
       <header className="sticky top-0 z-40 bg-card border-b border-border shadow-sm px-6 py-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center border border-primary/15">
+            <div className="w-9 h-9 bg-primary/5 rounded-lg flex items-center justify-center border border-primary/15">
               <Building2 className="w-5 h-5 text-primary" />
             </div>
             <div>
@@ -1267,22 +1276,19 @@ const generatePresentation = async () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-primary-foreground font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
-          >
+          <Button onClick={() => setIsCreateModalOpen(true)}>
             <Plus className="w-4 h-4" />
             <span>Create Project</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="outline"
             onClick={generatePresentation}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-750 text-primary-foreground font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
             title="Generate Weekly PPT Presentation of Project Status"
           >
-            <Presentation className="w-4 h-4 text-blue-100" />
+            <Presentation className="w-4 h-4" />
             <span>Generate PPT</span>
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -1307,7 +1313,7 @@ const generatePresentation = async () => {
                 onClick={() => setActiveTab(tab.id as WarRoomTab)}
                 className={`flex items-center gap-2 px-4 py-3.5 text-xs font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? "border-primary text-primary bg-blue-50/60 font-bold"
+                    ? "border-primary text-primary bg-primary/10 font-bold"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
                 }`}
               >
@@ -1337,7 +1343,7 @@ const generatePresentation = async () => {
             <div className="space-y-6">
 
 
-              <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-4">
+              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
                     <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
@@ -1348,29 +1354,29 @@ const generatePresentation = async () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-100 text-xs font-bold text-primary">
-                    <Activity className="w-4 h-4 text-blue-600" />
+                  <div className="flex items-center gap-2 bg-primary/5 px-3 py-1.5 rounded-card border border-primary/15 text-xs font-bold text-primary">
+                    <Activity className="w-4 h-4 text-primary" />
                     <span>Governance Status: 100% Operational</span>
                   </div>
                 </div>
 
                 {/* Project Table */}
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-border rounded-xl">
-                    <thead className="bg-muted text-muted-foreground font-bold uppercase tracking-wider border-b border-border">
-                      <tr>
-                        <th className="py-3.5 px-4 border-b border-border">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-border">Architecture</th>
-                        <th className="py-3.5 px-4 border-b border-border">Structural</th>
-                        <th className="py-3.5 px-4 border-b border-border">Mechanical</th>
-                        <th className="py-3.5 px-4 border-b border-border">Electrical</th>
-                        <th className="py-3.5 px-4 border-b border-border">PHE & FF</th>
-                        <th className="py-3.5 px-4 border-b border-border text-right">Total Drawings</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-foreground font-medium">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sr No</TableHead>
+                        <TableHead>Project ID</TableHead>
+                        <TableHead>Project Name</TableHead>
+                        <TableHead>Architecture</TableHead>
+                        <TableHead>Structural</TableHead>
+                        <TableHead>Mechanical</TableHead>
+                        <TableHead>Electrical</TableHead>
+                        <TableHead>PHE & FF</TableHead>
+                        <TableHead className="text-right">Total Drawings</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {projects.map((row, idx) => {
                         const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture").length;
                         const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural").length;
@@ -1390,77 +1396,77 @@ const generatePresentation = async () => {
                         const pheFfDone = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isCompleted(d)).length;
                         const totalDone = archDone + structDone + mechDone + elecDone + pheFfDone;
                         return (
-                        <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
-                          <td className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
-                          <td className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</td>
+                        <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
+                          <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
 
                           {/* Architecture */}
-                          <td className="py-3.5 px-4">
+                          <TableCell className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Architecture deliverables"
                             >
-                              <span className="font-mono"><span className={archDone === archCount && archCount > 0 ? "text-emerald-600" : ""}>{archDone}</span>/{archCount}</span>
+                              <span className="font-mono"><span className={archDone === archCount && archCount > 0 ? "text-good" : ""}>{archDone}</span>/{archCount}</span>
                               <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
-                          </td>
+                          </TableCell>
 
                           {/* Structural */}
-                          <td className="py-3.5 px-4">
+                          <TableCell className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Structural deliverables"
                             >
-                              <span className="font-mono"><span className={structDone === structCount && structCount > 0 ? "text-emerald-600" : ""}>{structDone}</span>/{structCount}</span>
+                              <span className="font-mono"><span className={structDone === structCount && structCount > 0 ? "text-good" : ""}>{structDone}</span>/{structCount}</span>
                               <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
-                          </td>
+                          </TableCell>
 
                           {/* Mechanical */}
-                          <td className="py-3.5 px-4">
+                          <TableCell className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Mechanical deliverables"
                             >
-                              <span className="font-mono"><span className={mechDone === mechCount && mechCount > 0 ? "text-emerald-600" : ""}>{mechDone}</span>/{mechCount}</span>
+                              <span className="font-mono"><span className={mechDone === mechCount && mechCount > 0 ? "text-good" : ""}>{mechDone}</span>/{mechCount}</span>
                               <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
-                          </td>
+                          </TableCell>
 
                           {/* Electrical */}
-                          <td className="py-3.5 px-4">
+                          <TableCell className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view Electrical deliverables"
                             >
-                              <span className="font-mono"><span className={elecDone === elecCount && elecCount > 0 ? "text-emerald-600" : ""}>{elecDone}</span>/{elecCount}</span>
+                              <span className="font-mono"><span className={elecDone === elecCount && elecCount > 0 ? "text-good" : ""}>{elecDone}</span>/{elecCount}</span>
                               <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
-                          </td>
+                          </TableCell>
 
                           {/* PHE & FF */}
-                          <td className="py-3.5 px-4">
+                          <TableCell className="py-3.5 px-4">
                             <div
                               onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "all" })}
-                              className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group"
+                              className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group"
                               title="Click to view PHE & FF deliverables"
                             >
-                              <span className="font-mono"><span className={pheFfDone === pheFfCount && pheFfCount > 0 ? "text-emerald-600" : ""}>{pheFfDone}</span>/{pheFfCount}</span>
+                              <span className="font-mono"><span className={pheFfDone === pheFfCount && pheFfCount > 0 ? "text-good" : ""}>{pheFfDone}</span>/{pheFfCount}</span>
                               <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                             </div>
-                          </td>
+                          </TableCell>
 
-                          <td className="py-3.5 px-4 font-mono font-bold text-primary text-right"><span className={totalDone === totalCount && totalCount > 0 ? "text-emerald-600" : ""}>{totalDone}</span>/{totalCount}</td>
-                        </tr>
+                          <TableCell className="py-3.5 px-4 font-mono font-bold text-primary text-right"><span className={totalDone === totalCount && totalCount > 0 ? "text-good" : ""}>{totalDone}</span>/{totalCount}</TableCell>
+                        </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
@@ -1469,35 +1475,35 @@ const generatePresentation = async () => {
           {/* 2. 90 DAYS PLAN */}
           {activeTab === "plan90" && (
             <div className="space-y-6">
-              <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-4">
+              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
                 <div className="flex items-center justify-between border-b border-border pb-4">
                   <div>
                     <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <Calendar className="w-5 h-5 text-indigo-600" /> War Room 90-Day Strategic Plan
+                      <Calendar className="w-5 h-5 text-primary" /> War Room 90-Day Strategic Plan
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Quarterly engineering drawing issuance targets per discipline</p>
                   </div>
-                  <div className="flex items-center gap-2 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-100 text-xs font-bold text-indigo-900">
-                    <Target className="w-4 h-4 text-indigo-600" />
+                  <div className="flex items-center gap-2 bg-primary/5 px-3 py-1.5 rounded-card border border-primary/15 text-xs font-bold text-primary">
+                    <Target className="w-4 h-4 text-primary" />
                     <span>Quarterly Target Horizon</span>
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-border rounded-xl">
-                    <thead className="bg-muted text-muted-foreground font-bold uppercase tracking-wider border-b border-border">
-                      <tr>
-                        <th className="py-3.5 px-4 border-b border-border">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-border">Architecture</th>
-                        <th className="py-3.5 px-4 border-b border-border">Structural</th>
-                        <th className="py-3.5 px-4 border-b border-border">Mechanical</th>
-                        <th className="py-3.5 px-4 border-b border-border">Electrical</th>
-                        <th className="py-3.5 px-4 border-b border-border">PHE & FF</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-foreground font-medium">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sr No</TableHead>
+                        <TableHead>Project ID</TableHead>
+                        <TableHead>Project Name</TableHead>
+                        <TableHead>Architecture</TableHead>
+                        <TableHead>Structural</TableHead>
+                        <TableHead>Mechanical</TableHead>
+                        <TableHead>Electrical</TableHead>
+                        <TableHead>PHE & FF</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {projects.map((row, idx) => {
                         const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture" && isWithinDays(d.deadline, 90)).length;
                         const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural" && isWithinDays(d.deadline, 90)).length;
@@ -1505,65 +1511,65 @@ const generatePresentation = async () => {
                         const elecCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical" && isWithinDays(d.deadline, 90)).length;
                         const pheFfCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isWithinDays(d.deadline, 90)).length;
                         return (
-                          <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
-                            <td className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
-                            <td className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</td>
-                            <td className="py-3.5 px-4 font-mono">
+                          <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
+                            <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Architecture deliverables"
                               >
                                 <span>{archCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-blue-700">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-blue-700 group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Structural deliverables"
                               >
                                 <span>{structCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-blue-700 opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Mechanical deliverables"
                               >
                                 <span>{mechCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-amber-700">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono font-bold text-warn">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-amber-700 group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-warn group w-fit"
                                 title="Click to view Electrical deliverables"
                               >
                                 <span>{elecCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-amber-700 opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-warn opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "90day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view PHE & FF deliverables"
                               >
                                 <span>{pheFfCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
@@ -1572,35 +1578,35 @@ const generatePresentation = async () => {
           {/* 3. 30 DAYS PLAN */}
           {activeTab === "plan30" && (
             <div className="space-y-6">
-              <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-4">
+              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
                 <div className="flex items-center justify-between border-b border-border pb-4">
                   <div>
                     <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <Clock className="w-5 h-5 text-emerald-600" /> War Room 30-Day Critical Path
+                      <Clock className="w-5 h-5 text-good" /> War Room 30-Day Critical Path
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">High-priority monthly drawing deliverables and sign-offs</p>
                   </div>
-                  <div className="flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100 text-xs font-bold text-emerald-900">
-                    <Flame className="w-4 h-4 text-emerald-600 animate-pulse" />
+                  <div className="flex items-center gap-2 bg-good-soft px-3 py-1.5 rounded-card border border-good/20 text-xs font-bold text-good">
+                    <Flame className="w-4 h-4 text-good animate-pulse" />
                     <span>Monthly Critical Path</span>
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-border rounded-xl">
-                    <thead className="bg-muted text-muted-foreground font-bold uppercase tracking-wider border-b border-border">
-                      <tr>
-                        <th className="py-3.5 px-4 border-b border-border">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-border">Architecture</th>
-                        <th className="py-3.5 px-4 border-b border-border">Structural</th>
-                        <th className="py-3.5 px-4 border-b border-border">Mechanical</th>
-                        <th className="py-3.5 px-4 border-b border-border">Electrical</th>
-                        <th className="py-3.5 px-4 border-b border-border">PHE & FF</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-foreground font-medium">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sr No</TableHead>
+                        <TableHead>Project ID</TableHead>
+                        <TableHead>Project Name</TableHead>
+                        <TableHead>Architecture</TableHead>
+                        <TableHead>Structural</TableHead>
+                        <TableHead>Mechanical</TableHead>
+                        <TableHead>Electrical</TableHead>
+                        <TableHead>PHE & FF</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {projects.map((row, idx) => {
                         const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture" && isWithinDays(d.deadline, 30)).length;
                         const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural" && isWithinDays(d.deadline, 30)).length;
@@ -1608,65 +1614,65 @@ const generatePresentation = async () => {
                         const elecCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical" && isWithinDays(d.deadline, 30)).length;
                         const pheFfCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isWithinDays(d.deadline, 30)).length;
                         return (
-                          <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
-                            <td className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
-                            <td className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</td>
-                            <td className="py-3.5 px-4 font-mono">
+                          <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
+                            <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Architecture deliverables"
                               >
                                 <span>{archCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-blue-700">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-blue-700 group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Structural deliverables"
                               >
                                 <span>{structCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-blue-700 opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Mechanical deliverables"
                               >
                                 <span>{mechCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-amber-700">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono font-bold text-warn">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-amber-700 group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-warn group w-fit"
                                 title="Click to view Electrical deliverables"
                               >
                                 <span>{elecCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-amber-700 opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-warn opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-3.5 px-4 font-mono">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "30day" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view PHE & FF deliverables"
                               >
                                 <span>{pheFfCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
@@ -1675,7 +1681,7 @@ const generatePresentation = async () => {
           {/* 4. WEEKLY SCRUM */}
           {activeTab === "scrum" && (
             <div className="space-y-6">
-              <div className="bg-card rounded-2xl border border-border shadow-sm p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="bg-card rounded-card border border-border shadow-sm p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <Kanban className="w-5 h-5 text-primary" />
                   <div>
@@ -1686,65 +1692,60 @@ const generatePresentation = async () => {
 
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-muted-foreground">Filter:</span>
-                    <select
-                      value={selectedScrumProject}
-                      onChange={(e) => setSelectedScrumProject(e.target.value)}
-                      className="bg-muted border border-border rounded-xl px-3 py-1.5 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    >
-                      <option value="All">All War Room Projects</option>
-                      {projects.map((p) => (
-                        <option key={p.projectId} value={p.projectName}>
-                          {p.projectName} ({p.projectId})
-                        </option>
-                      ))}
-                    </select>
+                    <span className="text-label text-muted-foreground">Filter:</span>
+                    <Select value={selectedScrumProject} onValueChange={setSelectedScrumProject}>
+                      <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="All">All War Room Projects</SelectItem>
+                        {projects.map((p) => (
+                          <SelectItem key={p.projectId} value={p.projectName}>
+                            {p.projectName} ({p.projectId})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-muted-foreground">Dept:</span>
-                    <select
-                      value={scrumDeptFilter}
-                      onChange={(e) => setScrumDeptFilter(e.target.value)}
-                      className="bg-muted border border-border rounded-xl px-3 py-1.5 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    >
-                      <option value="All">All Departments</option>
-                      <option value="Architecture">Architecture</option>
-                      <option value="Structural">Structural</option>
-                      <option value="Mechanical">Mechanical</option>
-                      <option value="Electrical">Electrical</option>
-                      <option value="PHE&FF">PHE & FF</option>
-                    </select>
+                    <span className="text-label text-muted-foreground">Dept:</span>
+                    <Select value={scrumDeptFilter} onValueChange={setScrumDeptFilter}>
+                      <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="All">All Departments</SelectItem>
+                        <SelectItem value="Architecture">Architecture</SelectItem>
+                        <SelectItem value="Structural">Structural</SelectItem>
+                        <SelectItem value="Mechanical">Mechanical</SelectItem>
+                        <SelectItem value="Electrical">Electrical</SelectItem>
+                        <SelectItem value="PHE&FF">PHE & FF</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
-                  <button
-                    onClick={openCreateTaskModal}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-sm transition-all"
-                  >
+                  <Button onClick={openCreateTaskModal}>
                     <Plus className="w-4 h-4" />
                     <span>Add Scrum Task</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
 
               {/* Weekly Plan Matrix */}
-              <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-3">
+              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-3">
                 <h3 className="text-xs font-black text-muted-foreground uppercase tracking-wider">Weekly Sprint Plan Matrix</h3>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-border rounded-xl">
-                    <thead className="bg-muted text-muted-foreground font-bold uppercase tracking-wider border-b border-border">
-                      <tr>
-                        <th className="py-2.5 px-4">Sr No</th>
-                        <th className="py-2.5 px-4">Project ID</th>
-                        <th className="py-2.5 px-4">Project Name</th>
-                        <th className="py-2.5 px-4">Architecture</th>
-                        <th className="py-2.5 px-4">Structural</th>
-                        <th className="py-2.5 px-4">Mechanical</th>
-                        <th className="py-2.5 px-4">Electrical</th>
-                        <th className="py-2.5 px-4">PHE & FF</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-foreground font-medium">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sr No</TableHead>
+                        <TableHead>Project ID</TableHead>
+                        <TableHead>Project Name</TableHead>
+                        <TableHead>Architecture</TableHead>
+                        <TableHead>Structural</TableHead>
+                        <TableHead>Mechanical</TableHead>
+                        <TableHead>Electrical</TableHead>
+                        <TableHead>PHE & FF</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {projects.map((row, idx) => {
                         const archCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Architecture" && isWithinCurrentWeek(d.deadline)).length;
                         const structCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Structural" && isWithinCurrentWeek(d.deadline)).length;
@@ -1752,72 +1753,72 @@ const generatePresentation = async () => {
                         const elecCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "Electrical" && isWithinCurrentWeek(d.deadline)).length;
                         const pheFfCount = deliverables.filter(d => d.projectId === row.projectId && d.department === "PHE&FF" && isWithinCurrentWeek(d.deadline)).length;
                         return (
-                          <tr key={row.projectId} className="hover:bg-blue-50/40 transition-colors">
-                            <td className="py-2.5 px-4 font-bold text-muted-foreground">{idx + 1}</td>
-                            <td className="py-2.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
-                            <td className="py-2.5 px-4 font-bold text-foreground">{row.projectName}</td>
-                            <td className="py-2.5 px-4 font-mono">
+                          <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
+                            <TableCell className="py-2.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="py-2.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
+                            <TableCell className="py-2.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            <TableCell className="py-2.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Architecture", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Architecture deliverables"
                               >
                                 <span>{archCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-2.5 px-4 font-mono font-bold text-blue-700">
+                            </TableCell>
+                            <TableCell className="py-2.5 px-4 font-mono font-bold text-primary">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Structural", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-blue-700 group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Structural deliverables"
                               >
                                 <span>{structCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-blue-700 opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-2.5 px-4 font-mono">
+                            </TableCell>
+                            <TableCell className="py-2.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Mechanical", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view Mechanical deliverables"
                               >
                                 <span>{mechCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-2.5 px-4 font-mono font-bold text-amber-700">
+                            </TableCell>
+                            <TableCell className="py-2.5 px-4 font-mono font-bold text-warn">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "Electrical", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-amber-700 group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-warn group w-fit"
                                 title="Click to view Electrical deliverables"
                               >
                                 <span>{elecCount}</span>
-                                <Eye className="w-3.5 h-3.5 text-amber-700 opacity-40 group-hover:opacity-100 transition-opacity" />
+                                <Eye className="w-3.5 h-3.5 text-warn opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                            <td className="py-2.5 px-4 font-mono">
+                            </TableCell>
+                            <TableCell className="py-2.5 px-4 font-mono">
                               <div
                                 onClick={() => setViewingDeliverables({ projectId: row.projectId, projectName: row.projectName, department: "PHE&FF", filterType: "weekly" })}
-                                className="flex items-center gap-1.5 cursor-pointer hover:bg-blue-50/50 p-1 px-2 rounded font-bold text-primary group w-fit"
+                                className="flex items-center gap-1.5 cursor-pointer hover:bg-muted/50 p-1 px-2 rounded font-bold text-primary group w-fit"
                                 title="Click to view PHE & FF deliverables"
                               >
                                 <span>{pheFfCount}</span>
                                 <Eye className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100 transition-opacity" />
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
 
               {/* Interactive Kanban Columns */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* TO DO */}
-                <div className="bg-muted/80 border border-border rounded-2xl p-4 flex flex-col gap-3">
+                <div className="bg-muted/80 border border-border rounded-card p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between pb-2 border-b border-border">
                     <span className="text-xs font-black text-foreground uppercase tracking-wider flex items-center gap-2">
                       <ListTodo className="w-4 h-4 text-muted-foreground" /> TO DO
@@ -1828,7 +1829,7 @@ const generatePresentation = async () => {
                   </div>
 
                   {filteredScrumTasks.filter((t) => t.status === "TO DO" && (scrumDeptFilter === "All" || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-xl border border-border shadow-sm hover:shadow-md transition-all space-y-2.5">
+                    <div key={t.id} className="bg-card p-4 rounded-card border border-border shadow-sm hover:shadow-md transition-all space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
                         <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
                         <span className="px-2 py-0.5 bg-muted text-foreground font-semibold rounded">{t.department}</span>
@@ -1844,50 +1845,50 @@ const generatePresentation = async () => {
                 </div>
 
                 {/* DOING */}
-                <div className="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-blue-200">
-                    <span className="text-xs font-black text-blue-900 uppercase tracking-wider flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-blue-600" /> DOING
+                <div className="bg-primary/5/80 border border-primary/20 rounded-card p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between pb-2 border-b border-primary/20">
+                    <span className="text-xs font-black text-primary uppercase tracking-wider flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-primary" /> DOING
                     </span>
-                    <span className="bg-blue-200 text-blue-900 text-caption font-bold px-2.5 py-0.5 rounded-full">
+                    <span className="bg-primary/20 text-primary text-caption font-bold px-2.5 py-0.5 rounded-full">
                       {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).length}
                     </span>
                   </div>
                   {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-xl border border-blue-200 shadow-sm space-y-2.5">
+                    <div key={t.id} className="bg-card p-4 rounded-card border border-primary/20 shadow-sm space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
                         <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
-                        <span className="px-2 py-0.5 bg-blue-100 text-blue-800 font-semibold rounded">{t.department}</span>
+                        <span className="px-2 py-0.5 bg-primary/10 text-primary font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
                       <div className="flex items-center justify-between text-caption text-muted-foreground pt-2 border-t border-border">
                         <span>👤 {t.assignedTo}</span>
-                        <span className="text-caption text-blue-600 font-semibold">Started by: {(t as any).movedBy || t.department + ' HOD'}</span>
+                        <span className="text-caption text-primary font-semibold">Started by: {(t as any).movedBy || t.department + ' HOD'}</span>
                       </div>
                     </div>
                   ))}
                 </div>
 
                 {/* DONE */}
-                <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-emerald-200">
-                    <span className="text-xs font-black text-emerald-900 uppercase tracking-wider flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" /> DONE
+                <div className="bg-good-soft border border-good/20 rounded-card p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between pb-2 border-b border-good/20">
+                    <span className="text-xs font-black text-good uppercase tracking-wider flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-good" /> DONE
                     </span>
-                    <span className="bg-emerald-200 text-emerald-900 text-caption font-bold px-2.5 py-0.5 rounded-full">
+                    <span className="bg-good/20 text-good text-caption font-bold px-2.5 py-0.5 rounded-full">
                       {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).length}
                     </span>
                   </div>
                   {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-xl border border-emerald-200 shadow-sm space-y-2.5 opacity-90">
+                    <div key={t.id} className="bg-card p-4 rounded-card border border-good/20 shadow-sm space-y-2.5 opacity-90">
                       <div className="flex items-center justify-between text-caption">
                         <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
-                        <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-semibold rounded">{t.department}</span>
+                        <span className="px-2 py-0.5 bg-good-soft text-good font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold line-through text-muted-foreground leading-snug">{t.task}</p>
-                      <div className="flex items-center justify-between text-caption text-emerald-700 pt-2 border-t border-border font-medium">
+                      <div className="flex items-center justify-between text-caption text-good pt-2 border-t border-border font-medium">
                         <span>👤 {t.assignedTo}</span>
-                        <span className="flex items-center gap-1 font-bold text-caption"><CheckCircle2 className="w-3 h-3 text-emerald-600" /> Completed by: {(t as any).movedBy || t.department + ' HOD'}</span>
+                        <span className="flex items-center gap-1 font-bold text-caption"><CheckCircle2 className="w-3 h-3 text-good" /> Completed by: {(t as any).movedBy || t.department + ' HOD'}</span>
                       </div>
                     </div>
                   ))}
@@ -1899,7 +1900,7 @@ const generatePresentation = async () => {
           {/* 5. WWW SHEET (FULL BACKEND CONNECTED & EDITABLE) */}
           {activeTab === "www" && (
             <div className="space-y-6">
-              <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-4">
+              <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
                     <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
@@ -1909,72 +1910,69 @@ const generatePresentation = async () => {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <button
-                      onClick={openCreateWwwModal}
-                      className="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
-                    >
+                    <Button onClick={openCreateWwwModal}>
                       <Plus className="w-4 h-4" />
                       <span>Add Action Item</span>
-                    </button>
+                    </Button>
                     <div className="relative w-full sm:w-64">
-                      <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
+                      <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
+                      <Input
                         type="text"
                         placeholder="Search tasks, who or when..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 bg-muted border border-border rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        className="pl-9"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-border rounded-xl">
-                    <thead className="bg-muted text-muted-foreground font-bold uppercase tracking-wider border-b border-border">
-                      <tr>
-                        <th className="py-3.5 px-4 border-b border-border">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-border">WHAT (Deliverable / Action)</th>
-                        <th className="py-3.5 px-4 border-b border-border">BY WHEN (Target Date)</th>
-                        <th className="py-3.5 px-4 border-b border-border">BY WHO (Owner / Lead)</th>
-                        <th className="py-3.5 px-4 border-b border-border">Status</th>
-                        <th className="py-3.5 px-4 border-b border-border text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-foreground font-medium">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sr No</TableHead>
+                        <TableHead>Project ID</TableHead>
+                        <TableHead>Project Name</TableHead>
+                        <TableHead>WHAT (Deliverable / Action)</TableHead>
+                        <TableHead>BY WHEN (Target Date)</TableHead>
+                        <TableHead>BY WHO (Owner / Lead)</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {wwwItems
                         .filter(r => !searchQuery || r.projectName.toLowerCase().includes(searchQuery.toLowerCase()) || r.what.toLowerCase().includes(searchQuery.toLowerCase()) || r.byWho.toLowerCase().includes(searchQuery.toLowerCase()))
                         .map((row, idx) => (
-                          <tr key={row.id || idx} className="hover:bg-blue-50/40 transition-colors">
-                            <td className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
-                            <td className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</td>
-                            <td className="py-3.5 px-4 font-semibold text-foreground">{row.what}</td>
-                            <td className="py-3.5 px-4 font-mono text-blue-800 font-bold">{row.byWhen}</td>
-                            <td className="py-3.5 px-4">{row.byWho}</td>
-                            <td className="py-3.5 px-4">
+                          <TableRow key={row.id || idx} className="hover:bg-muted/50 transition-colors">
+                            <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-semibold text-foreground">{row.what}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-mono text-primary font-bold">{row.byWhen}</TableCell>
+                            <TableCell className="py-3.5 px-4">{row.byWho}</TableCell>
+                            <TableCell className="py-3.5 px-4">
                               <span className={`px-2.5 py-1 rounded-full text-caption font-bold ${
-                                row.status === "Completed" ? "bg-emerald-100 text-emerald-700" : row.status === "In Progress" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"
+                                row.status === "Completed" ? "bg-good-soft text-good" : row.status === "In Progress" ? "bg-primary/10 text-primary" : "bg-warn-soft text-warn"
                               }`}>
                                 {row.status}
                               </span>
-                            </td>
-                            <td className="py-3.5 px-4 text-right">
+                            </TableCell>
+                            <TableCell className="py-3.5 px-4 text-right">
                               <div className="flex items-center justify-end gap-2">
-                                <button onClick={() => openEditWwwModal(row)} className="p-1 text-muted-foreground/70 hover:text-blue-600 rounded transition-colors" title="Edit Action Item">
+                                <button onClick={() => openEditWwwModal(row)} className="p-1 text-muted-foreground/70 hover:text-primary rounded transition-colors" title="Edit Action Item">
                                   <Pencil className="w-4 h-4" />
                                 </button>
-                                <button onClick={() => handleDeleteWww(row.id)} className="p-1 text-muted-foreground/70 hover:text-rose-600 rounded transition-colors" title="Delete Action Item">
+                                <button onClick={() => handleDeleteWww(row.id)} className="p-1 text-muted-foreground/70 hover:text-crit rounded transition-colors" title="Delete Action Item">
                                   <Trash2 className="w-4 h-4" />
                                 </button>
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
@@ -2001,137 +1999,134 @@ const generatePresentation = async () => {
                               });
                               if (overdueItems.length === 0) return null;
                               return (
-                                <div className="bg-card rounded-2xl border border-rose-200 shadow-sm p-6 space-y-4">
-                                  <div className="flex items-center justify-between border-b border-rose-100 pb-4">
+                                <div className="bg-card rounded-card border border-crit/20 shadow-sm p-6 space-y-4">
+                                  <div className="flex items-center justify-between border-b border-crit/20 pb-4">
                                     <div>
-                                      <h2 className="text-base font-black text-rose-800 tracking-wide uppercase flex items-center gap-2">
-                                        <Clock className="w-5 h-5 text-rose-600" /> Overdue Deliverables Backlog
-                                        <span className="ml-2 px-2.5 py-0.5 bg-rose-100 text-rose-700 rounded-full text-caption font-bold">{overdueItems.length} Overdue</span>
+                                      <h2 className="text-base font-black text-crit tracking-wide uppercase flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-crit" /> Overdue Deliverables Backlog
+                                        <span className="ml-2 px-2.5 py-0.5 bg-crit-soft text-crit rounded-full text-caption font-bold">{overdueItems.length} Overdue</span>
                                       </h2>
-                                      <p className="text-xs text-rose-500 mt-0.5">Auto-generated from deliverables past deadline that are not yet Approved/Issued</p>
+                                      <p className="text-xs text-crit mt-0.5">Auto-generated from deliverables past deadline that are not yet Approved/Issued</p>
                                     </div>
                                   </div>
                                   <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-xs border border-rose-200 rounded-xl">
-                                      <thead className="bg-rose-700 text-primary-foreground font-bold uppercase tracking-wider">
-                                        <tr>
-                                          <th className="py-3 px-4 border-b border-rose-700">Sr</th>
-                                          <th className="py-3 px-4 border-b border-rose-700">Project</th>
-                                          <th className="py-3 px-4 border-b border-rose-700">Drawing No</th>
-                                          <th className="py-3 px-4 border-b border-rose-700">Description</th>
-                                          <th className="py-3 px-4 border-b border-rose-700">Department</th>
-                                          <th className="py-3 px-4 border-b border-rose-700">Status</th>
-                                          <th className="py-3 px-4 border-b border-rose-700">Deadline</th>
-                                          <th className="py-3 px-4 border-b border-rose-700">Days Overdue</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody className="divide-y divide-rose-100 text-foreground font-medium">
+                                    <Table>
+                                      <TableHeader>
+                                        <TableRow>
+                                          <TableHead>Sr</TableHead>
+                                          <TableHead>Project</TableHead>
+                                          <TableHead>Drawing No</TableHead>
+                                          <TableHead>Description</TableHead>
+                                          <TableHead>Department</TableHead>
+                                          <TableHead>Status</TableHead>
+                                          <TableHead>Deadline</TableHead>
+                                          <TableHead>Days Overdue</TableHead>
+                                        </TableRow>
+                                      </TableHeader>
+                                      <TableBody>
                                         {overdueItems.map((d: any, idx: number) => {
                                           const dl = new Date(d.deadline);
                                           const daysOver = Math.ceil((today.getTime() - dl.getTime()) / (1000 * 60 * 60 * 24));
                                           return (
-                                            <tr key={d.id || idx} className="hover:bg-rose-50/40 transition-colors">
-                                              <td className="py-3 px-4 font-bold text-muted-foreground">{idx + 1}</td>
-                                              <td className="py-3 px-4">
+                                            <TableRow key={d.id || idx} className="hover:bg-crit-soft/50 transition-colors">
+                                              <TableCell className="py-3 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                                              <TableCell className="py-3 px-4">
                                                 <span className="font-mono font-bold text-primary">{d.projectId}</span>
                                                 <span className="block text-caption text-muted-foreground">{d.projectName}</span>
-                                              </td>
-                                              <td className="py-3 px-4 font-mono font-bold text-foreground text-caption">{d.drawingNo}</td>
-                                              <td className="py-3 px-4 font-semibold text-foreground">{d.description}</td>
-                                              <td className="py-3 px-4">
-                                                <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-caption font-bold">{d.department}</span>
-                                              </td>
-                                              <td className="py-3 px-4">
+                                              </TableCell>
+                                              <TableCell className="py-3 px-4 font-mono font-bold text-foreground text-caption">{d.drawingNo}</TableCell>
+                                              <TableCell className="py-3 px-4 font-semibold text-foreground">{d.description}</TableCell>
+                                              <TableCell className="py-3 px-4">
+                                                <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-full text-caption font-bold">{d.department}</span>
+                                              </TableCell>
+                                              <TableCell className="py-3 px-4">
                                                 <span className={`px-2 py-0.5 rounded-full text-caption font-bold ${
-                                                  d.status === "Pending" ? "bg-muted text-muted-foreground" : "bg-amber-100 text-amber-700"
+                                                  d.status === "Pending" ? "bg-muted text-muted-foreground" : "bg-warn-soft text-warn"
                                                 }`}>{d.status}</span>
-                                              </td>
-                                              <td className="py-3 px-4 font-mono text-rose-700 font-bold">{dl.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
-                                              <td className="py-3 px-4">
+                                              </TableCell>
+                                              <TableCell className="py-3 px-4 font-mono text-crit font-bold">{dl.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</TableCell>
+                                              <TableCell className="py-3 px-4">
                                                 <span className={`px-2.5 py-1 rounded-full text-caption font-black ${
-                                                  daysOver >= 7 ? "bg-rose-100 text-rose-700" : daysOver >= 3 ? "bg-amber-100 text-amber-700" : "bg-yellow-100 text-yellow-700"
+                                                  daysOver >= 7 ? "bg-crit-soft text-crit" : daysOver >= 3 ? "bg-warn-soft text-warn" : "bg-warn-soft text-warn"
                                                 }`}>{daysOver} day{daysOver !== 1 ? "s" : ""}</span>
-                                              </td>
-                                            </tr>
+                                              </TableCell>
+                                            </TableRow>
                                           );
                                         })}
-                                      </tbody>
-                                    </table>
+                                      </TableBody>
+                                    </Table>
                                   </div>
                                 </div>
                               );
                             })()}
 
-                    <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-4">
+                    <div className="bg-card rounded-card border border-border shadow-sm p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
                     <h2 className="text-base font-black text-foreground tracking-wide uppercase flex items-center gap-2">
-                      <AlertTriangle className="w-5 h-5 text-amber-600" /> War Room Backlog & Premortem Analysis
+                      <AlertTriangle className="w-5 h-5 text-warn" /> War Room Backlog & Premortem Analysis
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Live PostgreSQL Backend Synchronization • Add, Edit & Manage Risk Mitigation Plans</p>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <button
-                      onClick={openCreatePremortemModal}
-                      className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-primary-foreground text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
-                    >
+                    <Button onClick={openCreatePremortemModal}>
                       <Plus className="w-4 h-4" />
                       <span>Add Risk Item</span>
-                    </button>
-                    <div className="flex items-center gap-2 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 text-xs font-bold text-amber-900">
-                      <ShieldAlert className="w-4 h-4 text-amber-600" />
+                    </Button>
+                    <div className="flex items-center gap-2 bg-warn-soft px-3 py-2 rounded-card border border-warn/20 text-xs font-bold text-warn">
+                      <ShieldAlert className="w-4 h-4 text-warn" />
                       <span>Risk Mitigation Hub</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border border-border rounded-xl">
-                    <thead className="bg-muted text-muted-foreground font-bold uppercase tracking-wider border-b border-border">
-                      <tr>
-                        <th className="py-3.5 px-4 border-b border-border">Sr No</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project ID</th>
-                        <th className="py-3.5 px-4 border-b border-border">Project Name</th>
-                        <th className="py-3.5 px-4 border-b border-border">Identified Risk</th>
-                        <th className="py-3.5 px-4 border-b border-border">Potential Failure Mode</th>
-                        <th className="py-3.5 px-4 border-b border-border">Severity</th>
-                        <th className="py-3.5 px-4 border-b border-border">Mitigation Plan</th>
-                        <th className="py-3.5 px-4 border-b border-border">Risk Owner</th>
-                        <th className="py-3.5 px-4 border-b border-border text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-foreground font-medium">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sr No</TableHead>
+                        <TableHead>Project ID</TableHead>
+                        <TableHead>Project Name</TableHead>
+                        <TableHead>Identified Risk</TableHead>
+                        <TableHead>Potential Failure Mode</TableHead>
+                        <TableHead>Severity</TableHead>
+                        <TableHead>Mitigation Plan</TableHead>
+                        <TableHead>Risk Owner</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {premortems.map((row, idx) => (
-                        <tr key={row.id || idx} className="hover:bg-blue-50/40 transition-colors">
-                          <td className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</td>
-                          <td className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</td>
-                          <td className="py-3.5 px-4 font-semibold text-foreground">{row.riskDescription}</td>
-                          <td className="py-3.5 px-4 text-rose-700 font-medium">{row.potentialFailureMode}</td>
-                          <td className="py-3.5 px-4">
+                        <TableRow key={row.id || idx} className="hover:bg-muted/50 transition-colors">
+                          <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-semibold text-foreground">{row.riskDescription}</TableCell>
+                          <TableCell className="py-3.5 px-4 text-crit font-medium">{row.potentialFailureMode}</TableCell>
+                          <TableCell className="py-3.5 px-4">
                             <span className={`px-2.5 py-1 rounded-full text-caption font-bold ${
-                              row.severity === "High" ? "bg-rose-100 text-rose-700" : row.severity === "Medium" ? "bg-amber-100 text-amber-700" : "bg-blue-100 text-blue-700"
+                              row.severity === "High" ? "bg-crit-soft text-crit" : row.severity === "Medium" ? "bg-warn-soft text-warn" : "bg-primary/10 text-primary"
                             }`}>
                               {row.severity}
                             </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-foreground">{row.mitigationPlan}</td>
-                          <td className="py-3.5 px-4 font-semibold">{row.owner}</td>
-                          <td className="py-3.5 px-4 text-right">
+                          </TableCell>
+                          <TableCell className="py-3.5 px-4 text-foreground">{row.mitigationPlan}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-semibold">{row.owner}</TableCell>
+                          <TableCell className="py-3.5 px-4 text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <button onClick={() => openEditPremortemModal(row)} className="p-1 text-muted-foreground/70 hover:text-blue-600 rounded transition-colors" title="Edit Risk Item">
+                              <button onClick={() => openEditPremortemModal(row)} className="p-1 text-muted-foreground/70 hover:text-primary rounded transition-colors" title="Edit Risk Item">
                                 <Pencil className="w-4 h-4" />
                               </button>
-                              <button onClick={() => handleDeletePremortem(row.id)} className="p-1 text-muted-foreground/70 hover:text-rose-600 rounded transition-colors" title="Delete Risk Item">
+                              <button onClick={() => handleDeletePremortem(row.id)} className="p-1 text-muted-foreground/70 hover:text-crit rounded transition-colors" title="Delete Risk Item">
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
@@ -2139,7 +2134,7 @@ const generatePresentation = async () => {
 
           {/* 7. VENDOR MASTER DATA */}
           {activeTab === "vendor-master" && (
-            <div className="bg-card rounded-2xl border border-border shadow-sm p-6">
+            <div className="bg-card rounded-card border border-border shadow-sm p-6">
               <MasterVendorsTable renderActions={renderActions} />
             </div>
           )}
@@ -2148,462 +2143,323 @@ const generatePresentation = async () => {
       </main>
 
       {/* ── CREATE PROJECT MODAL ── */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-card rounded-3xl border border-border shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary" />
-                <h3 className="text-base font-extrabold text-foreground uppercase tracking-wide">Create New War Room Project</h3>
+      <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary" /> Create New War Room Project
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleCreateProject} className="space-y-4">
+            <div className="space-y-1">
+              <Label>Auto-Generated Project ID</Label>
+              <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 px-3.5 py-2.5 rounded-card text-caption font-mono font-semibold text-primary">
+                <Lock className="w-4 h-4 text-primary" />
+                <span>{autoGeneratedProjectId}</span>
+                <span className="ml-auto text-overline text-primary font-sans">4-Digit Auto Initial</span>
               </div>
-              <button
-                onClick={() => setIsCreateModalOpen(false)}
-                className="p-1 text-muted-foreground/70 hover:text-foreground rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
-            <form onSubmit={handleCreateProject} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Auto-Generated Project ID
-                </label>
-                <div className="flex items-center gap-2 bg-blue-50/70 border border-blue-200 px-3.5 py-2.5 rounded-xl text-xs font-mono font-bold text-primary">
-                  <Lock className="w-4 h-4 text-blue-600" />
-                  <span>{autoGeneratedProjectId}</span>
-                  <span className="ml-auto text-caption text-blue-600 uppercase font-sans font-extrabold">4-Digit Auto Initial</span>
-                </div>
-              </div>
+            <div className="space-y-1">
+              <Label>Project Name <span className="text-crit">*</span></Label>
+              <Input
+                type="text"
+                required
+                placeholder="e.g. M&M Chakan Phase 2"
+                value={newProjectName}
+                onChange={(e) => setNewProjectName(e.target.value)}
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Project Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. M&M Chakan Phase 2"
-                  value={newProjectName}
-                  onChange={(e) => setNewProjectName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 mb-4"
-                />
-              </div>
+            <div className="space-y-1">
+              <Label>Project ORG Code (4 Chars) <span className="text-crit">*</span></Label>
+              <Input
+                type="text"
+                required
+                maxLength={4}
+                placeholder="e.g. MNMP"
+                value={newProjectOrgCode}
+                onChange={(e) => setNewProjectOrgCode(e.target.value.toUpperCase().slice(0, 4))}
+                className="uppercase"
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Project ORG Code (4 Chars) <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={4}
-                  placeholder="e.g. MNMP"
-                  value={newProjectOrgCode}
-                  onChange={(e) => setNewProjectOrgCode(e.target.value.toUpperCase().slice(0, 4))}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 uppercase"
-                />
-              </div>
+            <div className="p-3.5 bg-muted border border-border rounded-card text-caption text-muted-foreground">
+              <strong>War Room Governance:</strong> Creating this project initializes row <code>{autoGeneratedProjectId}</code> across the War Room Master Baseline and reflects instantly in all HOD dashboards.
+            </div>
 
-              <div className="p-3.5 bg-muted border border-border rounded-xl text-caption text-muted-foreground">
-                💡 <strong>War Room Governance:</strong> Creating this project initializes row <code>{autoGeneratedProjectId}</code> across the War Room Master Baseline and reflects instantly in all HOD dashboards.
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-md hover:bg-primary/90 transition-all flex items-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Create Project</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsCreateModalOpen(false)}>Cancel</Button>
+              <Button type="submit">
+                <Plus className="w-4 h-4" />
+                <span>Create Project</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* ── SCRUM TASK MODAL ── */}
-      {isTaskModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-card rounded-3xl border border-border shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <Kanban className="w-5 h-5 text-primary" />
-                <h3 className="text-base font-extrabold text-foreground uppercase tracking-wide">
-                  {editingTask ? "Edit War Room Scrum Task" : "Add New Scrum Task"}
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsTaskModalOpen(false)}
-                className="p-1 text-muted-foreground/70 hover:text-foreground rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Dialog open={isTaskModalOpen} onOpenChange={setIsTaskModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Kanban className="w-5 h-5 text-primary" />
+              {editingTask ? "Edit War Room Scrum Task" : "Add New Scrum Task"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveScrumTask} className="space-y-4">
+            <div className="space-y-1">
+              <Label>Task Title / Description <span className="text-crit">*</span></Label>
+              <Input
+                type="text"
+                required
+                placeholder="e.g. Main Substation Single Line Diagram (SLD)"
+                value={taskTitle}
+                onChange={(e) => setTaskTitle(e.target.value)}
+              />
             </div>
 
-            <form onSubmit={handleSaveScrumTask} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Task Title / Description <span className="text-rose-500">*</span>
-                </label>
-                <input
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>Project</Label>
+                <Select value={taskProjectId} onValueChange={setTaskProjectId}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {projects.map((p) => (
+                      <SelectItem key={p.projectId} value={p.projectId}>{p.projectName} ({p.projectId})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label>Department</Label>
+                <Select value={taskDepartment} onValueChange={(v) => setTaskDepartment(v as ScrumKanbanTask["department"])}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Architecture">Architecture</SelectItem>
+                    <SelectItem value="Structural">Structural</SelectItem>
+                    <SelectItem value="Mechanical">Mechanical</SelectItem>
+                    <SelectItem value="Electrical">Electrical</SelectItem>
+                    <SelectItem value="PHE&FF">PHE & FF</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>Assigned To (Person)</Label>
+                <Input
                   type="text"
-                  required
-                  placeholder="e.g. Main Substation Single Line Diagram (SLD)"
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  placeholder="e.g. Rohan Patel"
+                  value={taskAssignedTo}
+                  onChange={(e) => setTaskAssignedTo(e.target.value)}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Project
-                  </label>
-                  <select
-                    value={taskProjectId}
-                    onChange={(e) => setTaskProjectId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    {projects.map((p) => (
-                      <option key={p.projectId} value={p.projectId}>
-                        {p.projectName} ({p.projectId})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Department
-                  </label>
-                  <select
-                    value={taskDepartment}
-                    onChange={(e) => setTaskDepartment(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="Architecture">Architecture</option>
-                    <option value="Structural">Structural</option>
-                    <option value="Mechanical">Mechanical</option>
-                    <option value="Electrical">Electrical</option>
-                    <option value="PHE&FF">PHE & FF</option>
-                  </select>
-                </div>
+              <div className="space-y-1">
+                <Label>Due Date</Label>
+                <Input
+                  type="date"
+                  value={taskDueDate}
+                  onChange={(e) => setTaskDueDate(e.target.value)}
+                />
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Assigned To (Person)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Rohan Patel"
-                    value={taskAssignedTo}
-                    onChange={(e) => setTaskAssignedTo(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
+            <div className="space-y-1">
+              <Label>Status Column</Label>
+              <Select value={taskStatus} onValueChange={(v) => setTaskStatus(v as ScrumKanbanTask["status"])}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="TO DO">TO DO</SelectItem>
+                  <SelectItem value="DOING">DOING</SelectItem>
+                  <SelectItem value="DONE">DONE</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Due Date
-                  </label>
-                  <input
-                    type="date"
-                    value={taskDueDate}
-                    onChange={(e) => setTaskDueDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Status Column
-                </label>
-                <select
-                  value={taskStatus}
-                  onChange={(e) => setTaskStatus(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  <option value="TO DO">TO DO</option>
-                  <option value="DOING">DOING</option>
-                  <option value="DONE">DONE</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsTaskModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-md hover:bg-primary/90 transition-all flex items-center gap-1.5"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{editingTask ? "Update Task" : "Create Task"}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsTaskModalOpen(false)}>Cancel</Button>
+              <Button type="submit">
+                <Save className="w-4 h-4" />
+                <span>{editingTask ? "Update Task" : "Create Task"}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* ── PREMORTEM MODAL ── */}
-      {isPremortemModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-card rounded-3xl border border-border shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-extrabold text-foreground uppercase tracking-wide">
-                  {editingPremortem ? "Edit Premortem Risk Item" : "Add New Premortem Risk Item"}
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsPremortemModalOpen(false)}
-                className="p-1 text-muted-foreground/70 hover:text-foreground rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Dialog open={isPremortemModalOpen} onOpenChange={setIsPremortemModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-warn" />
+              {editingPremortem ? "Edit Premortem Risk Item" : "Add New Premortem Risk Item"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSavePremortem} className="space-y-4">
+            <div className="space-y-1">
+              <Label>Project</Label>
+              <Select value={riskProjectId} onValueChange={setRiskProjectId}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {projects.map((p) => (
+                    <SelectItem key={p.projectId} value={p.projectId}>{p.projectName} ({p.projectId})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <form onSubmit={handleSavePremortem} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Project
-                </label>
-                <select
-                  value={riskProjectId}
-                  onChange={(e) => setRiskProjectId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  {projects.map((p) => (
-                    <option key={p.projectId} value={p.projectId}>
-                      {p.projectName} ({p.projectId})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="space-y-1">
+              <Label>Identified Risk <span className="text-crit">*</span></Label>
+              <Input
+                type="text"
+                required
+                placeholder="e.g. Delay in Heavy Machine Anchor Bolt Delivery"
+                value={riskDescription}
+                onChange={(e) => setRiskDescription(e.target.value)}
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Identified Risk <span className="text-rose-500">*</span>
-                </label>
-                <input
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>Potential Failure Mode</Label>
+                <Input
                   type="text"
-                  required
-                  placeholder="e.g. Delay in Heavy Machine Anchor Bolt Delivery"
-                  value={riskDescription}
-                  onChange={(e) => setRiskDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  placeholder="e.g. Foundation civil work halt"
+                  value={potentialFailureMode}
+                  onChange={(e) => setPotentialFailureMode(e.target.value)}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Potential Failure Mode
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Foundation civil work halt"
-                    value={potentialFailureMode}
-                    onChange={(e) => setPotentialFailureMode(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Risk Severity
-                  </label>
-                  <select
-                    value={riskSeverity}
-                    onChange={(e) => setRiskSeverity(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="High">High</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Low">Low</option>
-                  </select>
-                </div>
+              <div className="space-y-1">
+                <Label>Risk Severity</Label>
+                <Select value={riskSeverity} onValueChange={(v) => setRiskSeverity(v as "High" | "Medium" | "Low")}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="High">High</SelectItem>
+                    <SelectItem value="Medium">Medium</SelectItem>
+                    <SelectItem value="Low">Low</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Mitigation Plan
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Advance procurement from approved secondary vendor"
-                  value={mitigationPlan}
-                  onChange={(e) => setMitigationPlan(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
+            <div className="space-y-1">
+              <Label>Mitigation Plan</Label>
+              <Textarea
+                rows={2}
+                placeholder="e.g. Advance procurement from approved secondary vendor"
+                value={mitigationPlan}
+                onChange={(e) => setMitigationPlan(e.target.value)}
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Risk Owner
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Procurement / PMG"
-                  value={riskOwner}
-                  onChange={(e) => setRiskOwner(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
+            <div className="space-y-1">
+              <Label>Risk Owner</Label>
+              <Input
+                type="text"
+                placeholder="e.g. Procurement / PMG"
+                value={riskOwner}
+                onChange={(e) => setRiskOwner(e.target.value)}
+              />
+            </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsPremortemModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-primary-foreground text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{editingPremortem ? "Update Risk Item" : "Create Risk Item"}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsPremortemModalOpen(false)}>Cancel</Button>
+              <Button type="submit">
+                <Save className="w-4 h-4" />
+                <span>{editingPremortem ? "Update Risk Item" : "Create Risk Item"}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* ── WWW SHEET ACTION ITEM MODAL (Connected to Backend API) ── */}
-      {isWwwModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-card rounded-3xl border border-border shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <FileCheck className="w-5 h-5 text-primary" />
-                <h3 className="text-base font-extrabold text-foreground uppercase tracking-wide">
-                  {editingWww ? "Edit WWW Action Item" : "Add New WWW Action Item"}
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsWwwModalOpen(false)}
-                className="p-1 text-muted-foreground/70 hover:text-foreground rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Dialog open={isWwwModalOpen} onOpenChange={setIsWwwModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileCheck className="w-5 h-5 text-primary" />
+              {editingWww ? "Edit WWW Action Item" : "Add New WWW Action Item"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveWww} className="space-y-4">
+            <div className="space-y-1">
+              <Label>Project</Label>
+              <Select value={wwwProjectId} onValueChange={setWwwProjectId}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {projects.map((p) => (
+                    <SelectItem key={p.projectId} value={p.projectId}>{p.projectName} ({p.projectId})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <form onSubmit={handleSaveWww} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  Project
-                </label>
-                <select
-                  value={wwwProjectId}
-                  onChange={(e) => setWwwProjectId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  {projects.map((p) => (
-                    <option key={p.projectId} value={p.projectId}>
-                      {p.projectName} ({p.projectId})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="space-y-1">
+              <Label>WHAT (Deliverable / Action) <span className="text-crit">*</span></Label>
+              <Input
+                type="text"
+                required
+                placeholder="e.g. Machine Foundation Bolt Drawing Issuance"
+                value={wwwWhat}
+                onChange={(e) => setWwwWhat(e.target.value)}
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  WHAT (Deliverable / Action) <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Machine Foundation Bolt Drawing Issuance"
-                  value={wwwWhat}
-                  onChange={(e) => setWwwWhat(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>BY WHEN (Target Date)</Label>
+                <Input
+                  type="date"
+                  value={wwwByWhen}
+                  onChange={(e) => setWwwByWhen(e.target.value)}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    BY WHEN (Target Date)
-                  </label>
-                  <input
-                    type="date"
-                    value={wwwByWhen}
-                    onChange={(e) => setWwwByWhen(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                    Status
-                  </label>
-                  <select
-                    value={wwwStatus}
-                    onChange={(e) => setWwwStatus(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="Pending">Pending</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Completed">Completed</option>
-                  </select>
-                </div>
+              <div className="space-y-1">
+                <Label>Status</Label>
+                <Select value={wwwStatus} onValueChange={(v) => setWwwStatus(v as "Pending" | "In Progress" | "Completed")}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="In Progress">In Progress</SelectItem>
+                    <SelectItem value="Completed">Completed</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-foreground uppercase tracking-wider mb-1">
-                  BY WHO (Owner / Lead)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Arjun Mehta (Structural)"
-                  value={wwwByWho}
-                  onChange={(e) => setWwwByWho(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-border rounded-xl text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
+            <div className="space-y-1">
+              <Label>BY WHO (Owner / Lead)</Label>
+              <Input
+                type="text"
+                placeholder="e.g. Arjun Mehta (Structural)"
+                value={wwwByWho}
+                onChange={(e) => setWwwByWho(e.target.value)}
+              />
+            </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsWwwModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted rounded-xl transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-xl shadow-md hover:bg-primary/90 transition-all flex items-center gap-1.5"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{editingWww ? "Update Action Item" : "Create Action Item"}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsWwwModalOpen(false)}>Cancel</Button>
+              <Button type="submit">
+                <Save className="w-4 h-4" />
+                <span>{editingWww ? "Update Action Item" : "Create Action Item"}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Master Vendor Detail View Modal */}
       {masterDetailVendor && masterDetailMeta && (
@@ -2615,6 +2471,8 @@ const generatePresentation = async () => {
       )}
 
       {/* ── VIEW DELIVERABLES MODAL ── */}
+      <Dialog open={!!viewingDeliverables} onOpenChange={(o) => { if (!o) setViewingDeliverables(null); }}>
+        <DialogContent className="max-w-4xl">
       {viewingDeliverables && (() => {
         const filtered = deliverables.filter((d) => {
           if (d.projectId !== viewingDeliverables.projectId || d.department !== viewingDeliverables.department) {
@@ -2640,49 +2498,40 @@ const generatePresentation = async () => {
         }[viewingDeliverables.filterType];
 
         return (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-card rounded-2xl shadow-2xl border border-border w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in duration-200">
-              <div className="bg-card border-b border-border p-5 flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold flex items-center gap-2 text-foreground">
-                    <FileText className="w-5 h-5 text-amber-500" />
-                    <span>{viewingDeliverables.department} Deliverables ({horizonLabel})</span>
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 font-medium">
-                    Project: {viewingDeliverables.projectName} ({viewingDeliverables.projectId})
-                  </p>
-                </div>
-                <button
-                  onClick={() => setViewingDeliverables(null)}
-                  className="text-muted-foreground/70 hover:text-foreground hover:bg-muted p-1.5 rounded-lg transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+          <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-warn" />
+                  <span>{viewingDeliverables.department} Deliverables ({horizonLabel})</span>
+                </DialogTitle>
+                <p className="text-caption text-muted-foreground">
+                  Project: {viewingDeliverables.projectName} ({viewingDeliverables.projectId})
+                </p>
+              </DialogHeader>
 
-              <div className="p-6 max-h-[60vh] overflow-y-auto">
+              <div className="max-h-[60vh] overflow-y-auto">
                 {filtered.length === 0 ? (
                   <div className="text-center py-12 text-sm text-muted-foreground font-medium">
                     No deliverables found for this department on this project.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto border border-border rounded-xl">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-muted text-muted-foreground font-semibold uppercase tracking-wider border-b border-border">
-                        <tr>
-                          <th className="py-3 px-4">Drawing No</th>
-                          <th className="py-3 px-4">Description</th>
-                          <th className="py-3 px-4">Deadline</th>
-                          <th className="py-3 px-4">Set By</th>
-                          <th className="py-3 px-4">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border font-medium text-foreground">
+                  <div className="overflow-x-auto border border-border rounded-card">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Drawing No</TableHead>
+                          <TableHead>Description</TableHead>
+                          <TableHead>Deadline</TableHead>
+                          <TableHead>Set By</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {filtered.map((d) => (
-                          <tr key={d.id} className="hover:bg-blue-50/20 transition-colors">
-                            <td className="py-3 px-4 font-mono font-bold text-primary">{d.drawingNo}</td>
-                            <td className="py-3 px-4">{d.description}</td>
-                            <td className="py-3 px-4 text-muted-foreground">
+                          <TableRow key={d.id} className="hover:bg-muted/40 transition-colors">
+                            <TableCell className="py-3 px-4 font-mono font-bold text-primary">{d.drawingNo}</TableCell>
+                            <TableCell className="py-3 px-4">{d.description}</TableCell>
+                            <TableCell className="py-3 px-4 text-muted-foreground">
                               {d.deadline ? (
                                 <span className="flex items-center gap-1">
                                   <Clock className="w-3.5 h-3.5 text-muted-foreground/70" />
@@ -2691,40 +2540,36 @@ const generatePresentation = async () => {
                               ) : (
                                 <span className="text-muted-foreground/70 italic">Not set</span>
                               )}
-                            </td>
-                            <td className="py-3 px-4 text-muted-foreground">{d.deadlineSetBy || "-"}</td>
-                            <td className="py-3 px-4">
+                            </TableCell>
+                            <TableCell className="py-3 px-4 text-muted-foreground">{d.deadlineSetBy || "-"}</TableCell>
+                            <TableCell className="py-3 px-4">
                               <span className={`px-2 py-0.5 rounded text-caption font-bold ${
                                 d.status === "Approved"
-                                  ? "bg-emerald-100 text-emerald-700"
+                                  ? "bg-good-soft text-good"
                                   : d.status === "Under Review"
-                                  ? "bg-amber-100 text-amber-700"
-                                  : "bg-purple-100 text-purple-700"
+                                  ? "bg-warn-soft text-warn"
+                                  : "bg-secondary text-secondary-foreground"
                               }`}>
                                 {d.status}
                               </span>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 )}
               </div>
 
-              <div className="bg-muted/75 border-t border-border px-6 py-4 flex items-center justify-between text-caption text-muted-foreground">
-                <span>Total count: {filtered.length} deliverables</span>
-                <button
-                  onClick={() => setViewingDeliverables(null)}
-                  className="px-4 py-2 bg-secondary hover:bg-secondary text-foreground font-bold rounded-lg transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
+              <DialogFooter className="items-center justify-between sm:justify-between">
+                <span className="text-caption text-muted-foreground">Total count: {filtered.length} deliverables</span>
+                <Button variant="outline" onClick={() => setViewingDeliverables(null)}>Close</Button>
+              </DialogFooter>
+          </>
         );
       })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
