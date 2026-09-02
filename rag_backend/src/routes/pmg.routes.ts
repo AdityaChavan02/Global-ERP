@@ -712,25 +712,35 @@ router.get('/deliverables', async (req: Request, res: Response) => {
  */
 router.post('/deliverables', async (req: Request, res: Response) => {
   try {
-    const { drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy } = req.body;
+    const {
+      drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy,
+      sectionGroup, subDiscipline, totalDeliverables, createdBy,
+    } = req.body;
 
     if (!drawingNo || !drawingNo.trim() || !description || !description.trim()) {
       return res.status(400).json({ success: false, error: 'Drawing number and description are required' });
     }
 
     const count = await req.db!.pmgDeliverable.count();
+    const dept = department || 'Architecture';
 
     const newDeliverable = await req.db!.pmgDeliverable.create({
       data: {
         srNo: count + 1,
         drawingNo: drawingNo.trim(),
         description: description.trim(),
-        department: department || 'Architecture',
+        department: dept,
         projectId: projectId || '1007',
         projectName: projectName || 'M&M Nagpur',
         deadline: deadline || '',
         status: status || 'Pending',
         deadlineSetBy: deadlineSetBy || null,
+        // Design Department drawing-register fields (all optional).
+        sectionGroup: sectionGroup ?? null,
+        subDiscipline: subDiscipline ?? null,
+        registerLayout: dept === 'Architecture' ? 'ARCH' : 'GFC',
+        totalDeliverables: totalDeliverables ?? null,
+        createdBy: createdBy ?? null,
       }
     });
 
@@ -748,7 +758,10 @@ router.post('/deliverables', async (req: Request, res: Response) => {
 router.patch('/deliverables/:id', async (req: Request, res: Response) => {
   try {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const { drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy } = req.body;
+    const {
+      drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy,
+      sectionGroup, subDiscipline, totalDeliverables, registerLayout,
+    } = req.body;
 
     const existing = await req.db!.pmgDeliverable.findUnique({ where: { id: idStr } });
     if (!existing) {
@@ -766,6 +779,10 @@ router.patch('/deliverables/:id', async (req: Request, res: Response) => {
         deadline: deadline !== undefined ? deadline : existing.deadline,
         status: status !== undefined ? status : existing.status,
         deadlineSetBy: deadlineSetBy !== undefined ? deadlineSetBy : existing.deadlineSetBy,
+        sectionGroup: sectionGroup !== undefined ? sectionGroup : existing.sectionGroup,
+        subDiscipline: subDiscipline !== undefined ? subDiscipline : existing.subDiscipline,
+        totalDeliverables: totalDeliverables !== undefined ? totalDeliverables : existing.totalDeliverables,
+        registerLayout: registerLayout !== undefined ? registerLayout : existing.registerLayout,
       }
     });
 
@@ -1141,6 +1158,207 @@ router.patch('/access/:id/toggle', loadEmployeeContext, async (req: HrmsRequest,
     return res.json({ success: true, access: updated });
   } catch (error: any) {
     console.error('[PMG Routes] Error toggling access:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Design Department — drawing register (revisions live in pmg_drawing_revisions)
+// RLS on pmg_deliverables / pmg_drawing_revisions already scopes every read
+// and write to the caller's design sub-department (and Mechanical band), so
+// these routes stay thin and run on req.db like the rest of the file.
+//
+// PMG stays derived: instead of a separate view, each drawing's `deadline`
+// column is kept as a denormalised cache of "the next target date" — the
+// earliest planned-but-not-issued revision, else the latest issued one. PMG's
+// existing /deliverables, /30-day, /90-day and /deliverables/weekly endpoints
+// read that column unchanged, so every register edit reflects in the PMG tabs
+// with no PMG-side data entry.
+// ─────────────────────────────────────────────────────────────────────────
+
+/** Recompute pmg_deliverables.deadline from the drawing's revisions. */
+async function syncDrawingDeadline(db: NonNullable<Request['db']>, drawingId: string): Promise<void> {
+  const revs = await db.pmgDrawingRevision.findMany({ where: { drawingId } });
+  if (revs.length === 0) return;
+  const pending = revs
+    .filter((r) => !r.issuedDate && r.plannedDate)
+    .map((r) => r.plannedDate as string)
+    .sort();
+  const issued = revs
+    .filter((r) => r.issuedDate)
+    .map((r) => r.issuedDate as string)
+    .sort();
+  const nextDeadline = pending[0] ?? issued[issued.length - 1] ?? null;
+  const allIssued = revs.every((r) => !!r.issuedDate);
+  await db.pmgDeliverable.update({
+    where: { id: drawingId },
+    data: {
+      deadline: nextDeadline ?? undefined,
+      ...(allIssued ? { status: 'Issued' } : {}),
+    },
+  });
+}
+
+/**
+ * GET /api/pmg/design/projects?department=Mechanical
+ * Projects the caller's design sub-department has drawings on (RLS-scoped).
+ */
+router.get('/design/projects', async (req: Request, res: Response) => {
+  try {
+    const department = typeof req.query.department === 'string' ? req.query.department : undefined;
+    const where: any = {};
+    if (department) where.department = department;
+
+    const rows = await req.db!.pmgDeliverable.findMany({
+      where,
+      select: { projectId: true, projectName: true },
+      distinct: ['projectId'],
+      orderBy: { projectId: 'asc' },
+    });
+    const projectIds = rows.map((r) => r.projectId);
+    const projects = projectIds.length
+      ? await req.db!.pmgProject.findMany({ where: { projectId: { in: projectIds } }, orderBy: { projectId: 'asc' } })
+      : [];
+
+    // include a per-project drawing count for the caller's scope
+    const counts = await req.db!.pmgDeliverable.groupBy({
+      by: ['projectId'],
+      where,
+      _count: { _all: true },
+    });
+    const countByProject = new Map(counts.map((c) => [c.projectId, c._count._all]));
+
+    return res.json({
+      success: true,
+      projects: projects.map((p) => ({
+        projectId: p.projectId,
+        projectName: p.projectName,
+        drawingCount: countByProject.get(p.projectId) ?? 0,
+      })),
+    });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching design projects:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/design/my-register?projectId=1007&department=Mechanical
+ * The drawing register for one project + sub-department: every visible
+ * drawing row with its revisions[], grouped client-side by sectionGroup
+ * (and subDiscipline for Mechanical).
+ */
+router.get('/design/my-register', async (req: Request, res: Response) => {
+  try {
+    const projectId = typeof req.query.projectId === 'string' ? req.query.projectId : undefined;
+    const department = typeof req.query.department === 'string' ? req.query.department : undefined;
+    if (!projectId || !department) {
+      return res.status(400).json({ success: false, error: 'projectId and department are required' });
+    }
+
+    const drawings = await req.db!.pmgDeliverable.findMany({
+      where: { projectId, department },
+      orderBy: [{ sectionGroup: 'asc' }, { srNo: 'asc' }],
+      include: { revisions: { orderBy: [{ family: 'asc' }, { code: 'asc' }] } },
+    });
+
+    return res.json({ success: true, drawings });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching design register:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/pmg/deliverables/:id/revisions
+ * Add a revision sub-column to a drawing: { family, code, plannedDate?, createdBy? }
+ */
+router.post('/deliverables/:id/revisions', async (req: Request, res: Response) => {
+  try {
+    const drawingId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { family, code, plannedDate, issuedDate, isActual, createdBy } = req.body;
+    if (!family || !code) {
+      return res.status(400).json({ success: false, error: 'family and code are required' });
+    }
+
+    const drawing = await req.db!.pmgDeliverable.findUnique({ where: { id: drawingId } });
+    if (!drawing) {
+      return res.status(404).json({ success: false, error: `Drawing ${drawingId} not found` });
+    }
+
+    const revision = await req.db!.pmgDrawingRevision.create({
+      data: {
+        drawingId,
+        family,
+        code,
+        plannedDate: plannedDate ?? null,
+        issuedDate: issuedDate ?? null,
+        isActual: Boolean(isActual) || Boolean(issuedDate),
+        createdBy: createdBy ?? null,
+      },
+    });
+    await syncDrawingDeadline(req.db!, drawingId);
+
+    return res.status(201).json({ success: true, revision });
+  } catch (error: any) {
+    if (error?.code === 'P2002') {
+      return res.status(409).json({ success: false, error: 'That revision code already exists for this drawing' });
+    }
+    console.error('[PMG Routes] Error adding revision:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/deliverables/:id/revisions/:revId
+ * Edit a revision: set/clear plannedDate, or mark it issued
+ * ({ issuedDate, isActual }).
+ */
+router.patch('/deliverables/:id/revisions/:revId', async (req: Request, res: Response) => {
+  try {
+    const revId = Array.isArray(req.params.revId) ? req.params.revId[0] : req.params.revId;
+    const { plannedDate, issuedDate, isActual, code } = req.body;
+
+    const existing = await req.db!.pmgDrawingRevision.findUnique({ where: { id: revId } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: `Revision ${revId} not found` });
+    }
+
+    const updated = await req.db!.pmgDrawingRevision.update({
+      where: { id: revId },
+      data: {
+        plannedDate: plannedDate !== undefined ? plannedDate : existing.plannedDate,
+        issuedDate: issuedDate !== undefined ? issuedDate : existing.issuedDate,
+        isActual:
+          isActual !== undefined
+            ? Boolean(isActual)
+            : issuedDate !== undefined
+              ? Boolean(issuedDate)
+              : existing.isActual,
+        code: code !== undefined ? code : existing.code,
+      },
+    });
+    await syncDrawingDeadline(req.db!, existing.drawingId);
+
+    return res.json({ success: true, revision: updated });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating revision:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/pmg/deliverables/:id/revisions/:revId
+ */
+router.delete('/deliverables/:id/revisions/:revId', async (req: Request, res: Response) => {
+  try {
+    const revId = Array.isArray(req.params.revId) ? req.params.revId[0] : req.params.revId;
+    const rev = await req.db!.pmgDrawingRevision.findUnique({ where: { id: revId } });
+    await req.db!.pmgDrawingRevision.delete({ where: { id: revId } });
+    if (rev) await syncDrawingDeadline(req.db!, rev.drawingId);
+    return res.json({ success: true, message: `Revision ${revId} deleted` });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting revision:', error);
     return res.status(500).json({ success: false, error: error.message });
   }
 });

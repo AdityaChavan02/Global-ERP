@@ -43,17 +43,20 @@ section bands, both layouts) + extend its backend, NOT a new component.
       `createdBy`, `revisions[]`); new `PmgDrawingRevision`; new
       `Employee.designSubDiscipline`. Apply to LOCAL test DB (`:55432`,
       `prisma db push`) only.
-- [ ] **C4** RLS: add `pmg_deliverables` dept/sub-discipline predicate +
+- [x] **C4** ✅ (generated + local-applied + smoke-verified) RLS: add `pmg_deliverables` dept/sub-discipline predicate +
       `pmg_drawing_revisions` (parent-inherit) to `prisma/rls/config.ts` +
       `TAXONOMY.md`; new helpers `rls.design_dept_name()`, `rls.is_design_hod()`,
       `rls.is_design_member()`; regenerate; **review the SQL diff** (not applied).
-- [ ] **C5** Backend routes (extend `pmg.routes.ts`, all on `req.db`):
+- [x] **C5** ✅ (routes added, backend tsc clean) Backend routes (extend `pmg.routes.ts`, all on `req.db`):
       `GET /design/my-register`, `GET /design/projects`,
       `POST /deliverables/:id/revisions`, `PATCH /deliverables/:id/revisions/:revId`,
       extend `POST /deliverables` + `PATCH /deliverables/:id` (mark-complete).
-- [ ] **C6** `pmg_deliverables_pmg` VIEW (raw SQL, `security_invoker`) + point
-      `/deliverables`, `/30-day`, `/90-day`, `/deliverables/weekly` at it via
-      `$queryRaw`. Local first.
+- [x] **C6** ✅ DECISION CHANGED: no view. Each drawing's `deadline` column is
+      kept as a denormalised cache (earliest planned-unissued revision, else
+      latest issued) by `syncDrawingDeadline()` in the revision routes. PMG's
+      existing `/deliverables` + 30/90/weekly endpoints read it unchanged —
+      simpler and lower-risk than a security_invoker view + `$queryRaw` rewrite.
+      (5a is therefore moot.)
 - [ ] **C7** Frontend: sub-department shell wiring + nav config + Projects cards +
       `DrawingRegisterTable.tsx` (both layouts, dynamic revision sub-cols,
       section-header rows, Mechanical sub-discipline bands, reused COMPANY composer
