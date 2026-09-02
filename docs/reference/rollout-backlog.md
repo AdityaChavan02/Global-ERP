@@ -179,7 +179,13 @@ rounded-field; the 3 selects were already <Select>).
 Next: the giants + statutory-form product screens (NOT the PDF facsimiles).
 
 ### Remaining — giants (each a focused pass)
-- [ ] `ExportDashboard.tsx` (3018 L)
+- [~] `ExportDashboard.tsx` (3018 L) — colour + radius token pass DONE (864ff01:
+      shared consts retuned, all raw ramps -> semantic tokens, recharts hsl ->
+      var(--chart-N), rounded -> field/card). STILL TO DO (structural, own pass):
+      27 native `<select>` -> `<Select>`; six `<table>` blocks (DataTable/
+      ReviewTable helpers + 4 inline inquiry-form tables) -> `<Table>`; the
+      fixed inset-0 modal shells (Modal helper + CreateInquiryModal +
+      ViewSubmissionModal + delete-confirm + CompareQuotationsModal) -> `<Dialog>`.
 - [ ] `VendorManagementDashboard.tsx` (3659 L)
 - [ ] `chat.tsx` (3125 L)
 - [ ] `AdminDashboard.tsx` (1676 L)
