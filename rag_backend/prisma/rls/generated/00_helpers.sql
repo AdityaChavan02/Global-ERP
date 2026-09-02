@@ -131,6 +131,50 @@ $$
   )
 $$;
 
+-- ── Design Department (drawing register) ─────────────────────────────────
+-- Map the caller's department_id claim to the pmg_deliverables.department
+-- string. NULL for every non-design department.
+CREATE OR REPLACE FUNCTION rls.design_dept_name() RETURNS text
+  LANGUAGE sql STABLE AS
+$$ SELECT CASE rls.claim('department_id')
+     WHEN 'dept-architecture' THEN 'Architecture'
+     WHEN 'dept-structural'   THEN 'Structural'
+     WHEN 'dept-mechanical'   THEN 'Mechanical'
+     WHEN 'dept-electrical'   THEN 'Electrical'
+     WHEN 'dept-plumbing'     THEN 'PHE&FF'
+     ELSE NULL
+   END $$;
+
+-- The caller's own Mechanical sub-discipline band
+-- (Employee.design_sub_discipline), or NULL for HODs / generalists /
+-- non-Mechanical. SECURITY DEFINER so the Employee lookup is not itself
+-- RLS-filtered (and cannot recurse — Employee's policy never calls this).
+CREATE OR REPLACE FUNCTION rls.design_sub() RETURNS text
+  LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT design_sub_discipline FROM public."Employee" WHERE "EMPNO" = rls.empno() $$;
+
+-- Is the caller a member of design department `dep` allowed to see a
+-- register row whose sub-discipline band is `sub`? Mechanical: a banded
+-- caller sees only their own band + unbanded rows; an unbanded caller
+-- (HOD / generalist) sees every band. Other departments: dept match is enough.
+CREATE OR REPLACE FUNCTION rls.is_design_member(dep text, sub text) RETURNS boolean
+  LANGUAGE sql STABLE AS
+$$ SELECT rls.design_dept_name() = dep
+     AND (
+       dep <> 'Mechanical'
+       OR sub IS NULL
+       OR rls.design_sub() IS NULL
+       OR rls.design_sub() = sub
+     ) $$;
+
+-- Is the caller the HOD / whole-department generalist of design department
+-- `dep`? (Write scope: a banded Mechanical member still writes their own
+-- band via is_design_member.)
+CREATE OR REPLACE FUNCTION rls.is_design_hod(dep text) RETURNS boolean
+  LANGUAGE sql STABLE AS
+$$ SELECT rls.design_dept_name() = dep AND rls.design_sub() IS NULL $$;
+
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).
 GRANT USAGE ON SCHEMA rls TO erp_app;

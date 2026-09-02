@@ -129,7 +129,8 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `pmg_scrum_tasks` | 5 | P | req.db | |
 | `pmg_premortems` | 4 | P | req.db | |
 | `pmg_www_items` | 4 | P | req.db | |
-| `pmg_deliverables` | 10 | P | req.db | |
+| `pmg_deliverables` | 10 | P | req.db | drawing register; project-visible AND (PMG/ADMIN/delivery, or non-design caller with project access, or the owning design sub-dept / Mechanical band). write = project_editable AND design HOD/member |
+| `pmg_drawing_revisions` | 0 | P | req.db | new; a revision inherits its drawing's project + design-department visibility (EXISTS over pmg_deliverables) |
 | `pmg_hod_weekly_updates` | 0 | P | req.db | |
 | `pmg_delivery_head_remarks` | 0 | P | req.db | delivery-head/PMG write |
 | `pmg_billing_collection_entries` | 5 | PF | req.db | Financials+; edit = can_edit |
