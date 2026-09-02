@@ -43,6 +43,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Badge } from "./ui/badge";
 import { Textarea } from "./ui/textarea";
+import { Checkbox } from "./ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
@@ -53,6 +54,11 @@ import MasterVendorsTable, { MasterVendor } from "./MasterVendorsTable";
 import { MasterVendorDetailScreen } from "./VendorManagementDashboard";
 
 // ─── Data Types ───────────────────────────────────────────────────────────────
+
+interface DeptScope {
+  department: string;
+  subDisciplines: string[];
+}
 
 interface ProjectOverviewItem {
   srNo: number;
@@ -65,6 +71,100 @@ interface ProjectOverviewItem {
   electrical: number;
   pheFf: number;
   totalDrawings: number;
+  departmentScopes?: DeptScope[];
+}
+
+// ── Design department scope (PMG picks this per project) ──────────────────
+const SCOPE_DEPTS = [
+  { key: "Architecture", label: "Architecture" },
+  { key: "Structural", label: "Structural" },
+  { key: "Mechanical", label: "Mechanical" },
+  { key: "Electrical", label: "Electrical" },
+  { key: "PHE&FF", label: "PHE & FF" },
+] as const;
+const MECH_BANDS = ["General", "ELV", "FireFighting", "Instrumentation", "Utility"];
+const MECH_BAND_LABEL: Record<string, string> = {
+  General: "General", ELV: "ELV", FireFighting: "Fire Fighting",
+  Instrumentation: "Instrumentation", Utility: "Utility",
+};
+
+type ScopeState = Record<string, { on: boolean; bands: string[] }>;
+
+const fullScopeState = (): ScopeState => ({
+  Architecture: { on: true, bands: [] },
+  Structural: { on: true, bands: [] },
+  Mechanical: { on: true, bands: [...MECH_BANDS] },
+  Electrical: { on: true, bands: [] },
+  "PHE&FF": { on: true, bands: [] },
+});
+
+const scopeStateToPayload = (s: ScopeState) => ({
+  Architecture: s.Architecture.on,
+  Structural: s.Structural.on,
+  Mechanical: { enabled: s.Mechanical.on, bands: s.Mechanical.bands },
+  Electrical: s.Electrical.on,
+  "PHE&FF": s["PHE&FF"].on,
+});
+
+const scopeRowsToState = (rows: DeptScope[]): ScopeState => {
+  const s: ScopeState = {
+    Architecture: { on: false, bands: [] },
+    Structural: { on: false, bands: [] },
+    Mechanical: { on: false, bands: [] },
+    Electrical: { on: false, bands: [] },
+    "PHE&FF": { on: false, bands: [] },
+  };
+  for (const r of rows) {
+    if (r.department === "Mechanical") {
+      s.Mechanical = { on: true, bands: r.subDisciplines.length ? r.subDisciplines : [...MECH_BANDS] };
+    } else if (s[r.department]) {
+      s[r.department] = { on: true, bands: [] };
+    }
+  }
+  return s;
+};
+
+const isDeptInScope = (p: Pick<ProjectOverviewItem, "departmentScopes">, deptKey: string): boolean => {
+  if (!p.departmentScopes) return true; // no scope data loaded -> assume in scope
+  return p.departmentScopes.some((r) => r.department === deptKey);
+};
+
+/** The 5 department checkboxes + Mechanical band expansion. Presentation only. */
+function ScopeChecklist({ value, onChange }: { value: ScopeState; onChange: (s: ScopeState) => void }) {
+  const setDept = (key: string, patch: Partial<{ on: boolean; bands: string[] }>) =>
+    onChange({ ...value, [key]: { ...value[key], ...patch } });
+  return (
+    <div className="rounded-card border border-border divide-y divide-border">
+      {SCOPE_DEPTS.map((d) => {
+        const st = value[d.key];
+        return (
+          <div key={d.key} className="px-3 py-2.5">
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <Checkbox checked={st.on} onCheckedChange={(v) => setDept(d.key, { on: v === true })} />
+              <span className="text-label text-foreground">{d.label}</span>
+            </label>
+            {d.key === "Mechanical" && st.on && (
+              <div className="mt-2 ml-7 flex flex-wrap gap-x-4 gap-y-1.5">
+                {MECH_BANDS.map((b) => (
+                  <label key={b} className="flex items-center gap-1.5 cursor-pointer">
+                    <Checkbox
+                      checked={st.bands.includes(b)}
+                      onCheckedChange={(v) =>
+                        setDept("Mechanical", {
+                          bands: v === true ? [...st.bands, b] : st.bands.filter((x) => x !== b),
+                        })
+                      }
+                    />
+                    <span className="text-caption text-muted-foreground">{MECH_BAND_LABEL[b]}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 interface ScrumKanbanTask {
@@ -218,6 +318,11 @@ export default function PMGDashboard() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectOrgCode, setNewProjectOrgCode] = useState("");
+  const [newProjectScope, setNewProjectScope] = useState<ScopeState>(fullScopeState);
+
+  // Edit-scope-on-an-existing-project modal state
+  const [scopeEditor, setScopeEditor] = useState<{ projectId: string; projectName: string; state: ScopeState } | null>(null);
+  const [savingScope, setSavingScope] = useState(false);
 
   // Cell Editing State
   const [editingCell, setEditingCell] = useState<{ projectId: string; field: keyof ProjectOverviewItem } | null>(null);
@@ -387,7 +492,7 @@ export default function PMGDashboard() {
           (d) => !isIssued(d.status) && d.deadline && new Date(d.deadline) < today,
         ).length;
         const planned = Math.max(Number(p[dep.field]) || 0, all.length);
-        return { ...dep, planned, issued, overdue };
+        return { ...dep, planned, issued, overdue, inScope: isDeptInScope(p, dep.key) };
       });
       const plannedTotal = disciplines.reduce((n, d) => n + d.planned, 0) || p.totalDrawings || 0;
       const issuedTotal = disciplines.reduce((n, d) => n + d.issued, 0);
@@ -461,7 +566,7 @@ export default function PMGDashboard() {
       const res = await fetch("/api/pmg/projects", { credentials: "same-origin",
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectName: newProjectName.trim() }),
+        body: JSON.stringify({ projectName: newProjectName.trim(), scope: scopeStateToPayload(newProjectScope) }),
       });
       const data = await res.json();
       if (data.success && data.project) {
@@ -498,7 +603,49 @@ export default function PMGDashboard() {
     }
     setNewProjectName("");
     setNewProjectOrgCode("");
+    setNewProjectScope(fullScopeState());
     setIsCreateModalOpen(false);
+  };
+
+  // Open the scope editor for an existing project (loads its current scope).
+  const openScopeEditor = async (projectId: string, projectName: string) => {
+    const existing = projects.find((p) => p.projectId === projectId);
+    setScopeEditor({
+      projectId,
+      projectName,
+      state: existing?.departmentScopes ? scopeRowsToState(existing.departmentScopes) : fullScopeState(),
+    });
+    try {
+      const res = await fetch(`/api/pmg/projects/${projectId}/scope`, { credentials: "same-origin" });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.scope)) {
+        setScopeEditor((cur) => (cur && cur.projectId === projectId ? { ...cur, state: scopeRowsToState(data.scope) } : cur));
+      }
+    } catch {
+      // keep the optimistic state from the project record
+    }
+  };
+
+  const saveScopeEditor = async () => {
+    if (!scopeEditor) return;
+    setSavingScope(true);
+    try {
+      const res = await fetch(`/api/pmg/projects/${scopeEditor.projectId}/scope`, {
+        credentials: "same-origin",
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope: scopeStateToPayload(scopeEditor.state) }),
+      });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.scope)) {
+        setProjects((prev) =>
+          prev.map((p) => (p.projectId === scopeEditor.projectId ? { ...p, departmentScopes: data.scope } : p)),
+        );
+        setScopeEditor(null);
+      }
+    } finally {
+      setSavingScope(false);
+    }
   };
 
   // Check column edit permission
@@ -1510,6 +1657,14 @@ const generatePresentation = async () => {
                         <span className="font-mono text-caption text-primary bg-primary/10 rounded-field px-2 py-0.5">{r.projectId}</span>
                         <span className="text-section text-foreground">{r.projectName}</span>
                         <span className="flex-1" />
+                        <button
+                          type="button"
+                          onClick={() => openScopeEditor(r.projectId, r.projectName)}
+                          className="flex items-center gap-1 text-caption text-muted-foreground hover:text-primary transition-fast"
+                          title="Edit which departments see this project"
+                        >
+                          <Shield className="w-3.5 h-3.5" /> Scope
+                        </button>
                         {r.health === "delayed"
                           ? <Badge variant="critical">Delayed</Badge>
                           : r.health === "risk"
@@ -1526,25 +1681,36 @@ const generatePresentation = async () => {
                         {r.disciplines.map((d, idx) => (
                           <span
                             key={d.key}
-                            className={shades[idx]}
-                            style={{ width: `${r.plannedTotal > 0 ? (d.issued / r.plannedTotal) * 100 : 0}%` }}
+                            className={d.inScope ? shades[idx] : "bg-transparent"}
+                            style={{ width: `${r.plannedTotal > 0 && d.inScope ? (d.issued / r.plannedTotal) * 100 : 0}%` }}
                           />
                         ))}
                       </div>
                       <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
-                        {r.disciplines.map((d, idx) => (
-                          <button
-                            key={d.key}
-                            type="button"
-                            onClick={() => setViewingDeliverables({ projectId: r.projectId, projectName: r.projectName, department: d.key, filterType: "all" })}
-                            className="flex items-center gap-1.5 text-caption text-muted-foreground hover:text-primary transition-fast"
-                            title={`View ${d.label} deliverables`}
-                          >
-                            <span className={`inline-block w-2 h-2 rounded-full ${shades[idx]}`} />
-                            {d.label} <span className="tabular text-foreground">{d.issued}/{d.planned}</span>
-                            {d.overdue > 0 && <span className="text-crit">({d.overdue})</span>}
-                          </button>
-                        ))}
+                        {r.disciplines.map((d, idx) =>
+                          d.inScope ? (
+                            <button
+                              key={d.key}
+                              type="button"
+                              onClick={() => setViewingDeliverables({ projectId: r.projectId, projectName: r.projectName, department: d.key, filterType: "all" })}
+                              className="flex items-center gap-1.5 text-caption text-muted-foreground hover:text-primary transition-fast"
+                              title={`View ${d.label} deliverables`}
+                            >
+                              <span className={`inline-block w-2 h-2 rounded-full ${shades[idx]}`} />
+                              {d.label} <span className="tabular text-foreground">{d.issued}/{d.planned}</span>
+                              {d.overdue > 0 && <span className="text-crit">({d.overdue})</span>}
+                            </button>
+                          ) : (
+                            <span
+                              key={d.key}
+                              className="flex items-center gap-1.5 text-caption text-muted-foreground/40 line-through"
+                              title={`${d.label} is not in scope for this project`}
+                            >
+                              <span className="inline-block w-2 h-2 rounded-full bg-muted-foreground/20" />
+                              {d.label}
+                            </span>
+                          ),
+                        )}
                       </div>
                     </div>
                   );
@@ -2051,6 +2217,12 @@ const generatePresentation = async () => {
               />
             </div>
 
+            <div className="space-y-1.5">
+              <Label>Design departments in scope</Label>
+              <p className="text-caption text-muted-foreground">Only checked departments will see this project. You can change this later.</p>
+              <ScopeChecklist value={newProjectScope} onChange={setNewProjectScope} />
+            </div>
+
             <div className="p-3.5 bg-muted border border-border rounded-card text-caption text-muted-foreground">
               <strong>War Room Governance:</strong> Creating this project initializes row <code>{autoGeneratedProjectId}</code> across the War Room Master Baseline and reflects instantly in all HOD dashboards.
             </div>
@@ -2063,6 +2235,38 @@ const generatePresentation = async () => {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── EDIT PROJECT SCOPE MODAL ── */}
+      <Dialog open={!!scopeEditor} onOpenChange={(o) => { if (!o) setScopeEditor(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-primary" /> Departments in scope
+            </DialogTitle>
+          </DialogHeader>
+          {scopeEditor && (
+            <div className="space-y-4">
+              <p className="text-caption text-muted-foreground">
+                <span className="font-mono text-primary">{scopeEditor.projectId}</span> · {scopeEditor.projectName}
+              </p>
+              <p className="text-caption text-muted-foreground">
+                Unchecking a department removes its access to this project and greys its column below.
+              </p>
+              <ScopeChecklist
+                value={scopeEditor.state}
+                onChange={(s) => setScopeEditor((cur) => (cur ? { ...cur, state: s } : cur))}
+              />
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => setScopeEditor(null)}>Cancel</Button>
+                <Button type="button" onClick={saveScopeEditor} disabled={savingScope}>
+                  <Save className="w-4 h-4" />
+                  <span>{savingScope ? "Saving…" : "Save scope"}</span>
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
