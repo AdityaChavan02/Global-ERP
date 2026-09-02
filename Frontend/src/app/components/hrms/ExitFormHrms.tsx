@@ -6,6 +6,7 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Label } from "../ui/label";
+import { DatePicker } from "../ui/date-picker";
 
 export default function ExitFormHrms() {
   const [formData, setFormData] = useState({
@@ -27,6 +28,10 @@ export default function ExitFormHrms() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.resignationDate || !formData.lastWorkingDay) {
+      setMessage({ type: "error", text: "Enter the resignation date and last working day." });
+      return;
+    }
     setLoading(true);
     setMessage(null);
     try {
@@ -72,7 +77,7 @@ export default function ExitFormHrms() {
         </CardHeader>
         <CardContent>
           {message && (
-            <div className={`mb-4 p-3 rounded text-sm ${message.type === "success" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+            <div className={`mb-4 p-3 rounded-field text-caption ${message.type === "success" ? "bg-good-soft text-good" : "bg-crit-soft text-crit"}`}>
               {message.text}
             </div>
           )}
@@ -100,22 +105,18 @@ export default function ExitFormHrms() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="resignationDate">Resignation Date</Label>
-                <Input
-                  id="resignationDate"
-                  type="date"
-                  required
-                  value={formData.resignationDate}
-                  onChange={(e) => setFormData({ ...formData, resignationDate: e.target.value })}
+                <DatePicker
+                  value={formData.resignationDate || null}
+                  onChange={(v) => setFormData({ ...formData, resignationDate: v ?? "" })}
+                  className="w-full"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lastWorkingDay">Last Working Day</Label>
-                <Input
-                  id="lastWorkingDay"
-                  type="date"
-                  required
-                  value={formData.lastWorkingDay}
-                  onChange={(e) => setFormData({ ...formData, lastWorkingDay: e.target.value })}
+                <DatePicker
+                  value={formData.lastWorkingDay || null}
+                  onChange={(v) => setFormData({ ...formData, lastWorkingDay: v ?? "" })}
+                  className="w-full"
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
@@ -131,7 +132,7 @@ export default function ExitFormHrms() {
             </div>
 
             <div className="space-y-4 border-t pt-4">
-              <h3 className="font-medium text-sm text-muted-foreground">Clearance Checklist</h3>
+              <h3 className="text-label font-medium text-muted-foreground">Clearance Checklist</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
                   { id: "noticePeriodServed", label: "Notice Period Served" },
