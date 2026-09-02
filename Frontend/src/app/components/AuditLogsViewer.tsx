@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Badge } from "./ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 const formatVal = (val: any) => {
   if (val === null || val === undefined) return <span className="text-muted-foreground/70 italic">null</span>;
@@ -8,21 +14,21 @@ const formatVal = (val: any) => {
 };
 
 const ObjectViewer = ({ data }: { data: any }) => {
-  if (!data || typeof data !== 'object') return <div className="p-4 text-sm">{String(data)}</div>;
-  
+  if (!data || typeof data !== 'object') return <div className="p-4 text-body">{String(data)}</div>;
+
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden h-full flex flex-col">
+    <div className="bg-card border border-border rounded-card overflow-hidden h-full flex flex-col">
       <div className="overflow-y-auto flex-1">
-        <table className="w-full text-sm text-left">
-          <tbody className="divide-y divide-border">
+        <Table className="text-caption text-left">
+          <TableBody>
             {Object.entries(data).map(([key, value]) => (
-              <tr key={key} className="hover:bg-muted/50">
-                <td className="px-4 py-2 font-medium text-foreground w-1/3 bg-muted/30 border-r border-border">{key}</td>
-                <td className="px-4 py-2 text-muted-foreground break-all">{formatVal(value)}</td>
-              </tr>
+              <TableRow key={key}>
+                <TableCell className="px-4 py-2 font-medium text-foreground w-1/3 bg-muted/30 border-r border-border">{key}</TableCell>
+                <TableCell className="px-4 py-2 text-muted-foreground break-all">{formatVal(value)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
@@ -30,34 +36,34 @@ const ObjectViewer = ({ data }: { data: any }) => {
 
 const DiffViewer = ({ prev, curr }: { prev: any, curr: any }) => {
   const allKeys = Array.from(new Set([...Object.keys(prev || {}), ...Object.keys(curr || {})])).sort();
-  
+
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden w-full flex flex-col h-full">
+    <div className="bg-card border border-border rounded-card overflow-hidden w-full flex flex-col h-full">
       <div className="overflow-y-auto flex-1">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-muted border-b border-border sticky top-0 z-10">
-            <tr>
-              <th className="px-4 py-3 font-semibold text-foreground w-1/4 shadow-sm">Field</th>
-              <th className="px-4 py-3 font-semibold text-foreground w-3/8 shadow-sm">Previous Value</th>
-              <th className="px-4 py-3 font-semibold text-foreground w-3/8 shadow-sm">New Value</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table className="text-caption text-left">
+          <TableHeader className="sticky top-0 z-10">
+            <TableRow className="bg-muted">
+              <TableHead className="text-overline text-foreground w-1/4">Field</TableHead>
+              <TableHead className="text-overline text-foreground w-3/8">Previous Value</TableHead>
+              <TableHead className="text-overline text-foreground w-3/8">New Value</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {allKeys.map(key => {
               const prevVal = prev?.[key];
               const currVal = curr?.[key];
               const isChanged = JSON.stringify(prevVal) !== JSON.stringify(currVal);
 
               return (
-                <tr key={key} className={isChanged ? "bg-yellow-50/30" : "hover:bg-muted/50"}>
-                  <td className="px-4 py-2 font-medium text-foreground bg-muted/30 border-r border-border break-all">{key}</td>
-                  <td className={`px-4 py-2 border-r border-border break-all ${isChanged ? 'text-red-600 line-through bg-red-50/20' : 'text-muted-foreground'}`}>{formatVal(prevVal)}</td>
-                  <td className={`px-4 py-2 break-all ${isChanged ? 'text-green-700 font-medium bg-green-50/20' : 'text-muted-foreground'}`}>{formatVal(currVal)}</td>
-                </tr>
+                <TableRow key={key} className={isChanged ? "bg-warn-soft/50" : ""}>
+                  <TableCell className="px-4 py-2 font-medium text-foreground bg-muted/30 border-r border-border break-all">{key}</TableCell>
+                  <TableCell className={`px-4 py-2 border-r border-border break-all ${isChanged ? 'text-crit line-through bg-crit-soft/40' : 'text-muted-foreground'}`}>{formatVal(prevVal)}</TableCell>
+                  <TableCell className={`px-4 py-2 break-all ${isChanged ? 'text-good font-medium bg-good-soft/40' : 'text-muted-foreground'}`}>{formatVal(currVal)}</TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
@@ -67,7 +73,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
-  
+
   // Filters
   const [employee, setEmployee] = useState("");
   const [department, setDepartment] = useState(fixedDepartment || "");
@@ -97,148 +103,140 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
   }, [employee, department, module, actionType]);
 
   return (
-    <div className="bg-card rounded-xl shadow-lg border border-border overflow-hidden mt-6">
+    <div className="bg-card rounded-card shadow-raised border border-border overflow-hidden mt-6">
       <div className="p-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-foreground">System Audit Logs</h2>
-          <p className="text-sm text-muted-foreground mt-1">Track activity and changes across the system</p>
+          <h2 className="text-section text-foreground">System Audit Logs</h2>
+          <p className="text-body text-muted-foreground mt-1">Track activity and changes across the system</p>
         </div>
-        
+
         {/* Filters */}
         <div className="flex flex-wrap gap-3">
-          <input 
-            type="text" 
+          <Input
+            type="text"
             placeholder="Search User..."
-            className="px-4 py-2 border border-border rounded-lg text-sm"
+            className="w-48"
             value={employee}
             onChange={(e) => setEmployee(e.target.value)}
           />
-          <select 
-            className="px-4 py-2 border border-border rounded-lg text-sm bg-card disabled:opacity-50"
-            value={department}
-            onChange={(e) => setDepartment(e.target.value)}
-            disabled={!!fixedDepartment}
-          >
-            <option value="">All Departments</option>
-            <option value="HR/ADMIN">HR/ADMIN</option>
-            <option value="PROCUREMENT">PROCUREMENT</option>
-            <option value="ARCHITECTURE">ARCHITECTURE</option>
-            <option value="MECHANICAL">MECHANICAL</option>
-            <option value="ELECTRICAL">ELECTRICAL</option>
-            <option value="PLUMBING">PLUMBING</option>
-            <option value="STRUCTURAL">STRUCTURAL</option>
-            <option value="EXPORT">EXPORT</option>
-          </select>
-          <button 
-            onClick={fetchLogs}
-            className="bg-blue-600 hover:bg-blue-700 text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-          >
-            Refresh
-          </button>
+          <Select value={department || "All"} onValueChange={(v) => setDepartment(v === "All" ? "" : v)} disabled={!!fixedDepartment}>
+            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Departments</SelectItem>
+              <SelectItem value="HR/ADMIN">HR/ADMIN</SelectItem>
+              <SelectItem value="PROCUREMENT">PROCUREMENT</SelectItem>
+              <SelectItem value="ARCHITECTURE">ARCHITECTURE</SelectItem>
+              <SelectItem value="MECHANICAL">MECHANICAL</SelectItem>
+              <SelectItem value="ELECTRICAL">ELECTRICAL</SelectItem>
+              <SelectItem value="PLUMBING">PLUMBING</SelectItem>
+              <SelectItem value="STRUCTURAL">STRUCTURAL</SelectItem>
+              <SelectItem value="EXPORT">EXPORT</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={fetchLogs}>Refresh</Button>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-muted text-muted-foreground text-sm border-b border-border">
-              <th className="p-4 font-semibold whitespace-nowrap">Date & Time</th>
-              <th className="p-4 font-semibold whitespace-nowrap">User</th>
-              <th className="p-4 font-semibold whitespace-nowrap">Department</th>
-              <th className="p-4 font-semibold whitespace-nowrap">Action</th>
-              <th className="p-4 font-semibold whitespace-nowrap">Module</th>
-              <th className="p-4 font-semibold whitespace-nowrap">Record ID</th>
-              <th className="p-4 font-semibold whitespace-nowrap">Details</th>
-            </tr>
-          </thead>
-          <tbody className="text-sm">
+        <Table className="text-caption text-left">
+          <TableHeader>
+            <TableRow className="bg-muted text-muted-foreground">
+              <TableHead className="text-overline whitespace-nowrap">Date & Time</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">User</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Department</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Action</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Module</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Record ID</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Details</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loading ? (
-              <tr>
-                <td colSpan={7} className="p-8 text-center text-muted-foreground">Loading audit logs...</td>
-              </tr>
+              <TableRow>
+                <TableCell colSpan={7} className="p-8 text-center text-muted-foreground">Loading audit logs...</TableCell>
+              </TableRow>
             ) : logs.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="p-8 text-center text-muted-foreground">No logs found matching criteria.</td>
-              </tr>
+              <TableRow>
+                <TableCell colSpan={7} className="p-8 text-center text-muted-foreground">No logs found matching criteria.</TableCell>
+              </TableRow>
             ) : (
               logs.map((log) => (
-                <tr key={log.id} className="border-b border-border hover:bg-muted/50 transition-colors">
-                  <td className="p-4 whitespace-nowrap text-muted-foreground">
+                <TableRow key={log.id}>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
                     {new Date(log.createdAt).toLocaleString()}
-                  </td>
-                  <td className="p-4">
+                  </TableCell>
+                  <TableCell>
                     <div className="font-medium text-foreground">{log.employeeName || "System"}</div>
                     {log.designation && log.designation !== "N/A" && (
-                      <div className="text-xs text-muted-foreground">{log.designation}</div>
+                      <div className="text-caption text-muted-foreground">{log.designation}</div>
                     )}
-                  </td>
-                  <td className="p-4 text-muted-foreground">
-                    <span className="inline-block px-2.5 py-1 bg-muted text-foreground rounded-md text-xs font-medium">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    <span className="inline-block px-2.5 py-1 bg-muted text-foreground rounded-field text-caption font-medium">
                       {log.department || "N/A"}
                     </span>
-                  </td>
-                  <td className="p-4">
-                    <span className={`inline-block px-2.5 py-1 rounded-md text-xs font-medium ${
-                      log.action.includes("Deleted") ? "bg-red-100 text-red-700" :
-                      log.action.includes("Updated") ? "bg-blue-100 text-blue-700" :
-                      log.action.includes("Approved") || log.action.includes("Generated") ? "bg-green-100 text-green-700" :
-                      "bg-muted text-foreground"
-                    }`}>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={
+                      log.action.includes("Deleted") ? "critical" :
+                      log.action.includes("Updated") ? "default" :
+                      log.action.includes("Approved") || log.action.includes("Generated") ? "success" :
+                      "secondary"
+                    }>
                       {log.action}
-                    </span>
-                  </td>
-                  <td className="p-4 text-muted-foreground">{log.moduleName}</td>
-                  <td className="p-4 font-mono text-xs text-muted-foreground">{log.recordId || "-"}</td>
-                  <td className="p-4 text-muted-foreground">
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{log.moduleName}</TableCell>
+                  <TableCell className="font-mono text-caption text-muted-foreground">{log.recordId || "-"}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {log.newValue ? (
-                      <button 
+                      <button
                         onClick={() => setSelectedLog(log)}
-                        className="text-blue-600 hover:underline text-xs"
+                        className="text-primary hover:underline text-caption"
                       >
                         View Changes
                       </button>
                     ) : "-"}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
-      {selectedLog && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-card rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div className="p-6 border-b border-border flex items-center justify-between">
-              <div>
-                <h3 className="text-xl font-bold text-foreground">Audit Log Details</h3>
-                <p className="text-sm text-muted-foreground mt-1">{selectedLog.action} - {selectedLog.moduleName} ({selectedLog.recordId})</p>
+      <Dialog open={!!selectedLog} onOpenChange={(o) => { if (!o) setSelectedLog(null); }}>
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
+          {selectedLog && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-section">Audit Log Details</DialogTitle>
+                <p className="text-body text-muted-foreground mt-1">{selectedLog.action} - {selectedLog.moduleName} ({selectedLog.recordId})</p>
+              </DialogHeader>
+              <div className="overflow-hidden flex-1 flex flex-col">
+                {(selectedLog.previousValue && selectedLog.newValue) ? (
+                  <DiffViewer prev={selectedLog.previousValue} curr={selectedLog.newValue} />
+                ) : (
+                  <div className="flex flex-col md:flex-row gap-6 h-full">
+                    {selectedLog.previousValue && (
+                      <div className="flex-1 overflow-hidden flex flex-col">
+                        <h4 className="text-label text-muted-foreground mb-2">Previous Value</h4>
+                        <ObjectViewer data={selectedLog.previousValue} />
+                      </div>
+                    )}
+                    {selectedLog.newValue && (
+                      <div className="flex-1 overflow-hidden flex flex-col">
+                        <h4 className="text-label text-muted-foreground mb-2">New Value</h4>
+                        <ObjectViewer data={selectedLog.newValue} />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-              <button onClick={() => setSelectedLog(null)} className="text-muted-foreground hover:text-foreground font-medium px-4 py-2 rounded-md hover:bg-muted transition-colors">Close</button>
-            </div>
-            <div className="p-6 overflow-hidden flex-1 flex flex-col">
-              {(selectedLog.previousValue && selectedLog.newValue) ? (
-                <DiffViewer prev={selectedLog.previousValue} curr={selectedLog.newValue} />
-              ) : (
-                <div className="flex flex-col md:flex-row gap-6 h-full">
-                  {selectedLog.previousValue && (
-                    <div className="flex-1 overflow-hidden flex flex-col">
-                      <h4 className="text-sm font-semibold text-muted-foreground mb-2">Previous Value</h4>
-                      <ObjectViewer data={selectedLog.previousValue} />
-                    </div>
-                  )}
-                  {selectedLog.newValue && (
-                    <div className="flex-1 overflow-hidden flex flex-col">
-                      <h4 className="text-sm font-semibold text-muted-foreground mb-2">New Value</h4>
-                      <ObjectViewer data={selectedLog.newValue} />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
