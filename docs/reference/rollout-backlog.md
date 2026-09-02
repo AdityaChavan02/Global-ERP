@@ -67,7 +67,10 @@ section bands, both layouts) + extend its backend, NOT a new component.
       pending).
 - [ ] **C8** (also: seed a project with Inspections/Materials later — see below) Seed local test data: a Mechanical project with all 5
       sub-disciplines + revisions; a Utility-only employee, a Mechanical HOD.
-- [ ] **C9** End-to-end smoke on local: (a) Utility-only employee sees only
+- [x] **C9** ✅ RLS e2e on local test DB: Utility employee sees only Utility
+      band; Mechanical HOD (no sub-discipline) sees all bands; PMG sees all
+      bands + revisions. project_visible + design_dept_name + design_sub all
+      resolve correctly through the table policy. End-to-end smoke on local: (a) Utility-only employee sees only
       Utility rows, (b) Mechanical HOD sees the whole register, (c) PMG user's
       Overview / 30-90-day / Weekly Scrum update live from register edits.
 - [ ] **C10** ⚠️ **PROD MIGRATION** — hand-written guarded DDL (`ADD COLUMN IF
