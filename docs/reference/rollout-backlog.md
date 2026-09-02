@@ -24,17 +24,26 @@ Shipped to main:
   ReviewTable -> `<Table>`, shared Modal -> `<Dialog>` (4f92276). STILL
   deferred: 27 native `<select>`, the 4 standalone inline modals.
 
-On feat/project-centric-rbac, NOT yet merged (needs the user's go — the
-migration auto-applies on the Render deploy):
-- PMG project department-scope. New `pmg_project_department_scope` table
-  + backfill (all existing projects fully in scope). `rls.project_dept
-  _in_scope()` AND-ed onto the 6 design-table policies. Backend: POST
-  /pmg/projects `{ scope }`, GET/PATCH `/pmg/projects/:id/scope`.
-  Frontend: create-dialog checkboxes (Mechanical -> 5 bands), a Scope
-  editor per War Room card, greyed out-of-scope columns.
-  APPLY ORDER once merged: (1) Render runs migration.sql; (2) hand-run
-  `20260902220000_pmg_project_department_scope/RLS_apply.sql` via psql
-  after a pg_dump. (commits 4dc70a1, e42170e)
+PMG project department-scope — SHIPPED + VERIFIED IN PROD (2026-09-02).
+- `pmg_project_department_scope` table + backfill (all existing projects
+  fully in scope). `rls.project_dept_in_scope(project_id, department)`
+  AND-ed onto the 6 design-table policies; checks the CALLER's own
+  Mechanical band via `rls.design_sub()` (v2 — v1 checked the row's
+  sub_discipline and leaked unbanded rows). Backend: POST /pmg/projects
+  `{ scope }`, GET/PATCH `/pmg/projects/:id/scope`. Frontend: create-
+  dialog checkboxes (Mechanical -> 5 bands), Scope editor per War Room
+  card, greyed out-of-scope columns. (commits 4dc70a1, e42170e, 6c9332a)
+- Deploy incident: the migration wedged Render's deploy loop (migrate
+  deploy hung on lock contention with the still-serving old instance).
+  Fixed: migration + RLS applied to prod by hand and recorded in
+  _prisma_migrations; Docker CMD now wraps `migrate deploy` in
+  `timeout 210` and no longer blocks server start on its failure
+  (commit 9ae3947). backup: globalerp_public_20260902_182231.dump.
+- Verified with the design test logins against the live backend: a
+  project scoped to Mechanical=[ELV], Structural OFF -> structural@ and
+  karan (Utility) cannot see it; arch@ / mech HOD / sneha (ELV) /
+  electrical@ / pmg@ can. Direct register reads: karan 0 rows, sneha 3.
+  1007 restored to full scope.
 
 ---
 
