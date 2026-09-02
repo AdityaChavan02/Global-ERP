@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Mail, Lock } from 'lucide-react';
 import { login } from '@/app/services/authApi';
+import { Input } from '@/app/components/ui/input';
+import { Label } from '@/app/components/ui/label';
+import { Button } from '@/app/components/ui/button';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -33,81 +36,70 @@ export default function Login() {
 
     return (
         <div className="light" style={{ colorScheme: 'light' }}>
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
-                <div className="w-full max-w-md px-6">
-                    <div className="bg-card rounded-2xl shadow-xl p-8">
-                        {/* Header */}
-                        <div className="flex flex-col items-center mb-8">
-                            <div className="mb-6">
-                                <span
-                                    style={{
-                                        fontFamily: 'Squada One, sans-serif',
-                                        color: '#010073',
-                                        fontSize: '3rem',
-                                        letterSpacing: '0.05em',
-                                        lineHeight: 1,
-                                    }}
-                                >
-                                    globalerp
-                                </span>
-                            </div>
-                            <h1 className="text-3xl font-bold text-foreground mb-2">Welcome Back</h1>
-                            <p className="text-muted-foreground">Sign in to your AI assistant</p>
+            <div className="min-h-screen flex items-center justify-center bg-muted px-6 py-12">
+                <div className="w-full max-w-sm">
+                    <div className="flex flex-col items-center mb-8">
+                        <span
+                            style={{
+                                fontFamily: 'Squada One, sans-serif',
+                                color: '#010073',
+                                fontSize: '2.75rem',
+                                letterSpacing: '0.04em',
+                                lineHeight: 1,
+                            }}
+                        >
+                            globalerp
+                        </span>
+                    </div>
+
+                    <div className="bg-card rounded-card border border-border shadow-raised p-8">
+                        <div className="mb-6">
+                            <h1 className="text-page-title text-foreground">Sign in</h1>
+                            <p className="text-caption text-muted-foreground mt-1">Welcome back. Enter your details to continue.</p>
                         </div>
 
-                        {/* Form */}
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            {/* Error Message */}
+                        <form onSubmit={handleSubmit} className="space-y-5">
                             {error && (
-                                <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm text-center">
+                                <div className="bg-crit-soft border border-crit/20 text-crit px-3 py-2.5 rounded-field text-caption">
                                     {error}
                                 </div>
                             )}
-                            {/* Email Input */}
-                            <div>
-                                <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
-                                    Email
-                                </label>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="email">Email</Label>
                                 <div className="relative">
-                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/70" />
-                                    <input
+                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                                    <Input
                                         id="email"
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="Enter your email"
-                                        className="w-full pl-11 pr-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="you@company.com"
+                                        className="pl-9"
                                         required
                                     />
                                 </div>
                             </div>
 
-                            {/* Password Input */}
-                            <div>
-                                <label htmlFor="password" className="block text-sm font-medium text-foreground mb-2">
-                                    Password
-                                </label>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="password">Password</Label>
                                 <div className="relative">
-                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/70" />
-                                    <input
+                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                                    <Input
                                         id="password"
                                         type="password"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="Enter your password"
-                                        className="w-full pl-11 pr-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="pl-9"
                                         required
                                     />
                                 </div>
                             </div>
 
-                            {/* Login Button */}
-                            <button
-                                type="submit"
-                                className="w-full bg-blue-600 text-primary-foreground py-3 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
-                            >
-                                Sign In
-                            </button>
+                            <Button type="submit" className="w-full">
+                                Sign in
+                            </Button>
                         </form>
                     </div>
                 </div>
