@@ -16,10 +16,10 @@ import PageContainer from "../shell/PageContainer";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 import { deleteEmployee } from "../../services/adminApi";
 
-const STATUS_STYLES: Record<string, string> = {
-  ACTIVE: "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900",
-  ON_LEAVE: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900",
-  EXITED: "bg-muted text-muted-foreground border-border",
+const STATUS_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
+  ACTIVE: "success",
+  ON_LEAVE: "warning",
+  EXITED: "secondary",
 };
 
 export default function EmployeeMasterList() {
@@ -75,7 +75,7 @@ export default function EmployeeMasterList() {
             </div>
             <a
               href="/api/employees/export.csv"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg shadow hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-label font-medium rounded-field shadow-raised hover:opacity-90 transition-opacity"
             >
               <Download size={14} />
               Export CSV
@@ -83,7 +83,7 @@ export default function EmployeeMasterList() {
           </div>
 
           {error && (
-            <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">
+            <div className="text-caption text-crit bg-crit-soft border border-crit/20 rounded-field px-4 py-3 mb-4">
               {error}
             </div>
           )}
@@ -120,13 +120,13 @@ export default function EmployeeMasterList() {
                 {!loading &&
                   employees.map((emp) => (
                     <TableRow key={emp.EMPNO} className="hover:bg-muted">
-                      <TableCell className="font-mono text-xs text-muted-foreground">{emp.EMPNO}</TableCell>
+                      <TableCell className="font-mono text-caption text-muted-foreground">{emp.EMPNO}</TableCell>
                       <TableCell className="font-medium text-foreground">{emp.name}</TableCell>
                       <TableCell className="text-muted-foreground">{emp.designation || "—"}</TableCell>
                       <TableCell className="text-muted-foreground">{emp.department || "—"}</TableCell>
                       <TableCell className="text-muted-foreground">{emp.employmentType || "—"}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={STATUS_STYLES[emp.status || "ACTIVE"]}>
+                        <Badge variant={STATUS_VARIANT[emp.status || "ACTIVE"] ?? "secondary"}>
                           {emp.status || "ACTIVE"}
                         </Badge>
                       </TableCell>
@@ -137,19 +137,19 @@ export default function EmployeeMasterList() {
                         <div className="flex items-center gap-4">
                           <Link
                             to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/salary`}
-                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+                            className="inline-flex items-center gap-1 text-caption text-primary hover:underline font-medium"
                           >
                             <Wallet size={12} /> Salary
                           </Link>
                           <Link
                             to={`/hrms/employees/${encodeURIComponent(emp.EMPNO)}/edit`}
-                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+                            className="inline-flex items-center gap-1 text-caption text-primary hover:underline font-medium"
                           >
                             <Edit size={12} /> Edit
                           </Link>
                           <button
                             onClick={() => handleDelete(emp.EMPNO)}
-                            className="inline-flex items-center gap-1 text-xs text-destructive hover:underline font-medium"
+                            className="inline-flex items-center gap-1 text-caption text-crit hover:underline font-medium"
                           >
                             <Trash2 size={12} /> Delete
                           </button>
@@ -162,7 +162,7 @@ export default function EmployeeMasterList() {
           </div>
 
           {!loading && (
-            <div className="text-xs text-muted-foreground mt-4">
+            <div className="text-caption text-muted-foreground mt-4">
               Showing {employees.length} of {total} employee{total === 1 ? "" : "s"}
             </div>
           )}
