@@ -67,6 +67,19 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
   { id: "delivery-head-dashboard", label: "Delivery Head Dashboard", path: "/delivery-head-dashboard", icon: Truck, visible: (u) => u?.department_id === "dept-delivery" },
 ];
 
+// Design Department: a "Projects" entry for the 5 drawing-register
+// sub-departments. Opens the project list -> a project's Drawing Register.
+const DESIGN_DEPT_LABELS = ["Architecture", "Structural", "Mechanical", "Electrical", "Plumbing"];
+export const DESIGN_ITEMS: NavItem[] = [
+  {
+    id: "design-projects",
+    label: "Projects",
+    path: "/design/projects",
+    icon: Ruler,
+    visible: (u) => DESIGN_DEPT_LABELS.includes(departmentLabel(u?.department_id)),
+  },
+];
+
 export const FINANCE_ITEMS: NavItem[] = [
   { id: "finance-travel-analytics", label: "Travel Expense Analytics", path: "/finance/travel-analytics", icon: BarChart3, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
   { id: "finance-travel-claims", label: "Travel Claims (Data Entry)", path: "/finance/travel-claims", icon: FileSpreadsheet, visible: (u) => departmentLabel(u?.department_id) === "Finance" },

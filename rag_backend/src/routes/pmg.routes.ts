@@ -714,7 +714,7 @@ router.post('/deliverables', async (req: Request, res: Response) => {
   try {
     const {
       drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy,
-      sectionGroup, subDiscipline, totalDeliverables, createdBy,
+      sectionGroup, subDiscipline, totalDeliverables, remarks, createdBy,
     } = req.body;
 
     if (!drawingNo || !drawingNo.trim() || !description || !description.trim()) {
@@ -740,6 +740,7 @@ router.post('/deliverables', async (req: Request, res: Response) => {
         subDiscipline: subDiscipline ?? null,
         registerLayout: dept === 'Architecture' ? 'ARCH' : 'GFC',
         totalDeliverables: totalDeliverables ?? null,
+        remarks: remarks ?? null,
         createdBy: createdBy ?? null,
       }
     });
@@ -760,7 +761,7 @@ router.patch('/deliverables/:id', async (req: Request, res: Response) => {
     const idStr = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const {
       drawingNo, description, department, projectId, projectName, deadline, status, deadlineSetBy,
-      sectionGroup, subDiscipline, totalDeliverables, registerLayout,
+      sectionGroup, subDiscipline, totalDeliverables, registerLayout, remarks,
     } = req.body;
 
     const existing = await req.db!.pmgDeliverable.findUnique({ where: { id: idStr } });
@@ -783,6 +784,7 @@ router.patch('/deliverables/:id', async (req: Request, res: Response) => {
         subDiscipline: subDiscipline !== undefined ? subDiscipline : existing.subDiscipline,
         totalDeliverables: totalDeliverables !== undefined ? totalDeliverables : existing.totalDeliverables,
         registerLayout: registerLayout !== undefined ? registerLayout : existing.registerLayout,
+        remarks: remarks !== undefined ? remarks : existing.remarks,
       }
     });
 

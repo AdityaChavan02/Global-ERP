@@ -1392,6 +1392,7 @@ model PmgDeliverable {
   registerLayout    String  @default("GFC") @map("register_layout")
   // Expected number of revisions for this drawing (the "Total deliverables" col).
   totalDeliverables Int?    @map("total_deliverables")
+  remarks           String? @map("remarks")
   createdBy         String? @map("created_by")
 
   revisions PmgDrawingRevision[]

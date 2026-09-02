@@ -29,6 +29,8 @@ import MechanicalDashboard from "./components/MechanicalDashboard";
 import ElectricalDashboard from "./components/ElectricalDashboard";
 import PlumbingDashboard from "./components/PlumbingDashboard";
 import DeliveryHeadDashboard from "./components/DeliveryHeadDashboard";
+import DesignProjects from "./components/design/DesignProjects";
+import DrawingRegister from "./components/design/DrawingRegister";
 
 import OnboardingHrms from "./components/hrms/OnboardingHrms";
 import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
@@ -93,6 +95,8 @@ export const router = createBrowserRouter([
       { path: "/plumbing-dashboard", Component: PlumbingDashboard },
       { path: "/architecture-dashboard", Component: ArchitectureDashboard },
       { path: "/structural-dashboard", Component: StructuralDashboard },
+      { path: "/design/projects", Component: DesignProjects },
+      { path: "/design/register/:projectId", Component: DrawingRegister },
       { path: "/finance/travel-analytics", Component: FinanceTravelAnalytics },
       { path: "/finance/travel-claims", Component: FinanceTravelClaims },
       { path: "/finance/billing", Component: FinanceProjectBilling },

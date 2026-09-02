@@ -13,7 +13,7 @@ import {
 } from "../ui/sidebar";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "../ui/collapsible";
 import { getCurrentUser, getUserInitials } from "../../utils/auth";
-import { OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, FINANCE_ITEMS, visibleItems, NavItem, NavGroup } from "../../config/navigationConfig";
+import { OVERVIEW_ITEMS, DEPARTMENT_ITEMS, HR_MANAGEMENT_GROUPS, MY_HR_ITEMS, FINANCE_ITEMS, DESIGN_ITEMS, visibleItems, NavItem, NavGroup } from "../../config/navigationConfig";
 import logo from "../../../imports/image-1.png";
 import logoDark from "../../../imports/Image-11.png";
 import { useTheme } from "../../../theme/use-theme";
@@ -200,6 +200,7 @@ export default function LeftSidebar() {
   })).filter((group) => group.items.length > 0);
   const myHrItems = visibleItems(MY_HR_ITEMS, user);
   const financeItems = visibleItems(FINANCE_ITEMS, user);
+  const designItems = visibleItems(DESIGN_ITEMS, user);
 
   // Sidebar no longer collapses automatically when an item is clicked.
   function goTo(path: string) {
@@ -249,6 +250,11 @@ export default function LeftSidebar() {
                 {department.map((item) => (
                   <SidebarMenuItem key={item.id}>
                     <NavButton item={item} isActive={location.pathname === item.path} collapsed={collapsed} onClick={() => goTo(item.path)} />
+                  </SidebarMenuItem>
+                ))}
+                {designItems.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <NavButton item={item} isActive={location.pathname.startsWith("/design/")} collapsed={collapsed} onClick={() => goTo(item.path)} />
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
