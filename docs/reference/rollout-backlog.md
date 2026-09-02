@@ -159,6 +159,10 @@ CTCCalculatorDisplay, hrms/OfferLettersHrms, hrms/MyPayslips,
 hrms/ReimbursementHrms, OfferLetterForm, OfferLetterOutput, MasterVendorsTable,
 AuditLogsViewer.
 
+### Done 2026-09-02 (fast items)
+hrms/ExitFormHrms (DatePicker + status tokens, commit 896aad1),
+hrms/ReimbursementHrms (DatePicker + Label + status tokens, commit 4c7e87f).
+
 ### Remaining — giants (each a focused pass)
 - [ ] `ExportDashboard.tsx` (3018 L)
 - [ ] `VendorManagementDashboard.tsx` (3659 L)
