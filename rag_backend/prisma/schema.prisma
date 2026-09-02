@@ -149,9 +149,10 @@ model Department {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  users         User[]
-  chat_sessions ChatSession[]
-  vendors       Vendor[]
+  users                User[]
+  chat_sessions        ChatSession[]
+  vendors              Vendor[]
+  designSubDepartments DesignSubDepartment[]
 }
 
 model User {
@@ -1272,6 +1273,10 @@ model PmgProject {
   hodWeeklyUpdates    PmgHodWeeklyUpdate[]
   deliveryHeadRemarks PmgDeliveryHeadRemark[]
   financeRecords      ProjectFinanceRecord[]
+  designInspections   PmgDesignInspection[]
+  designMaterials     PmgDesignMaterial[]
+  designBimModels     PmgDesignBimModel[]
+  designSpecs         PmgDesignSpec[]
 
   @@map("pmg_projects")
 }
@@ -1417,6 +1422,7 @@ model PmgDrawingRevision {
   plannedDate String?        @map("planned_date") // target date the HOD sets (ISO YYYY-MM-DD)
   issuedDate  String?        @map("issued_date") // filled when the revision is actually issued
   isActual    Boolean        @default(false) @map("is_actual")
+  fileUrl     String?        @map("file_url") // R2 link to the drawing PDF/DWG for this revision
   createdBy   String?        @map("created_by")
   created_at  DateTime       @default(now())
   updated_at  DateTime       @updatedAt
@@ -1424,6 +1430,117 @@ model PmgDrawingRevision {
   @@unique([drawingId, family, code])
   @@index([drawingId])
   @@map("pmg_drawing_revisions")
+}
+
+// ── Design Department — additional per-sub-department records ──────────────
+// (spec: docs/reference/design-department-data-model.md). All project-scoped
+// via pmg_projects.projectId and RLS-scoped to the caller's design
+// sub-department (Mechanical also by sub-discipline band), same predicate as
+// pmg_deliverables.
+
+// Registry: the 5 register sub-departments. Mechanical's 5 sub-discipline
+// bands stay a code constant (they never change). PMG/ADMIN configurable.
+model DesignSubDepartment {
+  id             String     @id // "architecture" | "structural" | "mechanical" | "electrical" | "plumbing"
+  label          String
+  departmentId   String     @map("department_id")
+  department     Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  registerLayout String     @default("GFC") @map("register_layout") // "ARCH" | "GFC"
+  sortOrder      Int        @default(0) @map("sort_order")
+  isActive       Boolean    @default(true) @map("is_active")
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+
+  @@map("design_sub_departments")
+}
+
+// QA / QC inspection log (concrete pour, weld quality, reinforcement check,
+// shop-drawing review…). Was in the Jun-19 StructuralDashboard, dropped Aug 11.
+model PmgDesignInspection {
+  id             String     @id @default(uuid())
+  projectId      String     @map("project_id")
+  project        PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  department     String // 'Architecture' | 'Structural' | 'Mechanical' | 'Electrical' | 'PHE&FF'
+  subDiscipline  String?    @map("sub_discipline")
+  drawingId      String?    @map("drawing_id") // optional link to a pmg_deliverables row
+  inspectionType String     @map("inspection_type")
+  result         String // "Pass" | "Fail" | "Conditional"
+  inspector      String
+  inspectedOn    String     @map("inspected_on") // ISO date
+  notes          String?
+  createdBy      String?    @map("created_by")
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+
+  @@index([projectId])
+  @@index([department, subDiscipline])
+  @@map("pmg_design_inspections")
+}
+
+// Materials / procurement pipeline (TMT bars, structural steel, RMC…).
+// supplier is free text today; vendorId is an optional read-only cross-ref
+// into Procurement's vendors table.
+model PmgDesignMaterial {
+  id            String     @id @default(uuid())
+  projectId     String     @map("project_id")
+  project       PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  department    String
+  subDiscipline String?    @map("sub_discipline")
+  materialName  String     @map("material_name")
+  grade         String?
+  quantity      String? // free text ("120") for June parity
+  unit          String? // "MT" | "cum" | "Nos"
+  supplier      String?
+  vendorId      String?    @map("vendor_id") // optional -> vendors.id (Procurement); no FK constraint (cross-department)
+  deliveryDate  String?    @map("delivery_date") // ISO date
+  status        String     @default("Pending") // "Delivered" | "In Transit" | "Ordered" | "Pending"
+  createdBy     String?    @map("created_by")
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+
+  @@index([projectId])
+  @@map("pmg_design_materials")
+}
+
+// Architecture-only: BIM / model register (LOD 200-500) and design-spec
+// tracker (Facade / Interior Finish / Spatial Layout / Landscape). Modelled
+// in the Aug-11 ArchitectureDashboard as demo data, never rendered.
+model PmgDesignBimModel {
+  id         String     @id @default(uuid())
+  projectId  String     @map("project_id")
+  project    PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  department String     @default("Architecture")
+  modelNo    String     @map("model_no")
+  title      String
+  lod        String // "LOD 200" | "LOD 300" | "LOD 400" | "LOD 500"
+  status     String     @default("Draft") // "Approved" | "Under Review" | "Draft"
+  author     String?
+  fileUrl    String?    @map("file_url")
+  modelledOn String?    @map("modelled_on") // ISO date
+  createdBy  String?    @map("created_by")
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+
+  @@index([projectId])
+  @@map("pmg_design_bim_models")
+}
+
+model PmgDesignSpec {
+  id         String     @id @default(uuid())
+  projectId  String     @map("project_id")
+  project    PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Restrict)
+  department String     @default("Architecture")
+  category   String // "Facade" | "Interior Finish" | "Spatial Layout" | "Landscape"
+  title      String
+  status     String     @default("Pending") // "Approved" | "Pending" | "Revision Required"
+  reviewer   String?
+  notes      String?
+  createdBy  String?    @map("created_by")
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+
+  @@index([projectId])
+  @@map("pmg_design_specs")
 }
 
 model PmgBillingCollectionEntry {

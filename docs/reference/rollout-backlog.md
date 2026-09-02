@@ -73,7 +73,11 @@ section bands, both layouts) + extend its backend, NOT a new component.
       resolve correctly through the table policy. End-to-end smoke on local: (a) Utility-only employee sees only
       Utility rows, (b) Mechanical HOD sees the whole register, (c) PMG user's
       Overview / 30-90-day / Weekly Scrum update live from register edits.
-- [ ] **C10** ⚠️ **PROD MIGRATION** — hand-written guarded DDL (`ADD COLUMN IF
+- [~] **C10** SQL WRITTEN — prisma/migrations/20260902120000_design_department/
+      migration.sql (guarded, idempotent, tested on local) + RLS.md. Also adds
+      the C14/C15 table shells (pmg_design_inspections/materials) +
+      pmg_design_bim_models/specs + design_sub_departments registry. NOT run on
+      prod — awaiting user 'run it'. ⚠️ **PROD MIGRATION** — hand-written guarded DDL (`ADD COLUMN IF
       NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE VIEW`,
       `Department` upserts for dept-architecture/mechanical/electrical/plumbing),
       `prisma migrate resolve --applied`, apply. **Re-confirm with user before
