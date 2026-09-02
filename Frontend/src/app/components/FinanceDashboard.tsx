@@ -420,52 +420,35 @@ export default function FinanceDashboard() {
       </header>
 
       {/* ── Section Switcher Tabs ── */}
-      <div className="bg-card border-b border-border px-6 py-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setActiveTab("analytics")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-field text-label transition-base border cursor-pointer ${
-              activeTab === "analytics"
-                ? "bg-primary/10 text-primary border-primary/30"
-                : "bg-muted text-muted-foreground border-border hover:bg-muted"
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" />
-            Section 1: Travel Expense Analytics
-          </button>
-
-          <button
-            onClick={() => setActiveTab("data-entry")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-field text-label transition-base border cursor-pointer ${
-              activeTab === "data-entry"
-                ? "bg-primary/10 text-primary border-primary/30"
-                : "bg-muted text-muted-foreground border-border hover:bg-muted"
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Section 2: Travel Claims - Data Entry
-          </button>
-
-          <button
-            onClick={() => setActiveTab("billing-collection")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-field text-label transition-base border cursor-pointer ${
-              activeTab === "billing-collection"
-                ? "bg-primary/10 text-primary border-primary/30"
-                : "bg-muted text-muted-foreground border-border hover:bg-muted"
-            }`}
-          >
-            <DollarSign className="w-4 h-4" />
-            Section 3: Project Billing & Collection
-          </button>
+      <div className="bg-card border-b border-border px-6 flex items-center justify-between">
+        <div className="flex items-center gap-1 -mb-px">
+          {([
+            { key: "analytics", label: "Travel Analytics", icon: BarChart3 },
+            { key: "data-entry", label: "Claims", icon: FileSpreadsheet },
+            { key: "billing-collection", label: "Billing & Collection", icon: DollarSign },
+          ] as const).map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`flex items-center gap-2 px-3 py-3 text-label border-b-2 transition-base cursor-pointer ${
+                activeTab === key
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex items-center gap-3 text-caption font-semibold text-muted-foreground font-mono">
+        <div className="flex items-center gap-3 text-caption text-muted-foreground font-mono">
           {masterEmployees.length > 0 && (
-            <span className="bg-good-soft text-good px-2.5 py-1 rounded-field border border-good/20 flex items-center gap-1">
-              <UserCheck className="w-3.5 h-3.5" /> Master Directory: {masterEmployees.length} Employees
+            <span className="flex items-center gap-1.5">
+              <UserCheck className="w-3.5 h-3.5 text-good" /> {masterEmployees.length} employees
             </span>
           )}
-          <span>Total Claims: {claims.length} Records</span>
+          <span>{claims.length} claims</span>
         </div>
       </div>
 
@@ -475,26 +458,24 @@ export default function FinanceDashboard() {
            ════════════════════════════════════════════════════════════════════ */}
         {activeTab === "analytics" && (
           <div className="space-y-6">
-            {/* Section Title */}
-            <Card className="border-l-4 border-l-primary">
-              <CardContent className="py-3 px-6">
-                <h2 className="text-section uppercase text-foreground">Travel Expense</h2>
-              </CardContent>
-            </Card>
+            <div>
+              <h2 className="text-section text-foreground">Travel Expense</h2>
+              <p className="text-caption text-muted-foreground mt-0.5">Reimbursable spend across departments and expense types.</p>
+            </div>
 
             {/* Top Grid: Left Hero KPI Card & Right Expense Type Distribution */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left Column: Big Hero Navy KPI Box */}
               <div className="lg:col-span-5 flex flex-col gap-4">
                 {/* Big Total Reimbursable Box */}
-                <Card className="border-t-4 border-t-primary">
+                <Card>
                   <CardContent className="p-8 flex flex-col items-center justify-center text-center min-h-[220px]">
-                    <p className="text-overline text-muted-foreground/70 mb-2">Total Reimbursable (INR)</p>
-                    <p className="text-display tracking-tight text-primary font-mono my-2">
+                    <p className="text-overline text-muted-foreground mb-2">Total Reimbursable (INR)</p>
+                    <p className="text-display tracking-tight text-foreground tabular my-2">
                       ₹{totalReimbursable.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     </p>
-                    <span className="mt-2 inline-flex items-center gap-1 text-caption font-semibold text-good bg-good-soft px-3 py-1 rounded-pill border border-good/20">
-                      <TrendingUp className="w-3.5 h-3.5" /> Database Live Synced
+                    <span className="mt-2 inline-flex items-center gap-1.5 text-caption text-muted-foreground">
+                      <TrendingUp className="w-3.5 h-3.5 text-good" /> Live from database
                     </span>
                   </CardContent>
                 </Card>
@@ -502,8 +483,8 @@ export default function FinanceDashboard() {
                 {/* Chart 1: Spend by Department */}
                 <Card className="flex flex-col justify-between flex-1">
                   <CardContent className="p-6 flex flex-col justify-between flex-1">
-                    <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-                      <h3 className="text-overline text-primary">Spend by Department</h3>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-label text-foreground">Spend by Department</h3>
                       <span className="text-caption font-semibold text-muted-foreground/70">Master Ledger Breakdown</span>
                     </div>
 
@@ -545,9 +526,9 @@ export default function FinanceDashboard() {
                 {/* Chart 2: Reimbursable Trend */}
                 <Card>
                   <CardContent className="p-6">
-                    <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 mb-4 gap-2">
+                    <div className="flex flex-wrap items-center justify-between mb-4 gap-2">
                       <div>
-                        <h3 className="text-overline text-primary">
+                        <h3 className="text-label text-foreground">
                           Reimbursable Trend —{" "}
                           {trendTimeframe === "12M"
                             ? "Last 12 Months"
@@ -626,8 +607,8 @@ export default function FinanceDashboard() {
                 {/* Chart 3: Spend by Expense Type */}
                 <Card>
                   <CardContent className="p-6">
-                    <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-                      <h3 className="text-overline text-primary">Spend by Expense Type</h3>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-label text-foreground">Spend by Expense Type</h3>
                       <span className="text-caption font-semibold text-muted-foreground/70">Expense Categories</span>
                     </div>
 
@@ -681,12 +662,10 @@ export default function FinanceDashboard() {
            ════════════════════════════════════════════════════════════════════ */}
         {activeTab === "data-entry" && (
           <div className="space-y-6">
-            {/* Section Title */}
-            <Card className="border-l-4 border-l-primary">
-              <CardContent className="py-3.5 px-6">
-                <h2 className="text-section uppercase text-foreground">Travel Claims: Data Entry</h2>
-              </CardContent>
-            </Card>
+            <div>
+              <h2 className="text-section text-foreground">Travel Claims</h2>
+              <p className="text-caption text-muted-foreground mt-0.5">Every reimbursement claim in the master ledger.</p>
+            </div>
 
             {/* Filter Toolbar */}
             <Card>
@@ -775,11 +754,11 @@ export default function FinanceDashboard() {
             </Card>
 
             {/* ── Table Container ── */}
-            <Card className="p-0 gap-0 overflow-hidden shadow-raised">
+            <Card className="p-0 gap-0 overflow-hidden">
               <div className="overflow-x-auto min-w-0">
                 <Table className="text-caption">
                   <TableHeader>
-                    <TableRow className="bg-muted/50">
+                    <TableRow>
                       {[
                         "Employee Name",
                         "Employee Code",
@@ -811,29 +790,29 @@ export default function FinanceDashboard() {
                     ) : (
                       filteredClaims.map((claim) => (
                         <TableRow key={claim.id}>
-                          <TableCell className="font-bold text-foreground whitespace-nowrap">{claim.employeeName}</TableCell>
-                          <TableCell className="font-mono text-muted-foreground font-semibold whitespace-nowrap">
+                          <TableCell className="font-medium text-foreground whitespace-nowrap">{claim.employeeName}</TableCell>
+                          <TableCell className="font-mono text-muted-foreground whitespace-nowrap">
                             {claim.employeeCode}
                           </TableCell>
-                          <TableCell className="font-mono font-bold text-primary whitespace-nowrap">
+                          <TableCell className="font-mono text-muted-foreground whitespace-nowrap">
                             {claim.projectCode}
                           </TableCell>
-                          <TableCell className="font-semibold text-foreground whitespace-nowrap">
+                          <TableCell className="text-foreground whitespace-nowrap">
                             {claim.projectName}
                           </TableCell>
-                          <TableCell className="font-semibold text-foreground whitespace-nowrap">
+                          <TableCell className="text-muted-foreground whitespace-nowrap">
                             {claim.department}
                           </TableCell>
                           <TableCell className="text-muted-foreground font-mono whitespace-nowrap">
                             {claim.expenseDate}
                           </TableCell>
-                          <TableCell className="font-semibold text-primary whitespace-nowrap">{claim.expenseType}</TableCell>
-                          <TableCell className="text-foreground whitespace-nowrap">{claim.fromLocation}</TableCell>
-                          <TableCell className="text-foreground whitespace-nowrap">{claim.toLocation}</TableCell>
+                          <TableCell className="text-foreground whitespace-nowrap">{claim.expenseType}</TableCell>
+                          <TableCell className="text-muted-foreground whitespace-nowrap">{claim.fromLocation}</TableCell>
+                          <TableCell className="text-muted-foreground whitespace-nowrap">{claim.toLocation}</TableCell>
                           <TableCell className="text-muted-foreground max-w-[200px] truncate" title={claim.purpose}>
                             {claim.purpose}
                           </TableCell>
-                          <TableCell className="tabular font-mono font-extrabold text-foreground whitespace-nowrap">
+                          <TableCell className="tabular font-mono font-medium text-foreground whitespace-nowrap">
                             ₹{Number(claim.expenseAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
@@ -860,10 +839,10 @@ export default function FinanceDashboard() {
               </div>
 
               {/* Table Footer */}
-              <div className="px-6 py-3 bg-muted border-t border-border flex items-center justify-between text-caption text-muted-foreground font-semibold">
-                <span>PostgreSQL Travel Claims Master Ledger (`travel_claims`)</span>
+              <div className="px-6 py-3 border-t border-border flex items-center justify-between text-caption text-muted-foreground">
+                <span>Travel claims master ledger</span>
                 <span className="font-mono">
-                  Total Reimbursable Displayed: ₹
+                  Total displayed: ₹
                   {filteredClaims.reduce((acc, c) => acc + Number(c.expenseAmount || 0), 0).toLocaleString("en-IN", {
                     minimumFractionDigits: 2,
                   })}
@@ -993,7 +972,7 @@ export default function FinanceDashboard() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Employee Name</Label>
+                <Label className="text-label">Employee Name</Label>
                 <Input
                   type="text"
                   required
@@ -1004,7 +983,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Employee Code</Label>
+                <Label className="text-label">Employee Code</Label>
                 <Input
                   type="text"
                   required
@@ -1015,7 +994,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Project Code</Label>
+                <Label className="text-label">Project Code</Label>
                 <Input
                   type="text"
                   required
@@ -1026,7 +1005,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Project Name</Label>
+                <Label className="text-label">Project Name</Label>
                 <Input
                   type="text"
                   required
@@ -1037,7 +1016,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Department</Label>
+                <Label className="text-label">Department</Label>
                 <Select value={formData.department} onValueChange={(v) => setFormData({ ...formData, department: v })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -1053,7 +1032,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Expense Type</Label>
+                <Label className="text-label">Expense Type</Label>
                 <Select value={formData.expenseType} onValueChange={(v) => setFormData({ ...formData, expenseType: v })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -1069,7 +1048,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">From Location</Label>
+                <Label className="text-label">From Location</Label>
                 <Input
                   type="text"
                   required
@@ -1080,7 +1059,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">To Location</Label>
+                <Label className="text-label">To Location</Label>
                 <Input
                   type="text"
                   required
@@ -1091,7 +1070,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Expense Date</Label>
+                <Label className="text-label">Expense Date</Label>
                 <DatePicker
                   value={formData.expenseDate || null}
                   onChange={(v) => setFormData({ ...formData, expenseDate: v ?? "" })}
@@ -1100,7 +1079,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Expense Amount (₹)</Label>
+                <Label className="text-label">Expense Amount (₹)</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -1113,7 +1092,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Client Billable</Label>
+                <Label className="text-label">Client Billable</Label>
                 <Select
                   value={formData.clientBillable}
                   onValueChange={(v) => setFormData({ ...formData, clientBillable: v as "Yes" | "No" })}
@@ -1129,7 +1108,7 @@ export default function FinanceDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-label uppercase">Purpose of Visit</Label>
+                <Label className="text-label">Purpose of Visit</Label>
                 <Input
                   type="text"
                   required
