@@ -3,6 +3,9 @@ import PageContainer from "../shell/PageContainer";
 import OfferLetterForm from "../OfferLetterForm";
 import OfferLetterOutput from "../OfferLetterOutput";
 import { getOfferLetters, createOfferLetter, OfferLetterData } from "../../services/adminApi";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 
 // Relocated from AdminDashboard.tsx's "Offer Letters" tab — HR-only feature,
 // no longer reachable from the Admin Dashboard.
@@ -34,52 +37,45 @@ export default function OfferLettersHrms() {
     <PageContainer title="Offer Letters">
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-xl font-semibold text-primary">Generated Offer Letters</h2>
-          <button
-            onClick={() => setOfferLetterFormOpen(true)}
-            className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg shadow hover:opacity-90 transition-colors"
-          >
-            + Create Offer Letter
-          </button>
+          <h2 className="text-section text-primary">Generated Offer Letters</h2>
+          <Button onClick={() => setOfferLetterFormOpen(true)}>+ Create Offer Letter</Button>
         </div>
-        <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
+        <div className="bg-card rounded-card shadow-raised border border-border overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-muted-foreground">
-              <thead className="bg-muted border-b border-border text-foreground">
-                <tr>
-                  <th className="px-6 py-4 font-semibold">Candidate Name</th>
-                  <th className="px-6 py-4 font-semibold">Email</th>
-                  <th className="px-6 py-4 font-semibold">Department</th>
-                  <th className="px-6 py-4 font-semibold">Designation</th>
-                  <th className="px-6 py-4 font-semibold">CTC</th>
-                  <th className="px-6 py-4 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="text-caption text-muted-foreground">
+              <TableHeader>
+                <TableRow className="bg-muted">
+                  <TableHead className="text-overline">Candidate Name</TableHead>
+                  <TableHead className="text-overline">Email</TableHead>
+                  <TableHead className="text-overline">Department</TableHead>
+                  <TableHead className="text-overline">Designation</TableHead>
+                  <TableHead className="text-overline">CTC</TableHead>
+                  <TableHead className="text-overline">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {offerLettersLoading ? (
-                  <tr><td colSpan={6} className="px-6 py-4 text-center">Loading...</td></tr>
+                  <TableRow><TableCell colSpan={6} className="py-4 text-center">Loading...</TableCell></TableRow>
                 ) : offerLettersList.length === 0 ? (
-                  <tr><td colSpan={6} className="px-6 py-4 text-center">No offer letters found.</td></tr>
+                  <TableRow><TableCell colSpan={6} className="py-4 text-center">No offer letters found.</TableCell></TableRow>
                 ) : (
                   offerLettersList.map((letter) => (
-                    <tr key={letter.id} className="hover:bg-muted/50 transition-colors">
-                      <td className="px-6 py-4 font-medium text-foreground">{letter.candidate_name}</td>
-                      <td className="px-6 py-4">{letter.candidate_email}</td>
-                      <td className="px-6 py-4">{letter.department}</td>
-                      <td className="px-6 py-4">{letter.designation}</td>
-                      <td className="px-6 py-4">{letter.annual_ctc}</td>
-                      <td className="px-6 py-4">
-                        {letter.sent_status ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-400">Sent</span>
-                        ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 dark:bg-yellow-950 text-yellow-800 dark:text-yellow-400">Pending</span>
-                        )}
-                      </td>
-                    </tr>
+                    <TableRow key={letter.id}>
+                      <TableCell className="font-medium text-foreground">{letter.candidate_name}</TableCell>
+                      <TableCell>{letter.candidate_email}</TableCell>
+                      <TableCell>{letter.department}</TableCell>
+                      <TableCell>{letter.designation}</TableCell>
+                      <TableCell>{letter.annual_ctc}</TableCell>
+                      <TableCell>
+                        <Badge variant={letter.sent_status ? "success" : "warning"}>
+                          {letter.sent_status ? "Sent" : "Pending"}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       </div>

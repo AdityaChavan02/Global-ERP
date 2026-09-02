@@ -5,6 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { getTravelClaims, createTravelClaim, TravelClaimRecord } from "../../services/financeApi";
 
 export default function ReimbursementHrms() {
@@ -130,17 +132,18 @@ export default function ReimbursementHrms() {
                 <label className="block text-sm font-medium mb-1">Project Name</label>
                 <Input name="projectName" value={formData.projectName || ""} onChange={handleChange} />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Client Billable</label>
-                <select 
-                  name="clientBillable" 
-                  value={formData.clientBillable} 
-                  onChange={handleChange}
-                  className="w-full border-border bg-background rounded-md px-3 py-2 text-sm border focus:ring-2 focus:ring-primary outline-none"
+              <div className="space-y-1">
+                <Label className="text-label">Client Billable</Label>
+                <Select
+                  value={formData.clientBillable}
+                  onValueChange={(v) => setFormData({ ...formData, clientBillable: v as "Yes" | "No" })}
                 >
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
-                </select>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Yes">Yes</SelectItem>
+                    <SelectItem value="No">No</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="col-span-full mt-4 flex justify-end">
                 <Button type="submit">Submit Claim</Button>

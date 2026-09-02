@@ -118,7 +118,7 @@ export default function MyPayslips() {
     return (
       <PageContainer title="My Payslips">
         <Card className="border-border max-w-2xl">
-          <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
+          <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
@@ -130,7 +130,7 @@ export default function MyPayslips() {
     <PageContainer title="My Payslips">
       <Card className="border-border">
         <CardContent className="pt-6">
-          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Current &amp; Past Payslips</div>
+          <div className="text-overline mb-4">Current &amp; Past Payslips</div>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
