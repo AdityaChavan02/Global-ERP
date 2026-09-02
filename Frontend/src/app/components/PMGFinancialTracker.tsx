@@ -1,7 +1,12 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { RightClickFlag } from "./ui/RightClickFlag";
 import { getCurrentUser } from "../utils/auth";
-import { BarChart3, CheckCircle2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { BarChart3, CheckCircle2, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Card, CardContent } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Badge } from "./ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 const CRORE = 10_000_000;
 
@@ -76,12 +81,12 @@ const toRupees = (crores: string) => {
 
 const inputValue = (amount: number) => (amount ? toCrores(amount).toString() : "");
 
-const statusStyle: Record<TrackerStatus, string> = {
-  "On Track": "bg-emerald-100 text-emerald-700",
-  Attention: "bg-amber-100 text-amber-700",
-  Blocked: "bg-rose-100 text-rose-700",
-  "At Risk": "bg-rose-100 text-rose-700",
-  "At risk": "bg-rose-100 text-rose-700",
+const statusBadge: Record<TrackerStatus, "success" | "warning" | "critical"> = {
+  "On Track": "success",
+  Attention: "warning",
+  Blocked: "critical",
+  "At Risk": "critical",
+  "At risk": "critical",
 };
 
 export default function PMGFinancialTracker() {
@@ -290,8 +295,8 @@ export default function PMGFinancialTracker() {
       step="0.01"
       defaultValue={inputValue(amountFor(entry, metric, month.key))}
       onBlur={(event) => saveMonthlyAmount(entry, metric, month.key, event.target.value, month.isActual)}
-      className={`w-20 rounded-lg border px-2 py-1.5 text-right font-mono text-xs font-bold outline-none transition focus:ring-2 focus:ring-primary/20 ${
-        month.isActual ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-border bg-card text-foreground"
+      className={`w-20 rounded-field border px-2 py-1.5 text-right font-mono text-caption font-semibold outline-none transition focus:ring-2 focus:ring-primary/20 ${
+        month.isActual ? "border-good/40 bg-good-soft text-good" : "border-border bg-card text-foreground"
       }`}
       aria-label={`${entry.projectName} ${metric} ${month.label} amount in crores`}
     />
@@ -303,64 +308,64 @@ export default function PMGFinancialTracker() {
       portfolioEntries.reduce((sum, entry) => sum + amountFor(entry, metric, month), 0);
 
     return (
-      <section key={portfolio} className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <section key={portfolio} className="overflow-hidden rounded-card border border-border bg-card shadow-flat">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h3 className="text-sm font-black uppercase tracking-wide text-foreground">{portfolio} Portfolio</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">Values are entered and displayed in ₹ Cr; zero values remain blank, matching the workbook.</p>
+            <h3 className="text-overline text-foreground">{portfolio} Portfolio</h3>
+            <p className="mt-0.5 text-caption text-muted-foreground">Values are entered and displayed in ₹ Cr; zero values remain blank, matching the workbook.</p>
           </div>
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-primary">{portfolioEntries.length} projects</span>
+          <Badge variant="secondary">{portfolioEntries.length} projects</Badge>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-[1500px] w-full border-collapse text-left text-xs">
+          <table className="min-w-[1500px] w-full border-collapse text-left text-caption">
             <thead className="bg-primary text-primary-foreground">
               <tr className="uppercase tracking-wider">
-                <th rowSpan={2} className="border-r border-card/20 px-3 py-3">Project</th>
-                <th rowSpan={2} className="border-r border-card/20 px-3 py-3">Location</th>
-                <th rowSpan={2} className="border-r border-card/20 px-3 py-3 text-right">Opening Order</th>
-                <th colSpan={MONTHS.length} className="border-r border-card/20 px-3 py-2 text-center">Billing</th>
-                <th colSpan={MONTHS.length} className="border-r border-card/20 px-3 py-2 text-center">Collection</th>
-                <th rowSpan={2} className="border-r border-card/20 px-3 py-3 text-right">Current Open Order</th>
-                <th rowSpan={2} className="border-r border-card/20 px-3 py-3">Status</th>
+                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3">Project</th>
+                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3">Location</th>
+                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3 text-right">Opening Order</th>
+                <th colSpan={MONTHS.length} className="border-r border-primary-foreground/20 px-3 py-2 text-center">Billing</th>
+                <th colSpan={MONTHS.length} className="border-r border-primary-foreground/20 px-3 py-2 text-center">Collection</th>
+                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3 text-right">Current Open Order</th>
+                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3">Status</th>
                 <th rowSpan={2} className="px-3 py-3 text-right">Actions</th>
               </tr>
-              <tr className="border-t border-card/20">
+              <tr className="border-t border-primary-foreground/20">
                 {MONTHS.map((month) => (
-                  <th key={`billing-${month.key}`} className="min-w-24 border-r border-card/20 px-2 py-2 text-center">
-                    {month.label}{month.isActual && <span className="ml-1 text-caption text-emerald-200">ACTUAL</span>}
+                  <th key={`billing-${month.key}`} className="min-w-24 border-r border-primary-foreground/20 px-2 py-2 text-center">
+                    {month.label}{month.isActual && <span className="ml-1 text-caption text-good-soft">ACTUAL</span>}
                   </th>
                 ))}
                 {MONTHS.map((month) => (
-                  <th key={`collection-${month.key}`} className="min-w-24 border-r border-card/20 px-2 py-2 text-center">
-                    {month.label}{month.isActual && <span className="ml-1 text-caption text-emerald-200">ACTUAL</span>}
+                  <th key={`collection-${month.key}`} className="min-w-24 border-r border-primary-foreground/20 px-2 py-2 text-center">
+                    {month.label}{month.isActual && <span className="ml-1 text-caption text-good-soft">ACTUAL</span>}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {portfolioEntries.map((entry, index) => (
-                <tr key={entry.id} className="hover:bg-blue-50/30">
-                  <td className="px-3 py-3 font-bold text-foreground">
+                <tr key={entry.id} className="hover:bg-muted/40">
+                  <td className="px-3 py-3 font-semibold text-foreground">
                     <span className="mr-2 font-mono text-caption text-muted-foreground/70">{index + 1}</span>{entry.projectName}
                     {entry.projectId && <span className="mt-0.5 block font-mono text-caption text-primary">{entry.projectId}</span>}
                   </td>
                   <td className="px-3 py-3 text-muted-foreground">{entry.location || "—"}</td>
-                  <td className="px-3 py-3 text-right font-mono font-bold text-foreground">{formatCrores(entry.openingOrder)}</td>
+                  <td className="px-3 py-3 text-right font-mono font-semibold text-foreground">{formatCrores(entry.openingOrder)}</td>
                   {MONTHS.map((month) => <td key={`billing-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Billing", month)}</td>)}
                   {MONTHS.map((month) => <td key={`collection-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Collection", month)}</td>)}
-                  <td className="px-3 py-3 text-right font-mono font-bold text-primary">
+                  <td className="px-3 py-3 text-right font-mono font-semibold text-primary">
                     {formatCrores(entry.currentOpenOrder)}
                     {entry.balanceAsOf && <span className="mt-0.5 block text-caption font-medium text-muted-foreground/70">as of {entry.balanceAsOf}</span>}
                   </td>
-                  <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-caption font-bold ${statusStyle[entry.status] || statusStyle["On Track"]}`}>{entry.status}</span></td>
+                  <td className="px-3 py-3"><Badge variant={statusBadge[entry.status] || statusBadge["On Track"]}>{entry.status}</Badge></td>
                   <td className="px-3 py-3 text-right">
-                    {!isPmg && <button onClick={() => openEditEntry(entry)} className="mr-1 rounded p-1 text-muted-foreground/70 hover:bg-blue-50 hover:text-blue-700" aria-label={`Edit ${entry.projectName}`}><Pencil className="h-4 w-4" /></button>}
-                    {!isPmg && <button onClick={() => deleteEntry(entry)} className="rounded p-1 text-muted-foreground/70 hover:bg-rose-50 hover:text-rose-700" aria-label={`Delete ${entry.projectName}`}><Trash2 className="h-4 w-4" /></button>}
+                    {!isPmg && <button onClick={() => openEditEntry(entry)} className="mr-1 rounded-field p-1 text-muted-foreground/70 hover:bg-muted hover:text-primary" aria-label={`Edit ${entry.projectName}`}><Pencil className="h-4 w-4" /></button>}
+                    {!isPmg && <button onClick={() => deleteEntry(entry)} className="rounded-field p-1 text-muted-foreground/70 hover:bg-crit-soft hover:text-crit" aria-label={`Delete ${entry.projectName}`}><Trash2 className="h-4 w-4" /></button>}
                   </td>
                 </tr>
               ))}
             </tbody>
-            <tfoot className="border-t-2 border-primary bg-blue-50/60 font-black text-primary">
+            <tfoot className="border-t-2 border-primary bg-muted/60 font-semibold text-primary">
               <tr>
                 <td colSpan={3} className="px-3 py-3 text-right uppercase tracking-wide">Total Amount</td>
                 {MONTHS.map((month) => <td key={`billing-total-${month.key}`} className="px-2 py-3 text-center font-mono">{formatCrores(portfolioTotals("Billing", month.key))}</td>)}
@@ -377,63 +382,95 @@ export default function PMGFinancialTracker() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-black uppercase tracking-wide text-foreground"><BarChart3 className="h-5 w-5 text-primary" /> Billing & Collection Tracker</h2>
-            <p className="mt-1 max-w-3xl text-xs text-muted-foreground">Excel-equivalent PMG tracker. Billing and collection values are stored in INR and automatically converted to crores for reporting.</p>
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+            <div>
+              <h2 className="flex items-center gap-2 text-section text-foreground"><BarChart3 className="h-5 w-5 text-primary" /> Billing &amp; Collection Tracker</h2>
+              <p className="mt-1 max-w-3xl text-caption text-muted-foreground">Excel-equivalent PMG tracker. Billing and collection values are stored in INR and automatically converted to crores for reporting.</p>
+            </div>
+            <Button onClick={openNewEntry} className="shrink-0"><Plus className="h-4 w-4" /> Add Project</Button>
           </div>
-          <button onClick={openNewEntry} className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90"><Plus className="h-4 w-4" /> Add Project</button>
-        </div>
-        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-blue-100 bg-blue-50 p-4"><p className="text-caption font-bold uppercase tracking-wider text-blue-700">Billing projection</p><p className="mt-1 text-xl font-black text-primary">{formatCrores(totals.billing)}</p></div>
-          <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4"><p className="text-caption font-bold uppercase tracking-wider text-emerald-700">Collection projection</p><p className="mt-1 text-xl font-black text-emerald-700">{formatCrores(totals.collection)}</p></div>
-          <div className="rounded-xl border border-amber-100 bg-amber-50 p-4"><p className="text-caption font-bold uppercase tracking-wider text-amber-700">Current open order</p><p className="mt-1 text-xl font-black text-amber-800">{formatCrores(totals.currentOpenOrder)}</p></div>
-        </div>
-      </section>
+          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="rounded-card border border-primary/20 bg-primary/5 p-4"><p className="text-overline text-primary">Billing projection</p><p className="mt-1 text-metric text-primary">{formatCrores(totals.billing)}</p></div>
+            <div className="rounded-card border border-good/20 bg-good-soft p-4"><p className="text-overline text-good">Collection projection</p><p className="mt-1 text-metric text-good">{formatCrores(totals.collection)}</p></div>
+            <div className="rounded-card border border-warn/20 bg-warn-soft p-4"><p className="text-overline text-warn">Current open order</p><p className="mt-1 text-metric text-warn">{formatCrores(totals.currentOpenOrder)}</p></div>
+          </div>
+        </CardContent>
+      </Card>
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center text-sm font-medium text-muted-foreground">Loading financial tracker…</div>
+        <div className="rounded-card border border-border bg-card px-6 py-12 text-center text-body font-medium text-muted-foreground">Loading financial tracker…</div>
       ) : entries.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+        <div className="rounded-card border border-dashed border-border bg-card px-6 py-14 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-primary" />
-          <h3 className="mt-3 text-sm font-black uppercase tracking-wide text-foreground">Ready for your workbook data</h3>
-          <p className="mx-auto mt-1 max-w-lg text-xs text-muted-foreground">Add each project once, then fill in its monthly Billing and Collection values in crores. Portfolio totals and grand reporting update automatically.</p>
-          <button onClick={openNewEntry} className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"><Plus className="h-4 w-4" /> Add first project</button>
+          <h3 className="mt-3 text-section text-foreground">Ready for your workbook data</h3>
+          <p className="mx-auto mt-1 max-w-lg text-caption text-muted-foreground">Add each project once, then fill in its monthly Billing and Collection values in crores. Portfolio totals and grand reporting update automatically.</p>
+          <Button onClick={openNewEntry} className="mt-4"><Plus className="h-4 w-4" /> Add first project</Button>
         </div>
       ) : (
         <div className="space-y-6">{portfolios.map(renderPortfolio)}</div>
       )}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl">
-            <div className="flex items-center justify-between bg-primary p-5 text-primary-foreground"><h3 className="text-base font-bold">{editingEntry ? "Edit Financial Tracker Project" : "Add Financial Tracker Project"}</h3><button onClick={() => setIsModalOpen(false)} className="rounded p-1 hover:bg-card/10" aria-label="Close"><X className="h-5 w-5" /></button></div>
-            <form onSubmit={saveEntry} className="space-y-4 p-6">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-foreground md:col-span-2">Existing PMG Project<select value={draft.projectId} onChange={(event) => selectExistingProject(event.target.value)} disabled={projectsLoading} className="mt-1.5 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-wait disabled:bg-muted"><option value="">{projectsLoading ? "Loading PMG projects…" : "Select a project created in PMG"}</option>{draft.projectId && !projectOptions.some((project) => project.projectId === draft.projectId) && <option value={draft.projectId}>{draft.projectId} — {draft.projectName} (not in current PMG list)</option>}{projectOptions.map((project) => <option key={project.projectId} value={project.projectId}>{project.projectId} — {project.projectName}</option>)}</select><span className="mt-1 block font-normal text-muted-foreground">Project ID and name are taken directly from PMG Create Project.</span></label>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-foreground">Project ID<input value={draft.projectId} readOnly className="mt-1.5 w-full cursor-not-allowed rounded-xl border border-border bg-muted px-3 py-2.5 text-sm font-medium text-muted-foreground outline-none" /></label>
-                <label className="text-xs font-bold text-foreground">Portfolio<input value={draft.portfolio} onChange={(event) => setDraft({ ...draft, portfolio: event.target.value })} className="mt-1.5 w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" placeholder="Design or Guyana" required /></label>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-foreground">Project Name<input value={draft.projectName} readOnly className="mt-1.5 w-full cursor-not-allowed rounded-xl border border-border bg-muted px-3 py-2.5 text-sm font-medium text-muted-foreground outline-none" required /></label>
-                <label className="text-xs font-bold text-foreground">Location<input value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} className="mt-1.5 w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-foreground">Opening Order (₹ Cr)<input type="number" min="0" step="0.01" value={draft.openingOrderCr} onChange={(event) => setDraft({ ...draft, openingOrderCr: event.target.value })} className="mt-1.5 w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
-                <label className="text-xs font-bold text-foreground">Current Open Order (₹ Cr)<input type="number" min="0" step="0.01" value={draft.currentOpenOrderCr} onChange={(event) => setDraft({ ...draft, currentOpenOrderCr: event.target.value })} className="mt-1.5 w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <label className="text-xs font-bold text-foreground">Balance As Of<input type="date" value={draft.balanceAsOf} onChange={(event) => setDraft({ ...draft, balanceAsOf: event.target.value })} className="mt-1.5 w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/20" /></label>
-                <label className="text-xs font-bold text-foreground">Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as TrackerStatus })} className="mt-1.5 w-full rounded-xl border border-border px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-primary/20"><option>On Track</option><option>Attention</option><option>Blocked</option><option>At risk</option></select></label>
-              </div>
-              <div className="flex justify-end gap-3 border-t border-border pt-4"><button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-muted">Cancel</button><button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : editingEntry ? "Save Changes" : "Create Project"}</button></div>
-            </form>
-          </div>
-        </div>
-      )}
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingEntry ? "Edit Financial Tracker Project" : "Add Financial Tracker Project"}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={saveEntry} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="text-label text-foreground md:col-span-2">
+                Existing PMG Project
+                <Select value={draft.projectId} onValueChange={selectExistingProject} disabled={projectsLoading}>
+                  <SelectTrigger className="mt-1.5 w-full">
+                    <SelectValue placeholder={projectsLoading ? "Loading PMG projects…" : "Select a project created in PMG"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {draft.projectId && !projectOptions.some((project) => project.projectId === draft.projectId) && (
+                      <SelectItem value={draft.projectId}>{draft.projectId} — {draft.projectName} (not in current PMG list)</SelectItem>
+                    )}
+                    {projectOptions.map((project) => (
+                      <SelectItem key={project.projectId} value={project.projectId}>{project.projectId} — {project.projectName}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="mt-1 block font-normal text-muted-foreground">Project ID and name are taken directly from PMG Create Project.</span>
+              </label>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="text-label text-foreground">Project ID<Input value={draft.projectId} readOnly className="mt-1.5 cursor-not-allowed bg-muted text-muted-foreground" /></label>
+              <label className="text-label text-foreground">Portfolio<Input value={draft.portfolio} onChange={(event) => setDraft({ ...draft, portfolio: event.target.value })} className="mt-1.5" placeholder="Design or Guyana" required /></label>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="text-label text-foreground">Project Name<Input value={draft.projectName} readOnly className="mt-1.5 cursor-not-allowed bg-muted text-muted-foreground" required /></label>
+              <label className="text-label text-foreground">Location<Input value={draft.location} onChange={(event) => setDraft({ ...draft, location: event.target.value })} className="mt-1.5" /></label>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="text-label text-foreground">Opening Order (₹ Cr)<Input type="number" min="0" step="0.01" value={draft.openingOrderCr} onChange={(event) => setDraft({ ...draft, openingOrderCr: event.target.value })} className="mt-1.5" /></label>
+              <label className="text-label text-foreground">Current Open Order (₹ Cr)<Input type="number" min="0" step="0.01" value={draft.currentOpenOrderCr} onChange={(event) => setDraft({ ...draft, currentOpenOrderCr: event.target.value })} className="mt-1.5" /></label>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="text-label text-foreground">Balance As Of<Input type="date" value={draft.balanceAsOf} onChange={(event) => setDraft({ ...draft, balanceAsOf: event.target.value })} className="mt-1.5" /></label>
+              <label className="text-label text-foreground">
+                Status
+                <Select value={draft.status} onValueChange={(v) => setDraft({ ...draft, status: v as TrackerStatus })}>
+                  <SelectTrigger className="mt-1.5 w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="On Track">On Track</SelectItem>
+                    <SelectItem value="Attention">Attention</SelectItem>
+                    <SelectItem value="Blocked">Blocked</SelectItem>
+                    <SelectItem value="At risk">At risk</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={saving}><Save className="h-4 w-4" />{saving ? "Saving…" : editingEntry ? "Save Changes" : "Create Project"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
