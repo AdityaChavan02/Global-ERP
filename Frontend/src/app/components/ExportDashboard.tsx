@@ -30,6 +30,8 @@ import ActivityTimeline from './ActivityTimeline';
 import { OCEAN_CHARGE_HEADS, AIR_CHARGE_HEADS, PL_CHARGE_HEADS, WH_CHARGE_HEADS } from "../utils/ExportChargeHeads";
 import { printComparisonReport } from "../utils/ExportComparisonReportPdf";
 import { notify } from "./ui/notify";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "./ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import {
     sendExportVendorRegistrationLinks,
 } from "../services/formSubmissionApi";
@@ -2718,28 +2720,28 @@ function Panel({ title, action, children }: { title: string; action?: React.Reac
 
 function DataTable({ title, headers, rows, empty, loading }: { title: string; headers: string[]; rows: React.ReactNode[][]; empty: string; loading: boolean }) {
     return (
-        <section className="overflow-hidden rounded-card border border-border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-card border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
-                <h2 className="text-base font-semibold text-foreground">{title}</h2>
-                <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">{rows.length} total</span>
+                <h2 className="text-section text-foreground">{title}</h2>
+                <span className="text-caption text-muted-foreground">{rows.length} total</span>
             </div>
             <div className="overflow-x-auto min-w-0">
-                <table className="w-full text-sm">
-                    <thead className="bg-primary text-primary-foreground">
-                        <tr>{headers.map((header) => <th key={header} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">{header}</th>)}</tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                <Table>
+                    <TableHeader>
+                        <TableRow>{headers.map((header) => <TableHead key={header}>{header}</TableHead>)}</TableRow>
+                    </TableHeader>
+                    <TableBody>
                         {loading ? (
-                            <tr><td colSpan={headers.length} className="px-4 py-8 text-center text-muted-foreground/70">Loading...</td></tr>
+                            <TableRow><TableCell colSpan={headers.length} className="px-4 py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
                         ) : rows.length === 0 ? (
-                            <tr><td colSpan={headers.length} className="px-4 py-8 text-center text-muted-foreground/70">{empty}</td></tr>
+                            <TableRow><TableCell colSpan={headers.length} className="px-4 py-8 text-center text-muted-foreground">{empty}</TableCell></TableRow>
                         ) : rows.map((row, rowIndex) => (
-                            <tr key={rowIndex} className="hover:bg-muted">
-                                {row.map((cell, cellIndex) => <td key={cellIndex} className="px-4 py-3 align-top text-foreground">{cell}</td>)}
-                            </tr>
+                            <TableRow key={rowIndex}>
+                                {row.map((cell, cellIndex) => <TableCell key={cellIndex} className="px-4 py-3 align-top whitespace-normal text-foreground">{cell}</TableCell>)}
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
         </section>
     );
@@ -2792,20 +2794,20 @@ function ReviewTable({ title, rows }: { title: string; rows: any }) {
                 <p className="px-4 py-4 text-sm text-muted-foreground/70">No information submitted.</p>
             ) : (
                 <div className="overflow-x-auto min-w-0">
-                    <table className="w-full text-sm">
-                        <thead className="bg-card text-muted-foreground">
-                            <tr>{headers.map((header) => <th key={header} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">{prettifyKey(header)}</th>)}</tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>{headers.map((header) => <TableHead key={header}>{prettifyKey(header)}</TableHead>)}</TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {safeRows.map((row, i) => (
-                                <tr key={i} className="hover:bg-muted">
+                                <TableRow key={i}>
                                     {headers.map((header) => (
-                                        <td key={header} className="px-4 py-3 text-foreground">{displayValue(row[header])}</td>
+                                        <TableCell key={header} className="px-4 py-3 whitespace-normal text-foreground">{displayValue(row[header])}</TableCell>
                                     ))}
-                                </tr>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             )}
         </section>
@@ -2814,21 +2816,18 @@ function ReviewTable({ title, rows }: { title: string; rows: any }) {
 
 function Modal({ title, subtitle, onClose, action, children }: { title: string; subtitle?: string; onClose: () => void; action?: React.ReactNode; children: React.ReactNode }) {
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-card bg-card shadow-2xl">
-                <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+            <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto p-0 gap-0">
+                <DialogHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b border-border px-6 py-4 pr-12 text-left">
                     <div>
-                        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-                        {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+                        <DialogTitle className="text-section">{title}</DialogTitle>
+                        {subtitle && <p className="text-caption text-muted-foreground mt-0.5">{subtitle}</p>}
                     </div>
-                    <div className="flex items-center gap-3">
-                        {action}
-                        <button onClick={onClose} className="text-2xl leading-none text-muted-foreground/70 hover:text-foreground">x</button>
-                    </div>
-                </div>
+                    {action && <div className="flex items-center gap-3">{action}</div>}
+                </DialogHeader>
                 <div className="space-y-5 p-6">{children}</div>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
