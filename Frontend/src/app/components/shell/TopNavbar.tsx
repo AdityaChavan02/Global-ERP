@@ -14,7 +14,7 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={onToggleCopilot}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-field text-label transition-colors duration-fast ${
             copilotOpen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"
           }`}
         >

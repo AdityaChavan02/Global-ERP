@@ -16,9 +16,9 @@ function greetingForHour(hour: number): string {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  "On Track": "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900",
-  "At Risk": "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900",
-  Delayed: "bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-900",
+  "On Track": "bg-good-soft text-good border-transparent",
+  "At Risk": "bg-warn-soft text-warn border-transparent",
+  Delayed: "bg-crit-soft text-crit border-transparent",
 };
 
 const leaveChartConfig: ChartConfig = {
@@ -68,14 +68,14 @@ function AttendanceKpiCard({
     <Card className="border-border">
       <CardContent className="pt-6">
         <div className="flex items-start justify-between mb-2">
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${color}`}>{icon}</div>
-          <span className="text-xs font-medium text-muted-foreground">{pct}%</span>
+          <div className={`w-9 h-9 rounded-field flex items-center justify-center ${color}`}>{icon}</div>
+          <span className="text-caption text-muted-foreground">{pct}%</span>
         </div>
-        <div className="text-2xl font-bold text-foreground">
+        <div className="text-metric text-foreground">
           {count}
-          <span className="text-sm font-normal text-muted-foreground"> / {total}</span>
+          <span className="text-caption font-normal text-muted-foreground"> / {total}</span>
         </div>
-        <div className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mt-0.5">{label}</div>
+        <div className="text-overline text-muted-foreground mt-0.5">{label}</div>
         <div className="w-full h-1.5 rounded-full bg-secondary mt-3 overflow-hidden">
           <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
         </div>
@@ -197,10 +197,10 @@ export default function DashboardHome() {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">
+        <h1 className="text-page-title text-foreground">
           {greetingForHour(hour)}, {user?.name?.split(" ")[0] ?? "there"}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">Here's what's happening across your work today.</p>
+        <p className="text-body text-muted-foreground mt-1">Here's what's happening across your work today.</p>
       </div>
 
 
@@ -208,7 +208,7 @@ export default function DashboardHome() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="border-border lg:col-span-2">
           <CardContent className="pt-6">
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Leave Balance</div>
+            <div className="text-overline text-muted-foreground mb-4">Leave Balance</div>
             {chartData.length === 0 ? (
               <div className="text-sm text-muted-foreground py-10 text-center">No leave balance data yet.</div>
             ) : (
@@ -227,11 +227,11 @@ export default function DashboardHome() {
 
         <Card className="border-border">
           <CardContent className="pt-6">
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Pending Critical Work</div>
+            <div className="text-overline text-muted-foreground mb-4">Pending Critical Work</div>
             {loadingActivity && <div className="text-sm text-muted-foreground py-6 text-center">Loading…</div>}
             {!loadingActivity && (
               <div className="space-y-3">
-                <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-lg border border-border hover:border-primary/40 transition-colors">
+                <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
                   <CalendarClock size={18} className="text-muted-foreground shrink-0" />
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-foreground">My pending leave</div>
@@ -239,7 +239,7 @@ export default function DashboardHome() {
                   </div>
                 </Link>
                 {hrOrAdmin && (
-                  <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-lg border border-border hover:border-primary/40 transition-colors">
+                  <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
                     <ClipboardCheck size={18} className="text-muted-foreground shrink-0" />
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-foreground">Approvals waiting on you</div>
@@ -256,12 +256,12 @@ export default function DashboardHome() {
       {user?.department_id && (
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-lg font-semibold text-foreground">{user.department_id} Analytics</h2>
+            <h2 className="text-section text-foreground">{user.department_id} Analytics</h2>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="border-border">
               <CardContent className="pt-6">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Output Trend</div>
+                <div className="text-overline text-muted-foreground mb-4">Output Trend</div>
                 <ChartContainer config={departmentPerformanceConfig} className="h-[300px] w-full">
                   <AreaChart data={departmentOutputData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                     <defs>
@@ -288,7 +288,7 @@ export default function DashboardHome() {
 
             <Card className="border-border">
               <CardContent className="pt-6">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Resource Allocation</div>
+                <div className="text-overline text-muted-foreground mb-4">Resource Allocation</div>
                 <ChartContainer config={resourceAllocationConfig} className="h-[300px] w-full">
                   <PieChart>
                     <ChartTooltip content={<ChartTooltipContent />} />
@@ -309,7 +309,7 @@ export default function DashboardHome() {
       <div>
         <div className="flex items-center gap-2 mb-4">
           <FolderKanban size={18} className="text-muted-foreground" />
-          <h2 className="text-lg font-semibold text-foreground">My Projects</h2>
+          <h2 className="text-section text-foreground">My Projects</h2>
         </div>
         {projectsLoading && <div className="text-sm text-muted-foreground py-6">Loading…</div>}
         {!projectsLoading && projects.length === 0 && (

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 import { SidebarProvider } from "../ui/sidebar";
 import TopNavbar from "./TopNavbar";
 import LeftSidebar from "./LeftSidebar";
@@ -7,6 +7,7 @@ import CopilotPanel from "./CopilotPanel";
 
 export default function AppShell() {
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const location = useLocation();
 
   return (
     <SidebarProvider defaultOpen className="h-screen w-full overflow-hidden bg-background">
@@ -16,7 +17,9 @@ export default function AppShell() {
           <TopNavbar copilotOpen={copilotOpen} onToggleCopilot={() => setCopilotOpen((v) => !v)} />
           <div className="flex-1 min-h-0 flex overflow-hidden">
             <main className="flex-1 min-w-0 overflow-y-auto">
-              <Outlet />
+              <div key={location.pathname} className="route-enter min-h-full">
+                <Outlet />
+              </div>
             </main>
             <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />
           </div>

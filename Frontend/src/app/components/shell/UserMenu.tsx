@@ -18,7 +18,7 @@ export default function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold text-primary-foreground bg-primary hover:opacity-90 transition-opacity"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-label text-primary-foreground bg-primary hover:opacity-90 transition-opacity"
           aria-label="Account menu"
         >
           {getUserInitials(user?.name)}
@@ -26,8 +26,8 @@ export default function UserMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>
-          <div className="text-sm font-medium text-foreground">{user?.name ?? "Account"}</div>
-          <div className="text-xs text-muted-foreground font-normal mt-0.5">{user?.email}</div>
+          <div className="text-label text-foreground">{user?.name ?? "Account"}</div>
+          <div className="text-caption text-muted-foreground font-normal mt-0.5">{user?.email}</div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => navigate("/chat")}>

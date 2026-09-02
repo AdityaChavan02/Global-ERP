@@ -56,7 +56,7 @@ export default function GlobalSearch() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 w-full max-w-sm px-3 py-2 rounded-lg border border-border bg-input-background text-sm text-muted-foreground hover:border-primary/40 transition-colors"
+        className="flex items-center gap-2 w-full max-w-sm px-3 py-2 rounded-field border border-border bg-input-background text-body text-muted-foreground hover:border-primary/40 transition-colors"
       >
         <Search size={15} />
         <span className="flex-1 text-left">Search features, employees…</span>
@@ -73,7 +73,7 @@ export default function GlobalSearch() {
                 <CommandItem key={emp.EMPNO} onSelect={() => go(`/employee/${encodeURIComponent(emp.EMPNO)}`)}>
                   <UserIcon size={14} />
                   <span>{emp.name}</span>
-                  <span className="ml-auto text-xs text-muted-foreground font-mono">{emp.EMPNO}</span>
+                  <span className="ml-auto text-caption text-muted-foreground font-mono">{emp.EMPNO}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

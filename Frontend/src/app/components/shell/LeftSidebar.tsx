@@ -221,7 +221,7 @@ export default function LeftSidebar() {
         )}
         <button
           onClick={() => setCollapsed((v) => !v)}
-          className="p-1.5 rounded-lg text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors shrink-0"
+          className="p-1.5 rounded-field text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors shrink-0"
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
@@ -292,13 +292,13 @@ export default function LeftSidebar() {
       </SidebarContent>
 
       <div className={`mt-auto p-3 border-t border-sidebar-border flex items-center gap-2.5 ${collapsed ? "justify-center" : ""}`}>
-        <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-primary-foreground bg-primary shrink-0">
+        <div className="w-8 h-8 rounded-full flex items-center justify-center text-overline text-primary-foreground bg-primary shrink-0">
           {getUserInitials(user?.name)}
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <div className="text-sm font-medium text-sidebar-foreground truncate">{user?.name ?? "User"}</div>
-            <div className="text-xs text-muted-foreground truncate">{user?.email}</div>
+            <div className="text-label text-sidebar-foreground truncate">{user?.name ?? "User"}</div>
+            <div className="text-caption text-muted-foreground truncate">{user?.email}</div>
           </div>
         )}
       </div>

@@ -59,11 +59,11 @@ export default function NotificationBell() {
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
-        <div className="px-4 py-3 border-b border-border font-medium text-sm text-foreground">Notifications</div>
+        <div className="px-4 py-3 border-b border-border text-label text-foreground">Notifications</div>
         <div className="max-h-96 overflow-y-auto">
-          {loading && <div className="px-4 py-6 text-sm text-muted-foreground text-center">Loading…</div>}
+          {loading && <div className="px-4 py-6 text-body text-muted-foreground text-center">Loading…</div>}
           {!loading && notifications.length === 0 && (
-            <div className="px-4 py-6 text-sm text-muted-foreground text-center">You're all caught up.</div>
+            <div className="px-4 py-6 text-body text-muted-foreground text-center">You're all caught up.</div>
           )}
           {!loading &&
             notifications.map((n) => (
@@ -75,10 +75,10 @@ export default function NotificationBell() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-medium text-foreground">{n.title}</span>
+                  <span className="text-label text-foreground">{n.title}</span>
                   {!n.readAt && <span className="mt-1 h-2 w-2 rounded-full bg-primary shrink-0" />}
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">{n.body}</p>
+                <p className="text-caption text-muted-foreground mt-0.5">{n.body}</p>
               </button>
             ))}
         </div>
