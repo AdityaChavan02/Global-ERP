@@ -16,12 +16,13 @@ Shipped to main:
   raw SQL onto Prisma model methods (0cd2db3).
 - Clean-aesthetic redesign (look/feel only, no layout change): Login
   (bebb04f), Finance (bac27bd), PMG War Room (5a0ef98), Export
-  (76e9e97). Method: strip decorative chrome — accent-bar cards / boxed
+  (76e9e97), Vendor Management (dba695e — also its first colour
+  codemod). Method: strip decorative chrome — accent-bar cards / boxed
   uppercase font-black titles / navy bg-primary header bars -> bg-card
   header + plain text-section/text-label headings, filled-pill tabs +
   badge chips -> underline tabs, font-bold/text-primary on every cell
   -> one medium column + muted rest, drop shadow-sm, de-jargon copy.
-  NEXT: Vendor Management / Admin / HRMS screens.
+  NEXT: Admin / HRMS screens.
 - ExportDashboard: colour+radius token pass (864ff01); DataTable/
   ReviewTable -> `<Table>`, shared Modal -> `<Dialog>` (4f92276). STILL
   deferred: 27 native `<select>`, the 4 standalone inline modals.
