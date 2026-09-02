@@ -1264,6 +1264,7 @@ model PmgProject {
   // (not the uuid `id`), matching how the tables were already linked by
   // string before FKs existed.
   accessGrants        PmgProjectAccess[]
+  departmentScopes    PmgProjectDepartmentScope[]
   assignments         PmgProjectAssignment[]
   scrumTasks          PmgScrumTask[]
   premortems          PmgPremortem[]
@@ -1296,6 +1297,30 @@ model PmgProjectAccess {
   @@unique([projectId, employeeId])
   @@index([employeeId, projectId, isActive])
   @@map("pmg_project_access")
+}
+
+// Which design sub-departments a project is "in scope" for. Set by PMG at
+// project creation (all five checked by default) and editable afterwards.
+// A row present = that department sees and works this project's design
+// records (pmg_deliverables + siblings). No row = the department is out of
+// scope: it never sees the project, and PMG's tracking table greys the
+// department's columns. For Mechanical, `subDisciplines` narrows to the
+// checked bands (General | ELV | FireFighting | Instrumentation | Utility);
+// an empty array means every band. RLS keys off this via
+// rls.project_dept_in_scope().
+model PmgProjectDepartmentScope {
+  id             String     @id @default(uuid())
+  projectId      String     @map("project_id")
+  project        PmgProject @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: Cascade)
+  department     String // 'Architecture' | 'Structural' | 'Mechanical' | 'Electrical' | 'PHE&FF'
+  subDisciplines String[]   @default([]) @map("sub_disciplines")
+  createdBy      String?    @map("created_by")
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+
+  @@unique([projectId, department])
+  @@index([projectId])
+  @@map("pmg_project_department_scope")
 }
 
 // Which employees are staffed on which project, for the dashboard's "my

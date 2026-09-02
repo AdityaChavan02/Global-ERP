@@ -35,6 +35,40 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null): boolean => {
 
 const bypassPrisma = new PrismaClient();
 
+// The five design drawing-register departments (values match
+// pmg_deliverables.department) and Mechanical's sub-discipline bands.
+// Kept in sync with Frontend/src/app/constants/designDepartment.ts.
+const DESIGN_DEPARTMENTS = ['Architecture', 'Structural', 'Mechanical', 'Electrical', 'PHE&FF'] as const;
+const MECHANICAL_BANDS = ['General', 'ELV', 'FireFighting', 'Instrumentation', 'Utility'] as const;
+
+type ScopeInput = Record<string, boolean | { enabled?: boolean; bands?: string[] }>;
+
+/**
+ * Normalise a create/patch `scope` payload into the rows to write. A missing
+ * payload means "every department in scope" (the historical default). Returns
+ * `null` for departments left out.
+ */
+function scopeRowsFor(projectId: string, scope: ScopeInput | undefined, createdBy: string) {
+  const rows: { projectId: string; department: string; subDisciplines: string[]; createdBy: string }[] = [];
+  for (const dept of DESIGN_DEPARTMENTS) {
+    const raw = scope ? scope[dept] : true; // no payload -> all in scope
+    if (raw === undefined || raw === false) continue;
+    let subDisciplines: string[] = [];
+    if (dept === 'Mechanical' && typeof raw === 'object') {
+      if (raw.enabled === false) continue;
+      subDisciplines = Array.isArray(raw.bands)
+        ? raw.bands.filter((b) => (MECHANICAL_BANDS as readonly string[]).includes(b))
+        : [];
+      // all bands checked (or none specified) collapses to "every band"
+      if (subDisciplines.length === MECHANICAL_BANDS.length) subDisciplines = [];
+    } else if (typeof raw === 'object') {
+      if (raw.enabled === false) continue;
+    }
+    rows.push({ projectId, department: dept, subDisciplines, createdBy });
+  }
+  return rows;
+}
+
 /**
  * GET /api/pmg/projects
  * Returns all PMG Projects stored in PostgreSQL database
@@ -42,7 +76,8 @@ const bypassPrisma = new PrismaClient();
 router.get('/projects', async (req: Request, res: Response) => {
   try {
     const projects = await req.db!.pmgProject.findMany({
-      orderBy: { projectId: 'asc' }
+      orderBy: { projectId: 'asc' },
+      include: { departmentScopes: { select: { department: true, subDisciplines: true } } },
     });
     return res.json({ success: true, projects });
   } catch (error: any) {
@@ -150,7 +185,21 @@ router.post('/projects', async (req: Request, res: Response) => {
       }
     });
 
-    return res.status(201).json({ success: true, project: newProject });
+    // Design department scope: PMG's checkbox selection from the create
+    // dialog. No `scope` in the body means every department is in scope
+    // (the historical default).
+    const createdBy = (req as AuthRequest).user?.employee_id ?? 'pmg';
+    const scopeRows = scopeRowsFor(newProjectId, req.body.scope, createdBy);
+    if (scopeRows.length > 0) {
+      await req.db!.pmgProjectDepartmentScope.createMany({ data: scopeRows });
+    }
+
+    const created = await req.db!.pmgProject.findUnique({
+      where: { projectId: newProjectId },
+      include: { departmentScopes: { select: { department: true, subDisciplines: true } } },
+    });
+
+    return res.status(201).json({ success: true, project: created ?? newProject });
   } catch (error: any) {
     console.error('[PMG Routes] Error creating project:', error);
     return res.status(500).json({ success: false, error: error.message });
@@ -213,6 +262,80 @@ router.patch('/projects/:projectId', async (req: Request, res: Response) => {
     return res.json({ success: true, project: updated });
   } catch (error: any) {
     console.error('[PMG Routes] Error updating project deliverables:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/pmg/projects/:projectId/scope
+ * The design departments (and Mechanical bands) a project is in scope for.
+ * RLS: PMG / admin / delivery, or a design caller for their own department.
+ */
+router.get('/projects/:projectId/scope', async (req: Request, res: Response) => {
+  try {
+    const projectId = Array.isArray(req.params.projectId) ? req.params.projectId[0] : req.params.projectId;
+    const rows = await req.db!.pmgProjectDepartmentScope.findMany({
+      where: { projectId },
+      select: { department: true, subDisciplines: true },
+    });
+    return res.json({ success: true, scope: rows });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching project scope:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/pmg/projects/:projectId/scope
+ * PMG edits which design departments (and Mechanical bands) see a project.
+ * Body: { scope: { Architecture: bool, Structural: bool,
+ *                  Mechanical: { enabled: bool, bands: string[] },
+ *                  Electrical: bool, "PHE&FF": bool } }
+ * Replaces the project's scope wholesale. RLS enforces PMG/admin only.
+ */
+router.patch('/projects/:projectId/scope', async (req: Request, res: Response) => {
+  try {
+    const projectId = Array.isArray(req.params.projectId) ? req.params.projectId[0] : req.params.projectId;
+    const project = await req.db!.pmgProject.findUnique({ where: { projectId } });
+    if (!project) {
+      return res.status(404).json({ success: false, error: `Project ${projectId} not found` });
+    }
+    if (!req.body || typeof req.body.scope !== 'object' || req.body.scope === null) {
+      return res.status(400).json({ success: false, error: 'scope object is required' });
+    }
+
+    const createdBy = (req as AuthRequest).user?.employee_id ?? 'pmg';
+    const wanted = scopeRowsFor(projectId, req.body.scope, createdBy);
+    const wantedByDept = new Map(wanted.map((r) => [r.department, r]));
+
+    const existing = await req.db!.pmgProjectDepartmentScope.findMany({ where: { projectId } });
+    const existingByDept = new Map(existing.map((r) => [r.department, r]));
+
+    // Remove departments no longer in scope.
+    const toRemove = existing.filter((r) => !wantedByDept.has(r.department)).map((r) => r.id);
+    if (toRemove.length > 0) {
+      await req.db!.pmgProjectDepartmentScope.deleteMany({ where: { id: { in: toRemove } } });
+    }
+    // Upsert the rest (band list may have changed).
+    for (const row of wanted) {
+      const prior = existingByDept.get(row.department);
+      if (prior) {
+        await req.db!.pmgProjectDepartmentScope.update({
+          where: { id: prior.id },
+          data: { subDisciplines: row.subDisciplines },
+        });
+      } else {
+        await req.db!.pmgProjectDepartmentScope.create({ data: row });
+      }
+    }
+
+    const scope = await req.db!.pmgProjectDepartmentScope.findMany({
+      where: { projectId },
+      select: { department: true, subDisciplines: true },
+    });
+    return res.json({ success: true, scope });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating project scope:', error);
     return res.status(500).json({ success: false, error: error.message });
   }
 });
