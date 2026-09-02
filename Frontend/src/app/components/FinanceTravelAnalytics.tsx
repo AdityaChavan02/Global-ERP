@@ -15,6 +15,7 @@ import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { DatePicker } from "./ui/date-picker";
 
 const fallbackClaims: TravelClaimRecord[] = [
   {
@@ -298,9 +299,9 @@ export default function FinanceTravelAnalytics() {
         </div>
         <div className="flex items-center gap-2 text-caption">
           <span className="font-semibold text-muted-foreground">Date Range:</span>
-          <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="h-9 w-auto" />
+          <DatePicker value={fromDate || null} onChange={(v) => setFromDate(v ?? "")} size="sm" className="w-36" />
           <span className="text-muted-foreground/70">to</span>
-          <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="h-9 w-auto" />
+          <DatePicker value={toDate || null} onChange={(v) => setToDate(v ?? "")} size="sm" className="w-36" />
         </div>
         {(projectSearch || fromDate || toDate) && (
           <Button
@@ -394,9 +395,9 @@ export default function FinanceTravelAnalytics() {
                   </Select>
                   {trendTimeframe === "CUSTOM" && (
                     <div className="flex items-center gap-1.5 bg-muted p-1 rounded-field border border-border">
-                      <Input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)} className="h-8 w-auto font-mono" />
+                      <DatePicker value={customStartDate || null} onChange={(v) => setCustomStartDate(v ?? "")} size="sm" className="w-36 font-mono" />
                       <span className="text-muted-foreground/70 font-bold text-xs">to</span>
-                      <Input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)} className="h-8 w-auto font-mono" />
+                      <DatePicker value={customEndDate || null} onChange={(v) => setCustomEndDate(v ?? "")} size="sm" className="w-36 font-mono" />
                     </div>
                   )}
                 </div>

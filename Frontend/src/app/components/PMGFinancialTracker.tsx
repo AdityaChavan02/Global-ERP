@@ -4,6 +4,7 @@ import { BarChart3, CheckCircle2, Pencil, Plus, Save, Trash2 } from "lucide-reac
 import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { DatePicker } from "./ui/date-picker";
 import { Badge } from "./ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
@@ -450,7 +451,7 @@ export default function PMGFinancialTracker() {
               <label className="text-label text-foreground">Current Open Order (₹ Cr)<Input type="number" min="0" step="0.01" value={draft.currentOpenOrderCr} onChange={(event) => setDraft({ ...draft, currentOpenOrderCr: event.target.value })} className="mt-1.5" /></label>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="text-label text-foreground">Balance As Of<Input type="date" value={draft.balanceAsOf} onChange={(event) => setDraft({ ...draft, balanceAsOf: event.target.value })} className="mt-1.5" /></label>
+              <label className="text-label text-foreground">Balance As Of<DatePicker value={draft.balanceAsOf || null} onChange={(v) => setDraft({ ...draft, balanceAsOf: v ?? "" })} className="mt-1.5 w-full" /></label>
               <label className="text-label text-foreground">
                 Status
                 <Select value={draft.status} onValueChange={(v) => setDraft({ ...draft, status: v as TrackerStatus })}>

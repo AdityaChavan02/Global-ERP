@@ -18,6 +18,7 @@ import { Badge } from "./ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "./ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { DatePicker } from "./ui/date-picker";
 
 export interface DepartmentDeliverablesProps {
   department: "Architecture" | "Structural" | "Mechanical" | "Electrical" | "PHE&FF";
@@ -447,11 +448,11 @@ export default function DepartmentDeliverablesSchedule({
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1.5">
-                      <Input
-                        type="date"
-                        value={row.deadline || ''}
-                        onChange={(e) => handleSetDeadline(row.id!, e.target.value)}
-                        className="h-8 w-auto font-mono"
+                      <DatePicker
+                        value={row.deadline || null}
+                        onChange={(v) => handleSetDeadline(row.id!, v ?? '')}
+                        size="sm"
+                        className="w-auto font-mono"
                       />
                       {row.deadline && (
                         <span className="text-caption text-good font-semibold whitespace-nowrap">Set</span>
@@ -623,11 +624,10 @@ export default function DepartmentDeliverablesSchedule({
             {/* Row 4: Target Deadline only */}
             <div className="space-y-1">
               <Label>Target Deadline</Label>
-              <Input
-                type="date"
-                value={dwgDeadline}
-                onChange={(e) => setDwgDeadline(e.target.value)}
-                className="font-mono"
+              <DatePicker
+                value={dwgDeadline || null}
+                onChange={(v) => setDwgDeadline(v ?? "")}
+                className="w-full font-mono"
               />
             </div>
 

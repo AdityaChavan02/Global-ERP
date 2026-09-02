@@ -16,6 +16,7 @@ import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { DatePicker } from "./ui/date-picker";
 
 const fallbackClaims: TravelClaimRecord[] = [
   {
@@ -338,9 +339,9 @@ export default function FinanceTravelClaims() {
         </div>
         <div className="flex items-center gap-2 text-caption">
           <span className="font-semibold text-muted-foreground">Date Range:</span>
-          <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="h-9 w-auto" />
+          <DatePicker value={fromDate || null} onChange={(v) => setFromDate(v ?? "")} size="sm" className="w-36" />
           <span className="text-muted-foreground/70">to</span>
-          <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="h-9 w-auto" />
+          <DatePicker value={toDate || null} onChange={(v) => setToDate(v ?? "")} size="sm" className="w-36" />
         </div>
         {(projectSearch || fromDate || toDate) && (
           <Button
@@ -733,11 +734,10 @@ export default function FinanceTravelClaims() {
 
               <div className="space-y-1.5">
                 <Label className="text-label uppercase">Expense Date</Label>
-                <Input
-                  type="date"
-                  required
-                  value={formData.expenseDate}
-                  onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
+                <DatePicker
+                  value={formData.expenseDate || null}
+                  onChange={(v) => setFormData({ ...formData, expenseDate: v ?? "" })}
+                  className="w-full"
                 />
               </div>
 

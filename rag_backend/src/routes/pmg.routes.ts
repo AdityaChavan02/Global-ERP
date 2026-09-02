@@ -1272,6 +1272,56 @@ router.get('/design/my-register', async (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/pmg/design/pending?department=Mechanical
+ * The sub-department dashboard's "items pending" panel, across every project
+ * the caller can see (RLS-scoped): overdue revisions, drawings with no
+ * revision planned yet, and the next few upcoming target dates.
+ */
+router.get('/design/pending', async (req: Request, res: Response) => {
+  try {
+    const department = typeof req.query.department === 'string' ? req.query.department : undefined;
+    const where: any = {};
+    if (department) where.department = department;
+
+    const drawings = await req.db!.pmgDeliverable.findMany({
+      where,
+      include: { revisions: true },
+    });
+
+    const today = new Date().toISOString().split('T')[0];
+    const overdue: any[] = [];
+    const noPlan: any[] = [];
+    const upcoming: any[] = [];
+
+    for (const d of drawings) {
+      const base = { drawingId: d.id, drawingNo: d.drawingNo, description: d.description, projectId: d.projectId, sectionGroup: d.sectionGroup, subDiscipline: d.subDiscipline };
+      const planned = d.revisions.filter((r) => r.plannedDate && !r.issuedDate);
+      if (d.status !== 'Approved' && d.revisions.length === 0) {
+        noPlan.push(base);
+      }
+      for (const r of planned) {
+        const item = { ...base, code: r.code, family: r.family, plannedDate: r.plannedDate };
+        if ((r.plannedDate as string) < today) overdue.push(item);
+        else upcoming.push(item);
+      }
+    }
+    overdue.sort((a, b) => (a.plannedDate < b.plannedDate ? -1 : 1));
+    upcoming.sort((a, b) => (a.plannedDate < b.plannedDate ? -1 : 1));
+
+    return res.json({
+      success: true,
+      counts: { overdue: overdue.length, noPlan: noPlan.length, upcoming: upcoming.length },
+      overdue: overdue.slice(0, 20),
+      noPlan: noPlan.slice(0, 20),
+      upcoming: upcoming.slice(0, 8),
+    });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching design pending items:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
  * POST /api/pmg/deliverables/:id/revisions
  * Add a revision sub-column to a drawing: { family, code, plannedDate?, createdBy? }
  */

@@ -23,6 +23,7 @@ import { Badge } from "./ui/badge";
 import { Textarea } from "./ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { DatePicker } from "./ui/date-picker";
 
 interface DepartmentScrumBoardProps {
   department: "Architecture" | "Structural" | "Mechanical" | "Electrical" | "PHE&FF";
@@ -595,10 +596,10 @@ export default function DepartmentScrumBoard({
               </div>
               <div className="space-y-1">
                 <Label>Due Date</Label>
-                <Input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
+                <DatePicker
+                  value={dueDate || null}
+                  onChange={(v) => setDueDate(v ?? "")}
+                  className="w-full"
                 />
               </div>
             </div>
@@ -660,12 +661,10 @@ export default function DepartmentScrumBoard({
 
                 <div className="space-y-1">
                   <Label>New Target Deadline <span className="text-crit">*</span></Label>
-                  <Input
-                    type="date"
-                    required
-                    value={newDeadline}
-                    onChange={(e) => setNewDeadline(e.target.value)}
-                    className="font-mono"
+                  <DatePicker
+                    value={newDeadline || null}
+                    onChange={(v) => setNewDeadline(v ?? "")}
+                    className="w-full font-mono"
                   />
                 </div>
 

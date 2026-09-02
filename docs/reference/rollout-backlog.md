@@ -57,7 +57,9 @@ section bands, both layouts) + extend its backend, NOT a new component.
       existing `/deliverables` + 30/90/weekly endpoints read it unchanged —
       simpler and lower-risk than a security_invoker view + `$queryRaw` rewrite.
       (5a is therefore moot.)
-- [~] **C7** IN PROGRESS — nav + DesignProjects + DrawingRegister (both layouts,
+- [x] **C7** ✅ — nav + DesignProjects (now with an "items pending" panel:
+      overdue revisions / drawings with no plan / next deadlines, from
+      GET /api/pmg/design/pending) + DrawingRegister — nav + DesignProjects + DrawingRegister (both layouts,
       revision sub-cols, section/sub-discipline bands, COMPANY add-sheet,
       mark-complete, inline remarks) DONE. Still: sub-dept dashboard "items
       pending" panel, and 'add revision column' UX polish. Frontend: sub-department shell wiring + nav config + Projects cards +
@@ -96,7 +98,13 @@ section bands, both layouts) + extend its backend, NOT a new component.
       the Supabase connection): EMP_MECH_01 -> design_dept_name=Mechanical,
       member(Mechanical)=t member(Architecture)=f; EMP_PMG_01 -> is_pmg=t.
       Policy expressions byte-identical to the locally SET-ROLE-verified ones. Prod smoke as the 3 personas.
-- [ ] **C13** Adopt the `date-picker` across PMG + the rest of the app.
+- [~] **C13** DatePicker adopted in the PMG/Finance/Design cluster:
+      DepartmentDeliverablesSchedule, DepartmentScrumBoard, PMGFinancialTracker,
+      AddBillingRecordModal, FinanceDashboard, FinanceTravelClaims,
+      FinanceTravelAnalytics. Remaining <input type=date> (AssetManagementForm,
+      OnboardingFormModal, NominationandDeclarationForm, ESIForm1, ExportDashboard,
+      VendorManagementDashboard, chat, hrms/*, EmployeeEditPage) get it bundled
+      with each file's Track A primitive migration.
 
 ### Track C deferred decisions (defaults chosen — change any time)
 - 5a: PMG view = **raw `$queryRaw`** (no Prisma `views` preview flag).

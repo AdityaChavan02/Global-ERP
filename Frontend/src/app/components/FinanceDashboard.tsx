@@ -35,6 +35,7 @@ import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { DatePicker } from "./ui/date-picker";
 
 // Initial Fallback Claims (if backend network is starting up)
 const fallbackClaims: TravelClaimRecord[] = [
@@ -572,19 +573,9 @@ export default function FinanceDashboard() {
 
                         {trendTimeframe === "CUSTOM" && (
                           <div className="flex items-center gap-1.5 bg-muted p-1 rounded-field border border-border">
-                            <Input
-                              type="date"
-                              value={customStartDate}
-                              onChange={(e) => setCustomStartDate(e.target.value)}
-                              className="h-8 w-auto font-mono"
-                            />
+                            <DatePicker value={customStartDate || null} onChange={(v) => setCustomStartDate(v ?? "")} size="sm" className="w-36 font-mono" />
                             <span className="text-muted-foreground/70 font-bold text-xs">to</span>
-                            <Input
-                              type="date"
-                              value={customEndDate}
-                              onChange={(e) => setCustomEndDate(e.target.value)}
-                              className="h-8 w-auto font-mono"
-                            />
+                            <DatePicker value={customEndDate || null} onChange={(v) => setCustomEndDate(v ?? "")} size="sm" className="w-36 font-mono" />
                           </div>
                         )}
                       </div>
@@ -1101,11 +1092,10 @@ export default function FinanceDashboard() {
 
               <div className="space-y-1.5">
                 <Label className="text-label uppercase">Expense Date</Label>
-                <Input
-                  type="date"
-                  required
-                  value={formData.expenseDate}
-                  onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
+                <DatePicker
+                  value={formData.expenseDate || null}
+                  onChange={(v) => setFormData({ ...formData, expenseDate: v ?? "" })}
+                  className="w-full"
                 />
               </div>
 

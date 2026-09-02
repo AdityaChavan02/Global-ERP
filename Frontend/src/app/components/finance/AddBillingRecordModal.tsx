@@ -9,6 +9,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { DatePicker } from "../ui/date-picker";
 import { Label } from "../ui/label";
 import {
   Select,
@@ -197,7 +198,7 @@ export default function AddBillingRecordModal({ recordType, entries, onClose, on
               </div>
               <div className="space-y-1.5">
                 <Label className="text-label">Date</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                <DatePicker value={date || null} onChange={(v) => setDate(v ?? "")} className="w-full" />
               </div>
             </div>
 
