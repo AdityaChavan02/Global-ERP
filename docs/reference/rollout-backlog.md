@@ -170,9 +170,13 @@ text-xs/sm -> text-caption / text-label / text-overline roles. Govt-form
 FACSIMILE output (ESI/EPF/Nomination PDFs) is OUT OF SCOPE - product UI only.
 
 ### Fast list remaining
-hrms/AttendanceHrms (552, PENALTY_STYLES map + 2 date inputs + green badges),
-hrms/LeaveHrms (646, 3 selects), hrms/AttendanceHrms popover.
-Then the giants + statutory-form product screens (NOT the PDF facsimiles).
+Fast list is DONE. hrms/AttendanceHrms (5b709f8: PENALTY_STYLES -> variant
+map, 2 date inputs -> DatePicker, green/red pills -> variants, row tint ->
+bg-crit-soft/40, popover + stat boxes -> rounded-field). hrms/LeaveHrms
+(278caf5: LEAVE_STATUS_STYLES + COMP_OFF_STATUS_STYLES -> variant maps,
+3 date inputs -> DatePicker, success banners -> good-soft, rounded-lg ->
+rounded-field; the 3 selects were already <Select>).
+Next: the giants + statutory-form product screens (NOT the PDF facsimiles).
 
 ### Remaining — giants (each a focused pass)
 - [ ] `ExportDashboard.tsx` (3018 L)
