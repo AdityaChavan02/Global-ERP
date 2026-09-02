@@ -4,6 +4,8 @@ import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { hrmsApi, SalaryStructure, HrmsEmployee } from "../../services/hrmsApi";
@@ -116,11 +118,11 @@ export default function EmployeeSalaryDetail() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <div className="text-sm font-semibold text-foreground">{employee?.name ?? empNo}</div>
-                <div className="text-xs text-muted-foreground font-mono mt-0.5">{empNo}</div>
+                <div className="text-label font-semibold text-foreground">{employee?.name ?? empNo}</div>
+                <div className="text-caption text-muted-foreground font-mono mt-0.5">{empNo}</div>
               </div>
               {employee?.employmentType && (
-                <Badge variant="outline" className="bg-muted text-muted-foreground border-border">
+                <Badge variant="secondary">
                   {employee.employmentType.charAt(0) + employee.employmentType.slice(1).toLowerCase()}
                 </Badge>
               )}
@@ -128,7 +130,7 @@ export default function EmployeeSalaryDetail() {
 
             <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-4">
               <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1">Annual CTC *</label>
+                <Label className="text-label mb-1 block">Annual CTC *</Label>
                 <Input
                   type="number"
                   min={1}
@@ -140,14 +142,14 @@ export default function EmployeeSalaryDetail() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-muted-foreground mb-1">Effective Date</label>
-                <div className="h-9 flex items-center px-3 text-sm text-muted-foreground border border-border rounded-md bg-muted w-40">
+                <Label className="text-label mb-1 block">Effective Date</Label>
+                <div className="h-9 flex items-center px-3 text-caption text-muted-foreground border border-border rounded-field bg-muted w-40">
                   {current ? new Date(current.effectiveFrom).toLocaleDateString() : "Upon saving"}
                 </div>
               </div>
               {current && (
                 <div className="flex-1 min-w-[220px]">
-                  <label className="block text-xs font-semibold text-muted-foreground mb-1">Reason for revision *</label>
+                  <Label className="text-label mb-1 block">Reason for revision *</Label>
                   <Textarea
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -157,25 +159,18 @@ export default function EmployeeSalaryDetail() {
                   />
                 </div>
               )}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="h-9 px-5 bg-primary text-primary-foreground text-sm font-semibold rounded-lg shadow hover:opacity-90 disabled:opacity-50 transition-colors shrink-0"
-              >
+              <Button type="submit" disabled={submitting} className="shrink-0">
                 {submitting ? "Saving…" : current ? "Revise" : "Set CTC"}
-              </button>
+              </Button>
             </form>
-            {error && <div className="text-xs text-destructive mt-3">{error}</div>}
+            {error && <div className="text-caption text-crit mt-3">{error}</div>}
 
             {current && (
               <div className="flex items-center gap-2 mt-5 pt-5 border-t border-border">
-                <span className="text-xs text-muted-foreground mr-1">Statutory components:</span>
-                <Badge variant="outline" className="bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">Provident Fund</Badge>
-                <Badge variant="outline" className="bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">Professional Tax</Badge>
-                <Badge
-                  variant="outline"
-                  className={current.esiApplicable ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-muted text-muted-foreground border-border"}
-                >
+                <span className="text-caption text-muted-foreground mr-1">Statutory components:</span>
+                <Badge variant="success">Provident Fund</Badge>
+                <Badge variant="success">Professional Tax</Badge>
+                <Badge variant={current.esiApplicable ? "success" : "secondary"}>
                   ESI {current.esiApplicable ? "(applicable)" : "(not applicable)"}
                 </Badge>
               </div>
@@ -186,7 +181,7 @@ export default function EmployeeSalaryDetail() {
         {current && (
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Salary Components</div>
+              <div className="text-overline text-muted-foreground mb-4">Salary Components</div>
               <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
@@ -226,7 +221,7 @@ export default function EmployeeSalaryDetail() {
                     </TableRow>
                     {employerCostRows(current).map((row) => (
                       <TableRow key={row.label} className="opacity-70">
-                        <TableCell className="text-foreground">{row.label} <span className="text-xs text-muted-foreground">(employer cost)</span></TableCell>
+                        <TableCell className="text-foreground">{row.label} <span className="text-caption text-muted-foreground">(employer cost)</span></TableCell>
                         <TableCell className="text-muted-foreground">{row.calcType}</TableCell>
                         <TableCell className="text-right text-muted-foreground">{inr(row.monthly)}</TableCell>
                         <TableCell className="text-right text-muted-foreground">{inr(row.annual)}</TableCell>
@@ -241,26 +236,26 @@ export default function EmployeeSalaryDetail() {
 
         <Card className="border-border">
           <CardContent className="pt-6">
-            <div className="text-sm font-semibold text-foreground mb-4">Revision History</div>
+            <div className="text-label font-semibold text-foreground mb-4">Revision History</div>
             {loading && <div className="text-sm text-muted-foreground">Loading…</div>}
             {!loading && history.length === 0 && (
               <div className="text-sm text-muted-foreground">No salary structure set yet.</div>
             )}
             <div className="space-y-3">
               {history.map((row) => (
-                <div key={row.id} className="border border-border rounded-lg p-3 text-sm">
+                <div key={row.id} className="border border-border rounded-card p-3 text-caption">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-foreground">{inr(row.ctcAnnual)}</span>
-                    <Badge variant="outline" className={row.effectiveTo ? "bg-muted text-muted-foreground border-border" : "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900"}>
+                    <Badge variant={row.effectiveTo ? "secondary" : "success"}>
                       {row.effectiveTo ? "Past" : "Current"}
                     </Badge>
                   </div>
-                  <div className="text-xs text-muted-foreground mt-1">
+                  <div className="text-caption text-muted-foreground mt-1">
                     {new Date(row.effectiveFrom).toLocaleDateString()}
                     {row.effectiveTo ? ` – ${new Date(row.effectiveTo).toLocaleDateString()}` : " – present"}
                   </div>
                   {row.revisionReason && (
-                    <div className="text-xs text-muted-foreground mt-1 italic">"{row.revisionReason}"</div>
+                    <div className="text-caption text-muted-foreground mt-1 italic">"{row.revisionReason}"</div>
                   )}
                 </div>
               ))}
