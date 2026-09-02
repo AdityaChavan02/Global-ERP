@@ -3,8 +3,9 @@
 Living checklist so nothing is dropped. Tick items as they land; keep the
 "deferred decisions" section current.
 
-Last updated: 2026-09-02 (session working step-wise through Track C first,
-additive/reversible steps before the prod migration).
+Last updated: 2026-09-02. C1-C3 done (local only). Also this session: a
+clean/open design pass (--shadow-flat none, airier tables, quiet sidebar
+active state, +page gutter) + tables-scroll fix + smaller small-text scale.
 
 ---
 
@@ -31,13 +32,13 @@ token-migrated this session (commits 262943d / cb028a2 / the 5 dashboards).
 Track C = enhance `DepartmentDeliverablesSchedule` in place (revision sub-rows,
 section bands, both layouts) + extend its backend, NOT a new component.
 
-- [ ] **C1** `Frontend/src/app/constants/designDepartment.ts` — 5 sub-depts
+- [x] **C1** ✅ `Frontend/src/app/constants/designDepartment.ts` — 5 sub-depts
       (Architecture, Structural, Mechanical, Electrical, Plumbing) +
       `MECHANICAL_SUB_DISCIPLINES = [General, ELV, FireFighting, Instrumentation, Utility]`
       + nav config. *(new file, zero risk)*
-- [ ] **C2** `Frontend/src/app/components/ui/date-picker.tsx` — Popover + Calendar +
+- [x] **C2** ✅ `Frontend/src/app/components/ui/date-picker.tsx` — Popover + Calendar +
       Button trigger showing the formatted date. *(new component, zero risk)*
-- [ ] **C3** Schema additions in `schema.prisma`: `PmgDeliverable` +6 cols
+- [x] **C3** ✅ (local test DB) Schema additions in `schema.prisma`: `PmgDeliverable` +6 cols
       (`sectionGroup`, `subDiscipline`, `registerLayout`, `totalDeliverables`,
       `createdBy`, `revisions[]`); new `PmgDrawingRevision`; new
       `Employee.designSubDiscipline`. Apply to LOCAL test DB (`:55432`,
