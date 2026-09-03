@@ -1,0 +1,34 @@
+import { HrmsNotification } from "../services/hrmsApi";
+
+// relatedEntityType -> the route that shows that entity. Kept in one place so
+// the toaster, the panel and the desktop notification all deep-link the same.
+export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" | "relatedEntityId">): string | null {
+  const id = n.relatedEntityId ?? "";
+  switch (n.relatedEntityType) {
+    case "task":
+      return id ? `/tasks?task=${id}` : "/tasks";
+    case "channel_message":
+    case "channel":
+      return "/channels";
+    case "hr_leave_applications":
+    case "LeaveApplication":
+      return "/hrms/leave";
+    case "CompOffCredit":
+      return "/hrms/leave";
+    case "hr_grievances":
+    case "Grievance":
+      return "/hrms/grievance";
+    case "OnboardingSubmission":
+      return "/hrms/onboarding";
+    case "RecruitmentCandidate":
+      return id ? `/hrms/recruitment?candidate=${id}` : "/hrms/recruitment";
+    case "ExitCase":
+      return "/hrms/exit/checklist";
+    case "AssetAssignment":
+      return "/hrms/it-assets";
+    case "Reminder":
+      return null;
+    default:
+      return null;
+  }
+}
