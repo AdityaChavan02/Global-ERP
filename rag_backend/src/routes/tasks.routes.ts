@@ -174,6 +174,9 @@ router.patch("/:id", async (req: Request, res: Response) => {
     if ("status" in data) {
       data.completedAt = data.status === "COMPLETE" ? new Date() : null;
     }
+    if (Object.keys(data).length > 0 && existing.autoSource) {
+      data.autoSource = null;
+    }
     const task = await req.db!.task.update({ where: { id }, data, include: TASK_INCLUDE });
 
     if ("status" in data && data.status !== existing.status) await logActivity(req.db!, id, me, "status", existing.status, data.status);
@@ -210,6 +213,10 @@ router.put("/:id/assignees", async (req: Request, res: Response) => {
     for (const e of ids) {
       await req.db!.taskAssignee.upsert({ where: { taskId_employeeId: { taskId: id, employeeId: e } }, update: {}, create: { taskId: id, employeeId: e } });
     }
+    
+    // Changing assignees counts as an edit; clear autoSource
+    await req.db!.task.update({ where: { id }, data: { autoSource: null } });
+
     await logActivity(req.db!, id, me, "assignee", before.map((a) => a.employeeId).join(","), ids.join(","));
     const task = await req.db!.task.findUnique({ where: { id }, include: TASK_INCLUDE });
     return res.json({ success: true, task });

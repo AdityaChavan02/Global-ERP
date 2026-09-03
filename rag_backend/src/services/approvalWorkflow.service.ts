@@ -41,7 +41,7 @@ export async function createApprovalRequest(params: {
         throw new Error("At least one approval stage is required.");
     }
 
-    return prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
         const request = await tx.approvalRequest.create({
             data: {
                 entityType: params.entityType,
@@ -61,6 +61,8 @@ export async function createApprovalRequest(params: {
         });
         return request;
     });
+    import("./autoTasks.service").then((m) => m.AutoTasks.syncApprovals().catch(() => {}));
+    return result;
 }
 
 /**
@@ -148,6 +150,7 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
             newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
         });
 
+        import("./autoTasks.service").then((m) => m.AutoTasks.syncApprovals().catch(() => {}));
         return { status: ApprovalStatus.REJECTED, fullyDecided: true };
     }
 
@@ -185,6 +188,7 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
         newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
     });
 
+    import("./autoTasks.service").then((m) => m.AutoTasks.syncApprovals().catch(() => {}));
     return result;
 }
 

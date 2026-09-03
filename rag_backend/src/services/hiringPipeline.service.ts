@@ -2,6 +2,7 @@ import crypto from "crypto";
 import prisma from "../prisma/client";
 import { sendEmail } from "./mailService";
 import { AuditService } from "./audit.service";
+import { AutoTasks } from "./autoTasks.service";
 
 // The offer -> acceptance -> onboarding -> agreement -> CEO sign -> candidate
 // sign -> Employee master + login pipeline. Public (candidate-facing) steps
@@ -201,6 +202,7 @@ export class HiringPipeline {
                 department: "HR",
             }).catch(() => {});
         }
+        await AutoTasks.onAgreementNeedsCeo({ id: agreement.id, candidateName: sub.name }).catch(() => {});
         await AuditService.logAction({
             userId: req.user?.id, action: "Agreement Routed to CEO", moduleName: "HiringPipeline", recordId: agreement.id,
         });
@@ -245,6 +247,7 @@ export class HiringPipeline {
             ),
             department: "HR",
         }).catch(() => {});
+        await AutoTasks.onAgreementSignedByCeo(a.id).catch(() => {});
         await AuditService.logAction({
             userId: req.user?.id, action: "Agreement Signed by CEO", moduleName: "HiringPipeline", recordId: a.id,
             newValue: { signatureName, at: new Date().toISOString() },

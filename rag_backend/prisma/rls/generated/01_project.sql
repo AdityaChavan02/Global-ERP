@@ -232,11 +232,11 @@ ALTER TABLE "task_assignees" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "task_assignees_select" ON "task_assignees";
 CREATE POLICY "task_assignees_select" ON "task_assignees" FOR SELECT USING (rls.task_visible(task_id));
 DROP POLICY IF EXISTS "task_assignees_insert" ON "task_assignees";
-CREATE POLICY "task_assignees_insert" ON "task_assignees" FOR INSERT WITH CHECK (rls.task_manageable(task_id));
+CREATE POLICY "task_assignees_insert" ON "task_assignees" FOR INSERT WITH CHECK (rls.task_manageable(task_id) OR (employee_id = rls.empno() AND rls.task_visible(task_id)));
 DROP POLICY IF EXISTS "task_assignees_update" ON "task_assignees";
-CREATE POLICY "task_assignees_update" ON "task_assignees" FOR UPDATE USING (rls.task_manageable(task_id)) WITH CHECK (rls.task_manageable(task_id));
+CREATE POLICY "task_assignees_update" ON "task_assignees" FOR UPDATE USING (rls.task_manageable(task_id) OR employee_id = rls.empno()) WITH CHECK (rls.task_manageable(task_id) OR employee_id = rls.empno());
 DROP POLICY IF EXISTS "task_assignees_delete" ON "task_assignees";
-CREATE POLICY "task_assignees_delete" ON "task_assignees" FOR DELETE USING (rls.task_manageable(task_id));
+CREATE POLICY "task_assignees_delete" ON "task_assignees" FOR DELETE USING (rls.task_manageable(task_id) OR employee_id = rls.empno());
 
 -- task_checklist_items  [PROJECT  //  checklist items inherit the task's edit scope (creator + assignees + heads)]
 ALTER TABLE "task_checklist_items" ENABLE ROW LEVEL SECURITY;

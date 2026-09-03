@@ -239,6 +239,7 @@ export const scheduleRound = async (req: AuthRequest, res: Response) => {
       where: { id: candidateId },
       data: { stage: "Interviewing" },
     });
+    import("../services/autoTasks.service").then((m) => m.AutoTasks.syncInterviewRounds().catch(() => {}));
     return res.json({ success: true, round: updated });
   } catch (error: any) {
     console.error("[Recruitment] scheduleRound error:", error);
@@ -282,6 +283,7 @@ export const setRoundOutcome = async (req: AuthRequest, res: Response) => {
       where: { id: candidateId },
       include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
     });
+    import("../services/autoTasks.service").then((m) => m.AutoTasks.syncInterviewRounds().catch(() => {}));
     return res.json({ success: true, candidate });
   } catch (error: any) {
     console.error("[Recruitment] setRoundOutcome error:", error);

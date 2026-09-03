@@ -1494,6 +1494,12 @@ model Task {
   tags                String[]     @default([])
   orderKey            Float        @default(0) @map("order_key") // manual sort within a status/group
   createdBy           String       @map("created_by") // EMPNO
+  // Auto-created action item. autoSource is the dedup key of the underlying
+  // pending thing (e.g. "agreement-sign:<id>:<empno>"); autoKind groups them.
+  // Cleared to null the moment the user edits or completes the task, so it is
+  // never auto-archived out from under them.
+  autoSource          String?      @unique @map("auto_source")
+  autoKind            String?      @map("auto_kind")
   completedAt         DateTime?    @map("completed_at")
   archivedAt          DateTime?    @map("archived_at")
   created_at          DateTime     @default(now())

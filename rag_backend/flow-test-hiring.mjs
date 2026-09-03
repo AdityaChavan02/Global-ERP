@@ -72,6 +72,10 @@ async function main() {
   const agId = r.j?.agreement?.id;
   rec("HR routes the agreement to the CEO", r.status === 201 && r.j?.agreement?.status === "HrApproved" && !!agId);
 
+  r = await ceoApi("GET", "/api/tasks?scope=mine");
+  const ceoSignTask = r.j?.tasks?.find((t) => t.autoKind === "agreement-sign" && t.title.includes("Nikhil Bose"));
+  rec("auto-task: CEO gets an 'agreement-sign' task", !!ceoSignTask, `found ${r.j?.tasks?.filter((t) => t.autoKind === "agreement-sign").length ?? 0}`);
+
   r = await engApi("GET", "/api/hiring/agreements");
   rec("a junior cannot list agreements", r.status === 403, `status ${r.status}`);
 
@@ -85,6 +89,11 @@ async function main() {
   const signUrl = r.j?.signUrl;
   const agToken = signUrl?.split("/agreement/")[1];
   rec("CEO signs -> CeoSigned + candidate token", r.status === 200 && r.j?.agreement?.status === "CeoSigned" && !!agToken);
+
+  r = await ceoApi("GET", "/api/tasks?scope=mine&includeArchived=1");
+  const signedTask = r.j?.tasks?.find((t) => t.id === ceoSignTask?.id);
+  rec("auto-task: the 'agreement-sign' task is archived once the CEO signs",
+    !!signedTask && !!signedTask.archivedAt && signedTask.status === "COMPLETE", `archivedAt ${signedTask?.archivedAt}`);
 
   r = await pub("GET", `/api/public/agreement/${agToken}`);
   rec("public GET agreement shows the CEO signature", r.j?.success && r.j.agreement.ceoSignatureName === "Flow CEO" && r.j.agreement.status === "CeoSigned");

@@ -169,9 +169,9 @@ export const RULES: TableRule[] = [
   { table: "task_assignees", cluster: 1, category: "PROJECT",
     raw: {
       select: "rls.task_visible(task_id)",
-      insert: "rls.task_manageable(task_id)",
-      update: "rls.task_manageable(task_id)",
-      delete: "rls.task_manageable(task_id)",
+      insert: "rls.task_manageable(task_id) OR (employee_id = rls.empno() AND rls.task_visible(task_id))",
+      update: "rls.task_manageable(task_id) OR employee_id = rls.empno()",
+      delete: "rls.task_manageable(task_id) OR employee_id = rls.empno()",
     },
     note: "task <-> employee; managed by the task creator / heads / PMG / admin" },
   { table: "task_checklist_items", cluster: 1, category: "PROJECT",

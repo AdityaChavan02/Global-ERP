@@ -94,6 +94,11 @@ async function main() {
   }
   await prisma.reminder.deleteMany({ where: { ownerEmpno: "EMP_FLOW_HR" } });
 
+  // auto-created tasks from a prior hiring / approval run
+  await prisma.task.deleteMany({
+    where: { autoKind: { not: null }, createdBy: { in: ["EMP_FLOW_HR", "EMP_FLOW_ENG", "EMP_FLOW_CEO"] } },
+  });
+
   console.log("seed-flow-test: departments + flow.hr/flow.eng logins + EMP_FLOW_HR + 4 notifications, artefacts cleaned");
 }
 
