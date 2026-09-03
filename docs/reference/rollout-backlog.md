@@ -7,6 +7,38 @@ Last updated: 2026-09-02. C1-C3 done (local only). Also this session: a
 clean/open design pass (--shadow-flat none, airier tables, quiet sidebar
 active state, +page gutter) + tables-scroll fix + smaller small-text scale.
 
+### 2026-09-03 (later) — item 1 smoke test: task time-tracking PASS, calendar events BLOCKED
+
+Ran a live-API smoke test against `https://example.invalid`
+(personas: `karan.singh.demo` / `sneha.kulkarni.demo` / `mechanical@globalerp.com`).
+
+- **Task time-tracking: PASS.** Timer start/stop, the one-running-timer
+  invariant (starting a second timer auto-stops the first with the right
+  `durationSeconds`), manual minutes, "stop with nothing running -> 404",
+  hard-delete cascade of time entries, and task-level RLS (an unrelated
+  junior cannot GET the task or see it in their list) all behaved.
+- **Calendar events: BLOCKED (prod DB state, not code).**
+  `POST /api/calendar/events` returns 500 with Postgres `42501
+  new row violates row-level security policy for table "calendar_events"`
+  for **every** persona including `admin@globalerp.com`. The insert policy text
+  (`created_by = rls.empno() AND NOT rls.is_hr()`) is identical to
+  `tasks_insert`, which works, so the policy is missing/partial on prod:
+  `20260903120000_task_time_and_events/RLS_apply.sql` was not fully applied.
+  `task_time_entries` policies from the same file DID apply (time-tracking
+  works), so it is a partial apply.
+  **Fix (user, RUNBOOK §5):** fresh backup, then apply that RLS_apply.sql to
+  prod (idempotent: `DROP POLICY IF EXISTS` + `CREATE`), then re-run the
+  calendar half of the smoke test. Non-blocking for merge of code, blocks
+  the calendar feature in prod.
+- **Note (not a bug):** the test-login `User` rows on prod still carry
+  `role = EMPLOYEE`, so `rls.is_head()` is false for `mechanical@globalerp.com`
+  and other "HOD" logins. Six-role visibility (head sees all tasks/events)
+  is untestable on prod until real roles are assigned to those users.
+- **Fixed in code (commit `f8f3f1c`):** `POST /api/tasks/:id/time` manual
+  minutes guard was dead code (`Math.max(1, ...)` before the `if (!minutes)`
+  check); 0 / negative / non-numeric / missing all created a silent 1-minute
+  entry. Now 400s on anything below 1.
+
 ### 2026-09-03 — official documentation set
 
 Committed `16bd470` on `feat/project-centric-rbac`: `docs/official/` — the
