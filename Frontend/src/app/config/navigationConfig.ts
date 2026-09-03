@@ -96,6 +96,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-onboarding-group",
     label: "Onboarding",
     items: [
+      { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: BarChart3, visible: isHr },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: canReadEmployeeMaster },
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHr },
       { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHr },

@@ -5,6 +5,7 @@ import {
   getOnboardingSubmissionById,
   approveOnboarding,
   getEmployees,
+  getEmployeeStats,
   getEmployeeByEmpNo,
   updateEmployee,
   deleteEmployee,
@@ -47,6 +48,7 @@ router.get("/onboarding/submission/:id", getOnboardingSubmissionById);
 // Employee Master is shared: Admin can read every row; HR manages it.
 router.post("/employee/approve", authMiddleware, requireAuth, requireHrDepartment, approveOnboarding);
 router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployees);
+router.get("/employees/stats", authMiddleware, requireAuth, requireHrDepartment, getEmployeeStats);
 router.get("/employees/export.csv", authMiddleware, requireAuth, requireHrDepartment, exportEmployeesCsv);
 router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterRecordReadAccess("empNo", { allowManagerOfTarget: true }), getEmployeeByEmpNo);
 router.put("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, updateEmployee);

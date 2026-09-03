@@ -127,6 +127,24 @@ export function getEmployees(): Promise<EmployeeData[]> {
   return request('/employees');
 }
 
+export interface HrDashboardStats {
+  total: number;
+  active: number;
+  onLeave: number;
+  exited: number;
+  joinedThisMonth: number;
+  exitedThisMonth: number;
+  pendingOnboarding: number;
+  byDepartment: { department: string; count: number }[];
+  byEmploymentType: { type: string; count: number }[];
+  byGender: { gender: string; count: number }[];
+}
+
+// HR Dashboard headcount + pipeline aggregates. HR department only.
+export function getHrDashboardStats(): Promise<{ success: boolean; data: HrDashboardStats }> {
+  return request('/employees/stats');
+}
+
 export function getEmployeesPaged(params?: { search?: string; department?: string; includeExited?: boolean; limit?: number; offset?: number }) {
   const qs = new URLSearchParams();
   if (params?.search) qs.set('search', params.search);

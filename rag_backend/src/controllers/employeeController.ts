@@ -358,6 +358,55 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
   }
 };
 
+// Aggregate headcount + pipeline numbers for the HR Dashboard. HR / Admin
+// department only. One round trip, all counts computed in the database.
+export const getEmployeeStats = async (req: HrmsRequest, res: Response) => {
+  try {
+    if (!(isHrDepartmentUser(req) || isAdminDepartmentUser(req))) {
+      return res.status(403).json({ success: false, message: "HR or Admin access required." });
+    }
+
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const activeWhere = { status: { not: "EXITED" as any } };
+
+    const [byStatus, byDepartment, byEmploymentType, byGender, joinedThisMonth, exitedThisMonth, pendingOnboarding] =
+      await Promise.all([
+        prisma.employee.groupBy({ by: ["status"], _count: { _all: true } }),
+        prisma.employee.groupBy({ by: ["department"], _count: { _all: true }, where: activeWhere }),
+        prisma.employee.groupBy({ by: ["employmentType"], _count: { _all: true }, where: activeWhere }),
+        prisma.employee.groupBy({ by: ["gender"], _count: { _all: true }, where: activeWhere }),
+        prisma.employee.count({ where: { dateOfJoining: { gte: monthStart } } }),
+        prisma.employee.count({ where: { status: "EXITED" as any, exitDate: { gte: monthStart } } }),
+        prisma.onboardingSubmission.count({ where: { status: "Pending" } }),
+      ]);
+
+    const countFor = (rows: { _count: { _all: number } }[], match: (r: any) => boolean) =>
+      rows.filter(match).reduce((n, r) => n + r._count._all, 0);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        total: byStatus.reduce((n, r) => n + r._count._all, 0),
+        active: countFor(byStatus, (r) => r.status !== "EXITED"),
+        onLeave: countFor(byStatus, (r) => r.status === "ON_LEAVE"),
+        exited: countFor(byStatus, (r) => r.status === "EXITED"),
+        joinedThisMonth,
+        exitedThisMonth,
+        pendingOnboarding,
+        byDepartment: byDepartment
+          .map((r) => ({ department: r.department || "Unassigned", count: r._count._all }))
+          .sort((a, b) => b.count - a.count),
+        byEmploymentType: byEmploymentType.map((r) => ({ type: r.employmentType || "PERMANENT", count: r._count._all })),
+        byGender: byGender.map((r) => ({ gender: r.gender || "UNSPECIFIED", count: r._count._all })),
+      },
+    });
+  } catch (error) {
+    console.error("Get employee stats error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
 // Fetch a single master employee record by EMPNO. Route-level
 // route-level access middleware already guarantees the caller is HR/Admin, the
 // employee themself, or (for basic fields) their reporting manager — this

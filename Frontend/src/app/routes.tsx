@@ -32,6 +32,7 @@ import DeliveryHeadDashboard from "./components/DeliveryHeadDashboard";
 import DesignProjects from "./components/design/DesignProjects";
 import DrawingRegister from "./components/design/DrawingRegister";
 
+import HRDashboard from "./components/hrms/HRDashboard";
 import OnboardingHrms from "./components/hrms/OnboardingHrms";
 import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
 import PayslipGenerationHrms from "./components/hrms/PayslipGenerationHrms";
@@ -76,6 +77,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/employees", Component: HrmsEmployeeMaster },
       { path: "/hrms/reimbursement", Component: ReimbursementHrms },
       { path: "/hrms/employees/:empNo/edit", Component: EmployeeEditPage },
+      { path: "/hrms/dashboard", Component: HRDashboard },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
