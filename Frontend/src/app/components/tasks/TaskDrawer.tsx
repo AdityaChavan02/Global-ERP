@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X } from "lucide-react";
+import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X, Flag } from "lucide-react";
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";

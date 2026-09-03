@@ -1,7 +1,7 @@
 import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useMemo, useEffect } from "react";
-import { tasksApi, Task } from '../../services/tasksApi';
-import { STATUS_META, PRIORITY_META, initials, relativeDue, isOverdue } from '../tasks/taskMeta';
+import { tasksApi, Task } from "../services/tasksApi";
+import { STATUS_META, PRIORITY_META, initials, relativeDue, isOverdue } from "./tasks/taskMeta";
 import {
   Building2,
   Eye,
