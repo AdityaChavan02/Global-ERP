@@ -64,11 +64,11 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 |---|---------|--------|------------|
 | 3.1 | HR Dashboard (`/hrms/dashboard`) - headcount + charts | DONE + prod | - |
 | 3.2 | Interview Tracker - candidates, 3 gated rounds, per-round interviewer + datetime, stage transitions | DONE + prod | - |
-| 3.3 | Interview Application Form (public token page) | PARTIAL | Education + Employment History are free-text (doc wants structured tables); "reason for change" missing; declaration is a sentence not a checkbox; **submitted `formData` is never rendered anywhere**; no standalone submission-log screen; no PDF. |
-| 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | No HR-side read view of the ratings/recommendation next to the round; "HR Use Only" block (salary discussion / reference check / final approval / HR remarks) has no home; no candidate-context card for the interviewer; no PDF. |
-| 3.5 | Forms-log tab in the tracker | DONE | Cannot open a submission to see the answers (3.3/3.4). |
+| 3.3 | Interview Application Form (public token page) | DONE (`6210cc2`, `8ff641e`) | Structured Education + Employment History rows, Reason for change added. Submissions now readable via SubmissionDetailDrawer. Declaration checkbox + PDF still open. |
+| 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | HR can now read the ratings/recommendation (SubmissionDetailDrawer). Still open: the "HR Use Only" block (interview status / salary discussion / reference check / final approval / HR remarks) - needs an `hrReview` store, Phase 2b. Candidate-context card for the interviewer; PDF. |
+| 3.5 | Forms-log with submission read view | DONE (`8ff641e`) | Rows open a drawer showing the filled formData. `GET /api/recruitment/submissions/:id`. |
 | 3.6 | Offer Letter create + output + send email | DONE + prod | - |
-| 3.7 | "Extend offer" deep-link from the tracker | PARTIAL | Button only navigates to `/hrms/offer-letters` with zero prefill. Need `POST /candidates/:id/extend-offer` + `OfferLetterForm` accepting initial values + pass candidate context through. |
+| 3.7 | "Extend offer" deep-link from the tracker | DONE (`467abfd`) | Carries name / email / position / department / CTC to the offer form via router state; `OfferLetterForm` takes an `initial` prop. Flow-test of the full offer -> portal -> approve hops still worth adding. |
 | 3.8 | Offer -> Start Onboarding wiring | DONE | Creates `OnboardingSubmission`, returns portal URL. |
 
 ### 3b. Onboarding / provisioning
@@ -85,26 +85,26 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 3.13 | `ExitCase` umbrella model + `/api/exit/case/*` + migration | DONE + prod | - |
-| 3.14 | Exit Checklist (slice) | DONE (faithful) | 3-party approval sign-off; PDF. |
-| 3.15 | Handover form (slice) | PARTIAL | Project table drops Location + Remarks; no pending-issues notes; no declaration / acceptance / dept-head approval; header missing reporting manager + handover date; PDF. |
-| 3.16 | No Dues Clearance (slice) | PARTIAL | No authorised-signatory per dept; assets returned has no N/A + remarks; "For Office Use Only" block missing; no declaration / HR confirmation / 3-head approval; PDF. |
-| 3.17 | Full & Final Settlement (slice) | PARTIAL | No Total Earnings (A) / Deductions (B) / Net (A-B) arithmetic; no resignation date; no department clearance + prepared/approved-by; no printable statement. |
-| 3.18 | Exit Interview form | TODO | `exitInterview` slice is plumbed (schema/type/backend) but has **no render branch, route, or nav item**. Needs: the form (9 reason checkboxes, 8-row Excellent/Good/Average/Poor matrix, 6 qualitative Qs, would-rejoin, HR remarks), route, nav item, a public token page `/exit-interview?token=` + endpoint. |
-| 3.19 | Legacy exit model cleanup | TODO | `ExitClearance` / `ExitFeedback` tables + `ExitFormHrms` / `ExitFeedbackHrms` pages (broken raw fetches, always report success) shadow `ExitCase`. Retire; migrate any prod rows into the slices. |
+| 3.14 | Exit Checklist (slice) | DONE (`954813c`) | + 3-party approval sign-off. PDF still open (3.22). |
+| 3.15 | Handover form (slice) | DONE (`954813c`) | + Location & Remarks on projects, pending-notes, declaration / acceptance / dept-head approval. PDF open. |
+| 3.16 | No Dues Clearance (slice) | DONE (`954813c`) | + authorised signatory per dept, N/A + remarks per asset, Office Use Only block, declaration / HR confirmation / 3-head approval. PDF open. |
+| 3.17 | Full & Final Settlement (slice) | DONE (`954813c`) | + Total (A) / Deductions (B) / Net (A-B) maths, resignation date, department clearance, prepared/approved-by. Printable statement open (3.22). |
+| 3.18 | Exit Interview form | DONE - HR side (`251a7e1`) | Render branch + route `/hrms/exit/interview` + nav item shipped. Public token page `/exit-interview?token=` still TODO (needs a token table - Phase 2b migration). |
+| 3.19 | Legacy exit model cleanup | DONE - UI (`076e83d`) | `ExitFormHrms` / `ExitFeedbackHrms` deleted, nav items dropped, group renamed to Separation. `ExitClearance` / `ExitFeedback` tables + `/api/exit/clearance\|feedback` routes kept pending a check for prod rows to migrate. |
 
 ### 3d. IT Asset Issuance
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 3.20 | IT Asset Issuance form | TODO (as the COMPANY form) | `/hrms/it-assets` wraps the generic `AssetManagementForm`. Needs the real form: full employee block, Laptop spec (processor/RAM/storage, OS, charger, bag, condition), Mobile spec (IMEI x2, SIM, charger, condition), T&C text + acknowledgement, authorised signatory, asset-return block; drawer primitive; persist to `ITAssetDetail` JSON or new columns; PDF. |
+| 3.20 | IT Asset Issuance form | DONE (`39c26d3`) | Real COMPANY form on `/hrms/it-assets`: employee block (prefilled), laptop + mobile spec, T&C + acknowledgement, asset-return block. `AssetAssignment.issuance_form` JSON, migration `20260904120000_asset_issuance_form` **pending prod apply**. PDF open (3.22). |
 
 ### 3e. Cross-cutting HR
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 3.21 | Form prefill from the Employee record | PARTIAL | Exit pages prefill via `getEmployeeByEmpNo`; asset form does its own name-only lookup. Need one `useEmployeePrefill(empNo)` hook -> full header, wired into IT Asset + all 5 exit slices. `Employee` has every field except **office location** (add a column or leave manual). Auto-create the `AssetAssignment` shell on approve. |
-| 3.22 | PDF / print for the 8 HR forms | TODO | `hrDocumentBuilders` infra exists (onboarding/ESI/EPF/nomination). One `build...Html` per form + a Download PDF button, saved to the employee's documents. |
-| 3.23 | Sidebar IA - forms grouped by lifecycle stage | TODO | Recruitment: + Interview Applications, + Interview Feedback. Employment: IT Asset Issuance (rebuilt). "Exit Process" -> "Separation": Checklist, + Exit Interview, Handover, No Dues, F&F; drop legacy Exit Clearance + Exit Feedback. |
+| 3.21 | Form prefill from the Employee record | PARTIAL | Exit slices and the new IT Asset form both prefill via `getEmployeeByEmpNo` with the same field mapping. A shared `useEmployeePrefill` hook + auto-create the `AssetAssignment` shell on approve are the remaining consolidation. Office location stays manual (no Employee column). |
+| 3.22 | PDF / print for the HR forms | TODO | `hrDocumentBuilders` infra exists. One `build...Html` per form + a Download PDF button. Phase 2b. |
+| 3.23 | Sidebar IA - forms grouped by lifecycle stage | DONE (`076e83d`, `8ff641e`) | Recruitment: + Interview Applications + Interview Feedback. Separation group with Exit Interview. IT Asset Issuance rebuilt in Employment. Legacy items dropped. |
 | 3.24 | Salary/Payroll, Reimbursements, Leave, Attendance, Document Center, Issue Management, Policy Config | DONE + prod | Operational HRMS, not part of this audit. |
 
 ---
@@ -203,23 +203,37 @@ notification window pops up on the laptop screen."
 
 | Status | Count (approx) |
 |--------|----------------|
-| DONE (prod) | ~34 |
-| PARTIAL | ~10 |
-| TODO | ~24 |
+| DONE | ~44 |
+| PARTIAL | ~5 |
+| TODO | ~19 |
 | BLOCKED on the user | 4 (calendar RLS, Invoice OCR provider, Cloudflare/Render, pca_model decision) |
+
+---
+
+## Progress log
+
+- **Phase 1 done** (`343f5ee`, `026b638`) - matrix saved, 13 dead scratch
+  scripts removed.
+- **Phase 2 mostly done** (local commits `2f562a5` .. `39c26d3`, not pushed):
+  Exit Interview form; Separation rename + legacy screens retired; all four
+  exit forms completed against the COMPANY docs (approvals, arithmetic,
+  missing columns); recruitment submissions now readable + Applications /
+  Feedback nav; structured education / employment on the application form;
+  Extend offer pre-fills the offer letter; real IT Asset Issuance form.
+  flow-test-hr-modules.mjs: 32/32.
+  **Pending prod migration:** `20260904120000_asset_issuance_form` (one
+  nullable JSONB column, RUNBOOK section 5).
+- **Phase 2b (queued):** PDF export for the HR forms; the feedback "HR Use
+  Only" block + the `hrReview` store; public Exit Interview token page;
+  `useEmployeePrefill` hook + auto-create the AssetAssignment shell on
+  approve. Migration bundle: `hrReview` column + an exit-form token table.
 
 ---
 
 ## Recommended execution order
 
-- **Phase 1 - Repo hygiene + git tidy** (small, safe): remove verified-dead
-  scratch scripts, save this matrix, prune stale remote branches (user runs
-  the push). Satisfies "clean the repo first".
-- **Phase 2 - HR forms end to end** (the "first part"): the audit blocks -
-  2A nav/IA + retire legacy, 2B recruitment read side, 2C application-form
-  fields, 2D offer-letter deep link, 2E Exit Interview, 2F IT Asset Issuance
-  rebuild, 2G close the 4 exit-form gaps, 2H prefill + PDF. One migration
-  bundle at the end for any columns.
+- **Phase 1 - Repo hygiene + git tidy** - DONE.
+- **Phase 2 - HR forms end to end** - mostly DONE, Phase 2b queued (above).
 - **Phase 3 - Notifications panel + Reminders** (Block B + C): high value,
   cross-cutting, mostly additive. One migration for the `Reminder` model.
 - **Phase 4 - Icons + typography** (Block D): file-group by file-group.
