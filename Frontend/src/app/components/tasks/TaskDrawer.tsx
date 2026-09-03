@@ -167,6 +167,7 @@ export default function TaskDrawer({
       open={!!taskId}
       onClose={onClose}
       storageKey="globalerp.taskDrawer.width"
+      size="wide"
       title={task ? (task.parent ? <span className="text-caption text-muted-foreground">Subtask of {task.parent.title}</span> : null) : null}
     >
       {loading && !task && <div className="p-6 text-body text-muted-foreground">Loading…</div>}

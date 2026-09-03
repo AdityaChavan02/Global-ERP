@@ -66,7 +66,7 @@ export default function OnboardingHrms() {
   // System Role: set before approving to also create the employee's login.
   const [approveRole, setApproveRole] = useState("");
   const [approveLoginEmail, setApproveLoginEmail] = useState("");
-  const [createdLogin, setCreatedLogin] = useState<{ email: string; role: string; tempPassword: string } | null>(null);
+  const [createdLogin, setCreatedLogin] = useState<{ email: string; personalEmail: string | null; role: string; tempPassword: string } | null>(null);
 
   const fetchOnboardingPage = async (page: number, limit: number, search?: string) => {
     setOnboardingLoading(true);
@@ -521,9 +521,12 @@ export default function OnboardingHrms() {
         {createdLogin && (
           <div className="bg-good-soft border border-good/30 rounded-card p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-good">
-              <span className="font-bold">Login created</span> for {createdLogin.email} as {createdLogin.role}.
+              <span className="font-bold">Login created</span> as {createdLogin.role}.
+              Company email: <span className="font-mono font-bold select-all">{createdLogin.email}</span>.
               Temporary password: <span className="font-mono font-bold select-all">{createdLogin.tempPassword}</span>.
-              Share it securely; it is shown only once.
+              {createdLogin.personalEmail
+                ? ` Send these to the joiner's personal address (${createdLogin.personalEmail}) on their joining date.`
+                : " Shown only once, share it securely."}
             </div>
             <button
               onClick={() => setCreatedLogin(null)}

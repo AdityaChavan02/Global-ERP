@@ -119,7 +119,7 @@ export function approveOnboardingForm(
 ): Promise<{
   message: string;
   employee: EmployeeData;
-  login?: { email: string; role: string; tempPassword: string } | null;
+  login?: { email: string; personalEmail: string | null; role: string; tempPassword: string } | null;
 }> {
   return request('/employee/approve', {
     method: 'POST',

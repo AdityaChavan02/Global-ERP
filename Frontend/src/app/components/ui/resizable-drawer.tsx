@@ -3,14 +3,21 @@ import { X } from "lucide-react";
 import { cn } from "./utils";
 
 /**
- * A right-side slide-over panel that the user can widen by dragging its left
- * edge. Width is remembered per `storageKey`. Use in place of a centred
- * modal for detail / form content.
+ * A right-side slide-over panel, drag its left edge to widen. Width is
+ * remembered per `storageKey`. Non-modal by design: the screen behind is not
+ * dimmed and stays interactive; the panel is separated from it by a deep
+ * shadow. Scroll is contained to the panel (no chaining to the page). Use in
+ * place of a centred modal for detail / form content.
  *
- *   <ResizableDrawer open={!!sel} onClose={() => setSel(null)} title="…">
+ *   <ResizableDrawer open={!!sel} onClose={() => setSel(null)} title="…" size="wide">
  *     …content…
  *   </ResizableDrawer>
+ *
+ * size: "content" ~ 480px, "regular" ~ 40vw, "wide" ~ 56vw of the area right
+ * of the app sidebar. `defaultWidth` overrides it in px.
  */
+const SIDEBAR_PX = 264; // left app sidebar + a little gutter
+
 export function ResizableDrawer({
   open,
   onClose,
@@ -19,8 +26,10 @@ export function ResizableDrawer({
   headerAction,
   children,
   storageKey = "globalerp.drawer.width",
-  minWidth = 420,
-  defaultWidth = 640,
+  minWidth = 380,
+  defaultWidth,
+  size = "regular",
+  closeOnClickOutside = false,
   className,
 }: {
   open: boolean;
@@ -32,15 +41,25 @@ export function ResizableDrawer({
   storageKey?: string;
   minWidth?: number;
   defaultWidth?: number;
+  size?: "content" | "regular" | "wide";
+  closeOnClickOutside?: boolean;
   className?: string;
 }) {
-  const maxWidth = () => (typeof window === "undefined" ? 1200 : Math.min(1400, window.innerWidth - 80));
+  const area = () => (typeof window === "undefined" ? 1280 : Math.max(600, window.innerWidth - SIDEBAR_PX));
+  const maxWidth = () => (typeof window === "undefined" ? 1200 : Math.max(minWidth, window.innerWidth - 200));
+  const preset = () => {
+    if (defaultWidth) return defaultWidth;
+    if (size === "content") return Math.min(520, area());
+    if (size === "wide") return Math.round(area() * 0.58);
+    return Math.round(area() * 0.42);
+  };
+
   const [width, setWidth] = React.useState<number>(() => {
     try {
       const v = Number(localStorage.getItem(storageKey));
-      if (v && v >= minWidth) return v;
+      if (v && v >= minWidth) return Math.min(v, typeof window !== "undefined" ? window.innerWidth - 200 : v);
     } catch { /* ignore */ }
-    return defaultWidth;
+    return preset();
   });
   const dragging = React.useRef(false);
 
@@ -48,12 +67,7 @@ export function ResizableDrawer({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   React.useEffect(() => {
@@ -75,23 +89,28 @@ export function ResizableDrawer({
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
+    // maxWidth is a per-render helper; listing it would re-bind the drag
+    // listeners every render for no benefit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, minWidth, storageKey]);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[200]">
-      <div className="absolute inset-0 bg-black/40 animate-in fade-in duration-150" onClick={onClose} />
+    <>
+      {closeOnClickOutside && (
+        <div className="fixed inset-0 z-[190]" onClick={onClose} aria-hidden />
+      )}
       <div
         role="dialog"
-        aria-modal="true"
-        style={{ width }}
+        aria-modal="false"
+        style={{ width, boxShadow: "-24px 0 64px -24px rgba(15, 21, 33, 0.45), -2px 0 0 0 var(--border)" }}
         className={cn(
-          "absolute inset-y-0 right-0 flex flex-col bg-card border-l border-border shadow-overlay max-w-[95vw] animate-in slide-in-from-right duration-200",
+          "fixed inset-y-0 right-0 z-[200] flex flex-col bg-card border-l border-border max-w-[96vw]",
+          "animate-in slide-in-from-right duration-200",
           className,
         )}
       >
-        {/* drag handle */}
         <div
           onMouseDown={(e) => {
             e.preventDefault();
@@ -122,8 +141,8 @@ export function ResizableDrawer({
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </div>
-    </div>
+    </>
   );
 }

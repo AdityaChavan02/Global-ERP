@@ -7,6 +7,7 @@ import { HrmsRequest, getEmployeeAccessLevel, isHrDepartmentUser, isAdminDepartm
 import { maskEmployeePii, maskAadhaar, maskPan } from "../utils/piiMask";
 import { toCsv } from "../utils/csvExport";
 import { resolveDepartmentId } from "../utils/departments";
+import { generateCompanyEmail } from "../utils/companyEmail";
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 
@@ -280,13 +281,18 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
 
     // Optionally provision a login. Users were previously only created by
     // seed scripts; when HR picks a System Role at approval time we create
-    // the User here with a one-time temporary password returned to HR.
-    let loginResult: { email: string; role: string; tempPassword: string } | null = null;
+    // the User here. The login is the generated COMPANY company email
+    // (<first>.<surname-initial>@company.in, flipped on collision); HR can
+    // override with an explicit loginEmail. The temporary password is
+    // returned once so HR can hand it over; the joining-day credential
+    // email is a separate scheduled step.
+    let loginResult: { email: string; personalEmail: string | null; role: string; tempPassword: string } | null = null;
     if (systemRole) {
-      const email = (loginEmail || form.presentEmail || submission.email || "").trim().toLowerCase();
-      if (!email) {
-        return res.status(400).json({ message: "A login email is required to create the system role." });
-      }
+      const fullName = form.name || submission.name || EMPNO;
+      const personalEmail = (form.presentEmail || submission.email || "").trim().toLowerCase() || null;
+      const email = loginEmail?.trim().toLowerCase()
+        || await generateCompanyEmail(fullName, async (e) => !!(await prisma.user.findUnique({ where: { email: e } })));
+
       const emailTaken = await prisma.user.findUnique({ where: { email } });
       if (emailTaken) {
         return res.status(400).json({ message: `A login already exists for '${email}'.` });
@@ -296,13 +302,13 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
         data: {
           employee_id: EMPNO,
           department_id: resolveDepartmentId(form.department || submission.department),
-          username: form.name || submission.name,
+          username: fullName,
           email,
           password_hash: await bcrypt.hash(tempPassword, 10),
           role: systemRole as Role,
         },
       });
-      loginResult = { email, role: systemRole, tempPassword };
+      loginResult = { email, personalEmail, role: systemRole, tempPassword };
     }
 
     await AuditService.logAction({
