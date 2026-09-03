@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Flag, MessageSquare } from "lucide-react";
+import { Plus, Flag, MessageSquare, ListChecks } from "lucide-react";
 import { Input } from "../ui/input";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue, initials } from "./taskMeta";
@@ -23,6 +23,11 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
         )}
         {r && <span className={r.tone === "over" ? "text-crit" : r.tone === "soon" ? "text-good" : ""}>{r.label}</span>}
         {sub > 0 && <span>{sub} subtasks</span>}
+        {(task.checklist?.length ?? 0) > 0 && (
+          <span className="inline-flex items-center gap-0.5">
+            <ListChecks className="w-3 h-3" />{task.checklist.filter((c) => c.done).length}/{task.checklist.length}
+          </span>
+        )}
         {task._count?.comments ? <span className="inline-flex items-center gap-0.5"><MessageSquare className="w-3 h-3" />{task._count.comments}</span> : null}
         {task.projectId && <span className="font-mono text-primary">{task.projectId}</span>}
       </div>
