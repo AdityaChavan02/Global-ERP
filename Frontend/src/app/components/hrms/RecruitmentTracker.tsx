@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import SubmissionDetailDrawer from "../recruitment/SubmissionDetailDrawer";
+import ReminderButton from "../reminders/ReminderButton";
 import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
@@ -405,6 +406,7 @@ function CandidateDetail({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <ReminderButton entityType="RecruitmentCandidate" entityId={candidate.id} title={`${candidate.name} - ${candidate.positionTitle}`} />
           <Button size="sm" variant="secondary" onClick={sendApplication} disabled={busy}>
             <Send className="w-3.5 h-3.5" />
             {appSub ? "Resend application form" : "Send application form"}

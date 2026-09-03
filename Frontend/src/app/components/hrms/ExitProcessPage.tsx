@@ -9,6 +9,7 @@ import { DatePicker } from "../ui/date-picker";
 import { notify } from "../ui/notify";
 import { exitApi, ExitCase, ExitSlice } from "../../services/exitApi";
 import { getEmployeeByEmpNo } from "../../services/adminApi";
+import ReminderButton from "../reminders/ReminderButton";
 
 const CHECKLIST_ACTIVITIES = [
   { activity: "Resignation accepted", owner: "HR" },
@@ -230,6 +231,9 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
             <Search className="w-3.5 h-3.5" /> Load
           </Button>
           {loaded && xcase && <Badge variant="secondary">{xcase.status}</Badge>}
+          {loaded && !notFound && (
+            <ReminderButton entityType="ExitCase" entityId={loaded.empNo} title={`${SLICE_TITLE[slice]}: ${header.employeeName || loaded.empNo}`} />
+          )}
         </form>
 
         {notFound && (
