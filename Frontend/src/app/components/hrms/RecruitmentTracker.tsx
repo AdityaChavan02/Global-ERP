@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import SubmissionDetailDrawer from "../recruitment/SubmissionDetailDrawer";
 import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
@@ -46,6 +47,14 @@ const dt = (iso: string | null) =>
 
 export default function RecruitmentTracker() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const initialView: "pipeline" | "forms" =
+    pathname.endsWith("/applications") || pathname.endsWith("/feedback") ? "forms" : "pipeline";
+  const initialFormType = pathname.endsWith("/applications")
+    ? "interview_application"
+    : pathname.endsWith("/feedback")
+    ? "interview_feedback"
+    : "All";
   const [candidates, setCandidates] = useState<RecruitmentCandidate[]>([]);
   const [stats, setStats] = useState<RecruitmentStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,7 +64,7 @@ export default function RecruitmentTracker() {
   const [stageFilter, setStageFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [view, setView] = useState<"pipeline" | "forms">("pipeline");
+  const [view, setView] = useState<"pipeline" | "forms">(initialView);
 
   const [addOpen, setAddOpen] = useState(false);
 
@@ -112,7 +121,11 @@ export default function RecruitmentTracker() {
   );
 
   return (
-    <PageContainer title="Interview Tracker">
+    <PageContainer title={
+      initialFormType === "interview_application" ? "Interview Applications"
+      : initialFormType === "interview_feedback" ? "Interview Feedback"
+      : "Interview Tracker"
+    }>
       <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -168,7 +181,7 @@ export default function RecruitmentTracker() {
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
         )}
 
-        {view === "forms" ? <FormsLog /> : (
+        {view === "forms" ? <FormsLog initialType={initialFormType} /> : (
         <div className="bg-card border border-border rounded-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-caption">
@@ -258,10 +271,11 @@ export default function RecruitmentTracker() {
 
 /* ── forms log ────────────────────────────────────────────────────────────── */
 
-function FormsLog() {
+function FormsLog({ initialType = "All" }: { initialType?: string }) {
   const [rows, setRows] = useState<FormSubmissionLogRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [typeFilter, setTypeFilter] = useState("All");
+  const [typeFilter, setTypeFilter] = useState(initialType);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -300,16 +314,21 @@ function FormsLog() {
                 <th className="text-left font-medium px-3 py-2">Status</th>
                 <th className="text-left font-medium px-3 py-2">Sent</th>
                 <th className="text-left font-medium px-3 py-2">Submitted</th>
+                <th className="w-8" />
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading.</td></tr>
+                <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading.</td></tr>
               ) : shown.length === 0 ? (
-                <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No forms sent yet.</td></tr>
+                <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">No forms sent yet.</td></tr>
               ) : (
                 shown.map((r) => (
-                  <tr key={r.id} className="border-t border-border">
+                  <tr
+                    key={r.id}
+                    onClick={() => setOpenId(r.id)}
+                    className="border-t border-border cursor-pointer hover:bg-muted/40 transition-colors"
+                  >
                     <td className="px-3 py-2">
                       {label(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}
                     </td>
@@ -323,6 +342,7 @@ function FormsLog() {
                     <td className="px-3 py-2 text-muted-foreground tabular">
                       {r.submittedAt ? new Date(r.submittedAt).toLocaleDateString() : "-"}
                     </td>
+                    <td className="px-3 py-2 text-muted-foreground"><ArrowRight className="w-3.5 h-3.5" /></td>
                   </tr>
                 ))
               )}
@@ -330,6 +350,7 @@ function FormsLog() {
           </table>
         </div>
       </div>
+      <SubmissionDetailDrawer submissionId={openId} open={!!openId} onClose={() => setOpenId(null)} />
     </div>
   );
 }

@@ -108,7 +108,23 @@ export const recruitmentApi = {
       `/recruitment/submissions${qs.toString() ? `?${qs}` : ""}`,
     );
   },
+  getSubmission: (id: string) =>
+    request<{ success: boolean; submission: SubmissionDetail; error?: string }>(`/recruitment/submissions/${id}`),
 };
+
+export interface SubmissionDetail {
+  id: string;
+  candidateId: string;
+  candidate: { id: string; name: string; email: string; positionTitle: string; department: string | null };
+  formType: "interview_application" | "interview_feedback";
+  roundNumber: number | null;
+  recipientEmail: string;
+  recipientName: string | null;
+  status: "Sent" | "Opened" | "Submitted" | "Expired";
+  formData: Record<string, unknown> | null;
+  sentAt: string;
+  submittedAt: string | null;
+}
 
 export interface FormSubmissionLogRow {
   id: string;

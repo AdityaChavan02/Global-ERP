@@ -85,6 +85,13 @@ async function main() {
   r = await api("GET", "/api/recruitment/submissions");
   rec("forms log lists application + feedback", r.status === 200 && r.j?.submissions?.length >= 2
     && r.j.submissions.some(s => s.formType === "interview_application" && s.status === "Submitted"));
+  const appSubId = r.j?.submissions?.find(s => s.formType === "interview_application")?.id;
+
+  r = await api("GET", `/api/recruitment/submissions/${appSubId}`);
+  rec("submission detail returns the filled formData",
+    r.status === 200 && r.j?.submission?.formData?.totalExperience === "5 years"
+    && r.j.submission.candidate?.name === "Asha Rao",
+    `keys ${Object.keys(r.j?.submission?.formData ?? {}).join(",")}`);
 
   r = await api("GET", "/api/recruitment/stats");
   rec("stats: interviews conducted >= 3", r.status === 200 && r.j?.stats?.interviewsConducted >= 3, JSON.stringify(r.j?.stats));

@@ -108,6 +108,8 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Recruitment",
     items: [
       { id: "hr-recruitment", label: "Interview Tracker", path: "/hrms/recruitment", icon: ClipboardList, visible: isHr },
+      { id: "hr-recruitment-applications", label: "Interview Applications", path: "/hrms/recruitment/applications", icon: FileText, visible: isHr },
+      { id: "hr-recruitment-feedback", label: "Interview Feedback", path: "/hrms/recruitment/feedback", icon: MessageSquare, visible: isHr },
     ]
   },
   {

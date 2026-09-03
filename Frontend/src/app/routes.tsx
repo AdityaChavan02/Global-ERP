@@ -83,6 +83,8 @@ export const router = createBrowserRouter([
       { path: "/hrms/employees/:empNo/edit", Component: EmployeeEditPage },
       { path: "/hrms/dashboard", Component: HRDashboard },
       { path: "/hrms/recruitment", Component: RecruitmentTracker },
+      { path: "/hrms/recruitment/applications", element: <RecruitmentTracker key="applications" /> },
+      { path: "/hrms/recruitment/feedback", element: <RecruitmentTracker key="feedback" /> },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },

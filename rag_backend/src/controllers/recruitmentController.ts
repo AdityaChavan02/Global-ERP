@@ -421,6 +421,44 @@ export const listFormSubmissions = async (req: AuthRequest, res: Response) => {
   }
 };
 
+/**
+ * GET /api/recruitment/submissions/:id
+ * One submission with its full formData, for the HR read view.
+ */
+export const getFormSubmission = async (req: AuthRequest, res: Response) => {
+  try {
+    const row = await db(req).recruitmentFormSubmission.findUnique({
+      where: { id: String(req.params.id) },
+      include: { candidate: { select: { id: true, name: true, email: true, positionTitle: true, department: true } } },
+    });
+    if (!row) return res.status(404).json({ success: false, error: "Submission not found" });
+    let roundNumber: number | null = null;
+    if (row.roundId) {
+      const round = await db(req).interviewRound.findUnique({ where: { id: row.roundId }, select: { roundNumber: true } });
+      roundNumber = round?.roundNumber ?? null;
+    }
+    return res.json({
+      success: true,
+      submission: {
+        id: row.id,
+        candidateId: row.candidateId,
+        candidate: row.candidate,
+        formType: row.formType,
+        roundNumber,
+        recipientEmail: row.recipientEmail,
+        recipientName: row.recipientName,
+        status: row.status,
+        formData: row.formData ?? null,
+        sentAt: row.sentAt,
+        submittedAt: row.submittedAt,
+      },
+    });
+  } catch (error: any) {
+    console.error("[Recruitment] submission detail error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 /** GET /api/recruitment/stats */
 export const getRecruitmentStats = async (req: AuthRequest, res: Response) => {
   try {

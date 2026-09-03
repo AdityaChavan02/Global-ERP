@@ -14,6 +14,7 @@ import {
   startOnboarding,
   getRecruitmentStats,
   listFormSubmissions,
+  getFormSubmission,
 } from "../controllers/recruitmentController";
 
 // Recruitment / Interview Tracker. HR department only; every query runs
@@ -23,6 +24,7 @@ router.use(authMiddleware, requireAuth, requireHrDepartment, attachRlsDb);
 
 router.get("/stats", getRecruitmentStats);
 router.get("/submissions", listFormSubmissions);
+router.get("/submissions/:id", getFormSubmission);
 router.get("/candidates", listCandidates);
 router.post("/candidates", createCandidate);
 router.post("/candidates/application-form", sendApplicationForm);
