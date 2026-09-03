@@ -81,7 +81,7 @@ export default function ExitFeedbackHrms() {
         </CardHeader>
         <CardContent>
           {message && (
-            <div className={`mb-4 p-3 rounded text-sm ${message.type === "success" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+            <div className={`mb-4 p-3 rounded text-sm ${message.type === "success" ? "bg-good-soft text-good" : "bg-crit-soft text-crit"}`}>
               {message.text}
             </div>
           )}

@@ -244,7 +244,7 @@ export default function DocumentsHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Documents</div>
+                <div className="text-overline text-muted-foreground">My Documents</div>
                 <div className="relative sm:max-w-xs w-full">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -287,7 +287,7 @@ export default function DocumentsHrms() {
           <TabsContent value="org" className="mt-4 space-y-6">
             <Card className="border-border">
               <CardContent className="pt-6">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Upload on Behalf of an Employee</div>
+                <div className="text-overline text-muted-foreground mb-4">Upload on Behalf of an Employee</div>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <Input placeholder="EMPNO" value={uploadForEmpNo} onChange={(e) => setUploadForEmpNo(e.target.value)} className="sm:w-40" />
                   <Select value={orgDocType} onValueChange={(v) => setOrgDocType(v as EmployeeDocumentType)}>
@@ -318,7 +318,7 @@ export default function DocumentsHrms() {
             <Card className="border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Every Document, Every Employee</div>
+                  <div className="text-overline text-muted-foreground">Every Document, Every Employee</div>
                   <Input placeholder="Search by employee, EMPNO, or filename…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
                 <DocumentsTable docs={filteredAllDocs} loading={loadingAll} onDelete={handleOrgDelete} deletingId={deletingId} showOwner />

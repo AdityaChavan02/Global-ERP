@@ -55,7 +55,7 @@ export default function MySalaryStructure() {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs text-muted-foreground uppercase tracking-wide font-medium">Annual CTC</div>
+                  <div className="text-overline text-muted-foreground">Annual CTC</div>
                   <div className="text-2xl font-semibold text-foreground">{inr(structure.ctcAnnual)}</div>
                 </div>
                 <Badge variant="outline" className="text-muted-foreground">
@@ -64,7 +64,7 @@ export default function MySalaryStructure() {
               </div>
 
               <div>
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Annual Breakup</div>
+                <div className="text-overline text-muted-foreground mb-2">Annual Breakup</div>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
                   <Row label="Basic" value={structure.basicAnnual} />
                   <Row label="HRA" value={structure.hraAnnual} />
@@ -76,7 +76,7 @@ export default function MySalaryStructure() {
               </div>
 
               <div>
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Deductions &amp; Contributions</div>
+                <div className="text-overline text-muted-foreground mb-2">Deductions &amp; Contributions</div>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
                   <Row label="Professional Tax" value={structure.ptAnnual} />
                   <Row label="Employee PF" value={structure.pfEmployeeAnnual} />

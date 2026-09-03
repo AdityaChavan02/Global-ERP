@@ -22,11 +22,11 @@ function getMyEmpno(): string | null {
   }
 }
 
-const STATUS_STYLES: Record<GrievanceStatus, string> = {
-  OPEN: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-900",
-  IN_PROGRESS: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-900",
-  RESOLVED: "bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900",
-  CLOSED: "bg-muted text-muted-foreground border-border",
+const STATUS_VARIANTS: Record<GrievanceStatus, "default" | "secondary" | "success" | "warning"> = {
+  OPEN: "warning",
+  IN_PROGRESS: "default",
+  RESOLVED: "success",
+  CLOSED: "secondary",
 };
 
 const NEXT_STATUSES: Record<GrievanceStatus, GrievanceStatus[]> = {
@@ -170,7 +170,7 @@ export default function GrievanceHrms() {
             <TabsTrigger value="queue">
               Issue Queue
               {queue.filter((g) => g.status === "OPEN").length > 0 && (
-                <Badge className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption bg-red-500 text-primary-foreground border-0">
+                <Badge variant="destructive" className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption">
                   {queue.filter((g) => g.status === "OPEN").length}
                 </Badge>
               )}
@@ -181,7 +181,7 @@ export default function GrievanceHrms() {
         <TabsContent value="mine" className="space-y-6 mt-4">
           <Card className="border-border max-w-2xl">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Raise an Issue</div>
+              <div className="text-overline text-muted-foreground mb-4">Raise an Issue</div>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <Label className="mb-1.5">Subject</Label>
@@ -192,10 +192,10 @@ export default function GrievanceHrms() {
                   <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} required />
                 </div>
                 {submitError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3">{submitError}</div>
+                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{submitError}</div>
                 )}
                 {submitSuccess && (
-                  <div className="text-sm text-green-700 dark:text-green-400 bg-green-100/60 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg px-4 py-3">
+                  <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
                     {submitSuccess}
                   </div>
                 )}
@@ -207,7 +207,7 @@ export default function GrievanceHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Issues</div>
+                <div className="text-overline text-muted-foreground">My Issues</div>
                 <div className="relative sm:max-w-xs w-full">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -244,7 +244,7 @@ export default function GrievanceHrms() {
                         <TableRow key={g.id} className="hover:bg-muted">
                           <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={STATUS_STYLES[g.status]}>{g.status.replace("_", " ")}</Badge>
+                            <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{fmt(g.createdAt)}</TableCell>
                           <TableCell className="text-muted-foreground max-w-xs truncate">{g.resolution || "—"}</TableCell>
@@ -262,7 +262,7 @@ export default function GrievanceHrms() {
             <Card className="border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Issue Queue</div>
+                  <div className="text-overline text-muted-foreground">Issue Queue</div>
                   <div className="flex gap-1">
                     {(["ALL", "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s) => (
                       <button
@@ -278,7 +278,7 @@ export default function GrievanceHrms() {
                   </div>
                 </div>
                 {queueError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{queueError}</div>
+                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
                 )}
                 <div className="space-y-3">
                   {loadingQueue && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
@@ -290,7 +290,7 @@ export default function GrievanceHrms() {
                       const overdue = isOverdue(g);
                       const nextOptions = NEXT_STATUSES[g.status];
                       return (
-                        <div key={g.id} className="rounded-lg border border-border p-4">
+                        <div key={g.id} className="rounded-field border border-border p-4">
                           <div className="flex items-start justify-between gap-4">
                             <div>
                               <div className="font-medium text-foreground">{g.subject}</div>
@@ -301,7 +301,7 @@ export default function GrievanceHrms() {
                               <p className="text-sm text-muted-foreground mt-2">{g.description}</p>
                               {g.resolution && <p className="text-sm text-foreground mt-2"><span className="font-medium">Resolution:</span> {g.resolution}</p>}
                             </div>
-                            <Badge variant="outline" className={STATUS_STYLES[g.status]}>{g.status.replace("_", " ")}</Badge>
+                            <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
                           </div>
                           {nextOptions.length > 0 && (
                             <div className="mt-3 space-y-2">

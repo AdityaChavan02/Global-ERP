@@ -322,7 +322,7 @@ export default function OnboardingHrms() {
   return (
     <PageContainer title="Onboarding">
       <>
-        <div className="bg-card border border-border rounded-xl shadow-sm p-6 mb-6">
+        <div className="bg-card border border-border rounded-card p-6 mb-6">
           <div className="flex items-center justify-between mb-4 border-b border-border pb-3">
             <div>
               <h2 className="text-base font-bold text-primary" style={{ fontFamily: "Montserrat, sans-serif" }}>
@@ -343,7 +343,7 @@ export default function OnboardingHrms() {
                 value={newCandName}
                 onChange={(e) => setNewCandName(e.target.value)}
                 placeholder="Enter full name"
-                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
+                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
               />
             </div>
             <div>
@@ -354,7 +354,7 @@ export default function OnboardingHrms() {
                 value={newCandEmail}
                 onChange={(e) => setNewCandEmail(e.target.value)}
                 placeholder="Enter email address"
-                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
+                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
               />
             </div>
             <div>
@@ -362,7 +362,7 @@ export default function OnboardingHrms() {
               <select
                 value={newCandDept}
                 onChange={(e) => setNewCandDept(e.target.value)}
-                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
+                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
               >
                 <option value="HR/ADMIN">HR/ADMIN</option>
                 <option value="ARCHITECTURE">ARCHITECTURE</option>
@@ -377,7 +377,7 @@ export default function OnboardingHrms() {
             <div>
               <button
                 type="submit"
-                className="w-full px-4 py-2 bg-primary hover:opacity-90 text-primary-foreground font-semibold rounded-lg text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full px-4 py-2 bg-primary hover:opacity-90 text-primary-foreground font-semibold rounded-field text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Generate Package
@@ -386,7 +386,7 @@ export default function OnboardingHrms() {
           </form>
 
           {generatedLinks && (
-            <div className="mt-6 bg-muted border border-border rounded-xl p-5 space-y-4 animate-fade-in">
+            <div className="mt-6 bg-muted border border-border rounded-card p-5 space-y-4 animate-fade-in">
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
                   🎉 Onboarding Package Generated!
@@ -399,19 +399,19 @@ export default function OnboardingHrms() {
                 </button>
               </div>
 
-              <div className="bg-gradient-to-r from-green-50 dark:from-green-950 to-emerald-50 dark:to-emerald-950 border-2 border-green-400 dark:border-green-700 rounded-xl p-4 flex items-center justify-between">
+              <div className="bg-good-soft border border-good/30 rounded-card p-4 flex items-center justify-between">
                 <div className="flex-1">
-                  <div className="text-xs font-bold text-green-800 dark:text-green-400 uppercase tracking-wide">
+                  <div className="text-xs font-bold text-good">
                     ✉️ Send to Candidate Email
                   </div>
-                  <p className="text-xs text-green-700 dark:text-green-400 mt-1">
+                  <p className="text-xs text-good mt-1">
                     Send all links to {newCandEmail} with a professional HTML email containing all forms
                   </p>
                 </div>
                 <button
                   onClick={sendCandidateLinksEmail}
                   disabled={emailSending}
-                  className="px-6 py-2.5 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-primary-foreground font-bold rounded-lg text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-6 py-2.5 bg-good hover:bg-good disabled:bg-good text-primary-foreground font-bold rounded-field text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {emailSending ? (
                     <>
@@ -432,22 +432,22 @@ export default function OnboardingHrms() {
                 </button>
               </div>
 
-              <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-900 rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="bg-primary/5 border border-primary/20 rounded-card p-4 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex-1">
-                  <div className="text-xs font-bold text-blue-800 dark:text-blue-400 uppercase tracking-wide">
+                  <div className="text-xs font-bold text-primary">
                     🌟 Consolidated Onboarding Portal (Recommended)
                   </div>
-                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                  <p className="text-xs text-primary mt-1">
                     Send this single link. The candidate can access and submit all 4 forms from this portal!
                   </p>
-                  <div className="font-mono text-xs bg-card border border-blue-100 dark:border-blue-900 px-3 py-1.5 rounded-lg text-blue-900 dark:text-blue-300 break-all select-all mt-2 max-w-full">
+                  <div className="font-mono text-xs bg-card border border-primary/20 px-3 py-1.5 rounded-field text-primary break-all select-all mt-2 max-w-full">
                     {generatedLinks.portal}
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button
                     onClick={() => copyToClipboard(generatedLinks.portal, "portal")}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-primary-foreground text-xs font-semibold rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-semibold rounded-field flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     {copiedLinkKey === "portal" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedLinkKey === "portal" ? "Copied!" : "Copy"}
@@ -456,7 +456,7 @@ export default function OnboardingHrms() {
                     href={generatedLinks.portal}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-1.5 border border-blue-300 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:bg-blue-950 text-xs font-semibold rounded-lg flex items-center gap-1 transition-colors"
+                    className="px-3 py-1.5 border border-primary/20 text-primary hover:bg-primary/5 text-xs font-semibold rounded-field flex items-center gap-1 transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Open
@@ -465,7 +465,7 @@ export default function OnboardingHrms() {
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                <div className="text-overline text-muted-foreground">
                   Or Send Individual Form Links:
                 </div>
                 {[
@@ -474,7 +474,7 @@ export default function OnboardingHrms() {
                   { key: "epf", label: "3. EPF New Form No. 11", url: generatedLinks.epf },
                   { key: "nom", label: "4. Nomination Form (Form 2)", url: generatedLinks.nomination },
                 ].map((item) => (
-                  <div key={item.key} className="flex flex-col md:flex-row md:items-center justify-between gap-2 p-2.5 bg-card border border-border rounded-lg text-xs hover:border-border transition-all">
+                  <div key={item.key} className="flex flex-col md:flex-row md:items-center justify-between gap-2 p-2.5 bg-card border border-border rounded-field text-xs hover:border-border transition-all">
                     <span className="font-medium text-foreground shrink-0">{item.label}</span>
                     <div className="font-mono text-muted-foreground break-all select-all flex-1 md:mx-4 bg-muted/50 px-2 py-0.5 rounded border border-border max-w-full">
                       {item.url}
@@ -485,7 +485,7 @@ export default function OnboardingHrms() {
                         className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-all cursor-pointer"
                         title="Copy link"
                       >
-                        {copiedLinkKey === item.key ? <Check className="w-3.5 h-3.5 text-green-600 dark:text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedLinkKey === item.key ? <Check className="w-3.5 h-3.5 text-good" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
                       <a
                         href={item.url}
@@ -504,7 +504,7 @@ export default function OnboardingHrms() {
           )}
         </div>
 
-        <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-card border border-border rounded-card overflow-hidden">
           <div className="p-4 border-b border-border">
             <div className="w-full md:w-80">
               <label className="block text-xs font-semibold text-muted-foreground mb-1">Search Candidate ID</label>
@@ -513,7 +513,7 @@ export default function OnboardingHrms() {
                 value={onboardingCandidateSearch}
                 onChange={(e) => setOnboardingCandidateSearch(e.target.value)}
                 placeholder="Search by candidate ID"
-                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
+                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
               />
             </div>
           </div>
@@ -521,14 +521,14 @@ export default function OnboardingHrms() {
             <table className="w-full text-sm">
               <thead className="bg-primary">
                 <tr>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">Candidate ID</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">Candidate</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">Department</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">Onboarding Form</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">ESI Form 1</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">EPF Form 11</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">Nomination (Form 2)</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold uppercase tracking-wider text-xs">Documents</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Candidate ID</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Candidate</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Department</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Onboarding Form</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">ESI Form 1</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">EPF Form 11</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Nomination (Form 2)</th>
+                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Documents</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -554,20 +554,20 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.submission ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.submission.status === "Saved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.submission.status === "Saved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.submission.status === "Saved" ? "Saved to Master" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => openReview(row.submission!)}
-                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5 cursor-pointer"
                               >
                                 <Eye className="w-3 h-3" /> Review
                               </button>
                               {row.submission.status === "Saved" && (
                                 <button
                                   onClick={() => handleGeneratePdf(row)}
-                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <FileText className="w-3 h-3" /> PDF
                                 </button>
@@ -584,7 +584,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasEsi ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.esiForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.esiForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.esiForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -592,7 +592,7 @@ export default function OnboardingHrms() {
                                 href={`/esi-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -619,7 +619,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -636,7 +636,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasEpf ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.epfForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.epfForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.epfForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -644,7 +644,7 @@ export default function OnboardingHrms() {
                                 href={`/epf-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -671,7 +671,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -688,7 +688,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasNomination ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.nomForm?.status === "Approved" ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.nomForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
                               {row.nomForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -696,7 +696,7 @@ export default function OnboardingHrms() {
                                 href={`/nomination-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -723,7 +723,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-caption text-green-600 dark:text-green-400 hover:text-green-800 dark:text-green-400 font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -740,22 +740,22 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.submission?.form?.documents ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max bg-good-soft text-good border-good/20">
                               Uploaded
                             </span>
                             <div className="flex flex-col gap-1 mt-1">
                               {row.submission.form.documents.aadharUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> Aadhar
                                 </ZstdDocumentLink>
                               )}
                               {row.submission.form.documents.panUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.panUrl} className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.panUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> PAN
                                 </ZstdDocumentLink>
                               )}
                               {row.submission.form.documents.cancelledCheckUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.cancelledCheckUrl} className="text-caption text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:text-blue-400 font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.cancelledCheckUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> Cancelled Check
                                 </ZstdDocumentLink>
                               )}
@@ -789,12 +789,12 @@ export default function OnboardingHrms() {
               <button
                 onClick={() => setOnboardingPage(Math.max(0, onboardingPage - 1))}
                 disabled={onboardingPage === 0}
-                className="px-3 py-1 rounded-lg border text-sm bg-card disabled:opacity-50"
+                className="px-3 py-1 rounded-field border text-sm bg-card disabled:opacity-50"
               >Prev</button>
               <button
                 onClick={() => setOnboardingPage(onboardingPage + 1)}
                 disabled={onboardingTotal !== null && (onboardingPage + 1) * onboardingLimit >= (onboardingTotal ?? 0)}
-                className="px-3 py-1 rounded-lg border text-sm bg-card disabled:opacity-50"
+                className="px-3 py-1 rounded-field border text-sm bg-card disabled:opacity-50"
               >Next</button>
             </div>
           </div>

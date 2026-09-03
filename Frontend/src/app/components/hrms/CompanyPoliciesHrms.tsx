@@ -109,7 +109,7 @@ export default function CompanyPoliciesHrms() {
           <TabsTrigger value="policies">
             Policies
             {pendingCount > 0 && (
-              <Badge className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption bg-red-500 text-primary-foreground border-0">
+              <Badge variant="destructive" className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption">
                 {pendingCount}
               </Badge>
             )}
@@ -123,7 +123,7 @@ export default function CompanyPoliciesHrms() {
             Every policy below must be read and acknowledged. Acknowledging records a tamper-evident digital signature, tied to the exact document content, timestamp, and your account. This applies to everyone in the organization.
           </p>
           {ackError && (
-            <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3">{ackError}</div>
+            <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{ackError}</div>
           )}
           {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
           {!loading && docs.length === 0 && (
@@ -141,7 +141,7 @@ export default function CompanyPoliciesHrms() {
                       <div className="font-medium text-foreground">{doc.title}</div>
                       <div className="text-xs text-muted-foreground mt-0.5">Version {doc.version}</div>
                       {doc.acknowledged && (
-                        <div className="text-xs text-green-700 dark:text-green-400 mt-1 flex items-center gap-1">
+                        <div className="text-xs text-good mt-1 flex items-center gap-1">
                           <CheckCircle2 size={12} /> Signed {doc.acknowledgedAt ? fmt(doc.acknowledgedAt) : ""}
                         </div>
                       )}
@@ -152,7 +152,7 @@ export default function CompanyPoliciesHrms() {
                       View Document
                     </a>
                     {doc.acknowledged ? (
-                      <Badge variant="outline" className="bg-green-100 dark:bg-green-950 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900">
+                      <Badge variant="outline" className="bg-good-soft text-good border-good/20">
                         Acknowledged
                       </Badge>
                     ) : (
@@ -170,7 +170,7 @@ export default function CompanyPoliciesHrms() {
           <TabsContent value="manage" className="mt-4">
             <Card className="border-border max-w-2xl">
               <CardContent className="pt-6">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Publish a Policy Document</div>
+                <div className="text-overline text-muted-foreground mb-4">Publish a Policy Document</div>
                 <div className="space-y-4">
                   <div>
                     <Label className="mb-1.5">Title</Label>
@@ -184,10 +184,10 @@ export default function CompanyPoliciesHrms() {
                     <Input ref={fileInputRef} type="file" disabled={uploading} onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
                   </div>
                   {uploadError && (
-                    <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3">{uploadError}</div>
+                    <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{uploadError}</div>
                   )}
                   {uploadSuccess && (
-                    <div className="text-sm text-green-700 dark:text-green-400 bg-green-100/60 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg px-4 py-3">{uploadSuccess}</div>
+                    <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{uploadSuccess}</div>
                   )}
                   {uploading && <div className="text-sm text-muted-foreground">Uploading…</div>}
                 </div>
@@ -202,7 +202,7 @@ export default function CompanyPoliciesHrms() {
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 mb-4">
                   <ShieldCheck size={16} className="text-muted-foreground" />
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acknowledgment Audit Log</div>
+                  <div className="text-overline text-muted-foreground">Acknowledgment Audit Log</div>
                 </div>
                 <p className="text-xs text-muted-foreground mb-4">Every signature ever recorded, across every employee and every document version. This log is create-only and cannot be edited.</p>
                 <div className="overflow-x-auto min-w-0">

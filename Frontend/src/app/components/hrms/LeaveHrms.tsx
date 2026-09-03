@@ -284,7 +284,7 @@ export default function LeaveHrms() {
             <Card className="border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Every Employee's Leave Status</div>
+                  <div className="text-overline text-muted-foreground">Every Employee's Leave Status</div>
                   <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
                 <div className="overflow-x-auto min-w-0">
@@ -344,7 +344,7 @@ export default function LeaveHrms() {
         <TabsContent value="apply" className="space-y-6 mt-4">
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Leave Balances</div>
+              <div className="text-overline text-muted-foreground mb-3">Leave Balances</div>
               {loadingMyLeave && <div className="text-sm text-muted-foreground py-4 text-center">Loading…</div>}
               {!loadingMyLeave && balances.length === 0 && (
                 <div className="text-sm text-muted-foreground py-4 text-center">No leave balances found yet — check with HR.</div>
@@ -370,7 +370,7 @@ export default function LeaveHrms() {
 
           <Card className="border-border max-w-2xl">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Apply for Leave</div>
+              <div className="text-overline text-muted-foreground mb-4">Apply for Leave</div>
               <form onSubmit={handleApply} className="space-y-4">
                 <div>
                   <Label className="mb-1.5">Leave Type</Label>
@@ -447,7 +447,7 @@ export default function LeaveHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Applications</div>
+                <div className="text-overline text-muted-foreground">My Applications</div>
                 <div className="relative sm:max-w-xs w-full">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -508,7 +508,7 @@ export default function LeaveHrms() {
         <TabsContent value="compoff" className="space-y-6 mt-4">
           <Card className="border-border max-w-2xl">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Request Comp-Off Work Permission</div>
+              <div className="text-overline text-muted-foreground mb-4">Request Comp-Off Work Permission</div>
               <p className="text-xs text-muted-foreground mb-4">
                 Request permission to work on a Saturday in exchange for a comp-off day. Your manager must approve before the credit is earned.
               </p>
@@ -538,7 +538,7 @@ export default function LeaveHrms() {
 
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">My Comp-Off Credits</div>
+              <div className="text-overline text-muted-foreground mb-3">My Comp-Off Credits</div>
               <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
@@ -580,7 +580,7 @@ export default function LeaveHrms() {
         <TabsContent value="approvals" className="mt-4">
           <Card className="border-border">
             <CardContent className="pt-6">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Pending My Approval</div>
+              <div className="text-overline text-muted-foreground mb-3">Pending My Approval</div>
               {queueError && (
                 <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
               )}

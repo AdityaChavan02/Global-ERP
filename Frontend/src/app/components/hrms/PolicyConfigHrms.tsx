@@ -135,7 +135,7 @@ export default function PolicyConfigHrms() {
         These settings control how leave, attendance, and payroll rules work across the company. Changes take effect immediately.
       </p>
       {error && (
-        <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{error}</div>
+        <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
       {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
       {!loading && (
@@ -143,7 +143,7 @@ export default function PolicyConfigHrms() {
           {grouped.map(([category, catRows]) => (
             <Card key={category} className="border-border">
               <CardContent className="pt-6">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">{category}</div>
+                <div className="text-overline text-muted-foreground mb-4">{category}</div>
                 <div className="space-y-4">
                   {catRows.map((row) => {
                     const meta = fieldMeta(row.key);
@@ -197,7 +197,7 @@ export default function PolicyConfigHrms() {
                             </>
                           )}
                           {savedKey === row.key && (
-                            <Badge variant="outline" className="text-green-700 dark:text-green-400 border-green-200 dark:border-green-900 bg-green-100/60 dark:bg-green-950/40">
+                            <Badge variant="outline" className="text-good border-good/20 bg-good-soft/60 dark:bg-good-soft/40">
                               Saved
                             </Badge>
                           )}

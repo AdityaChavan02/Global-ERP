@@ -340,7 +340,7 @@ export default function AttendanceHrms() {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Today</div>
+                  <div className="text-overline text-muted-foreground mb-1">Today</div>
                   <div className="text-sm text-foreground">
                     {today?.punchIn ? `Punched in at ${fmtTime(today.punchIn)}` : "Not punched in yet"}
                     {today?.punchOut ? ` · Punched out at ${fmtTime(today.punchOut)}` : ""}
@@ -358,7 +358,7 @@ export default function AttendanceHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">My Records</div>
+                <div className="text-overline text-muted-foreground">My Records</div>
                 <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-sm" />
               </div>
               <SummaryRow summary={summary} />
@@ -371,7 +371,7 @@ export default function AttendanceHrms() {
           <TabsContent value="org" className="mt-4 space-y-6">
             <Card className="border-border">
               <CardContent className="pt-6">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Attendance Register</div>
+                <div className="text-overline text-muted-foreground mb-4">Attendance Register</div>
                 <div className="flex flex-wrap items-end gap-4 mb-5">
                   <div className="relative w-64">
                     <label className="block text-xs font-semibold text-muted-foreground mb-1">Select Employee</label>
@@ -486,7 +486,7 @@ export default function AttendanceHrms() {
             <Card className="border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Today's Attendance, Every Employee</div>
+                  <div className="text-overline text-muted-foreground">Today's Attendance, Every Employee</div>
                   <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
                 <div className="overflow-x-auto min-w-0">
