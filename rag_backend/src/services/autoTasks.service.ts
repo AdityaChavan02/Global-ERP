@@ -24,37 +24,40 @@ type EnsureInput = {
     priority?: "NONE" | "NORMAL" | "HIGH" | "URGENT";
 };
 
-async function ensureTask(input: EnsureInput) {
-    const existing = await prisma.task.findUnique({ where: { autoSource: input.source } });
-    if (existing) {
-        // only refresh the pristine ones
-        if (existing.autoSource) {
-            await prisma.task.update({
-                where: { id: existing.id },
-                data: {
-                    title: input.title,
-                    description: input.description ?? existing.description,
-                    dueDate: input.dueDate ?? existing.dueDate,
-                    archivedAt: null,
-                },
-            });
+async function ensureTask(input: EnsureInput): Promise<string | undefined> {
+    // Upsert on the unique autoSource. Edited/completed tasks have autoSource
+    // cleared to null (in the task controller), so `where: { autoSource }` only
+    // ever matches a still-pristine auto-task - safe to overwrite. Atomic, so a
+    // daily sweep racing an event hook cannot double-create.
+    try {
+        const task = await prisma.task.upsert({
+            where: { autoSource: input.source },
+            update: {
+                title: input.title,
+                description: input.description ?? undefined,
+                dueDate: input.dueDate ?? undefined,
+                archivedAt: null,
+            },
+            create: {
+                title: input.title,
+                description: input.description ?? null,
+                dueDate: input.dueDate ?? null,
+                priority: (input.priority as never) ?? "NORMAL",
+                createdBy: input.owner,
+                autoSource: input.source,
+                autoKind: input.kind,
+                tags: ["auto"],
+                assignees: { create: { employeeId: input.owner } },
+            },
+        });
+        return task.id;
+    } catch (e) {
+        // a concurrent create won the unique race; the row now exists
+        if ((e as { code?: string }).code === "P2002") {
+            return (await prisma.task.findUnique({ where: { autoSource: input.source } }))?.id;
         }
-        return existing.id;
+        throw e;
     }
-    const task = await prisma.task.create({
-        data: {
-            title: input.title,
-            description: input.description ?? null,
-            dueDate: input.dueDate ?? null,
-            priority: (input.priority as never) ?? "NORMAL",
-            createdBy: input.owner,
-            autoSource: input.source,
-            autoKind: input.kind,
-            tags: ["auto"],
-            assignees: { create: { employeeId: input.owner } },
-        },
-    });
-    return task.id;
 }
 
 /** Archive the auto-task for a source, but only if the user never touched it. */
@@ -94,24 +97,33 @@ export class AutoTasks {
             include: { applicant: { select: { name: true } } },
         });
         const seen = new Set<string>();
+        let complete = true;
         for (const req of pending) {
             const stage = req.stages[req.currentStageIndex];
             if (!stage) continue;
-            const approvers = await resolveApproverCandidates(req.applicantId, stage);
-            for (const empno of approvers) {
-                const src = `approval:${req.id}:${empno}`;
-                seen.add(src);
-                await ensureTask({
-                    owner: empno,
-                    source: src,
-                    kind: "approval",
-                    title: `Approve or reject a ${req.entityType.toLowerCase().replace(/_/g, " ")} request from ${req.applicant.name}`,
-                    description: "Open the relevant HR screen (Leave, Reimbursements, ...) to decide.",
-                    priority: "HIGH",
-                });
+            try {
+                const approvers = await resolveApproverCandidates(req.applicantId, stage);
+                for (const empno of approvers) {
+                    const src = `approval:${req.id}:${empno}`;
+                    seen.add(src);
+                    await ensureTask({
+                        owner: empno,
+                        source: src,
+                        kind: "approval",
+                        title: `Approve or reject a ${req.entityType.toLowerCase().replace(/_/g, " ")} request from ${req.applicant.name}`,
+                        description: "Open the relevant HR screen (Leave, Reimbursements, ...) to decide.",
+                        priority: "HIGH",
+                    });
+                }
+            } catch (e) {
+                complete = false;
+                console.error("[autoTasks.syncApprovals]", req.id, e);
             }
         }
-        // resolve auto-tasks whose request is no longer pending / stage moved on
+        // Only reconcile stale tasks when every pending request was examined -
+        // otherwise `seen` is short and we would wrongly archive a live
+        // approver's task.
+        if (!complete) return;
         const live = await prisma.task.findMany({
             where: { autoKind: "approval", archivedAt: null, autoSource: { not: null } },
             select: { autoSource: true },
