@@ -21,6 +21,7 @@ const DEPARTMENTS = [
 const LOGINS = [
   { email: "flow.hr@test.local", username: "Flow HR", employee_id: "EMP_FLOW_HR", department_id: "dept-hr", role: "HR" as const },
   { email: "flow.eng@test.local", username: "Flow Engineer", employee_id: "EMP_FLOW_ENG", department_id: "dept-structural", role: "JUNIOR" as const },
+  { email: "flow.ceo@test.local", username: "Flow CEO", employee_id: "EMP_FLOW_CEO", department_id: "dept-structural", role: "MANAGEMENT" as const },
 ];
 
 // artefacts a flow-test run leaves behind
@@ -49,8 +50,8 @@ async function main() {
   for (const l of LOGINS) {
     await prisma.user.upsert({
       where: { email: l.email },
-      update: { username: l.username, department_id: l.department_id, role: l.role, password_hash: pw },
-      create: { ...l, password_hash: pw },
+      update: { username: l.username, department_id: l.department_id, role: l.role, password_hash: pw, is_ceo: l.email.includes("ceo") },
+      create: { ...l, password_hash: pw, is_ceo: l.email.includes("ceo") },
     });
   }
 
@@ -66,6 +67,15 @@ async function main() {
     update: {},
     create: { EMPNO: "EMP_FLOW_ENG", name: "Flow Engineer", department: "Structural", presentEmail: "flow.eng@test.local" },
   });
+  await prisma.employee.upsert({
+    where: { EMPNO: "EMP_FLOW_CEO" },
+    update: {},
+    create: { EMPNO: "EMP_FLOW_CEO", name: "Flow CEO", department: "Structural", presentEmail: "flow.ceo@test.local" },
+  });
+
+  // hiring-pipeline artefacts
+  await prisma.agreement.deleteMany({ where: { candidateEmail: { contains: "@ext.test" } } });
+  await prisma.offerLetter.deleteMany({ where: { candidate_email: { contains: "@ext.test" } } });
 
   // a spread of notifications across categories for the panel
   await prisma.notification.deleteMany({ where: { recipientEmployeeId: "EMP_FLOW_HR" } });

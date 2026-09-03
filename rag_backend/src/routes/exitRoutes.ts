@@ -12,6 +12,7 @@ import {
     getAllExitCases,
     getExitCase,
     upsertExitCase,
+    createExitInterviewToken,
 } from "../controllers/exitController";
 
 const router = express.Router();
@@ -30,5 +31,6 @@ router.get("/exit/feedback/:empNo", authMiddleware, requireAuth, requireHrDepart
 router.get("/exit/cases", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getAllExitCases);
 router.get("/exit/case/:empNo", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getExitCase);
 router.put("/exit/case/:empNo", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, upsertExitCase);
+router.post("/exit/case/:empNo/interview-token", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, createExitInterviewToken);
 
 export default router;

@@ -449,12 +449,34 @@ export const getFormSubmission = async (req: AuthRequest, res: Response) => {
         recipientName: row.recipientName,
         status: row.status,
         formData: row.formData ?? null,
+        hrReview: row.hrReview ?? null,
         sentAt: row.sentAt,
         submittedAt: row.submittedAt,
       },
     });
   } catch (error: any) {
     console.error("[Recruitment] submission detail error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/**
+ * PATCH /api/recruitment/submissions/:id/hr-review  { hrReview }
+ * The "HR Use Only" block on a feedback submission (interview status,
+ * salary discussion done, reference check required, final approval by,
+ * HR remarks). Free-form JSON so the block can evolve.
+ */
+export const saveHrReview = async (req: AuthRequest, res: Response) => {
+  try {
+    const row = await db(req).recruitmentFormSubmission.findUnique({ where: { id: String(req.params.id) } });
+    if (!row) return res.status(404).json({ success: false, error: "Submission not found" });
+    const updated = await db(req).recruitmentFormSubmission.update({
+      where: { id: row.id },
+      data: { hrReview: req.body?.hrReview ?? {} },
+    });
+    return res.json({ success: true, hrReview: updated.hrReview });
+  } catch (error: any) {
+    console.error("[Recruitment] hr-review error:", error);
     return res.status(500).json({ success: false, error: error.message });
   }
 };

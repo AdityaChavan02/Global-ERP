@@ -1,6 +1,8 @@
+import crypto from "crypto";
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
+import { sendEmail } from "../services/mailService";
 
 // ─────────────────────────────────────────────────────────────────
 // EXIT CLEARANCE
@@ -303,5 +305,46 @@ export const upsertExitCase = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error("Error saving exit case:", error);
     return res.status(500).json({ success: false, message: "Failed to save exit case" });
+  }
+};
+
+/**
+ * POST /api/exit/case/:empNo/interview-token  { email? }
+ * Mint a token for the public exit-interview page and email it to the
+ * departing employee so they can fill it themselves.
+ */
+export const createExitInterviewToken = async (req: AuthRequest, res: Response) => {
+  const db = req.db ?? prisma;
+  try {
+    const empNo = String(req.params.empNo);
+    const xcase = await db.exitCase.findUnique({ where: { employeeId: empNo } });
+    if (!xcase) return res.status(404).json({ success: false, message: "Open the exit case first." });
+
+    const token = crypto.randomBytes(24).toString("hex");
+    await db.exitCase.update({
+      where: { employeeId: empNo },
+      data: { interviewToken: token, interviewTokenExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
+    });
+
+    const base = req.get("origin") || process.env.CLIENT_URL || "http://localhost:5173";
+    const url = `${base}/exit-interview/${token}`;
+    const to = String(req.body?.email || "").trim();
+    let emailed = false;
+    if (to) {
+      emailed = await sendEmail({
+        to,
+        subject: "COMPANY - Exit interview",
+        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111827">
+          <h2 style="color:#010073">[Company Name]</h2>
+          <p>Dear ${xcase.employeeName}, please take a few minutes to complete your exit interview using the secure link below. Your feedback is confidential.</p>
+          <p style="margin:22px 0"><a href="${url}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Open the exit interview</a></p>
+          <p style="font-size:12px;color:#6b7280">${url}</p></div>`,
+        department: "HR",
+      }).catch(() => false);
+    }
+    return res.status(201).json({ success: true, url, emailed });
+  } catch (error) {
+    console.error("Error creating exit interview token:", error);
+    return res.status(500).json({ success: false, message: "Failed to create the token" });
   }
 };

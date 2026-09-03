@@ -37,6 +37,8 @@ import exitRoutes from "./routes/exitRoutes";
 import recruitmentRoutes from "./routes/recruitment.routes";
 import channelsRoutes from "./routes/channels.routes";
 import publicRecruitmentFormRoutes from "./routes/publicRecruitmentForm.routes";
+import hiringPipelineRoutes from "./routes/hiringPipeline.routes";
+import publicHiringRoutes from "./routes/publicHiring.routes";
 import flagRoutes from "./routes/flag.routes";
 import pmgUploadRoutes from "./routes/pmgUpload.routes";
 
@@ -92,6 +94,8 @@ app.use("/api", exitRoutes);
 app.use("/api/recruitment", recruitmentRoutes);
 app.use("/api/channels", channelsRoutes);
 app.use("/api", publicRecruitmentFormRoutes);
+app.use("/api", hiringPipelineRoutes);
+app.use("/api", publicHiringRoutes);
 app.use("/api", flagRoutes);
 app.use("/api", pmgUploadRoutes);
 
