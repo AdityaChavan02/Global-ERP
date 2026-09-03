@@ -168,6 +168,9 @@ model User {
   email           String           @unique
   password_hash   String
   role            Role             @default(JUNIOR)
+  // A MANAGEMENT user flagged as the CEO: signs employment agreements,
+  // gets the CEO dashboard, company-wide visibility. See rls.is_ceo().
+  is_ceo          Boolean          @default(false)
   created_at      DateTime         @default(now())
   updated_at      DateTime         @updatedAt
   personalization Personalization?
@@ -886,8 +889,49 @@ model OfferLetter {
   sent_status         Boolean   @default(false)
   sent_at             DateTime?
   created_by          String?
+  // Candidate acceptance (typed-name e-signature). On acceptance an
+  // OnboardingSubmission is created and its id stored here.
+  acceptance_token    String?   @unique
+  accepted_at         DateTime?
+  acceptance_name     String?
+  acceptance_ip       String?
+  onboarding_id       String?
+  recruitment_candidate_id String?
   created_at          DateTime  @default(now())
   updated_at          DateTime  @updatedAt
+}
+
+// The employment agreement, generated once HR approves onboarding. Signed
+// first by the CEO, then by the candidate; both signatures present -> the
+// person is registered in the Employee master and a login is created
+// (released on the joining date by the credential delivery job).
+model Agreement {
+  id                     String    @id @default(uuid())
+  onboardingId           String    @map("onboarding_id")
+  candidateName          String    @map("candidate_name")
+  candidateEmail         String    @map("candidate_email")
+  department             String?
+  designation            String?
+  joiningDate            String?   @map("joining_date")
+  employeeId             String?   @map("employee_id")
+  status                 String    @default("HrApproved")
+  // HrApproved | CeoSigned | CandidateSigned | Completed | Cancelled
+  companyData              Json?     @map("company_data")
+  hrApprovedBy           String?   @map("hr_approved_by")
+  hrApprovedAt           DateTime? @map("hr_approved_at")
+  ceoSignedBy            String?   @map("ceo_signed_by")
+  ceoSignatureName       String?   @map("ceo_signature_name")
+  ceoSignedAt            DateTime? @map("ceo_signed_at")
+  candidateToken         String?   @unique @map("candidate_token")
+  candidateSignatureName String?   @map("candidate_signature_name")
+  candidateSignatureIp   String?   @map("candidate_signature_ip")
+  candidateSignedAt      DateTime? @map("candidate_signed_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([onboardingId])
+  @@map("agreements")
 }
 
 model AuditLog {
@@ -2002,6 +2046,9 @@ model RecruitmentFormSubmission {
   recipientName  String?
   status         String               @default("Sent") // Sent | Opened | Submitted | Expired
   formData       Json?
+  // Feedback forms only: the "HR Use Only" block (interview status, salary
+  // discussion done, reference check required, final approval by, HR remarks).
+  hrReview       Json?                @map("hr_review")
   sentAt         DateTime             @default(now())
   submittedAt    DateTime?
   expiresAt      DateTime?
@@ -2098,6 +2145,9 @@ model ExitCase {
   noDues         Json? // departmental clearance + assets returned + finance clearance
   settlement     Json? // F&F earnings / deductions + net + mode of payment
   exitInterview  Json? // reason for leaving + feedback ratings + comments
+  // Token for the public exit-interview page the departing employee fills.
+  interviewToken          String?   @unique @map("interview_token")
+  interviewTokenExpiresAt DateTime? @map("interview_token_expires_at")
   createdBy      String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

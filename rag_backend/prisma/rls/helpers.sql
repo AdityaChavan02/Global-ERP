@@ -42,6 +42,13 @@ CREATE OR REPLACE FUNCTION rls.is_admin_dept() RETURNS boolean
   LANGUAGE sql STABLE AS
 $$ SELECT rls.claim('role') = 'ADMIN' AND rls.claim('department_id') = 'dept-admin' $$;
 
+-- The CEO: a MANAGEMENT-role user flagged is_ceo. Signs employment
+-- agreements and has company-wide visibility above the department scope.
+-- DB lookup (no claim) so toggling one User row is enough.
+CREATE OR REPLACE FUNCTION rls.is_ceo() RETURNS boolean
+  LANGUAGE sql STABLE AS
+$$ SELECT EXISTS (SELECT 1 FROM "User" u WHERE u.employee_id = rls.empno() AND u.is_ceo = true) $$;
+
 CREATE OR REPLACE FUNCTION rls.is_pmg() RETURNS boolean
   LANGUAGE sql STABLE AS $$ SELECT rls.claim('department_id') = 'dept-pmg' $$;
 
