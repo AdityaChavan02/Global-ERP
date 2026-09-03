@@ -33,7 +33,12 @@ router.post("/events", async (req: Request, res: Response) => {
     const b = req.body ?? {};
     if (!b.title?.trim() || !b.date) return res.status(400).json({ success: false, error: "title and date are required" });
     const attendeeIds: string[] = Array.isArray(b.attendeeIds) ? b.attendeeIds.filter(Boolean) : [];
-    const event = await req.db!.calendarEvent.create({
+    // Create the event first, then the attendee rows one by one. A nested
+    // `attendees: { create }` would run inside the same transaction as the
+    // parent INSERT, where the attendee row's SELECT policy (a STABLE helper
+    // that re-queries calendar_events) cannot yet see the parent row, so the
+    // INSERT ... RETURNING is rejected.
+    const created = await req.db!.calendarEvent.create({
       data: {
         title: String(b.title).trim(),
         description: b.description ?? null,
@@ -44,10 +49,12 @@ router.post("/events", async (req: Request, res: Response) => {
         location: b.location ?? null,
         projectId: b.projectId ?? null,
         createdBy: empno(req),
-        attendees: attendeeIds.length ? { create: attendeeIds.map((e) => ({ employeeId: e })) } : undefined,
       },
-      include: INC,
     });
+    for (const e of attendeeIds) {
+      await req.db!.calendarEventAttendee.create({ data: { eventId: created.id, employeeId: e } });
+    }
+    const event = await req.db!.calendarEvent.findUnique({ where: { id: created.id }, include: INC });
     return res.status(201).json({ success: true, event });
   } catch (error: any) {
     console.error("[Calendar] create error:", error);

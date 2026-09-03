@@ -206,7 +206,12 @@ export const RULES: TableRule[] = [
     note: "time tracking; you own your own entries, the task's managers can see/remove all" },
   { table: "calendar_events", cluster: 1, category: "PROJECT",
     raw: {
-      select: "rls.cal_event_visible(id)",
+      // The `created_by = rls.empno()` disjunct is first on purpose: a Prisma
+      // create() emits INSERT ... RETURNING, and Postgres applies the SELECT
+      // policy to the new row. A STABLE helper that re-queries this table
+      // cannot see the row mid-INSERT, so the plain-column check has to carry
+      // the creator's own new row.
+      select: "created_by = rls.empno() OR rls.cal_event_visible(id)",
       insert: "created_by = rls.empno() AND NOT rls.is_hr()",
       update: "rls.cal_event_manageable(id)",
       delete: "rls.cal_event_manageable(id)",
@@ -226,7 +231,10 @@ export const RULES: TableRule[] = [
   // membership and archive. Cross-table checks use SECURITY DEFINER helpers.
   { table: "channels", cluster: 1, category: "PROJECT",
     raw: {
-      select: "rls.channel_member(id)",
+      // created_by first: see the calendar_events note. The creator has to be
+      // able to read back their own channel row from the INSERT ... RETURNING
+      // before any channel_members row exists.
+      select: "created_by = rls.empno() OR rls.channel_member(id)",
       insert: "created_by = rls.empno()",
       update: "rls.channel_manageable(id)",
       delete: "rls.channel_manageable(id)",
@@ -234,7 +242,9 @@ export const RULES: TableRule[] = [
     note: "manager-created named channels + DMs; app enforces the manager-only rule for kind=channel" },
   { table: "channel_members", cluster: 1, category: "PROJECT",
     raw: {
-      select: "rls.channel_member(channel_id)",
+      // employee_id first: a member reading back their own just-inserted row
+      // from INSERT ... RETURNING, before rls.channel_member sees it.
+      select: "employee_id = rls.empno() OR rls.channel_member(channel_id)",
       insert: "rls.channel_manageable(channel_id) OR employee_id = rls.empno()",
       update: "rls.channel_manageable(channel_id) OR employee_id = rls.empno()",
       delete: "rls.channel_manageable(channel_id) OR employee_id = rls.empno()",

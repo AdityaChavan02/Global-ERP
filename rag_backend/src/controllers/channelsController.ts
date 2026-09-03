@@ -77,7 +77,12 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
     const b = req.body ?? {};
     if (!b.name?.trim()) return res.status(400).json({ success: false, error: "name is required" });
     const memberIds: string[] = Array.from(new Set([me(req), ...(Array.isArray(b.memberEmpnos) ? b.memberEmpnos : [])].filter(Boolean)));
-    const channel = await db(req).channel.create({
+    // Create the channel, then the membership rows one at a time, creator
+    // first. A nested `members: { create }` runs in the same transaction as
+    // the channel INSERT, where the member row's SELECT policy cannot see the
+    // parent channel (or the earlier sibling rows) yet, so INSERT ... RETURNING
+    // is rejected.
+    const created = await db(req).channel.create({
       data: {
         kind: "channel",
         name: String(b.name).trim(),
@@ -85,8 +90,13 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
         color: b.color ?? null,
         icon: b.icon ?? null,
         createdBy: me(req),
-        members: { create: memberIds.map((e) => ({ employeeId: e, role: e === me(req) ? "owner" : "member" })) },
       },
+    });
+    for (const e of memberIds) {
+      await db(req).channelMember.create({ data: { channelId: created.id, employeeId: e, role: e === me(req) ? "owner" : "member" } });
+    }
+    const channel = await db(req).channel.findUnique({
+      where: { id: created.id },
       include: { members: { select: { employeeId: true, role: true } } },
     });
     return res.status(201).json({ success: true, channel });
@@ -117,9 +127,11 @@ export const openDm = async (req: AuthRequest, res: Response) => {
       data: {
         kind: "dm",
         createdBy: me(req),
-        members: { create: [{ employeeId: me(req), role: "member" }, { employeeId: other, role: "member" }] },
       },
     });
+    // Creator first (see createChannel), then the other party.
+    await db(req).channelMember.create({ data: { channelId: channel.id, employeeId: me(req), role: "member" } });
+    await db(req).channelMember.create({ data: { channelId: channel.id, employeeId: other, role: "member" } });
     return res.status(201).json({ success: true, channel: { id: channel.id, kind: "dm", memberIds: [me(req), other] } });
   } catch (error: any) {
     console.error("[Channels] dm error:", error);
@@ -221,23 +233,31 @@ export const postMessage = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ success: false, error: "an empty message" });
     }
     const spans: MentionSpan[] = Array.isArray(b.mentions) ? b.mentions : [];
-    const message = await db(req).channelMessage.create({
+    // Message first, then attachment rows one at a time. A nested
+    // `attachments: { create }` runs in the same transaction as the message
+    // INSERT, where the attachment row's SELECT / INSERT policies cannot see
+    // the parent message yet, so INSERT ... RETURNING is rejected.
+    const created = await db(req).channelMessage.create({
       data: {
         channelId,
         authorEmpno: me(req),
         body: String(b.body ?? "").trim(),
         mentions: spans.length ? (spans as any) : undefined,
-        attachments: Array.isArray(b.attachments) && b.attachments.length
-          ? { create: b.attachments.map((a: any) => ({
-              fileName: String(a.fileName ?? "file"),
-              url: String(a.url),
-              mimeType: a.mimeType ?? null,
-              sizeBytes: a.sizeBytes ?? null,
-            })) }
-          : undefined,
       },
-      include: { attachments: true },
     });
+    for (const a of Array.isArray(b.attachments) ? b.attachments : []) {
+      await db(req).messageAttachment.create({
+        data: {
+          messageId: created.id,
+          fileName: String(a.fileName ?? "file"),
+          url: String(a.url),
+          mimeType: a.mimeType ?? null,
+          sizeBytes: a.sizeBytes ?? null,
+        },
+      });
+    }
+    const message = await db(req).channelMessage.findUnique({ where: { id: created.id }, include: { attachments: true } });
+    if (!message) return res.status(500).json({ success: false, error: "message vanished after insert" });
 
     // notification fan-out (bypass client; system action)
     const channel = await prisma.channel.findUnique({ where: { id: channelId } });
