@@ -188,7 +188,9 @@ DLL - kill servers first.
   items archive the pristine task. Event hooks on `approvalWorkflow.service`,
   `hiringPipeline.service`, `recruitmentController` + daily `sweep()`.
   `task_assignees` RLS widened so a user can add/remove themselves on any
-  visible task (migration `20260904160000_auto_tasks` +RLS_apply).
+  visible task (migration `20260904160000_auto_tasks` +RLS_apply). A
+  `BEFORE UPDATE` trigger on `tasks` (`52acf7a`) then stops a self-added
+  assignee from rewriting structural fields (title / dates / project).
   flow-test-hiring now 28/28 (2 auto-task assertions).
 - `470415d` notification panel: Quick Approve / Quick Reject in the 3-dot
   (`PATCH /notifications/:id/quick-decide`, single-call types only);
@@ -202,7 +204,8 @@ DLL - kill servers first.
 `20260904120000_asset_issuance_form`, `20260904130000_notification_soft_delete`,
 `20260904140000_reminders` (+RLS_apply), `20260904150000_hiring_pipeline`
 (+RLS_apply with `rls.is_ceo()` + agreements policies),
-`20260904160000_auto_tasks` (+RLS_apply, task_assignees self-assign policies).
+`20260904160000_auto_tasks` (+RLS_apply: task_assignees self-assign policies +
+the tasks structural-edit trigger).
 
 ## 6. IMMEDIATE FIRST STEPS
 

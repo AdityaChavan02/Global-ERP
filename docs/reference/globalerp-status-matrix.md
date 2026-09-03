@@ -221,7 +221,7 @@ Build order: after 2b + Phase 3. Decisions locked with the user.
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 12.1 | Any department / sub-department can assign a task to any other | DONE (`03c0962`) | Task RLS was never department-scoped; `/api/tasks/directory` returns every active employee with their department. |
-| 12.2 | Users can assign tasks to themselves | DONE (`03c0962`) | `task_assignees` INSERT/UPDATE/DELETE policies now also allow `employee_id = rls.empno()` on any visible task. |
+| 12.2 | Users can assign tasks to themselves | DONE (`03c0962`, `52acf7a`) | `task_assignees` INSERT/UPDATE/DELETE policies allow `employee_id = rls.empno()` on any visible task; a `BEFORE UPDATE` trigger on `tasks` keeps a self-added assignee from rewriting title / dates / project (H2). |
 | 12.3 | Design department inter-sub-department coordination | DONE (`03c0962`) | Same mechanism; nothing sub-department-specific blocks it. Nicety left: an "Assign to me" button + department grouping in the picker. |
 
 ---
@@ -299,7 +299,8 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 4. `20260904150000_hiring_pipeline` - `Agreement` + `User.is_ceo` +
    `OfferLetter` acceptance cols + `rls.is_ceo()` + `RLS_apply.sql`.
 5. `20260904160000_auto_tasks` - `Task.auto_source` / `auto_kind` +
-   `task_assignees` self-assign policies (`RLS_apply.sql`).
+   `task_assignees` self-assign policies + `rls.tasks_restrict_assignee_edits`
+   trigger (`RLS_apply.sql`).
 
 ---
 
