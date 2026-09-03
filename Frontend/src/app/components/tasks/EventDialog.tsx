@@ -67,7 +67,7 @@ export default function EventDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent centered className="sm:max-w-md">
         <DialogHeader><DialogTitle>{event ? "Edit event" : "New event"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div><Label className="mb-1">Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus /></div>
