@@ -117,7 +117,7 @@ export default function DashboardHome() {
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="text-overline text-muted-foreground mb-4">Pending Critical Work</div>
-            {loadingActivity && <div className="text-sm text-muted-foreground py-6 text-center">Loading…</div>}
+            {loadingActivity && <div className="text-sm text-muted-foreground py-6 text-center">Loading...</div>}
             {!loadingActivity && (
               <div className="space-y-3">
                 <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
@@ -147,7 +147,7 @@ export default function DashboardHome() {
           <FolderKanban size={18} className="text-muted-foreground" />
           <h2 className="text-section text-foreground">My Projects</h2>
         </div>
-        {projectsLoading && <div className="text-sm text-muted-foreground py-6">Loading…</div>}
+        {projectsLoading && <div className="text-sm text-muted-foreground py-6">Loading...</div>}
         {!projectsLoading && projects.length === 0 && (
           <Card className="border-border border-dashed">
             <CardContent className="py-10 text-center text-sm text-muted-foreground">

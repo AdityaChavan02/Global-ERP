@@ -9,8 +9,8 @@ import { cn } from "./utils";
  * shadow. Scroll is contained to the panel (no chaining to the page). Use in
  * place of a centred modal for detail / form content.
  *
- *   <ResizableDrawer open={!!sel} onClose={() => setSel(null)} title="…" size="wide">
- *     …content…
+ *   <ResizableDrawer open={!!sel} onClose={() => setSel(null)} title="..." size="wide">
+ *     ...content...
  *   </ResizableDrawer>
  *
  * size: "content" ~ 480px, "regular" ~ 40vw, "wide" ~ 56vw of the area right

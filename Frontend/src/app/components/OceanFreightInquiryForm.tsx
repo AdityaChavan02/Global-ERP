@@ -36,8 +36,8 @@ const CHARGE_HEADS: ChargeHead[] = [
   { sno: 5, name: "GRI (General Rate Increase)", color: "white" },
   { sno: 6, name: "EBS (Emergency Bunker Surcharge)", color: "white" },
   { sno: 7, name: "LSS (Low Sulphur Surcharge)", color: "white" },
-  { sno: 8, name: "THC – Origin", color: "blue" },
-  { sno: 9, name: "THC – Destination", color: "blue" },
+  { sno: 8, name: "THC - Origin", color: "blue" },
+  { sno: 9, name: "THC - Destination", color: "blue" },
   { sno: 10, name: "ISPS Charges", color: "white" },
   { sno: 11, name: "Documentation Fee", color: "pink" },
   { sno: 12, name: "BL Fee / Express BL Fee", color: "pink" },
@@ -49,8 +49,8 @@ const CHARGE_HEADS: ChargeHead[] = [
   { sno: 18, name: "Piracy Surcharge", color: "white" },
   { sno: 19, name: "Equipment Repositioning Surcharge", color: "white" },
   { sno: 20, name: "Low Water Surcharge", color: "white" },
-  { sno: 21, name: "CFS Charges – Origin", color: "white" },
-  { sno: 22, name: "CFS Charges – Destination", color: "white" },
+  { sno: 21, name: "CFS Charges - Origin", color: "white" },
+  { sno: 22, name: "CFS Charges - Destination", color: "white" },
   { sno: 23, name: "Consolidation Fee", color: "white" },
   { sno: 24, name: "De-consolidation Fee", color: "white" },
   { sno: 25, name: "Warehouse / Storage Charges", color: "white" },
@@ -240,7 +240,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
     <div className="flex items-center justify-center min-h-screen bg-muted">
       <div className="text-center">
         <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-lg text-muted-foreground">Loading Ocean Freight Inquiry form…</p>
+        <p className="text-lg text-muted-foreground">Loading Ocean Freight Inquiry form...</p>
       </div>
     </div>
   );
@@ -275,7 +275,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             <div className="border-l border-card/30 pl-5">
               <h1 className="text-xl font-bold">Ocean Freight Inquiry Form</h1>
               <p className="text-xs opacity-70">
-                [Company Name] &nbsp;|&nbsp; FCL – 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
+                [Company Name] &nbsp;|&nbsp; FCL - 20/40/ODC &amp; LCL Consolidation (NVOCC) &nbsp;|&nbsp; Export-Import &amp; Logistics Division
               </p>
             </div>
           </div>
@@ -615,7 +615,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
               <div className="col-span-2">
                 <label className={lbl}>Vessel Name / Voyage</label>
                 <input type="text" {...register("sectionE.vesselName")} disabled={isView}
-                  placeholder="e.g. MSC OSCAR – Voyage 032W"
+                  placeholder="e.g. MSC OSCAR - Voyage 032W"
                   className={isView ? roInput : edInput} />
               </div>
               {/* Sailing Frequency dropdown */}
@@ -654,7 +654,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
               <div>
                 <label className={lbl}>Transit Time (Days)</label>
                 <input type="text" {...register("sectionE.transitTimeDays")} disabled={isView}
-                  placeholder="e.g. 18–21" className={isView ? roInput : edInput} />
+                  placeholder="e.g. 18-21" className={isView ? roInput : edInput} />
               </div>
               <div>
                 <label className={lbl}>Transshipment Port</label>
@@ -799,7 +799,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 <button type="submit" disabled={submitting}
                   className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold px-8 py-2.5 rounded-lg text-sm">
                   {submitting
-                    ? <><span className="animate-spin h-4 w-4 border-2 border-card border-t-transparent rounded-full" /> Submitting…</>
+                    ? <><span className="animate-spin h-4 w-4 border-2 border-card border-t-transparent rounded-full" /> Submitting...</>
                     : "Submit Ocean Freight Response"
                   }
                 </button>

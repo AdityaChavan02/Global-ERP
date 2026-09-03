@@ -160,7 +160,7 @@ export default function EmployeeSalaryDetail() {
                 </div>
               )}
               <Button type="submit" disabled={submitting} className="shrink-0">
-                {submitting ? "Saving…" : current ? "Revise" : "Set CTC"}
+                {submitting ? "Saving..." : current ? "Revise" : "Set CTC"}
               </Button>
             </form>
             {error && <div className="text-caption text-crit mt-3">{error}</div>}
@@ -210,8 +210,8 @@ export default function EmployeeSalaryDetail() {
                       <TableRow key={row.label}>
                         <TableCell className="text-foreground">{row.label}</TableCell>
                         <TableCell className="text-muted-foreground">{row.calcType}</TableCell>
-                        <TableCell className="text-right text-muted-foreground">−{inr(row.monthly)}</TableCell>
-                        <TableCell className="text-right text-muted-foreground">−{inr(row.annual)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">-{inr(row.monthly)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">-{inr(row.annual)}</TableCell>
                       </TableRow>
                     ))}
                     <TableRow className="bg-primary/10">
@@ -237,7 +237,7 @@ export default function EmployeeSalaryDetail() {
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="text-label font-semibold text-foreground mb-4">Revision History</div>
-            {loading && <div className="text-sm text-muted-foreground">Loading…</div>}
+            {loading && <div className="text-sm text-muted-foreground">Loading...</div>}
             {!loading && history.length === 0 && (
               <div className="text-sm text-muted-foreground">No salary structure set yet.</div>
             )}
@@ -252,7 +252,7 @@ export default function EmployeeSalaryDetail() {
                   </div>
                   <div className="text-caption text-muted-foreground mt-1">
                     {new Date(row.effectiveFrom).toLocaleDateString()}
-                    {row.effectiveTo ? ` – ${new Date(row.effectiveTo).toLocaleDateString()}` : " – present"}
+                    {row.effectiveTo ? ` - ${new Date(row.effectiveTo).toLocaleDateString()}` : " - present"}
                   </div>
                   {row.revisionReason && (
                     <div className="text-caption text-muted-foreground mt-1 italic">"{row.revisionReason}"</div>

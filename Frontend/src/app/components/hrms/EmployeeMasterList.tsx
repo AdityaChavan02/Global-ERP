@@ -67,7 +67,7 @@ export default function EmployeeMasterList() {
             <div className="relative w-full sm:w-80">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by name, EMPNO, or email…"
+                placeholder="Search by name, EMPNO, or email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9"
@@ -106,7 +106,7 @@ export default function EmployeeMasterList() {
                 {loading && (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
-                      Loading…
+                      Loading...
                     </TableCell>
                   </TableRow>
                 )}

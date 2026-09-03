@@ -28,7 +28,7 @@ async function amMember(req: AuthRequest, channelId: string): Promise<boolean> {
   return !!row;
 }
 
-/** GET /api/channels — my channels + DMs, newest activity first, with unread + last message. */
+/** GET /api/channels - my channels + DMs, newest activity first, with unread + last message. */
 export const listChannels = async (req: AuthRequest, res: Response) => {
   try {
     const mine = await db(req).channelMember.findMany({
@@ -68,7 +68,7 @@ export const listChannels = async (req: AuthRequest, res: Response) => {
   }
 };
 
-/** POST /api/channels — create a named channel. Manager / HR / admin only. */
+/** POST /api/channels - create a named channel. Manager / HR / admin only. */
 export const createChannel = async (req: AuthRequest, res: Response) => {
   try {
     if (!isHeadRole(req)) {
@@ -96,7 +96,7 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
   }
 };
 
-/** POST /api/channels/dm { employeeId } — find or create a 1:1 DM. */
+/** POST /api/channels/dm { employeeId } - find or create a 1:1 DM. */
 export const openDm = async (req: AuthRequest, res: Response) => {
   try {
     const other = String(req.body?.employeeId ?? "");
@@ -143,7 +143,7 @@ export const getChannel = async (req: AuthRequest, res: Response) => {
   }
 };
 
-/** PATCH /api/channels/:id — owner edits name / description / colour / icon / archived. */
+/** PATCH /api/channels/:id - owner edits name / description / colour / icon / archived. */
 export const updateChannel = async (req: AuthRequest, res: Response) => {
   try {
     const b = req.body ?? {};
@@ -264,7 +264,7 @@ export const postMessage = async (req: AuthRequest, res: Response) => {
             recipientEmployeeId: task.createdBy,
             type: "task_referenced",
             title: `${actorName} referenced your task`,
-            body: `${task.title} — in ${channel?.name ? "#" + channel.name : "a DM"}`,
+            body: `${task.title} - in ${channel?.name ? "#" + channel.name : "a DM"}`,
             relatedEntityType: "task",
             relatedEntityId: s.taskId,
             requiresAction: false,
@@ -295,7 +295,7 @@ export const editMessage = async (req: AuthRequest, res: Response) => {
   }
 };
 
-/** DELETE /api/channels/messages/:msgId — soft delete. */
+/** DELETE /api/channels/messages/:msgId - soft delete. */
 export const deleteMessage = async (req: AuthRequest, res: Response) => {
   try {
     await db(req).channelMessage.update({ where: { id: String(req.params.msgId) }, data: { deletedAt: new Date(), body: "" } });

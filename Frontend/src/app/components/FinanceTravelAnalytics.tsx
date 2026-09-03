@@ -313,7 +313,7 @@ export default function FinanceTravelAnalytics() {
             type="text"
             value={projectSearch}
             onChange={(e) => setProjectSearch(e.target.value)}
-            placeholder="Search Project (Name or Code)…"
+            placeholder="Search Project (Name or Code)..."
             className="pl-9"
           />
         </div>

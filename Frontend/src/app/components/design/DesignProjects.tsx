@@ -118,7 +118,7 @@ export default function DesignProjects() {
         </p>
 
         {loading ? (
-          <div className="text-body text-muted-foreground py-10 text-center">Loading projects…</div>
+          <div className="text-body text-muted-foreground py-10 text-center">Loading projects...</div>
         ) : projects.length === 0 ? (
           <Card className="max-w-xl">
             <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">

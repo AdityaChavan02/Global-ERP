@@ -59,12 +59,12 @@ export default function GlobalSearch() {
         className="flex items-center gap-2 w-full max-w-sm px-3 py-2 rounded-field border border-border bg-input-background text-body text-muted-foreground hover:border-primary/40 transition-colors"
       >
         <Search size={15} />
-        <span className="flex-1 text-left">Search features, employees…</span>
+        <span className="flex-1 text-left">Search features, employees...</span>
         <kbd className="hidden sm:inline text-caption font-medium border border-border rounded px-1.5 py-0.5">Ctrl K</kbd>
       </button>
 
       <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Search features and employees">
-        <CommandInput placeholder="Search features, employees…" value={query} onValueChange={setQuery} />
+        <CommandInput placeholder="Search features, employees..." value={query} onValueChange={setQuery} />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           {employeeResults.length > 0 && (

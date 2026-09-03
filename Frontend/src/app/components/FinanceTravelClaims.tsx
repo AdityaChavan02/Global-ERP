@@ -351,7 +351,7 @@ export default function FinanceTravelClaims() {
             type="text"
             value={projectSearch}
             onChange={(e) => setProjectSearch(e.target.value)}
-            placeholder="Search Project (Name or Code)…"
+            placeholder="Search Project (Name or Code)..."
             className="pl-9"
           />
         </div>
@@ -385,7 +385,7 @@ export default function FinanceTravelClaims() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search Employee, Code, Project, Purpose…"
+                placeholder="Search Employee, Code, Project, Purpose..."
                 className="pl-9"
               />
             </div>

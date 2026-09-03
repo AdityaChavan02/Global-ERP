@@ -47,7 +47,7 @@ export default function MySalaryStructure() {
     <PageContainer title="My Salary Structure">
       <Card className="border-border max-w-2xl">
         <CardContent className="pt-6">
-          {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
+          {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
           {!loading && error && (
             <div className="text-sm text-muted-foreground py-8 text-center">{error}</div>
           )}

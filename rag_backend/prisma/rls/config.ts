@@ -47,7 +47,7 @@ export interface TableRule {
 
 export const RULES: TableRule[] = [
   // ---------------------------------------------------------------------
-  // Cluster 1 — PROJECT + PROJECT_FINANCIAL (pilot)
+  // Cluster 1 - PROJECT + PROJECT_FINANCIAL (pilot)
   // ---------------------------------------------------------------------
   { table: "pmg_projects", cluster: 1, category: "PROJECT", projectCol: "\"projectId\"",
     raw: { select: "rls.is_authenticated()" }, write: "PMG",
@@ -257,7 +257,7 @@ export const RULES: TableRule[] = [
     note: "attachment inherits its message's channel visibility" },
 
   // ---------------------------------------------------------------------
-  // Cluster 2 — EMPLOYEE (HR)
+  // Cluster 2 - EMPLOYEE (HR)
   // ---------------------------------------------------------------------
   { table: "Employee", cluster: 2, category: "EMPLOYEE", empCol: "\"EMPNO\"", write: "HR",
     raw: { select: "\"EMPNO\" = rls.empno() OR rls.is_hr() OR rls.is_admin_dept()" } },
@@ -299,7 +299,7 @@ export const RULES: TableRule[] = [
     parent: { table: "VendorAssetRecord", localKey: "\"vendorAssetRecordId\"", parentKey: "id" }, write: "ADMIN_DEPT" },
 
   // ---------------------------------------------------------------------
-  // Cluster 3 — DOMAIN (procurement / export)
+  // Cluster 3 - DOMAIN (procurement / export)
   // ---------------------------------------------------------------------
   { table: "vendors", cluster: 3, category: "DOMAIN", dept: "dept-procurement", write: "DEPT" },
   { table: "vendor_registration_requests", cluster: 3, category: "DOMAIN", dept: "dept-procurement", write: "DEPT" },
@@ -326,7 +326,7 @@ export const RULES: TableRule[] = [
   { table: "inquiry_audit_logs", cluster: 3, category: "DOMAIN", dept: "dept-export", write: "DEPT", immutable: true },
 
   // ---------------------------------------------------------------------
-  // Cluster 4 — REFERENCE + SYSTEM
+  // Cluster 4 - REFERENCE + SYSTEM
   // ---------------------------------------------------------------------
   { table: "rag_documents", cluster: 4, category: "REFERENCE", readAllAuth: true, write: "ADMIN" },
   { table: "rag_document_chunks", cluster: 4, category: "REFERENCE",

@@ -202,7 +202,7 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
     "category": "Open Account"
   },
   {
-    "term": "Open Account – Net 30/60/90",
+    "term": "Open Account - Net 30/60/90",
     "code": "OA Net",
     "description": "Open account with agreed credit period of 30, 60, or 90 days after delivery.",
     "category": "Open Account"

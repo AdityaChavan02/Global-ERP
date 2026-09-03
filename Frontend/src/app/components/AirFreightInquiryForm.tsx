@@ -30,10 +30,10 @@ const AIR_CHARGE_HEADS = [
     { sno: 4, name: "Screening Charges", basis: "Per KG / Per Shipment" },
     { sno: 5, name: "AWB Fee (Air Waybill)", basis: "Per AWB" },
     { sno: 6, name: "Documentation Charges", basis: "Per Shipment" },
-    { sno: 7, name: "Terminal Handling – Origin (THC)", basis: "Per Shipment" },
-    { sno: 8, name: "Terminal Handling – Destination (THC)", basis: "Per Shipment" },
-    { sno: 9, name: "Customs Clearance – Origin", basis: "Per Shipment" },
-    { sno: 10, name: "Customs Clearance – Destination", basis: "Per Shipment" },
+    { sno: 7, name: "Terminal Handling - Origin (THC)", basis: "Per Shipment" },
+    { sno: 8, name: "Terminal Handling - Destination (THC)", basis: "Per Shipment" },
+    { sno: 9, name: "Customs Clearance - Origin", basis: "Per Shipment" },
+    { sno: 10, name: "Customs Clearance - Destination", basis: "Per Shipment" },
     { sno: 11, name: "Warehousing / Storage", basis: "Per Day / Per KG" },
     { sno: 12, name: "X-Ray / Screening Charges", basis: "Per KG" },
     { sno: 13, name: "Dangerous Goods Handling Fee", basis: "Per Shipment" },
@@ -41,8 +41,8 @@ const AIR_CHARGE_HEADS = [
     { sno: 15, name: "Valuable Cargo Handling Fee", basis: "Per Shipment" },
     { sno: 16, name: "Perishable Handling Fee", basis: "Per Shipment" },
     { sno: 17, name: "Oversize / Heavy Cargo Surcharge", basis: "Per KG / Per Shipment" },
-    { sno: 18, name: "Inland Transport (Door–Airport)", basis: "Per Shipment" },
-    { sno: 19, name: "Inland Transport (Airport–Door)", basis: "Per Shipment" },
+    { sno: 18, name: "Inland Transport (Door-Airport)", basis: "Per Shipment" },
+    { sno: 19, name: "Inland Transport (Airport-Door)", basis: "Per Shipment" },
     { sno: 20, name: "Insurance (if CIP)", basis: "% of Cargo Value" },
     { sno: 21, name: "Airline Devanning / ULD Build-up", basis: "Per ULD" },
     { sno: 22, name: "Other Charges", basis: "" },
@@ -69,22 +69,22 @@ const CARGO_NATURE_OPTIONS = [
 ];
 const DG_CLASS_OPTIONS = [
     "Not Applicable",
-    "Class 1 – Explosives", "Class 2 – Gases",
-    "Class 3 – Flammable Liquids", "Class 4 – Flammable Solids",
-    "Class 5 – Oxidizers", "Class 6 – Toxic / Infectious",
-    "Class 7 – Radioactive", "Class 8 – Corrosives",
-    "Class 9 – Miscellaneous",
+    "Class 1 - Explosives", "Class 2 - Gases",
+    "Class 3 - Flammable Liquids", "Class 4 - Flammable Solids",
+    "Class 5 - Oxidizers", "Class 6 - Toxic / Infectious",
+    "Class 7 - Radioactive", "Class 8 - Corrosives",
+    "Class 9 - Miscellaneous",
 ];
 const UNIT_BASIS_OPTIONS = ["Per KG", "Per Shipment", "Per AWB", "Per Package", "Lump Sum"];
 const PLACE_OF_RECEIPT_OPTS = ["Factory", "Warehouse", "Port", "Airport", "Customer Premises"];
 const PLACE_OF_DELIVERY_OPTS = ["Airport", "Warehouse", "Customer Site", "Distribution Center", "Free Zone"];
 const CONNECTIONS_OPTIONS = ["Direct Flight", "1 Transit", "2 Transits", "Flexible Routing"];
-const TRANSIT_TIME_OPTIONS = ["Same Day", "1 Day", "2–3 Days", "4–7 Days", "Flexible"];
+const TRANSIT_TIME_OPTIONS = ["Same Day", "1 Day", "2-3 Days", "4-7 Days", "Flexible"];
 const CHARGE_BASIS_OPTIONS = ["Per KG", "Per Shipment", "Per AWB", "Per Package", "Per Flight", "Per CBM", "Lump Sum"];
 const RATE_VALIDITY_OPTIONS = ["1 Day", "3 Days", "7 Days", "15 Days", "30 Days"];
 const AWB_PREFIX_OPTIONS = [
-    "098 – Air India", "157 – Qatar Airways", "176 – Emirates",
-    "020 – Lufthansa", "160 – Cathay Pacific", "Others",
+    "098 - Air India", "157 - Qatar Airways", "176 - Emirates",
+    "020 - Lufthansa", "160 - Cathay Pacific", "Others",
 ];
 const ADDITIONAL_SERVICES = [
     "Customs Clearance", "Insurance", "Packaging", "Labelling",
@@ -345,7 +345,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
         <div className="flex items-center justify-center min-h-screen bg-muted">
             <div className="text-center">
                 <div className="animate-spin h-10 w-10 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-                <p className="text-lg text-muted-foreground">Loading Air Freight Inquiry form…</p>
+                <p className="text-lg text-muted-foreground">Loading Air Freight Inquiry form...</p>
             </div>
         </div>
     );
@@ -700,7 +700,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     <AirportSearchInput
                                         value={watch("sectionE.connections") || ""}
                                         onChange={(v) => setValue("sectionE.connections" as any, v)}
-                                        placeholder="Search via / transit airport…"
+                                        placeholder="Search via / transit airport..."
                                         mode="airport"
                                         className={edInput}
                                     />
@@ -753,7 +753,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                         <AirportSearchInput
                                             value={watch("sectionF.iataAgentCode") || ""}
                                             onChange={(v) => setValue("sectionF.iataAgentCode" as any, v)}
-                                            placeholder="Search IATA code or airport…"
+                                            placeholder="Search IATA code or airport..."
                                             mode="iata"
                                             className={edInput}
                                         />
@@ -882,7 +882,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                 <button type="submit" disabled={submitting}
                                     className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold px-8 py-2.5 rounded-lg text-sm">
                                     {submitting
-                                        ? <><span className="animate-spin h-4 w-4 border-2 border-card border-t-transparent rounded-full" /> Submitting…</>
+                                        ? <><span className="animate-spin h-4 w-4 border-2 border-card border-t-transparent rounded-full" /> Submitting...</>
                                         : "Submit Air Freight Response"
                                     }
                                 </button>

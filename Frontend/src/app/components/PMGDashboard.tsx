@@ -1396,7 +1396,7 @@ const generatePresentation = async () => {
         } as any);
 
         // Seed project base texts
-        const baseStatus = proj.projectId === "1002" ? "CEAT Nagpur plan on Revit – In progress. BOQ of pipe and valve to be shared with client." :
+        const baseStatus = proj.projectId === "1002" ? "CEAT Nagpur plan on Revit - In progress. BOQ of pipe and valve to be shared with client." :
                            proj.projectId === "1007" ? "Production Area layout finalized. Structural foundations layout approved and issued." :
                            proj.projectId === "1006" ? "Electrical substation SLD under review. Mechanical piping coordinates shared." :
                            "Engineering baseline setup in progress.";
@@ -2246,7 +2246,7 @@ const generatePresentation = async () => {
                 <Button type="button" variant="ghost" onClick={() => setScopeEditor(null)}>Cancel</Button>
                 <Button type="button" onClick={saveScopeEditor} disabled={savingScope}>
                   <Save className="w-4 h-4" />
-                  <span>{savingScope ? "Saving…" : "Save scope"}</span>
+                  <span>{savingScope ? "Saving..." : "Save scope"}</span>
                 </Button>
               </DialogFooter>
             </div>

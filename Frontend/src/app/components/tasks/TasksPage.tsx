@@ -109,7 +109,7 @@ export default function TasksPage() {
           {adding ? (
             <Input autoFocus value={newTitle} onChange={(e) => setNewTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") createTask(); if (e.key === "Escape") setAdding(false); }}
-              onBlur={createTask} placeholder="Task name…" className="h-8 w-52" />
+              onBlur={createTask} placeholder="Task name..." className="h-8 w-52" />
           ) : (
             <Button size="sm" onClick={() => setAdding(true)}><Plus className="w-4 h-4" /> Add task</Button>
           )}
@@ -133,7 +133,7 @@ export default function TasksPage() {
       </div>
 
       {loading && tasks.length === 0 ? (
-        <div className="text-body text-muted-foreground py-12 text-center">Loading tasks…</div>
+        <div className="text-body text-muted-foreground py-12 text-center">Loading tasks...</div>
       ) : view === "list" ? (
         <TaskListView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
       ) : view === "board" ? (

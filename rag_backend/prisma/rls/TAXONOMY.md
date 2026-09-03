@@ -1,4 +1,4 @@
-# RLS scoping taxonomy — all 91 tables
+# RLS scoping taxonomy - all 91 tables
 
 Phase 3 of the project-centric RBAC rollout. This is the design input for
 the policy generator (`prisma/rls/generate.ts`). Nothing here touches the
@@ -69,42 +69,42 @@ $$;
 
 ## Categories
 
-### 1. PROJECT — gated by `pmg_project_access`
+### 1. PROJECT - gated by `pmg_project_access`
 
 Row visible when `rls.project_visible(<row>.project_id)`; writable when
 `rls.project_editable(<row>.project_id)`. `pmg_projects` itself: any
 authenticated user may `SELECT` (project list is not secret), but a row is
 only visible in full through its children; write = PMG/ADMIN only.
 
-### 2. PROJECT_FINANCIAL — project + `visibility_level >= 'Financials'`
+### 2. PROJECT_FINANCIAL - project + `visibility_level >= 'Financials'`
 
 `SELECT` requires `rls.project_visible(pid, 'Financials')`;
 `INSERT/UPDATE/DELETE` require `rls.project_editable(pid)`. Billing,
 collections, and finance records.
 
-### 3. EMPLOYEE — HR data, per-employee ownership (mirrors `rbac.ts`)
+### 3. EMPLOYEE - HR data, per-employee ownership (mirrors `rbac.ts`)
 
 `SELECT`: `emp = rls.empno()` (self) OR `rls.is_hr()` OR
 (`rls.claim('role')='ADMIN'` only for Employee master / shared reads).
 Reporting-manager visibility is enforced in the app layer as today
 (`directReportEmpnos`), not in RLS, because it needs a recursive lookup
-that is cheaper in JS — RLS is the backstop, not the whole check.
+that is cheaper in JS - RLS is the backstop, not the whole check.
 `INSERT/UPDATE/DELETE`: `rls.is_hr()` (some tables also self-insert, e.g.
-leave applications, grievances — noted per row).
+leave applications, grievances - noted per row).
 
-### 4. DOMAIN — department-owned workflow (export / procurement)
+### 4. DOMAIN - department-owned workflow (export / procurement)
 
 `SELECT/write`: `rls.claim('department_id') = '<owning dept>'` OR
 `rls.is_admin()`. Vendor-facing token routes stay on the global (bypass)
-client — they are pre-auth by design and already isolated by
+client - they are pre-auth by design and already isolated by
 unguessable tokens.
 
-### 5. REFERENCE — company-wide lookups
+### 5. REFERENCE - company-wide lookups
 
 `SELECT`: any authenticated caller (`rls.empno() is not null` or
 `rls.claim('email') is not null`). `write`: owning role only.
 
-### 6. SYSTEM — identity / audit / infra
+### 6. SYSTEM - identity / audit / infra
 
 `User`, `Personalization`: self row (`email`/`employee_id` match) or
 `rls.is_hr()`/`rls.is_admin()`. `RefreshToken`: never through the RLS
@@ -169,7 +169,7 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `recruitment_candidates` | new | E | req.db | HR only; interview forms filled via token on the bypass client |
 | `interview_rounds` | new | E | req.db | HR only |
 | `recruitment_form_submissions` | new | E | req.db+token | HR read/manage; candidate + interviewer submit via `/api/public/recruitment-form/:token` on the bypass client |
-| `hr_salary_structures` | ? | E | req.db | (dup row above — single entry) |
+| `hr_salary_structures` | ? | E | req.db | (dup row above - single entry) |
 | `vendors` | 1 | D | req.db | dept-procurement / ADMIN |
 | `vendor_registration_requests` | 8 | D | req.db+token | procurement; vendor fills via token on global client |
 | `vendor_registration_data` | 5 | D | req.db+token | via parent |
@@ -231,7 +231,7 @@ Count: 91 tables (90 models + `_prisma_migrations`).
    manager on a `req.db` query).
 
 4. **Vendor/export token routes** (pre-auth vendor form filling) keep using
-   the global bypass client — they have no JWT. Confirm.
+   the global bypass client - they have no JWT. Confirm.
 
 ---
 
@@ -240,10 +240,10 @@ Count: 91 tables (90 models + `_prisma_migrations`).
 Each step = enable RLS + policies for the cluster, migrate that cluster's
 routes to `req.db`, verify, commit.
 
-1. **PROJECT + PROJECT_FINANCIAL** (pmg_* + finance) — the pilot. ~13 tables,
+1. **PROJECT + PROJECT_FINANCIAL** (pmg_* + finance) - the pilot. ~13 tables,
    `pmg.routes.ts` + finance routes. Needs `pmg_project_access` grants
    backfilled first.
-2. **EMPLOYEE** (hr_* + employee/asset/onboarding) — largest; ~25 tables,
+2. **EMPLOYEE** (hr_* + employee/asset/onboarding) - largest; ~25 tables,
    ~10 route files.
-3. **DOMAIN** (vendor + export + inquiry) — ~18 tables.
-4. **REFERENCE + SYSTEM** — ~12 tables.
+3. **DOMAIN** (vendor + export + inquiry) - ~18 tables.
+4. **REFERENCE + SYSTEM** - ~12 tables.

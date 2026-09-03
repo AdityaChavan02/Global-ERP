@@ -235,7 +235,7 @@ export const PackageTypeSelect: React.FC<PackageTypeSelectProps> = ({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search package type…"
+                placeholder="Search package type..."
                 className="w-full rounded-lg bg-card/15 pl-8 pr-3 py-1.5 text-xs text-primary-foreground placeholder-white/50
                            border border-card/20 focus:outline-none focus:border-card/50"
                 autoComplete="off"

@@ -463,7 +463,7 @@ export default function PayslipGenerationHrms() {
                               </span>
                               {hasLop && (
                                 <div className="text-caption text-destructive font-medium">
-                                  −₹{(result.fullMonthly.netPayable - result.netPayable).toLocaleString("en-IN")} deducted
+                                  -₹{(result.fullMonthly.netPayable - result.netPayable).toLocaleString("en-IN")} deducted
                                 </div>
                               )}
                             </td>
@@ -869,7 +869,7 @@ export default function PayslipGenerationHrms() {
                 className="px-6 py-2.5 bg-primary hover:opacity-90 text-primary-foreground text-xs font-bold rounded-card transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {saving ? <FileText className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-                {saving ? "Saving…" : "Save & Print Pay Slip"}
+                {saving ? "Saving..." : "Save & Print Pay Slip"}
               </button>
             </div>
           </div>

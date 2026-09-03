@@ -787,7 +787,7 @@ export default function StructuralDashboard() {
               </div>
               <div className="divide-y divide-border">
                 {[
-                  { time: "Today, 10:42 AM", text: "Concrete pour completed at Global-ERP Tower Block-A - Grid A3–A7", type: "success" },
+                  { time: "Today, 10:42 AM", text: "Concrete pour completed at Global-ERP Tower Block-A - Grid A3-A7", type: "success" },
                   { time: "Today, 09:15 AM", text: "Weld rectification work initiated - Warehouse Column C4", type: "warning" },
                   { time: "Today, 08:30 AM", text: "RFI raised for rebar cover non-conformance - Residential Floor 3", type: "error" },
                   { time: "Yesterday, 05:00 PM", text: "Drawing STR-BRG-003-R2 approved by Senior Engineer", type: "success" },

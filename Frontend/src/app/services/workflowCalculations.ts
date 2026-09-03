@@ -18,7 +18,7 @@ interface FormData {
 /**
  * Calculate completion percentage based on form sections.
  * Handles both the live VendorRegistrationForm shape and the seed/legacy data shape.
- * Returns a percentage (0–100).
+ * Returns a percentage (0-100).
  */
 export function calculateCompletionPercentage(formData: FormData): number {
   if (!formData) return 0;

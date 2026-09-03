@@ -179,7 +179,7 @@ export default function AddBillingRecordModal({ recordType, entries, onClose, on
               <Label className="text-label">Project</Label>
               <Select value={projectId} onValueChange={setProjectId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select a project…" />
+                  <SelectValue placeholder="Select a project..." />
                 </SelectTrigger>
                 <SelectContent>
                   {projectOptions.map((p) => (

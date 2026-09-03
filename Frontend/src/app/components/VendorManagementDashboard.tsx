@@ -1251,7 +1251,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               {isEditMode ? (
                 <span className="flex items-center gap-1.5 px-3 py-1 bg-warn-soft border border-warn/20 text-warn rounded-full text-label text-muted-foreground">
                   <Pencil className="w-3 h-3" />
-                  Editing…
+                  Editing...
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5 px-3 py-1 bg-muted border border-border text-muted-foreground rounded-full text-label text-muted-foreground">
@@ -1697,7 +1697,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                     className={`flex items-center gap-2 px-5 py-2 rounded-field text-xs font-bold text-primary-foreground transition-colors ${isSaving ? "bg-brand-2/60 cursor-wait" : "bg-brand-2 hover:bg-brand-2/90"}`}
                   >
                     <Save className="w-3.5 h-3.5" />
-                    {isSaving ? "Saving…" : "Save Changes"}
+                    {isSaving ? "Saving..." : "Save Changes"}
                   </button>
                 </>
               )}
@@ -2015,7 +2015,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
             {filtered.length > 0 && (
               <div className="px-5 py-3 bg-muted border-t border-border flex items-center justify-between">
                 <p className="text-xs text-muted-foreground/70">
-                  Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} record{filtered.length !== 1 ? "s" : ""} in rejection log
+                  Showing {(safePage - 1) * PAGE_SIZE + 1}-{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} record{filtered.length !== 1 ? "s" : ""} in rejection log
                   {hasFilters && ` (filtered from ${vendors.length} total)`}
                 </p>
                 <div className="flex items-center gap-1">

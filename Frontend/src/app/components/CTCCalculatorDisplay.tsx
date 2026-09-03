@@ -86,8 +86,8 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
               ].map((row) => (
                 <TableRow key={row.label}>
                   <TableCell className="text-foreground">{row.label}</TableCell>
-                  <TableCell className="text-right text-foreground tabular">– ₹ {fmt(row.annual)}</TableCell>
-                  <TableCell className="text-right text-foreground tabular">– ₹ {fmt(row.monthly)}</TableCell>
+                  <TableCell className="text-right text-foreground tabular">- ₹ {fmt(row.annual)}</TableCell>
+                  <TableCell className="text-right text-foreground tabular">- ₹ {fmt(row.monthly)}</TableCell>
                 </TableRow>
               ))}
 

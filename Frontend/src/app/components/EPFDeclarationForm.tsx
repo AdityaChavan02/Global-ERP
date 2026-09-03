@@ -448,7 +448,7 @@ const EPFDeclarationForm: React.FC = () => {
               </td>
             </tr>
 
-            {/* Row 7* – label left, Yes/No right */}
+            {/* Row 7* - label left, Yes/No right */}
             <tr>
               <td className="c-num">7*</td>
               <td colSpan={2} style={{ border: '1px solid #000', padding: '3px 5px' }}>

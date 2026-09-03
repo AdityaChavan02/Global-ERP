@@ -30,12 +30,12 @@ const CARGO_NATURE_OPTIONS = [
     "Perishable", "High Value", "Chemical", "Engineering Equipment",
 ];
 const TEMP_REQUIREMENT_OPTIONS = [
-    "Ambient", "Air Conditioned", "Cold Storage (2–8°C)", "Frozen (-20°C)", "Controlled Humidity",
+    "Ambient", "Air Conditioned", "Cold Storage (2-8°C)", "Frozen (-20°C)", "Controlled Humidity",
 ];
 const STACKING_OPTIONS = ["Yes", "No", "Limited Stacking"];
 const STORAGE_DURATION_OPTIONS = [
-    "Less than 1 Week", "1–4 Weeks", "1–3 Months",
-    "3–6 Months", "6–12 Months", "More than 1 Year",
+    "Less than 1 Week", "1-4 Weeks", "1-3 Months",
+    "3-6 Months", "6-12 Months", "More than 1 Year",
 ];
 const CHARGE_UNIT_OPTIONS = [
     "Per KG", "Per MT", "Per CBM", "Per Sq.ft.", "Per Package",

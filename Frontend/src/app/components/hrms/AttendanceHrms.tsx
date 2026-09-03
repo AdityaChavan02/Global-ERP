@@ -113,7 +113,7 @@ function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loadi
         <TableBody>
           {loading && (
             <TableRow>
-              <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+              <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell>
             </TableRow>
           )}
           {!loading && records.length === 0 && (
@@ -256,7 +256,7 @@ export default function AttendanceHrms() {
       const recs = recordsRes.data ?? [];
       setDetailRecords(recs);
       setDetailSummary({
-        month: `${from} – ${to}`,
+        month: `${from} - ${to}`,
         totalDaysRecorded: recs.length,
         redDays: recs.filter((r) => r.isRedDay).length,
         halfDayPenalties: recs.filter((r) => r.penalty === "HALF_DAY").length,
@@ -378,7 +378,7 @@ export default function AttendanceHrms() {
                     <div className="relative">
                       <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                       <Input
-                        placeholder={detailEmpName ?? "Search name or EMPNO…"}
+                        placeholder={detailEmpName ?? "Search name or EMPNO..."}
                         value={pickerQuery}
                         onChange={(e) => { setPickerQuery(e.target.value); setPickerOpen(true); }}
                         onFocus={() => setPickerOpen(true)}
@@ -439,7 +439,7 @@ export default function AttendanceHrms() {
                         <TableBody>
                           {detailLoading && (
                             <TableRow>
-                              <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                              <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                             </TableRow>
                           )}
                           {!detailLoading && registerRows.length === 0 && (
@@ -487,7 +487,7 @@ export default function AttendanceHrms() {
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="text-overline text-muted-foreground">Today's Attendance, Every Employee</div>
-                  <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
+                  <Input placeholder="Search by name, EMPNO, or department..." value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
                 <div className="overflow-x-auto min-w-0">
                   <Table>
@@ -505,7 +505,7 @@ export default function AttendanceHrms() {
                     <TableBody>
                       {loadingOrg && (
                         <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                         </TableRow>
                       )}
                       {!loadingOrg && filteredOrg.length === 0 && (

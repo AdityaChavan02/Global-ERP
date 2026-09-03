@@ -338,7 +338,7 @@ export const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>COMPANY Design Pvt Ltd – Employee Information Form</title>
+<title>COMPANY Design Pvt Ltd - Employee Information Form</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, sans-serif; font-size: 12.5px; color: #000; background: #fff; }
@@ -506,9 +506,9 @@ export const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
         <td colspan="2"><input type="text" value="${escapeAttr(form.permanentMobile || "")}"/></td>
       </tr>
       <tr>
-        <td class="label-cell" style="font-style:italic;">Personal Email ID –</td>
+        <td class="label-cell" style="font-style:italic;">Personal Email ID -</td>
         <td><input type="email" value="${escapeAttr(form.presentEmail || "")}"/></td>
-        <td class="label-cell" style="font-style:italic;">Personal Email ID –</td>
+        <td class="label-cell" style="font-style:italic;">Personal Email ID -</td>
         <td colspan="2"><input type="email" value="${escapeAttr(form.permanentEmail || "")}"/></td>
       </tr>
 

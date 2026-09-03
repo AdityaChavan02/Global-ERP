@@ -83,7 +83,7 @@ export default function EventDialog({
           {event ? <Button variant="ghost" size="sm" onClick={del} disabled={saving} className="text-crit">Delete</Button> : <span />}
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button onClick={save} disabled={saving || !title.trim() || !date}>{saving ? "Saving…" : "Save"}</Button>
+            <Button onClick={save} disabled={saving || !title.trim() || !date}>{saving ? "Saving..." : "Save"}</Button>
           </div>
         </DialogFooter>
       </DialogContent>

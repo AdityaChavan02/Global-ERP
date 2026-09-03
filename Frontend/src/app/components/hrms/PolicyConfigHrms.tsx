@@ -137,7 +137,7 @@ export default function PolicyConfigHrms() {
       {error && (
         <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
-      {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
+      {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
       {!loading && (
         <div className="space-y-6">
           {grouped.map(([category, catRows]) => (
@@ -192,7 +192,7 @@ export default function PolicyConfigHrms() {
                               />
                               {meta.unit && <span className="text-xs text-muted-foreground whitespace-nowrap">{meta.unit}</span>}
                               <Button size="sm" disabled={isSaving} onClick={() => saveValue(row, draftFor(row))}>
-                                {isSaving ? "…" : "Save"}
+                                {isSaving ? "..." : "Save"}
                               </Button>
                             </>
                           )}

@@ -9,7 +9,7 @@ export interface ContainerSpec {
   capacity: string;
   maxPayload: string;
   bestFor: string;
-  category: string;   // e.g. "Dry", "Reefer", "Open Top" …
+  category: string;   // e.g. "Dry", "Reefer", "Open Top" ...
   group: string;   // group heading
 }
 
@@ -29,7 +29,7 @@ export const CONTAINER_SPECS: ContainerSpec[] = [
   { type: "40' Open Top", dims: "1,200 × 234 × 238 cm", capacity: "~66 CBM", maxPayload: "~26,500 kg", bestFor: "Oversized cargo loaded by crane from above", category: "Open Top", group: "Open-Top Containers" },
   // - Flat Rack
   { type: "20' Flat Rack", dims: "568 × 224 × 213 cm (deck)", capacity: "N/A (deck)", maxPayload: "~30,000 kg", bestFor: "Heavy machinery, pipes, boats, vehicles", category: "Flat Rack", group: "Flat Rack Containers" },
-  { type: "40' Flat Rack", dims: "1,185 × 230 × 197 cm (deck)", capacity: "N/A (deck)", maxPayload: "~40,000–52,500 kg", bestFor: "Construction equipment, over-width cargo", category: "Flat Rack", group: "Flat Rack Containers" },
+  { type: "40' Flat Rack", dims: "1,185 × 230 × 197 cm (deck)", capacity: "N/A (deck)", maxPayload: "~40,000-52,500 kg", bestFor: "Construction equipment, over-width cargo", category: "Flat Rack", group: "Flat Rack Containers" },
   // - Tank
   { type: "20' Tank", dims: "Cylindrical inside ISO frame", capacity: "~24,000 L", maxPayload: "~26,000 kg", bestFor: "Chemicals, fuels, food-grade liquids, gases", category: "Tank", group: "Tank Containers" },
   // - Specialised

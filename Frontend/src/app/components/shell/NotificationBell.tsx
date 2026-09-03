@@ -60,7 +60,7 @@ export default function NotificationBell() {
       <PopoverContent align="end" className="w-80 p-0">
         <div className="px-4 py-3 border-b border-border text-label text-foreground">Notifications</div>
         <div className="max-h-96 overflow-y-auto">
-          {loading && <div className="px-4 py-6 text-body text-muted-foreground text-center">Loading…</div>}
+          {loading && <div className="px-4 py-6 text-body text-muted-foreground text-center">Loading...</div>}
           {!loading && notifications.length === 0 && (
             <div className="px-4 py-6 text-body text-muted-foreground text-center">You're all caught up.</div>
           )}

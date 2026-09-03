@@ -986,7 +986,7 @@ export default function VendorRegistrationForm({
                   ["nameOfPerson", "Full name", "text"],
                   ["designation", "Role / title", "text"],
                   ["emailId", "email@co.com", "email"],
-                  ["mobileNo", "+91 …", "tel"],
+                  ["mobileNo", "+91 ...", "tel"],
                 ] as [string, string, string][]).map(([key, ph, type]) => (
                   <td key={key} className="px-2 py-2 border-l border-border">
                     <input type={type} value={(row as any)[key]} placeholder={ph}
@@ -1220,7 +1220,7 @@ export default function VendorRegistrationForm({
                 }`}
               >
                 <span className="text-lg leading-none flex-shrink-0">
-                  {deadlineBanner.type === "urgent" ? "­ƒÜ¿" : deadlineBanner.type === "warning" ? "⚠️" : "ℹ️"}
+                  {deadlineBanner.type === "urgent" ? "ƒÜ¿" : deadlineBanner.type === "warning" ? "⚠️" : "ℹ️"}
                 </span>
                 <span>{deadlineBanner.text}</span>
               </div>

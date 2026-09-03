@@ -225,7 +225,7 @@ export default function TaskListView({
                       onChange={(e) => setNewTitle(e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Enter") addTask(s); if (e.key === "Escape") { setAddingIn(null); setNewTitle(""); } }}
                       onBlur={() => addTask(s)}
-                      placeholder="Task name…"
+                      placeholder="Task name..."
                       className="h-7 text-caption"
                     />
                   </div>

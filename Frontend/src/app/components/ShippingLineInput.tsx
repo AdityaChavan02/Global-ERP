@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from "react";
 const SHIPPING_LINES = [
   // Global Shipping Lines
   "Mediterranean Shipping Company (MSC), Switzerland",
-  "A.P. Moller – Maersk, Denmark",
+  "A.P. Moller - Maersk, Denmark",
   "CMA CGM, France",
   "COSCO Shipping Lines, China",
   "Hapag-Lloyd, Germany",

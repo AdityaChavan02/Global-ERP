@@ -305,7 +305,7 @@ export default function DrawingRegister() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={totalCols} className="py-10 text-center text-muted-foreground">Loading register…</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={totalCols} className="py-10 text-center text-muted-foreground">Loading register...</TableCell></TableRow>
                 ) : groups.length === 0 ? (
                   <TableRow><TableCell colSpan={totalCols} className="py-10 text-center text-muted-foreground">
                     No drawings yet. Add a section below, then add rows.
@@ -359,7 +359,7 @@ export default function DrawingRegister() {
                                             className="text-muted-foreground/40 hover:text-primary transition-fast px-1"
                                             title={`Set ${code}`}
                                           >
-                                            –
+                                            -
                                           </button>
                                         )}
                                       </TableCell>

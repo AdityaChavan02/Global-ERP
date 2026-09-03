@@ -154,7 +154,7 @@ export default function FinanceProjectCollections() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text" value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)}
-            placeholder="Search Project (Name or Code)…"
+            placeholder="Search Project (Name or Code)..."
             className="pl-9 h-9"
           />
         </div>

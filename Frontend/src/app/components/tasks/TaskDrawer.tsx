@@ -171,7 +171,7 @@ export default function TaskDrawer({
       bodyScroll={false}
       title={task ? (task.parent ? <span className="text-caption text-muted-foreground">Subtask of {task.parent.title}</span> : null) : null}
     >
-      {loading && !task && <div className="p-6 text-body text-muted-foreground">Loading…</div>}
+      {loading && !task && <div className="p-6 text-body text-muted-foreground">Loading...</div>}
       {task && (
         <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain p-5 space-y-5">
           <Input
@@ -226,7 +226,7 @@ export default function TaskDrawer({
               </div>
               {showAssignPicker && (
                 <div className="absolute z-20 mt-1 w-64 rounded-card border border-border bg-popover shadow-overlay p-1">
-                  <Input autoFocus placeholder="Search people…" value={assignQuery} onChange={(e) => setAssignQuery(e.target.value)} className="h-8 mb-1" />
+                  <Input autoFocus placeholder="Search people..." value={assignQuery} onChange={(e) => setAssignQuery(e.target.value)} className="h-8 mb-1" />
                   <div className="max-h-56 overflow-y-auto">
                     {filteredDir.map((d) => {
                       const on = task.assignees.some((a) => a.employeeId === d.EMPNO);
@@ -258,7 +258,7 @@ export default function TaskDrawer({
                   <button onClick={() => removeTag(t)} className="text-muted-foreground hover:text-crit"><X className="w-3 h-3" /></button>
                 </span>
               ))}
-              <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTag(tagInput)} placeholder="Add tag…" className="h-7 w-24 border-transparent focus-visible:border-border text-caption" />
+              <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTag(tagInput)} placeholder="Add tag..." className="h-7 w-24 border-transparent focus-visible:border-border text-caption" />
             </div>
 
             <span className="text-muted-foreground">Estimate</span>
@@ -286,7 +286,7 @@ export default function TaskDrawer({
           <Textarea
             value={desc}
             onChange={(e) => onDescChange(e.target.value)}
-            placeholder="Add a description…"
+            placeholder="Add a description..."
             rows={3}
             className="text-body"
           />
@@ -317,7 +317,7 @@ export default function TaskDrawer({
                   value={newItem}
                   onChange={(e) => setNewItem(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addChecklist()}
-                  placeholder="Add checklist item…"
+                  placeholder="Add checklist item..."
                   className="h-7 border-transparent px-0 focus-visible:border-border text-body"
                 />
               </div>
@@ -345,7 +345,7 @@ export default function TaskDrawer({
         </div>
       )}
 
-      {/* activity / comments — its own column inside the drawer (edit left, chat right) */}
+      {/* activity / comments - its own column inside the drawer (edit left, chat right) */}
       {task && (
         <aside className="flex w-[300px] xl:w-[360px] shrink-0 border-l border-border flex-col bg-muted/20">
           <div className="px-4 py-3.5 border-b border-border text-overline text-muted-foreground flex items-center gap-1.5 shrink-0">
@@ -372,7 +372,7 @@ export default function TaskDrawer({
             ))}
           </div>
           <div className="p-3 border-t border-border flex items-start gap-2 shrink-0">
-            <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" rows={2} className="text-body" />
+            <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment..." rows={2} className="text-body" />
             <Button size="sm" onClick={postComment} disabled={!comment.trim()}>Send</Button>
           </div>
         </aside>

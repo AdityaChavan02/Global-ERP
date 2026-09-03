@@ -447,7 +447,7 @@ const nbcStaircaseData = {
     ["3", "Minimum Tread Depth", "250 mm", "300 mm", "250 mm", "NBC 2016, Cl. 4.9.3"],
     ["4", "Max Rise per Flight (before landing)", "3.6 m (max ~19 steps)", "3.0 m", "3.6 m", "NBC 2016, Cl. 4.9.4"],
     ["5", "Landing Width (min)", "= stair width", "= stair width", "= stair width", "NBC 2016, Cl. 4.9.5"],
-    ["6", "Handrail Height", "900 mm (from nosing)", "900–1000 mm", "900 mm", "NBC 2016, Cl. 4.9.6"],
+    ["6", "Handrail Height", "900 mm (from nosing)", "900-1000 mm", "900 mm", "NBC 2016, Cl. 4.9.6"],
     ["7", "Headroom Clearance (min)", "2200 mm", "2200 mm", "2200 mm", "NBC 2016, Cl. 4.9.2"],
     ["8", "Max Steps per Flight", "12 steps", "10 steps", "12 steps", "NBC recommendation"],
     ["9", "Baluster / Guard Spacing", "≤ 150 mm", "≤ 150 mm", "≤ 100 mm", "NBC / IS 2016"],
@@ -508,20 +508,20 @@ const midcSetbackData = {
 const structuralLoadData = {
   headers: ["Sr", "Load Type", "Residential (kN/m²)", "Commercial / Office (kN/m²)", "Industrial / Factory (kN/m²)", "IS Code Reference"],
   rows: [
-    ["1", "Dead Load – RCC Slab (per m thickness)", "25 kN/m³", "25 kN/m³", "25 kN/m³", "IS 875 Part-1"],
-    ["2", "Dead Load – Brick Masonry Wall", "20 kN/m³", "20 kN/m³", "20 kN/m³", "IS 875 Part-1"],
-    ["3", "Dead Load – Lightweight Block Wall", "10–12 kN/m³", "10–12 kN/m³", "10–12 kN/m³", "IS 875 Part-1"],
-    ["4", "Dead Load – Floor Finish (tiles/screed)", "1.0–1.5 kN/m²", "1.0–2.0 kN/m²", "1.5–2.5 kN/m²", "IS 875 Part-1"],
-    ["5", "Live Load – Ground Floor / Podium", "3.0 kN/m²", "4.0–5.0 kN/m²", "5.0–10.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
-    ["6", "Live Load – Upper Floors (habitable)", "2.0 kN/m²", "3.0–4.0 kN/m²", "5.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
-    ["7", "Live Load – Flat Accessible Roof", "1.5 kN/m²", "2.0 kN/m²", "2.0 kN/m²", "IS 875 Part-2, Cl. 3.2"],
-    ["8", "Live Load – Non-accessible Roof", "0.75 kN/m²", "0.75 kN/m²", "0.75 kN/m²", "IS 875 Part-2, Cl. 3.2"],
+    ["1", "Dead Load - RCC Slab (per m thickness)", "25 kN/m³", "25 kN/m³", "25 kN/m³", "IS 875 Part-1"],
+    ["2", "Dead Load - Brick Masonry Wall", "20 kN/m³", "20 kN/m³", "20 kN/m³", "IS 875 Part-1"],
+    ["3", "Dead Load - Lightweight Block Wall", "10-12 kN/m³", "10-12 kN/m³", "10-12 kN/m³", "IS 875 Part-1"],
+    ["4", "Dead Load - Floor Finish (tiles/screed)", "1.0-1.5 kN/m²", "1.0-2.0 kN/m²", "1.5-2.5 kN/m²", "IS 875 Part-1"],
+    ["5", "Live Load - Ground Floor / Podium", "3.0 kN/m²", "4.0-5.0 kN/m²", "5.0-10.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
+    ["6", "Live Load - Upper Floors (habitable)", "2.0 kN/m²", "3.0-4.0 kN/m²", "5.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
+    ["7", "Live Load - Flat Accessible Roof", "1.5 kN/m²", "2.0 kN/m²", "2.0 kN/m²", "IS 875 Part-2, Cl. 3.2"],
+    ["8", "Live Load - Non-accessible Roof", "0.75 kN/m²", "0.75 kN/m²", "0.75 kN/m²", "IS 875 Part-2, Cl. 3.2"],
     ["9", "Movable Partition / Wall Load", "1.0 kN/m²", "1.0 kN/m²", "1.0 kN/m²", "IS 875 Part-2, Cl. 3.3"],
-    ["10", "Wind Load – Basic Speed (Mumbai area)", "44 m/s (Zone III)", "44 m/s (Zone III)", "44 m/s (Zone III)", "IS 875 Part-3"],
-    ["11", "Seismic Zone – Mumbai / Navi Mumbai", "Zone III (Z=0.16)", "Zone III (Z=0.16)", "Zone III (Z=0.16)", "IS 1893:2016"],
+    ["10", "Wind Load - Basic Speed (Mumbai area)", "44 m/s (Zone III)", "44 m/s (Zone III)", "44 m/s (Zone III)", "IS 875 Part-3"],
+    ["11", "Seismic Zone - Mumbai / Navi Mumbai", "Zone III (Z=0.16)", "Zone III (Z=0.16)", "Zone III (Z=0.16)", "IS 1893:2016"],
     ["12", "Water Tank Load (full)", "10.0 kN/m² per m depth", "10.0 kN/m² per m depth", "10.0 kN/m² per m depth", "IS 875 Part-1"],
     ["13", "Staircase / Balcony Live Load", "3.0 kN/m²", "4.0 kN/m²", "4.0 kN/m²", "IS 875 Part-2, Cl. 3.1"],
-    ["14", "Soil Bearing Capacity (typical Mumbai)", "100–200 kN/m² (rock)", "100–200 kN/m²", "150–250 kN/m²", "IS 1904 / Geotech report required"],
+    ["14", "Soil Bearing Capacity (typical Mumbai)", "100-200 kN/m² (rock)", "100-200 kN/m²", "150-250 kN/m²", "IS 1904 / Geotech report required"],
   ],
 };
 
@@ -747,7 +747,7 @@ const employeeData = [
   { srNo: "23", empId: "43", empName: "Siddhesh Shedekar", designation: "Export Coordinator", doj: "14-Feb-26", contactNo: "1425372159", dob: "16-08-1990", aadharNo: "7762388", pan: "BP289K", bankName: "asmp", accountNumber: "000000000022", ifscCode: "000005179", uanNo: "hiviygwvyjv" },
   { srNo: "24", empId: "44", empName: "Jyoti Desai", designation: "BIM Modeler", doj: "16-Feb-26", contactNo: "1425372160", dob: "22-02-2001", aadharNo: "7762389", pan: "BP290K", bankName: "asmp", accountNumber: "000000000023", ifscCode: "000005180", uanNo: "hiviygwvyjv" },
   { srNo: "25", empId: "45", empName: "Prabhakar Shukla", designation: "Head Mechanical", doj: "18-Feb-26", contactNo: "1425372161", dob: "01-11-1988", aadharNo: "7762390", pan: "BP291K", bankName: "asmp", accountNumber: "000000000024", ifscCode: "000005181", uanNo: "hiviygwvyjv" },
-  { srNo: "26", empId: "46", empName: "Mohd Sazid", designation: "Senior MEP – Site Engineer", doj: "01-Mar-26", contactNo: "1425372162", dob: "02-07-1995", aadharNo: "7762391", pan: "BP292K", bankName: "asmp", accountNumber: "000000000025", ifscCode: "000005182", uanNo: "hiviygwvyjv" },
+  { srNo: "26", empId: "46", empName: "Mohd Sazid", designation: "Senior MEP - Site Engineer", doj: "01-Mar-26", contactNo: "1425372162", dob: "02-07-1995", aadharNo: "7762391", pan: "BP292K", bankName: "asmp", accountNumber: "000000000025", ifscCode: "000005182", uanNo: "hiviygwvyjv" },
   { srNo: "27", empId: "47", empName: "Raju Torane", designation: "Draftsman - Piping & FireFighting", doj: "01-Apr-26", contactNo: "1425372163", dob: "25-10-1977", aadharNo: "7762392", pan: "BP293K", bankName: "asmp", accountNumber: "000000000026", ifscCode: "000005183", uanNo: "hiviygwvyjv" },
   { srNo: "28", empId: "48", empName: "Sharjil Shaikh", designation: "Project Scheduler & Scrum", doj: "06-Apr-26", contactNo: "1425372164", dob: "21-Jan-97", aadharNo: "7762393", pan: "BP294K", bankName: "asmp", accountNumber: "000000000027", ifscCode: "000005184", uanNo: "hiviygwvyjv" },
   { srNo: "29", empId: "49", empName: "Anand Sharma", designation: "HR Executive", doj: "10-Apr-26", contactNo: "1425372165", dob: "05-10-2001", aadharNo: "7762394", pan: "BP295K", bankName: "asmp", accountNumber: "000000000028", ifscCode: "000005185", uanNo: "hiviygwvyjv" },
@@ -1066,7 +1066,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
     const trimmed = _userText.trim();
     const lowerTrimmed = trimmed.toLowerCase();
 
-    // ── HR – Resume Natural Language Queries ──────────────────────────────
+    // ── HR - Resume Natural Language Queries ──────────────────────────────
     if (selectedDept === "HR") {
       if (
         lowerTrimmed.includes("resume") ||
@@ -1205,7 +1205,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
     }
 
-    // ── Architecture & Structural – NBC / MIDC Building Code ──────────────
+    // ── Architecture & Structural - NBC / MIDC Building Code ──────────────
     if (selectedDept === "Architecture" || selectedDept === "Structural") {
       if (lowerTrimmed.includes("nbc door") || lowerTrimmed.includes("door size") || lowerTrimmed.includes("door requirement") || lowerTrimmed.includes("door width") || lowerTrimmed.includes("door specification"))
         return { text: "Here are the minimum door size requirements as per NBC 2016 (National Building Code of India):", tableData: nbcDoorData };
@@ -3039,7 +3039,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                         <Paperclip className="w-3 h-3" />
                       )}
                       <span className="max-w-[140px] truncate font-medium">{file.name}</span>
-                      {status === "uploading" && <span className="opacity-70">Indexing…</span>}
+                      {status === "uploading" && <span className="opacity-70">Indexing...</span>}
                       {status === "done" && <span className="opacity-70">Indexed ✓</span>}
                       {status === "error" && <span className="opacity-70">Failed</span>}
                       <button

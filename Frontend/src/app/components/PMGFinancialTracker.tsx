@@ -401,7 +401,7 @@ export default function PMGFinancialTracker() {
       </Card>
 
       {loading ? (
-        <div className="rounded-card border border-border bg-card px-6 py-12 text-center text-body font-medium text-muted-foreground">Loading financial tracker…</div>
+        <div className="rounded-card border border-border bg-card px-6 py-12 text-center text-body font-medium text-muted-foreground">Loading financial tracker...</div>
       ) : entries.length === 0 ? (
         <div className="rounded-card border border-dashed border-border bg-card px-6 py-14 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-primary" />
@@ -424,7 +424,7 @@ export default function PMGFinancialTracker() {
                 Existing PMG Project
                 <Select value={draft.projectId} onValueChange={selectExistingProject} disabled={projectsLoading}>
                   <SelectTrigger className="mt-1.5 w-full">
-                    <SelectValue placeholder={projectsLoading ? "Loading PMG projects…" : "Select a project created in PMG"} />
+                    <SelectValue placeholder={projectsLoading ? "Loading PMG projects..." : "Select a project created in PMG"} />
                   </SelectTrigger>
                   <SelectContent>
                     {draft.projectId && !projectOptions.some((project) => project.projectId === draft.projectId) && (
@@ -467,7 +467,7 @@ export default function PMGFinancialTracker() {
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={saving}><Save className="h-4 w-4" />{saving ? "Saving…" : editingEntry ? "Save Changes" : "Create Project"}</Button>
+              <Button type="submit" disabled={saving}><Save className="h-4 w-4" />{saving ? "Saving..." : editingEntry ? "Save Changes" : "Create Project"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

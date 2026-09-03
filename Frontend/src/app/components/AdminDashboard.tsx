@@ -260,7 +260,7 @@ export default function AdminDashboard({
     downloadHtmlAsPdf(buildPayslipHtml(payslipData), "Payslip.pdf");
   };
 
-  // â”€â”€â”€ New Payslip Generation State â”€â”€â”€
+  // â"€â"€â"€ New Payslip Generation State â"€â"€â"€
   const now = new Date();
   const [payslipMonth, setPayslipMonth] = useState(now.getMonth() + 1); // 1-12
   const [payslipYear, setPayslipYear] = useState(now.getFullYear());
@@ -1467,7 +1467,7 @@ export default function AdminDashboard({
 
 
 
-      {/* â”€â”€â”€ CTC PA & SALARY BREAKDOWN MODAL â”€â”€â”€ */}
+      {/* â"€â"€â"€ CTC PA & SALARY BREAKDOWN MODAL â"€â"€â"€ */}
       {ctcModalRecord && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <div className="bg-card rounded-card shadow-overlay border border-border w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-150">

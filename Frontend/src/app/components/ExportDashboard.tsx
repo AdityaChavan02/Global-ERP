@@ -1299,7 +1299,7 @@ function CreateInquiryModal({
                                     <label className="block text-xs text-muted-foreground mb-1">Temperature Requirement</label>
                                     <select value={rfqData.sectionD.temperatureRequirement} onChange={(e) => setRfqD('temperatureRequirement', e.target.value)} className={inputClass}>
                                         <option value="">- Select -</option>
-                                        {["Ambient", "Air Conditioned", "Cold Storage (2–8°C)", "Frozen (-20°C)", "Controlled Humidity"].map(o => <option key={o} value={o}>{o}</option>)}
+                                        {["Ambient", "Air Conditioned", "Cold Storage (2-8°C)", "Frozen (-20°C)", "Controlled Humidity"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
@@ -1354,7 +1354,7 @@ function CreateInquiryModal({
                                     <input type="text" list="admin-airline-list"
                                         value={airData.sectionA.preferredAirline}
                                         onChange={(e) => setAirA('preferredAirline', e.target.value)}
-                                        placeholder="Search or type airline…" className={inputClass} />
+                                        placeholder="Search or type airline..." className={inputClass} />
                                     <datalist id="admin-airline-list">
                                         {["Emirates SkyCargo", "Qatar Airways Cargo", "Lufthansa Cargo", "Singapore Airlines Cargo", "Air India Cargo", "Turkish Cargo", "Cathay Pacific Cargo", "Ethiopian Cargo", "FedEx", "DHL Aviation", "UPS Airlines"].map(o => <option key={o} value={o} />)}
                                     </datalist>
@@ -1363,7 +1363,7 @@ function CreateInquiryModal({
                                     <label className="block text-xs text-muted-foreground mb-1">AWB Prefix</label>
                                     <select value={airData.sectionA.awbPrefix} onChange={(e) => setAirA('awbPrefix', e.target.value)} className={inputClass}>
                                         <option value="">- Select -</option>
-                                        {["098 – Air India", "157 – Qatar Airways", "176 – Emirates", "020 – Lufthansa", "160 – Cathay Pacific", "Others"].map(o => <option key={o} value={o}>{o}</option>)}
+                                        {["098 - Air India", "157 - Qatar Airways", "176 - Emirates", "020 - Lufthansa", "160 - Cathay Pacific", "Others"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
@@ -1371,7 +1371,7 @@ function CreateInquiryModal({
                                     <AirportSearchInput
                                         value={airData.sectionA.iataAgentCode}
                                         onChange={(v) => setAirA('iataAgentCode', v)}
-                                        placeholder="Search IATA code (e.g. BOM, DEL)…"
+                                        placeholder="Search IATA code (e.g. BOM, DEL)..."
                                         mode="iata"
                                         className={inputClass}
                                     />
@@ -1394,7 +1394,7 @@ function CreateInquiryModal({
                                     <input type="text" list="commodity-list"
                                         value={airData.sectionB.commodityDescription}
                                         onChange={(e) => setAirB('commodityDescription', e.target.value)}
-                                        placeholder="Select category or describe cargo…" className={inputClass} />
+                                        placeholder="Select category or describe cargo..." className={inputClass} />
                                     <datalist id="commodity-list">
                                         {["Engineering Goods", "Machinery", "Electronics", "Automobile Parts", "Pharmaceuticals", "Chemicals", "Textile Products", "Perishables", "Dangerous Goods", "Live Animals", "General Cargo"].map(o => <option key={o} value={o} />)}
                                     </datalist>
@@ -1429,7 +1429,7 @@ function CreateInquiryModal({
                                     <label className="block text-xs text-muted-foreground mb-1">DG Classification</label>
                                     <select value={airData.sectionB.dgClassification} onChange={(e) => setAirB('dgClassification', e.target.value)} className={inputClass}>
                                         <option value="">- Select (if applicable) -</option>
-                                        {["Not Applicable", "Class 1 – Explosives", "Class 2 – Gases", "Class 3 – Flammable Liquids", "Class 4 – Flammable Solids", "Class 5 – Oxidizers", "Class 6 – Toxic / Infectious", "Class 7 – Radioactive", "Class 8 – Corrosives", "Class 9 – Miscellaneous"].map(o => <option key={o} value={o}>{o}</option>)}
+                                        {["Not Applicable", "Class 1 - Explosives", "Class 2 - Gases", "Class 3 - Flammable Liquids", "Class 4 - Flammable Solids", "Class 5 - Oxidizers", "Class 6 - Toxic / Infectious", "Class 7 - Radioactive", "Class 8 - Corrosives", "Class 9 - Miscellaneous"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                             </div>
@@ -1444,7 +1444,7 @@ function CreateInquiryModal({
                                     <AirportSearchInput
                                         value={airData.sectionC.airportOfOrigin}
                                         onChange={(v) => setAirC('airportOfOrigin', v)}
-                                        placeholder="Search origin airport (IATA, city)…"
+                                        placeholder="Search origin airport (IATA, city)..."
                                         mode="airport"
                                         className={inputClass}
                                     />
@@ -1454,7 +1454,7 @@ function CreateInquiryModal({
                                     <AirportSearchInput
                                         value={airData.sectionC.airportOfDestination}
                                         onChange={(v) => setAirC('airportOfDestination', v)}
-                                        placeholder="Search destination airport (IATA, city)…"
+                                        placeholder="Search destination airport (IATA, city)..."
                                         mode="airport"
                                         className={inputClass}
                                     />
@@ -1464,7 +1464,7 @@ function CreateInquiryModal({
                                     <AirportSearchInput
                                         value={airData.sectionC.placeOfReceipt || ''}
                                         onChange={(v) => setAirC('placeOfReceipt', v)}
-                                        placeholder="Search receipt airport / city…"
+                                        placeholder="Search receipt airport / city..."
                                         mode="airport"
                                         className={inputClass}
                                     />
@@ -1474,7 +1474,7 @@ function CreateInquiryModal({
                                     <AirportSearchInput
                                         value={airData.sectionC.placeOfDelivery || ''}
                                         onChange={(v) => setAirC('placeOfDelivery', v)}
-                                        placeholder="Search delivery airport / city…"
+                                        placeholder="Search delivery airport / city..."
                                         mode="airport"
                                         className={inputClass}
                                     />
@@ -1494,7 +1494,7 @@ function CreateInquiryModal({
                                     <AirportSearchInput
                                         value={airData.sectionC.connections || ''}
                                         onChange={(v) => setAirC('connections', v)}
-                                        placeholder="Search via / transit airport…"
+                                        placeholder="Search via / transit airport..."
                                         mode="airport"
                                         className={inputClass}
                                     />
@@ -1503,7 +1503,7 @@ function CreateInquiryModal({
                                     <label className="block text-xs text-muted-foreground mb-1">Transit Time</label>
                                     <select value={airData.sectionC.transitTime || ''} onChange={(e) => setAirC('transitTime', e.target.value)} className={inputClass}>
                                         <option value="">- Select -</option>
-                                        {["Same Day", "1 Day", "2–3 Days", "4–7 Days", "Flexible"].map(o => <option key={o} value={o}>{o}</option>)}
+                                        {["Same Day", "1 Day", "2-3 Days", "4-7 Days", "Flexible"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                             </div>
@@ -1636,16 +1636,16 @@ const OceanChargeTable: React.FC<{ charges: any }> = ({ charges }) => {
     if (!charges) return null;
     const HEADS = [
         { sno: 1, name: "Base Ocean Freight" }, { sno: 2, name: "BAF" }, { sno: 3, name: "CAF" }, { sno: 4, name: "PSS" },
-        { sno: 5, name: "GRI" }, { sno: 6, name: "EBS" }, { sno: 7, name: "LSS" }, { sno: 8, name: "THC – Origin" },
-        { sno: 9, name: "THC – Destination" }, { sno: 10, name: "ISPS Charges" }, { sno: 11, name: "Documentation Fee" },
+        { sno: 5, name: "GRI" }, { sno: 6, name: "EBS" }, { sno: 7, name: "LSS" }, { sno: 8, name: "THC - Origin" },
+        { sno: 9, name: "THC - Destination" }, { sno: 10, name: "ISPS Charges" }, { sno: 11, name: "Documentation Fee" },
         { sno: 12, name: "BL Fee / Express BL Fee" }, { sno: 13, name: "Seal Charges" }, { sno: 14, name: "VGM Fee" },
         { sno: 15, name: "Container Deposit" }, { sno: 16, name: "Port / Congestion Surcharge" }, { sno: 17, name: "War Risk" },
         { sno: 18, name: "Piracy Surcharge" }, { sno: 19, name: "Equipment Repositioning" }, { sno: 20, name: "Low Water Surcharge" },
-        { sno: 21, name: "CFS – Origin" }, { sno: 22, name: "CFS – Destination" }, { sno: 23, name: "Consolidation Fee" },
+        { sno: 21, name: "CFS - Origin" }, { sno: 22, name: "CFS - Destination" }, { sno: 23, name: "Consolidation Fee" },
         { sno: 24, name: "De-consolidation Fee" }, { sno: 25, name: "Warehouse / Storage" }, { sno: 26, name: "Handling Charges" },
         { sno: 27, name: "Reefer Plug-in (per day)" }, { sno: 28, name: "Reefer Monitoring" }, { sno: 29, name: "ODC Surcharge" },
         { sno: 30, name: "Demurrage (per day)" }, { sno: 31, name: "Detention (per day)" }, { sno: 32, name: "Insurance" },
-        { sno: 33, name: "Agency Fee" }, { sno: 34, name: "Inland – Door to Port" }, { sno: 35, name: "Inland – Port to Door" },
+        { sno: 33, name: "Agency Fee" }, { sno: 34, name: "Inland - Door to Port" }, { sno: 35, name: "Inland - Port to Door" },
         { sno: 36, name: "Customs Clearance" }, { sno: 37, name: "Other Charges" },
     ];
     return (
@@ -1776,8 +1776,8 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
     const PL_CHARGES = [
         { sno: 1, name: "Packing Material Cost" }, { sno: 2, name: "Packing Labor Charges" }, { sno: 3, name: "ISPM-15 Treatment" },
         { sno: 4, name: "VCI Packaging" }, { sno: 5, name: "Custom Crating (ODC)" }, { sno: 6, name: "Palletization" },
-        { sno: 7, name: "Shrink / Stretch Wrap" }, { sno: 8, name: "Foam Padding / Cushioning" }, { sno: 9, name: "Labelling – Material" },
-        { sno: 10, name: "Labelling – Printing" }, { sno: 11, name: "Labelling – Application" }, { sno: 12, name: "Barcode Printing" },
+        { sno: 7, name: "Shrink / Stretch Wrap" }, { sno: 8, name: "Foam Padding / Cushioning" }, { sno: 9, name: "Labelling - Material" },
+        { sno: 10, name: "Labelling - Printing" }, { sno: 11, name: "Labelling - Application" }, { sno: 12, name: "Barcode Printing" },
         { sno: 13, name: "Metal Tag / Board Printing" }, { sno: 14, name: "Marking (Stenciling)" }, { sno: 15, name: "Quality Inspection" },
         { sno: 16, name: "Transportation (Door)" }, { sno: 17, name: "Other Charges" },
     ];
@@ -1793,11 +1793,11 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
     const AIR_CHARGES = [
         { sno: 1, name: "Air Freight Rate" }, { sno: 2, name: "Fuel Surcharge (FSC)" }, { sno: 3, name: "Security Surcharge (SSC)" },
         { sno: 4, name: "Screening Charges" }, { sno: 5, name: "AWB Fee" }, { sno: 6, name: "Documentation Charges" },
-        { sno: 7, name: "THC – Origin" }, { sno: 8, name: "THC – Destination" }, { sno: 9, name: "Customs Clearance – Origin" },
-        { sno: 10, name: "Customs Clearance – Destination" }, { sno: 11, name: "Warehousing / Storage" }, { sno: 12, name: "X-Ray / Screening" },
+        { sno: 7, name: "THC - Origin" }, { sno: 8, name: "THC - Destination" }, { sno: 9, name: "Customs Clearance - Origin" },
+        { sno: 10, name: "Customs Clearance - Destination" }, { sno: 11, name: "Warehousing / Storage" }, { sno: 12, name: "X-Ray / Screening" },
         { sno: 13, name: "DG Handling Fee" }, { sno: 14, name: "Live Animal Handling" }, { sno: 15, name: "Valuable Cargo Handling" },
-        { sno: 16, name: "Perishable Handling" }, { sno: 17, name: "Oversize / Heavy Surcharge" }, { sno: 18, name: "Inland – Door to Airport" },
-        { sno: 19, name: "Inland – Airport to Door" }, { sno: 20, name: "Insurance (CIP)" }, { sno: 21, name: "Airline Devanning / ULD" },
+        { sno: 16, name: "Perishable Handling" }, { sno: 17, name: "Oversize / Heavy Surcharge" }, { sno: 18, name: "Inland - Door to Airport" },
+        { sno: 19, name: "Inland - Airport to Door" }, { sno: 20, name: "Insurance (CIP)" }, { sno: 21, name: "Airline Devanning / ULD" },
         { sno: 22, name: "Other Charges" },
     ];
 
@@ -1956,10 +1956,10 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                             <SField label="Sailing Frequency" value={sE.sailingFrequency} />
                             <SField label="Transshipment" value={sE.transshipment} />
                             <SField label="Transshipment Port" value={sE.transshipmentPort} />
-                            <SField label="Cutoff – Gate In" value={sE.cutoffGateIn} />
-                            <SField label="Cutoff – Shipping Bill" value={sE.cutoffShippingBill} />
-                            <SField label="Cutoff – SI" value={sE.cutoffSiInstructions} />
-                            <SField label="Cutoff – VGM" value={sE.cutoffVgm} />
+                            <SField label="Cutoff - Gate In" value={sE.cutoffGateIn} />
+                            <SField label="Cutoff - Shipping Bill" value={sE.cutoffShippingBill} />
+                            <SField label="Cutoff - SI" value={sE.cutoffSiInstructions} />
+                            <SField label="Cutoff - VGM" value={sE.cutoffVgm} />
                         </SSection>
                     )}
 
@@ -1968,8 +1968,8 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         <SSection title="F. Terms & Conditions (Vendor-Filled)">
                             <SField label="Rate Validity" value={sF.rateValidity} />
                             <SField label="Payment Terms" value={sF.paymentTerms} />
-                            <SField label="Free Days – Demurrage" value={sF.freeDaysDemurrage} />
-                            <SField label="Free Days – Detention" value={sF.freeDaysDetention} />
+                            <SField label="Free Days - Demurrage" value={sF.freeDaysDemurrage} />
+                            <SField label="Free Days - Detention" value={sF.freeDaysDetention} />
                             <SField label="Special Conditions" value={sF.specialConditions} wide />
                         </SSection>
                     )}
@@ -2108,7 +2108,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                                         value={revisionRemarks}
                                         onChange={(e) => setRevisionRemarks(e.target.value)}
                                         rows={3}
-                                        placeholder="Explain what needs to be corrected…"
+                                        placeholder="Explain what needs to be corrected..."
                                         className="w-full rounded-field border border-border px-3 py-2 text-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     />
                                     <div className="flex gap-2">
@@ -2128,7 +2128,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                                             disabled={acting}
                                             className="flex-1 rounded-field bg-crit px-4 py-2.5 font-bold text-primary-foreground hover:bg-crit disabled:opacity-60"
                                         >
-                                            {acting ? "Sending…" : "Send for Revision"}
+                                            {acting ? "Sending..." : "Send for Revision"}
                                         </button>
                                         <button onClick={() => setShowRevisionInput(false)} className="rounded-field border border-border px-4 py-2.5 font-semibold text-muted-foreground hover:bg-muted">Cancel</button>
                                     </div>
@@ -2150,7 +2150,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                                         disabled={acting}
                                         className="flex-1 rounded-field bg-good px-4 py-2.5 font-bold text-primary-foreground hover:bg-good/90 disabled:opacity-60"
                                     >
-                                        {acting ? "Processing…" : "✓ Approve"}
+                                        {acting ? "Processing..." : "✓ Approve"}
                                     </button>
                                     <button
                                         onClick={() => setShowRevisionInput(true)}

@@ -307,7 +307,7 @@ export async function* generateAnswerStream(
 function stripTechnicalDetails(text: string): string {
   if (!text) return text;
   return text
-    // Remove chunk references like "(chunk_4)", "(Document excerpt – chunk 4)", "chunk_2 and chunk_3"
+    // Remove chunk references like "(chunk_4)", "(Document excerpt - chunk 4)", "chunk_2 and chunk_3"
     .replace(/\s*\(Document excerpt[^)]*\)/gi, "")
     .replace(/\s*\(chunk[_\s]*\d+[^)]*\)/gi, "")
     .replace(/\bchunk[_\s]*\d+(\s*and\s*chunk[_\s]*\d+)*/gi, "")
@@ -333,7 +333,7 @@ function cleanSourceName(name: string): string {
   // Remove chunk references from source names
   return name
     .replace(/\s*\(chunk[_\s]*\d+[^)]*\)/gi, "")
-    .replace(/\s*–\s*chunk.*$/gi, "")
+    .replace(/\s*-\s*chunk.*$/gi, "")
     .replace(/\s*-\s*chunk.*$/gi, "")
     .trim();
 }

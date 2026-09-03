@@ -676,7 +676,7 @@ export default function FinanceDashboard() {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search Employee, Code, Project, Purpose…"
+                    placeholder="Search Employee, Code, Project, Purpose..."
                     className="pl-9"
                   />
                 </div>

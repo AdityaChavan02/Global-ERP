@@ -130,7 +130,7 @@ function formatDisplay(p: Port): string {
 export const PortSearchInput: React.FC<PortSearchInputProps> = ({
     value,
     onChange,
-    placeholder = "Search port (code, name, country)…",
+    placeholder = "Search port (code, name, country)...",
     disabled = false,
     className = "",
 }) => {
@@ -244,7 +244,7 @@ export const PortSearchInput: React.FC<PortSearchInputProps> = ({
                     onChange={handleChange}
                     onFocus={() => { if (results.length > 0) setOpen(true); }}
                     onKeyDown={handleKeyDown}
-                    placeholder={loadingCsv ? "Loading ports…" : placeholder}
+                    placeholder={loadingCsv ? "Loading ports..." : placeholder}
                     disabled={loadingCsv}
                     autoComplete="off"
                     spellCheck={false}

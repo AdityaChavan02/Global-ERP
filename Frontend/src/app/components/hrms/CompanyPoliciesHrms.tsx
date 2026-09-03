@@ -125,7 +125,7 @@ export default function CompanyPoliciesHrms() {
           {ackError && (
             <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{ackError}</div>
           )}
-          {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
+          {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
           {!loading && docs.length === 0 && (
             <Card className="border-border border-dashed">
               <CardContent className="py-10 text-center text-sm text-muted-foreground">No policy documents published yet.</CardContent>
@@ -157,7 +157,7 @@ export default function CompanyPoliciesHrms() {
                       </Badge>
                     ) : (
                       <Button size="sm" disabled={acknowledgingId === doc.id} onClick={() => handleAcknowledge(doc.id)}>
-                        {acknowledgingId === doc.id ? "…" : "I Have Read & Accept"}
+                        {acknowledgingId === doc.id ? "..." : "I Have Read & Accept"}
                       </Button>
                     )}
                   </div>
@@ -189,7 +189,7 @@ export default function CompanyPoliciesHrms() {
                   {uploadSuccess && (
                     <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{uploadSuccess}</div>
                   )}
-                  {uploading && <div className="text-sm text-muted-foreground">Uploading…</div>}
+                  {uploading && <div className="text-sm text-muted-foreground">Uploading...</div>}
                 </div>
               </CardContent>
             </Card>
@@ -220,7 +220,7 @@ export default function CompanyPoliciesHrms() {
                     <TableBody>
                       {loadingAudit && (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                         </TableRow>
                       )}
                       {!loadingAudit && audit.length === 0 && (
@@ -239,7 +239,7 @@ export default function CompanyPoliciesHrms() {
                             <TableCell className="text-muted-foreground">v{a.policyDocument.version}</TableCell>
                             <TableCell className="text-muted-foreground">{fmt(a.acknowledgedAt)}</TableCell>
                             <TableCell className="text-muted-foreground font-mono text-xs">{a.ipAddress ?? "-"}</TableCell>
-                            <TableCell className="text-muted-foreground font-mono text-xs">{a.contentHashAtAcceptance.slice(0, 12)}…</TableCell>
+                            <TableCell className="text-muted-foreground font-mono text-xs">{a.contentHashAtAcceptance.slice(0, 12)}...</TableCell>
                           </TableRow>
                         ))}
                     </TableBody>

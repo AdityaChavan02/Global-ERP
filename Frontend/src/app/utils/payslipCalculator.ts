@@ -60,7 +60,7 @@ export interface PayslipResult {
  * Calculate a monthly payslip with LOP (Loss of Pay) deduction.
  *
  * The formula is simple pro-rata:
- *   Paid Days = Total Working Days − LOP Days
+ *   Paid Days = Total Working Days - LOP Days
  *   Proration Factor = Paid Days / Total Working Days
  *   Each earning component = (Annual / 12) × Proration Factor
  *   Each deduction component = (Annual / 12) × Proration Factor

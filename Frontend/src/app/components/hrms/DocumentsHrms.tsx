@@ -52,7 +52,7 @@ function DocumentsTable({
         <TableBody>
           {loading && (
             <TableRow>
-              <TableCell colSpan={colSpan} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+              <TableCell colSpan={colSpan} className="text-center text-muted-foreground py-8">Loading...</TableCell>
             </TableRow>
           )}
           {!loading && docs.length === 0 && (
@@ -89,7 +89,7 @@ function DocumentsTable({
                     disabled={deletingId === d.id}
                     className="inline-flex items-center gap-1 text-xs text-destructive hover:underline font-medium disabled:opacity-50"
                   >
-                    <Trash2 size={12} /> {deletingId === d.id ? "…" : "Delete"}
+                    <Trash2 size={12} /> {deletingId === d.id ? "..." : "Delete"}
                   </button>
                 </TableCell>
               </TableRow>
@@ -273,7 +273,7 @@ export default function DocumentsHrms() {
                   onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
                   className="sm:max-w-xs"
                 />
-                {uploading && <span className="text-sm text-muted-foreground self-center">Uploading…</span>}
+                {uploading && <span className="text-sm text-muted-foreground self-center">Uploading...</span>}
               </div>
               {uploadError && (
                 <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{uploadError}</div>
@@ -307,7 +307,7 @@ export default function DocumentsHrms() {
                     onChange={(e) => e.target.files?.[0] && handleOrgUpload(e.target.files[0])}
                     className="sm:max-w-xs"
                   />
-                  {orgUploading && <span className="text-sm text-muted-foreground self-center">Uploading…</span>}
+                  {orgUploading && <span className="text-sm text-muted-foreground self-center">Uploading...</span>}
                 </div>
                 {orgUploadError && (
                   <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mt-3">{orgUploadError}</div>
@@ -319,7 +319,7 @@ export default function DocumentsHrms() {
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="text-overline text-muted-foreground">Every Document, Every Employee</div>
-                  <Input placeholder="Search by employee, EMPNO, or filename…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
+                  <Input placeholder="Search by employee, EMPNO, or filename..." value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
                 <DocumentsTable docs={filteredAllDocs} loading={loadingAll} onDelete={handleOrgDelete} deletingId={deletingId} showOwner />
               </CardContent>

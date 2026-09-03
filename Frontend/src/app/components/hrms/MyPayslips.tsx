@@ -146,7 +146,7 @@ export default function MyPayslips() {
               <TableBody>
                 {loading && (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                   </TableRow>
                 )}
                 {!loading && payslips.length === 0 && (
@@ -165,7 +165,7 @@ export default function MyPayslips() {
                       <TableCell className="text-right">
                         <Button size="sm" variant="outline" disabled={downloadingId === p.id} onClick={() => handleDownload(p)}>
                           <Download size={13} className="mr-1" />
-                          {downloadingId === p.id ? "…" : "Download"}
+                          {downloadingId === p.id ? "..." : "Download"}
                         </Button>
                       </TableCell>
                     </TableRow>

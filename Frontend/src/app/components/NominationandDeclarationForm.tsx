@@ -234,7 +234,7 @@ export default function EPFForm2() {
           {/* Personal Details Table */}
           <table className="w-full border-collapse border border-black mb-4 text-caption font-serif">
             <tbody>
-              {/* Row 1 – Name */}
+              {/* Row 1 - Name */}
               <tr>
                 <TableCell className="w-7 font-bold text-center">1</TableCell>
                 <TableCell className="w-44">Name ( In Block Letters)</TableCell>
@@ -250,7 +250,7 @@ export default function EPFForm2() {
                 </TableCell>
               </tr>
 
-              {/* Row 2 – Father/Husband */}
+              {/* Row 2 - Father/Husband */}
               <tr>
                 <TableCell className="font-bold text-center">2</TableCell>
                 <TableCell>Father's / Husband's Name</TableCell>
@@ -260,7 +260,7 @@ export default function EPFForm2() {
                 </TableCell>
               </tr>
 
-              {/* Row 3 – DOB */}
+              {/* Row 3 - DOB */}
               <tr>
                 <TableCell className="font-bold text-center">3</TableCell>
                 <TableCell>Date of Birth</TableCell>
@@ -270,7 +270,7 @@ export default function EPFForm2() {
                 </TableCell>
               </tr>
 
-              {/* Row 4 – Sex */}
+              {/* Row 4 - Sex */}
               <tr>
                 <TableCell className="font-bold text-center">4</TableCell>
                 <TableCell>Sex</TableCell>
@@ -287,7 +287,7 @@ export default function EPFForm2() {
                 </TableCell>
               </tr>
 
-              {/* Row 5 – Marital Status */}
+              {/* Row 5 - Marital Status */}
               <tr>
                 <TableCell className="font-bold text-center">5</TableCell>
                 <TableCell>Marital Status</TableCell>
@@ -302,7 +302,7 @@ export default function EPFForm2() {
                 </TableCell>
               </tr>
 
-              {/* Row 6 – Account Number */}
+              {/* Row 6 - Account Number */}
               <tr>
                 <TableCell className="font-bold text-center">6</TableCell>
                 <TableCell>Account Number</TableCell>
@@ -329,7 +329,7 @@ export default function EPFForm2() {
                 </TableCell>
               </tr>
 
-              {/* Row 7 – Address */}
+              {/* Row 7 - Address */}
               <tr>
                 <TableCell className="font-bold text-center">7</TableCell>
                 <TableCell>Address</TableCell>
@@ -356,7 +356,7 @@ export default function EPFForm2() {
                 </td>
               </tr>
 
-              {/* Row 8 – Date of Joining */}
+              {/* Row 8 - Date of Joining */}
               <tr>
                 <TableCell className="font-bold text-center">8</TableCell>
                 <TableCell>Date of Joining</TableCell>

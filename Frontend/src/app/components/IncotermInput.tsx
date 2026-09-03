@@ -203,7 +203,7 @@ export const IncotermInput: React.FC<IncotermInputProps> = ({
             }
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Search or select Incoterm…"
+          placeholder="Search or select Incoterm..."
           autoComplete="off"
           spellCheck={false}
           className={`${className} pl-8 pr-8`}

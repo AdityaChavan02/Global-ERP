@@ -199,7 +199,7 @@ export default function GrievanceHrms() {
                     {submitSuccess}
                   </div>
                 )}
-                <Button type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Submit Issue"}</Button>
+                <Button type="submit" disabled={submitting}>{submitting ? "Submitting..." : "Submit Issue"}</Button>
               </form>
             </CardContent>
           </Card>
@@ -231,7 +231,7 @@ export default function GrievanceHrms() {
                   <TableBody>
                     {loadingMine && (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                       </TableRow>
                     )}
                     {!loadingMine && filteredGrievances.length === 0 && (
@@ -281,7 +281,7 @@ export default function GrievanceHrms() {
                   <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
                 )}
                 <div className="space-y-3">
-                  {loadingQueue && <div className="text-sm text-muted-foreground py-8 text-center">Loading…</div>}
+                  {loadingQueue && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
                   {!loadingQueue && queue.length === 0 && (
                     <div className="text-sm text-muted-foreground py-8 text-center">No issues in this view.</div>
                   )}
@@ -306,7 +306,7 @@ export default function GrievanceHrms() {
                           {nextOptions.length > 0 && (
                             <div className="mt-3 space-y-2">
                               <Textarea
-                                placeholder="Resolution note (required to resolve or close)…"
+                                placeholder="Resolution note (required to resolve or close)..."
                                 value={resolutionDrafts[g.id] ?? ""}
                                 onChange={(e) => setResolutionDrafts((p) => ({ ...p, [g.id]: e.target.value }))}
                                 rows={2}
@@ -320,7 +320,7 @@ export default function GrievanceHrms() {
                                     disabled={updatingId === g.id}
                                     onClick={() => handleUpdateStatus(g, next)}
                                   >
-                                    {updatingId === g.id ? "…" : `Move to ${next.replace("_", " ")}`}
+                                    {updatingId === g.id ? "..." : `Move to ${next.replace("_", " ")}`}
                                   </Button>
                                 ))}
                               </div>

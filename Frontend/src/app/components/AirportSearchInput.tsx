@@ -12,7 +12,7 @@
  *   <AirportSearchInput
  *     value={value}
  *     onChange={setValue}
- *     placeholder="Search airport…"
+ *     placeholder="Search airport..."
  *     mode="airport"   // "airport" | "iata" - controls display format
  *   />
  */
@@ -159,7 +159,7 @@ function formatDisplay(a: Airport, mode: AirportMode): string {
 export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
     value,
     onChange,
-    placeholder = "Search airport (IATA, city, name)…",
+    placeholder = "Search airport (IATA, city, name)...",
     disabled = false,
     className = "",
     mode = "airport",
@@ -274,7 +274,7 @@ export const AirportSearchInput: React.FC<AirportSearchInputProps> = ({
                     onChange={handleChange}
                     onFocus={() => { if (results.length > 0) setOpen(true); }}
                     onKeyDown={handleKeyDown}
-                    placeholder={loadingCsv ? "Loading airports…" : placeholder}
+                    placeholder={loadingCsv ? "Loading airports..." : placeholder}
                     disabled={loadingCsv}
                     autoComplete="off"
                     spellCheck={false}

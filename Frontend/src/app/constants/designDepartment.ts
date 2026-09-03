@@ -75,8 +75,8 @@ export const MECHANICAL_SUB_DISCIPLINES: { key: MechanicalSubDiscipline; label: 
 export const MECHANICAL_SUB_DISCIPLINE_KEYS = MECHANICAL_SUB_DISCIPLINES.map((s) => s.key);
 
 // ── Revision families for the drawing register ────────────────────────────
-// GFC-only layout uses just GFC (R0, R1, …). Architecture also uses TENDER
-// (T1, T2, …) and SCHEMATIC (S1, S2, …). Codes are dynamic - a new column is
+// GFC-only layout uses just GFC (R0, R1, ...). Architecture also uses TENDER
+// (T1, T2, ...) and SCHEMATIC (S1, S2, ...). Codes are dynamic - a new column is
 // added by inserting another revision row.
 
 export type RevisionFamily = "TENDER" | "SCHEMATIC" | "GFC";

@@ -130,7 +130,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       "2. On the day of your joining, you are required to submit the following:",
       "   a. Passport Size Photos (2) & Stamp Size Photos (2) Recent.",
       "   b. All relevant copies of Academic / Professional attainments and work experience / Reliving Letter.",
-      "   c. Address Proof – Aadhaar Card, Pan Card, Voter ID, Driving License, Electricity Bill, Rental Agreement.",
+      "   c. Address Proof - Aadhaar Card, Pan Card, Voter ID, Driving License, Electricity Bill, Rental Agreement.",
       "",
       "On behalf of the entire team and the management, we would like to extend our warm welcome and good wishes. Welcome on board!",
     ];
@@ -516,7 +516,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
           [Company Name] Private Limited, is a global EPC firm in India,
           renowned for delivering innovative, integrated, and reliable engineering &amp;
           construction solutions. As a trusted partner, we pride ourselves on bringing
-          fresh perspectives and agile approaches to the industry offering end‑to–end
+          fresh perspectives and agile approaches to the industry offering end-to-end
           services from concept design to construction.
         </p>
 
@@ -566,7 +566,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
               <li>Passport Size Photos (2) &amp; Stamp Size Photos (2) Recent.</li>
               <li>All relevant copies of Academic / Professional attainments and work experience / Reliving Letter.</li>
               <li>
-                Address Proof – Aadhaar Card, Pan Card, Voter ID, Driving License, Electricity
+                Address Proof - Aadhaar Card, Pan Card, Voter ID, Driving License, Electricity
                 Bill, Rental Agreement.
               </li>
             </ol>
@@ -651,8 +651,8 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
             <tr key={label}>
               <td style={{ border: "1px solid #ccc", padding: "2px 4px" }}>{sno}</td>
               <td style={{ border: "1px solid #ccc", padding: "2px 4px" }}>{label}</td>
-              <td style={{ border: "1px solid #ccc", padding: "2px 4px", textAlign: "right" }}>{pm ? fmt(pm) : "–"}</td>
-              <td style={{ border: "1px solid #ccc", padding: "2px 4px", textAlign: "right" }}>{pa ? fmt(pa) : "–"}</td>
+              <td style={{ border: "1px solid #ccc", padding: "2px 4px", textAlign: "right" }}>{pm ? fmt(pm) : "-"}</td>
+              <td style={{ border: "1px solid #ccc", padding: "2px 4px", textAlign: "right" }}>{pa ? fmt(pa) : "-"}</td>
             </tr>
           ))}
 

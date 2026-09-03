@@ -285,7 +285,7 @@ export default function LeaveHrms() {
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="text-overline text-muted-foreground">Every Employee's Leave Status</div>
-                  <Input placeholder="Search by name, EMPNO, or department…" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
+                  <Input placeholder="Search by name, EMPNO, or department..." value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
                 </div>
                 <div className="overflow-x-auto min-w-0">
                   <Table>
@@ -303,7 +303,7 @@ export default function LeaveHrms() {
                     <TableBody>
                       {loadingOrgOverview && (
                         <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                         </TableRow>
                       )}
                       {!loadingOrgOverview && filteredOrgOverview.length === 0 && (
@@ -345,7 +345,7 @@ export default function LeaveHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3">Leave Balances</div>
-              {loadingMyLeave && <div className="text-sm text-muted-foreground py-4 text-center">Loading…</div>}
+              {loadingMyLeave && <div className="text-sm text-muted-foreground py-4 text-center">Loading...</div>}
               {!loadingMyLeave && balances.length === 0 && (
                 <div className="text-sm text-muted-foreground py-4 text-center">No leave balances found yet - check with HR.</div>
               )}
@@ -393,7 +393,7 @@ export default function LeaveHrms() {
                     <Label className="mb-1.5">Comp-Off Credit to Use</Label>
                     <Select value={compOffCreditId} onValueChange={setCompOffCreditId}>
                       <SelectTrigger>
-                        <SelectValue placeholder={availableCredits.length ? "Select an earned credit…" : "No credited comp-off days available"} />
+                        <SelectValue placeholder={availableCredits.length ? "Select an earned credit..." : "No credited comp-off days available"} />
                       </SelectTrigger>
                       <SelectContent>
                         {availableCredits.map((c) => (
@@ -438,7 +438,7 @@ export default function LeaveHrms() {
                 )}
 
                 <Button type="submit" disabled={applySubmitting}>
-                  {applySubmitting ? "Submitting…" : "Submit Application"}
+                  {applySubmitting ? "Submitting..." : "Submit Application"}
                 </Button>
               </form>
             </CardContent>
@@ -472,7 +472,7 @@ export default function LeaveHrms() {
                   <TableBody>
                     {loadingMyLeave && (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                       </TableRow>
                     )}
                     {!loadingMyLeave && filteredApplications.length === 0 && (
@@ -488,7 +488,7 @@ export default function LeaveHrms() {
                             {a.halfDay && <span className="text-xs text-muted-foreground"> (half day)</span>}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            {fmt(a.startDate)}{a.startDate !== a.endDate ? ` – ${fmt(a.endDate)}` : ""}
+                            {fmt(a.startDate)}{a.startDate !== a.endDate ? ` - ${fmt(a.endDate)}` : ""}
                           </TableCell>
                           <TableCell className="text-muted-foreground max-w-xs truncate">{a.reason || "-"}</TableCell>
                           <TableCell>
@@ -530,7 +530,7 @@ export default function LeaveHrms() {
                   </div>
                 )}
                 <Button type="submit" disabled={workSubmitting}>
-                  {workSubmitting ? "Submitting…" : "Request Permission"}
+                  {workSubmitting ? "Submitting..." : "Request Permission"}
                 </Button>
               </form>
             </CardContent>
@@ -551,7 +551,7 @@ export default function LeaveHrms() {
                   <TableBody>
                     {loadingCredits && (
                       <TableRow>
-                        <TableCell colSpan={3} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                        <TableCell colSpan={3} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                       </TableRow>
                     )}
                     {!loadingCredits && credits.length === 0 && (
@@ -598,7 +598,7 @@ export default function LeaveHrms() {
                   <TableBody>
                     {loadingQueue && (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading…</TableCell>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                       </TableRow>
                     )}
                     {!loadingQueue && queue.length === 0 && (
@@ -619,7 +619,7 @@ export default function LeaveHrms() {
                               {item.entityType === "LEAVE_APPLICATION" ? (
                                 <>
                                   {LEAVE_TYPE_LABELS[item.leaveApplication.leaveType]} · {fmt(item.leaveApplication.startDate)}
-                                  {item.leaveApplication.startDate !== item.leaveApplication.endDate ? ` – ${fmt(item.leaveApplication.endDate)}` : ""}
+                                  {item.leaveApplication.startDate !== item.leaveApplication.endDate ? ` - ${fmt(item.leaveApplication.endDate)}` : ""}
                                 </>
                               ) : (
                                 <>Work on {fmt(item.compOffCredit.earnedDate)}</>

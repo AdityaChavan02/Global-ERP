@@ -50,9 +50,9 @@ interface FormState {
   previousInsNo: string;
   previousEmpCode: string;
   previousEmployerAddress: string;
-  // Section C – nominees
+  // Section C - nominees
   nominees: NomineeRow[];
-  // Section D – family
+  // Section D - family
   family: FamilyMember[];
   // TI Card
   tiName: string;
@@ -303,28 +303,28 @@ export default function ESIForm1() {
                 <div className="font-bold px-1.5 py-1 text-caption">(A) Insured Person's Particulars</div>
                 <table className="w-full border-collapse">
                   <tbody>
-                    {/* 1 – Insurance No */}
+                    {/* 1 - Insurance No */}
                     <tr>
                       <Td className="font-bold text-center w-7">1</Td>
                       <Td style={{ width: 100 }}>Insurance No.</Td>
                       <Td><input type="text" className={inp} value={form.insuranceNo} onChange={(e) => set("insuranceNo", e.target.value)} /></Td>
                     </tr>
 
-                    {/* 2 – Name */}
+                    {/* 2 - Name */}
                     <tr>
                       <Td className="font-bold text-center">2</Td>
                       <Td>Name<br /><span className="text-caption">(in block capital)</span></Td>
                       <Td><input type="text" className={inp} value={form.name} onChange={(e) => set("name", e.target.value)} /></Td>
                     </tr>
 
-                    {/* 3 – Father/Husband */}
+                    {/* 3 - Father/Husband */}
                     <tr>
                       <Td className="font-bold text-center">3</Td>
                       <Td>Father's/<br />Husband's Name</Td>
                       <Td><input type="text" className={inp} value={form.fatherHusbandName} onChange={(e) => set("fatherHusbandName", e.target.value)} /></Td>
                     </tr>
 
-                    {/* 4 – DOB + Marital + Sex */}
+                    {/* 4 - DOB + Marital + Sex */}
                     <tr>
                       <Td className="font-bold text-center align-middle">4</Td>
                       <Td className="align-middle">Date of Birth</Td>
@@ -352,9 +352,9 @@ export default function ESIForm1() {
                                 style={{ border: "1px solid #000" }}
                               >
                                 <option value=""></option>
-                                <option value="M">M – Married</option>
-                                <option value="U">U – Unmarried</option>
-                                <option value="W">W – Widow/Widower</option>
+                                <option value="M">M - Married</option>
+                                <option value="U">U - Unmarried</option>
+                                <option value="W">W - Widow/Widower</option>
                               </select>
                             </div>
                             <div>
@@ -375,7 +375,7 @@ export default function ESIForm1() {
                       </Td>
                     </tr>
 
-                    {/* 7 & 8 – Addresses */}
+                    {/* 7 & 8 - Addresses */}
                     <tr>
                       <Td colSpan={3} className="p-0">
                         <div className="flex">
@@ -431,7 +431,7 @@ export default function ESIForm1() {
                 <div className="font-bold px-1.5 py-1 text-caption">(B) Employer's Particulars</div>
                 <table className="w-full border-collapse">
                   <tbody>
-                    {/* 10 – Date of Appointment */}
+                    {/* 10 - Date of Appointment */}
                     <tr>
                       <Td style={{ width: 130 }}>
                         <span className="font-bold">10. &nbsp;Date of<br />Appointment</span>
@@ -454,7 +454,7 @@ export default function ESIForm1() {
                       </Td>
                     </tr>
 
-                    {/* 11 – Employer Name & Address */}
+                    {/* 11 - Employer Name & Address */}
                     <tr>
                       <Td colSpan={2}>
                         <div className="font-bold text-caption mb-0.5">11. Name &amp; Address of the employer</div>
@@ -462,7 +462,7 @@ export default function ESIForm1() {
                       </Td>
                     </tr>
 
-                    {/* 12 – Previous Employment */}
+                    {/* 12 - Previous Employment */}
                     <tr>
                       <Td colSpan={2}>
                         <div className="font-bold text-caption mb-1">

@@ -111,7 +111,7 @@ export default function TaskBoardView({
               onChange={(e) => setNewTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") addTask(s); if (e.key === "Escape") { setAddingIn(null); setNewTitle(""); } }}
               onBlur={() => addTask(s)}
-              placeholder="Task name…"
+              placeholder="Task name..."
               className="h-8 text-caption"
             />
           ) : (
