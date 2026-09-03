@@ -303,8 +303,11 @@ router.post("/:id/time", async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
     const me = empno(req);
-    const minutes = Math.max(1, Math.round(Number(req.body?.minutes) || 0));
-    if (!minutes) return res.status(400).json({ success: false, error: "minutes is required" });
+    const rawMinutes = Number(req.body?.minutes);
+    if (!Number.isFinite(rawMinutes) || rawMinutes < 1) {
+      return res.status(400).json({ success: false, error: "minutes must be a positive number" });
+    }
+    const minutes = Math.round(rawMinutes);
     const now = new Date();
     const entry = await req.db!.taskTimeEntry.create({
       data: { taskId: id, employeeId: me, startedAt: new Date(now.getTime() - minutes * 60_000), endedAt: now, durationSeconds: minutes * 60, note: req.body?.note ?? null },
