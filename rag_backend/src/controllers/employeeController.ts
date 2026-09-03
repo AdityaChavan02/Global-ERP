@@ -3,7 +3,7 @@ import { Prisma, Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { AuditService } from "../services/audit.service";
 import { AuthRequest } from "../middleware/authMiddleware";
-import { HrmsRequest, getEmployeeAccessLevel } from "../middleware/rbac";
+import { HrmsRequest, getEmployeeAccessLevel, isHrDepartmentUser, isAdminDepartmentUser } from "../middleware/rbac";
 import { maskEmployeePii, maskAadhaar, maskPan } from "../utils/piiMask";
 import { toCsv } from "../utils/csvExport";
 
@@ -300,8 +300,7 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
 
     const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
     const skip = Math.max(0, parseInt(offset || "0", 10));
-    const role: Role = req.user?.role ?? Role.EMPLOYEE;
-    const isEmployeeMasterReader = role === Role.HR || role === Role.ADMIN;
+    const isEmployeeMasterReader = isHrDepartmentUser(req) || isAdminDepartmentUser(req);
 
     if (!isEmployeeMasterReader && (!req.directReportEmpnos || req.directReportEmpnos.size === 0)) {
       return res.status(403).json({ success: false, message: "You do not have permission to list employees." });

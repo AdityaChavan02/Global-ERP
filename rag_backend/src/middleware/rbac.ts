@@ -48,7 +48,7 @@ export const isHrDepartmentUser = (req: AuthRequest): boolean =>
     req.user?.role === Role.HR && req.user.department_id === "dept-hr";
 
 export const isAdminDepartmentUser = (req: AuthRequest): boolean =>
-    req.user?.role === Role.ADMIN && req.user.department_id === "dept-admin";
+    req.user?.department_id === "dept-admin";
 
 /** HR owns HRMS management functions. */
 export const requireHrDepartment = (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -162,7 +162,7 @@ export const getEmployeeAccessLevel = (
 ): EmployeeAccessLevel => {
     const role: Role = req.user?.role ?? Role.EMPLOYEE;
     if (role === Role.HR && isHrDepartmentUser(req)) return "FULL";
-    if (role === Role.ADMIN && isAdminDepartmentUser(req)) return "FULL";
+    if (isAdminDepartmentUser(req)) return "FULL";
     if (req.employee?.EMPNO === targetEmpno) return "FULL";
     if (req.directReportEmpnos?.has(targetEmpno)) return "BASIC";
     return "NONE";
