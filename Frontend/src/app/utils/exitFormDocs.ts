@@ -1,0 +1,315 @@
+// Printable COMPANY documents for the HR forms - exit checklist / handover /
+// no dues / full & final settlement / exit interview, and IT asset issuance.
+// Kept separate from hrDocumentBuilders.ts (the statutory facsimiles).
+// Consumed by generatePdfFromHtml() via the DownloadPdfButton.
+
+type Val = string | number | boolean | null | undefined;
+type Obj = Record<string, unknown>;
+
+const esc = (v: Val) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+const yn = (v: unknown): string => (v === true || v === "Yes" ? "Yes" : v === false || v === "No" ? "No" : v ? esc(v as Val) : "-");
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
+const g = (o: Obj, k: string): Val => o[k] as Val;
+
+export interface DocSection {
+  heading?: string;
+  rows?: { label: string; value: Val }[];
+  table?: { head: string[]; body: Val[][] };
+  text?: string;
+}
+
+const CO = "[Company Name]";
+const ADDR = "[registered office address]";
+
+export function buildFormDoc(title: string, sections: DocSection[]): string {
+  const cell = (c: Val) => (c === true ? "Yes" : c === false ? "No" : esc(c));
+  const body = sections.map((s) => {
+    let out = "";
+    if (s.heading) out += `<h2>${esc(s.heading)}</h2>`;
+    if (s.text) out += `<p>${esc(s.text)}</p>`;
+    if (s.rows?.length) {
+      out += `<table class="kv">${s.rows.map((r) => `<tr><th>${esc(r.label)}</th><td>${cell(r.value)}</td></tr>`).join("")}</table>`;
+    }
+    if (s.table) {
+      out += `<table class="grid"><thead><tr>${s.table.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${s.table.body
+        .map((row) => `<tr>${row.map((c) => `<td>${cell(c)}</td>`).join("")}</tr>`)
+        .join("")}</tbody></table>`;
+    }
+    return `<section>${out}</section>`;
+  }).join("");
+
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 32px 40px; font-size: 12px; line-height: 1.5; }
+    .head { border-bottom: 2px solid #010073; padding-bottom: 10px; margin-bottom: 16px; }
+    .head .co { font-size: 15px; font-weight: 700; color: #010073; }
+    .head .addr { font-size: 10px; color: #6b7280; margin-top: 2px; max-width: 70ch; }
+    h1 { font-size: 15px; margin: 14px 0 4px; color: #111827; letter-spacing: .02em; text-transform: uppercase; }
+    h2 { font-size: 12px; margin: 16px 0 6px; color: #010073; text-transform: uppercase; letter-spacing: .04em; }
+    section { margin-bottom: 4px; page-break-inside: avoid; }
+    p { margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 4px 0 10px; }
+    table.kv th { text-align: left; width: 32%; font-weight: 600; color: #374151; vertical-align: top; padding: 3px 8px 3px 0; }
+    table.kv td { padding: 3px 0; }
+    table.grid th, table.grid td { border: 1px solid #d1d5db; padding: 4px 6px; text-align: left; vertical-align: top; }
+    table.grid th { background: #f3f4f6; font-weight: 600; }
+    .foot { margin-top: 28px; font-size: 9px; color: #9ca3af; }
+  </style></head><body>
+    <div class="head"><div class="co">${CO}</div><div class="addr">${ADDR}</div></div>
+    <h1>${esc(title)}</h1>
+    ${body}
+    <div class="foot">${CO} | Confidential HR document | Generated ${new Date().toLocaleString("en-IN")}</div>
+  </body></html>`;
+}
+
+function exitHeaderRows(c: Obj): { label: string; value: Val }[] {
+  return [
+    { label: "Employee name", value: g(c, "employeeName") },
+    { label: "Employee ID", value: g(c, "employeeId") },
+    { label: "Designation", value: g(c, "designation") },
+    { label: "Department", value: g(c, "department") },
+    { label: "Date of joining", value: g(c, "dateOfJoining") },
+    { label: "Last working day", value: g(c, "lastWorkingDay") },
+    { label: "Reason for separation", value: g(c, "reason") },
+  ];
+}
+const approverTable = (approvals: unknown, head: string[], keys: string[]) => ({
+  head,
+  body: Object.entries(obj(approvals)).map(([role, v]) => {
+    const rv = obj(v);
+    return [role, ...keys.map((k) => g(rv, k) ?? "")] as Val[];
+  }),
+});
+
+export function buildExitChecklistDoc(c: Obj): string {
+  const slice = Array.isArray(c.checklist) ? { items: c.checklist } : obj(c.checklist);
+  return buildFormDoc("Employee Exit Checklist", [
+    { heading: "Employee details", rows: exitHeaderRows(c) },
+    {
+      heading: "Exit checklist",
+      table: {
+        head: ["Activity", "Owner", "Done", "Remarks"],
+        body: arr((slice as Obj).items).map((r) => [g(r, "activity"), g(r, "owner"), yn(r.done), g(r, "remarks") ?? ""]),
+      },
+    },
+    { heading: "Approvals", table: approverTable((slice as Obj).approvals, ["Role", "Name", "Date"], ["name", "date"]) },
+  ]);
+}
+
+export function buildHandoverDoc(c: Obj): string {
+  const s = obj(c.handover);
+  const sec = (key: string, label: string, head: string[]): DocSection => ({
+    heading: label,
+    table: { head, body: arr(s[key]).map((r) => head.map((_, i) => g(r, `c${i}`) ?? "")) },
+  });
+  return buildFormDoc("Employee Handover Form", [
+    { heading: "Employee details", rows: exitHeaderRows(c) },
+    sec("projects", "Project handover", ["Project", "Location", "Status", "Pending work", "Handed over to", "Remarks"]),
+    sec("tasks", "Task / responsibility handover", ["Task", "Status", "Handed over to", "Remarks"]),
+    sec("documents", "Documents handed over", ["Document", "Submitted to", "Remarks"]),
+    sec("access", "System / access handover", ["System", "User ID", "Transferred to", "Remarks"]),
+    { heading: "Pending issues / important notes", text: (g(s, "notes") as string) || "-" },
+    { heading: "Declaration and approval", table: approverTable(s.approvals, ["Role", "Name", "Designation", "Date"], ["name", "designation", "date"]) },
+  ]);
+}
+
+export function buildNoDuesDoc(c: Obj): string {
+  const s = obj(c.noDues);
+  return buildFormDoc("Employee No Dues Clearance Form", [
+    { heading: "Employee details", rows: exitHeaderRows(c) },
+    {
+      heading: "Departmental clearance",
+      table: {
+        head: ["Department", "Cleared", "Remarks", "Authorised signatory"],
+        body: Object.entries(obj(s.departments)).map(([d, v]) => { const o = obj(v); return [d, yn(o.cleared), g(o, "remarks") ?? "", g(o, "signatory") ?? ""]; }),
+      },
+    },
+    {
+      heading: "Company assets returned",
+      table: {
+        head: ["Item", "Returned", "N/A", "Remarks"],
+        body: Object.entries(obj(s.assets)).map(([a, v]) => { const o = obj(v); return [a, yn(o.returned), yn(o.na), g(o, "remarks") ?? ""]; }),
+      },
+    },
+    {
+      heading: "Finance clearance",
+      table: { head: ["Particular", "Status"], body: Object.entries(obj(s.finance)).map(([f, v]) => [f, g(obj(v), "status") ?? ""]) },
+    },
+    { heading: "For office use only", rows: Object.entries(obj(s.officeUse)).map(([k, v]) => ({ label: k, value: yn(v) })) },
+    { heading: "Declaration and approval", table: approverTable(s.approvals, ["Role", "Name", "Date"], ["name", "date"]) },
+  ]);
+}
+
+export function buildSettlementDoc(c: Obj): string {
+  const s = obj(c.settlement);
+  return buildFormDoc("Full & Final Settlement Form", [
+    { heading: "Employee details", rows: [...exitHeaderRows(c), { label: "Date of resignation", value: g(s, "resignationDate") }] },
+    {
+      heading: "Settlement details",
+      table: { head: ["Particular", "Amount (INR)"], body: Object.entries(obj(s.lines)).map(([l, v]) => [l, g(obj(v), "amount") ?? ""]) },
+    },
+    { rows: [{ label: "Net amount payable", value: g(s, "netPayable") }, { label: "Mode of payment", value: g(s, "modeOfPayment") }] },
+    {
+      heading: "Department clearance",
+      table: {
+        head: ["Department", "Status", "Signed by"],
+        body: Object.entries(obj(s.deptClearance)).map(([d, v]) => { const o = obj(v); return [d, g(o, "status") ?? "", g(o, "signature") ?? ""]; }),
+      },
+    },
+    { heading: "Declaration and approval", table: approverTable(s.approvals, ["Role", "Name", "Date"], ["name", "date"]) },
+  ]);
+}
+
+export function buildExitInterviewDoc(c: Obj): string {
+  const s = obj(c.exitInterview);
+  return buildFormDoc("Employee Exit Interview Form", [
+    {
+      heading: "Employee details",
+      rows: [
+        ...exitHeaderRows(c),
+        { label: "Reporting manager", value: g(s, "reportingManager") },
+        { label: "Interview date", value: g(s, "interviewDate") },
+        { label: "Interview conducted by", value: g(s, "conductedBy") },
+      ],
+    },
+    { heading: "Reason for leaving", text: (arr(s.reasons).length ? (s.reasons as string[]).join(", ") : "-") + (s.reasonOther ? ` (${s.reasonOther})` : "") },
+    { heading: "Employee feedback", table: { head: ["Particular", "Rating"], body: Object.entries(obj(s.ratings)).map(([k, v]) => [k, v as Val]) } },
+    {
+      heading: "Feedback and suggestions",
+      rows: [
+        { label: "Enjoyed most", value: g(s, "enjoyedMost") },
+        { label: "Factors influencing the decision", value: g(s, "factorsInfluencing") },
+        { label: "Recommended improvements", value: g(s, "improvements") },
+        { label: "Would consider rejoining", value: g(s, "wouldRejoin") },
+        { label: "Would recommend COMPANY", value: g(s, "wouldRecommend") },
+        { label: "Additional comments", value: g(s, "additionalComments") },
+      ],
+    },
+    { heading: "HR remarks", text: (g(s, "hrRemarks") as string) || "-" },
+  ]);
+}
+
+const APP_LABELS: Record<string, string> = {
+  fullName: "Full name", dateOfBirth: "Date of birth", mobile: "Mobile", email: "Email",
+  currentLocation: "Current location", nationality: "Nationality", maritalStatus: "Marital status",
+  languagesKnown: "Languages known", currentAddress: "Current address", permanentAddress: "Permanent address",
+  totalExperience: "Total experience", relevantExperience: "Relevant experience", currentCompany: "Current company",
+  currentDesignation: "Current designation", noticePeriod: "Notice period", reasonForChange: "Reason for change",
+  currentCtc: "Current CTC", expectedCtc: "Expected CTC", availableToJoin: "Available to join",
+  willingToRelocate: "Willing to relocate", keySkills: "Key skills", certifications: "Certifications",
+  majorProjects: "Major projects", keyStrengths: "Key strengths", areasForDevelopment: "Areas for development",
+  careerObjective: "Career objective", whyJoin: "Why join COMPANY", interviewerName: "Interviewer",
+  recommendation: "Recommendation", recommendedPosition: "Recommended position", recommendedCtc: "Recommended CTC",
+  expectedJoiningDate: "Expected joining date", strengths: "Strengths observed", concerns: "Concerns / gaps",
+  comments: "Additional comments",
+};
+const titleCase = (k: string) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()).trim();
+
+export function buildInterviewSubmissionDoc(sub: Obj): string {
+  const fd = obj(sub.formData);
+  const cand = obj(sub.candidate);
+  const isApp = sub.formType === "interview_application";
+  const ratings = obj(fd.ratings);
+  const rowArrays = Object.entries(fd).filter(([, v]) => Array.isArray(v) && (v as unknown[]).length);
+  const scalars = Object.entries(fd).filter(([k, v]) => k !== "ratings" && v != null && typeof v !== "object" && String(v).trim() !== "");
+  const sections: DocSection[] = [
+    {
+      heading: "Candidate",
+      rows: [
+        { label: "Name", value: g(cand, "name") },
+        { label: "Position", value: g(cand, "positionTitle") },
+        { label: "Department", value: g(cand, "department") },
+        { label: "Form", value: isApp ? "Interview application" : "Interview feedback" },
+        { label: "Round", value: g(sub, "roundNumber") },
+        { label: "Submitted", value: sub.submittedAt ? new Date(sub.submittedAt as string).toLocaleString("en-IN") : "-" },
+      ],
+    },
+  ];
+  if (Object.keys(ratings).length) {
+    sections.push({ heading: "Evaluation", table: { head: ["Criteria", "Rating"], body: Object.entries(ratings).map(([k, v]) => [k, v as Val]) } });
+  }
+  if (scalars.length) {
+    sections.push({ heading: isApp ? "Responses" : "Recommendation", rows: scalars.map(([k, v]) => ({ label: APP_LABELS[k] ?? titleCase(k), value: v as Val })) });
+  }
+  for (const [k, v] of rowArrays) {
+    sections.push({
+      heading: APP_LABELS[k] ?? titleCase(k),
+      table: {
+        head: Object.keys(obj((v as Obj[])[0])).map(titleCase),
+        body: (v as Obj[]).map((r) => Object.values(r).map((x) => x as Val)),
+      },
+    });
+  }
+  return buildFormDoc(isApp ? "Interview Application" : "Interview Feedback", sections);
+}
+
+export function buildAssetIssuanceDoc(rec: Obj): string {
+  const f = obj(rec.issuanceForm);
+  const e = obj(f.employee), l = obj(f.laptop), m = obj(f.mobile), a = obj(f.acknowledgement), r = obj(f.assetReturn);
+  return buildFormDoc("IT Asset (Laptop & Mobile) Issuance Form", [
+    {
+      heading: "Employee details",
+      rows: [
+        { label: "Employee name", value: g(e, "employeeName") ?? g(rec, "employeeName") },
+        { label: "Employee ID", value: g(e, "empNo") ?? g(rec, "employeeId") },
+        { label: "Department", value: g(e, "department") },
+        { label: "Designation", value: g(e, "designation") },
+        { label: "Date of joining", value: g(e, "dateOfJoining") },
+        { label: "Reporting manager", value: g(e, "reportingManager") },
+        { label: "Office location", value: g(e, "officeLocation") },
+        { label: "Contact number", value: g(e, "contactNumber") },
+      ],
+    },
+    {
+      heading: "Laptop details",
+      rows: [
+        { label: "Make and model", value: g(l, "makeModel") },
+        { label: "Serial / asset tag no.", value: g(l, "serialTag") },
+        { label: "Processor / RAM / storage", value: g(l, "spec") },
+        { label: "Operating system", value: g(l, "os") },
+        { label: "Charger provided", value: yn(l.charger) },
+        { label: "Laptop bag provided", value: yn(l.bag) },
+        { label: "Date of issue", value: g(l, "dateOfIssue") },
+        { label: "Condition at issue", value: g(l, "condition") },
+      ],
+    },
+    {
+      heading: "Mobile phone details",
+      rows: [
+        { label: "Make and model", value: g(m, "makeModel") },
+        { label: "IMEI no. 1", value: g(m, "imei1") },
+        { label: "IMEI no. 2", value: g(m, "imei2") },
+        { label: "SIM card provided", value: yn(m.sim) },
+        { label: "Charger provided", value: yn(m.charger) },
+        { label: "Date of issue", value: g(m, "dateOfIssue") },
+        { label: "Condition at issue", value: g(m, "condition") },
+      ],
+    },
+    {
+      heading: "Terms and conditions of use",
+      text: "The Asset(s) remain the sole property of the Company, issued for official use only. Physical damage or loss from the employee's negligence is recoverable from the employee. Genuine software or technical faults are rectified by the Company at its own cost. Any damage, loss or theft must be reported within 24 hours. The Asset(s) must be returned in good working condition on separation, termination or request.",
+    },
+    {
+      heading: "Employee acknowledgement",
+      rows: [
+        { label: "Terms accepted", value: yn(a.accepted) },
+        { label: "Employee name", value: g(a, "employeeName") },
+        { label: "Employee date", value: g(a, "employeeDate") },
+        { label: "Authorised signatory (HR)", value: g(a, "signatoryName") },
+        { label: "Signatory date", value: g(a, "signatoryDate") },
+      ],
+    },
+    {
+      heading: "For HR use only - asset return",
+      rows: [
+        { label: "Date of return", value: g(r, "dateOfReturn") },
+        { label: "Condition at return", value: g(r, "conditionAtReturn") },
+        { label: "Damage observed", value: g(r, "damageObserved") },
+        { label: "Amount recoverable", value: g(r, "amountRecoverable") },
+        { label: "Verified by (HR)", value: g(r, "verifiedBy") },
+      ],
+    },
+  ]);
+}

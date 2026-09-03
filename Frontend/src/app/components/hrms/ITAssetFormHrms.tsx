@@ -9,6 +9,8 @@ import { DatePicker } from "../ui/date-picker";
 import { notify } from "../ui/notify";
 import { assetIssuanceApi } from "../../services/assetApi";
 import { getEmployeeByEmpNo } from "../../services/adminApi";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildAssetIssuanceDoc } from "../../utils/exitFormDocs";
 
 type Obj = Record<string, unknown>;
 const asObj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -244,8 +246,17 @@ export default function ITAssetFormHrms() {
               </div>
             </section>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button onClick={save} disabled={busy}>{busy ? "Saving." : "Save issuance"}</Button>
+              <DownloadPdfButton
+                filename={`it-asset-issuance-${loaded}`}
+                label="Issuance PDF"
+                html={() => buildAssetIssuanceDoc({
+                  employeeId: loaded,
+                  employeeName: header.employeeName,
+                  issuanceForm: { employee: { empNo: loaded, ...header }, laptop, mobile, acknowledgement: ack, assetReturn: ret },
+                })}
+              />
               {savedAt && (
                 <span className="text-caption text-good inline-flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" /> Last saved {new Date(savedAt).toLocaleString()}

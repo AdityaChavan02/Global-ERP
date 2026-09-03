@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Badge } from "../ui/badge";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildInterviewSubmissionDoc } from "../../utils/exitFormDocs";
 import { recruitmentApi, SubmissionDetail } from "../../services/recruitmentApi";
 
 // Human labels for the keys the public forms submit. Anything not listed
@@ -102,6 +104,14 @@ export default function SubmissionDetailDrawer({
               <div className="text-caption text-muted-foreground">
                 From {current.recipientName || current.recipientEmail}
               </div>
+            )}
+
+            {current.status === "Submitted" && (
+              <DownloadPdfButton
+                filename={`${current.formType}-${current.candidate.name.replace(/\s+/g, "-")}`}
+                label="Download PDF"
+                html={() => buildInterviewSubmissionDoc(current as unknown as Record<string, unknown>)}
+              />
             )}
 
             {current.status !== "Submitted" ? (

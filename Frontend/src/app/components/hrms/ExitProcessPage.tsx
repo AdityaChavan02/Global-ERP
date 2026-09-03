@@ -10,6 +10,18 @@ import { notify } from "../ui/notify";
 import { exitApi, ExitCase, ExitSlice } from "../../services/exitApi";
 import { getEmployeeByEmpNo } from "../../services/adminApi";
 import ReminderButton from "../reminders/ReminderButton";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import {
+  buildExitChecklistDoc, buildHandoverDoc, buildNoDuesDoc, buildSettlementDoc, buildExitInterviewDoc,
+} from "../../utils/exitFormDocs";
+
+const DOC_BUILDER: Record<ExitSlice, (c: Record<string, unknown>) => string> = {
+  checklist: buildExitChecklistDoc,
+  handover: buildHandoverDoc,
+  noDues: buildNoDuesDoc,
+  settlement: buildSettlementDoc,
+  exitInterview: buildExitInterviewDoc,
+};
 
 const CHECKLIST_ACTIVITIES = [
   { activity: "Resignation accepted", owner: "HR" },
@@ -267,8 +279,22 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
               {slice === "exitInterview" && <ExitInterviewForm value={sliceData} onChange={setSliceData} />}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button onClick={save} disabled={busy}>{busy ? "Saving." : `Save ${SLICE_TITLE[slice]}`}</Button>
+              <DownloadPdfButton
+                filename={`${slice}-${loaded.empNo}`}
+                label={`${SLICE_TITLE[slice]} PDF`}
+                html={() => DOC_BUILDER[slice]({
+                  employeeId: loaded.empNo,
+                  employeeName: header.employeeName,
+                  designation: header.designation,
+                  department: header.department,
+                  dateOfJoining: header.dateOfJoining,
+                  lastWorkingDay: header.lastWorkingDay,
+                  reason: header.reason,
+                  [slice]: sliceData,
+                })}
+              />
               {xcase && <span className="text-caption text-muted-foreground">Last saved {new Date(xcase.updatedAt).toLocaleString()}</span>}
             </div>
           </>
