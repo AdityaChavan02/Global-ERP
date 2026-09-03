@@ -130,16 +130,16 @@ notification window pops up on the laptop screen."
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 5.1 | Notification base (model, service, `GET /api/notifications`, bell, 20s toaster) | DONE + prod | - |
-| 5.2 | **B1** Category taxonomy (mentions / approvals / reminders / tasks / system) + `?category=` filter | TODO | Derive `category` from `type`, expose in the API. |
-| 5.3 | **B2** Categorised panel UI (right-side drawer, per-category unread + mark-all-read, empty states) | TODO | Replaces the flat dropdown. Tokens + typography classes only. |
-| 5.4 | **B3** Per-item 3-dot menu: approve/reject (approvals), delete (soft `deleted_at`), mention-in-chat, set-reminder, mark read/unread | TODO | - |
-| 5.5 | **B4** Toast deep-links via `relatedEntityType` + `relatedEntityId` | PARTIAL | Toaster navigates on click; wire the full entity-type -> route map. |
-| 5.6 | **C1** `Reminder` model (owner, title, note, entityType/Id, dueAt, frequency ONCE/DAILY/WEEKLY/MONTHLY, status, nextFireAt) + migration + owner-only RLS | TODO | - |
-| 5.7 | **C2** CRUD API + `/:id/snooze` + `?entityType=&entityId=` | TODO | - |
-| 5.8 | **C3** Shared `ReminderDialog` (right-side drawer) | TODO | Promote the basic one in `ChannelsPage` to `components/reminders/`. |
-| 5.9 | **C4** "Set reminder" bell on rows + detail headers across tasks, projects, leave, invoices, candidates, exit cases | TODO | Wires to C3 with the entity prefilled. |
-| 5.10 | **C5** Minute-granularity scheduler (60s) -> in-app + email, mark FIRED, recompute `nextFireAt` | TODO | `registerDailyJob` is daily-only. |
-| 5.11 | **C6** Desktop `Notification` API - permission toggle, poll `/api/reminders/imminent`, fire native notification 5 min before, deep-link, fall back to in-app toast | TODO | - |
+| 5.2 | **B1** Category taxonomy + `?category=` filter | DONE (`ca3aca6`) | `categoryForType()`; every row carries `category`; unread-count returns `byCategory`. |
+| 5.3 | **B2** Categorised panel UI | DONE (`9c551c2`) | Right-side drawer, category chips + counts, grouped sections, global + per-category mark-all-read, empty states. |
+| 5.4 | **B3** Per-item 3-dot menu | DONE (`9c551c2`) | Open (deep-link), mark read/unread, set reminder, mention in chat, delete (soft `deleted_at`). Inline approve/reject is "Open to approve" for now - true inline decide needs a generic decide endpoint with per-type side effects. |
+| 5.5 | **B4** Toast deep-links | DONE (`9c551c2`) | Shared `notificationLink.ts` maps every `relatedEntityType` to a route; used by panel + toaster + desktop notification. |
+| 5.6 | **C1** `Reminder` model + migration + owner-only RLS | DONE (`ca3aca6`) | Migrations `20260904130000` + `20260904140000` (+ RLS_apply), RLS check 92==92. **Not applied to prod.** |
+| 5.7 | **C2** CRUD API + snooze + entity filter | DONE (`ca3aca6`) | `/api/reminders` GET/POST/PATCH/DELETE, `/:id/snooze`, `/imminent`. |
+| 5.8 | **C3** Shared `ReminderDialog` | DONE (`9c551c2`) | `components/reminders/ReminderDialog.tsx` + `ReminderButton.tsx`. |
+| 5.9 | **C4** "Set reminder" bell on rows + detail headers | PARTIAL (`02e285f`) | Wired into exit cases + candidates. Tasks / projects / leave / invoices still to add - same `ReminderButton` component. |
+| 5.10 | **C5** Minute-granularity worker | DONE (`ca3aca6`) | `reminderWorker.ts`, 60s tick, in-app + email 5 min before, rolls recurring forward / closes one-offs. |
+| 5.11 | **C6** Desktop `Notification` API | DONE (`9c551c2`) | Toaster polls `/reminders/imminent`, raises `new Notification()` (click focuses + deep-links) or an in-app toast; "Enable desktop alerts" in the panel header requests permission on demand. |
 
 ---
 
@@ -268,10 +268,25 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
   flow-test-hr-modules.mjs: 32/32.
   **Pending prod migration:** `20260904120000_asset_issuance_form` (one
   nullable JSONB column, RUNBOOK section 5).
+- **Phase 3 done** (`ca3aca6`, `9c551c2`, `02e285f`): notification panel
+  Block B (categories, drawer, 3-dot menu, deep-links) and reminders Block
+  C (model, API, dialog, worker, desktop alerts). flow-test-notifications
+  17/17. Remaining: reminder bell on the rest of the row types; true
+  inline approve/reject.
 - **Phase 2b (queued):** PDF export for the HR forms; the feedback "HR Use
   Only" block + the `hrReview` store; public Exit Interview token page;
   `useEmployeePrefill` hook + auto-create the AssetAssignment shell on
   approve. Migration bundle: `hrReview` column + an exit-form token table.
+- **UI polish done** (`a6d51af`): global type scale tightened (page-title
+  26->21, section 19->17, display 40->32); Onboarding page brought onto
+  the design system. Interview area is already on-system (PublicFormShell
+  matches Login's brand wordmark).
+
+### Pending prod migrations (one bundle, RUNBOOK section 5)
+
+1. `20260904120000_asset_issuance_form` - `AssetAssignment.issuance_form` JSONB.
+2. `20260904130000_notification_soft_delete` - `hr_notifications.deleted_at`.
+3. `20260904140000_reminders` - `reminders` table + `RLS_apply.sql`.
 
 ---
 
