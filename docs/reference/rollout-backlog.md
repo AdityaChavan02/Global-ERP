@@ -7,6 +7,33 @@ Last updated: 2026-09-02. C1-C3 done (local only). Also this session: a
 clean/open design pass (--shadow-flat none, airier tables, quiet sidebar
 active state, +page gutter) + tables-scroll fix + smaller small-text scale.
 
+### 2026-09-03 (later) — HR modules epic queued ahead of the Phase 3 backlog
+
+User redirected: build the HR feature set first, then the UI-fix batch, then
+one merge to `main`. Full plan in [`hr-modules-plan.md`](hr-modules-plan.md),
+source forms in [`hr-forms/`](hr-forms/). Order:
+
+- **Phase A** HR Dashboard (`/hrms/dashboard`) + move the Employee Status /
+  Department Headcount charts off the Master Employee tab. No DB change.
+- **Phase B** Recruitment schema (`recruitment_candidates`,
+  `interview_rounds`, `recruitment_form_submissions`) + RLS + routes, built
+  on the scratch DB, handed to the user as one PowerShell block for prod.
+- **Phase C** Recruitment frontend: Interview Tracker (3 gated rounds,
+  per-round interviewer + date/time, counts), Interview Application form
+  (emailed, logged), Interview Feedback form (emailed to interviewer). Wires
+  into the existing offer-letter -> candidate-portal -> employee-approve back
+  half.
+- **Phase D** Exit forms (Handover, No Dues, Full & Final Settlement) under
+  Exit Process via one `ExitCase` umbrella; move IT Asset Issuance to the
+  Employment group.
+- **Phase E** the UI-fix batch: login always light; no full-UI refresh on
+  save (~26 files); animation/jank pass on `theme.css`; remove the black
+  input boxes + real placeholders; tables fit width / scroll inside only;
+  em-dash sweep (incl. mojibake `â€”`). Then merge to `main`.
+
+Item 1 smoke test result below still stands; calendar events remain blocked
+on the prod RLS re-apply (user running it).
+
 ### 2026-09-03 (later) — item 1 smoke test: task time-tracking PASS, calendar events BLOCKED
 
 Ran a live-API smoke test against `https://example.invalid`
