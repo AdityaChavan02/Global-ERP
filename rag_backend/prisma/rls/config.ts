@@ -153,6 +153,50 @@ export const RULES: TableRule[] = [
   { table: "travel_claims", cluster: 1, category: "PROJECT_FINANCIAL", projectCol: "project_code",
     write: "NONE", rlsOnly: true, note: "seed data / no real project FK yet; deny-all until Finance phase remaps it" },
 
+  // ── Task management ────────────────────────────────────────────────────
+  // A task is visible to its creator, its assignees, anyone who can see the
+  // project it hangs off (rls.project_visible), and heads / PMG / admin.
+  // Assignees may edit (status, checklist, comments); the creator / heads /
+  // PMG / admin additionally manage the assignee list and can delete.
+  { table: "tasks", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = tasks.id AND ta.employee_id = rls.empno()) OR (project_id IS NOT NULL AND rls.project_visible(project_id))",
+      insert: "created_by = rls.empno() AND NOT rls.is_hr()",
+      update: "created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = tasks.id AND ta.employee_id = rls.empno())",
+      delete: "created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()",
+    },
+    note: "general task system (List/Board/Calendar/Gantt); separate from pmg_scrum_tasks" },
+  { table: "task_assignees", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_assignees.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno()) OR (t.project_id IS NOT NULL AND rls.project_visible(t.project_id))))",
+      insert: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_assignees.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()))",
+      update: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_assignees.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()))",
+      delete: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_assignees.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()))",
+    },
+    note: "task <-> employee; managed by the task creator / heads / PMG / admin" },
+  { table: "task_checklist_items", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_checklist_items.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno()) OR (t.project_id IS NOT NULL AND rls.project_visible(t.project_id))))",
+      insert: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_checklist_items.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno())))",
+      update: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_checklist_items.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno())))",
+      delete: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_checklist_items.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno())))",
+    },
+    note: "checklist items inherit the task's edit scope (creator + assignees + heads)" },
+  { table: "task_comments", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_comments.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno()) OR (t.project_id IS NOT NULL AND rls.project_visible(t.project_id))))",
+      insert: "author_empno = rls.empno() AND EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_comments.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno()) OR (t.project_id IS NOT NULL AND rls.project_visible(t.project_id))))",
+      update: "author_empno = rls.empno()",
+      delete: "author_empno = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()",
+    },
+    note: "comment thread; author writes their own, heads may delete" },
+  { table: "task_activity", cluster: 1, category: "PROJECT", immutable: true,
+    raw: {
+      select: "EXISTS (SELECT 1 FROM tasks t WHERE t.id = task_activity.task_id AND (t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() OR EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.employee_id = rls.empno()) OR (t.project_id IS NOT NULL AND rls.project_visible(t.project_id))))",
+      insert: "actor_empno = rls.empno()",
+    },
+    note: "append-only activity feed" },
+
   // ---------------------------------------------------------------------
   // Cluster 2 — EMPLOYEE (HR)
   // ---------------------------------------------------------------------

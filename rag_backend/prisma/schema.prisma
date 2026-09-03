@@ -1282,6 +1282,7 @@ model PmgProject {
   designMaterials     PmgDesignMaterial[]
   designBimModels     PmgDesignBimModel[]
   designSpecs         PmgDesignSpec[]
+  tasks               Task[]
 
   @@map("pmg_projects")
 }
@@ -1401,6 +1402,115 @@ model PmgWwwItem {
 
   @@index([projectId])
   @@map("pmg_www_items")
+}
+
+// ── Task management (ClickUp-style) ───────────────────────────────────────
+// A general task system: List / Board / Calendar / Gantt views, subtasks,
+// checklists, comments and an activity feed. Tasks may be attached to a
+// project (projectId -> pmg_projects.projectId) or free-standing. Separate
+// from pmg_scrum_tasks, which stays as the PMG delivery board.
+
+enum TaskStatus {
+  TO_DO
+  PLANNING
+  IN_PROGRESS
+  AT_RISK
+  UPDATE_REQUIRED
+  ON_HOLD
+  COMPLETE
+}
+
+enum TaskPriority {
+  NONE
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model Task {
+  id                  String       @id @default(uuid())
+  title               String
+  description         String?
+  status              TaskStatus   @default(TO_DO)
+  priority            TaskPriority @default(NONE)
+  projectId           String?      @map("project_id")
+  project             PmgProject?  @relation(fields: [projectId], references: [projectId], onUpdate: Cascade, onDelete: SetNull)
+  parentTaskId        String?      @map("parent_task_id")
+  parent              Task?        @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subtasks            Task[]       @relation("TaskSubtasks")
+  startDate           String?      @map("start_date") // ISO yyyy-mm-dd
+  dueDate             String?      @map("due_date") // ISO yyyy-mm-dd
+  timeEstimateMinutes Int?         @map("time_estimate_minutes")
+  tags                String[]     @default([])
+  orderKey            Float        @default(0) @map("order_key") // manual sort within a status/group
+  createdBy           String       @map("created_by") // EMPNO
+  completedAt         DateTime?    @map("completed_at")
+  archivedAt          DateTime?    @map("archived_at")
+  created_at          DateTime     @default(now())
+  updated_at          DateTime     @updatedAt
+
+  assignees TaskAssignee[]
+  checklist TaskChecklistItem[]
+  comments  TaskComment[]
+  activity  TaskActivity[]
+
+  @@index([projectId])
+  @@index([parentTaskId])
+  @@index([status])
+  @@index([createdBy])
+  @@map("tasks")
+}
+
+model TaskAssignee {
+  taskId     String   @map("task_id")
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  employeeId String   @map("employee_id") // EMPNO
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  @@id([taskId, employeeId])
+  @@index([employeeId])
+  @@map("task_assignees")
+}
+
+model TaskChecklistItem {
+  id         String   @id @default(uuid())
+  taskId     String   @map("task_id")
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  text       String
+  done       Boolean  @default(false)
+  orderKey   Float    @default(0) @map("order_key")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([taskId])
+  @@map("task_checklist_items")
+}
+
+model TaskComment {
+  id          String   @id @default(uuid())
+  taskId      String   @map("task_id")
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  authorEmpno String   @map("author_empno")
+  body        String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@index([taskId])
+  @@map("task_comments")
+}
+
+model TaskActivity {
+  id         String   @id @default(uuid())
+  taskId     String   @map("task_id")
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actorEmpno String   @map("actor_empno")
+  kind       String // "created" | "status" | "priority" | "assignee" | "due_date" | "checklist" | "comment" | "title"
+  fromValue  String?  @map("from_value")
+  toValue    String?  @map("to_value")
+  created_at DateTime @default(now())
+
+  @@index([taskId])
+  @@map("task_activity")
 }
 
 model PmgDeliverable {

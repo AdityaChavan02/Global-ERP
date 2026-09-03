@@ -1,0 +1,253 @@
+import { Router, Request, Response } from "express";
+import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
+import { requireAuth } from "../middleware/rbac";
+import { attachRlsDb } from "../middleware/rlsContext";
+
+// ── Task management (ClickUp-style) ───────────────────────────────────────
+// A general task system: List / Board / Calendar / Gantt views, subtasks,
+// checklists, comments and an activity feed. Every query runs through the
+// RLS-bound `req.db` client, so visibility (creator / assignee / project /
+// head) is enforced by Postgres, not here.
+
+const router = Router();
+router.use(authMiddleware, requireAuth, attachRlsDb);
+
+const empno = (req: Request) => (req as AuthRequest).user?.employee_id ?? (req as AuthRequest).user?.empno ?? "";
+
+const TASK_INCLUDE = {
+  assignees: { select: { employeeId: true, assignedAt: true } },
+  checklist: { orderBy: { orderKey: "asc" as const } },
+  _count: { select: { subtasks: true, comments: true } },
+};
+
+/** Append one row to the task's activity feed. Never throws into the caller. */
+async function logActivity(
+  db: NonNullable<Request["db"]>,
+  taskId: string,
+  actorEmpno: string,
+  kind: string,
+  fromValue?: string | null,
+  toValue?: string | null,
+) {
+  try {
+    await db.taskActivity.create({ data: { taskId, actorEmpno, kind, fromValue: fromValue ?? null, toValue: toValue ?? null } });
+  } catch (e) {
+    console.error("[Tasks] activity log failed:", e);
+  }
+}
+
+/**
+ * GET /api/tasks
+ * ?projectId=1007      only that project's tasks
+ * ?scope=mine          only tasks I created or am assigned to (default: everything RLS allows)
+ * ?parentTaskId=<id>   subtasks of one task
+ * ?includeArchived=1
+ * Returns top-level tasks (parentTaskId = null) unless parentTaskId is given.
+ */
+router.get("/", async (req: Request, res: Response) => {
+  try {
+    const me = empno(req);
+    const { projectId, scope, parentTaskId, includeArchived } = req.query as Record<string, string>;
+    const where: any = {};
+    if (parentTaskId) where.parentTaskId = parentTaskId;
+    else where.parentTaskId = null;
+    if (projectId) where.projectId = projectId;
+    if (!includeArchived) where.archivedAt = null;
+    if (scope === "mine") {
+      where.OR = [{ createdBy: me }, { assignees: { some: { employeeId: me } } }];
+    }
+    const tasks = await req.db!.task.findMany({
+      where,
+      include: TASK_INCLUDE,
+      orderBy: [{ orderKey: "asc" }, { created_at: "asc" }],
+    });
+    return res.json({ success: true, tasks });
+  } catch (error: any) {
+    console.error("[Tasks] list error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** GET /api/tasks/:id — full detail incl. subtasks, checklist, comments, activity. */
+router.get("/:id", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const task = await req.db!.task.findUnique({
+      where: { id },
+      include: {
+        ...TASK_INCLUDE,
+        subtasks: { include: TASK_INCLUDE, orderBy: [{ orderKey: "asc" }, { created_at: "asc" }] },
+        comments: { orderBy: { created_at: "asc" } },
+        activity: { orderBy: { created_at: "desc" }, take: 100 },
+        parent: { select: { id: true, title: true } },
+      },
+    });
+    if (!task) return res.status(404).json({ success: false, error: "Task not found" });
+    return res.json({ success: true, task });
+  } catch (error: any) {
+    console.error("[Tasks] detail error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** POST /api/tasks — create a task (or subtask if parentTaskId given). */
+router.post("/", async (req: Request, res: Response) => {
+  try {
+    const me = empno(req);
+    const b = req.body ?? {};
+    if (!b.title || !String(b.title).trim()) {
+      return res.status(400).json({ success: false, error: "title is required" });
+    }
+    const assigneeIds: string[] = Array.isArray(b.assigneeIds) ? b.assigneeIds.filter(Boolean) : [];
+    // order_key: put new tasks at the end of their status column
+    const last = await req.db!.task.findFirst({
+      where: { parentTaskId: b.parentTaskId ?? null, projectId: b.projectId ?? undefined, status: b.status ?? "TO_DO" },
+      orderBy: { orderKey: "desc" },
+      select: { orderKey: true },
+    });
+    const task = await req.db!.task.create({
+      data: {
+        title: String(b.title).trim(),
+        description: b.description ?? null,
+        status: b.status ?? "TO_DO",
+        priority: b.priority ?? "NONE",
+        projectId: b.projectId ?? null,
+        parentTaskId: b.parentTaskId ?? null,
+        startDate: b.startDate ?? null,
+        dueDate: b.dueDate ?? null,
+        timeEstimateMinutes: b.timeEstimateMinutes ?? null,
+        tags: Array.isArray(b.tags) ? b.tags : [],
+        orderKey: (last?.orderKey ?? 0) + 1000,
+        createdBy: me,
+        assignees: assigneeIds.length ? { create: assigneeIds.map((e) => ({ employeeId: e })) } : undefined,
+      },
+      include: TASK_INCLUDE,
+    });
+    await logActivity(req.db!, task.id, me, "created");
+    return res.status(201).json({ success: true, task });
+  } catch (error: any) {
+    console.error("[Tasks] create error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+const EDITABLE_FIELDS = ["title", "description", "status", "priority", "projectId", "startDate", "dueDate", "timeEstimateMinutes", "tags", "orderKey"] as const;
+
+/** PATCH /api/tasks/:id — partial update; logs status / priority / due-date / title changes. */
+router.patch("/:id", async (req: Request, res: Response) => {
+  try {
+    const me = empno(req);
+    const id = String(req.params.id);
+    const existing = await req.db!.task.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ success: false, error: "Task not found" });
+
+    const b = req.body ?? {};
+    const data: any = {};
+    for (const f of EDITABLE_FIELDS) {
+      if (f in b) data[f] = b[f];
+    }
+    if ("status" in data) {
+      data.completedAt = data.status === "COMPLETE" ? new Date() : null;
+    }
+    const task = await req.db!.task.update({ where: { id }, data, include: TASK_INCLUDE });
+
+    if ("status" in data && data.status !== existing.status) await logActivity(req.db!, id, me, "status", existing.status, data.status);
+    if ("priority" in data && data.priority !== existing.priority) await logActivity(req.db!, id, me, "priority", existing.priority, data.priority);
+    if ("dueDate" in data && data.dueDate !== existing.dueDate) await logActivity(req.db!, id, me, "due_date", existing.dueDate, data.dueDate);
+    if ("title" in data && data.title !== existing.title) await logActivity(req.db!, id, me, "title", existing.title, data.title);
+
+    return res.json({ success: true, task });
+  } catch (error: any) {
+    console.error("[Tasks] update error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** DELETE /api/tasks/:id — hard delete (cascades subtasks/checklist/comments/activity). */
+router.delete("/:id", async (req: Request, res: Response) => {
+  try {
+    await req.db!.task.delete({ where: { id: String(req.params.id) } });
+    return res.json({ success: true });
+  } catch (error: any) {
+    console.error("[Tasks] delete error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── Assignees ────────────────────────────────────────────────────────────
+router.put("/:id/assignees", async (req: Request, res: Response) => {
+  try {
+    const me = empno(req);
+    const id = String(req.params.id);
+    const ids: string[] = Array.isArray(req.body?.employeeIds) ? req.body.employeeIds.filter(Boolean) : [];
+    const before = await req.db!.taskAssignee.findMany({ where: { taskId: id }, select: { employeeId: true } });
+    await req.db!.taskAssignee.deleteMany({ where: { taskId: id, employeeId: { notIn: ids.length ? ids : ["__none__"] } } });
+    for (const e of ids) {
+      await req.db!.taskAssignee.upsert({ where: { taskId_employeeId: { taskId: id, employeeId: e } }, update: {}, create: { taskId: id, employeeId: e } });
+    }
+    await logActivity(req.db!, id, me, "assignee", before.map((a) => a.employeeId).join(","), ids.join(","));
+    const task = await req.db!.task.findUnique({ where: { id }, include: TASK_INCLUDE });
+    return res.json({ success: true, task });
+  } catch (error: any) {
+    console.error("[Tasks] assignees error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── Checklist ────────────────────────────────────────────────────────────
+router.post("/:id/checklist", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    if (!req.body?.text?.trim()) return res.status(400).json({ success: false, error: "text is required" });
+    const last = await req.db!.taskChecklistItem.findFirst({ where: { taskId: id }, orderBy: { orderKey: "desc" }, select: { orderKey: true } });
+    const item = await req.db!.taskChecklistItem.create({
+      data: { taskId: id, text: String(req.body.text).trim(), orderKey: (last?.orderKey ?? 0) + 1000 },
+    });
+    await logActivity(req.db!, id, empno(req), "checklist", null, "added");
+    return res.status(201).json({ success: true, item });
+  } catch (error: any) {
+    console.error("[Tasks] checklist add error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.patch("/checklist/:itemId", async (req: Request, res: Response) => {
+  try {
+    const data: any = {};
+    if ("text" in req.body) data.text = String(req.body.text);
+    if ("done" in req.body) data.done = !!req.body.done;
+    if ("orderKey" in req.body) data.orderKey = Number(req.body.orderKey);
+    const item = await req.db!.taskChecklistItem.update({ where: { id: String(req.params.itemId) }, data });
+    return res.json({ success: true, item });
+  } catch (error: any) {
+    console.error("[Tasks] checklist update error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.delete("/checklist/:itemId", async (req: Request, res: Response) => {
+  try {
+    await req.db!.taskChecklistItem.delete({ where: { id: String(req.params.itemId) } });
+    return res.json({ success: true });
+  } catch (error: any) {
+    console.error("[Tasks] checklist delete error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── Comments ─────────────────────────────────────────────────────────────
+router.post("/:id/comments", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const me = empno(req);
+    if (!req.body?.body?.trim()) return res.status(400).json({ success: false, error: "body is required" });
+    const comment = await req.db!.taskComment.create({ data: { taskId: id, authorEmpno: me, body: String(req.body.body).trim() } });
+    await logActivity(req.db!, id, me, "comment");
+    return res.status(201).json({ success: true, comment });
+  } catch (error: any) {
+    console.error("[Tasks] comment error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+export default router;
