@@ -1,0 +1,303 @@
+import { Response } from "express";
+import prisma from "../prisma/client";
+import { AuthRequest } from "../middleware/authMiddleware";
+import { NotificationService } from "../services/notification.service";
+
+// Team chat: manager-created named channels + DMs. Every query runs through
+// the RLS-bound req.db client (rls.channel_member / rls.channel_manageable).
+// Notification fan-out on @mentions and /task refs uses the bypass client
+// (system action), same as the task activity log.
+
+const db = (req: AuthRequest): typeof prisma => (req.db as typeof prisma | undefined) ?? prisma;
+const me = (req: AuthRequest) => req.user?.employee_id ?? req.user?.empno ?? "";
+
+type MentionSpan =
+  | { type: "mention"; empno: string; name?: string }
+  | { type: "task"; taskId: string; title?: string };
+
+const isHeadRole = (req: AuthRequest) =>
+  ["TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "ADMIN", "HR"].includes(req.user?.role ?? "");
+
+/** GET /api/channels — my channels + DMs, newest activity first, with unread + last message. */
+export const listChannels = async (req: AuthRequest, res: Response) => {
+  try {
+    const mine = await db(req).channelMember.findMany({
+      where: { employeeId: me(req) },
+      include: {
+        channel: {
+          include: {
+            members: { select: { employeeId: true, role: true } },
+            messages: { orderBy: { createdAt: "desc" }, take: 1 },
+          },
+        },
+      },
+    });
+    const rows = mine
+      .filter((m) => !m.channel.archived)
+      .map((m) => {
+        const last = m.channel.messages[0] ?? null;
+        return {
+          id: m.channel.id,
+          kind: m.channel.kind,
+          name: m.channel.name,
+          description: m.channel.description,
+          color: m.channel.color,
+          icon: m.channel.icon,
+          myRole: m.role,
+          memberIds: m.channel.members.map((x) => x.employeeId),
+          lastMessage: last ? { body: last.body, authorEmpno: last.authorEmpno, createdAt: last.createdAt } : null,
+          lastActivityAt: last?.createdAt ?? m.channel.updatedAt,
+          unread: last && (!m.lastReadAt || last.createdAt > m.lastReadAt) && last.authorEmpno !== me(req) ? true : false,
+        };
+      })
+      .sort((a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime());
+    return res.json({ success: true, channels: rows });
+  } catch (error: any) {
+    console.error("[Channels] list error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/channels — create a named channel. Manager / HR / admin only. */
+export const createChannel = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!isHeadRole(req)) {
+      return res.status(403).json({ success: false, error: "Only a department manager can create a channel." });
+    }
+    const b = req.body ?? {};
+    if (!b.name?.trim()) return res.status(400).json({ success: false, error: "name is required" });
+    const memberIds: string[] = Array.from(new Set([me(req), ...(Array.isArray(b.memberEmpnos) ? b.memberEmpnos : [])].filter(Boolean)));
+    const channel = await db(req).channel.create({
+      data: {
+        kind: "channel",
+        name: String(b.name).trim(),
+        description: b.description ?? null,
+        color: b.color ?? null,
+        icon: b.icon ?? null,
+        createdBy: me(req),
+        members: { create: memberIds.map((e) => ({ employeeId: e, role: e === me(req) ? "owner" : "member" })) },
+      },
+      include: { members: { select: { employeeId: true, role: true } } },
+    });
+    return res.status(201).json({ success: true, channel });
+  } catch (error: any) {
+    console.error("[Channels] create error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/channels/dm { employeeId } — find or create a 1:1 DM. */
+export const openDm = async (req: AuthRequest, res: Response) => {
+  try {
+    const other = String(req.body?.employeeId ?? "");
+    if (!other || other === me(req)) return res.status(400).json({ success: false, error: "employeeId is required" });
+
+    // existing DM containing exactly these two?
+    const mineDms = await db(req).channelMember.findMany({
+      where: { employeeId: me(req), channel: { kind: "dm" } },
+      include: { channel: { include: { members: { select: { employeeId: true } } } } },
+    });
+    const existing = mineDms.find((m) => {
+      const ids = m.channel.members.map((x) => x.employeeId).sort();
+      return ids.length === 2 && ids.includes(other) && ids.includes(me(req));
+    });
+    if (existing) return res.json({ success: true, channel: { id: existing.channel.id, kind: "dm", memberIds: [me(req), other] } });
+
+    const channel = await db(req).channel.create({
+      data: {
+        kind: "dm",
+        createdBy: me(req),
+        members: { create: [{ employeeId: me(req), role: "member" }, { employeeId: other, role: "member" }] },
+      },
+    });
+    return res.status(201).json({ success: true, channel: { id: channel.id, kind: "dm", memberIds: [me(req), other] } });
+  } catch (error: any) {
+    console.error("[Channels] dm error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** GET /api/channels/:id */
+export const getChannel = async (req: AuthRequest, res: Response) => {
+  try {
+    const channel = await db(req).channel.findUnique({
+      where: { id: String(req.params.id) },
+      include: { members: { select: { employeeId: true, role: true, lastReadAt: true } } },
+    });
+    if (!channel) return res.status(404).json({ success: false, error: "Channel not found" });
+    return res.json({ success: true, channel });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** PATCH /api/channels/:id — owner edits name / description / colour / icon / archived. */
+export const updateChannel = async (req: AuthRequest, res: Response) => {
+  try {
+    const b = req.body ?? {};
+    const data: Record<string, unknown> = {};
+    for (const f of ["name", "description", "color", "icon", "archived"]) if (f in b) data[f] = b[f];
+    const channel = await db(req).channel.update({ where: { id: String(req.params.id) }, data });
+    return res.json({ success: true, channel });
+  } catch (error: any) {
+    console.error("[Channels] update error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/channels/:id/members { employeeIds } */
+export const addMembers = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const ids: string[] = Array.isArray(req.body?.employeeIds) ? req.body.employeeIds.filter(Boolean) : [];
+    for (const e of ids) {
+      await db(req).channelMember.upsert({
+        where: { channelId_employeeId: { channelId: id, employeeId: e } },
+        update: {},
+        create: { channelId: id, employeeId: e },
+      });
+    }
+    const channel = await db(req).channel.findUnique({ where: { id }, include: { members: { select: { employeeId: true, role: true } } } });
+    return res.json({ success: true, channel });
+  } catch (error: any) {
+    console.error("[Channels] addMembers error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** DELETE /api/channels/:id/members/:empno */
+export const removeMember = async (req: AuthRequest, res: Response) => {
+  try {
+    await db(req).channelMember.delete({
+      where: { channelId_employeeId: { channelId: String(req.params.id), employeeId: String(req.params.empno) } },
+    });
+    return res.json({ success: true });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** GET /api/channels/:id/messages?before=<iso>&limit=50 */
+export const listMessages = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const { before, limit } = req.query as Record<string, string>;
+    const take = Math.min(100, Math.max(1, Number(limit) || 50));
+    const messages = await db(req).channelMessage.findMany({
+      where: { channelId: id, deletedAt: null, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
+      orderBy: { createdAt: "desc" },
+      take,
+      include: { attachments: true },
+    });
+    return res.json({ success: true, messages: messages.reverse() });
+  } catch (error: any) {
+    console.error("[Channels] messages error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/channels/:id/messages { body, mentions?, attachments? } */
+export const postMessage = async (req: AuthRequest, res: Response) => {
+  try {
+    const channelId = String(req.params.id);
+    const b = req.body ?? {};
+    if (!b.body?.trim() && !(Array.isArray(b.attachments) && b.attachments.length)) {
+      return res.status(400).json({ success: false, error: "an empty message" });
+    }
+    const spans: MentionSpan[] = Array.isArray(b.mentions) ? b.mentions : [];
+    const message = await db(req).channelMessage.create({
+      data: {
+        channelId,
+        authorEmpno: me(req),
+        body: String(b.body ?? "").trim(),
+        mentions: spans.length ? (spans as any) : undefined,
+        attachments: Array.isArray(b.attachments) && b.attachments.length
+          ? { create: b.attachments.map((a: any) => ({
+              fileName: String(a.fileName ?? "file"),
+              url: String(a.url),
+              mimeType: a.mimeType ?? null,
+              sizeBytes: a.sizeBytes ?? null,
+            })) }
+          : undefined,
+      },
+      include: { attachments: true },
+    });
+
+    // notification fan-out (bypass client; system action)
+    const channel = await prisma.channel.findUnique({ where: { id: channelId } });
+    const actorName = req.user?.name || me(req);
+    const seen = new Set<string>();
+    for (const s of spans) {
+      if (s.type === "mention" && s.empno && s.empno !== me(req) && !seen.has("m" + s.empno)) {
+        seen.add("m" + s.empno);
+        await NotificationService.send({
+          recipientEmployeeId: s.empno,
+          type: "channel_mention",
+          title: `${actorName} mentioned you`,
+          body: message.body.slice(0, 140) || "in a channel",
+          relatedEntityType: "channel_message",
+          relatedEntityId: message.id,
+          dedupeKey: `chanmsg:${message.id}:m:${s.empno}`,
+        }).catch(() => {});
+      }
+      if (s.type === "task" && s.taskId && !seen.has("t" + s.taskId)) {
+        seen.add("t" + s.taskId);
+        const task = await prisma.task.findUnique({ where: { id: s.taskId }, select: { createdBy: true, title: true } });
+        if (task?.createdBy && task.createdBy !== me(req)) {
+          await NotificationService.send({
+            recipientEmployeeId: task.createdBy,
+            type: "task_referenced",
+            title: `${actorName} referenced your task`,
+            body: `${task.title} — in ${channel?.name ? "#" + channel.name : "a DM"}`,
+            relatedEntityType: "task",
+            relatedEntityId: s.taskId,
+            requiresAction: false,
+            dedupeKey: `chanmsg:${message.id}:t:${s.taskId}`,
+          }).catch(() => {});
+        }
+      }
+    }
+
+    return res.status(201).json({ success: true, message });
+  } catch (error: any) {
+    console.error("[Channels] post error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** PATCH /api/channels/messages/:msgId { body } */
+export const editMessage = async (req: AuthRequest, res: Response) => {
+  try {
+    const message = await db(req).channelMessage.update({
+      where: { id: String(req.params.msgId) },
+      data: { body: String(req.body?.body ?? "").trim(), editedAt: new Date() },
+      include: { attachments: true },
+    });
+    return res.json({ success: true, message });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** DELETE /api/channels/messages/:msgId — soft delete. */
+export const deleteMessage = async (req: AuthRequest, res: Response) => {
+  try {
+    await db(req).channelMessage.update({ where: { id: String(req.params.msgId) }, data: { deletedAt: new Date(), body: "" } });
+    return res.json({ success: true });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/channels/:id/read */
+export const markRead = async (req: AuthRequest, res: Response) => {
+  try {
+    await db(req).channelMember.update({
+      where: { channelId_employeeId: { channelId: String(req.params.id), employeeId: me(req) } },
+      data: { lastReadAt: new Date() },
+    });
+    return res.json({ success: true });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};

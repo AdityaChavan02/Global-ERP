@@ -2006,6 +2006,72 @@ model RecruitmentFormSubmission {
   @@map("recruitment_form_submissions")
 }
 
+// ─── Channels (team chat / discussion) ──────────────────────────────────
+// Slack-style: named channels (created by a department manager) and DMs.
+// Messages carry structured `mentions` spans for @people and /task refs.
+
+model Channel {
+  id          String   @id @default(uuid())
+  kind        String   @default("channel") // channel | dm
+  name        String?
+  description String?
+  color       String?
+  icon        String?
+  createdBy   String   @map("created_by") // EMPNO
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  members  ChannelMember[]
+  messages ChannelMessage[]
+
+  @@index([kind])
+  @@map("channels")
+}
+
+model ChannelMember {
+  channelId  String    @map("channel_id")
+  channel    Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  employeeId String    @map("employee_id")
+  role       String    @default("member") // owner | member
+  lastReadAt DateTime? @map("last_read_at")
+  joinedAt   DateTime  @default(now()) @map("joined_at")
+
+  @@id([channelId, employeeId])
+  @@index([employeeId])
+  @@map("channel_members")
+}
+
+model ChannelMessage {
+  id          String    @id @default(uuid())
+  channelId   String    @map("channel_id")
+  channel     Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorEmpno String    @map("author_empno")
+  body        String
+  mentions    Json? // [{type:"mention",empno,name} | {type:"task",taskId,title}]
+  editedAt    DateTime? @map("edited_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  attachments MessageAttachment[]
+
+  @@index([channelId, createdAt])
+  @@map("channel_messages")
+}
+
+model MessageAttachment {
+  id        String         @id @default(uuid())
+  messageId String         @map("message_id")
+  message   ChannelMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  fileName  String         @map("file_name")
+  url       String
+  mimeType  String?        @map("mime_type")
+  sizeBytes Int?           @map("size_bytes")
+
+  @@index([messageId])
+  @@map("message_attachments")
+}
+
 // ─── Exit process ───────────────────────────────────────────────────────
 // One umbrella record per separating employee. The four COMPANY exit forms
 // (checklist, handover, no-dues clearance, full & final settlement) plus the

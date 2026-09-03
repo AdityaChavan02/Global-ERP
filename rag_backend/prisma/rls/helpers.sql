@@ -293,6 +293,25 @@ $$ SELECT EXISTS (
      )
    ) $$;
 
+-- Channels: a channel / DM is visible to its members (and admin); the
+-- owner (or admin) manages membership and can archive it. SECURITY DEFINER
+-- so the membership lookup is not itself RLS-filtered.
+CREATE OR REPLACE FUNCTION rls.channel_member(p_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT rls.is_admin() OR EXISTS (
+     SELECT 1 FROM public.channel_members m WHERE m.channel_id = p_id AND m.employee_id = rls.empno()
+   ) $$;
+
+CREATE OR REPLACE FUNCTION rls.channel_manageable(p_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT rls.is_admin() OR EXISTS (
+     SELECT 1 FROM public.channels c WHERE c.id = p_id AND c.created_by = rls.empno()
+   ) OR EXISTS (
+     SELECT 1 FROM public.channel_members m WHERE m.channel_id = p_id AND m.employee_id = rls.empno() AND m.role = 'owner'
+   ) $$;
+
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).
 GRANT USAGE ON SCHEMA rls TO erp_app;

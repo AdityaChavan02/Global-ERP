@@ -221,6 +221,41 @@ export const RULES: TableRule[] = [
     },
     note: "event <-> employee; managed by the event creator / heads" },
 
+  // ── Channels (team chat) ──────────────────────────────────────────────
+  // A channel / DM is visible to its members; the owner (or admin) manages
+  // membership and archive. Cross-table checks use SECURITY DEFINER helpers.
+  { table: "channels", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "rls.channel_member(id)",
+      insert: "created_by = rls.empno()",
+      update: "rls.channel_manageable(id)",
+      delete: "rls.channel_manageable(id)",
+    },
+    note: "manager-created named channels + DMs; app enforces the manager-only rule for kind=channel" },
+  { table: "channel_members", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "rls.channel_member(channel_id)",
+      insert: "rls.channel_manageable(channel_id) OR employee_id = rls.empno()",
+      update: "rls.channel_manageable(channel_id) OR employee_id = rls.empno()",
+      delete: "rls.channel_manageable(channel_id) OR employee_id = rls.empno()",
+    },
+    note: "membership; owner manages, a member may update their own lastReadAt / leave" },
+  { table: "channel_messages", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "rls.channel_member(channel_id)",
+      insert: "author_empno = rls.empno() AND rls.channel_member(channel_id)",
+      update: "author_empno = rls.empno() OR rls.is_admin()",
+      delete: "author_empno = rls.empno() OR rls.channel_manageable(channel_id)",
+    },
+    note: "you post as yourself in channels you belong to; edit your own, owner/admin can remove any" },
+  { table: "message_attachments", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "EXISTS (SELECT 1 FROM channel_messages m WHERE m.id = message_attachments.message_id AND rls.channel_member(m.channel_id))",
+      insert: "EXISTS (SELECT 1 FROM channel_messages m WHERE m.id = message_attachments.message_id AND m.author_empno = rls.empno())",
+      delete: "EXISTS (SELECT 1 FROM channel_messages m WHERE m.id = message_attachments.message_id AND (m.author_empno = rls.empno() OR rls.channel_manageable(m.channel_id)))",
+    },
+    note: "attachment inherits its message's channel visibility" },
+
   // ---------------------------------------------------------------------
   // Cluster 2 — EMPLOYEE (HR)
   // ---------------------------------------------------------------------

@@ -1,4 +1,4 @@
-# RLS scoping taxonomy — all 87 tables
+# RLS scoping taxonomy — all 91 tables
 
 Phase 3 of the project-centric RBAC rollout. This is the design input for
 the policy generator (`prisma/rls/generate.ts`). Nothing here touches the
@@ -159,6 +159,10 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `ExitClearance` | ? | E | req.db | self read / HR |
 | `ExitFeedback` | ? | E | req.db | self insert / HR |
 | `exit_cases` | new | E | req.db | HR only; umbrella exit record (JSON slices) |
+| `channels` | new | P | req.db | team chat; visible to members (rls.channel_member); manager/owner manages |
+| `channel_members` | new | P | req.db | via channel; owner adds/removes, member updates own lastReadAt / leaves |
+| `channel_messages` | new | P | req.db | member reads; post as self; edit own; owner/admin removes any |
+| `message_attachments` | new | P | req.db | inherits its message channel visibility |
 | `AssetAssignment` | 3 | E | req.db | self read / Admin-dept manage |
 | `ITAssetDetail` | 3 | E | req.db | via parent assignment |
 | `OfferLetter` | ? | E | req.db | HR only |
@@ -199,7 +203,7 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `VendorAssetRecord` | 1 | E | req.db | Admin-dept asset tracking |
 | `GeneralAssetDetail` | 1 | E | req.db | via parent |
 
-Count: 87 tables (86 models + `_prisma_migrations`).
+Count: 91 tables (90 models + `_prisma_migrations`).
 
 ---
 
