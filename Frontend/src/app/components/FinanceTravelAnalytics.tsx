@@ -270,6 +270,26 @@ export default function FinanceTravelAnalytics() {
     }).filter(d => d.actualCollections > 0 || d.remainingCollect > 0);
   }, [billingEntries]);
 
+  // FR-11.7.2: Finance sees every PMG project (RLS already permits it). The
+  // project rows come from the billing/collection feed Finance already loads.
+  const pmgProjects = useMemo(() => {
+    const q = projectSearch.toLowerCase();
+    return billingEntries
+      .filter((e) => !q || e.projectName.toLowerCase().includes(q))
+      .map((e) => {
+        const billed = (e.months?.filter((m) => m.metric === "Billing") || []).reduce((s, m) => s + m.amount, 0);
+        const collected = (e.months?.filter((m) => m.metric === "Collection") || []).reduce((s, m) => s + m.amount, 0);
+        return {
+          name: e.projectName,
+          openOrder: e.currentOpenOrder,
+          billed,
+          collected,
+          outstanding: Math.max(0, billed - collected),
+        };
+      })
+      .sort((a, b) => b.openOrder - a.openOrder);
+  }, [billingEntries, projectSearch]);
+
   return (
     <div className="text-foreground min-h-screen">
       <header className="bg-card border-b border-border shadow-sm px-6 py-4 flex items-center justify-between">
@@ -320,6 +340,44 @@ export default function FinanceTravelAnalytics() {
 
       <main className="flex-1 p-6 lg:p-8 max-w-[1700px] mx-auto w-full space-y-6">
 
+        <Card><CardContent className="p-0">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <h3 className="text-overline text-primary">PMG Projects</h3>
+            <span className="text-caption text-muted-foreground">{pmgProjects.length} project{pmgProjects.length === 1 ? "" : "s"}</span>
+          </div>
+          {pmgProjects.length === 0 ? (
+            <div className="px-4 py-8 text-center text-caption text-muted-foreground">
+              {projectSearch ? "No project matches the filter." : "No project billing data yet."}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-caption">
+                <thead>
+                  <tr className="text-overline text-muted-foreground bg-muted/40">
+                    <th className="text-left font-medium px-4 py-2">Project</th>
+                    <th className="text-right font-medium px-4 py-2">Open order</th>
+                    <th className="text-right font-medium px-4 py-2">Billed</th>
+                    <th className="text-right font-medium px-4 py-2">Collected</th>
+                    <th className="text-right font-medium px-4 py-2">Outstanding</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pmgProjects.map((p) => (
+                    <tr key={p.name} className="border-t border-border">
+                      <td className="px-4 py-2 text-foreground">{p.name}</td>
+                      <td className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.openOrder.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
+                      <td className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.billed.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
+                      <td className="px-4 py-2 text-right tabular text-muted-foreground">₹{p.collected.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
+                      <td className={`px-4 py-2 text-right tabular font-medium ${p.outstanding > 0 ? "text-warn" : "text-good"}`}>
+                        ₹{p.outstanding.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent></Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 flex flex-col gap-4">

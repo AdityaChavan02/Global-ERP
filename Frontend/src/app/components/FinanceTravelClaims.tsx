@@ -309,6 +309,24 @@ export default function FinanceTravelClaims() {
     });
   }, [claims, projectSearch, fromDate, toDate, search, selectedDept, selectedExpenseType, selectedBillable]);
 
+  // Filter-responsive numbers, recomputed with the same memo as the table
+  // (a linear pass over a few hundred rows, well under 300 ms). FR-11.7.4.
+  const analytics = useMemo(() => {
+    let total = 0, billable = 0, nonBillable = 0;
+    const byProject: Record<string, number> = {};
+    for (const c of filteredClaims) {
+      const amt = Number(c.expenseAmount || 0);
+      total += amt;
+      if (c.clientBillable === "Yes") billable += amt; else nonBillable += amt;
+      const key = c.projectName || c.projectCode || "Unassigned";
+      byProject[key] = (byProject[key] ?? 0) + amt;
+    }
+    const top = Object.entries(byProject).sort((a, b) => b[1] - a[1])[0] ?? null;
+    return { count: filteredClaims.length, total, billable, nonBillable, top };
+  }, [filteredClaims]);
+
+  const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
   return (
     <div className="text-foreground min-h-screen flex flex-col">
       <header className="bg-card border-b border-border px-6 py-4 flex items-center justify-between">
@@ -440,6 +458,22 @@ export default function FinanceTravelClaims() {
             </span>
           </CardContent>
         </Card>
+
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          {[
+            { n: "01", label: "Claims", value: String(analytics.count) },
+            { n: "02", label: "Total value", value: inr(analytics.total) },
+            { n: "03", label: "Billable", value: inr(analytics.billable) },
+            { n: "04", label: "Non-billable", value: inr(analytics.nonBillable) },
+            { n: "05", label: "Top project", value: analytics.top ? analytics.top[0] : "-", sub: analytics.top ? inr(analytics.top[1]) : undefined },
+          ].map((s) => (
+            <div key={s.n} className="rounded-card border border-border bg-card px-4 py-3">
+              <div className="text-overline text-muted-foreground/60">{s.n}</div>
+              <div className="text-section text-foreground truncate mt-0.5" title={s.value}>{s.value}</div>
+              <div className="text-caption text-muted-foreground">{s.label}{s.sub ? ` · ${s.sub}` : ""}</div>
+            </div>
+          ))}
+        </div>
 
         <Card className="p-0 gap-0 overflow-hidden shadow-raised">
           <div className="overflow-x-auto min-w-0">
