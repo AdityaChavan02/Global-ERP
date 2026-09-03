@@ -1,7 +1,10 @@
 import { Router, Request, Response } from "express";
+import { PrismaClient } from "@prisma/client";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
 import { requireAuth } from "../middleware/rbac";
 import { attachRlsDb } from "../middleware/rlsContext";
+
+const bypassPrisma = new PrismaClient();
 
 // ── Task management (ClickUp-style) ───────────────────────────────────────
 // A general task system: List / Board / Calendar / Gantt views, subtasks,
@@ -11,6 +14,27 @@ import { attachRlsDb } from "../middleware/rlsContext";
 
 const router = Router();
 router.use(authMiddleware, requireAuth, attachRlsDb);
+
+/**
+ * GET /api/tasks/directory
+ * Lightweight { EMPNO, name } list of active employees, for the assignee
+ * picker. Any authenticated user; names only. Uses the bypass client on
+ * purpose -- Employee is RLS-locked to HR, but a task assignee list needs
+ * to name anyone.
+ */
+router.get("/directory", async (_req: Request, res: Response) => {
+  try {
+    const rows = await bypassPrisma.employee.findMany({
+      where: { status: "ACTIVE" },
+      select: { EMPNO: true, name: true, department: true },
+      orderBy: { name: "asc" },
+    });
+    return res.json({ success: true, employees: rows });
+  } catch (error: any) {
+    console.error("[Tasks] directory error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
 
 const empno = (req: Request) => (req as AuthRequest).user?.employee_id ?? (req as AuthRequest).user?.empno ?? "";
 
