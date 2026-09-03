@@ -100,7 +100,29 @@ export const recruitmentApi = {
       `/recruitment/candidates/${id}/start-onboarding`, j(body),
     ),
   stats: () => request<{ success: boolean; stats: RecruitmentStats }>(`/recruitment/stats`),
+  listSubmissions: (params: { formType?: string; status?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.formType) qs.set("formType", params.formType);
+    if (params.status) qs.set("status", params.status);
+    return request<{ success: boolean; submissions: FormSubmissionLogRow[] }>(
+      `/recruitment/submissions${qs.toString() ? `?${qs}` : ""}`,
+    );
+  },
 };
+
+export interface FormSubmissionLogRow {
+  id: string;
+  candidateId: string;
+  candidateName: string;
+  positionTitle: string;
+  formType: "interview_application" | "interview_feedback";
+  roundNumber: number | null;
+  recipientEmail: string;
+  recipientName: string | null;
+  status: "Sent" | "Opened" | "Submitted" | "Expired";
+  sentAt: string;
+  submittedAt: string | null;
+}
 
 // Public (candidate / interviewer) token form
 export const publicRecruitmentFormApi = {

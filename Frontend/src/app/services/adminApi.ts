@@ -112,13 +112,23 @@ export function getOnboardingSubmissionById(id: string): Promise<OnboardingSubmi
 }
 
 // Admin approves candidate, assigns EMPNO, and creates Master Employee
-export function approveOnboardingForm(submissionId: string, EMPNO: string): Promise<{
+export function approveOnboardingForm(
+  submissionId: string,
+  EMPNO: string,
+  opts?: { systemRole?: string; loginEmail?: string },
+): Promise<{
   message: string;
   employee: EmployeeData;
+  login?: { email: string; role: string; tempPassword: string } | null;
 }> {
   return request('/employee/approve', {
     method: 'POST',
-    body: JSON.stringify({ submissionId, EMPNO }),
+    body: JSON.stringify({
+      submissionId,
+      EMPNO,
+      ...(opts?.systemRole ? { systemRole: opts.systemRole } : {}),
+      ...(opts?.loginEmail ? { loginEmail: opts.loginEmail } : {}),
+    }),
   });
 }
 

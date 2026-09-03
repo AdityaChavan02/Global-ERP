@@ -15,6 +15,7 @@ import {
   RecruitmentCandidate,
   RecruitmentStats,
   CandidateStage,
+  FormSubmissionLogRow,
 } from "../../services/recruitmentApi";
 
 const STAGES: CandidateStage[] = [
@@ -54,6 +55,7 @@ export default function RecruitmentTracker() {
   const [stageFilter, setStageFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useState<"pipeline" | "forms">("pipeline");
 
   const [addOpen, setAddOpen] = useState(false);
 
@@ -129,6 +131,22 @@ export default function RecruitmentTracker() {
           </div>
         </div>
 
+        <div className="flex w-fit rounded-field border border-border bg-muted/40 p-0.5 text-caption">
+          {(["pipeline", "forms"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              className={`px-3 py-1 rounded-[calc(var(--radius-field)-2px)] transition-colors ${
+                view === v ? "bg-card text-foreground shadow-flat font-medium" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {v === "pipeline" ? "Pipeline" : "Forms log"}
+            </button>
+          ))}
+        </div>
+
+        {view === "pipeline" && (
         <div className="flex flex-wrap items-center gap-2">
           <Select value={stageFilter} onValueChange={setStageFilter}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -144,11 +162,13 @@ export default function RecruitmentTracker() {
             className="w-72"
           />
         </div>
+        )}
 
         {error && (
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
         )}
 
+        {view === "forms" ? <FormsLog /> : (
         <div className="bg-card border border-border rounded-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-caption">
@@ -214,8 +234,9 @@ export default function RecruitmentTracker() {
             </table>
           </div>
         </div>
+        )}
 
-        {selected && (
+        {view === "pipeline" && selected && (
           <CandidateDetail
             key={selected.id}
             candidate={selected}
@@ -232,6 +253,84 @@ export default function RecruitmentTracker() {
         onCreated={(c) => { patchLocal(c); setSelectedId(c.id); fetchAll(true); }}
       />
     </PageContainer>
+  );
+}
+
+/* ── forms log ────────────────────────────────────────────────────────────── */
+
+function FormsLog() {
+  const [rows, setRows] = useState<FormSubmissionLogRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [typeFilter, setTypeFilter] = useState("All");
+
+  useEffect(() => {
+    let alive = true;
+    recruitmentApi.listSubmissions()
+      .then((r) => { if (alive && r.success) setRows(r.submissions); })
+      .catch(() => {})
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+
+  const shown = typeFilter === "All" ? rows : rows.filter((r) => r.formType === typeFilter);
+  const label = (t: string) => (t === "interview_application" ? "Application" : "Feedback");
+  const statusVariant = (s: string) =>
+    s === "Submitted" ? "success" : s === "Opened" ? "warning" : s === "Expired" ? "critical" : "secondary";
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="All">All forms</SelectItem>
+            <SelectItem value="interview_application">Application forms</SelectItem>
+            <SelectItem value="interview_feedback">Feedback forms</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="bg-card border border-border rounded-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-caption">
+            <thead>
+              <tr className="bg-muted/60 text-overline text-muted-foreground">
+                <th className="text-left font-medium px-3 py-2">Form</th>
+                <th className="text-left font-medium px-3 py-2">Candidate</th>
+                <th className="text-left font-medium px-3 py-2">Sent to</th>
+                <th className="text-left font-medium px-3 py-2">Status</th>
+                <th className="text-left font-medium px-3 py-2">Sent</th>
+                <th className="text-left font-medium px-3 py-2">Submitted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading.</td></tr>
+              ) : shown.length === 0 ? (
+                <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No forms sent yet.</td></tr>
+              ) : (
+                shown.map((r) => (
+                  <tr key={r.id} className="border-t border-border">
+                    <td className="px-3 py-2">
+                      {label(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span className="text-foreground">{r.candidateName}</span>
+                      <span className="text-muted-foreground"> · {r.positionTitle}</span>
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.recipientName || r.recipientEmail}</td>
+                    <td className="px-3 py-2"><Badge variant={statusVariant(r.status)}>{r.status}</Badge></td>
+                    <td className="px-3 py-2 text-muted-foreground tabular">{new Date(r.sentAt).toLocaleDateString()}</td>
+                    <td className="px-3 py-2 text-muted-foreground tabular">
+                      {r.submittedAt ? new Date(r.submittedAt).toLocaleDateString() : "-"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }
 

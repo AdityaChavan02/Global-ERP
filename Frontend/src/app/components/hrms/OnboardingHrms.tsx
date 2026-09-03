@@ -63,6 +63,11 @@ export default function OnboardingHrms() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
 
+  // System Role: set before approving to also create the employee's login.
+  const [approveRole, setApproveRole] = useState("");
+  const [approveLoginEmail, setApproveLoginEmail] = useState("");
+  const [createdLogin, setCreatedLogin] = useState<{ email: string; role: string; tempPassword: string } | null>(null);
+
   const fetchOnboardingPage = async (page: number, limit: number, search?: string) => {
     setOnboardingLoading(true);
     try {
@@ -239,7 +244,16 @@ export default function OnboardingHrms() {
     try {
       const empNo = storedForm.employeeNumber || `EMP-${Date.now()}`;
       await submitOnboardingFormToBackend(activeSubmission.id, storedForm);
-      await approveOnboardingForm(activeSubmission.id, empNo);
+      const approveRes = await approveOnboardingForm(activeSubmission.id, empNo, {
+        systemRole: approveRole || undefined,
+        loginEmail: approveLoginEmail.trim() || undefined,
+      });
+      if (approveRes.login) {
+        setCreatedLogin(approveRes.login);
+        notify.success(`Login created for ${approveRes.login.email}.`);
+        setApproveRole("");
+        setApproveLoginEmail("");
+      }
       await loadOnboardingData();
       setReviewOpen(false);
       try {
@@ -504,8 +518,24 @@ export default function OnboardingHrms() {
           )}
         </div>
 
+        {createdLogin && (
+          <div className="bg-good-soft border border-good/30 rounded-card p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-good">
+              <span className="font-bold">Login created</span> for {createdLogin.email} as {createdLogin.role}.
+              Temporary password: <span className="font-mono font-bold select-all">{createdLogin.tempPassword}</span>.
+              Share it securely; it is shown only once.
+            </div>
+            <button
+              onClick={() => setCreatedLogin(null)}
+              className="text-xs font-semibold text-good underline cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <div className="bg-card border border-border rounded-card overflow-hidden">
-          <div className="p-4 border-b border-border">
+          <div className="p-4 border-b border-border flex flex-wrap items-end gap-4">
             <div className="w-full md:w-80">
               <label className="block text-xs font-semibold text-muted-foreground mb-1">Search Candidate ID</label>
               <input
@@ -516,6 +546,36 @@ export default function OnboardingHrms() {
                 className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
               />
             </div>
+
+            <div className="w-full md:w-52">
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">System role (login)</label>
+              <select
+                value={approveRole}
+                onChange={(e) => setApproveRole(e.target.value)}
+                className="w-full px-3 py-2 border border-border rounded-field text-sm bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="">No login</option>
+                <option value="JUNIOR">Junior</option>
+                <option value="TEAM_LEADER">Team Leader</option>
+                <option value="SENIOR_MANAGER">Senior Manager</option>
+                <option value="MANAGEMENT">Management</option>
+                <option value="HR">HR</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+            <div className="w-full md:w-64">
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">Login email (optional)</label>
+              <input
+                type="email"
+                value={approveLoginEmail}
+                onChange={(e) => setApproveLoginEmail(e.target.value)}
+                placeholder="Defaults to the onboarding email"
+                className="w-full px-3 py-2 border border-border rounded-field text-sm bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+            <p className="w-full text-xs text-muted-foreground">
+              Set a role here before you Review and approve a candidate to also create their login.
+            </p>
           </div>
           <div className="overflow-x-auto min-w-0">
             <table className="w-full text-sm">

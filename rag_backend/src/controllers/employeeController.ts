@@ -6,6 +6,9 @@ import { AuthRequest } from "../middleware/authMiddleware";
 import { HrmsRequest, getEmployeeAccessLevel, isHrDepartmentUser, isAdminDepartmentUser } from "../middleware/rbac";
 import { maskEmployeePii, maskAadhaar, maskPan } from "../utils/piiMask";
 import { toCsv } from "../utils/csvExport";
+import { resolveDepartmentId } from "../utils/departments";
+import * as bcrypt from "bcrypt";
+import crypto from "crypto";
 
 const EMPLOYEE_BASIC_FIELDS = {
     EMPNO: true,
@@ -136,10 +139,17 @@ export const getOnboardingSubmissionById = async (req: Request, res: Response) =
 // Admin reviews, provides EMPNO, and promotes candidate to Master Employee table
 export const approveOnboarding = async (req: AuthRequest, res: Response) => {
   try {
-    const { submissionId, EMPNO } = req.body;
+    const { submissionId, EMPNO, systemRole, loginEmail } = req.body as {
+      submissionId?: string; EMPNO?: string; systemRole?: string; loginEmail?: string;
+    };
 
     if (!submissionId || !EMPNO) {
       return res.status(400).json({ message: "submissionId and EMPNO are required." });
+    }
+
+    const VALID_ROLES = ["JUNIOR", "TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "HR", "ADMIN"];
+    if (systemRole && !VALID_ROLES.includes(systemRole)) {
+      return res.status(400).json({ message: `systemRole must be one of ${VALID_ROLES.join(", ")}.` });
     }
 
     // Check if the EMPNO is already in use
@@ -268,19 +278,48 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
       data: { status: "Approved" },
     });
 
+    // Optionally provision a login. Users were previously only created by
+    // seed scripts; when HR picks a System Role at approval time we create
+    // the User here with a one-time temporary password returned to HR.
+    let loginResult: { email: string; role: string; tempPassword: string } | null = null;
+    if (systemRole) {
+      const email = (loginEmail || form.presentEmail || submission.email || "").trim().toLowerCase();
+      if (!email) {
+        return res.status(400).json({ message: "A login email is required to create the system role." });
+      }
+      const emailTaken = await prisma.user.findUnique({ where: { email } });
+      if (emailTaken) {
+        return res.status(400).json({ message: `A login already exists for '${email}'.` });
+      }
+      const tempPassword = crypto.randomBytes(9).toString("base64url");
+      await prisma.user.create({
+        data: {
+          employee_id: EMPNO,
+          department_id: resolveDepartmentId(form.department || submission.department),
+          username: form.name || submission.name,
+          email,
+          password_hash: await bcrypt.hash(tempPassword, 10),
+          role: systemRole as Role,
+        },
+      });
+      loginResult = { email, role: systemRole, tempPassword };
+    }
+
     await AuditService.logAction({
       userId: req.user?.id,
       action: "Approved Employee Onboarding",
       moduleName: "EmployeeMaster",
       recordId: EMPNO,
-      newValue: newEmployee,
+      newValue: { employee: newEmployee, loginCreated: !!loginResult, role: loginResult?.role },
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
     });
 
     return res.status(200).json({
-      message: `Candidate approved successfully. Employee created with EMPNO '${EMPNO}'.`,
+      message: `Candidate approved successfully. Employee created with EMPNO '${EMPNO}'.`
+        + (loginResult ? ` Login created for ${loginResult.email}.` : ""),
       employee: newEmployee,
+      login: loginResult,
     });
   } catch (error) {
     console.error("Approve onboarding error:", error);

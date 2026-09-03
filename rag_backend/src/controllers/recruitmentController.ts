@@ -378,6 +378,49 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
   }
 };
 
+/**
+ * GET /api/recruitment/submissions?formType=&status=
+ * Flat log of every emitted interview form, newest first, with the
+ * candidate's name and (for feedback) the round number attached.
+ */
+export const listFormSubmissions = async (req: AuthRequest, res: Response) => {
+  try {
+    const { formType, status } = req.query as { formType?: string; status?: string };
+    const where: any = {};
+    if (formType) where.formType = formType;
+    if (status) where.status = status;
+    const rows = await db(req).recruitmentFormSubmission.findMany({
+      where,
+      orderBy: { sentAt: "desc" },
+      include: { candidate: { select: { id: true, name: true, positionTitle: true } } },
+    });
+    const roundIds = rows.map((r) => r.roundId).filter(Boolean) as string[];
+    const rounds = roundIds.length
+      ? await db(req).interviewRound.findMany({ where: { id: { in: roundIds } }, select: { id: true, roundNumber: true } })
+      : [];
+    const roundNo = new Map(rounds.map((r) => [r.id, r.roundNumber]));
+    return res.json({
+      success: true,
+      submissions: rows.map((r) => ({
+        id: r.id,
+        candidateId: r.candidateId,
+        candidateName: r.candidate.name,
+        positionTitle: r.candidate.positionTitle,
+        formType: r.formType,
+        roundNumber: r.roundId ? roundNo.get(r.roundId) ?? null : null,
+        recipientEmail: r.recipientEmail,
+        recipientName: r.recipientName,
+        status: r.status,
+        sentAt: r.sentAt,
+        submittedAt: r.submittedAt,
+      })),
+    });
+  } catch (error: any) {
+    console.error("[Recruitment] submissions error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 /** GET /api/recruitment/stats */
 export const getRecruitmentStats = async (req: AuthRequest, res: Response) => {
   try {
