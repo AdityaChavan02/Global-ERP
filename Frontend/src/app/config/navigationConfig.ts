@@ -119,6 +119,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHr },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHr },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHr },
+      { id: "hr-it-asset", label: "IT Asset Issuance", path: "/hrms/it-assets", icon: Laptop, visible: isHr },
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHr },
     ]
   },
@@ -126,9 +127,12 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-exit-group",
     label: "Exit Process",
     items: [
+      { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: ClipboardList, visible: isHr },
       { id: "hr-exit-clearance", label: "Exit Clearance", path: "/hrms/exit", icon: UserMinus, visible: isHr },
+      { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: FileText, visible: isHr },
+      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: ShieldCheck, visible: isHr },
+      { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: DollarSign, visible: isHr },
       { id: "hr-exit-feedback", label: "Exit Feedback", path: "/hrms/exit-feedback", icon: MessageSquare, visible: isHr },
-      { id: "hr-it-asset", label: "IT Asset Clearance", path: "/hrms/it-assets", icon: Laptop, visible: isHr },
     ]
   }
 ];

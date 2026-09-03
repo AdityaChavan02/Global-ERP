@@ -1,4 +1,4 @@
-# RLS scoping taxonomy — all 86 tables
+# RLS scoping taxonomy — all 87 tables
 
 Phase 3 of the project-centric RBAC rollout. This is the design input for
 the policy generator (`prisma/rls/generate.ts`). Nothing here touches the
@@ -158,6 +158,7 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `NominationSubmission` | 16 | E | req.db | HR only |
 | `ExitClearance` | ? | E | req.db | self read / HR |
 | `ExitFeedback` | ? | E | req.db | self insert / HR |
+| `exit_cases` | new | E | req.db | HR only; umbrella exit record (JSON slices) |
 | `AssetAssignment` | 3 | E | req.db | self read / Admin-dept manage |
 | `ITAssetDetail` | 3 | E | req.db | via parent assignment |
 | `OfferLetter` | ? | E | req.db | HR only |
@@ -198,7 +199,7 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `VendorAssetRecord` | 1 | E | req.db | Admin-dept asset tracking |
 | `GeneralAssetDetail` | 1 | E | req.db | via parent |
 
-Count: 86 tables (85 models + `_prisma_migrations`).
+Count: 87 tables (86 models + `_prisma_migrations`).
 
 ---
 
