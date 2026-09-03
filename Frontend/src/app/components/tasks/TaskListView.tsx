@@ -4,13 +4,13 @@ import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger} from "../ui/select";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue, initials } from "./taskMeta";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue, initials, hashColor } from "./taskMeta";
 
 function DueLabel({ iso }: { iso: string | null }) {
   const r = relativeDue(iso);
   if (!r) return <span className="text-muted-foreground/40">-</span>;
   return (
-    <span className={r.tone === "over" ? "text-crit" : r.tone === "soon" ? "text-good" : "text-muted-foreground"}>
+    <span className={r.tone === "over" ? "text-red-500 font-medium" : r.tone === "soon" ? "text-amber-500" : "text-muted-foreground"}>
       {r.label}
     </span>
   );
@@ -20,12 +20,14 @@ function AssigneeStack({ ids, dir }: { ids: string[]; dir: Map<string, string> }
   if (ids.length === 0) return <span className="text-muted-foreground/30 text-caption">-</span>;
   return (
     <div className="flex -space-x-1.5">
-      {ids.slice(0, 3).map((e) => (
-        <span key={e} title={dir.get(e) ?? e} className="h-5 w-5 rounded-full bg-primary/10 text-primary text-overline flex items-center justify-center ring-1 ring-card">
-          {initials(dir.get(e) ?? e)}
+      {ids.slice(0, 3).map((e) => {
+        const name = dir.get(e) ?? e;
+        return (
+        <span key={e} title={name} className={`h-7 w-7 rounded-full text-overline flex items-center justify-center ring-2 ring-card ${hashColor(name)}`}>
+          {initials(name)}
         </span>
-      ))}
-      {ids.length > 3 && <span className="h-5 w-5 rounded-full bg-muted text-muted-foreground text-overline flex items-center justify-center ring-1 ring-card">+{ids.length - 3}</span>}
+      )})}
+      {ids.length > 3 && <span className="h-7 w-7 rounded-full bg-muted text-muted-foreground text-overline flex items-center justify-center ring-2 ring-card">+{ids.length - 3}</span>}
     </div>
   );
 }
@@ -96,20 +98,30 @@ function Row({
         <div><DueLabel iso={task.dueDate} /></div>
         <div>
           {task.priority !== "NONE" ? (
-            <span className={`inline-flex items-center gap-1 ${PRIORITY_META[task.priority].className}`}>
-              <Flag className="w-3 h-3" /> {PRIORITY_META[task.priority].label}
+            <span className={`inline-flex items-center gap-1 ${PRIORITY_META[task.priority].flagColor}`}>
+              <Flag className="w-3.5 h-3.5" fill="currentColor" /> {PRIORITY_META[task.priority].label}
             </span>
           ) : (
-            <Flag className="w-3 h-3 text-muted-foreground/25" />
+            <Flag className="w-3 h-3 text-gray-300" />
           )}
         </div>
         <div>
           <Select value={task.status} onValueChange={(v) => onPatch(task.id, { status: v as TaskStatus })}>
             <SelectTrigger className="h-6 border-0 bg-transparent px-1 shadow-none hover:bg-muted [&>svg]:hidden w-fit">
-              <Badge variant={STATUS_META[task.status].variant}>{STATUS_META[task.status].label}</Badge>
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_META[task.status].bg} ${STATUS_META[task.status].text}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${task.status === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                {STATUS_META[task.status].label}
+              </span>
             </SelectTrigger>
             <SelectContent>
-              {STATUS_ORDER.map((s) => <SelectItem key={s} value={s}>{STATUS_META[s].label}</SelectItem>)}
+              {STATUS_ORDER.map((s) => (
+                <SelectItem key={s} value={s}>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${s === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                    {STATUS_META[s].label}
+                  </span>
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -204,7 +216,10 @@ export default function TaskListView({
               className="w-full flex items-center gap-2 px-3 py-2 bg-muted/40 border-b border-border text-label text-foreground"
             >
               {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              <Badge variant={STATUS_META[s].variant}>{STATUS_META[s].label}</Badge>
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${s === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                {STATUS_META[s].label}
+              </span>
               <span className="text-muted-foreground text-caption">{rows.length}</span>
             </button>
             {!collapsed && (

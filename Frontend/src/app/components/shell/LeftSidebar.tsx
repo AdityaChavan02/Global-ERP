@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ChevronDown, Users as HrIcon, UserCircle, PanelLeftClose, PanelLeftOpen, Building2 } from "lucide-react";
 import {
@@ -20,6 +20,7 @@ import { useTheme } from "../../../theme/use-theme";
 
 function NavButton({ item, isActive, collapsed, onClick }: { item: NavItem; isActive: boolean; collapsed: boolean; onClick: () => void }) {
   const Icon = item.icon;
+  const iconColor = item.color;
   return (
     <SidebarMenuButton
       data-active={isActive}
@@ -31,7 +32,13 @@ function NavButton({ item, isActive, collapsed, onClick }: { item: NavItem; isAc
           : "text-sidebar-foreground hover:bg-sidebar-accent"
       }`}
     >
-      <Icon size={16} />
+      {iconColor ? (
+        <span className={`w-6 h-6 rounded-md ${iconColor} flex items-center justify-center shrink-0`}>
+          <Icon size={13} className="text-white" />
+        </span>
+      ) : (
+        <Icon size={16} />
+      )}
       {!collapsed && <span>{item.label}</span>}
     </SidebarMenuButton>
   );
@@ -40,6 +47,7 @@ function NavButton({ item, isActive, collapsed, onClick }: { item: NavItem; isAc
 function CollapsibleNavGroup({
   label,
   icon: GroupIcon,
+  iconColor,
   items,
   activePath,
   collapsed,
@@ -48,6 +56,7 @@ function CollapsibleNavGroup({
 }: {
   label: string;
   icon: NavItem["icon"];
+  iconColor?: string;
   items: NavItem[];
   activePath: string;
   collapsed: boolean;
@@ -79,7 +88,13 @@ function CollapsibleNavGroup({
                       : "text-sidebar-foreground hover:bg-sidebar-accent"
                   }`}
                 >
-                  <GroupIcon size={16} />
+                  {iconColor ? (
+                    <span className={`w-6 h-6 rounded-md ${iconColor} flex items-center justify-center shrink-0`}>
+                      <GroupIcon size={13} className="text-white" />
+                    </span>
+                  ) : (
+                    <GroupIcon size={16} />
+                  )}
                   {!collapsed && (
                     <>
                       <span>{label}</span>
@@ -110,6 +125,7 @@ function CollapsibleNavGroup({
 function NestedCollapsibleNavGroup({
   label,
   icon: GroupIcon,
+  iconColor,
   groups,
   activePath,
   collapsed,
@@ -118,6 +134,7 @@ function NestedCollapsibleNavGroup({
 }: {
   label: string;
   icon: NavItem["icon"];
+  iconColor?: string;
   groups: NavGroup[];
   activePath: string;
   collapsed: boolean;
@@ -149,7 +166,13 @@ function NestedCollapsibleNavGroup({
                       : "text-sidebar-foreground hover:bg-sidebar-accent"
                   }`}
                 >
-                  <GroupIcon size={16} />
+                  {iconColor ? (
+                    <span className={`w-6 h-6 rounded-md ${iconColor} flex items-center justify-center shrink-0`}>
+                      <GroupIcon size={13} className="text-white" />
+                    </span>
+                  ) : (
+                    <GroupIcon size={16} />
+                  )}
                   {!collapsed && (
                     <>
                       <span>{label}</span>
@@ -192,6 +215,12 @@ export default function LeftSidebar() {
   const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [collapsed, setCollapsed] = useState(false);
 
+  useEffect(() => {
+    if (location.pathname === "/chat") {
+      setCollapsed(true);
+    }
+  }, [location.pathname]);
+
   const overview = visibleItems(OVERVIEW_ITEMS, user);
   const department = visibleItems(DEPARTMENT_ITEMS, user);
   const hrManagementGroups = HR_MANAGEMENT_GROUPS.map((group) => ({
@@ -214,10 +243,10 @@ export default function LeftSidebar() {
         collapsed ? "w-16" : "w-64"
       }`}
     >
-      <div className={`h-16 shrink-0 border-b border-sidebar-border flex items-center ${collapsed ? "justify-center px-2" : "justify-between px-4"}`}>
+      <div className={`h-12 shrink-0 border-b border-sidebar-border flex items-center ${collapsed ? "justify-center px-2" : "justify-between px-4"}`}>
         {!collapsed && (
           <button onClick={() => navigate("/dashboard")} className="flex items-center shrink-0 min-w-0">
-            <img src={isDark ? logoDark : logo} alt="Global-ERP" className="h-8 w-auto" />
+            <img src={isDark ? logoDark : logo} alt="Global-ERP" className="h-6 w-auto" />
           </button>
         )}
         <button
@@ -266,6 +295,7 @@ export default function LeftSidebar() {
           <NestedCollapsibleNavGroup
             label="HR Management"
             icon={HrIcon}
+            iconColor="bg-rose-500"
             groups={hrManagementGroups}
             activePath={location.pathname}
             collapsed={collapsed}
@@ -278,6 +308,7 @@ export default function LeftSidebar() {
           <CollapsibleNavGroup
             label="Finance Portal"
             icon={Building2}
+            iconColor="bg-teal-500"
             items={financeItems}
             activePath={location.pathname}
             collapsed={collapsed}
@@ -289,6 +320,7 @@ export default function LeftSidebar() {
         <CollapsibleNavGroup
           label="My HR"
           icon={UserCircle}
+          iconColor="bg-amber-500"
           items={myHrItems}
           activePath={location.pathname}
           collapsed={collapsed}

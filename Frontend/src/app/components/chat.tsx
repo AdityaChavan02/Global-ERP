@@ -2633,11 +2633,10 @@ export default function Chat({ variant = "page" }: ChatProps) {
       {/* ════════ MAIN PANEL ════════ */}
       <div className="flex-1 flex flex-col min-w-0 bg-background">
         {variant === "page" && (
-        <header className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <header className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
-            <img src={isDark ? logoDark : logo} alt="Company Logo" className="h-9 w-auto" />
-            <div className="relative flex items-center px-3 py-1.5 rounded-xl">
+            <div className="relative flex items-center px-2 py-1.5 rounded-xl">
               <span className="text-foreground font-semibold" style={{ fontFamily: "Montserrat, sans-serif", fontSize: "1rem" }}>{departmentLabel}</span>
             </div>
           </div>

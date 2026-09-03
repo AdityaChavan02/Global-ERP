@@ -1,5 +1,7 @@
 import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useMemo, useEffect } from "react";
+import { tasksApi, Task } from '../../services/tasksApi';
+import { STATUS_META, PRIORITY_META, initials, relativeDue, isOverdue } from '../tasks/taskMeta';
 import {
   Building2,
   Eye,
@@ -278,6 +280,35 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
 
 export default function PMGDashboard() {
   const [activeTab, setActiveTab] = useState<WarRoomTab>("master-deliverables");
+  
+  // PMG Tasks state
+  const [pmgTasks, setPmgTasks] = useState<Task[]>([]);
+  useEffect(() => {
+    tasksApi.list({ scope: 'all' }).then(r => setPmgTasks(r.tasks ?? [])).catch(() => {});
+  }, []);
+
+  const overdueTasks = useMemo(() => {
+    return pmgTasks.filter(t => t.dueDate && isOverdue(t.dueDate) && t.status !== 'COMPLETE');
+  }, [pmgTasks]);
+
+  const thisWeekTasks = useMemo(() => {
+    const nextWeek = new Date();
+    nextWeek.setDate(nextWeek.getDate() + 7);
+    return pmgTasks.filter(t => t.dueDate && !isOverdue(t.dueDate) && new Date(t.dueDate) <= nextWeek && t.status !== 'COMPLETE');
+  }, [pmgTasks]);
+
+  const dueTasksList = useMemo(() => {
+    return [...overdueTasks, ...thisWeekTasks].slice(0, 10);
+  }, [overdueTasks, thisWeekTasks]);
+
+  const unassignedCount = useMemo(() => pmgTasks.filter(t => !t.assigneeId).length, [pmgTasks]);
+  const inProgressCount = useMemo(() => pmgTasks.filter(t => t.status === 'IN_PROGRESS').length, [pmgTasks]);
+  const completedCount = useMemo(() => pmgTasks.filter(t => t.status === 'COMPLETE').length, [pmgTasks]);
+
+  const latestActivity = useMemo(() => {
+    return [...pmgTasks].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 5);
+  }, [pmgTasks]);
+
   // Delivery Plan tab: one matrix, horizon chosen here (was 3 separate tabs).
   const [planHorizon, setPlanHorizon] = useState<"90day" | "30day" | "weekly">("90day");
   const [searchQuery, setSearchQuery] = useState("");
@@ -1556,6 +1587,121 @@ const generatePresentation = async () => {
       {/* ── WAR ROOM MAIN CONTENT AREA ── */}
       <main className="flex-1 overflow-x-hidden p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto space-y-6">
+
+          {/* PMG Tasks Overview Section */}
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="bg-card rounded-xl border border-border p-5">
+              <div className="text-sm text-muted-foreground">Unassigned</div>
+              <div className="text-3xl font-bold text-foreground mt-1">{unassignedCount}</div>
+              <div className="text-xs text-muted-foreground">tasks</div>
+            </div>
+            <div className="bg-card rounded-xl border border-border p-5">
+              <div className="text-sm text-muted-foreground">In Progress</div>
+              <div className="text-3xl font-bold text-foreground mt-1">{inProgressCount}</div>
+              <div className="text-xs text-muted-foreground">tasks</div>
+            </div>
+            <div className="bg-card rounded-xl border border-border p-5">
+              <div className="text-sm text-muted-foreground">Completed</div>
+              <div className="text-3xl font-bold text-foreground mt-1">{completedCount}</div>
+              <div className="text-xs text-muted-foreground">tasks</div>
+            </div>
+          </div>
+
+          <div className="flex flex-col lg:flex-row gap-6 mb-8">
+            <div className="lg:w-[70%]">
+              <Card className="p-5 h-full flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-lg flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-muted-foreground" />
+                    Tasks Due This Week or Overdue
+                  </h3>
+                  <Badge variant="secondary">{dueTasksList.length} Tasks</Badge>
+                </div>
+                <div className="flex-1 overflow-y-auto min-h-[300px] pr-2 space-y-3">
+                  {dueTasksList.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-10">
+                      <CheckCircle2 className="w-10 h-10 mb-2 opacity-20" />
+                      <p>All caught up!</p>
+                    </div>
+                  ) : (
+                    dueTasksList.map(task => {
+                      const overdue = task.dueDate ? isOverdue(task.dueDate) : false;
+                      const statusMeta = STATUS_META[task.status] || STATUS_META.TODO;
+                      const StatusIcon = statusMeta.icon;
+                      return (
+                        <div key={task.id} className="flex items-center gap-4 p-3 rounded-lg border border-border bg-background hover:border-primary/30 transition-colors">
+                          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary font-medium">
+                            {task.assigneeId ? initials(task.assigneeId) : '?'}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-sm font-medium text-foreground truncate">{task.title}</h4>
+                            <div className="flex items-center gap-3 mt-1 text-xs">
+                              {task.dueDate && (
+                                <span className={`flex items-center gap-1 ${overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
+                                  <Calendar className="w-3 h-3" />
+                                  {relativeDue(task.dueDate)}
+                                </span>
+                              )}
+                              {task.priority && (
+                                <span className={`flex items-center gap-1 ${PRIORITY_META[task.priority]?.color || ''}`}>
+                                  <AlertTriangle className="w-3 h-3" />
+                                  {PRIORITY_META[task.priority]?.label || task.priority}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex-shrink-0">
+                            <Badge variant="outline" className={`${statusMeta.color} bg-background`}>
+                              <StatusIcon className="w-3 h-3 mr-1" />
+                              {statusMeta.label}
+                            </Badge>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </Card>
+            </div>
+
+            <div className="lg:w-[30%]">
+              <Card className="p-5 h-full flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-lg flex items-center gap-2">
+                    <Radio className="w-5 h-5 text-muted-foreground" />
+                    Latest Activity
+                  </h3>
+                </div>
+                <div className="flex-1 overflow-y-auto min-h-[300px] pr-2 space-y-4">
+                  {latestActivity.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-10">
+                      <p>No activity yet</p>
+                    </div>
+                  ) : (
+                    latestActivity.map(task => {
+                      const statusMeta = STATUS_META[task.status] || STATUS_META.TODO;
+                      const StatusIcon = statusMeta.icon;
+                      return (
+                        <div key={task.id} className="relative pl-6 pb-4 border-l border-border last:border-0 last:pb-0">
+                          <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full border-2 border-background bg-primary"></div>
+                          <div className="text-xs text-muted-foreground mb-1">
+                            {new Date(task.updatedAt).toLocaleDateString()}
+                          </div>
+                          <div className="text-sm font-medium text-foreground line-clamp-2">
+                            {task.title}
+                          </div>
+                          <div className="flex items-center gap-2 mt-2">
+                            <StatusIcon className={`w-3.5 h-3.5 ${statusMeta.color}`} />
+                            <span className="text-xs text-muted-foreground">{statusMeta.label}</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </Card>
+            </div>
+          </div>
 
           {/* 1. PROJECT OVERVIEW */}
           {activeTab === "master-deliverables" && (

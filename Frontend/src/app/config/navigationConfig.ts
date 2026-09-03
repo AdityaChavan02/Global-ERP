@@ -39,6 +39,7 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   visible: (user: CurrentUser | null) => boolean;
+  color?: string;
 }
 
 export interface NavGroup {
@@ -51,10 +52,10 @@ const always = () => true;
 
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
-  { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, visible: always },
-  { id: "ai-chat", label: "AI Chat", path: "/chat", icon: MessageSquare, visible: always },
-  { id: "tasks", label: "Open Tasks", path: "/tasks", icon: ListTodo, visible: always },
-  { id: "channels", label: "Channels", path: "/channels", icon: Hash, visible: always },
+  { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, visible: always, color: "bg-blue-500" },
+  { id: "ai-chat", label: "AI Chat", path: "/chat", icon: MessageSquare, visible: always, color: "bg-violet-500" },
+  { id: "tasks", label: "Open Tasks", path: "/tasks", icon: ListTodo, visible: always, color: "bg-emerald-500" },
+  { id: "channels", label: "Channels", path: "/channels", icon: Hash, visible: always, color: "bg-indigo-500" },
 ];
 
 // One department dashboard shows, matching the user's own department.

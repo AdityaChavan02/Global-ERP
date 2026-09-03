@@ -7,12 +7,12 @@ import { Textarea } from "../ui/textarea";
 import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, relativeDue } from "./taskMeta";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, relativeDue, hashColor } from "./taskMeta";
 import { getCurrentUser } from "../../utils/auth";
 
 function Avatar({ name }: { name: string }) {
   return (
-    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-overline">
+    <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-overline ${hashColor(name)}`}>
       {initials(name)}
     </span>
   );
@@ -186,20 +186,50 @@ export default function TaskDrawer({
           <div className="grid grid-cols-[110px_1fr] gap-y-3 gap-x-3 text-label items-center">
             <span className="text-muted-foreground">Status</span>
             <Select value={task.status} onValueChange={(v) => patch({ status: v as TaskStatus })}>
-              <SelectTrigger className="h-8 w-fit min-w-40"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-fit min-w-40 border-0 shadow-none focus:ring-0 px-0 hover:bg-transparent data-[state=open]:bg-transparent">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_META[task.status].bg} ${STATUS_META[task.status].text}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${task.status === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                  {STATUS_META[task.status].label}
+                </span>
+              </SelectTrigger>
               <SelectContent>
                 {STATUS_ORDER.map((s) => (
-                  <SelectItem key={s} value={s}>{STATUS_META[s].label}</SelectItem>
+                  <SelectItem key={s} value={s}>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${s === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                      {STATUS_META[s].label}
+                    </span>
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
             <span className="text-muted-foreground">Priority</span>
             <Select value={task.priority} onValueChange={(v) => patch({ priority: v as TaskPriority })}>
-              <SelectTrigger className="h-8 w-fit min-w-32"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-fit min-w-32 border-0 shadow-none focus:ring-0 px-0 hover:bg-transparent data-[state=open]:bg-transparent">
+                {task.priority !== "NONE" ? (
+                  <span className={`inline-flex items-center gap-1 ${PRIORITY_META[task.priority].flagColor}`}>
+                    <Flag className="w-3.5 h-3.5" fill="currentColor" /> {PRIORITY_META[task.priority].label}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-gray-300">
+                    <Flag className="w-3.5 h-3.5" /> None
+                  </span>
+                )}
+              </SelectTrigger>
               <SelectContent>
                 {PRIORITY_ORDER.map((p) => (
-                  <SelectItem key={p} value={p}>{PRIORITY_META[p].label}</SelectItem>
+                  <SelectItem key={p} value={p}>
+                    {p !== "NONE" ? (
+                      <span className={`inline-flex items-center gap-1 ${PRIORITY_META[p].flagColor}`}>
+                        <Flag className="w-3.5 h-3.5" fill="currentColor" /> {PRIORITY_META[p].label}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-gray-300">
+                        <Flag className="w-3.5 h-3.5" /> None
+                      </span>
+                    )}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -347,7 +377,7 @@ export default function TaskDrawer({
 
       {/* activity / comments - its own column inside the drawer (edit left, chat right) */}
       {task && (
-        <aside className="flex w-[300px] xl:w-[360px] shrink-0 border-l border-border flex-col bg-muted/20">
+        <aside className="flex w-[40%] min-w-[300px] shrink-0 border-l border-border flex-col bg-muted/20">
           <div className="px-4 py-3.5 border-b border-border text-overline text-muted-foreground flex items-center gap-1.5 shrink-0">
             <MessageSquare className="w-3.5 h-3.5" /> Activity
           </div>

@@ -6,7 +6,7 @@
   /* Light palette, tuned for legibility: a soft grey canvas so white cards
      and inputs separate cleanly, borders that are actually visible, and a
      secondary text colour that clears WCAG AA on every surface. */
-  --background: #f6f7f9;
+  --background: #f9f9f9;
   --foreground: #0f1521;
   --card: #ffffff;
   --card-foreground: #0f1521;
@@ -27,13 +27,13 @@
   --input-background: #ffffff;
   --ring: #010073;
   --radius: 0.75rem;
-  --sidebar: #eef0f3;
+  --sidebar: #ffffff;
   --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e2e5ea;
+  --sidebar-accent: #f3f4f6;
   --sidebar-accent-foreground: #0f1521;
-  --sidebar-border: #d3d8e0;
+  --sidebar-border: #e5e7eb;
   --sidebar-ring: #010073;
 }
 
@@ -175,7 +175,7 @@
   /* Force Light Mode for pre-login pages (Login, the external token forms).
      Mirrors the tuned :root light palette above. */
   .light {
-    --background: #f6f7f9;
+    --background: #f9f9f9;
     --foreground: #0f1521;
     --card: #ffffff;
     --card-foreground: #0f1521;
