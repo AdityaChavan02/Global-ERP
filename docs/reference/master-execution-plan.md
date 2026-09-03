@@ -114,8 +114,78 @@ handed to the user.
 - ⬜ `financeController.ts` raw-loop `$executeRaw` + runtime `ALTER TABLE`.
 - ⬜ `git gc --prune=now` post-LFS.
 
+## Block 5 — Collaboration + Task UX (new batch, 2026-09-03)
+
+Large. Needs product decisions before the big pieces start.
+
+### Task drawer (partly done)
+- ✅ **T.1** ResizableDrawer is non-modal now: no dim overlay, background
+  interactive, deep left shadow, `overscroll-contain` so panel scroll never
+  chains to the page; `size` prop (content / regular / wide ~58%);
+  TaskDrawer = wide. (`08b0db5`)
+- ⬜ **T.2** Rebuild the drawer body to the ClickUp layout: property rows
+  (Status / Assignees / Dates / Priority / Time estimate / Track time /
+  Tags), description, subtasks, Fields, and the Activity feed as a
+  right-hand column *inside* the drawer (edit left, chat right).
+- ⬜ **T.3** Checklist visible in every task view: a checklist icon by the
+  task name expands the items inline as sub-rows with the same columns.
+
+### Channels (Slack clone) — XL, decisions needed
+- ⬜ **CH.1** Sidebar item "Channels" under AI Chat. Schema: `channels`,
+  `channel_members`, `channel_messages`, `message_attachments`,
+  `message_reactions`. HOD/manager creates a channel (title, colour, icon,
+  members); everyone posts. DMs (1:1 and group). Full history. File upload
+  (reuse the R2 storage service).
+- ⬜ **CH.2** Composer: `@name` mention (autocomplete from the directory,
+  highlighted token) and `/` task reference (autocomplete from the
+  department's task list, renders as a task chip that links to the task).
+- ⬜ **CH.3** Notifications: when you are `@`-mentioned OR your task is
+  referenced, the task creator / mentioned user gets a bottom-right toast
+  (Windows-style); clicking it opens that task's drawer. Needs a
+  `notifications` feed + a delivery mechanism (poll every N s, or SSE).
+- ⬜ **CH.4** Manager message actions (three-dot menu): "Add as a task"
+  (into the manager's own task list), "Set reminder" (drawer form -> a
+  reminder record + a scheduled toast), "Flag for later" (into a "Just Do
+  It" list / a saved filter on the task list).
+- **Open decisions**: real-time transport (polling vs SSE vs websockets);
+  where messages live (new tables vs reuse `task_comments` shape);
+  retention; whether DMs are RLS-scoped per pair or app-enforced;
+  attachment size limits.
+
+### Modal -> drawer sweep (was item 24, expanded)
+- ⬜ **M.1** Every centred `<Dialog>` / `fixed inset-0` modal (~20 files)
+  becomes a right-side drawer; width follows content
+  (`size="content"` for short forms, `"regular"`/`"wide"` for long ones).
+  `EventDialog` stays a `<Dialog>`.
+
+### Employee provisioning (partly done)
+- ✅ **P.1** Company-email login generated at approval:
+  `<first>.<surname-initial>@company.in`, flipped on collision, numeric
+  suffix as fallback. Personal email carried through. (`08b0db5`)
+- ⬜ **P.2** Joining-day credential email: a scheduled job (extend
+  `scheduler.ts`) that, on `dateOfJoining`, emails the company email +
+  temp password to the joiner's personal address, and (optionally) forces a
+  password reset on first login.
+- ⬜ **P.3** Scope-based screen access on department assignment: confirm the
+  nav `visible()` predicates + route guards cover a fresh
+  JUNIOR-in-department correctly end to end (mostly there via RBAC; needs a
+  walkthrough).
+
+## Block 4 — lower priority (as capacity allows)
+
+- ⬜ Track A leftovers: `ExportDashboard` structural pass,
+  `VendorManagementDashboard`, `chat.tsx`, big statutory forms.
+- ⬜ Delete the `!important` dark-mode block from `theme.css` (last).
+- ⬜ Design C14 (inspections), C15 (materials), C16 (demo-code cleanup).
+- ⬜ `financeController.ts` raw-loop `$executeRaw` + runtime `ALTER TABLE`.
+- ⬜ `git gc --prune=now` post-LFS.
+- ⬜ PMG IA restructure (item 23): drop the War Room "Vendor Master Data"
+  tab, add "Master Deliverables" + "Vendor Master Data" as PMG sidebar
+  sub-items, PMG sidebar project search. FR-11.3.90.
+
 ## Nothing was dropped
 
-Every item from the session's status table (1-36) maps into a block above.
-Continuation-prompt items 2-9 are Block 3 (19-25). The UI fixes from the
-long message are Block 2. The HR modules from messages 3-5 are Block 1.
+Every item from every prompt maps into a block above. Continuation-prompt
+items 2-9 = Block 3. The long UI-fix message = Block 2. HR modules
+(messages 3-5) = Block 1. The task-drawer / Channels / provisioning batch
+(2026-09-03) = Block 5.
