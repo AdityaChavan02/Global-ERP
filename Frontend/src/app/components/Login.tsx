@@ -39,7 +39,7 @@ export default function Login() {
     return (
         <div className="light" style={{ colorScheme: 'light' }}>
             <div className="min-h-screen flex items-center justify-center bg-muted px-6 py-12">
-                <div className="w-full max-w-sm">
+                <div className="w-full max-w-[26rem]">
                     <div className="flex flex-col items-center mb-8">
                         <span
                             style={{
@@ -54,13 +54,13 @@ export default function Login() {
                         </span>
                     </div>
 
-                    <div className="bg-card rounded-card border border-border shadow-raised p-8">
+                    <div className="bg-card rounded-card border border-border shadow-raised px-8 py-10">
                         <div className="mb-6">
                             <h1 className="text-page-title text-foreground">Sign in</h1>
                             <p className="text-caption text-muted-foreground mt-1">Welcome back. Enter your details to continue.</p>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="space-y-5">
+                        <form onSubmit={handleSubmit} className="space-y-6">
                             {error && (
                                 <div className="bg-crit-soft border border-crit/20 text-crit px-3 py-2.5 rounded-field text-caption">
                                     {error}
