@@ -1,0 +1,123 @@
+import { request } from "./apiClient";
+
+export type CandidateStage =
+  | "Applied" | "Screening" | "Interviewing" | "Offer" | "Onboarding" | "Hired" | "Rejected" | "Withdrawn";
+
+export interface InterviewRound {
+  id: string;
+  candidateId: string;
+  roundNumber: number;
+  kind: string | null;
+  interviewerEmpno: string | null;
+  interviewerName: string | null;
+  interviewerEmail: string | null;
+  scheduledAt: string | null;
+  mode: string | null;
+  status: "Locked" | "Pending" | "Scheduled" | "Completed" | "Cleared" | "Rejected" | "Cancelled";
+  outcome: "Selected" | "Hold" | "Rejected" | null;
+  feedbackSubmissionId: string | null;
+}
+
+export interface RecruitmentFormSubmission {
+  id: string;
+  candidateId: string;
+  formType: "interview_application" | "interview_feedback";
+  roundId: string | null;
+  token: string;
+  recipientEmail: string;
+  recipientName: string | null;
+  status: "Sent" | "Opened" | "Submitted" | "Expired";
+  formData: Record<string, unknown> | null;
+  sentAt: string;
+  submittedAt: string | null;
+}
+
+export interface RecruitmentCandidate {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  positionTitle: string;
+  department: string | null;
+  source: string | null;
+  stage: CandidateStage;
+  expectedCtc: string | null;
+  offeredCtc: string | null;
+  notes: string | null;
+  onboardingCandidateId: string | null;
+  employeeId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  rounds: InterviewRound[];
+  submissions: RecruitmentFormSubmission[];
+}
+
+export interface RecruitmentStats {
+  byStage: { stage: string; count: number }[];
+  interviewsScheduled: number;
+  interviewsConducted: number;
+  applicationsSubmitted: number;
+  feedbackSubmitted: number;
+}
+
+const j = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
+
+export const recruitmentApi = {
+  listCandidates: (params: { stage?: string; search?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.stage && params.stage !== "All") qs.set("stage", params.stage);
+    if (params.search?.trim()) qs.set("search", params.search.trim());
+    return request<{ success: boolean; candidates: RecruitmentCandidate[] }>(
+      `/recruitment/candidates${qs.toString() ? `?${qs}` : ""}`,
+    );
+  },
+  getCandidate: (id: string) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}`),
+  createCandidate: (body: {
+    name: string; email: string; positionTitle: string;
+    department?: string; source?: string; phone?: string; expectedCtc?: string; notes?: string;
+  }) => request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates`, j(body)),
+  updateCandidate: (id: string, body: Partial<Pick<RecruitmentCandidate,
+    "name" | "email" | "phone" | "positionTitle" | "department" | "source" | "stage" | "expectedCtc" | "offeredCtc" | "notes">>) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}`, {
+      method: "PATCH", body: JSON.stringify(body),
+    }),
+  sendApplicationForm: (body: { candidateId?: string; name?: string; email?: string; positionTitle?: string; department?: string; source?: string }) =>
+    request<{ success: boolean; submission: RecruitmentFormSubmission; emailed: boolean; url: string; error?: string }>(
+      `/recruitment/candidates/application-form`, j(body),
+    ),
+  scheduleRound: (id: string, n: number, body: {
+    interviewerEmpno?: string; interviewerName?: string; interviewerEmail?: string; scheduledAt?: string; mode?: string;
+  }) => request<{ success: boolean; round: InterviewRound }>(`/recruitment/candidates/${id}/rounds/${n}/schedule`, j(body)),
+  setRoundOutcome: (id: string, n: number, outcome: "Selected" | "Hold" | "Rejected") =>
+    request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}/rounds/${n}/outcome`, j({ outcome })),
+  sendFeedbackForm: (id: string, n: number, body: { interviewerEmail?: string; interviewerName?: string }) =>
+    request<{ success: boolean; submission: RecruitmentFormSubmission; emailed: boolean; url: string; error?: string }>(
+      `/recruitment/candidates/${id}/rounds/${n}/feedback-form`, j(body),
+    ),
+  startOnboarding: (id: string, body: { offeredCtc?: string } = {}) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; candidatePortalUrl: string }>(
+      `/recruitment/candidates/${id}/start-onboarding`, j(body),
+    ),
+  stats: () => request<{ success: boolean; stats: RecruitmentStats }>(`/recruitment/stats`),
+};
+
+// Public (candidate / interviewer) token form
+export const publicRecruitmentFormApi = {
+  get: (token: string) =>
+    request<{
+      success: boolean;
+      form: {
+        formType: "interview_application" | "interview_feedback";
+        status: string;
+        roundNumber: number | null;
+        candidate: { name: string; email: string; positionTitle: string; department: string | null };
+        recipientName: string | null;
+        formData: Record<string, unknown> | null;
+        submittedAt: string | null;
+      };
+      error?: string;
+    }>(`/public/recruitment-form/${token}`),
+  submit: (token: string, formData: Record<string, unknown>) =>
+    request<{ success: boolean; error?: string }>(`/public/recruitment-form/${token}`, j({ formData })),
+};

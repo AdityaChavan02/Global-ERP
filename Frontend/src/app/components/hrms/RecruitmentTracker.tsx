@@ -1,0 +1,552 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock } from "lucide-react";
+import PageContainer from "../shell/PageContainer";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Badge } from "../ui/badge";
+import { DatePicker } from "../ui/date-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { notify } from "../ui/notify";
+import {
+  recruitmentApi,
+  RecruitmentCandidate,
+  RecruitmentStats,
+  CandidateStage,
+} from "../../services/recruitmentApi";
+
+const STAGES: CandidateStage[] = [
+  "Applied", "Screening", "Interviewing", "Offer", "Onboarding", "Hired", "Rejected", "Withdrawn",
+];
+const STAGE_VARIANT: Record<string, "default" | "secondary" | "success" | "warning" | "critical" | "outline"> = {
+  Applied: "secondary", Screening: "secondary", Interviewing: "warning",
+  Offer: "default", Onboarding: "default", Hired: "success",
+  Rejected: "critical", Withdrawn: "outline",
+};
+const SOURCES = ["Referral", "Job Portal", "Consultant", "Walk-in", "Other"];
+const MODES = ["In-person", "Video", "Phone"];
+const TOTAL_ROUNDS = 3;
+
+const roundBadge = (status: string) => {
+  switch (status) {
+    case "Cleared": return { variant: "success" as const, label: "Cleared" };
+    case "Rejected": return { variant: "critical" as const, label: "Rejected" };
+    case "Scheduled": return { variant: "warning" as const, label: "Scheduled" };
+    case "Completed": return { variant: "secondary" as const, label: "Done, pending" };
+    case "Pending": return { variant: "outline" as const, label: "To schedule" };
+    default: return { variant: "outline" as const, label: "Locked" };
+  }
+};
+
+const dt = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
+
+export default function RecruitmentTracker() {
+  const navigate = useNavigate();
+  const [candidates, setCandidates] = useState<RecruitmentCandidate[]>([]);
+  const [stats, setStats] = useState<RecruitmentStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [stageFilter, setStageFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [addOpen, setAddOpen] = useState(false);
+
+  const fetchAll = useCallback((silent: boolean) => {
+    if (silent) setRefreshing(true); else setLoading(true);
+    return Promise.all([
+      recruitmentApi.listCandidates({ stage: stageFilter, search }),
+      recruitmentApi.stats(),
+    ])
+      .then(([list, st]) => {
+        if (list?.success) setCandidates(list.candidates);
+        if (st?.success) setStats(st.stats);
+        setError(null);
+      })
+      .catch(() => setError("Could not load the recruitment pipeline."))
+      .finally(() => { setLoading(false); setRefreshing(false); });
+  }, [stageFilter, search]);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([recruitmentApi.listCandidates({ stage: stageFilter, search }), recruitmentApi.stats()])
+      .then(([list, st]) => {
+        if (!alive) return;
+        if (list?.success) setCandidates(list.candidates);
+        if (st?.success) setStats(st.stats);
+        setError(null);
+      })
+      .catch(() => { if (alive) setError("Could not load the recruitment pipeline."); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [stageFilter, search]);
+
+  /** Replace one candidate in place, no full refetch. */
+  const patchLocal = useCallback((c: RecruitmentCandidate) => {
+    setCandidates((prev) => {
+      const i = prev.findIndex((x) => x.id === c.id);
+      if (i === -1) return [c, ...prev];
+      const next = [...prev];
+      next[i] = c;
+      return next;
+    });
+  }, []);
+
+  const selected = useMemo(
+    () => candidates.find((c) => c.id === selectedId) ?? null,
+    [candidates, selectedId],
+  );
+
+  const stat = (label: string, value: number) => (
+    <div className="rounded-field border border-border bg-card px-3 py-2">
+      <div className="text-metric text-foreground tabular leading-none">{value}</div>
+      <div className="text-caption text-muted-foreground mt-0.5">{label}</div>
+    </div>
+  );
+
+  return (
+    <PageContainer title="Interview Tracker">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {stat("In pipeline", candidates.filter((c) => !["Hired", "Rejected", "Withdrawn"].includes(c.stage)).length)}
+            {stat("Interviews scheduled", stats?.interviewsScheduled ?? 0)}
+            {stat("Interviews conducted", stats?.interviewsConducted ?? 0)}
+            {stat("Applications in", stats?.applicationsSubmitted ?? 0)}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => fetchAll(true)} disabled={loading || refreshing}>
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            </Button>
+            <Button size="sm" onClick={() => setAddOpen(true)}>
+              <Plus className="w-3.5 h-3.5" /> Add candidate
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={stageFilter} onValueChange={setStageFilter}>
+            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All stages</SelectItem>
+              {STAGES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, email or position"
+            className="w-72"
+          />
+        </div>
+
+        {error && (
+          <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
+        )}
+
+        <div className="bg-card border border-border rounded-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-caption">
+              <thead>
+                <tr className="bg-muted/60 text-overline text-muted-foreground">
+                  <th className="text-left font-medium px-3 py-2">Candidate</th>
+                  <th className="text-left font-medium px-3 py-2">Department</th>
+                  <th className="text-left font-medium px-3 py-2">Stage</th>
+                  <th className="text-left font-medium px-3 py-2">Rounds</th>
+                  <th className="text-left font-medium px-3 py-2">Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">Loading pipeline.</td></tr>
+                ) : candidates.length === 0 ? (
+                  <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">
+                    No candidates yet. Add one, or send an interview application form.
+                  </td></tr>
+                ) : (
+                  candidates.map((c) => (
+                    <tr
+                      key={c.id}
+                      onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}
+                      className={`border-t border-border cursor-pointer transition-colors ${
+                        c.id === selectedId ? "bg-primary/5" : "hover:bg-muted/40"
+                      }`}
+                    >
+                      <td className="px-3 py-2">
+                        <div className="text-label text-foreground">{c.name}</div>
+                        <div className="text-caption text-muted-foreground">{c.positionTitle} · {c.email}</div>
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">{c.department || "-"}</td>
+                      <td className="px-3 py-2"><Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"}>{c.stage}</Badge></td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1">
+                          {c.rounds.map((r) => {
+                            const b = roundBadge(r.status);
+                            return (
+                              <span
+                                key={r.id}
+                                title={`Round ${r.roundNumber} (${r.kind}): ${b.label}`}
+                                className={`w-6 h-6 rounded-field grid place-items-center text-overline ${
+                                  b.variant === "success" ? "bg-good-soft text-good"
+                                    : b.variant === "critical" ? "bg-crit-soft text-crit"
+                                    : b.variant === "warning" ? "bg-warn-soft text-warn"
+                                    : "bg-muted text-muted-foreground"
+                                }`}
+                              >
+                                {r.status === "Locked" ? <Lock className="w-3 h-3" /> : r.roundNumber}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground tabular">
+                        {new Date(c.updatedAt).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {selected && (
+          <CandidateDetail
+            key={selected.id}
+            candidate={selected}
+            onPatch={patchLocal}
+            onRefreshStats={() => recruitmentApi.stats().then((s) => s?.success && setStats(s.stats))}
+            onOpenOffer={() => navigate("/hrms/offer-letters")}
+          />
+        )}
+      </div>
+
+      <AddCandidateDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        onCreated={(c) => { patchLocal(c); setSelectedId(c.id); fetchAll(true); }}
+      />
+    </PageContainer>
+  );
+}
+
+/* ── candidate detail + rounds ─────────────────────────────────────────────── */
+
+function CandidateDetail({
+  candidate, onPatch, onRefreshStats, onOpenOffer,
+}: {
+  candidate: RecruitmentCandidate;
+  onPatch: (c: RecruitmentCandidate) => void;
+  onRefreshStats: () => void;
+  onOpenOffer: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const allCleared = candidate.rounds.length === TOTAL_ROUNDS && candidate.rounds.every((r) => r.status === "Cleared");
+  const appSub = candidate.submissions.find((s) => s.formType === "interview_application");
+
+  const run = async (fn: () => Promise<{ success: boolean; candidate?: RecruitmentCandidate; error?: string }>, ok: string) => {
+    setBusy(true);
+    try {
+      const res = await fn();
+      if (res.success) {
+        if (res.candidate) onPatch(res.candidate);
+        onRefreshStats();
+        notify.success(ok);
+      } else {
+        notify.error(res.error || "That action was rejected.");
+      }
+    } catch {
+      notify.error("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendApplication = () =>
+    run(async () => {
+      const r = await recruitmentApi.sendApplicationForm({ candidateId: candidate.id });
+      const c = await recruitmentApi.getCandidate(candidate.id);
+      return { success: r.success && c.success, candidate: c.candidate, error: r.error };
+    }, "Interview application form sent.");
+
+  return (
+    <div className="bg-card border border-border rounded-card p-4 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-section text-foreground">{candidate.name}</div>
+          <div className="text-caption text-muted-foreground">
+            {candidate.positionTitle}{candidate.department ? ` · ${candidate.department}` : ""} · {candidate.email}
+            {candidate.phone ? ` · ${candidate.phone}` : ""}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={sendApplication} disabled={busy}>
+            <Send className="w-3.5 h-3.5" />
+            {appSub ? "Resend application form" : "Send application form"}
+          </Button>
+          {appSub && (
+            <Badge variant={appSub.status === "Submitted" ? "success" : "secondary"}>
+              Application {appSub.status.toLowerCase()}
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        {candidate.rounds.map((r) => (
+          <RoundCard
+            key={r.id}
+            candidateId={candidate.id}
+            round={r}
+            disabled={busy}
+            onPatch={onPatch}
+            onRefreshStats={onRefreshStats}
+          />
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+        {allCleared && candidate.stage !== "Onboarding" && candidate.stage !== "Hired" && (
+          <>
+            <span className="text-caption text-good font-medium inline-flex items-center gap-1">
+              <Check className="w-3.5 h-3.5" /> All three rounds cleared
+            </span>
+            <Button size="sm" variant="secondary" onClick={onOpenOffer}>
+              <Mail className="w-3.5 h-3.5" /> Extend offer
+            </Button>
+          </>
+        )}
+        {(candidate.stage === "Offer" || candidate.stage === "Onboarding") && (
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const r = await recruitmentApi.startOnboarding(candidate.id);
+                if (r.success) {
+                  navigator.clipboard?.writeText(r.candidatePortalUrl).catch(() => {});
+                  notify.info("Candidate portal link copied to clipboard.");
+                }
+                return r;
+              }, "Onboarding started, portal link ready.")
+            }
+          >
+            <ArrowRight className="w-3.5 h-3.5" /> Start onboarding
+          </Button>
+        )}
+        {candidate.onboardingCandidateId && (
+          <Badge variant="secondary">Onboarding candidate {candidate.onboardingCandidateId}</Badge>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RoundCard({
+  candidateId, round, disabled, onPatch, onRefreshStats,
+}: {
+  candidateId: string;
+  round: RecruitmentCandidate["rounds"][number];
+  disabled: boolean;
+  onPatch: (c: RecruitmentCandidate) => void;
+  onRefreshStats: () => void;
+}) {
+  const locked = round.status === "Locked";
+  const [name, setName] = useState(round.interviewerName ?? "");
+  const [email, setEmail] = useState(round.interviewerEmail ?? "");
+  const [when, setWhen] = useState<string | null>(round.scheduledAt ? round.scheduledAt.slice(0, 10) : null);
+  const [time, setTime] = useState(round.scheduledAt ? new Date(round.scheduledAt).toTimeString().slice(0, 5) : "10:00");
+  const [mode, setMode] = useState(round.mode ?? "Video");
+  const [busy, setBusy] = useState(false);
+  const b = roundBadge(round.status);
+
+  const reloadCandidate = async () => {
+    const c = await recruitmentApi.getCandidate(candidateId);
+    if (c.success) { onPatch(c.candidate); onRefreshStats(); }
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const scheduledAt = when ? new Date(`${when}T${time || "10:00"}`).toISOString() : undefined;
+      const res = await recruitmentApi.scheduleRound(candidateId, round.roundNumber, {
+        interviewerName: name || undefined,
+        interviewerEmail: email || undefined,
+        scheduledAt,
+        mode,
+      });
+      if (res.success) { await reloadCandidate(); notify.success(`Round ${round.roundNumber} updated.`); }
+      else notify.error("Could not update the round.");
+    } catch { notify.error("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
+
+  const outcome = async (o: "Selected" | "Hold" | "Rejected") => {
+    setBusy(true);
+    try {
+      const res = await recruitmentApi.setRoundOutcome(candidateId, round.roundNumber, o);
+      if (res.success) { onPatch(res.candidate); onRefreshStats(); notify.success(`Round ${round.roundNumber}: ${o}.`); }
+      else notify.error("Could not record the outcome.");
+    } catch { notify.error("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
+
+  const sendFeedback = async () => {
+    setBusy(true);
+    try {
+      const res = await recruitmentApi.sendFeedbackForm(candidateId, round.roundNumber, {
+        interviewerEmail: email || undefined,
+        interviewerName: name || undefined,
+      });
+      if (res.success) { await reloadCandidate(); notify.success("Feedback form sent to the interviewer."); }
+      else notify.error(res.error || "Could not send the feedback form.");
+    } catch { notify.error("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className={`rounded-field border p-3 space-y-2 ${locked ? "border-dashed border-border opacity-70" : "border-border"}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-label text-foreground">Round {round.roundNumber} · {round.kind}</span>
+        <Badge variant={b.variant}>{b.label}</Badge>
+      </div>
+
+      {locked ? (
+        <p className="text-caption text-muted-foreground">Opens when the previous round is cleared.</p>
+      ) : round.status === "Cleared" || round.status === "Rejected" ? (
+        <div className="space-y-1 text-caption text-muted-foreground">
+          <div>{round.interviewerName || "Interviewer not recorded"}</div>
+          {round.scheduledAt && <div className="inline-flex items-center gap-1"><CalendarClock className="w-3 h-3" /> {dt(round.scheduledAt)}</div>}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <Label className="text-caption">Interviewer</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Interviewer name" className="h-8 text-caption" disabled={busy || disabled} />
+            <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="interviewer@company.com" className="h-8 text-caption" disabled={busy || disabled} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <DatePicker value={when} onChange={(v) => setWhen(v ?? null)} size="sm" className="flex-1" />
+            <Input value={time} onChange={(e) => setTime(e.target.value)} placeholder="HH:MM" className="h-8 w-20 text-caption" disabled={busy || disabled} />
+          </div>
+          <Select value={mode} onValueChange={setMode}>
+            <SelectTrigger className="h-8 text-caption"><SelectValue /></SelectTrigger>
+            <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+          </Select>
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            <Button size="sm" variant="secondary" onClick={save} disabled={busy || disabled}>Save</Button>
+            <Button size="sm" variant="ghost" onClick={sendFeedback} disabled={busy || disabled} title="Email the feedback form to this interviewer">
+              <Send className="w-3 h-3" /> Feedback form
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-1.5 border-t border-border pt-2">
+            <Button size="sm" variant="ghost" className="text-good" onClick={() => outcome("Selected")} disabled={busy || disabled}>
+              <Check className="w-3 h-3" /> Clear
+            </Button>
+            <Button size="sm" variant="ghost" className="text-crit" onClick={() => outcome("Rejected")} disabled={busy || disabled}>
+              <X className="w-3 h-3" /> Reject
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── add candidate ────────────────────────────────────────────────────────── */
+
+function AddCandidateDialog({
+  open, onOpenChange, onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onCreated: (c: RecruitmentCandidate) => void;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [position, setPosition] = useState("");
+  const [department, setDepartment] = useState("");
+  const [source, setSource] = useState("");
+  const [andSend, setAndSend] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const reset = () => { setName(""); setEmail(""); setPosition(""); setDepartment(""); setSource(""); setAndSend(true); };
+
+  const submit = async () => {
+    if (!name.trim() || !email.trim() || !position.trim()) {
+      notify.error("Name, email and position are required.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await recruitmentApi.createCandidate({
+        name: name.trim(), email: email.trim(), positionTitle: position.trim(),
+        department: department.trim() || undefined, source: source || undefined,
+      });
+      if (!res.success) { notify.error("Could not add the candidate."); return; }
+      if (andSend) {
+        await recruitmentApi.sendApplicationForm({ candidateId: res.candidate.id });
+        const fresh = await recruitmentApi.getCandidate(res.candidate.id);
+        onCreated(fresh.success ? fresh.candidate : res.candidate);
+        notify.success("Candidate added and application form sent.");
+      } else {
+        onCreated(res.candidate);
+        notify.success("Candidate added.");
+      }
+      reset();
+      onOpenChange(false);
+    } catch {
+      notify.error("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Add candidate</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label>Full name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Candidate full name" />
+          </div>
+          <div className="space-y-1">
+            <Label>Email</Label>
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="candidate@example.com" />
+          </div>
+          <div className="space-y-1">
+            <Label>Position applied for</Label>
+            <Input value={position} onChange={(e) => setPosition(e.target.value)} placeholder="e.g. Structural Engineer" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label>Department</Label>
+              <Input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="e.g. Structural" />
+            </div>
+            <div className="space-y-1">
+              <Label>Source</Label>
+              <Select value={source} onValueChange={setSource}>
+                <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                <SelectContent>{SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-caption text-muted-foreground">
+            <input type="checkbox" checked={andSend} onChange={(e) => setAndSend(e.target.checked)} />
+            Email the interview application form now
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? "Saving." : "Add candidate"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

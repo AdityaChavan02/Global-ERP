@@ -33,6 +33,9 @@ import DesignProjects from "./components/design/DesignProjects";
 import DrawingRegister from "./components/design/DrawingRegister";
 
 import HRDashboard from "./components/hrms/HRDashboard";
+import RecruitmentTracker from "./components/hrms/RecruitmentTracker";
+import InterviewApplicationForm from "./components/recruitment/InterviewApplicationForm";
+import InterviewFeedbackForm from "./components/recruitment/InterviewFeedbackForm";
 import OnboardingHrms from "./components/hrms/OnboardingHrms";
 import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
 import PayslipGenerationHrms from "./components/hrms/PayslipGenerationHrms";
@@ -78,6 +81,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/reimbursement", Component: ReimbursementHrms },
       { path: "/hrms/employees/:empNo/edit", Component: EmployeeEditPage },
       { path: "/hrms/dashboard", Component: HRDashboard },
+      { path: "/hrms/recruitment", Component: RecruitmentTracker },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
@@ -121,6 +125,9 @@ export const router = createBrowserRouter([
   { path: "/vendor-profile/:recordId", Component: VendorAssetProfile },
   { path: "/employee/:id", Component: EmployeeProfile },
   { path: "/candidate-portal", Component: CandidatePortal },
+  // Recruitment - candidate / interviewer token forms
+  { path: "/interview-application", Component: InterviewApplicationForm },
+  { path: "/interview-feedback", Component: InterviewFeedbackForm },
   // Export Vendor Onboarding
   { path: "/export/vendor-registration", Component: ExportVendorRegistrationForm },
   { path: "/export-vendor-registration", Component: ExportVendorRegistrationForm },

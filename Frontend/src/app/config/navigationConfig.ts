@@ -103,6 +103,13 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     ]
   },
   {
+    id: "hr-recruitment-group",
+    label: "Recruitment",
+    items: [
+      { id: "hr-recruitment", label: "Interview Tracker", path: "/hrms/recruitment", icon: ClipboardList, visible: isHr },
+    ]
+  },
+  {
     id: "hr-employment-group",
     label: "Employment",
     items: [
