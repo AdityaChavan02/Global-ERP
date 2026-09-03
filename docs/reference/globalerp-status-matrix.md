@@ -220,9 +220,9 @@ Build order: after 2b + Phase 3. Decisions locked with the user.
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 12.1 | Any department / sub-department can assign a task to any other | TODO | Task assignee picker spans all departments; RLS allows cross-dept task rows. |
-| 12.2 | Users can assign tasks to themselves | TODO | Check the current assignee flow allows self-assign. |
-| 12.3 | Design department inter-sub-department coordination | TODO | The 5 design sub-depts coordinate + assign across the band boundary. |
+| 12.1 | Any department / sub-department can assign a task to any other | DONE (`03c0962`) | Task RLS was never department-scoped; `/api/tasks/directory` returns every active employee with their department. |
+| 12.2 | Users can assign tasks to themselves | DONE (`03c0962`) | `task_assignees` INSERT/UPDATE/DELETE policies now also allow `employee_id = rls.empno()` on any visible task. |
+| 12.3 | Design department inter-sub-department coordination | DONE (`03c0962`) | Same mechanism; nothing sub-department-specific blocks it. Nicety left: an "Assign to me" button + department grouping in the picker. |
 
 ---
 
@@ -230,8 +230,8 @@ Build order: after 2b + Phase 3. Decisions locked with the user.
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 13.1 | Pending action items auto-create a task in the owner's list | TODO | Triggers: approvals awaiting you, forms to review, agreements to sign, reminders due, assets to return, a round to schedule. Across all departments. |
-| 13.2 | User can still edit deadline + priority; no duplicate tasks per item | TODO | Dedupe key per source item; the auto-task is a normal editable task. |
+| 13.1 | Pending action items auto-create a task in the owner's list | DONE (`03c0962`) | `autoTasks.service.ts`. Live kinds: `agreement-sign` (CEO), `approval` (leave/comp-off/reimbursement current-stage approver), `interview-round` (cleared, unscheduled). Event hooks + daily `sweep()`. Assets-to-return / reminders-due left as future kinds. |
+| 13.2 | User can still edit deadline + priority; no duplicate tasks per item | DONE (`03c0962`) | Upsert keyed by unique `Task.auto_source`; any edit/complete/assignee-change clears `auto_source` so it is never auto-archived; the row is otherwise a normal task tagged `auto`. |
 
 ---
 
@@ -248,9 +248,9 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 
 | Status | Count (approx) |
 |--------|----------------|
-| DONE | ~44 |
-| PARTIAL | ~5 |
-| TODO | ~19 |
+| DONE | ~51 |
+| PARTIAL | ~4 |
+| TODO | ~13 |
 | BLOCKED on the user | 4 (calendar RLS, Invoice OCR provider, Cloudflare/Render, pca_model decision) |
 
 ---
@@ -282,11 +282,24 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
   the design system. Interview area is already on-system (PublicFormShell
   matches Login's brand wordmark).
 
+- **Phase B + C done** (`03c0962`): automatic task creation
+  (`autoTasks.service.ts` + daily job + event hooks), cross-department /
+  self assignment (`task_assignees` RLS). flow-test-hiring 28/28.
+- **Notifications leftovers done** (`470415d`): inline Quick Approve / Quick
+  Reject (leave + comp-off), reminder buttons on task/project/travel-claim/
+  approval rows, "Mention in chat" pre-address.
+- **HR/finance text sweep done** (`4358de2`): ad-hoc `text-xs/sm + bold`
+  swapped for typography role classes, no logic change.
+
 ### Pending prod migrations (one bundle, RUNBOOK section 5)
 
 1. `20260904120000_asset_issuance_form` - `AssetAssignment.issuance_form` JSONB.
 2. `20260904130000_notification_soft_delete` - `hr_notifications.deleted_at`.
 3. `20260904140000_reminders` - `reminders` table + `RLS_apply.sql`.
+4. `20260904150000_hiring_pipeline` - `Agreement` + `User.is_ceo` +
+   `OfferLetter` acceptance cols + `rls.is_ceo()` + `RLS_apply.sql`.
+5. `20260904160000_auto_tasks` - `Task.auto_source` / `auto_kind` +
+   `task_assignees` self-assign policies (`RLS_apply.sql`).
 
 ---
 

@@ -12,7 +12,7 @@ Bash tool also available.
 - Backend: Node + Express + TS + Prisma, in `rag_backend/`.
 - DB: Postgres on Supabase (prod). Deploy: Render (API) + Cloudflare Pages (web).
 - Working branch: **`main`** (the user merged everything; work directly on main).
-  ~21 commits ahead of `origin/main`, all **local and unpushed**.
+  ~27 commits ahead of `origin/main`, all **local and unpushed**.
 - `origin/feat/project-centric-rbac` / `origin/ui-overhaul` / `origin/aditya`
   are stale - user may delete them.
 
@@ -104,7 +104,7 @@ $env:PORT="5099"; $env:JWT_SECRET=((Select-String -Path .env -Pattern '^JWT_SECR
 # then in another shell:
 node flow-test-hr-modules.mjs      # last: 32/32
 node flow-test-notifications.mjs   # last: 17/17
-node flow-test-hiring.mjs          # last: 23/23
+node flow-test-hiring.mjs          # last: 28/28
 ```
 There is a bash helper at
 `<scratchpad>/start-flow-server.sh` from the last session; or just set the
@@ -113,7 +113,7 @@ env vars. Kill stale servers with PowerShell
 `npx prisma generate` fails with EPERM while a server holds the query-engine
 DLL - kill servers first.
 
-## 5. WHAT WAS DONE THIS SESSION (21 unpushed commits on main, `be90062..HEAD`)
+## 5. WHAT WAS DONE THIS SESSION (27 unpushed commits on main, `be90062..HEAD`)
 
 **Phase 1** (`343f5ee`, `026b638`): status matrix; removed 13 dead `scratch_*`.
 
@@ -180,16 +180,35 @@ DLL - kill servers first.
   to CEO). `SubmissionDetailDrawer` feedback "HR use only" block.
   `auth.ts` `is_ceo` + `isCeo()`.
 
-**Pending prod migrations** (4 folders, additive/guarded, one bundle, RUNBOOK 5):
+**Auto-tasks + self-assign + inline decide** (`03c0962`, `470415d`, `4358de2`):
+- `03c0962` `services/autoTasks.service.ts` + `jobs/autoTasks.job.ts`: pending
+  items (CEO agreement-sign, current-stage approver of a leave/comp-off/
+  reimbursement, unscheduled interview round) upsert a real task keyed by an
+  opaque `Task.auto_source` (unique); editing/completing clears it; resolved
+  items archive the pristine task. Event hooks on `approvalWorkflow.service`,
+  `hiringPipeline.service`, `recruitmentController` + daily `sweep()`.
+  `task_assignees` RLS widened so a user can add/remove themselves on any
+  visible task (migration `20260904160000_auto_tasks` +RLS_apply).
+  flow-test-hiring now 28/28 (2 auto-task assertions).
+- `470415d` notification panel: Quick Approve / Quick Reject in the 3-dot
+  (`PATCH /notifications/:id/quick-decide`, single-call types only);
+  "Mention in chat" pre-addresses the composer; `comp_off_work_pending` /
+  `reimbursement_approval_pending` -> approvals category. `ReminderButton`
+  added to task / project / travel-claim / approval-queue rows.
+- `4358de2` `style(hrms)`: mechanical text-xs/sm+bold -> role-class sweep
+  across the HR + finance screens.
+
+**Pending prod migrations** (5 folders, additive/guarded, one bundle, RUNBOOK 5):
 `20260904120000_asset_issuance_form`, `20260904130000_notification_soft_delete`,
 `20260904140000_reminders` (+RLS_apply), `20260904150000_hiring_pipeline`
-(+RLS_apply with `rls.is_ceo()` + agreements policies).
+(+RLS_apply with `rls.is_ceo()` + agreements policies),
+`20260904160000_auto_tasks` (+RLS_apply, task_assignees self-assign policies).
 
 ## 6. IMMEDIATE FIRST STEPS
 
-1. `git log --oneline be90062..HEAD` - confirm the 21 commits, tree clean.
+1. `git log --oneline be90062..HEAD` - confirm the 27 commits, tree clean.
 2. Run the 3 flow tests (section 4) to confirm nothing rotted. Expect
-   32 / 17 / 23.
+   32 / 17 / 28 (hr-modules / notifications / hiring).
 3. Then continue PENDING WORK below.
 
 ## 7. PENDING WORK (in order)
@@ -223,36 +242,29 @@ DLL - kill servers first.
   need the onboarding form pre-filled with enough fields. Currently deliberately
   a one-click HR step to keep the tested path intact.
 
-### B. Cross-department task coordination (matrix section 12)
-- Any department / sub-department can assign a task to any other; users can
-  self-assign. Check `Frontend` task assignee picker + the tasks RLS
-  (`prisma/rls/config.ts` task tables) allow cross-dept rows. Design dept
-  inter-sub-department coordination specifically.
+### B. Cross-department task coordination (matrix section 12) - DONE (`03c0962`)
+- RLS never department-scoped tasks; `task_assignees` now also allows self
+  add/remove on any visible task; the assignee directory already spans every
+  department. Remaining nicety (not required): an "Assign to me" quick button
+  and department grouping in the `TaskDrawer` picker.
 
-### C. Automatic task creation (matrix section 13)
-- Pending action items auto-create a task in the owner's list: approvals
-  awaiting you, forms to review, agreements to sign, reminders due, assets to
-  return, an interview round to schedule. Across all departments. Dedupe by a
-  source key so the same item never spawns twice; the auto-task stays a normal
-  editable task (deadline / priority). Likely a `registerDailyJob` +
-  event hooks on the create paths.
+### C. Automatic task creation (matrix section 13) - DONE (`03c0962`)
+- `autoTasks.service.ts`. Covered kinds: `agreement-sign`, `approval`,
+  `interview-round`. To extend later: assets-to-return, reminders-due (the
+  reminder worker already notifies, a task may be redundant). Add new kinds by
+  writing a `syncX()` + calling it from `sweep()` and the relevant event path.
 
-### D. Notifications leftovers
-- `ReminderButton` on tasks / projects / leave / invoices rows (same
-  component, just drop it in).
-- True inline approve/reject in the notification 3-dot (needs a generic
-  `POST /api/approvals/:entityType/:entityId/decide` with per-type side-effect
-  registration - leave / comp-off / reimbursement each deduct differently).
-- "Mention in chat" currently just navigates to `/channels?about=...` - wire
-  the composer to pre-address + link the entity.
+### D. Notifications leftovers - DONE (`470415d`)
+- Quick Approve / Quick Reject wired for leave + comp-off work. Reimbursement
+  approval is multi-step-ish; it currently falls through to "open the screen".
+  If the user wants inline reimbursement decide, add a branch to
+  `quickDecideNotification` once that decide service is a single call.
 
 ### E. UI polish leftovers (user-flagged: "text too big in a lot of places")
-- The type-scale tightening + Onboarding restyle are done. Sweep the rest of
-  the HR screens + the giants for ad-hoc `text-xs/sm + font-bold` -> role
-  classes (Block D2). `OnboardingHrms` still has ~22 pre-existing `any` and the
-  per-cell status badges could be tidier.
-- Block D1: standardise lucide icon sizes (`w-4` / `w-3.5` / `w-5`), write
-  `docs/reference/icon-usage.md`.
+- Type-scale tightening + Onboarding restyle + the HR/finance text sweep
+  (`4358de2`) are done. `OnboardingHrms` still has ~22 pre-existing `any`.
+- Block D1 (not started): standardise lucide icon sizes (`w-4` / `w-3.5` /
+  `w-5`), write `docs/reference/icon-usage.md`.
 
 ### F. Deferred (only if asked)
 - PMG IA restructure (matrix 9.2). Design C14/C15/C16 (matrix 2.6-2.8).
@@ -266,8 +278,9 @@ DLL - kill servers first.
 ## 8. WHEN READY TO SHIP
 
 The user's call was "hold, one big batch later". When they say go:
-1. Apply the 4 migrations to prod (RUNBOOK 5: backup, apply migration.sql then
-   RLS_apply.sql for the two that have it, record each `_prisma_migrations`
-   row). Hand PowerShell paste blocks.
+1. Apply the 5 migrations to prod (RUNBOOK 5: backup, apply migration.sql then
+   RLS_apply.sql for the three that have it - reminders, hiring_pipeline,
+   auto_tasks - record each `_prisma_migrations` row). Hand PowerShell paste
+   blocks.
 2. `git push origin main` (hand to the user - deploys Render + Cloudflare).
 3. `npx prisma migrate status` green before calling it done.
