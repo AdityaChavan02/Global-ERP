@@ -869,7 +869,7 @@ export default function FinanceDashboard() {
           <DialogHeader>
             <DialogTitle className="text-section flex items-center gap-2">
               <Plus className="w-5 h-5 text-good" />
-              Add New Travel Claim (PostgreSQL DB)
+              Add travel claim
             </DialogTitle>
           </DialogHeader>
 

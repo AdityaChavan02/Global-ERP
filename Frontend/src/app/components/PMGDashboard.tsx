@@ -1504,19 +1504,19 @@ const generatePresentation = async () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button onClick={() => setIsCreateModalOpen(true)}>
-            <Plus className="w-4 h-4" />
-            <span>Create Project</span>
-          </Button>
-
+        <div className="flex items-center gap-2">
           <Button
-            variant="outline"
+            variant="ghost"
+            size="sm"
             onClick={generatePresentation}
             title="Generate Weekly PPT Presentation of Project Status"
           >
             <Presentation className="w-4 h-4" />
-            <span>Generate PPT</span>
+            <span className="hidden sm:inline">Generate PPT</span>
+          </Button>
+          <Button size="sm" onClick={() => setIsCreateModalOpen(true)}>
+            <Plus className="w-4 h-4" />
+            <span>New project</span>
           </Button>
         </div>
       </header>
@@ -1930,9 +1930,9 @@ const generatePresentation = async () => {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <Button onClick={openCreateWwwModal}>
+                    <Button size="sm" onClick={openCreateWwwModal}>
                       <Plus className="w-4 h-4" />
-                      <span>Add Action Item</span>
+                      <span>Add item</span>
                     </Button>
                     <div className="relative w-full sm:w-64">
                       <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
@@ -2090,9 +2090,9 @@ const generatePresentation = async () => {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <Button onClick={openCreatePremortemModal}>
+                    <Button size="sm" onClick={openCreatePremortemModal}>
                       <Plus className="w-4 h-4" />
-                      <span>Add Risk Item</span>
+                      <span>Add risk</span>
                     </Button>
                   </div>
                 </div>

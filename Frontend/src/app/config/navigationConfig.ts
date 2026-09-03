@@ -81,8 +81,8 @@ export const DESIGN_ITEMS: NavItem[] = [
 ];
 
 export const FINANCE_ITEMS: NavItem[] = [
-  { id: "finance-travel-analytics", label: "Travel Expense Analytics", path: "/finance/travel-analytics", icon: BarChart3, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
-  { id: "finance-travel-claims", label: "Travel Claims (Data Entry)", path: "/finance/travel-claims", icon: FileSpreadsheet, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-travel-analytics", label: "Finance Dashboard", path: "/finance/travel-analytics", icon: BarChart3, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
+  { id: "finance-travel-claims", label: "Travel Claims", path: "/finance/travel-claims", icon: FileSpreadsheet, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
   { id: "finance-billing", label: "Project Billing", path: "/finance/billing", icon: DollarSign, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
   { id: "finance-collections", label: "Project Collections", path: "/finance/collections", icon: Landmark, visible: (u) => departmentLabel(u?.department_id) === "Finance" },
 ];

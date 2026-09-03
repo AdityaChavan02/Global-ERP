@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
-import { Badge } from "../ui/badge";
 import { hrmsApi, HrmsNotification } from "../../services/hrmsApi";
 
 export default function NotificationBell() {
@@ -49,12 +48,12 @@ export default function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-secondary transition-colors text-foreground" aria-label="Notifications">
-          <Bell size={20} />
+        <button className="relative w-9 h-9 flex items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" aria-label="Notifications">
+          <Bell size={18} />
           {unreadCount > 0 && (
-            <Badge className="absolute top-1 right-1 h-4 min-w-4 px-1 flex items-center justify-center text-caption bg-red-500 text-primary-foreground border-0">
+            <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-crit text-primary-foreground text-overline leading-4 text-center tabular tracking-normal">
               {unreadCount > 9 ? "9+" : unreadCount}
-            </Badge>
+            </span>
           )}
         </button>
       </PopoverTrigger>
