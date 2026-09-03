@@ -9,7 +9,8 @@ export default function CopilotPanel({ open, onClose }: { open: boolean; onClose
       }`}
     >
       <div className="w-[420px] h-full flex flex-col">
-        <div className="shrink-0 flex items-center justify-end px-4 py-2">
+        <div className="h-16 shrink-0 border-b border-border flex items-center justify-between px-4">
+          <span className="text-label text-foreground">Copilot</span>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-field hover:bg-secondary text-muted-foreground transition-colors duration-fast" aria-label="Close Copilot">
             <X size={16} />
           </button>
