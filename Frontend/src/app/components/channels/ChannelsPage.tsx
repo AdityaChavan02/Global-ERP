@@ -95,6 +95,20 @@ export default function ChannelsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A "text=" / "about=" deep link seeds the composer draft (read by <Composer>
+  // as initialText). Once a channel is open the composer has captured it, so
+  // strip the param - a refresh should not re-inject it and it should not
+  // linger in the URL. While no channel is open the composer is unmounted, so
+  // keep the param until the user picks one.
+  useEffect(() => {
+    if (!activeId) return;
+    if (!params.get("text") && !params.get("about")) return;
+    const next = new URLSearchParams(params);
+    next.delete("text");
+    next.delete("about");
+    setParams(next, { replace: true });
+  }, [activeId, params, setParams]);
+
   // poll channel list + active messages
   useEffect(() => {
     const t = setInterval(() => {
@@ -371,6 +385,17 @@ function Composer({
   const [menu, setMenu] = useState<{ kind: "@" | "/"; q: string } | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // A "Mention in chat" deep link can land while this channel is already open,
+  // in which case the component is not remounted and useState(initialText)
+  // above never re-runs. Sync the incoming draft here. Fires only on a deep-link
+  // navigation, not on typing, so it is not a cascading-render path.
+  useEffect(() => {
+    if (!initialText) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setText(initialText);
+    ref.current?.focus();
+  }, [initialText]);
 
   const onChange = (v: string) => {
     setText(v);

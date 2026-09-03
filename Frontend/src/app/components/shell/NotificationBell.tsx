@@ -9,6 +9,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from "../ui/dropdown-menu";
 import ReminderDialog from "../reminders/ReminderDialog";
+import { notify } from "../ui/notify";
 import { hrmsApi, HrmsNotification, NotificationCategory } from "../../services/hrmsApi";
 import { notificationHref } from "../../utils/notificationLink";
 
@@ -41,6 +42,7 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<NotificationCategory | "all">("all");
   const [reminderFor, setReminderFor] = useState<HrmsNotification | null>(null);
+  const [deciding, setDeciding] = useState<Set<string>>(new Set());
   const [canAskDesktop, setCanAskDesktop] = useState(
     typeof Notification !== "undefined" && Notification.permission === "default",
   );
@@ -96,9 +98,20 @@ export default function NotificationBell() {
     loadCounts();
   };
   const quickDecide = async (n: HrmsNotification, decision: "APPROVED" | "REJECTED") => {
+    if (deciding.has(n.id)) return;
+    setDeciding((s) => new Set(s).add(n.id));
+    const snapshot = items;
     setItems((prev) => prev.filter((x) => x.id !== n.id));
-    await hrmsApi.quickDecideNotification(n.id, decision).catch(() => {});
-    loadCounts();
+    try {
+      await hrmsApi.quickDecideNotification(n.id, decision);
+      notify.success(decision === "APPROVED" ? "Approved." : "Rejected.");
+      loadCounts();
+    } catch (e) {
+      setItems(snapshot); // put the row back - nothing was decided
+      notify.error(e instanceof Error ? e.message : "Could not record the decision.");
+    } finally {
+      setDeciding((s) => { const next = new Set(s); next.delete(n.id); return next; });
+    }
   };
   const markAll = async (category?: NotificationCategory) => {
     setItems((prev) => prev.map((n) => (!category || n.category === category ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n)));
