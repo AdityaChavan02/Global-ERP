@@ -279,6 +279,47 @@ $$ SELECT EXISTS (
      )
    ) $$;
 
+-- Column guard for the general task table. Self-assignment lets anyone who can
+-- SEE a task (project members, finance, delivery, project-access grantees) add
+-- themselves as an assignee, and the tasks UPDATE policy then grants them a
+-- row update via rls.task_assignee_of(). Without this trigger that update is
+-- unrestricted - a pure assignee could rewrite the title, move the task to
+-- another project, or change its dates. Here a non-manager assignee may only
+-- move the task through its own workflow (status / priority / order / tags /
+-- time estimate / archive / the auto-task bookkeeping columns).
+--
+-- Skipped entirely for the bypass client (scheduled jobs, auto-tasks,
+-- cross-user writes) which sets no JWT claims, and short-circuited for the
+-- task creator / heads / PMG / admin (mirrors rls.task_manageable, inlined so
+-- the hot UPDATE path does not re-select the row).
+CREATE OR REPLACE FUNCTION rls.tasks_restrict_assignee_edits()
+  RETURNS trigger LANGUAGE plpgsql AS
+$$
+BEGIN
+  IF NULLIF(current_setting('request.jwt.claims', true), '') IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF OLD.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head() THEN
+    RETURN NEW;
+  END IF;
+  IF ROW(NEW.title, NEW.description, NEW.project_id, NEW.parent_task_id,
+         NEW.created_by, NEW.due_date, NEW.start_date)
+     IS DISTINCT FROM
+     ROW(OLD.title, OLD.description, OLD.project_id, OLD.parent_task_id,
+         OLD.created_by, OLD.due_date, OLD.start_date)
+  THEN
+    RAISE EXCEPTION 'Only the task owner can change its title, description, project, parent or dates.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+DROP TRIGGER IF EXISTS tasks_restrict_assignee_edits ON public.tasks;
+CREATE TRIGGER tasks_restrict_assignee_edits
+  BEFORE UPDATE ON public.tasks
+  FOR EACH ROW EXECUTE FUNCTION rls.tasks_restrict_assignee_edits();
+
 -- Calendar events (same recursion concern as tasks: events <-> attendees).
 CREATE OR REPLACE FUNCTION rls.cal_event_visible(p_id text)
   RETURNS boolean LANGUAGE sql STABLE
