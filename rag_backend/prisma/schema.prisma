@@ -1930,3 +1930,78 @@ model ExitFeedback {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 }
+
+// ─── Recruitment / Interview Tracker ─────────────────────────────────────
+// A prospective hire tracked from application through 3 interview rounds to
+// an offer, then handed to the existing onboarding + employee-approve flow.
+// Loosely coupled to Employee / OnboardingSubmission by id string (the same
+// pattern the other candidate-facing tables here use); no cross-table FK.
+
+model RecruitmentCandidate {
+  id                    String   @id @default(uuid())
+  name                  String
+  email                 String
+  phone                 String?
+  positionTitle         String
+  department            String?
+  source                String? // Referral | Job Portal | Consultant | Walk-in | Other
+  stage                 String   @default("Applied")
+  // Applied | Screening | Interviewing | Offer | Onboarding | Hired | Rejected | Withdrawn
+  expectedCtc           String?
+  offeredCtc            String?
+  notes                 String?
+  createdBy             String // HR EMPNO
+  onboardingCandidateId String? // -> OnboardingSubmission.id once onboarding starts
+  employeeId            String? // -> Employee.EMPNO once hired
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  rounds      InterviewRound[]
+  submissions RecruitmentFormSubmission[]
+
+  @@index([stage])
+  @@index([email])
+  @@map("recruitment_candidates")
+}
+
+model InterviewRound {
+  id                   String               @id @default(uuid())
+  candidateId          String
+  candidate            RecruitmentCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  roundNumber          Int // 1..3
+  kind                 String? // HR | Technical | Final
+  interviewerEmpno     String?
+  interviewerName      String?
+  interviewerEmail     String?
+  scheduledAt          DateTime?
+  mode                 String? // In-person | Video | Phone
+  status               String               @default("Locked")
+  // Locked | Pending | Scheduled | Completed | Cleared | Rejected | Cancelled
+  outcome              String? // Selected | Hold | Rejected
+  feedbackSubmissionId String?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@unique([candidateId, roundNumber])
+  @@map("interview_rounds")
+}
+
+model RecruitmentFormSubmission {
+  id             String               @id @default(uuid())
+  candidateId    String
+  candidate      RecruitmentCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  formType       String // interview_application | interview_feedback
+  roundId        String? // feedback: which round it belongs to
+  token          String               @unique
+  recipientEmail String
+  recipientName  String?
+  status         String               @default("Sent") // Sent | Opened | Submitted | Expired
+  formData       Json?
+  sentAt         DateTime             @default(now())
+  submittedAt    DateTime?
+  expiresAt      DateTime?
+
+  @@index([candidateId])
+  @@index([token])
+  @@map("recruitment_form_submissions")
+}

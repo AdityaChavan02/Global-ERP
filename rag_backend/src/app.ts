@@ -33,6 +33,8 @@ import employeeDocumentRoutes from "./routes/employeeDocumentRoutes";
 import grievanceRoutes from "./routes/grievanceRoutes";
 import policyDocumentRoutes from "./routes/policyDocumentRoutes";
 import exitRoutes from "./routes/exitRoutes";
+import recruitmentRoutes from "./routes/recruitment.routes";
+import publicRecruitmentFormRoutes from "./routes/publicRecruitmentForm.routes";
 import flagRoutes from "./routes/flag.routes";
 import pmgUploadRoutes from "./routes/pmgUpload.routes";
 
@@ -84,6 +86,8 @@ app.use("/api", employeeDocumentRoutes);
 app.use("/api", grievanceRoutes);
 app.use("/api", policyDocumentRoutes);
 app.use("/api", exitRoutes);
+app.use("/api/recruitment", recruitmentRoutes);
+app.use("/api", publicRecruitmentFormRoutes);
 app.use("/api", flagRoutes);
 app.use("/api", pmgUploadRoutes);
 

@@ -1,4 +1,4 @@
-# RLS scoping taxonomy — all 68 tables
+# RLS scoping taxonomy — all 86 tables
 
 Phase 3 of the project-centric RBAC rollout. This is the design input for
 the policy generator (`prisma/rls/generate.ts`). Nothing here touches the
@@ -161,6 +161,9 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `AssetAssignment` | 3 | E | req.db | self read / Admin-dept manage |
 | `ITAssetDetail` | 3 | E | req.db | via parent assignment |
 | `OfferLetter` | ? | E | req.db | HR only |
+| `recruitment_candidates` | new | E | req.db | HR only; interview forms filled via token on the bypass client |
+| `interview_rounds` | new | E | req.db | HR only |
+| `recruitment_form_submissions` | new | E | req.db+token | HR read/manage; candidate + interviewer submit via `/api/public/recruitment-form/:token` on the bypass client |
 | `hr_salary_structures` | ? | E | req.db | (dup row above — single entry) |
 | `vendors` | 1 | D | req.db | dept-procurement / ADMIN |
 | `vendor_registration_requests` | 8 | D | req.db+token | procurement; vendor fills via token on global client |
@@ -195,7 +198,7 @@ the routes use after migration (`req.db` = RLS, `global` = bypass).
 | `VendorAssetRecord` | 1 | E | req.db | Admin-dept asset tracking |
 | `GeneralAssetDetail` | 1 | E | req.db | via parent |
 
-Count: 68 tables (67 models + `_prisma_migrations`).
+Count: 86 tables (85 models + `_prisma_migrations`).
 
 ---
 

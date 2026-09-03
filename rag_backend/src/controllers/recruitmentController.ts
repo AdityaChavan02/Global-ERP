@@ -1,0 +1,408 @@
+import { Response } from "express";
+import crypto from "crypto";
+import prisma from "../prisma/client";
+import { AuthRequest } from "../middleware/authMiddleware";
+import { sendEmail } from "../services/mailService";
+
+// Recruitment / Interview Tracker. HR-department only (route guard +
+// rls.is_hr() policy). Candidates and interviewers never authenticate here;
+// they fill the emailed forms through /api/public/recruitment-form/:token,
+// which runs on the bypass client.
+
+const ROUND_KIND: Record<number, string> = { 1: "HR", 2: "Technical", 3: "Final" };
+const TOTAL_ROUNDS = 3;
+
+const db = (req: AuthRequest): typeof prisma => (req.db as typeof prisma | undefined) ?? prisma;
+const actor = (req: AuthRequest) => req.user?.employee_id ?? req.user?.empno ?? "";
+const clientOrigin = (req: AuthRequest) =>
+  req.get("origin") || process.env.CLIENT_URL || "http://localhost:5173";
+
+function newToken() {
+  return crypto.randomBytes(24).toString("hex");
+}
+
+async function emailForm(opts: {
+  to: string;
+  candidateName: string;
+  formLabel: string;
+  url: string;
+  extra?: string;
+}) {
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
+      <h2 style="color:#010073">[Company Name]</h2>
+      <p>Hello ${opts.candidateName || "there"},</p>
+      <p>${opts.extra || `Please complete the <strong>${opts.formLabel}</strong> using the secure link below.`}</p>
+      <p style="margin:24px 0">
+        <a href="${opts.url}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">
+          Open the ${opts.formLabel}
+        </a>
+      </p>
+      <p style="font-size:12px;color:#6b7280">If the button does not work, paste this link into your browser:<br>${opts.url}</p>
+    </div>`;
+  return sendEmail({ to: opts.to, subject: `COMPANY ${opts.formLabel}`, html, department: "HR" });
+}
+
+/** GET /api/recruitment/candidates?stage=&search= */
+export const listCandidates = async (req: AuthRequest, res: Response) => {
+  try {
+    const { stage, search } = req.query as { stage?: string; search?: string };
+    const where: any = {};
+    if (stage && stage !== "All") where.stage = stage;
+    if (search?.trim()) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { email: { contains: search, mode: "insensitive" } },
+        { positionTitle: { contains: search, mode: "insensitive" } },
+      ];
+    }
+    const candidates = await db(req).recruitmentCandidate.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      include: {
+        rounds: { orderBy: { roundNumber: "asc" } },
+        submissions: { orderBy: { sentAt: "desc" } },
+      },
+    });
+    return res.json({ success: true, candidates });
+  } catch (error: any) {
+    console.error("[Recruitment] list error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/recruitment/candidates */
+export const createCandidate = async (req: AuthRequest, res: Response) => {
+  try {
+    const b = req.body ?? {};
+    if (!b.name?.trim() || !b.email?.trim() || !b.positionTitle?.trim()) {
+      return res.status(400).json({ success: false, error: "name, email and positionTitle are required" });
+    }
+    const candidate = await db(req).recruitmentCandidate.create({
+      data: {
+        name: String(b.name).trim(),
+        email: String(b.email).trim(),
+        phone: b.phone ?? null,
+        positionTitle: String(b.positionTitle).trim(),
+        department: b.department ?? null,
+        source: b.source ?? null,
+        expectedCtc: b.expectedCtc ?? null,
+        notes: b.notes ?? null,
+        createdBy: actor(req),
+        rounds: {
+          create: Array.from({ length: TOTAL_ROUNDS }, (_, i) => ({
+            roundNumber: i + 1,
+            kind: ROUND_KIND[i + 1],
+            status: i === 0 ? "Pending" : "Locked",
+          })),
+        },
+      },
+      include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: true },
+    });
+    return res.status(201).json({ success: true, candidate });
+  } catch (error: any) {
+    console.error("[Recruitment] create error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** GET /api/recruitment/candidates/:id */
+export const getCandidate = async (req: AuthRequest, res: Response) => {
+  try {
+    const candidate = await db(req).recruitmentCandidate.findUnique({
+      where: { id: String(req.params.id) },
+      include: {
+        rounds: { orderBy: { roundNumber: "asc" } },
+        submissions: { orderBy: { sentAt: "desc" } },
+      },
+    });
+    if (!candidate) return res.status(404).json({ success: false, error: "Candidate not found" });
+    return res.json({ success: true, candidate });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+const EDITABLE = ["name", "email", "phone", "positionTitle", "department", "source", "stage", "expectedCtc", "offeredCtc", "notes"] as const;
+
+/** PATCH /api/recruitment/candidates/:id */
+export const updateCandidate = async (req: AuthRequest, res: Response) => {
+  try {
+    const b = req.body ?? {};
+    const data: any = {};
+    for (const f of EDITABLE) if (f in b) data[f] = b[f];
+    const candidate = await db(req).recruitmentCandidate.update({
+      where: { id: String(req.params.id) },
+      data,
+      include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
+    });
+    return res.json({ success: true, candidate });
+  } catch (error: any) {
+    console.error("[Recruitment] update error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/**
+ * POST /api/recruitment/candidates/application-form
+ * Body: { candidateId? , name?, email?, positionTitle?, department? }
+ * Creates the candidate if only name+email were given, then issues an
+ * interview-application-form token and emails it.
+ */
+export const sendApplicationForm = async (req: AuthRequest, res: Response) => {
+  try {
+    const b = req.body ?? {};
+    let candidate = b.candidateId
+      ? await db(req).recruitmentCandidate.findUnique({ where: { id: String(b.candidateId) } })
+      : null;
+
+    if (!candidate) {
+      if (!b.name?.trim() || !b.email?.trim()) {
+        return res.status(400).json({ success: false, error: "candidateId, or name + email, are required" });
+      }
+      candidate = await db(req).recruitmentCandidate.create({
+        data: {
+          name: String(b.name).trim(),
+          email: String(b.email).trim(),
+          positionTitle: b.positionTitle?.trim() || "To be confirmed",
+          department: b.department ?? null,
+          source: b.source ?? null,
+          createdBy: actor(req),
+          rounds: {
+            create: Array.from({ length: TOTAL_ROUNDS }, (_, i) => ({
+              roundNumber: i + 1,
+              kind: ROUND_KIND[i + 1],
+              status: i === 0 ? "Pending" : "Locked",
+            })),
+          },
+        },
+      });
+    }
+
+    const token = newToken();
+    const submission = await db(req).recruitmentFormSubmission.create({
+      data: {
+        candidateId: candidate.id,
+        formType: "interview_application",
+        token,
+        recipientEmail: candidate.email,
+        recipientName: candidate.name,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const url = `${clientOrigin(req)}/interview-application?token=${token}`;
+    const sent = await emailForm({
+      to: candidate.email,
+      candidateName: candidate.name,
+      formLabel: "Interview Application Form",
+      url,
+      extra: `You are being considered for the role of <strong>${candidate.positionTitle}</strong> at [Company Name]. Please complete the interview application form using the secure link below.`,
+    });
+
+    if (candidate.stage === "Applied") {
+      await db(req).recruitmentCandidate.update({ where: { id: candidate.id }, data: { stage: "Screening" } });
+    }
+
+    return res.status(201).json({ success: true, submission, emailed: sent, url });
+  } catch (error: any) {
+    console.error("[Recruitment] sendApplicationForm error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/recruitment/candidates/:id/rounds/:n/schedule  { interviewerEmpno, interviewerName, interviewerEmail, scheduledAt, mode } */
+export const scheduleRound = async (req: AuthRequest, res: Response) => {
+  try {
+    const candidateId = String(req.params.id);
+    const roundNumber = Number(req.params.n);
+    const b = req.body ?? {};
+    const round = await db(req).interviewRound.findUnique({
+      where: { candidateId_roundNumber: { candidateId, roundNumber } },
+    });
+    if (!round) return res.status(404).json({ success: false, error: "Round not found" });
+    if (round.status === "Locked") {
+      return res.status(409).json({ success: false, error: "Clear the previous round before scheduling this one." });
+    }
+    const updated = await db(req).interviewRound.update({
+      where: { candidateId_roundNumber: { candidateId, roundNumber } },
+      data: {
+        interviewerEmpno: b.interviewerEmpno ?? null,
+        interviewerName: b.interviewerName ?? null,
+        interviewerEmail: b.interviewerEmail ?? null,
+        scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : null,
+        mode: b.mode ?? null,
+        status: b.scheduledAt ? "Scheduled" : round.status,
+      },
+    });
+    await db(req).recruitmentCandidate.update({
+      where: { id: candidateId },
+      data: { stage: "Interviewing" },
+    });
+    return res.json({ success: true, round: updated });
+  } catch (error: any) {
+    console.error("[Recruitment] scheduleRound error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/recruitment/candidates/:id/rounds/:n/outcome  { outcome: "Selected" | "Hold" | "Rejected" } */
+export const setRoundOutcome = async (req: AuthRequest, res: Response) => {
+  try {
+    const candidateId = String(req.params.id);
+    const roundNumber = Number(req.params.n);
+    const outcome = String(req.body?.outcome ?? "");
+    if (!["Selected", "Hold", "Rejected"].includes(outcome)) {
+      return res.status(400).json({ success: false, error: "outcome must be Selected, Hold or Rejected" });
+    }
+    const status = outcome === "Selected" ? "Cleared" : outcome === "Rejected" ? "Rejected" : "Completed";
+    await db(req).interviewRound.update({
+      where: { candidateId_roundNumber: { candidateId, roundNumber } },
+      data: { outcome, status },
+    });
+
+    if (outcome === "Selected" && roundNumber < TOTAL_ROUNDS) {
+      const next = await db(req).interviewRound.findUnique({
+        where: { candidateId_roundNumber: { candidateId, roundNumber: roundNumber + 1 } },
+      });
+      if (next && next.status === "Locked") {
+        await db(req).interviewRound.update({
+          where: { candidateId_roundNumber: { candidateId, roundNumber: roundNumber + 1 } },
+          data: { status: "Pending" },
+        });
+      }
+    }
+
+    let stage: string | undefined;
+    if (outcome === "Rejected") stage = "Rejected";
+    else if (outcome === "Selected" && roundNumber === TOTAL_ROUNDS) stage = "Offer";
+    if (stage) await db(req).recruitmentCandidate.update({ where: { id: candidateId }, data: { stage } });
+
+    const candidate = await db(req).recruitmentCandidate.findUnique({
+      where: { id: candidateId },
+      include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
+    });
+    return res.json({ success: true, candidate });
+  } catch (error: any) {
+    console.error("[Recruitment] setRoundOutcome error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/recruitment/candidates/:id/rounds/:n/feedback-form  { interviewerEmail, interviewerName } */
+export const sendFeedbackForm = async (req: AuthRequest, res: Response) => {
+  try {
+    const candidateId = String(req.params.id);
+    const roundNumber = Number(req.params.n);
+    const b = req.body ?? {};
+    const candidate = await db(req).recruitmentCandidate.findUnique({ where: { id: candidateId } });
+    if (!candidate) return res.status(404).json({ success: false, error: "Candidate not found" });
+    const round = await db(req).interviewRound.findUnique({
+      where: { candidateId_roundNumber: { candidateId, roundNumber } },
+    });
+    if (!round) return res.status(404).json({ success: false, error: "Round not found" });
+
+    const interviewerEmail = b.interviewerEmail || round.interviewerEmail;
+    if (!interviewerEmail) {
+      return res.status(400).json({ success: false, error: "No interviewer email for this round." });
+    }
+    const token = newToken();
+    const submission = await db(req).recruitmentFormSubmission.create({
+      data: {
+        candidateId,
+        formType: "interview_feedback",
+        roundId: round.id,
+        token,
+        recipientEmail: interviewerEmail,
+        recipientName: b.interviewerName || round.interviewerName || null,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    });
+    await db(req).interviewRound.update({
+      where: { candidateId_roundNumber: { candidateId, roundNumber } },
+      data: { feedbackSubmissionId: submission.id },
+    });
+
+    const url = `${clientOrigin(req)}/interview-feedback?token=${token}`;
+    const sent = await emailForm({
+      to: interviewerEmail,
+      candidateName: b.interviewerName || round.interviewerName || "",
+      formLabel: "Interview Feedback Form",
+      url,
+      extra: `Please share your feedback for <strong>${candidate.name}</strong> (${candidate.positionTitle}), round ${roundNumber} of ${TOTAL_ROUNDS}.`,
+    });
+    return res.status(201).json({ success: true, submission, emailed: sent, url });
+  } catch (error: any) {
+    console.error("[Recruitment] sendFeedbackForm error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/recruitment/candidates/:id/start-onboarding  { offeredCtc? } */
+export const startOnboarding = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const candidate = await db(req).recruitmentCandidate.findUnique({ where: { id } });
+    if (!candidate) return res.status(404).json({ success: false, error: "Candidate not found" });
+
+    let onboardingId = candidate.onboardingCandidateId;
+    if (!onboardingId) {
+      onboardingId = `cand_${crypto.randomBytes(6).toString("hex")}`;
+      // OnboardingSubmission is not RLS-migrated for write via req.db here;
+      // use the shared client, same as the existing onboarding flow.
+      await prisma.onboardingSubmission.create({
+        data: {
+          id: onboardingId,
+          name: candidate.name,
+          email: candidate.email,
+          department: candidate.department || "",
+          formData: {},
+          status: "Pending",
+        },
+      });
+    }
+    const candidatePortalUrl = `${clientOrigin(req)}/candidate-portal?candidateId=${onboardingId}`;
+    const updated = await db(req).recruitmentCandidate.update({
+      where: { id },
+      data: {
+        onboardingCandidateId: onboardingId,
+        offeredCtc: req.body?.offeredCtc ?? candidate.offeredCtc,
+        stage: "Onboarding",
+      },
+      include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
+    });
+    return res.json({ success: true, candidate: updated, candidatePortalUrl });
+  } catch (error: any) {
+    console.error("[Recruitment] startOnboarding error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** GET /api/recruitment/stats */
+export const getRecruitmentStats = async (req: AuthRequest, res: Response) => {
+  try {
+    const [byStage, rounds, submissions] = await Promise.all([
+      db(req).recruitmentCandidate.groupBy({ by: ["stage"], _count: { _all: true } }),
+      db(req).interviewRound.groupBy({ by: ["status"], _count: { _all: true } }),
+      db(req).recruitmentFormSubmission.groupBy({ by: ["formType", "status"], _count: { _all: true } }),
+    ]);
+    const roundCount = (s: string) => rounds.filter((r) => r.status === s).reduce((n, r) => n + r._count._all, 0);
+    return res.json({
+      success: true,
+      stats: {
+        byStage: byStage.map((r) => ({ stage: r.stage, count: r._count._all })),
+        interviewsScheduled: roundCount("Scheduled"),
+        interviewsConducted: roundCount("Completed") + roundCount("Cleared") + roundCount("Rejected"),
+        applicationsSubmitted: submissions
+          .filter((s) => s.formType === "interview_application" && s.status === "Submitted")
+          .reduce((n, s) => n + s._count._all, 0),
+        feedbackSubmitted: submissions
+          .filter((s) => s.formType === "interview_feedback" && s.status === "Submitted")
+          .reduce((n, s) => n + s._count._all, 0),
+      },
+    });
+  } catch (error: any) {
+    console.error("[Recruitment] stats error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
