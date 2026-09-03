@@ -62,10 +62,13 @@ async function main() {
     update: {},
     create: { EMPNO: "EMP_FLOW_HR", name: "Flow HR", department: "HR", presentEmail: "flow.hr@test.local" },
   });
+  // EMP_FLOW_ENG reports to EMP_FLOW_HR, who is therefore both the MANAGER-stage
+  // approver (via reportingManagerId) and an HR-stage approver (role HR) - lets
+  // the approval-race test decide regardless of the configured stage chain.
   await prisma.employee.upsert({
     where: { EMPNO: "EMP_FLOW_ENG" },
-    update: {},
-    create: { EMPNO: "EMP_FLOW_ENG", name: "Flow Engineer", department: "Structural", presentEmail: "flow.eng@test.local" },
+    update: { reportingManagerId: "EMP_FLOW_HR" },
+    create: { EMPNO: "EMP_FLOW_ENG", name: "Flow Engineer", department: "Structural", presentEmail: "flow.eng@test.local", reportingManagerId: "EMP_FLOW_HR" },
   });
   await prisma.employee.upsert({
     where: { EMPNO: "EMP_FLOW_CEO" },
@@ -98,6 +101,22 @@ async function main() {
   await prisma.task.deleteMany({
     where: { autoKind: { not: null }, createdBy: { in: ["EMP_FLOW_HR", "EMP_FLOW_ENG", "EMP_FLOW_CEO"] } },
   });
+
+  // approval-race test fixtures: a CL balance and a clean slate of prior-run
+  // leave applications. The stage chain is left at its default here (the vitest
+  // integration suite shares this DB and asserts MANAGER_THEN_HR); the
+  // flow test flips leave.approval.stages to single-stage HR itself and
+  // restores it.
+  await prisma.policyConfig.deleteMany({ where: { key: "leave.approval.stages" } });
+  const engApps = await prisma.leaveApplication.findMany({ where: { employeeId: "EMP_FLOW_ENG" }, select: { id: true, approvalRequestId: true } });
+  await prisma.approvalRequest.deleteMany({ where: { id: { in: engApps.map((a) => a.approvalRequestId).filter(Boolean) as string[] } } });
+  await prisma.leaveApplication.deleteMany({ where: { employeeId: "EMP_FLOW_ENG" } });
+  await prisma.leaveBalance.upsert({
+    where: { employeeId_leaveType: { employeeId: "EMP_FLOW_ENG", leaveType: "CL" } },
+    update: { accrued: 10, used: 0, pending: 0, carriedForward: 0 },
+    create: { employeeId: "EMP_FLOW_ENG", leaveType: "CL", accrued: 10 },
+  });
+  await prisma.notification.deleteMany({ where: { recipientEmployeeId: "EMP_FLOW_HR", type: { in: ["leave_approval_pending", "leave_approved", "leave_rejected"] }, dedupeKey: { startsWith: "leave-" } } });
 
   console.log("seed-flow-test: departments + flow.hr/flow.eng logins + EMP_FLOW_HR + 4 notifications, artefacts cleaned");
 }

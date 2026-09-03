@@ -11,6 +11,18 @@ import { initAutoTasksJob } from "./jobs/autoTasks.job";
 const PORT = parseInt(process.env.PORT || "5000", 10);
 const VRF_EXPIRY_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
+// Safety net. A stray unhandled rejection (e.g. a background side effect whose
+// error path was missed) must not silently terminate the API under Node's
+// default `--unhandled-rejections=throw`. Log and keep serving; on a true
+// uncaught exception, log and exit so the process manager restarts us clean.
+process.on("unhandledRejection", (reason) => {
+    console.error("[unhandledRejection]", reason);
+});
+process.on("uncaughtException", (err) => {
+    console.error("[uncaughtException]", err);
+    process.exit(1);
+});
+
 async function runVrfExpirySweep() {
     try {
         const result = await sweepExpiredVendorRegistrations();

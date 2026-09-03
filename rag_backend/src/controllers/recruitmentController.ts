@@ -3,6 +3,7 @@ import crypto from "crypto";
 import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { sendEmail } from "../services/mailService";
+import { fireAndForget } from "../utils/fireAndForget";
 
 // Recruitment / Interview Tracker. HR-department only (route guard +
 // rls.is_hr() policy). Candidates and interviewers never authenticate here;
@@ -239,7 +240,7 @@ export const scheduleRound = async (req: AuthRequest, res: Response) => {
       where: { id: candidateId },
       data: { stage: "Interviewing" },
     });
-    import("../services/autoTasks.service").then((m) => m.AutoTasks.syncInterviewRounds().catch(() => {}));
+    fireAndForget(() => import("../services/autoTasks.service").then((m) => m.AutoTasks.syncInterviewRounds()), "syncInterviewRounds");
     return res.json({ success: true, round: updated });
   } catch (error: any) {
     console.error("[Recruitment] scheduleRound error:", error);
@@ -283,7 +284,7 @@ export const setRoundOutcome = async (req: AuthRequest, res: Response) => {
       where: { id: candidateId },
       include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
     });
-    import("../services/autoTasks.service").then((m) => m.AutoTasks.syncInterviewRounds().catch(() => {}));
+    fireAndForget(() => import("../services/autoTasks.service").then((m) => m.AutoTasks.syncInterviewRounds()), "syncInterviewRounds");
     return res.json({ success: true, candidate });
   } catch (error: any) {
     console.error("[Recruitment] setRoundOutcome error:", error);

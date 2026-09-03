@@ -1,6 +1,7 @@
 import { ApprovalEntityType, ApprovalStage, ApprovalStatus, Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
+import { fireAndForget } from "../utils/fireAndForget";
 
 /**
  * Generic Approval Workflow Engine (HRMS spec Section 7). Leave, comp-off,
@@ -28,6 +29,14 @@ export class NotAuthorizedApproverError extends Error {
     constructor(stage: ApprovalStage) {
         super(`You are not authorized to act on the ${stage} stage of this request.`);
         this.name = "NotAuthorizedApproverError";
+    }
+}
+
+/** Two decisions raced the same request and this one lost the atomic claim. */
+export class AlreadyDecidedError extends Error {
+    constructor() {
+        super("This request was just decided by someone else.");
+        this.name = "AlreadyDecidedError";
     }
 }
 
@@ -101,6 +110,26 @@ export interface DecideApprovalStepParams {
     onFullyApproved?: (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0], request: { id: string; entityType: ApprovalEntityType; entityId: string; applicantId: string }) => Promise<void>;
 }
 
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * Atomically claim a pending request for a decision. The UPDATE takes the row
+ * lock and re-evaluates `status = PENDING` against the latest committed row, so
+ * a concurrent decision that already flipped the status (or advanced the stage)
+ * matches zero rows here and its whole transaction aborts. This is the guard
+ * against double-approve races (e.g. a double-click on the notification-panel
+ * Quick Approve deducting a leave balance twice).
+ */
+async function claimRequest(tx: Tx, requestId: string, stageIndex: number): Promise<void> {
+    const claimed = await tx.approvalRequest.updateMany({
+        where: { id: requestId, status: ApprovalStatus.PENDING, currentStageIndex: stageIndex },
+        data: { currentStageIndex: stageIndex },
+    });
+    if (claimed.count === 0) {
+        throw new AlreadyDecidedError();
+    }
+}
+
 export async function decideApprovalStep(params: DecideApprovalStepParams) {
     const request = await prisma.approvalRequest.findUnique({
         where: { id: params.approvalRequestId },
@@ -136,6 +165,7 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
 
     if (params.decision === "REJECTED") {
         await prisma.$transaction(async (tx) => {
+            await claimRequest(tx, request.id, request.currentStageIndex);
             await tx.approvalStep.update({
                 where: { id: currentStep.id },
                 data: { status: ApprovalStatus.REJECTED, approverEmployeeId: params.decidingEmpno, decidedAt: now, reason: params.reason },
@@ -150,13 +180,14 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
             newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
         });
 
-        import("./autoTasks.service").then((m) => m.AutoTasks.syncApprovals().catch(() => {}));
+        fireAndForget(() => import("./autoTasks.service").then((m) => m.AutoTasks.syncApprovals()), "syncApprovals");
         return { status: ApprovalStatus.REJECTED, fullyDecided: true };
     }
 
     const isLastStage = request.currentStageIndex === request.stages.length - 1;
 
     const result = await prisma.$transaction(async (tx) => {
+        await claimRequest(tx, request.id, request.currentStageIndex);
         await tx.approvalStep.update({
             where: { id: currentStep.id },
             data: { status: ApprovalStatus.APPROVED, approverEmployeeId: params.decidingEmpno, decidedAt: now, reason: params.reason },

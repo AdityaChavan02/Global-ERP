@@ -4,6 +4,7 @@ import { HrmsRequest } from "../middleware/rbac";
 import { NotificationService, NOTIFICATION_CATEGORIES, NotificationCategory, categoryForType } from "../services/notification.service";
 import { decideLeaveApplication } from "../services/leaveApplication.service";
 import { decideCompOffWorkRequest } from "../services/compOffWork.service";
+import { AlreadyDecidedError } from "../services/approvalWorkflow.service";
 import prisma from "../prisma/client";
 
 /**
@@ -116,7 +117,8 @@ export const quickDecideNotification = async (req: HrmsRequest, res: Response) =
         }
     } catch (error) {
         const message = error instanceof Error ? error.message : "Could not record the decision.";
-        return res.status(400).json({ success: false, message });
+        const status = error instanceof AlreadyDecidedError ? 409 : 400;
+        return res.status(status).json({ success: false, message });
     }
 
     await NotificationService.markActionTaken(n.id, empno);
