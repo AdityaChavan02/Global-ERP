@@ -7,6 +7,20 @@ Last updated: 2026-09-02. C1-C3 done (local only). Also this session: a
 clean/open design pass (--shadow-flat none, airier tables, quiet sidebar
 active state, +page gutter) + tables-scroll fix + smaller small-text scale.
 
+### 2026-09-03 — official documentation set
+
+Committed `16bd470` on `feat/project-centric-rbac`: `docs/official/` — the
+full end-to-end blueprint (00-AUTHORING-GUIDE, SRS, FRS, PRD, ARCHITECTURE,
+SECURITY-RLS, API-REFERENCE, RUNBOOK, TEST-PLAN, GLOSSARY, README), modelled
+on the COMPANY reference SRS. v1.0 draft, covers the system through Phase 2.
+When a module changes, update its SRS §9 flow + FRS FR-* + TEST-PLAN
+traceability row together.
+
+Still open (unchanged by this): the Phase 3 items below — dashboard redesign
++ charts, onboarding System Role field, Finance dashboard shows PMG projects,
+Travel Claims analytics strip, PMG sidebar IA restructure, global modal ->
+ResizableDrawer, invoice OCR, Track A UI leftovers.
+
 ### 2026-09-02 (later) — bug fixes, redesign, PMG dept-scope
 
 Shipped to main:
