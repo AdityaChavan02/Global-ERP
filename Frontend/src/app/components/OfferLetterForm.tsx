@@ -11,14 +11,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 interface OfferLetterFormProps {
   onClose: () => void;
   onSubmit: (data: any) => void;
+  initial?: Partial<Record<string, string>>;
 }
 
-export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormProps) {
+export default function OfferLetterForm({ onClose, onSubmit, initial }: OfferLetterFormProps) {
   const containerRef = useRef<any>(null);
   useFormNavigation(containerRef);
 
   const [employmentType, setEmploymentType] = useState<"fulltime" | "consultant">("fulltime");
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     name: "",
     email: "",
     positionTitle: "",
@@ -33,7 +34,8 @@ export default function OfferLetterForm({ onClose, onSubmit }: OfferLetterFormPr
     ctcPA: "",
     tdsOverridePA: "",
     monthlyGrossFee: "",
-  });
+    ...initial,
+  }));
 
   const set = (key: string, val: string) => setFormData(prev => ({ ...prev, [key]: val }));
   const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import PageContainer from "../shell/PageContainer";
 import OfferLetterForm from "../OfferLetterForm";
 import OfferLetterOutput from "../OfferLetterOutput";
@@ -10,9 +11,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 // Relocated from AdminDashboard.tsx's "Offer Letters" tab - HR-only feature,
 // no longer reachable from the Admin Dashboard.
 export default function OfferLettersHrms() {
+  const location = useLocation();
+  const prefill = (location.state as { prefill?: Record<string, string> } | null)?.prefill;
   const [offerLettersList, setOfferLettersList] = useState<OfferLetterData[]>([]);
   const [offerLettersLoading, setOfferLettersLoading] = useState(false);
-  const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(false);
+  const [offerLetterFormOpen, setOfferLetterFormOpen] = useState(!!prefill);
   const [offerLetterData, setOfferLetterData] = useState<any | null>(null);
 
   const fetchOfferLetters = async () => {
@@ -82,6 +85,7 @@ export default function OfferLettersHrms() {
 
       {offerLetterFormOpen && (
         <OfferLetterForm
+          initial={prefill}
           onClose={() => setOfferLetterFormOpen(false)}
           onSubmit={async (data) => {
             try {

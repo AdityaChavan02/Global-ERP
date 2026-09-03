@@ -255,7 +255,7 @@ export default function RecruitmentTracker() {
             candidate={selected}
             onPatch={patchLocal}
             onRefreshStats={() => recruitmentApi.stats().then((s) => s?.success && setStats(s.stats))}
-            onOpenOffer={() => navigate("/hrms/offer-letters")}
+            onOpenOffer={(prefill) => navigate("/hrms/offer-letters", { state: { prefill } })}
           />
         )}
       </div>
@@ -363,7 +363,7 @@ function CandidateDetail({
   candidate: RecruitmentCandidate;
   onPatch: (c: RecruitmentCandidate) => void;
   onRefreshStats: () => void;
-  onOpenOffer: () => void;
+  onOpenOffer: (prefill: Record<string, string>) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const allCleared = candidate.rounds.length === TOTAL_ROUNDS && candidate.rounds.every((r) => r.status === "Cleared");
@@ -436,7 +436,18 @@ function CandidateDetail({
             <span className="text-caption text-good font-medium inline-flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> All three rounds cleared
             </span>
-            <Button size="sm" variant="secondary" onClick={onOpenOffer}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onOpenOffer({
+                name: candidate.name,
+                email: candidate.email,
+                designation: candidate.positionTitle,
+                positionTitle: candidate.positionTitle,
+                department: candidate.department ?? "",
+                ctcPA: String(candidate.offeredCtc ?? candidate.expectedCtc ?? "").replace(/[^\d.]/g, ""),
+              })}
+            >
               <Mail className="w-3.5 h-3.5" /> Extend offer
             </Button>
           </>
