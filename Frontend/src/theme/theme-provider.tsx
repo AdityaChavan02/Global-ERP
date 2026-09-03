@@ -47,6 +47,12 @@ export function ThemeProvider({
     theme,
     setTheme: (theme: Theme) => {
       localStorage.setItem(storageKey, theme);
+      // Stamp a transient class so the whole page crossfades once on the
+      // switch, then drop it so nothing carries a permanent universal
+      // transition (which caused per-render style-recalc jank).
+      const root = window.document.documentElement;
+      root.classList.add("theme-transition");
+      window.setTimeout(() => root.classList.remove("theme-transition"), 360);
       setTheme(theme);
     },
   };

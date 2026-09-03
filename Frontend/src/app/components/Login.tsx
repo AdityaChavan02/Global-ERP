@@ -5,8 +5,10 @@ import { login } from '@/app/services/authApi';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Button } from '@/app/components/ui/button';
+import { useForceLightTheme } from '@/theme/useForceLightTheme';
 
 export default function Login() {
+    useForceLightTheme();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const navigate = useNavigate();

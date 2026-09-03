@@ -23,7 +23,8 @@
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --border: #ccd2dc;
-  --input: #ffffff;
+  --input: #ccd2dc;
+  --input-background: #ffffff;
   --ring: #010073;
   --radius: 0.75rem;
   --sidebar: #eef0f3;
@@ -54,7 +55,8 @@
   --destructive: #7f1d1d;
   --destructive-foreground: #ececec;
   --border: #333333;
-  --input: #171717;
+  --input: #3a3a3a;
+  --input-background: #262626;
   --ring: #3b82f6;
   --sidebar: #0d0d0d;
   --sidebar-foreground: #ececec;
@@ -74,10 +76,6 @@
 
 .dark .logo-vibrant {
   filter: drop-shadow(0 0 12px rgba(13, 199, 75, 0.3)) brightness(1.1);
-}
-
-.theme-transition * {
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease !important;
 }
 
 @theme inline {
@@ -125,9 +123,30 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, fill 0.3s ease, stroke 0.3s ease;
     scrollbar-width: none;
     -ms-overflow-style: none;
+  }
+
+  /* Intentional, targeted transitions on the things that actually change
+     state. A universal `* { transition }` (which this used to be) forces a
+     style recalc on every node on every render and was a big part of the
+     jank. */
+  a, button, input, textarea, select, summary, label,
+  [role="button"], [role="tab"], [role="menuitem"], [role="option"], [data-slot] {
+    transition: background-color var(--dur-fast, 120ms) var(--ease-out, ease),
+                border-color var(--dur-fast, 120ms) var(--ease-out, ease),
+                color var(--dur-fast, 120ms) var(--ease-out, ease),
+                box-shadow var(--dur-fast, 120ms) var(--ease-out, ease),
+                opacity var(--dur-fast, 120ms) var(--ease-out, ease);
+  }
+
+  /* While a theme switch is in flight the provider stamps `.theme-transition`
+     on <html> for ~320ms so the whole page crossfades once, then removes it. */
+  .theme-transition,
+  .theme-transition * {
+    transition: background-color var(--dur-slow, 320ms) var(--ease-out, ease),
+                border-color var(--dur-slow, 320ms) var(--ease-out, ease),
+                color var(--dur-slow, 320ms) var(--ease-out, ease) !important;
   }
 
   *::-webkit-scrollbar {
@@ -165,7 +184,8 @@
     --accent: #e9ebef;
     --accent-foreground: #0f1521;
     --border: #ccd2dc;
-    --input: #ffffff;
+    --input: #ccd2dc;
+    --input-background: #ffffff;
     color: #0f1521 !important;
   }
   .light * {
@@ -235,12 +255,16 @@
   }
 
   /* Ensure inputs are visible and themed in dark mode */
-  .dark input,
+  /* Dark inputs: theme the text and give a visible border, but do NOT force a
+     background. Forcing `var(--input)` here (previously with !important) turned
+     every field, including deliberately transparent inline table-cell inputs,
+     into a flat black box. Fields that want a fill set `bg-input` themselves;
+     the rest inherit their surface and are defined by the border. */
+  .dark input:not([type="checkbox"]):not([type="radio"]),
   .dark textarea,
   .dark select {
-    background-color: var(--input) !important;
-    color: var(--foreground) !important;
-    border-color: var(--border) !important;
+    color: var(--foreground);
+    border-color: var(--border);
   }
 
   /* Hover state for buttons */
@@ -248,10 +272,5 @@
   .dark .hover\:bg-gray-100:hover,
   .dark .hover\:bg-gray-200:hover {
     background-color: var(--secondary) !important;
-  }
-
-  /* Smooth transition for theme switching */
-  * {
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
   }
 }
