@@ -218,11 +218,12 @@ docs set in `docs/official/`.
 
 ### Prod migration status for this branch
 - `20260903140000_recruitment_interview_tracker` - APPLIED to prod + recorded.
-- `20260903150000_exit_cases` - SQL APPLIED to prod, `_prisma_migrations` row
-  NOT recorded. User must run:
-  `npx prisma migrate resolve --applied 20260903150000_exit_cases`
-- `20260903160000_channels` - NOT applied to prod yet. Needs the RUNBOOK §5
-  flow (migration.sql + RLS for the 4 channel tables).
+- `20260903150000_exit_cases` - APPLIED to prod + recorded (via
+  `prisma migrate resolve --applied`).
+- `20260903160000_channels` - APPLIED to prod (migration.sql + RLS_apply.sql)
+  + recorded via `prisma migrate resolve --applied`.
+- Calendar (`20260903120000_task_time_and_events`) RLS is applied but
+  `calendar_events` INSERT still 500s on prod: see Block A1.
 
 ---
 
@@ -230,37 +231,44 @@ docs set in `docs/official/`.
 
 ### BLOCK A - unblock the merge
 
-**A1. Fix calendar events 500 on prod.**
-After the task/time/events RLS was applied to prod, `POST` calendar events
-returns `42501 new row violates row-level security policy for
-table "calendar_events"` for every user including admin, while `tasks` INSERT
-with an identical policy works. Hypothesis: a leftover RESTRICTIVE policy on
-`calendar_events` under a different name that `DROP POLICY IF EXISTS
-"calendar_events_insert"` did not catch. Ask the user to run this and paste
-the output:
-```sql
-SELECT polname, polpermissive, polcmd,
-       pg_get_expr(polqual, polrelid)   AS using_expr,
-       pg_get_expr(polwithcheck, polrelid) AS check_expr
-FROM   pg_policy
-WHERE  polrelid = 'public.calendar_events'::regclass
-ORDER BY polname;
+**A1. Fix calendar events 500 on prod.** (A2 and A3 are DONE - both migrations
+applied and recorded.)
+`POST /api/calendar/events` with no project and no attendees (a flat single-row
+INSERT, structurally identical to the task INSERT that works) returns 500 on
+prod. The insert policy is a single PERMISSIVE
+`((created_by = rls.empno()) AND (NOT rls.is_hr()))` and
+`has_table_privilege('erp_app','calendar_events','INSERT')` is true, so the
+failure is inside the statement, not at the policy gate. Leading hypothesis: an
+`AFTER INSERT` trigger on `calendar_events` writes to an audit/history table
+that has RLS on with no policy (the 62-table deny-all landmine), so the
+trigger's own insert throws 42501; `tasks` has no such trigger or writes
+somewhere `erp_app` can.
+Diagnostic committed at `rag_backend/prisma/rls/diag_calendar.sql`. Ask the user:
 ```
-Then drop/replace the offending policy, hand the user the fix SQL, confirm an
-event can be created by two personas and RLS visibility is correct.
+cd rag_backend
+$PROD = ((Select-String -Path .env -Pattern '^DIRECT_URL=').Line -replace '^DIRECT_URL=','' -replace '"','')
+psql $PROD -f prisma\rls\diag_calendar.sql
+```
+It lists triggers/constraints/columns and does a rolled-back insert as
+`erp_app` so the true SQLSTATE shows. Fix per what it reveals (most likely:
+grant `erp_app` INSERT on the audit table, or add an INSERT policy there, or
+make the trigger `SECURITY DEFINER`), hand the user the fix SQL, then re-run
+`node smoke-tasks-calendar.mjs` (expect 16/16 once the `minutes=0 -> 400` guard
+below is also deployed).
 
-**A2. Record the exit migration.** Hand the user:
-`cd rag_backend && npx prisma migrate resolve --applied 20260903150000_exit_cases`
+**A1b. Deploy the `minutes=0` guard.** `smoke A11` fails (`manual entry
+minutes=0 -> 400` returns 201). The guard exists in the code
+(commit `f8f3f1c`) but prod is still on `fd702da`. It ships with the merge.
 
-**A3. Ship the channels migration.** Generate
-`rag_backend/prisma/migrations/20260903160000_channels/migration.sql` from the
-current schema delta, add `RLS_apply.sql` for `channels`, `channel_members`,
-`channel_messages`, `message_attachments` (predicates already in
-`prisma/rls/config.ts` and `helpers.sql`), follow RUNBOOK §5, hand the user the
-apply block, record with the git-blob sha256.
+**A2. DONE** - `20260903150000_exit_cases` recorded.
 
-**A4. Merge `feat/project-centric-rbac` into `main`** once A1-A3 are green and
+**A3. DONE** - `20260903160000_channels` migration.sql + RLS_apply.sql applied
+to prod and recorded.
+
+**A4. Merge `feat/project-centric-rbac` into `main`** once A1 is green and
 `npx prisma migrate status` is clean. Hand the user the merge + push commands.
+This also deploys the API to `fd702da -> HEAD` (picks up the minutes guard,
+recruitment, exit, channels, credential job, all UI fixes).
 
 ### BLOCK B - notification panel redesign
 
