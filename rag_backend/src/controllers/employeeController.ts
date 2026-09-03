@@ -309,6 +309,31 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
         },
       });
       loginResult = { email, personalEmail, role: systemRole, tempPassword };
+
+      // Queue the joining-day credential email. The daily job (see
+      // credentialDelivery.job.ts) picks this up on dateOfJoining, resets
+      // the password to a fresh random value and mails the company email +
+      // that password to the personal address. Stashed on the submission's
+      // formData so it needs no new table.
+      const joiningDate: string | null =
+        (typeof form.dateOfJoining === "string" && form.dateOfJoining) ||
+        (newEmployee.dateOfJoining ? newEmployee.dateOfJoining.toISOString().slice(0, 10) : null);
+      await prisma.onboardingSubmission.update({
+        where: { id: submissionId },
+        data: {
+          formData: {
+            ...(form || {}),
+            credentialDelivery: {
+              companyEmail: email,
+              personalEmail,
+              employeeId: EMPNO,
+              joiningDate,
+              status: personalEmail && joiningDate ? "pending" : "skipped",
+              queuedAt: new Date().toISOString(),
+            },
+          },
+        },
+      });
     }
 
     await AuditService.logAction({
