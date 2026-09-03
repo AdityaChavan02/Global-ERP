@@ -31,7 +31,7 @@ export default function TasksPage() {
   const [loading, setLoading] = useState(true);
   const [directory, setDirectory] = useState<DirectoryEmployee[]>([]);
   const [projects, setProjects] = useState<{ projectId: string; projectName: string }[]>([]);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(params.get("task"));
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [events, setEvents] = useState<CalendarEvent[]>([]);

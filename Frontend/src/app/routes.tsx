@@ -51,6 +51,7 @@ import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
 import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
 import TasksPage from "./components/tasks/TasksPage";
+import ChannelsPage from "./components/channels/ChannelsPage";
 import ReimbursementHrms from "./components/hrms/ReimbursementHrms";
 
 import EmployeeEditPage from "./components/hrms/EmployeeEditPage";
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
       { path: "/dashboard", Component: DashboardHome },
       { path: "/tasks", Component: TasksPage },
       { path: "/chat", Component: Chat },
+      { path: "/channels", Component: ChannelsPage },
       { path: "/hrms", Component: HrmsEmployeeMaster },
       { path: "/hrms/employees", Component: HrmsEmployeeMaster },
       { path: "/hrms/reimbursement", Component: ReimbursementHrms },

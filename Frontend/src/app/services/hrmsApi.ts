@@ -47,6 +47,8 @@ export interface HrmsNotification {
   body: string;
   severity: "info" | "warning" | "critical";
   requiresAction: boolean;
+  relatedEntityType: string | null;
+  relatedEntityId: string | null;
   createdAt: string;
   readAt: string | null;
 }

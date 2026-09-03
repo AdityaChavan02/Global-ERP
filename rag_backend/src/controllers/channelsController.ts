@@ -18,6 +18,16 @@ type MentionSpan =
 const isHeadRole = (req: AuthRequest) =>
   ["TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "ADMIN", "HR"].includes(req.user?.role ?? "");
 
+/** App-level membership guard (belt and braces alongside RLS; also holds when
+ *  the RLS client falls back to the bypass connection). */
+async function amMember(req: AuthRequest, channelId: string): Promise<boolean> {
+  if (req.user?.role === "ADMIN") return true;
+  const row = await prisma.channelMember.findUnique({
+    where: { channelId_employeeId: { channelId, employeeId: me(req) } },
+  });
+  return !!row;
+}
+
 /** GET /api/channels — my channels + DMs, newest activity first, with unread + last message. */
 export const listChannels = async (req: AuthRequest, res: Response) => {
   try {
@@ -120,6 +130,8 @@ export const openDm = async (req: AuthRequest, res: Response) => {
 /** GET /api/channels/:id */
 export const getChannel = async (req: AuthRequest, res: Response) => {
   try {
+    const _cid = String(req.params.id);
+    if (!(await amMember(req, _cid))) return res.status(403).json({ success: false, error: "Not a member of this channel." });
     const channel = await db(req).channel.findUnique({
       where: { id: String(req.params.id) },
       include: { members: { select: { employeeId: true, role: true, lastReadAt: true } } },
@@ -180,6 +192,8 @@ export const removeMember = async (req: AuthRequest, res: Response) => {
 /** GET /api/channels/:id/messages?before=<iso>&limit=50 */
 export const listMessages = async (req: AuthRequest, res: Response) => {
   try {
+    const _cid = String(req.params.id);
+    if (!(await amMember(req, _cid))) return res.status(403).json({ success: false, error: "Not a member of this channel." });
     const id = String(req.params.id);
     const { before, limit } = req.query as Record<string, string>;
     const take = Math.min(100, Math.max(1, Number(limit) || 50));
@@ -199,6 +213,8 @@ export const listMessages = async (req: AuthRequest, res: Response) => {
 /** POST /api/channels/:id/messages { body, mentions?, attachments? } */
 export const postMessage = async (req: AuthRequest, res: Response) => {
   try {
+    const _cid = String(req.params.id);
+    if (!(await amMember(req, _cid))) return res.status(403).json({ success: false, error: "Not a member of this channel." });
     const channelId = String(req.params.id);
     const b = req.body ?? {};
     if (!b.body?.trim() && !(Array.isArray(b.attachments) && b.attachments.length)) {

@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   MessageSquare,
+  Hash,
   Users,
   UserPlus,
   UserMinus,
@@ -53,6 +54,7 @@ export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, visible: always },
   { id: "tasks", label: "Tasks", path: "/tasks", icon: ListTodo, visible: (u) => u?.department_id !== "dept-hr" },
   { id: "ai-chat", label: "AI Chat", path: "/chat", icon: MessageSquare, visible: always },
+  { id: "channels", label: "Channels", path: "/channels", icon: Hash, visible: always },
 ];
 
 // One department dashboard shows, matching the user's own department.
