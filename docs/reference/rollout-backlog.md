@@ -13,11 +13,18 @@ User redirected: build the HR feature set first, then the UI-fix batch, then
 one merge to `main`. Full plan in [`hr-modules-plan.md`](hr-modules-plan.md),
 source forms in [`hr-forms/`](hr-forms/). Order:
 
-- **Phase A** HR Dashboard (`/hrms/dashboard`) + move the Employee Status /
-  Department Headcount charts off the Master Employee tab. No DB change.
-- **Phase B** Recruitment schema (`recruitment_candidates`,
-  `interview_rounds`, `recruitment_form_submissions`) + RLS + routes, built
-  on the scratch DB, handed to the user as one PowerShell block for prod.
+- **Phase A** DONE (commit `f13530a`). HR Dashboard at `/hrms/dashboard`
+  (HR nav, Onboarding group): stat row + department headcount + employee
+  status + employment type + gender charts, all token colours. New endpoint
+  `GET /api/employees/stats` (HR only). Removed the two charts from the
+  Admin Dashboard Master Employee tab.
+- **Phase B** DONE in code (commit `c5624d3`), NOT yet on prod. New tables
+  `recruitment_candidates` / `interview_rounds` /
+  `recruitment_form_submissions`; RLS = `rls.is_hr()` only; routes
+  `/api/recruitment/*` (HR) + `/api/public/recruitment-form/:token`
+  (bypass). Migration folder `20260903140000_recruitment_interview_tracker`
+  (migration.sql blob sha256 `16f5ca44a03010104b6311791bf8f9e974f718a78404efd8e422bfef6bf75b5a`).
+  Verified on the scratch DB. **User to apply to prod per RUNBOOK §5.**
 - **Phase C** Recruitment frontend: Interview Tracker (3 gated rounds,
   per-round interviewer + date/time, counts), Interview Application form
   (emailed, logged), Interview Feedback form (emailed to interviewer). Wires
