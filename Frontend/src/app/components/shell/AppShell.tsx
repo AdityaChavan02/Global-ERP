@@ -18,7 +18,7 @@ export default function AppShell() {
           <TopNavbar copilotOpen={copilotOpen} onToggleCopilot={() => setCopilotOpen((v) => !v)} />
           <div className="flex-1 min-h-0 flex overflow-hidden">
             <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden">
-              <div key={location.pathname} className="route-enter min-h-full min-w-0 w-full">
+              <div key={location.pathname} className="route-enter h-full min-w-0 w-full">
                 <Outlet />
               </div>
             </main>
