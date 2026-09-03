@@ -55,7 +55,7 @@ handed to the user.
 
 ## Block 1.5 — light-mode legibility (user: do this first)
 
-11a. 🟡 **Light palette pass 1** (`theme.css`): grey `--background` `#f6f7f9`
+11a. ✅ **Light palette pass 1** (`3172e8c`) + preview sent. Pass 2 (component sweep of off-token screens) still open. (`theme.css`): grey `--background` `#f6f7f9`
     so white cards separate, `--border` `#e5e7eb → #ccd2dc` (visible),
     `--muted-foreground` `#6b7280 → #52596a` (WCAG AA on every surface),
     deeper `--muted` / `--secondary` / `--sidebar`, and `html:not(.dark)`
@@ -66,20 +66,20 @@ handed to the user.
 
 ## Block 2 — UI / behaviour fixes (merge #2 target)
 
-12. ⬜ **E.1** Login page always light (product keeps the toggle).
-13. ⬜ **E.2** Kill the whole-UI refresh on save — silent refetch / optimistic
+12. ✅ **E.1** Login + public token forms always light (`useForceLightTheme`). (`b7e6486`)
+13. 🟡 **E.2** Silent refetch: DrawingRegister, FinanceProjectBilling/Collections done (`2d3c8aa`). Remaining register/list screens are a continuing sweep. — silent refetch / optimistic
     update, swept across the ~26 files that use the pattern.
-14. ⬜ **E.3** Animation + jank pass: remove the universal
+14. ✅ **E.3** Removed the two universal `*{transition!important}` rules; transitions now target interactive elements only; `.theme-transition` is a transient 360ms class the provider stamps. (`b7e6486`): remove the universal
     `* { transition … !important }` rules in `theme.css`, make
     `.theme-transition` transient, keep per-primitive transitions, tune
     durations to `--dur-fast/base/slow`.
-15. ⬜ **E.4** Remove the black input boxes: lighten dark `--input`, make
+15. ✅ **E.4** Dropped the forced `!important` dark input background; lightened `--input`, added `--input-background`; primitive drops the /30 tint. Light `--input` corrected. (`b7e6486`) Raw `<input>` on un-redesigned screens still use `bg-card`; fine, covered by the Track A pass.: lighten dark `--input`, make
     inline table-cell inputs read as inputs, give every field a meaningful
     placeholder.
-16. ⬜ **E.5** Tables fit width / scroll inside the table only, never the
+16. ✅ **E.5** `body{overflow-x:clip}` + `<main>` clips X + route wrapper `min-w-0`; every real table already has its own `overflow-x-auto`. (`4d179cb`), never the
     page. Audit the ~92 `overflow-x-auto` sites; fix the missing `min-w-0`
     ancestors that let the page scroll sideways.
-17. ⬜ **E.6** Em-dash sweep of product copy in `Frontend/src` (incl. the
+17. ✅ **E.6** 107 files, ~600 occurrences, frontend + backend, plus the AdminDashboard mojibake. (`5e9c7eb`) of product copy in `Frontend/src` (incl. the
     mojibake `â€"` / `â€¦`). Not PDF facsimiles.
 18. ⬜ **Merge #2**: gates green → merge to `main`.
 
