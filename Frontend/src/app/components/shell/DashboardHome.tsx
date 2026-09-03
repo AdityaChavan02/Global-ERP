@@ -1,13 +1,14 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell, AreaChart, Area } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig, ChartLegend, ChartLegendContent } from "../ui/chart";
-import { FolderKanban, ClipboardCheck, CalendarClock, UserCheck, UserX, CalendarOff, Clock, LogOut, Users, Trophy } from "lucide-react";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "../ui/chart";
+import { FolderKanban, ClipboardCheck, CalendarClock } from "lucide-react";
 import { getCurrentUser, isHr } from "../../utils/auth";
-import { hrmsApi, LeaveBalance, LEAVE_TYPE_LABELS, PendingApprovalItem, OrgDashboardStats } from "../../services/hrmsApi";
+import { hrmsApi, LeaveBalance, LEAVE_TYPE_LABELS, PendingApprovalItem } from "../../services/hrmsApi";
 import { projectApi, MyProject } from "../../services/projectApi";
+import MyWork from "./MyWork";
 
 function greetingForHour(hour: number): string {
   if (hour < 12) return "Good morning";
@@ -30,69 +31,6 @@ function inrCrores(amount: number | null): string {
   return `₹${(amount / 1e7).toFixed(2)} Cr`;
 }
 
-const GENDER_COLORS: Record<string, string> = {
-  Male: "var(--chart-1)",
-  Female: "var(--chart-2)",
-  Other: "var(--chart-3)",
-  Unspecified: "var(--chart-4)",
-};
-
-const attendanceChartConfig: ChartConfig = {
-  present: { label: "Present", color: "var(--chart-1)" },
-  late: { label: "Late", color: "var(--chart-3)" },
-  onLeave: { label: "On Leave", color: "var(--chart-2)" },
-  absent: { label: "Absent", color: "var(--chart-5)" },
-};
-
-const genderChartConfig: ChartConfig = {
-  count: { label: "Employees", color: "var(--chart-1)" },
-};
-
-function AttendanceKpiCard({
-  icon,
-  label,
-  count,
-  total,
-  color,
-  barColor,
-}: {
-  icon: ReactNode;
-  label: string;
-  count: number;
-  total: number;
-  color: string;
-  barColor: string;
-}) {
-  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-  return (
-    <Card className="border-border">
-      <CardContent className="pt-6">
-        <div className="flex items-start justify-between mb-2">
-          <div className={`w-9 h-9 rounded-field flex items-center justify-center ${color}`}>{icon}</div>
-          <span className="text-caption text-muted-foreground">{pct}%</span>
-        </div>
-        <div className="text-metric text-foreground">
-          {count}
-          <span className="text-caption font-normal text-muted-foreground"> / {total}</span>
-        </div>
-        <div className="text-overline text-muted-foreground mt-0.5">{label}</div>
-        <div className="w-full h-1.5 rounded-full bg-secondary mt-3 overflow-hidden">
-          <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-const departmentPerformanceConfig: ChartConfig = {
-  output: { label: "Output", color: "var(--chart-1)" },
-  target: { label: "Target", color: "var(--chart-2)" },
-};
-
-const resourceAllocationConfig: ChartConfig = {
-  resources: { label: "Resources", color: "var(--chart-1)" },
-};
-
 export default function DashboardHome() {
   const user = getCurrentUser();
   const hrOrAdmin = isHr(user);
@@ -103,8 +41,6 @@ export default function DashboardHome() {
   const [pendingQueue, setPendingQueue] = useState<PendingApprovalItem[]>([]);
   const [myApplicationsPending, setMyApplicationsPending] = useState(0);
   const [loadingActivity, setLoadingActivity] = useState(true);
-  const [orgStats, setOrgStats] = useState<OrgDashboardStats | null>(null);
-  const [orgStatsLoading, setOrgStatsLoading] = useState(hrOrAdmin);
 
   useEffect(() => {
     (async () => {
@@ -138,19 +74,6 @@ export default function DashboardHome() {
       }
     })();
 
-    if (hrOrAdmin) {
-      (async () => {
-        setOrgStatsLoading(true);
-        try {
-          const res = await hrmsApi.getOrgDashboardStats();
-          setOrgStats(res.data ?? null);
-        } catch {
-          setOrgStats(null);
-        } finally {
-          setOrgStatsLoading(false);
-        }
-      })();
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -159,40 +82,6 @@ export default function DashboardHome() {
     type: LEAVE_TYPE_LABELS[b.leaveType],
     available: Math.max(0, b.accrued + b.carriedForward - b.used - b.pending),
   }));
-
-  const attendanceBreakdown = orgStats
-    ? [
-        { key: "present", name: "Present", value: Math.max(0, orgStats.present - orgStats.lateArrivals) },
-        { key: "late", name: "Late", value: orgStats.lateArrivals },
-        { key: "onLeave", name: "On Leave", value: orgStats.onLeave },
-        { key: "absent", name: "Absent", value: orgStats.absent },
-      ].filter((d) => d.value > 0)
-    : [];
-
-  const genderBreakdown = orgStats
-    ? [
-        { name: "Male", value: orgStats.headcountByGender.MALE },
-        { name: "Female", value: orgStats.headcountByGender.FEMALE },
-        { name: "Other", value: orgStats.headcountByGender.OTHER },
-        { name: "Unspecified", value: orgStats.headcountByGender.UNSPECIFIED },
-      ].filter((d) => d.value > 0)
-    : [];
-
-  const departmentOutputData = [
-    { month: "Jan", output: 120, target: 100 },
-    { month: "Feb", output: 132, target: 110 },
-    { month: "Mar", output: 101, target: 115 },
-    { month: "Apr", output: 143, target: 125 },
-    { month: "May", output: 155, target: 135 },
-    { month: "Jun", output: 162, target: 140 },
-  ];
-
-  const departmentResourceData = [
-    { name: "Engineering", value: 45, fill: "var(--chart-1)" },
-    { name: "Design", value: 25, fill: "var(--chart-2)" },
-    { name: "Product", value: 15, fill: "var(--chart-3)" },
-    { name: "QA", value: 15, fill: "var(--chart-4)" },
-  ];
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto space-y-8">
@@ -203,7 +92,7 @@ export default function DashboardHome() {
         <p className="text-body text-muted-foreground mt-1">Here's what's happening across your work today.</p>
       </div>
 
-
+      <MyWork />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="border-border lg:col-span-2">
@@ -252,59 +141,6 @@ export default function DashboardHome() {
           </CardContent>
         </Card>
       </div>
-
-      {user?.department_id && (
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-section text-foreground">{user.department_id} Analytics</h2>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="border-border">
-              <CardContent className="pt-6">
-                <div className="text-overline text-muted-foreground mb-4">Output Trend</div>
-                <ChartContainer config={departmentPerformanceConfig} className="h-[300px] w-full">
-                  <AreaChart data={departmentOutputData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorOutput" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--color-output)" stopOpacity={0.8}/>
-                        <stop offset="95%" stopColor="var(--color-output)" stopOpacity={0}/>
-                      </linearGradient>
-                      <linearGradient id="colorTarget" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--color-target)" stopOpacity={0.8}/>
-                        <stop offset="95%" stopColor="var(--color-target)" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} />
-                    <YAxis tickLine={false} axisLine={false} fontSize={12} width={40} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                    <Area type="monotone" dataKey="target" stroke="var(--color-target)" fillOpacity={1} fill="url(#colorTarget)" />
-                    <Area type="monotone" dataKey="output" stroke="var(--color-output)" fillOpacity={1} fill="url(#colorOutput)" />
-                  </AreaChart>
-                </ChartContainer>
-              </CardContent>
-            </Card>
-
-            <Card className="border-border">
-              <CardContent className="pt-6">
-                <div className="text-overline text-muted-foreground mb-4">Resource Allocation</div>
-                <ChartContainer config={resourceAllocationConfig} className="h-[300px] w-full">
-                  <PieChart>
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                    <Pie data={departmentResourceData} dataKey="value" nameKey="name" innerRadius={60} outerRadius={100} strokeWidth={2}>
-                      {departmentResourceData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.fill} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ChartContainer>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
 
       <div>
         <div className="flex items-center gap-2 mb-4">
