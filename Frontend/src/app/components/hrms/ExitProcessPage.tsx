@@ -30,10 +30,6 @@ const NODUES_FINANCE = [
   "Salary payable", "Leave encashment", "Notice period recovery / payment", "Advance recovery",
   "Loan recovery", "Other recoveries", "Final settlement amount",
 ];
-const SETTLEMENT_LINES = [
-  "Salary payable (days)", "Leave encashment", "Reimbursement", "Bonus / incentive", "Other earnings",
-  "Notice period recovery", "Advance / loan recovery", "Other deductions",
-];
 const EXIT_REASONS = [
   "Better career opportunity", "Higher education", "Higher compensation", "Relocation",
   "Personal reasons", "Work environment", "Career growth", "Health reasons", "Other",
@@ -43,6 +39,38 @@ const EXIT_FEEDBACK_ROWS = [
   "Learning and development", "Career growth opportunities", "Compensation and benefits", "HR support",
 ];
 const EXIT_RATINGS = ["Excellent", "Good", "Average", "Poor"];
+const SETTLEMENT_EARNINGS = ["Salary payable (days)", "Leave encashment", "Reimbursement", "Bonus / incentive", "Other earnings"];
+const SETTLEMENT_DEDUCTIONS = ["Notice period recovery", "Advance / loan recovery", "Other deductions"];
+const NODUES_OFFICE_USE = [
+  "Full and final settlement completed", "Experience letter issued", "Relieving letter issued", "Form 16 issued (if applicable)",
+];
+const CHECKLIST_APPROVERS: ApproverRow[] = [
+  { role: "Reporting Manager", fields: ["name", "date"] },
+  { role: "HR Representative", fields: ["name", "date"] },
+  { role: "Finance Representative", fields: ["name", "date"] },
+];
+const HANDOVER_APPROVERS: ApproverRow[] = [
+  { role: "Employee declaration", fields: ["date"] },
+  { role: "Received by", fields: ["name", "designation", "date"] },
+  { role: "Department head", fields: ["name", "date"] },
+];
+const NODUES_APPROVERS: ApproverRow[] = [
+  { role: "Employee declaration", fields: ["date"] },
+  { role: "HR confirmation", fields: ["name", "date"] },
+  { role: "Department head", fields: ["name", "date"] },
+  { role: "HR head", fields: ["name", "date"] },
+  { role: "Finance head", fields: ["name", "date"] },
+];
+const SETTLEMENT_APPROVERS: ApproverRow[] = [
+  { role: "Employee", fields: ["date"] },
+  { role: "Prepared by (HR)", fields: ["name", "date"] },
+  { role: "Approved by", fields: ["name", "date"] },
+];
+const toNum = (v: unknown) => {
+  const n = parseFloat(String(v ?? "").replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+const inr = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 const SLICE_TITLE: Record<ExitSlice, string> = {
   checklist: "Exit Checklist",
@@ -56,6 +84,56 @@ type Row = Record<string, string | boolean>;
 const asRows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
 const asObj = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+type ApproverField = "name" | "designation" | "date";
+type ApproverRow = { role: string; fields: ApproverField[] };
+const APPROVER_FIELD_LABEL: Record<ApproverField, string> = { name: "Name", designation: "Designation", date: "Date" };
+
+/** Shared sign-off block used by every exit form. Stores value[role][field]. */
+function ApprovalRows({ title, rows, value, onChange }: {
+  title: string;
+  rows: ApproverRow[];
+  value: unknown;
+  onChange: (v: unknown) => void;
+}) {
+  const data = asObj(value);
+  const set = (role: string, field: ApproverField, v: string) =>
+    onChange({ ...data, [role]: { ...asObj(data[role]), [field]: v } });
+  return (
+    <div className="space-y-2 border-t border-border pt-4">
+      <h3 className="text-label text-foreground">{title}</h3>
+      <div className="space-y-2">
+        {rows.map((r) => {
+          const rd = asObj(data[r.role]);
+          return (
+            <div key={r.role} className="flex flex-wrap items-center gap-2">
+              <span className="text-caption text-muted-foreground w-44">{r.role}</span>
+              {r.fields.map((f) =>
+                f === "date" ? (
+                  <DatePicker
+                    key={f}
+                    value={(rd[f] as string) || null}
+                    onChange={(v) => set(r.role, f, v ?? "")}
+                    size="sm"
+                    className="w-40"
+                  />
+                ) : (
+                  <Input
+                    key={f}
+                    value={String(rd[f] ?? "")}
+                    onChange={(e) => set(r.role, f, e.target.value)}
+                    placeholder={APPROVER_FIELD_LABEL[f]}
+                    className="h-7 text-caption w-44"
+                  />
+                ),
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
   const [empNo, setEmpNo] = useState("");
@@ -206,56 +284,60 @@ function HdrField({ label, value, onChange }: { label: string; value: string; on
 }
 
 /* ── checklist ────────────────────────────────────────────────────────────── */
+// Slice shape: { items: Row[], approvals: {...} }. A bare array is the legacy
+// shape (activities only) and is read transparently.
 function ChecklistForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
+  const obj = Array.isArray(value) ? { items: value } : asObj(value);
   const rows = useMemo(() => {
-    const saved = asRows(value);
+    const saved = asRows(obj.items);
     return CHECKLIST_ACTIVITIES.map((a) => {
       const hit = saved.find((r) => r.activity === a.activity);
       return { activity: a.activity, owner: a.owner, done: !!hit?.done, remarks: String(hit?.remarks ?? "") };
     });
-  }, [value]);
-  const set = (i: number, patch: Partial<Row>) => {
-    const next = rows.map((r, j) => (j === i ? { ...r, ...patch } : r));
-    onChange(next);
-  };
+  }, [obj.items]);
+  const set = (i: number, patch: Partial<Row>) =>
+    onChange({ ...obj, items: rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-caption">
-        <thead><tr className="text-overline text-muted-foreground">
-          <th className="text-left font-medium py-1.5">Activity</th>
-          <th className="text-left font-medium py-1.5 w-28">Owner</th>
-          <th className="text-center font-medium py-1.5 w-16">Done</th>
-          <th className="text-left font-medium py-1.5">Remarks</th>
-        </tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.activity} className="border-t border-border">
-              <td className="py-1.5 text-foreground">{r.activity}</td>
-              <td className="py-1.5 text-muted-foreground">{r.owner}</td>
-              <td className="py-1.5 text-center">
-                <input type="checkbox" checked={r.done} onChange={(e) => set(i, { done: e.target.checked })} />
-              </td>
-              <td className="py-1.5">
-                <Input value={r.remarks} onChange={(e) => set(i, { remarks: e.target.value })} placeholder="Optional" className="h-7 text-caption" />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-5">
+      <div className="overflow-x-auto">
+        <table className="w-full text-caption">
+          <thead><tr className="text-overline text-muted-foreground">
+            <th className="text-left font-medium py-1.5">Activity</th>
+            <th className="text-left font-medium py-1.5 w-28">Owner</th>
+            <th className="text-center font-medium py-1.5 w-16">Done</th>
+            <th className="text-left font-medium py-1.5">Remarks</th>
+          </tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.activity} className="border-t border-border">
+                <td className="py-1.5 text-foreground">{r.activity}</td>
+                <td className="py-1.5 text-muted-foreground">{r.owner}</td>
+                <td className="py-1.5 text-center">
+                  <input type="checkbox" checked={r.done} onChange={(e) => set(i, { done: e.target.checked })} />
+                </td>
+                <td className="py-1.5">
+                  <Input value={r.remarks} onChange={(e) => set(i, { remarks: e.target.value })} placeholder="Optional" className="h-7 text-caption" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ApprovalRows title="Approvals" rows={CHECKLIST_APPROVERS} value={obj.approvals} onChange={(v) => onChange({ ...obj, approvals: v })} />
     </div>
   );
 }
 
 /* ── handover ─────────────────────────────────────────────────────────────── */
 const HANDOVER_SECTIONS = [
-  { key: "projects", label: "Project handover", cols: ["Project", "Status", "Pending work", "Handed over to"] },
+  { key: "projects", label: "Project handover", cols: ["Project", "Location", "Status", "Pending work", "Handed over to", "Remarks"] },
   { key: "tasks", label: "Task / responsibility handover", cols: ["Task", "Status", "Handed over to", "Remarks"] },
-  { key: "documents", label: "Documents handed over", cols: ["Document", "Submitted to", "Remarks", ""] },
+  { key: "documents", label: "Documents handed over", cols: ["Document", "Submitted to", "Remarks"] },
   { key: "access", label: "System / access handover", cols: ["System", "User ID", "Transferred to", "Remarks"] },
 ];
 function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
-  const data = asObj(value) as Record<string, Row[]>;
-  const rowsFor = (k: string) => (Array.isArray(data[k]) ? data[k] : []);
+  const data = asObj(value);
+  const rowsFor = (k: string) => (Array.isArray(data[k]) ? (data[k] as Row[]) : []);
   const setSection = (k: string, rows: Row[]) => onChange({ ...data, [k]: rows });
   return (
     <div className="space-y-5">
@@ -265,7 +347,12 @@ function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unkno
           <div key={s.key} className="space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="text-label text-foreground">{s.label}</h3>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setSection(s.key, [...rows, { c0: "", c1: "", c2: "", c3: "" }])}>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setSection(s.key, [...rows, Object.fromEntries(s.cols.map((_, i) => [`c${i}`, ""]))])}
+              >
                 <Plus className="w-3.5 h-3.5" /> Add row
               </Button>
             </div>
@@ -281,7 +368,7 @@ function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unkno
                   <tbody>
                     {rows.map((r, i) => (
                       <tr key={i} className="border-t border-border">
-                        {[0, 1, 2, 3].map((ci) => (
+                        {s.cols.map((c, ci) => (
                           <td key={ci} className="py-1 pr-2">
                             <Input
                               value={String(r[`c${ci}`] ?? "")}
@@ -290,7 +377,7 @@ function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unkno
                                 setSection(s.key, next);
                               }}
                               className="h-7 text-caption"
-                              placeholder={s.cols[ci] || "-"}
+                              placeholder={c || "-"}
                             />
                           </td>
                         ))}
@@ -308,6 +395,18 @@ function HandoverForm({ value, onChange }: { value: unknown; onChange: (v: unkno
           </div>
         );
       })}
+
+      <div className="space-y-1">
+        <Label className="text-caption">Pending issues / important notes</Label>
+        <textarea
+          value={String(data.notes ?? "")}
+          onChange={(e) => onChange({ ...data, notes: e.target.value })}
+          rows={3}
+          className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption"
+        />
+      </div>
+
+      <ApprovalRows title="Declaration and approval" rows={HANDOVER_APPROVERS} value={data.approvals} onChange={(v) => onChange({ ...data, approvals: v })} />
     </div>
   );
 }
@@ -322,6 +421,7 @@ function NoDuesForm({ value, onChange }: { value: unknown; onChange: (v: unknown
     const cur = (data[section] ?? {}) as Record<string, Row>;
     onChange({ ...data, [section]: { ...cur, [key]: { ...(cur[key] ?? {}), ...p } } });
   };
+  const officeUse = asObj(data.officeUse) as Record<string, boolean>;
   return (
     <div className="space-y-5">
       <div className="space-y-2">
@@ -332,19 +432,38 @@ function NoDuesForm({ value, onChange }: { value: unknown; onChange: (v: unknown
               <input type="checkbox" checked={!!dept[d]?.cleared} onChange={(e) => patch("departments", d, { cleared: e.target.checked })} />
               {d}
             </label>
-            <Input value={String(dept[d]?.remarks ?? "")} onChange={(e) => patch("departments", d, { remarks: e.target.value })} placeholder="Remarks" className="h-7 text-caption flex-1 min-w-[160px]" />
+            <Input value={String(dept[d]?.remarks ?? "")} onChange={(e) => patch("departments", d, { remarks: e.target.value })} placeholder="Remarks" className="h-7 text-caption flex-1 min-w-[140px]" />
+            <Input value={String(dept[d]?.signatory ?? "")} onChange={(e) => patch("departments", d, { signatory: e.target.value })} placeholder="Authorised signatory" className="h-7 text-caption w-44" />
           </div>
         ))}
       </div>
       <div className="space-y-2">
         <h3 className="text-label text-foreground">Company assets returned</h3>
-        <div className="grid gap-1.5 sm:grid-cols-2">
-          {NODUES_ASSETS.map((a) => (
-            <label key={a} className="flex items-center gap-2 text-caption">
-              <input type="checkbox" checked={!!assets[a]?.returned} onChange={(e) => patch("assets", a, { returned: e.target.checked })} />
-              {a}
-            </label>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="w-full text-caption">
+            <thead><tr className="text-overline text-muted-foreground">
+              <th className="text-left font-medium py-1.5">Item</th>
+              <th className="text-center font-medium py-1.5 w-20">Returned</th>
+              <th className="text-center font-medium py-1.5 w-16">N/A</th>
+              <th className="text-left font-medium py-1.5">Remarks</th>
+            </tr></thead>
+            <tbody>
+              {NODUES_ASSETS.map((a) => (
+                <tr key={a} className="border-t border-border">
+                  <td className="py-1.5 text-foreground">{a}</td>
+                  <td className="py-1.5 text-center">
+                    <input type="checkbox" checked={!!assets[a]?.returned} onChange={(e) => patch("assets", a, { returned: e.target.checked, na: e.target.checked ? false : assets[a]?.na })} />
+                  </td>
+                  <td className="py-1.5 text-center">
+                    <input type="checkbox" checked={!!assets[a]?.na} onChange={(e) => patch("assets", a, { na: e.target.checked, returned: e.target.checked ? false : assets[a]?.returned })} />
+                  </td>
+                  <td className="py-1.5">
+                    <Input value={String(assets[a]?.remarks ?? "")} onChange={(e) => patch("assets", a, { remarks: e.target.value })} placeholder="Optional" className="h-7 text-caption" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
       <div className="space-y-2">
@@ -356,6 +475,22 @@ function NoDuesForm({ value, onChange }: { value: unknown; onChange: (v: unknown
           </div>
         ))}
       </div>
+      <div className="space-y-2 border-t border-border pt-4">
+        <h3 className="text-label text-foreground">For office use only</h3>
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {NODUES_OFFICE_USE.map((o) => (
+            <label key={o} className="flex items-center gap-2 text-caption">
+              <input
+                type="checkbox"
+                checked={!!officeUse[o]}
+                onChange={(e) => onChange({ ...data, officeUse: { ...officeUse, [o]: e.target.checked } })}
+              />
+              {o}
+            </label>
+          ))}
+        </div>
+      </div>
+      <ApprovalRows title="Declaration and approval" rows={NODUES_APPROVERS} value={data.approvals} onChange={(v) => onChange({ ...data, approvals: v })} />
     </div>
   );
 }
@@ -364,34 +499,83 @@ function NoDuesForm({ value, onChange }: { value: unknown; onChange: (v: unknown
 function SettlementForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
   const data = asObj(value);
   const lines = (data.lines ?? {}) as Record<string, Row>;
+  const clearance = (data.deptClearance ?? {}) as Record<string, Row>;
   const setLine = (k: string, amount: string) => onChange({ ...data, lines: { ...lines, [k]: { amount } } });
   const setField = (k: string, v: string) => onChange({ ...data, [k]: v });
+  const setClearance = (d: string, p: Partial<Row>) =>
+    onChange({ ...data, deptClearance: { ...clearance, [d]: { ...(clearance[d] ?? {}), ...p } } });
+
+  const totalA = SETTLEMENT_EARNINGS.reduce((n, l) => n + toNum(lines[l]?.amount), 0);
+  const totalB = SETTLEMENT_DEDUCTIONS.reduce((n, l) => n + toNum(lines[l]?.amount), 0);
+  const net = totalA - totalB;
+
+  const lineInput = (l: string) => (
+    <div key={l} className="flex items-center gap-3">
+      <span className="text-caption w-56">{l}</span>
+      <Input
+        value={String(lines[l]?.amount ?? "")}
+        onChange={(e) => setLine(l, e.target.value)}
+        inputMode="numeric"
+        placeholder="INR"
+        className="h-7 text-caption w-40 text-right tabular"
+      />
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        {SETTLEMENT_LINES.map((l) => (
-          <div key={l} className="flex items-center gap-3">
-            <span className="text-caption w-56">{l}</span>
-            <Input
-              value={String(lines[l]?.amount ?? "")}
-              onChange={(e) => setLine(l, e.target.value)}
-              inputMode="numeric"
-              placeholder="INR"
-              className="h-7 text-caption w-40 text-right tabular"
-            />
-          </div>
-        ))}
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label className="text-caption">Date of resignation</Label>
+          <DatePicker value={(data.resignationDate as string) || null} onChange={(v) => setField("resignationDate", v ?? "")} size="sm" className="w-full" />
+        </div>
       </div>
+
+      <div className="space-y-2">
+        <h3 className="text-label text-foreground">Earnings</h3>
+        {SETTLEMENT_EARNINGS.map(lineInput)}
+        <div className="flex items-center gap-3 border-t border-border pt-2">
+          <span className="text-caption w-56 font-medium text-foreground">Total earnings (A)</span>
+          <span className="text-caption w-40 text-right tabular font-medium text-foreground">{inr(totalA)}</span>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-label text-foreground">Deductions</h3>
+        {SETTLEMENT_DEDUCTIONS.map(lineInput)}
+        <div className="flex items-center gap-3 border-t border-border pt-2">
+          <span className="text-caption w-56 font-medium text-foreground">Total deductions (B)</span>
+          <span className="text-caption w-40 text-right tabular font-medium text-foreground">{inr(totalB)}</span>
+        </div>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2 border-t border-border pt-3">
         <div className="space-y-1">
-          <Label className="text-caption">Net amount payable</Label>
-          <Input value={String(data.netPayable ?? "")} onChange={(e) => setField("netPayable", e.target.value)} placeholder="INR" className="h-8 text-caption text-right tabular" />
+          <Label className="text-caption">Net amount payable (A - B)</Label>
+          <div className="flex items-center gap-2">
+            <Input value={String(data.netPayable ?? "")} onChange={(e) => setField("netPayable", e.target.value)} placeholder={inr(net)} className="h-8 text-caption text-right tabular" />
+            <Button type="button" size="sm" variant="ghost" onClick={() => setField("netPayable", String(net))}>Use A - B</Button>
+          </div>
         </div>
         <div className="space-y-1">
           <Label className="text-caption">Mode of payment</Label>
           <Input value={String(data.modeOfPayment ?? "")} onChange={(e) => setField("modeOfPayment", e.target.value)} placeholder="Bank transfer / cheque" className="h-8 text-caption" />
         </div>
       </div>
+
+      <div className="space-y-2 border-t border-border pt-4">
+        <h3 className="text-label text-foreground">Department clearance</h3>
+        {NODUES_DEPTS.map((d) => (
+          <div key={d} className="flex flex-wrap items-center gap-3">
+            <span className="text-caption w-52">{d}</span>
+            <Input value={String(clearance[d]?.status ?? "")} onChange={(e) => setClearance(d, { status: e.target.value })} placeholder="Status" className="h-7 text-caption w-32" />
+            <Input value={String(clearance[d]?.signature ?? "")} onChange={(e) => setClearance(d, { signature: e.target.value })} placeholder="Signed by" className="h-7 text-caption w-44" />
+          </div>
+        ))}
+      </div>
+
+      <ApprovalRows title="Declaration and approval" rows={SETTLEMENT_APPROVERS} value={data.approvals} onChange={(v) => onChange({ ...data, approvals: v })} />
+
       <p className="text-caption text-good inline-flex items-center gap-1">
         <Check className="w-3.5 h-3.5" /> Recorded against the exit case; the employee acknowledges receipt on the printed form.
       </p>

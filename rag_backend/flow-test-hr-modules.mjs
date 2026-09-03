@@ -105,19 +105,54 @@ async function main() {
   console.log("\n=== EXIT CASE ===");
   r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", {
     employeeName: "Flow Engineer", department: "Mechanical", lastWorkingDay: "2026-11-30", reason: "Better opportunity",
-    checklist: [{ activity: "Resignation accepted", owner: "HR", done: true, remarks: "" }],
+    checklist: {
+      items: [{ activity: "Resignation accepted", owner: "HR", done: true, remarks: "" }],
+      approvals: { "HR Representative": { name: "Flow HR", date: "2026-11-28" } },
+    },
   });
-  rec("open exit case + save checklist slice", r.status === 200 && Array.isArray(r.j?.data?.checklist) && r.j.data.checklist[0].done === true);
+  rec("open exit case + save checklist slice (items + approvals)",
+    r.status === 200 && r.j?.data?.checklist?.items?.[0]?.done === true
+    && r.j.data.checklist.approvals?.["HR Representative"]?.name === "Flow HR");
 
-  r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", { noDues: { departments: { "HR Department": { cleared: true } } } });
-  rec("save no-dues slice, checklist preserved", r.status === 200 && r.j?.data?.noDues?.departments?.["HR Department"]?.cleared === true
-    && Array.isArray(r.j?.data?.checklist), `checklist still ${Array.isArray(r.j?.data?.checklist) ? "present" : "LOST"}`);
+  r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", {
+    noDues: {
+      departments: { "HR Department": { cleared: true, signatory: "Flow HR" } },
+      assets: { "Identity card": { returned: true }, "SIM card": { na: true, remarks: "no SIM issued" } },
+      officeUse: { "Relieving letter issued": true },
+    },
+  });
+  rec("save no-dues slice, checklist preserved",
+    r.status === 200 && r.j?.data?.noDues?.departments?.["HR Department"]?.signatory === "Flow HR"
+    && r.j.data.noDues.assets?.["SIM card"]?.na === true && r.j.data.noDues.officeUse?.["Relieving letter issued"] === true
+    && !!r.j?.data?.checklist?.items, `checklist ${r.j?.data?.checklist?.items ? "present" : "LOST"}`);
+
+  r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", {
+    handover: {
+      projects: [{ c0: "M&M Nagpur", c1: "Site A", c2: "In progress", c3: "GA drawings", c4: "S. Kulkarni", c5: "" }],
+      notes: "Pending vendor drawings for HVAC.",
+      approvals: { "Department head": { name: "Mech HOD", date: "2026-11-29" } },
+    },
+  });
+  rec("save handover slice (6-col projects + notes + approval)",
+    r.status === 200 && r.j?.data?.handover?.projects?.[0]?.c5 !== undefined
+    && r.j.data.handover.notes?.startsWith("Pending vendor")
+    && r.j.data.handover.approvals?.["Department head"]?.name === "Mech HOD");
 
   r = await api("GET", "/api/exit/cases");
   rec("exit cases list includes it", r.status === 200 && r.j?.data?.some(c => c.employeeId === "EMP_ENG_FLOW"));
 
-  r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", { settlement: { lines: { "Leave encashment": { amount: "45000" } }, netPayable: "120000", modeOfPayment: "Bank transfer" } });
-  rec("save settlement slice", r.status === 200 && r.j?.data?.settlement?.netPayable === "120000");
+  r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", {
+    settlement: {
+      lines: { "Leave encashment": { amount: "45000" }, "Notice period recovery": { amount: "15000" } },
+      netPayable: "120000", modeOfPayment: "Bank transfer", resignationDate: "2026-10-15",
+      deptClearance: { "HR Department": { status: "Cleared", signature: "Flow HR" } },
+      approvals: { "Prepared by (HR)": { name: "Flow HR", date: "2026-11-30" } },
+    },
+  });
+  rec("save settlement slice (resignation date + clearance + approval)",
+    r.status === 200 && r.j?.data?.settlement?.netPayable === "120000"
+    && r.j.data.settlement.resignationDate === "2026-10-15"
+    && r.j.data.settlement.deptClearance?.["HR Department"]?.status === "Cleared");
 
   r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", {
     exitInterview: {
@@ -130,7 +165,7 @@ async function main() {
   rec("save exit interview slice, other slices preserved",
     r.status === 200 && r.j?.data?.exitInterview?.wouldRejoin === "Maybe"
     && r.j.data.exitInterview.reasons?.length === 2
-    && r.j?.data?.settlement?.netPayable === "120000" && Array.isArray(r.j?.data?.checklist),
+    && r.j?.data?.settlement?.netPayable === "120000" && !!r.j?.data?.checklist?.items,
     `interview ${r.j?.data?.exitInterview ? "saved" : "LOST"}`);
 
   // ---- NON-HR CANNOT ----
