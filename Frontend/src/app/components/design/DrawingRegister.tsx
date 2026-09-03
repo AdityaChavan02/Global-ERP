@@ -78,9 +78,9 @@ export default function DrawingRegister() {
   const [newSections, setNewSections] = useState<Record<string, string[]>>({});
   const [pendingSection, setPendingSection] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!dept) { setLoading(false); return; }
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const res = await fetch(
         `/api/pmg/design/my-register?projectId=${encodeURIComponent(projectId)}&department=${encodeURIComponent(dept.key)}`,
@@ -120,7 +120,7 @@ export default function DrawingRegister() {
         setError(data?.error || `That change was rejected (${res.status}). You may not have edit rights here.`);
         return false;
       }
-      await load();
+      await load(true); // silent: keep the table on screen while it refetches
       return true;
     } catch {
       setError("Could not reach the server.");
@@ -254,7 +254,7 @@ export default function DrawingRegister() {
               </div>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={load}>
+          <Button variant="ghost" size="sm" onClick={() => load()}>
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           </Button>
         </div>

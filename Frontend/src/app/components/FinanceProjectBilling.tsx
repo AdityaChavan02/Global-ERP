@@ -45,8 +45,8 @@ export default function FinanceProjectBilling() {
   const [editNMBudget, setEditNMBudget] = useState("0");
   const [editNMActual, setEditNMActual] = useState("0");
 
-  const loadData = async () => {
-    setIsLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const [res, accessRes] = await Promise.all([
         getBillingCollections(),
@@ -108,7 +108,7 @@ export default function FinanceProjectBilling() {
         upsertBillingCollectionMonth(editingEntry.id, { metric: 'Billing', month: nextMonthStr, amount: Number(editNMBudget), isActual: false }),
         upsertBillingCollectionMonth(editingEntry.id, { metric: 'Billing', month: nextMonthStr, amount: Number(editNMActual), isActual: true }),
       ]);
-      await loadData(); // refresh all to get fresh months
+      await loadData(true); // silent refresh to get fresh months, keep the table on screen
     } catch (err: any) {
       console.error("Failed to update", err);
       alert("Update failed: " + (err.message || "Access Denied"));
@@ -149,7 +149,7 @@ export default function FinanceProjectBilling() {
               <Plus className="w-3.5 h-3.5" /> Add Billing Record
             </Button>
           )}
-          <button onClick={loadData} className="flex items-center gap-1.5 text-muted-foreground hover:text-primary text-caption transition-fast">
+          <button onClick={() => loadData()} className="flex items-center gap-1.5 text-muted-foreground hover:text-primary text-caption transition-fast">
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>Refreshed {lastRefresh}</span>
           </button>
@@ -161,7 +161,7 @@ export default function FinanceProjectBilling() {
           recordType="BILLING"
           entries={entries}
           onClose={() => setShowAddModal(false)}
-          onSaved={loadData}
+          onSaved={() => loadData(true)}
         />
       )}
 
