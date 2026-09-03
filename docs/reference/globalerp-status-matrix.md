@@ -199,6 +199,51 @@ notification window pops up on the laptop screen."
 
 ---
 
+## 11. Hiring pipeline epic (spec: `hiring-pipeline-spec.md`)
+
+Build order: after 2b + Phase 3. Decisions locked with the user.
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 11.1 | Send offer letter -> HR preview -> email to candidate | TODO | Preview dialog on the tracker; email with an acceptance link. |
+| 11.2 | Candidate offer-acceptance page + typed-name e-signature + audit log | TODO | Public `/offer/:token`; `OfferLetter` acceptance columns; AuditLog entry. |
+| 11.3 | Accepted candidates flow into the Onboarding tab | TODO | Status filter "offer accepted, not onboarded"; "Start onboarding" per row sends the package. |
+| 11.4 | Onboarding submit -> HR approval -> Agreements tab | TODO | New `Agreement` model + Agreements sidebar item (same table shell). |
+| 11.5 | CEO role (MANAGEMENT + `is_ceo`), `rls.is_ceo()`, CEO dashboard | TODO | `User.is_ceo` (or PolicyConfig); deeper-than-SENIOR_MANAGER access; pending-agreements queue. |
+| 11.6 | Agreement: HR approve -> CEO sign -> candidate sign -> both signed | TODO | COMPANY-format agreement doc; two signing steps; HR sees "signed by both". |
+| 11.7 | Both signed -> register in Master + create login (join-date gated) | TODO | Reuse companyEmail + approve + `credentialDelivery.job.ts`. |
+| 11.8 | Onboarding main-area form restyled to match the other HR tabs | TODO | Drop Montserrat / ad-hoc `text-base font-bold`; tokens + typography classes. |
+
+---
+
+## 12. Cross-department task coordination
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 12.1 | Any department / sub-department can assign a task to any other | TODO | Task assignee picker spans all departments; RLS allows cross-dept task rows. |
+| 12.2 | Users can assign tasks to themselves | TODO | Check the current assignee flow allows self-assign. |
+| 12.3 | Design department inter-sub-department coordination | TODO | The 5 design sub-depts coordinate + assign across the band boundary. |
+
+---
+
+## 13. Automatic task creation
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 13.1 | Pending action items auto-create a task in the owner's list | TODO | Triggers: approvals awaiting you, forms to review, agreements to sign, reminders due, assets to return, a round to schedule. Across all departments. |
+| 13.2 | User can still edit deadline + priority; no duplicate tasks per item | TODO | Dedupe key per source item; the auto-task is a normal editable task. |
+
+---
+
+## Typography / UI-size sweep (user-flagged, folded into Phase 3 window)
+
+Onboarding page title and headings are oversized; the Onboarding main-area
+form uses Montserrat + ad-hoc `text-base font-bold` unlike the redesigned
+tabs. Interview sidebar item + its content want a pass to match the system
+theme. This is Block D2 (typography enforcement) applied HR-first.
+
+---
+
 ## Count
 
 | Status | Count (approx) |
