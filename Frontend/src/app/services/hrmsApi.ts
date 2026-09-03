@@ -444,6 +444,9 @@ export const hrmsApi = {
   deleteNotification: (id: string) =>
     request<ApiResponse>(`/notifications/${id}`, { method: "DELETE" }),
 
+  quickDecideNotification: (id: string, decision: "APPROVED" | "REJECTED") =>
+    request<ApiResponse>(`/notifications/${id}/quick-decide`, { method: "PATCH", body: JSON.stringify({ decision }) }),
+
   // ── Leave (HRMS spec 5.7 / 6.7) ──────────────────────────────────
   getMyLeaveBalances: () => request<ApiResponse<LeaveBalance[]>>(`/leave/my-balance`),
 

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, relativeDue, hashColor } from "./taskMeta";
 import { getCurrentUser } from "../../utils/auth";
+import ReminderButton from "../reminders/ReminderButton";
 
 function Avatar({ name }: { name: string }) {
   return (
@@ -169,7 +170,12 @@ export default function TaskDrawer({
       storageKey="globalerp.taskDrawer.width"
       size="wide"
       bodyScroll={false}
-      title={task ? (task.parent ? <span className="text-caption text-muted-foreground">Subtask of {task.parent.title}</span> : null) : null}
+      title={task ? (
+        <div className="flex items-center gap-3">
+          {task.parent && <span className="text-caption text-muted-foreground">Subtask of {task.parent.title}</span>}
+          <ReminderButton entityType="Task" entityId={task.id} title={task.title} />
+        </div>
+      ) : null}
     >
       {loading && !task && <div className="p-6 text-body text-muted-foreground">Loading...</div>}
       {task && (

@@ -52,6 +52,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import coverSlideImage from "../../imports/image-19.png";
 import companyLogoImage from "../../imports/image-1.png";
+import ReminderButton from "./reminders/ReminderButton";
 import MasterVendorsTable, { MasterVendor } from "./MasterVendorsTable";
 import { MasterVendorDetailScreen } from "./VendorManagementDashboard";
 
@@ -1920,7 +1921,12 @@ const generatePresentation = async () => {
                           <TableRow key={row.projectId} className="hover:bg-muted/50 transition-colors">
                             <TableCell className="py-3 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
                             <TableCell className="py-3 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                            <TableCell className="py-3 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            <TableCell className="py-3 px-4 font-bold text-foreground">
+                              <div className="flex items-center gap-2">
+                                {row.projectName}
+                                <ReminderButton entityType="Project" entityId={row.projectId} title={`Project: ${row.projectName}`} />
+                              </div>
+                            </TableCell>
                             {DEPTS.map((dep) => {
                               const n = deliverables.filter((d) => d.projectId === row.projectId && d.department === dep && within(d.deadline)).length;
                               return (

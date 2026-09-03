@@ -288,7 +288,7 @@ export default function ChannelsPage() {
               ))}
             </div>
 
-            <Composer key={active.id} dir={dir} tasks={tasks} onSend={send} />
+            <Composer key={active.id} dir={dir} tasks={tasks} onSend={send} initialText={params.get("text") ?? (params.get("about") ? `Regarding ${params.get("about")}:\n` : "")} />
           </>
         )}
       </div>
@@ -357,13 +357,14 @@ function ReminderDialog({
 /* ── composer with @ and / autocomplete ───────────────────────────────────── */
 
 function Composer({
-  dir, tasks, onSend,
+  dir, tasks, onSend, initialText = "",
 }: {
   dir: DirectoryEmployee[];
   tasks: Task[];
   onSend: (text: string, spans: MentionSpan[], files: File[]) => Promise<void>;
+  initialText?: string;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [spans, setSpans] = useState<MentionSpan[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);

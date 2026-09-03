@@ -9,6 +9,8 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     channel_mention: "mentions",
     comment_mention: "mentions",
     leave_approval_pending: "approvals",
+    comp_off_work_pending: "approvals",
+    reimbursement_approval_pending: "approvals",
     grievance_submitted: "approvals",
     onboarding_approval: "approvals",
     exit_clearance: "approvals",

@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Clock,
 } from "lucide-react";
+import ReminderButton from "./reminders/ReminderButton";
 import {
   getTravelClaims,
   createTravelClaim,
@@ -821,15 +822,18 @@ export default function FinanceDashboard() {
                             </Badge>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDeleteClaim(claim.id)}
-                              className="text-crit hover:text-crit hover:bg-crit-soft"
-                              title="Delete claim from database"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
+                            <div className="flex items-center gap-1">
+                              <ReminderButton entityType="TravelClaim" entityId={claim.id} title={`Travel Claim: ${claim.expenseType}`} />
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteClaim(claim.id)}
+                                className="text-crit hover:text-crit hover:bg-crit-soft"
+                                title="Delete claim from database"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))

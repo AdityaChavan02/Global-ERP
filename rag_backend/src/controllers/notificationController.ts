@@ -1,6 +1,10 @@
 import { Response } from "express";
+import { Role } from "@prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
-import { NotificationService, NOTIFICATION_CATEGORIES, NotificationCategory } from "../services/notification.service";
+import { NotificationService, NOTIFICATION_CATEGORIES, NotificationCategory, categoryForType } from "../services/notification.service";
+import { decideLeaveApplication } from "../services/leaveApplication.service";
+import { decideCompOffWorkRequest } from "../services/compOffWork.service";
+import prisma from "../prisma/client";
 
 /**
  * A notification inbox is inherently self-scoped - even HR/Admin only see
@@ -67,4 +71,54 @@ export const deleteNotification = async (req: HrmsRequest, res: Response) => {
     const ok = await NotificationService.softDelete(req.params.id as string, empno);
     if (!ok) return res.status(404).json({ success: false, message: "Notification not found." });
     res.status(200).json({ success: true });
+};
+
+/** Map the requesting user's role to the string the approval engine expects.
+ * HR-department HR logins act as HR; the Admin department acts as ADMIN;
+ * everyone else acts as EMPLOYEE (the MANAGER stage is then authorised by
+ * the applicant's live reportingManagerId, not by this string). */
+function approverRole(req: HrmsRequest): "EMPLOYEE" | "HR" | "ADMIN" {
+    if (req.user?.role === Role.HR && req.user.department_id === "dept-hr") return "HR";
+    if (req.user?.role === Role.ADMIN || req.user?.department_id === "dept-admin") return "ADMIN";
+    return "EMPLOYEE";
+}
+
+/** Inline approve / reject straight from the notification panel. Only the
+ * approval types whose decision path is a single call are supported; anything
+ * multi-step still routes the user to the owning screen. */
+export const quickDecideNotification = async (req: HrmsRequest, res: Response) => {
+    const empno = requireOwnEmployee(req, res);
+    if (!empno) return;
+
+    const n = await prisma.notification.findFirst({ where: { id: req.params.id as string, recipientEmployeeId: empno } });
+    if (!n) return res.status(404).json({ success: false, message: "Notification not found." });
+    if (categoryForType(n.type) !== "approvals") {
+        return res.status(400).json({ success: false, message: "This notification is not an approval." });
+    }
+    if (n.actionTakenAt) return res.status(409).json({ success: false, message: "This request has already been decided." });
+
+    const decision = req.body?.decision;
+    if (decision !== "APPROVED" && decision !== "REJECTED") {
+        return res.status(400).json({ success: false, message: "decision must be APPROVED or REJECTED." });
+    }
+    if (!n.relatedEntityId) {
+        return res.status(400).json({ success: false, message: "This notification has no linked request." });
+    }
+
+    const role = approverRole(req);
+    try {
+        if (n.type === "leave_approval_pending") {
+            await decideLeaveApplication({ leaveApplicationId: n.relatedEntityId, decidingEmpno: empno, decidingRole: role, decision });
+        } else if (n.type === "comp_off_work_pending") {
+            await decideCompOffWorkRequest({ creditId: n.relatedEntityId, decidingEmpno: empno, decidingRole: role, decision });
+        } else {
+            return res.status(422).json({ success: false, message: "Open this request in its own screen to decide it." });
+        }
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Could not record the decision.";
+        return res.status(400).json({ success: false, message });
+    }
+
+    await NotificationService.markActionTaken(n.id, empno);
+    return res.status(200).json({ success: true });
 };

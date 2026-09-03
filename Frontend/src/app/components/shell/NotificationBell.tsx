@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   Bell, AtSign, CheckSquare, Clock, ListTodo, Info, MoreVertical, ExternalLink,
-  MailOpen, Mail, Trash2, MessageSquare, CalendarClock,
+  MailOpen, Mail, Trash2, MessageSquare, CalendarClock, Check, X
 } from "lucide-react";
 import { Dialog, DialogContent } from "../ui/dialog";
 import {
@@ -95,6 +95,11 @@ export default function NotificationBell() {
     await hrmsApi.deleteNotification(n.id).catch(() => {});
     loadCounts();
   };
+  const quickDecide = async (n: HrmsNotification, decision: "APPROVED" | "REJECTED") => {
+    setItems((prev) => prev.filter((x) => x.id !== n.id));
+    await hrmsApi.quickDecideNotification(n.id, decision).catch(() => {});
+    loadCounts();
+  };
   const markAll = async (category?: NotificationCategory) => {
     setItems((prev) => prev.map((n) => (!category || n.category === category ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n)));
     await hrmsApi.markAllNotificationsRead(category).catch(() => {});
@@ -107,7 +112,9 @@ export default function NotificationBell() {
   };
   const mentionInChat = (n: HrmsNotification) => {
     setOpen(false);
-    navigate(`/channels?about=${encodeURIComponent(n.relatedEntityType || n.type)}:${encodeURIComponent(n.relatedEntityId || n.id)}`);
+    const href = notificationHref(n);
+    const link = href ? `${window.location.origin}${href}` : "";
+    navigate(`/channels?text=${encodeURIComponent(`Regarding "${n.title}" ${link}:\n`)}`);
   };
 
   const shown = useMemo(
@@ -192,6 +199,7 @@ export default function NotificationBell() {
                     onDelete={() => remove(n)}
                     onSetReminder={() => setReminderFor(n)}
                     onMentionInChat={() => mentionInChat(n)}
+                    onQuickDecide={(decision) => quickDecide(n, decision)}
                   />
                 ))}
               </div>
@@ -214,7 +222,7 @@ export default function NotificationBell() {
 }
 
 function NotificationRow({
-  n, onOpen, onRead, onDelete, onSetReminder, onMentionInChat,
+  n, onOpen, onRead, onDelete, onSetReminder, onMentionInChat, onQuickDecide,
 }: {
   n: HrmsNotification;
   onOpen: () => void;
@@ -222,6 +230,7 @@ function NotificationRow({
   onDelete: () => void;
   onSetReminder: () => void;
   onMentionInChat: () => void;
+  onQuickDecide: (decision: "APPROVED" | "REJECTED") => void;
 }) {
   const Icon = ICON_FOR[n.category];
   const href = notificationHref(n);
@@ -246,7 +255,15 @@ function NotificationRow({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           {n.category === "approvals" && href && (
-            <DropdownMenuItem onClick={onOpen}><CheckSquare className="w-3.5 h-3.5" /> Open to approve or reject</DropdownMenuItem>
+            <>
+              <DropdownMenuItem onClick={onOpen}><ExternalLink className="w-3.5 h-3.5" /> Open to review</DropdownMenuItem>
+              <DropdownMenuItem onClick={(e) => { e.preventDefault(); onQuickDecide("APPROVED"); }} className="text-good focus:text-good">
+                <Check className="w-3.5 h-3.5" /> Quick Approve
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={(e) => { e.preventDefault(); onQuickDecide("REJECTED"); }} className="text-crit focus:text-crit">
+                <X className="w-3.5 h-3.5" /> Quick Reject
+              </DropdownMenuItem>
+            </>
           )}
           {n.category !== "approvals" && href && (
             <DropdownMenuItem onClick={onOpen}><ExternalLink className="w-3.5 h-3.5" /> Open</DropdownMenuItem>

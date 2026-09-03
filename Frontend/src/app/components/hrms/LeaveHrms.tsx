@@ -23,6 +23,7 @@ import {
   OrgLeaveOverviewRow,
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
+import ReminderButton from "../reminders/ReminderButton";
 
 function getMyEmpno(): string | null {
   try {
@@ -252,7 +253,7 @@ export default function LeaveHrms() {
     return (
       <PageContainer title="Leave &amp; Comp-Off">
         <Card className="border-border max-w-2xl">
-          <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
+          <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
@@ -316,7 +317,7 @@ export default function LeaveHrms() {
                           <TableRow key={row.empNo} className="hover:bg-muted">
                             <TableCell>
                               <div className="font-medium text-foreground">{row.name}</div>
-                              <div className="text-xs text-muted-foreground font-mono">{row.empNo}</div>
+                              <div className="text-caption text-muted-foreground font-mono">{row.empNo}</div>
                             </TableCell>
                             <TableCell className="text-muted-foreground">{row.department ?? "-"}</TableCell>
                             <TableCell className="text-foreground">{row.balances.CL ?? 0}</TableCell>
@@ -345,9 +346,9 @@ export default function LeaveHrms() {
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3">Leave Balances</div>
-              {loadingMyLeave && <div className="text-sm text-muted-foreground py-4 text-center">Loading...</div>}
+              {loadingMyLeave && <div className="text-body text-muted-foreground py-4 text-center">Loading...</div>}
               {!loadingMyLeave && balances.length === 0 && (
-                <div className="text-sm text-muted-foreground py-4 text-center">No leave balances found yet - check with HR.</div>
+                <div className="text-body text-muted-foreground py-4 text-center">No leave balances found yet - check with HR.</div>
               )}
               {!loadingMyLeave && balances.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -355,8 +356,8 @@ export default function LeaveHrms() {
                     const available = b.accrued + b.carriedForward - b.used - b.pending;
                     return (
                       <div key={b.id} className="rounded-field border border-border p-3">
-                        <div className="text-xs text-muted-foreground">{LEAVE_TYPE_LABELS[b.leaveType]}</div>
-                        <div className="text-xl font-semibold text-foreground">{available}</div>
+                        <div className="text-caption text-muted-foreground">{LEAVE_TYPE_LABELS[b.leaveType]}</div>
+                        <div className="text-page-title font-medium text-foreground">{available}</div>
                         <div className="text-caption text-muted-foreground mt-1">
                           {b.pending > 0 ? `${b.pending} pending` : "days available"}
                         </div>
@@ -429,10 +430,10 @@ export default function LeaveHrms() {
                 </div>
 
                 {applyError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{applyError}</div>
+                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{applyError}</div>
                 )}
                 {applySuccess && (
-                  <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
+                  <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
                     {applySuccess}
                   </div>
                 )}
@@ -485,7 +486,7 @@ export default function LeaveHrms() {
                         <TableRow key={a.id} className="hover:bg-muted">
                           <TableCell className="font-medium text-foreground">
                             {LEAVE_TYPE_LABELS[a.leaveType]}
-                            {a.halfDay && <span className="text-xs text-muted-foreground"> (half day)</span>}
+                            {a.halfDay && <span className="text-caption text-muted-foreground"> (half day)</span>}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {fmt(a.startDate)}{a.startDate !== a.endDate ? ` - ${fmt(a.endDate)}` : ""}
@@ -509,7 +510,7 @@ export default function LeaveHrms() {
           <Card className="border-border max-w-2xl">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-4">Request Comp-Off Work Permission</div>
-              <p className="text-xs text-muted-foreground mb-4">
+              <p className="text-caption text-muted-foreground mb-4">
                 Request permission to work on a Saturday in exchange for a comp-off day. Your manager must approve before the credit is earned.
               </p>
               <form onSubmit={handleRequestCompOff} className="space-y-4">
@@ -522,10 +523,10 @@ export default function LeaveHrms() {
                   <Textarea value={workReason} onChange={(e) => setWorkReason(e.target.value)} rows={3} />
                 </div>
                 {workError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{workError}</div>
+                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{workError}</div>
                 )}
                 {workSuccess && (
-                  <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
+                  <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
                     {workSuccess}
                   </div>
                 )}
@@ -582,7 +583,7 @@ export default function LeaveHrms() {
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3">Pending My Approval</div>
               {queueError && (
-                <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
+                <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
               )}
               <div className="overflow-x-auto min-w-0">
                 <Table>
@@ -627,6 +628,7 @@ export default function LeaveHrms() {
                             </TableCell>
                             <TableCell className="text-muted-foreground">{item.stage}</TableCell>
                             <TableCell className="text-right space-x-2">
+                              <ReminderButton entityType="ApprovalRequest" entityId={item.approvalRequestId} title={`Approval for ${item.applicantName}`} />
                               <Button size="sm" disabled={busy} onClick={() => handleDecide(item, "APPROVED")}>
                                 Approve
                               </Button>
