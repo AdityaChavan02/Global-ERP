@@ -2005,3 +2005,31 @@ model RecruitmentFormSubmission {
   @@index([token])
   @@map("recruitment_form_submissions")
 }
+
+// ─── Exit process ───────────────────────────────────────────────────────
+// One umbrella record per separating employee. The four COMPANY exit forms
+// (checklist, handover, no-dues clearance, full & final settlement) plus the
+// exit interview each live as a JSON slice so the sub-forms can evolve
+// without a migration each time. ExitClearance / ExitFeedback stay as-is.
+
+model ExitCase {
+  id             String   @id @default(uuid())
+  employeeId     String   @unique // EMPNO
+  employeeName   String
+  designation    String?
+  department     String?
+  dateOfJoining  String?
+  lastWorkingDay String?
+  reason         String?
+  status         String   @default("Open") // Open | InProgress | Cleared | Settled | Closed
+  checklist      Json? // the 8 oversight activities {activity, owner, done, remarks}
+  handover       Json? // project / task / document / system-access handover tables
+  noDues         Json? // departmental clearance + assets returned + finance clearance
+  settlement     Json? // F&F earnings / deductions + net + mode of payment
+  exitInterview  Json? // reason for leaving + feedback ratings + comments
+  createdBy      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("exit_cases")
+}

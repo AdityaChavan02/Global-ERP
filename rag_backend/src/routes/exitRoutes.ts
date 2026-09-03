@@ -9,6 +9,9 @@ import {
     submitExitFeedback,
     getExitFeedback,
     getAllExitFeedbacks,
+    getAllExitCases,
+    getExitCase,
+    upsertExitCase,
 } from "../controllers/exitController";
 
 const router = express.Router();
@@ -22,5 +25,10 @@ router.get("/exit/clearance/:empNo", authMiddleware, requireAuth, requireHrDepar
 router.post("/exit/feedback", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, submitExitFeedback);
 router.get("/exit/feedbacks", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getAllExitFeedbacks);
 router.get("/exit/feedback/:empNo", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getExitFeedback);
+
+// Exit Case (umbrella: checklist / handover / no-dues / settlement / interview)
+router.get("/exit/cases", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getAllExitCases);
+router.get("/exit/case/:empNo", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getExitCase);
+router.put("/exit/case/:empNo", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, upsertExitCase);
 
 export default router;

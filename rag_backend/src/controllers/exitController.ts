@@ -226,3 +226,82 @@ export const getAllExitFeedbacks = async (req: Request, res: Response) => {
         return res.status(500).json({ success: false, message: "Failed to fetch exit feedbacks" });
     }
 };
+
+// ─────────────────────────────────────────────────────────────────
+// EXIT CASE  (umbrella: checklist / handover / no-dues / settlement / interview)
+// ─────────────────────────────────────────────────────────────────
+
+const EXIT_CASE_SLICES = ["checklist", "handover", "noDues", "settlement", "exitInterview"] as const;
+const EXIT_CASE_SCALARS = ["employeeName", "designation", "department", "dateOfJoining", "lastWorkingDay", "reason", "status"] as const;
+
+/** GET /api/exit/cases?search= */
+export const getAllExitCases = async (req: AuthRequest, res: Response) => {
+  const db = req.db ?? prisma;
+  try {
+    const { search } = req.query as { search?: string };
+    const where = search
+      ? { OR: [
+          { employeeId: { contains: search, mode: "insensitive" as const } },
+          { employeeName: { contains: search, mode: "insensitive" as const } },
+        ] }
+      : {};
+    const data = await db.exitCase.findMany({ where, orderBy: { updatedAt: "desc" } });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    console.error("Error fetching exit cases:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch exit cases" });
+  }
+};
+
+/** GET /api/exit/case/:empNo */
+export const getExitCase = async (req: AuthRequest, res: Response) => {
+  const db = req.db ?? prisma;
+  try {
+    const data = await db.exitCase.findUnique({ where: { employeeId: String(req.params.empNo) } });
+    return data
+      ? res.status(200).json({ success: true, data })
+      : res.status(404).json({ success: false, message: "No exit case for this employee." });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to fetch exit case" });
+  }
+};
+
+/** PUT /api/exit/case/:empNo  — upsert; body may carry any subset of the slices/scalars. */
+export const upsertExitCase = async (req: AuthRequest, res: Response) => {
+  const db = req.db ?? prisma;
+  try {
+    const empNo = String(req.params.empNo);
+    const b = req.body ?? {};
+    if (!b.employeeName && !(await db.exitCase.findUnique({ where: { employeeId: empNo } }))) {
+      return res.status(400).json({ success: false, message: "employeeName is required to open an exit case." });
+    }
+    const data: Record<string, unknown> = {};
+    for (const k of EXIT_CASE_SCALARS) if (k in b) data[k] = b[k];
+    for (const k of EXIT_CASE_SLICES) if (k in b) data[k] = b[k] ?? null;
+
+    const record = await db.exitCase.upsert({
+      where: { employeeId: empNo },
+      update: data,
+      create: {
+        employeeId: empNo,
+        employeeName: b.employeeName ?? empNo,
+        designation: b.designation ?? null,
+        department: b.department ?? null,
+        dateOfJoining: b.dateOfJoining ?? null,
+        lastWorkingDay: b.lastWorkingDay ?? null,
+        reason: b.reason ?? null,
+        status: b.status ?? "Open",
+        checklist: b.checklist ?? undefined,
+        handover: b.handover ?? undefined,
+        noDues: b.noDues ?? undefined,
+        settlement: b.settlement ?? undefined,
+        exitInterview: b.exitInterview ?? undefined,
+        createdBy: req.user?.email ?? null,
+      },
+    });
+    return res.status(200).json({ success: true, data: record });
+  } catch (error) {
+    console.error("Error saving exit case:", error);
+    return res.status(500).json({ success: false, message: "Failed to save exit case" });
+  }
+};
