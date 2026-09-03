@@ -4,6 +4,10 @@ import PageContainer from "../shell/PageContainer";
 import OnboardingFormModal, { StoredOnboardingForm, OnboardingSubmission } from "../OnboardingFormModal";
 import ZstdDocumentLink from "../ZstdDocumentLink";
 import { notify } from "../ui/notify";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Button } from "../ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import {
   toFormState,
   buildEmployeeFormHtml,
@@ -336,178 +340,102 @@ export default function OnboardingHrms() {
   return (
     <PageContainer title="Onboarding">
       <>
-        <div className="bg-card border border-border rounded-card p-6 mb-6">
-          <div className="flex items-center justify-between mb-4 border-b border-border pb-3">
-            <div>
-              <h2 className="text-base font-bold text-primary" style={{ fontFamily: "Montserrat, sans-serif" }}>
-                Candidate Onboarding Link Generator
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Generate secure form links for candidate onboarding. Candidates can submit forms one by one.
-              </p>
-            </div>
+        <div className="bg-card border border-border rounded-card p-5 mb-6">
+          <div className="mb-4 border-b border-border pb-3">
+            <h2 className="text-section text-foreground">Candidate onboarding link generator</h2>
+            <p className="text-caption text-muted-foreground mt-1">
+              Generate secure form links for candidate onboarding. Candidates can submit forms one by one.
+            </p>
           </div>
 
-          <form onSubmit={handleGenerateLinks} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Candidate Full Name</label>
-              <input
-                type="text"
-                required
-                value={newCandName}
-                onChange={(e) => setNewCandName(e.target.value)}
-                placeholder="Enter full name"
-                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
-              />
+          <form onSubmit={handleGenerateLinks} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div className="space-y-1">
+              <Label className="text-caption">Candidate full name</Label>
+              <Input type="text" required value={newCandName} onChange={(e) => setNewCandName(e.target.value)} placeholder="Enter full name" />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Candidate Email Address</label>
-              <input
-                type="email"
-                required
-                value={newCandEmail}
-                onChange={(e) => setNewCandEmail(e.target.value)}
-                placeholder="Enter email address"
-                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
-              />
+            <div className="space-y-1">
+              <Label className="text-caption">Candidate email address</Label>
+              <Input type="email" required value={newCandEmail} onChange={(e) => setNewCandEmail(e.target.value)} placeholder="Enter email address" />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Department</label>
-              <select
-                value={newCandDept}
-                onChange={(e) => setNewCandDept(e.target.value)}
-                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
-              >
-                <option value="HR/ADMIN">HR/ADMIN</option>
-                <option value="ARCHITECTURE">ARCHITECTURE</option>
-                <option value="STRUCTURAL">STRUCTURAL</option>
-                <option value="MECHANICAL">MECHANICAL</option>
-                <option value="ELECTRICAL">ELECTRICAL</option>
-                <option value="PLUMBING">PLUMBING</option>
-                <option value="PROCUREMENT">PROCUREMENT</option>
-                <option value="EXPORT">EXPORT</option>
-              </select>
+            <div className="space-y-1">
+              <Label className="text-caption">Department</Label>
+              <Select value={newCandDept || "HR/ADMIN"} onValueChange={setNewCandDept}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["HR/ADMIN", "ARCHITECTURE", "STRUCTURAL", "MECHANICAL", "ELECTRICAL", "PLUMBING", "PROCUREMENT", "EXPORT"].map((d) => (
+                    <SelectItem key={d} value={d}>{d}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div>
-              <button
-                type="submit"
-                className="w-full px-4 py-2 bg-primary hover:opacity-90 text-primary-foreground font-semibold rounded-field text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Generate Package
-              </button>
-            </div>
+            <Button type="submit" className="w-full">
+              <Plus className="w-4 h-4" /> Generate package
+            </Button>
           </form>
 
           {generatedLinks && (
-            <div className="mt-6 bg-muted border border-border rounded-card p-5 space-y-4 animate-fade-in">
+            <div className="mt-5 bg-muted/50 border border-border rounded-card p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-border pb-2">
-                <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                  🎉 Onboarding Package Generated!
-                </h3>
+                <h3 className="text-label text-foreground">Onboarding package generated</h3>
                 <button
                   onClick={() => setGeneratedLinks(null)}
-                  className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
+                  className="text-caption text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Clear Links
+                  Clear links
                 </button>
               </div>
 
-              <div className="bg-good-soft border border-good/30 rounded-card p-4 flex items-center justify-between">
-                <div className="flex-1">
-                  <div className="text-xs font-bold text-good">
-                    ✉️ Send to Candidate Email
-                  </div>
-                  <p className="text-xs text-good mt-1">
-                    Send all links to {newCandEmail} with a professional HTML email containing all forms
+              <div className="bg-good-soft border border-good/30 rounded-field p-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex-1 min-w-[220px]">
+                  <div className="text-label text-good">Send to candidate email</div>
+                  <p className="text-caption text-good/90 mt-0.5">
+                    Send every form link to {newCandEmail} in one formatted email.
                   </p>
                 </div>
-                <button
-                  onClick={sendCandidateLinksEmail}
-                  disabled={emailSending}
-                  className="px-6 py-2.5 bg-good hover:bg-good disabled:bg-good text-primary-foreground font-bold rounded-field text-sm flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  {emailSending ? (
-                    <>
-                      <div className="animate-spin w-4 h-4 border-2 border-card border-t-transparent rounded-full"></div>
-                      Sending...
-                    </>
-                  ) : emailSent ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Email Sent!
-                    </>
-                  ) : (
-                    <>
-                      <FileText className="w-4 h-4" />
-                      Send Email
-                    </>
-                  )}
-                </button>
+                <Button onClick={sendCandidateLinksEmail} disabled={emailSending} size="sm" className="bg-good hover:bg-good/90 whitespace-nowrap">
+                  {emailSending ? "Sending." : emailSent ? <><Check className="w-3.5 h-3.5" /> Email sent</> : <><FileText className="w-3.5 h-3.5" /> Send email</>}
+                </Button>
               </div>
 
-              <div className="bg-primary/5 border border-primary/20 rounded-card p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div className="flex-1">
-                  <div className="text-xs font-bold text-primary">
-                    🌟 Consolidated Onboarding Portal (Recommended)
-                  </div>
-                  <p className="text-xs text-primary mt-1">
-                    Send this single link. The candidate can access and submit all 4 forms from this portal!
+              <div className="bg-primary/5 border border-primary/20 rounded-field p-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="text-label text-primary">Consolidated onboarding portal (recommended)</div>
+                  <p className="text-caption text-primary/90 mt-0.5">
+                    Send this single link. The candidate submits all four forms from one portal.
                   </p>
-                  <div className="font-mono text-xs bg-card border border-primary/20 px-3 py-1.5 rounded-field text-primary break-all select-all mt-2 max-w-full">
+                  <div className="font-mono text-caption bg-card border border-primary/20 px-2.5 py-1 rounded-field text-primary break-all select-all mt-1.5">
                     {generatedLinks.portal}
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <button
-                    onClick={() => copyToClipboard(generatedLinks.portal, "portal")}
-                    className="px-3 py-1.5 bg-primary hover:bg-primary text-primary-foreground text-xs font-semibold rounded-field flex items-center gap-1 transition-colors cursor-pointer"
-                  >
+                  <Button onClick={() => copyToClipboard(generatedLinks.portal, "portal")} size="sm" variant="secondary">
                     {copiedLinkKey === "portal" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedLinkKey === "portal" ? "Copied!" : "Copy"}
-                  </button>
-                  <a
-                    href={generatedLinks.portal}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1.5 border border-primary/20 text-primary hover:bg-primary/5 text-xs font-semibold rounded-field flex items-center gap-1 transition-colors"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Open
-                  </a>
+                    {copiedLinkKey === "portal" ? "Copied" : "Copy"}
+                  </Button>
+                  <Button asChild size="sm" variant="ghost">
+                    <a href={generatedLinks.portal} target="_blank" rel="noreferrer"><ExternalLink className="w-3.5 h-3.5" /> Open</a>
+                  </Button>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <div className="text-overline text-muted-foreground">
-                  Or Send Individual Form Links:
-                </div>
+              <div className="space-y-1.5">
+                <div className="text-overline text-muted-foreground">Or send individual form links</div>
                 {[
-                  { key: "onb", label: "1. Onboarding Info Form", url: generatedLinks.onboarding },
-                  { key: "esi", label: "2. ESI Form - 1", url: generatedLinks.esi },
-                  { key: "epf", label: "3. EPF New Form No. 11", url: generatedLinks.epf },
-                  { key: "nom", label: "4. Nomination Form (Form 2)", url: generatedLinks.nomination },
+                  { key: "onb", label: "1. Onboarding info form", url: generatedLinks.onboarding },
+                  { key: "esi", label: "2. ESI form 1", url: generatedLinks.esi },
+                  { key: "epf", label: "3. EPF new form no. 11", url: generatedLinks.epf },
+                  { key: "nom", label: "4. Nomination form (form 2)", url: generatedLinks.nomination },
                 ].map((item) => (
-                  <div key={item.key} className="flex flex-col md:flex-row md:items-center justify-between gap-2 p-2.5 bg-card border border-border rounded-field text-xs hover:border-border transition-all">
-                    <span className="font-medium text-foreground shrink-0">{item.label}</span>
-                    <div className="font-mono text-muted-foreground break-all select-all flex-1 md:mx-4 bg-muted/50 px-2 py-0.5 rounded border border-border max-w-full">
+                  <div key={item.key} className="flex flex-col md:flex-row md:items-center justify-between gap-2 p-2 bg-card border border-border rounded-field">
+                    <span className="text-caption text-foreground shrink-0">{item.label}</span>
+                    <div className="font-mono text-caption text-muted-foreground break-all select-all flex-1 md:mx-3 bg-muted/50 px-2 py-0.5 rounded-field border border-border">
                       {item.url}
                     </div>
-                    <div className="flex gap-1.5 shrink-0 self-end md:self-auto">
-                      <button
-                        onClick={() => copyToClipboard(item.url, item.key)}
-                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-all cursor-pointer"
-                        title="Copy link"
-                      >
+                    <div className="flex gap-1 shrink-0 self-end md:self-auto">
+                      <button onClick={() => copyToClipboard(item.url, item.key)} className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-field transition-colors" title="Copy link">
                         {copiedLinkKey === item.key ? <Check className="w-3.5 h-3.5 text-good" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-all"
-                        title="Open link"
-                      >
+                      <a href={item.url} target="_blank" rel="noreferrer" className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-field transition-colors" title="Open link">
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
@@ -520,7 +448,7 @@ export default function OnboardingHrms() {
 
         {createdLogin && (
           <div className="bg-good-soft border border-good/30 rounded-card p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-good">
+            <div className="text-caption text-good">
               <span className="font-bold">Login created</span> as {createdLogin.role}.
               Company email: <span className="font-mono font-bold select-all">{createdLogin.email}</span>.
               Temporary password: <span className="font-mono font-bold select-all">{createdLogin.tempPassword}</span>.
@@ -530,7 +458,7 @@ export default function OnboardingHrms() {
             </div>
             <button
               onClick={() => setCreatedLogin(null)}
-              className="text-xs font-semibold text-good underline cursor-pointer shrink-0"
+              className="text-caption font-medium text-good cursor-pointer shrink-0"
             >
               Dismiss
             </button>
@@ -538,99 +466,81 @@ export default function OnboardingHrms() {
         )}
 
         <div className="bg-card border border-border rounded-card overflow-hidden">
-          <div className="p-4 border-b border-border flex flex-wrap items-end gap-4">
-            <div className="w-full md:w-80">
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Search Candidate ID</label>
-              <input
-                type="text"
-                value={onboardingCandidateSearch}
-                onChange={(e) => setOnboardingCandidateSearch(e.target.value)}
-                placeholder="Search by candidate ID"
-                className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
-              />
+          <div className="p-4 border-b border-border flex flex-wrap items-end gap-3">
+            <div className="w-full md:w-80 space-y-1">
+              <Label className="text-caption">Search candidate ID</Label>
+              <Input value={onboardingCandidateSearch} onChange={(e) => setOnboardingCandidateSearch(e.target.value)} placeholder="Search by candidate ID" />
             </div>
 
-            <div className="w-full md:w-52">
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">System role (login)</label>
-              <select
-                value={approveRole}
-                onChange={(e) => setApproveRole(e.target.value)}
-                className="w-full px-3 py-2 border border-border rounded-field text-sm bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="">No login</option>
-                <option value="JUNIOR">Junior</option>
-                <option value="TEAM_LEADER">Team Leader</option>
-                <option value="SENIOR_MANAGER">Senior Manager</option>
-                <option value="MANAGEMENT">Management</option>
-                <option value="HR">HR</option>
-                <option value="ADMIN">Admin</option>
-              </select>
+            <div className="w-full md:w-52 space-y-1">
+              <Label className="text-caption">System role (login)</Label>
+              <Select value={approveRole || "none"} onValueChange={(v) => setApproveRole(v === "none" ? "" : v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No login</SelectItem>
+                  <SelectItem value="JUNIOR">Junior</SelectItem>
+                  <SelectItem value="TEAM_LEADER">Team Leader</SelectItem>
+                  <SelectItem value="SENIOR_MANAGER">Senior Manager</SelectItem>
+                  <SelectItem value="MANAGEMENT">Management</SelectItem>
+                  <SelectItem value="HR">HR</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div className="w-full md:w-64">
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">Login email (optional)</label>
-              <input
-                type="email"
-                value={approveLoginEmail}
-                onChange={(e) => setApproveLoginEmail(e.target.value)}
-                placeholder="Defaults to the onboarding email"
-                className="w-full px-3 py-2 border border-border rounded-field text-sm bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+            <div className="w-full md:w-64 space-y-1">
+              <Label className="text-caption">Login email (optional)</Label>
+              <Input type="email" value={approveLoginEmail} onChange={(e) => setApproveLoginEmail(e.target.value)} placeholder="Defaults to the onboarding email" />
             </div>
-            <p className="w-full text-xs text-muted-foreground">
-              Set a role here before you Review and approve a candidate to also create their login.
+            <p className="w-full text-caption text-muted-foreground">
+              Set a role here before you review and approve a candidate to also create their login.
             </p>
           </div>
           <div className="overflow-x-auto min-w-0">
-            <table className="w-full text-sm">
-              <thead className="bg-primary">
-                <tr>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Candidate ID</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Candidate</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Department</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Onboarding Form</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">ESI Form 1</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">EPF Form 11</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Nomination (Form 2)</th>
-                  <th className="px-4 py-3.5 text-left text-primary-foreground font-bold text-xs">Documents</th>
+            <table className="w-full">
+              <thead>
+                <tr className="bg-muted/60 border-b border-border">
+                  {["Candidate ID", "Candidate", "Department", "Onboarding form", "ESI form 1", "EPF form 11", "Nomination (form 2)", "Documents"].map((h) => (
+                    <th key={h} className="px-4 py-2.5 text-left text-overline text-muted-foreground">{h}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredCandidateRows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-12 text-center text-sm text-muted-foreground">
-                      {candidateRows.length === 0 ? "No active onboarding workflows found. Use the generator above to start!" : "No candidates match this ID."}
+                    <td colSpan={8} className="px-4 py-12 text-center text-caption text-muted-foreground">
+                      {candidateRows.length === 0 ? "No active onboarding workflows. Use the generator above to start." : "No candidates match this ID."}
                     </td>
                   </tr>
                 ) : (
                   filteredCandidateRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-muted/50 transition-colors">
-                      <td className="px-4 py-3 text-xs text-foreground font-mono">{row.id}</td>
+                    <tr key={row.id} className="hover:bg-muted/40 transition-colors">
+                      <td className="px-4 py-3 text-caption text-foreground font-mono">{row.id}</td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-foreground text-sm">{row.name}</div>
-                        <div className="text-xs text-muted-foreground mt-0.5">{row.email}</div>
+                        <div className="text-label text-foreground">{row.name}</div>
+                        <div className="text-caption text-muted-foreground mt-0.5">{row.email}</div>
                       </td>
 
-                      <td className="px-4 py-3 text-muted-foreground text-xs font-medium">
+                      <td className="px-4 py-3 text-caption text-muted-foreground">
                         {row.department}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.submission ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.submission.status === "Saved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.submission.status === "Saved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
                               {row.submission.status === "Saved" ? "Saved to Master" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => openReview(row.submission!)}
-                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5 cursor-pointer"
                               >
                                 <Eye className="w-3 h-3" /> Review
                               </button>
                               {row.submission.status === "Saved" && (
                                 <button
                                   onClick={() => handleGeneratePdf(row)}
-                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <FileText className="w-3 h-3" /> PDF
                                 </button>
@@ -638,7 +548,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -647,7 +557,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasEsi ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.esiForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.esiForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
                               {row.esiForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -655,7 +565,7 @@ export default function OnboardingHrms() {
                                 href={`/esi-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -682,7 +592,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -690,7 +600,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -699,7 +609,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasEpf ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.epfForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.epfForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
                               {row.epfForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -707,7 +617,7 @@ export default function OnboardingHrms() {
                                 href={`/epf-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -734,7 +644,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -742,7 +652,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -751,7 +661,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.hasNomination ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max ${row.nomForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-yellow-50 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900"}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.nomForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
                               {row.nomForm?.status === "Approved" ? "Checked" : "Submitted"}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -759,7 +669,7 @@ export default function OnboardingHrms() {
                                 href={`/nomination-form?candidateId=${row.id}&review=true`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-caption text-primary hover:text-primary font-semibold underline flex items-center gap-0.5"
+                                className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5"
                               >
                                 <Eye className="w-3 h-3" /> Review &amp; PDF
                               </a>
@@ -786,7 +696,7 @@ export default function OnboardingHrms() {
                                       console.error(e);
                                     }
                                   }}
-                                  className="text-caption text-good hover:text-good font-semibold underline flex items-center gap-0.5 cursor-pointer"
+                                  className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5 cursor-pointer"
                                 >
                                   <Check className="w-3 h-3" /> Mark Checked
                                 </button>
@@ -794,7 +704,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
                             Pending Form
                           </span>
                         )}
@@ -803,7 +713,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.submission?.form?.documents ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold border max-w-max bg-good-soft text-good border-good/20">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max bg-good-soft text-good border-good/20">
                               Uploaded
                             </span>
                             <div className="flex flex-col gap-1 mt-1">
@@ -825,7 +735,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-caption font-medium bg-muted text-muted-foreground border border-border">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
                             Pending
                           </span>
                         )}
