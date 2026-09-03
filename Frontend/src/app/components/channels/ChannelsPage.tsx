@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Hash, Plus, Send, Users, Lock, Paperclip, MessageSquare, X } from "lucide-react";
+import { Hash, Plus, Send, Users, Lock, Paperclip, MessageSquare, X, MoreVertical, ListPlus, BellPlus, Bookmark } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "../ui/dropdown-menu";
+import { DatePicker } from "../ui/date-picker";
 import { notify } from "../ui/notify";
 import { channelsApi, ChannelSummary, ChannelMessage, MentionSpan } from "../../services/channelsApi";
 import { tasksApi, Task, DirectoryEmployee } from "../../services/tasksApi";
@@ -103,6 +105,33 @@ export default function ChannelsPage() {
   }, [activeId, loadChannels]);
 
   const openTask = (id: string) => navigate(`/tasks?task=${id}`);
+  const [reminderFor, setReminderFor] = useState<ChannelMessage | null>(null);
+
+  const myId = me?.employee_id ?? "";
+  const chanLabel = active?.kind === "channel" ? `#${active.name}` : "a DM";
+
+  const addAsTask = async (m: ChannelMessage) => {
+    try {
+      await tasksApi.create({
+        title: (m.body || "Message").slice(0, 120),
+        description: `From ${chanLabel} - ${dirName(dirMap, m.authorEmpno)}`,
+        assigneeIds: myId ? [myId] : [],
+      });
+      notify.success("Added to your tasks.");
+    } catch { notify.error("Could not add the task."); }
+  };
+  const flagForLater = async (m: ChannelMessage) => {
+    try {
+      await tasksApi.create({
+        title: (m.body || "Message").slice(0, 120),
+        description: `Flagged from ${chanLabel}`,
+        priority: "HIGH",
+        tags: ["just-do-it"],
+        assigneeIds: myId ? [myId] : [],
+      });
+      notify.success("Flagged - it's in your Just Do It list.");
+    } catch { notify.error("Could not flag the message."); }
+  };
 
   const send = async (text: string, spans: MentionSpan[], files: File[]) => {
     if (!activeId) return;
@@ -225,7 +254,7 @@ export default function ChannelsPage() {
             <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-3">
               {messages.length === 0 && <p className="text-caption text-muted-foreground">No messages yet. Say hello.</p>}
               {messages.map((m) => (
-                <div key={m.id} className="flex items-start gap-2.5">
+                <div key={m.id} className="flex items-start gap-2.5 group">
                   <span className="h-7 w-7 rounded-full bg-primary/10 text-primary text-overline flex items-center justify-center shrink-0 mt-0.5">
                     {initials(dirName(dirMap, m.authorEmpno))}
                   </span>
@@ -243,6 +272,18 @@ export default function ChannelsPage() {
                       </a>
                     ))}
                   </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground shrink-0 transition-opacity" title="Message actions">
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => addAsTask(m)}><ListPlus className="w-3.5 h-3.5" /> Add as a task</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setReminderFor(m)}><BellPlus className="w-3.5 h-3.5" /> Set a reminder</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => flagForLater(m)}><Bookmark className="w-3.5 h-3.5" /> Flag for later</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               ))}
             </div>
@@ -253,7 +294,63 @@ export default function ChannelsPage() {
       </div>
 
       <CreateChannelDialog open={createOpen} onOpenChange={setCreateOpen} dir={dir} onCreated={(id) => { loadChannels(); selectChannel(id); }} />
+      <ReminderDialog message={reminderFor} channelLabel={chanLabel} myId={myId} onClose={() => setReminderFor(null)} />
     </div>
+  );
+}
+
+function ReminderDialog({
+  message, channelLabel, myId, onClose,
+}: {
+  message: ChannelMessage | null;
+  channelLabel: string;
+  myId: string;
+  onClose: () => void;
+}) {
+  const [date, setDate] = useState<string | null>(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    if (!message || !date) return;
+    setBusy(true);
+    try {
+      await tasksApi.create({
+        title: `Reminder: ${(note || message.body || "message").slice(0, 110)}`,
+        description: `From ${channelLabel}`,
+        dueDate: date,
+        priority: "HIGH",
+        tags: ["reminder"],
+        assigneeIds: myId ? [myId] : [],
+      });
+      notify.success(`Reminder set for ${new Date(date).toLocaleDateString()}.`);
+      setNote("");
+      onClose();
+    } catch { notify.error("Could not set the reminder."); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Dialog open={!!message} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader><DialogTitle>Set a reminder</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <p className="text-caption text-muted-foreground line-clamp-2">{message?.body}</p>
+          <div className="space-y-1">
+            <Label className="text-caption">Remind me on</Label>
+            <DatePicker value={date} onChange={(v) => setDate(v ?? null)} className="w-full" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-caption">Note (optional)</Label>
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What is this about?" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={save} disabled={busy || !date}>Set reminder</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
