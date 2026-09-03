@@ -27,6 +27,15 @@ export interface TaskActivity {
   toValue: string | null;
   created_at: string;
 }
+export interface TaskTimeEntry {
+  id: string;
+  taskId: string;
+  employeeId: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  note: string | null;
+}
 export interface Task {
   id: string;
   title: string;
@@ -51,6 +60,7 @@ export interface Task {
   subtasks?: Task[];
   comments?: TaskComment[];
   activity?: TaskActivity[];
+  timeEntries?: TaskTimeEntry[];
   parent?: { id: string; title: string } | null;
 }
 
@@ -96,4 +106,33 @@ export const tasksApi = {
     request<{ success: boolean }>(`/tasks/checklist/${itemId}`, { method: "DELETE" }),
   addComment: (id: string, body: string) =>
     request<{ success: boolean; comment: TaskComment }>(`/tasks/${id}/comments`, { method: "POST", body: JSON.stringify({ body }) }),
+  timeStart: (id: string) => request<{ success: boolean; entry: TaskTimeEntry }>(`/tasks/${id}/time/start`, { method: "POST" }),
+  timeStop: (id: string) => request<{ success: boolean; entry: TaskTimeEntry }>(`/tasks/${id}/time/stop`, { method: "POST" }),
+  timeManual: (id: string, minutes: number) =>
+    request<{ success: boolean; entry: TaskTimeEntry }>(`/tasks/${id}/time`, { method: "POST", body: JSON.stringify({ minutes }) }),
+};
+
+// ── Calendar events ──────────────────────────────────────────────────────
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  description: string | null;
+  date: string;
+  startTime: string | null;
+  endTime: string | null;
+  allDay: boolean;
+  location: string | null;
+  projectId: string | null;
+  createdBy: string;
+  attendees: { employeeId: string }[];
+}
+
+export const calendarApi = {
+  list: (opts: { from?: string; to?: string; projectId?: string } = {}) =>
+    request<{ success: boolean; events: CalendarEvent[] }>(`/calendar/events${q(opts)}`),
+  create: (data: { title: string; date: string; startTime?: string; endTime?: string; allDay?: boolean; location?: string; description?: string; projectId?: string | null; attendeeIds?: string[] }) =>
+    request<{ success: boolean; event: CalendarEvent }>(`/calendar/events`, { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: Partial<CalendarEvent> & { attendeeIds?: string[] }) =>
+    request<{ success: boolean; event: CalendarEvent }>(`/calendar/events/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  remove: (id: string) => request<{ success: boolean }>(`/calendar/events/${id}`, { method: "DELETE" }),
 };

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Check, MessageSquare } from "lucide-react";
+import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X } from "lucide-react";
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -37,6 +37,8 @@ export default function TaskDrawer({
   const [comment, setComment] = useState("");
   const [showAssignPicker, setShowAssignPicker] = useState(false);
   const [assignQuery, setAssignQuery] = useState("");
+  const [tagInput, setTagInput] = useState("");
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const me = getCurrentUser();
   const dirMap = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.name])), [directory]);
   const descTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,6 +59,13 @@ export default function TaskDrawer({
     if (taskId) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId]);
+
+  const myRunning = task?.timeEntries?.find((e) => e.employeeId === me?.employee_id && !e.endedAt) ?? null;
+  useEffect(() => {
+    if (!myRunning) return;
+    const t = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [myRunning]);
 
   if (!taskId) return null;
 
@@ -106,6 +115,31 @@ export default function TaskDrawer({
     setTask((t) => (t ? { ...t, comments: [...(t.comments ?? []), res.comment], activity: t.activity } : t));
     setComment("");
     load();
+  };
+
+  // ── time tracking ──
+  const loggedSeconds = (task?.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0)
+    + (myRunning ? Math.max(0, Math.round((nowTick - new Date(myRunning.startedAt).getTime()) / 1000)) : 0);
+  const fmtDur = (s: number) => {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m` : `${s}s`;
+  };
+  const toggleTimer = async () => {
+    if (!task) return;
+    if (myRunning) await tasksApi.timeStop(task.id);
+    else await tasksApi.timeStart(task.id);
+    load();
+  };
+  const addTag = async (raw: string) => {
+    if (!task) return;
+    const t = raw.trim().toLowerCase();
+    if (!t || task.tags.includes(t)) return;
+    await patch({ tags: [...task.tags, t] });
+    setTagInput("");
+  };
+  const removeTag = async (t: string) => {
+    if (!task) return;
+    await patch({ tags: task.tags.filter((x) => x !== t) });
   };
 
   const doneCount = task?.checklist.filter((c) => c.done).length ?? 0;
@@ -213,6 +247,38 @@ export default function TaskDrawer({
                 <span className="font-mono text-caption text-primary bg-primary/10 rounded-field px-2 py-0.5 w-fit">{task.projectId}</span>
               </>
             )}
+
+            <span className="text-muted-foreground self-start pt-1.5">Tags</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {task.tags.map((t) => (
+                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-caption text-foreground">
+                  {t}
+                  <button onClick={() => removeTag(t)} className="text-muted-foreground hover:text-crit"><X className="w-3 h-3" /></button>
+                </span>
+              ))}
+              <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTag(tagInput)} placeholder="Add tag…" className="h-7 w-24 border-transparent focus-visible:border-border text-caption" />
+            </div>
+
+            <span className="text-muted-foreground">Estimate</span>
+            <Input
+              type="number"
+              min={0}
+              defaultValue={task.timeEstimateMinutes ?? ""}
+              onBlur={(e) => { const v = e.target.value ? Number(e.target.value) : null; if (v !== task.timeEstimateMinutes) patch({ timeEstimateMinutes: v as number | null }); }}
+              placeholder="minutes"
+              className="h-8 w-28"
+            />
+
+            <span className="text-muted-foreground">Track time</span>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant={myRunning ? "destructive" : "outline"} onClick={toggleTimer} className="h-7">
+                {myRunning ? <><Square className="w-3.5 h-3.5" /> Stop</> : <><Play className="w-3.5 h-3.5" /> Start</>}
+              </Button>
+              <span className={`text-caption tabular ${myRunning ? "text-crit" : "text-muted-foreground"}`}>
+                <Clock className="w-3.5 h-3.5 inline mr-1" />{fmtDur(loggedSeconds)}
+                {task.timeEstimateMinutes ? ` / ${fmtDur(task.timeEstimateMinutes * 60)}` : ""}
+              </span>
+            </div>
           </div>
 
           <Textarea

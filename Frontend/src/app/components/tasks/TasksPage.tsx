@@ -4,13 +4,14 @@ import { List, LayoutGrid, CalendarDays, GanttChartSquare, Plus } from "lucide-r
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { tasksApi, Task, DirectoryEmployee } from "../../services/tasksApi";
+import { tasksApi, calendarApi, Task, DirectoryEmployee, CalendarEvent } from "../../services/tasksApi";
 import { projectApi } from "../../services/projectApi";
 import TaskListView from "./TaskListView";
 import TaskBoardView from "./TaskBoardView";
 import TaskCalendarView from "./TaskCalendarView";
 import TaskGanttView from "./TaskGanttView";
 import TaskDrawer from "./TaskDrawer";
+import EventDialog from "./EventDialog";
 
 type View = "list" | "board" | "calendar" | "gantt";
 const VIEWS: { id: View; label: string; icon: typeof List }[] = [
@@ -33,6 +34,15 @@ export default function TasksPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [eventDialog, setEventDialog] = useState<{ event: CalendarEvent | null; date: string | null } | null>(null);
+
+  const loadEvents = async () => {
+    try {
+      const res = await calendarApi.list({ projectId });
+      setEvents(res.events);
+    } catch { setEvents([]); }
+  };
 
   const setParam = (k: string, v: string | null) => {
     const next = new URLSearchParams(params);
@@ -57,6 +67,7 @@ export default function TasksPage() {
   }, []);
   useEffect(() => {
     load();
+    loadEvents();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, scope]);
 
@@ -128,12 +139,31 @@ export default function TasksPage() {
       ) : view === "board" ? (
         <TaskBoardView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={load} />
       ) : view === "calendar" ? (
-        <TaskCalendarView tasks={tasks} onOpen={setOpenId} />
+        <TaskCalendarView
+          tasks={tasks}
+          events={events}
+          onOpen={setOpenId}
+          onOpenEvent={(e) => setEventDialog({ event: e, date: null })}
+          onCreateEvent={(date) => setEventDialog({ event: null, date })}
+          onCreateTask={async (date) => {
+            const res = await tasksApi.create({ title: "New task", dueDate: date, projectId: projectId ?? null });
+            load();
+            setOpenId(res.task.id);
+          }}
+        />
       ) : (
         <TaskGanttView tasks={tasks} onOpen={setOpenId} />
       )}
 
-      <TaskDrawer taskId={openId} onClose={() => setOpenId(null)} onChanged={load} directory={directory} />
+      <TaskDrawer taskId={openId} onClose={() => setOpenId(null)} onChanged={() => { load(); }} directory={directory} />
+      <EventDialog
+        open={!!eventDialog}
+        event={eventDialog?.event ?? null}
+        defaultDate={eventDialog?.date ?? null}
+        projectId={projectId}
+        onClose={() => setEventDialog(null)}
+        onSaved={loadEvents}
+      />
     </div>
   );
 }
