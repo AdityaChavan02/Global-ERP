@@ -1,0 +1,232 @@
+# Global-ERP - master status matrix
+
+Living tracker. Every feature and task raised across all Global-ERP
+sessions, with what is implemented and what is left. Rebuilt 2026-09-03 from
+`master-execution-plan.md`, `rollout-backlog.md`, `next-session-prompt.md`,
+`hr-modules-plan.md`, `hr-forms-audit`, `design-department-*`, `docs/official/FRS.md`,
+git history, and the session transcripts.
+
+Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
+**PARTIAL** some of it done - **TODO** not started - **BLOCKED** waiting on the user.
+
+---
+
+## 0. Repository / deployment state (read first)
+
+| # | Item | Status | Detail / what is left |
+|---|------|--------|------------------------|
+| 0.1 | Git history rewrite (LFS / filter-repo) | DONE | Every pre-rewrite commit hash is dead. `main` = `origin/main` = `be90062`. |
+| 0.2 | `feat/project-centric-rbac` merged to `main` | DONE (implicitly) | The force-push put the entire branch body **plus 5 newer UI commits** onto `main`. `origin/feat/project-centric-rbac` (`fd702da`) is stale pre-rewrite history - that is why GitHub shows "nothing to compare". Nothing to merge. All future work goes straight to `main`. |
+| 0.3 | Uncatalogued UI-overhaul commits on `main` | PROD? | `3b68957` UI Overhaul (global background, ClickUp task drawer, AI Chat layout, TopNavbar sizing, PMG insights +146 L), `6dcee1e` forgot-password flow, `e29bcf2` clock icons + task-comment upload, `53741c9` PMG type fixes, `be90062` partial sidebar/appshell revert. Not in any plan doc. Touch tasks, theme, PMG, chat - want their own test pass. |
+| 0.4 | Stale remote branches | TODO (user) | `origin/aditya` (4 mo), `origin/ui-overhaul` (12 d), `origin/feat/project-centric-rbac` (superseded) can be deleted. |
+| 0.5 | Repo hygiene - scratch files | TODO | ~30 one-off scripts tracked in `rag_backend/` root (`scratch_*.ts` x13, `check-*.js`, `patch_*.js`, `fix-migration.*`, `test_*.js`, loose `*_seed.sql`), `Frontend/scratch_update.py`. Keep the flow/smoke tests and `diag_calendar.sql`. |
+| 0.6 | Cloudflare Pages / Render build cleanup | TODO (user only) | No API access from here, and pruning production deploys is the user's call. Cloudflare: Pages project -> delete old preview deployments. Render: service -> Settings -> Clear build cache; check log retention. Old preview builds are inert - pruning only frees space. |
+| 0.7 | `git gc --prune=now` post-LFS | TODO | After everyone re-clones. `.git` is 63 MB. |
+| 0.8 | `pca_model.json` (33.8 MB) in repo | BLOCKED (decision) | `git rm` only if prod gets it another way (volume / download). |
+
+---
+
+## 1. Platform / foundation (Phase 1-2, on prod)
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 1.1 | Project-centric RBAC + Postgres RLS, six-role model | DONE | P.3: end-to-end walkthrough that a fresh JUNIOR-in-department gets correct nav + route access. 91 RLS rules == 91 tables invariant holds. |
+| 1.2 | RLS deny-all landmine | RISK | Prod audit: 62 tables RLS-on with zero policies. Not a task, a hazard - the calendar 500 (1.4) is likely a symptom. |
+| 1.3 | Task management (List/Board/Calendar/Gantt, subtasks, checklists, comments, activity, time tracking, tags, estimates) | DONE | ClickUp-style drawer rework (`3b68957`) needs verification. |
+| 1.4 | Calendar events INSERT 500 on prod (`42501`) | BLOCKED (user) | `POST /api/calendar/events` fails for every persona. `diag_calendar.sql` ready. User runs it, we fix per output (likely an AFTER INSERT trigger writing to a deny-all audit table). |
+| 1.5 | `minutes=0` time-entry guard | PROD? | Fixed in code (`f8f3f1c`); ships with the next deploy. |
+| 1.6 | Clean-aesthetic UI redesign (high-traffic screens) | DONE | Track A leftovers: see 8.x. |
+| 1.7 | Official docs set (`docs/official/`) | DONE | Keep SRS/FRS/TEST-PLAN rows updated as modules change. |
+| 1.8 | PMG project department-scope (RLS) | DONE + verified prod | - |
+
+---
+
+## 2. Design Department module (Track C)
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 2.1 | Drawing Register + 5 sub-departments + Mechanical sub-disciplines | DONE + prod | "Add revision column" UX polish. |
+| 2.2 | Editable spreadsheet register, revision sub-cols, section bands, COMPANY doc-number composer, mark-complete, deadline cache | DONE + prod | - |
+| 2.3 | RLS ownership (design dept owns its rows on every project) | DONE + prod | - |
+| 2.4 | DesignProjects "items pending" panel | DONE | - |
+| 2.5 | C13 DatePicker adoption in remaining `<input type=date>` | PARTIAL | Bundled with each file's Track A pass. |
+| 2.6 | **C14** QA-QC Inspections log per sub-dept | TODO | Table shell `pmg_design_inspections` exists. Backend table + RLS + dashboard tab. |
+| 2.7 | **C15** Materials procurement pipeline per sub-dept | TODO | Table shell `pmg_design_materials` exists. Same treatment. |
+| 2.8 | **C16** Remove orphaned demo code in `StructuralDashboard` | TODO | After C14/C15. |
+
+---
+
+## 3. HR module
+
+### 3a. Recruitment
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 3.1 | HR Dashboard (`/hrms/dashboard`) - headcount + charts | DONE + prod | - |
+| 3.2 | Interview Tracker - candidates, 3 gated rounds, per-round interviewer + datetime, stage transitions | DONE + prod | - |
+| 3.3 | Interview Application Form (public token page) | PARTIAL | Education + Employment History are free-text (doc wants structured tables); "reason for change" missing; declaration is a sentence not a checkbox; **submitted `formData` is never rendered anywhere**; no standalone submission-log screen; no PDF. |
+| 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | No HR-side read view of the ratings/recommendation next to the round; "HR Use Only" block (salary discussion / reference check / final approval / HR remarks) has no home; no candidate-context card for the interviewer; no PDF. |
+| 3.5 | Forms-log tab in the tracker | DONE | Cannot open a submission to see the answers (3.3/3.4). |
+| 3.6 | Offer Letter create + output + send email | DONE + prod | - |
+| 3.7 | "Extend offer" deep-link from the tracker | PARTIAL | Button only navigates to `/hrms/offer-letters` with zero prefill. Need `POST /candidates/:id/extend-offer` + `OfferLetterForm` accepting initial values + pass candidate context through. |
+| 3.8 | Offer -> Start Onboarding wiring | DONE | Creates `OnboardingSubmission`, returns portal URL. |
+
+### 3b. Onboarding / provisioning
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 3.9 | Candidate portal + onboarding / ESI / EPF / Nomination forms + review + approve -> Master | DONE + prod | - |
+| 3.10 | Company-email + login generation at approval (`{systemRole, loginEmail}`) | DONE + prod | - |
+| 3.11 | System Role dropdown in the approve flow | DONE + prod | - |
+| 3.12 | Joining-day credential delivery job | DONE + prod | - |
+
+### 3c. Exit process
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 3.13 | `ExitCase` umbrella model + `/api/exit/case/*` + migration | DONE + prod | - |
+| 3.14 | Exit Checklist (slice) | DONE (faithful) | 3-party approval sign-off; PDF. |
+| 3.15 | Handover form (slice) | PARTIAL | Project table drops Location + Remarks; no pending-issues notes; no declaration / acceptance / dept-head approval; header missing reporting manager + handover date; PDF. |
+| 3.16 | No Dues Clearance (slice) | PARTIAL | No authorised-signatory per dept; assets returned has no N/A + remarks; "For Office Use Only" block missing; no declaration / HR confirmation / 3-head approval; PDF. |
+| 3.17 | Full & Final Settlement (slice) | PARTIAL | No Total Earnings (A) / Deductions (B) / Net (A-B) arithmetic; no resignation date; no department clearance + prepared/approved-by; no printable statement. |
+| 3.18 | Exit Interview form | TODO | `exitInterview` slice is plumbed (schema/type/backend) but has **no render branch, route, or nav item**. Needs: the form (9 reason checkboxes, 8-row Excellent/Good/Average/Poor matrix, 6 qualitative Qs, would-rejoin, HR remarks), route, nav item, a public token page `/exit-interview?token=` + endpoint. |
+| 3.19 | Legacy exit model cleanup | TODO | `ExitClearance` / `ExitFeedback` tables + `ExitFormHrms` / `ExitFeedbackHrms` pages (broken raw fetches, always report success) shadow `ExitCase`. Retire; migrate any prod rows into the slices. |
+
+### 3d. IT Asset Issuance
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 3.20 | IT Asset Issuance form | TODO (as the COMPANY form) | `/hrms/it-assets` wraps the generic `AssetManagementForm`. Needs the real form: full employee block, Laptop spec (processor/RAM/storage, OS, charger, bag, condition), Mobile spec (IMEI x2, SIM, charger, condition), T&C text + acknowledgement, authorised signatory, asset-return block; drawer primitive; persist to `ITAssetDetail` JSON or new columns; PDF. |
+
+### 3e. Cross-cutting HR
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 3.21 | Form prefill from the Employee record | PARTIAL | Exit pages prefill via `getEmployeeByEmpNo`; asset form does its own name-only lookup. Need one `useEmployeePrefill(empNo)` hook -> full header, wired into IT Asset + all 5 exit slices. `Employee` has every field except **office location** (add a column or leave manual). Auto-create the `AssetAssignment` shell on approve. |
+| 3.22 | PDF / print for the 8 HR forms | TODO | `hrDocumentBuilders` infra exists (onboarding/ESI/EPF/nomination). One `build...Html` per form + a Download PDF button, saved to the employee's documents. |
+| 3.23 | Sidebar IA - forms grouped by lifecycle stage | TODO | Recruitment: + Interview Applications, + Interview Feedback. Employment: IT Asset Issuance (rebuilt). "Exit Process" -> "Separation": Checklist, + Exit Interview, Handover, No Dues, F&F; drop legacy Exit Clearance + Exit Feedback. |
+| 3.24 | Salary/Payroll, Reimbursements, Leave, Attendance, Document Center, Issue Management, Policy Config | DONE + prod | Operational HRMS, not part of this audit. |
+
+---
+
+## 4. Channels (team chat)
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 4.1 | Channels: 4 models + RLS + routes, two-pane UI, DMs, 5s poll, `@`/`/` autocomplete, attachments, head-only creation, message 3-dot menu, notification fan-out, toaster | DONE + prod | Real-time transport is polling (SSE/websocket deferred); retention policy undecided; message reactions not built. |
+
+---
+
+## 5. Notifications + Reminders (Block B + C) - the "what happened to this" batch
+
+Original ask (session `edd3d542`, 2026-09-03): "make the notification panel
+smarter, better looking, easy to use and functional ... categorised into
+mentions, approvals, reminders and more ... every notification item will have
+3 dots ... approve/reject ... delete ... mention in chat for further
+clarification ... set new reminder ... reminders across any feature or data
+point, time bound, certain time/date/frequency ... 5 mins before, a
+notification window pops up on the laptop screen."
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 5.1 | Notification base (model, service, `GET /api/notifications`, bell, 20s toaster) | DONE + prod | - |
+| 5.2 | **B1** Category taxonomy (mentions / approvals / reminders / tasks / system) + `?category=` filter | TODO | Derive `category` from `type`, expose in the API. |
+| 5.3 | **B2** Categorised panel UI (right-side drawer, per-category unread + mark-all-read, empty states) | TODO | Replaces the flat dropdown. Tokens + typography classes only. |
+| 5.4 | **B3** Per-item 3-dot menu: approve/reject (approvals), delete (soft `deleted_at`), mention-in-chat, set-reminder, mark read/unread | TODO | - |
+| 5.5 | **B4** Toast deep-links via `relatedEntityType` + `relatedEntityId` | PARTIAL | Toaster navigates on click; wire the full entity-type -> route map. |
+| 5.6 | **C1** `Reminder` model (owner, title, note, entityType/Id, dueAt, frequency ONCE/DAILY/WEEKLY/MONTHLY, status, nextFireAt) + migration + owner-only RLS | TODO | - |
+| 5.7 | **C2** CRUD API + `/:id/snooze` + `?entityType=&entityId=` | TODO | - |
+| 5.8 | **C3** Shared `ReminderDialog` (right-side drawer) | TODO | Promote the basic one in `ChannelsPage` to `components/reminders/`. |
+| 5.9 | **C4** "Set reminder" bell on rows + detail headers across tasks, projects, leave, invoices, candidates, exit cases | TODO | Wires to C3 with the entity prefilled. |
+| 5.10 | **C5** Minute-granularity scheduler (60s) -> in-app + email, mark FIRED, recompute `nextFireAt` | TODO | `registerDailyJob` is daily-only. |
+| 5.11 | **C6** Desktop `Notification` API - permission toggle, poll `/api/reminders/imminent`, fire native notification 5 min before, deep-link, fall back to in-app toast | TODO | - |
+
+---
+
+## 6. Icons + typography consistency (Block D)
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 6.1 | **D1** Icon audit - standardise lucide, sizes `w-4` / `w-3.5` / `w-5`, no `size=` + `className` mix, write `docs/reference/icon-usage.md` | TODO | - |
+| 6.2 | **D2** Typography enforcement - replace ad-hoc `text-xs/sm` + `font-*` with `text-*` classes, file-group by file-group, one commit per group | TODO | - |
+
+---
+
+## 7. Finance
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 7.1 | Finance Dashboard PMG project list | DONE + prod | - |
+| 7.2 | Travel Claims analytics strip | DONE + prod | - |
+| 7.3 | Project Billing / Collections | DONE + prod | - |
+| 7.4 | Invoice OCR | BLOCKED (user) | Schema + routes exist (`/api/finance/invoice/upload`, `/confirm`). Needs an OCR provider + budget. Then: drag-drop + scanning state + verification form. |
+
+---
+
+## 8. UI / Track A leftovers
+
+| # | Item | Status | Left to do |
+|---|------|--------|------------|
+| 8.1 | Silent refetch across HRMS + tasks screens | DONE | `ExportDashboard` still pending its pass. |
+| 8.2 | Login always light, targeted transitions, real placeholders, no black inputs | DONE | - |
+| 8.3 | Page never scrolls sideways / tables scroll in place | DONE | - |
+| 8.4 | Dash / quote / nbsp sweep of product copy | DONE | Watch new copy. |
+| 8.5 | `DialogContent` -> right-side drawer | DONE | Hand-rolled `fixed inset-0` modals in the giants still pending. |
+| 8.6 | `ExportDashboard.tsx` (3018 L) structural pass | TODO | 27 `<select>`, 6 `<table>`, 4 inline modals. |
+| 8.7 | `VendorManagementDashboard.tsx` (3659 L) | TODO | - |
+| 8.8 | `chat.tsx` (3125 L) | TODO | UI Overhaul touched it - re-check. |
+| 8.9 | `AdminDashboard.tsx` (1676 L) | TODO | - |
+| 8.10 | Big forms: `OnboardingFormModal`, `PayslipGenerationHrms`, `AssetManagementForm`, vendor + export + freight + statutory forms | TODO | className/JSX only; PDF facsimiles out of scope. |
+| 8.11 | Delete the `!important` dark-mode block in `theme.css` | TODO | Do last; verify dark mode after. |
+| 8.12 | Polish primitives + recipe components (StatTile / DataTable / FormRow / SectionCard) | TODO | - |
+
+---
+
+## 9. PMG
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 9.1 | War Room: Overview delivery board, Delivery Plan (horizon selector), Weekly Scrum kanban | DONE + prod | - |
+| 9.2 | **PMG IA restructure** (FR-11.3.90) | TODO | Drop "Vendor Master Data" from the War Room tab strip; add "Master Deliverables" + "Vendor Master Data" as sidebar sub-items; PMG project search bar. |
+
+---
+
+## 10. Personal dashboard
+
+| # | Feature | Status | Left to do |
+|---|---------|--------|------------|
+| 10.1 | `MyWork` home section: status-grouped list, due today, by-project pie, committed-vs-completed combo chart | DONE + prod | - |
+
+---
+
+## Count
+
+| Status | Count (approx) |
+|--------|----------------|
+| DONE (prod) | ~34 |
+| PARTIAL | ~10 |
+| TODO | ~24 |
+| BLOCKED on the user | 4 (calendar RLS, Invoice OCR provider, Cloudflare/Render, pca_model decision) |
+
+---
+
+## Recommended execution order
+
+- **Phase 1 - Repo hygiene + git tidy** (small, safe): remove verified-dead
+  scratch scripts, save this matrix, prune stale remote branches (user runs
+  the push). Satisfies "clean the repo first".
+- **Phase 2 - HR forms end to end** (the "first part"): the audit blocks -
+  2A nav/IA + retire legacy, 2B recruitment read side, 2C application-form
+  fields, 2D offer-letter deep link, 2E Exit Interview, 2F IT Asset Issuance
+  rebuild, 2G close the 4 exit-form gaps, 2H prefill + PDF. One migration
+  bundle at the end for any columns.
+- **Phase 3 - Notifications panel + Reminders** (Block B + C): high value,
+  cross-cutting, mostly additive. One migration for the `Reminder` model.
+- **Phase 4 - Icons + typography** (Block D): file-group by file-group.
+- **Phase 5 - PMG IA restructure, Design C14/C15/C16**.
+- **Ongoing / as capacity allows** - Track A giants, `theme.css` cleanup.
+- **Blocked** - calendar RLS fix (needs the user to run the diagnostic),
+  Invoice OCR (needs a provider + budget).
+
+Each phase: complete one sub-item end to end (code -> `tsc -b` + `vite build`
++ eslint not up -> flow/smoke test where one fits -> commit), before the next.
