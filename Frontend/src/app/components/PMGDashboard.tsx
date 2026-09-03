@@ -285,29 +285,29 @@ export default function PMGDashboard() {
   // PMG Tasks state
   const [pmgTasks, setPmgTasks] = useState<Task[]>([]);
   useEffect(() => {
-    tasksApi.list({ scope: 'all' }).then(r => setPmgTasks(r.tasks ?? [])).catch(() => {});
+    tasksApi.list({}).then(r => setPmgTasks(r.tasks ?? [])).catch(() => {});
   }, []);
 
   const overdueTasks = useMemo(() => {
-    return pmgTasks.filter(t => t.dueDate && isOverdue(t.dueDate) && t.status !== 'COMPLETE');
+    return pmgTasks.filter(t => t.dueDate && isOverdue(t) && t.status !== 'COMPLETE');
   }, [pmgTasks]);
 
   const thisWeekTasks = useMemo(() => {
     const nextWeek = new Date();
     nextWeek.setDate(nextWeek.getDate() + 7);
-    return pmgTasks.filter(t => t.dueDate && !isOverdue(t.dueDate) && new Date(t.dueDate) <= nextWeek && t.status !== 'COMPLETE');
+    return pmgTasks.filter(t => t.dueDate && !isOverdue(t) && new Date(t.dueDate) <= nextWeek && t.status !== 'COMPLETE');
   }, [pmgTasks]);
 
   const dueTasksList = useMemo(() => {
     return [...overdueTasks, ...thisWeekTasks].slice(0, 10);
   }, [overdueTasks, thisWeekTasks]);
 
-  const unassignedCount = useMemo(() => pmgTasks.filter(t => !t.assigneeId).length, [pmgTasks]);
+  const unassignedCount = useMemo(() => pmgTasks.filter(t => !(t.assignees && t.assignees.length > 0)).length, [pmgTasks]);
   const inProgressCount = useMemo(() => pmgTasks.filter(t => t.status === 'IN_PROGRESS').length, [pmgTasks]);
   const completedCount = useMemo(() => pmgTasks.filter(t => t.status === 'COMPLETE').length, [pmgTasks]);
 
   const latestActivity = useMemo(() => {
-    return [...pmgTasks].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 5);
+    return [...pmgTasks].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()).slice(0, 5);
   }, [pmgTasks]);
 
   // Delivery Plan tab: one matrix, horizon chosen here (was 3 separate tabs).
@@ -1641,13 +1641,13 @@ const generatePresentation = async () => {
                     </div>
                   ) : (
                     dueTasksList.map(task => {
-                      const overdue = task.dueDate ? isOverdue(task.dueDate) : false;
-                      const statusMeta = STATUS_META[task.status] || STATUS_META.TODO;
+                      const overdue = task.dueDate ? isOverdue(task) : false;
+                      const statusMeta = STATUS_META[task.status] || STATUS_META.TO_DO;
                       const StatusIcon = statusMeta.icon;
                       return (
                         <div key={task.id} className="flex items-center gap-4 p-3 rounded-lg border border-border bg-background hover:border-primary/30 transition-colors">
                           <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary font-medium">
-                            {task.assigneeId ? initials(task.assigneeId) : '?'}
+                            {(task.assignees && task.assignees[0]?.employeeId) ? initials((task.assignees && task.assignees[0]?.employeeId)) : '?'}
                           </div>
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-medium text-foreground truncate">{task.title}</h4>
@@ -1655,11 +1655,11 @@ const generatePresentation = async () => {
                               {task.dueDate && (
                                 <span className={`flex items-center gap-1 ${overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
                                   <Calendar className="w-3 h-3" />
-                                  {relativeDue(task.dueDate)}
+                                  {relativeDue(task.dueDate)?.label}
                                 </span>
                               )}
                               {task.priority && (
-                                <span className={`flex items-center gap-1 ${PRIORITY_META[task.priority]?.color || ''}`}>
+                                <span className={`flex items-center gap-1 ${PRIORITY_META[task.priority]?.flagColor || ''}`}>
                                   <AlertTriangle className="w-3 h-3" />
                                   {PRIORITY_META[task.priority]?.label || task.priority}
                                 </span>
@@ -1667,7 +1667,7 @@ const generatePresentation = async () => {
                             </div>
                           </div>
                           <div className="flex-shrink-0">
-                            <Badge variant="outline" className={`${statusMeta.color} bg-background`}>
+                            <Badge variant="outline" className={`${statusMeta.bg} bg-background`}>
                               <StatusIcon className="w-3 h-3 mr-1" />
                               {statusMeta.label}
                             </Badge>
@@ -1695,19 +1695,19 @@ const generatePresentation = async () => {
                     </div>
                   ) : (
                     latestActivity.map(task => {
-                      const statusMeta = STATUS_META[task.status] || STATUS_META.TODO;
+                      const statusMeta = STATUS_META[task.status] || STATUS_META.TO_DO;
                       const StatusIcon = statusMeta.icon;
                       return (
                         <div key={task.id} className="relative pl-6 pb-4 border-l border-border last:border-0 last:pb-0">
                           <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full border-2 border-background bg-primary"></div>
                           <div className="text-xs text-muted-foreground mb-1">
-                            {new Date(task.updatedAt).toLocaleDateString()}
+                            {new Date(task.updated_at).toLocaleDateString()}
                           </div>
                           <div className="text-sm font-medium text-foreground line-clamp-2">
                             {task.title}
                           </div>
                           <div className="flex items-center gap-2 mt-2">
-                            <StatusIcon className={`w-3.5 h-3.5 ${statusMeta.color}`} />
+                            <StatusIcon className={`w-3.5 h-3.5 ${statusMeta.bg}`} />
                             <span className="text-xs text-muted-foreground">{statusMeta.label}</span>
                           </div>
                         </div>
