@@ -3,33 +3,36 @@
 :root {
   --font-size: 16px;
   --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
-  --background: #ffffff;
-  --foreground: #111827;
+  /* Light palette, tuned for legibility: a soft grey canvas so white cards
+     and inputs separate cleanly, borders that are actually visible, and a
+     secondary text colour that clears WCAG AA on every surface. */
+  --background: #f6f7f9;
+  --foreground: #0f1521;
   --card: #ffffff;
-  --card-foreground: #111827;
+  --card-foreground: #0f1521;
   --popover: #ffffff;
-  --popover-foreground: #111827;
+  --popover-foreground: #0f1521;
   --primary: #010073;
   --primary-foreground: #ffffff;
-  --secondary: #f3f4f6;
-  --secondary-foreground: #111827;
-  --muted: #f9fafb;
-  --muted-foreground: #6b7280;
-  --accent: #f3f4f6;
-  --accent-foreground: #111827;
-  --destructive: #ef4444;
+  --secondary: #e9ebef;
+  --secondary-foreground: #0f1521;
+  --muted: #eef0f3;
+  --muted-foreground: #52596a;
+  --accent: #e9ebef;
+  --accent-foreground: #0f1521;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e5e7eb;
+  --border: #ccd2dc;
   --input: #ffffff;
   --ring: #010073;
   --radius: 0.75rem;
-  --sidebar: #f9fafb;
-  --sidebar-foreground: #111827;
+  --sidebar: #eef0f3;
+  --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f3f4f6;
-  --sidebar-accent-foreground: #111827;
-  --sidebar-border: #e5e7eb;
+  --sidebar-accent: #e2e5ea;
+  --sidebar-accent-foreground: #0f1521;
+  --sidebar-border: #d3d8e0;
   --sidebar-ring: #010073;
 }
 
@@ -146,17 +149,27 @@
     line-height: 1.5;
   }
 
-  /* Force Light Mode reset for specific pages like Login */
+  /* Force Light Mode for pre-login pages (Login, the external token forms).
+     Mirrors the tuned :root light palette above. */
   .light {
-    --background: #ffffff;
-    --foreground: #111827;
+    --background: #f6f7f9;
+    --foreground: #0f1521;
     --card: #ffffff;
-    --border: #e5e7eb;
+    --card-foreground: #0f1521;
+    --popover: #ffffff;
+    --popover-foreground: #0f1521;
+    --secondary: #e9ebef;
+    --secondary-foreground: #0f1521;
+    --muted: #eef0f3;
+    --muted-foreground: #52596a;
+    --accent: #e9ebef;
+    --accent-foreground: #0f1521;
+    --border: #ccd2dc;
     --input: #ffffff;
-    color: #111827 !important;
+    color: #0f1521 !important;
   }
   .light * {
-    border-color: #e5e7eb !important;
+    border-color: #ccd2dc !important;
   }
 
   h3 {
@@ -207,6 +220,18 @@
   .dark .border-gray-200,
   .dark .border-gray-300 {
     border-color: var(--border) !important;
+  }
+
+  /* Light mode legibility: lift the faintest hard-coded greys used for
+     secondary text and hairline borders to the tuned tokens, so screens
+     that predate the token system are still readable. */
+  html:not(.dark) .text-gray-400,
+  html:not(.dark) .text-gray-300 {
+    color: var(--muted-foreground);
+  }
+  html:not(.dark) .border-gray-100,
+  html:not(.dark) .border-gray-200 {
+    border-color: var(--border);
   }
 
   /* Ensure inputs are visible and themed in dark mode */

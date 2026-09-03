@@ -53,6 +53,17 @@ handed to the user.
     `AssetAssignment` shell on approve.
 11. ⬜ **Merge #1**: gates green → merge `feat/project-centric-rbac` to `main`.
 
+## Block 1.5 — light-mode legibility (user: do this first)
+
+11a. 🟡 **Light palette pass 1** (`theme.css`): grey `--background` `#f6f7f9`
+    so white cards separate, `--border` `#e5e7eb → #ccd2dc` (visible),
+    `--muted-foreground` `#6b7280 → #52596a` (WCAG AA on every surface),
+    deeper `--muted` / `--secondary` / `--sidebar`, and `html:not(.dark)`
+    fallbacks that lift raw `text-gray-300/400` + `border-gray-100/200`.
+    `.light` block (Login / token forms) mirrors it. Next: eyeball on a
+    deploy, then a component-level sweep of any screen still using
+    off-token colours.
+
 ## Block 2 — UI / behaviour fixes (merge #2 target)
 
 12. ⬜ **E.1** Login page always light (product keeps the toggle).
