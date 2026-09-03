@@ -158,6 +158,10 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
+    /* The page itself never scrolls sideways. Wide content (tables, code,
+       diagrams) scrolls inside its own overflow-x container. */
+    overflow-x: clip;
+    max-width: 100vw;
   }
 
   /**
