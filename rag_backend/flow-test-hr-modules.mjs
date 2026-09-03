@@ -182,6 +182,35 @@ async function main() {
     && r.j?.data?.settlement?.netPayable === "120000" && !!r.j?.data?.checklist?.items,
     `interview ${r.j?.data?.exitInterview ? "saved" : "LOST"}`);
 
+  // ---- IT ASSET ISSUANCE ----
+  console.log("\n=== IT ASSET ISSUANCE ===");
+  r = await api("GET", "/api/assets/issuance/EMP_FLOW_HIRE");
+  rec("no issuance record yet -> 404", r.status === 404);
+
+  r = await api("PUT", "/api/assets/issuance/EMP_FLOW_HIRE", {
+    issuanceForm: {
+      employee: { empNo: "EMP_FLOW_HIRE", employeeName: "Asha Rao", department: "Structural", officeLocation: "Navi Mumbai" },
+      laptop: { makeModel: "Dell Latitude 5440", serialTag: "DL5440-77", spec: "i5 / 16GB / 512GB", os: "Windows 11", charger: "Yes", bag: "Yes", condition: "New" },
+      mobile: { makeModel: "Samsung A15", imei1: "3591-77-01", sim: "Yes", condition: "New" },
+      acknowledgement: { accepted: true, employeeName: "Asha Rao" },
+    },
+  });
+  rec("save issuance form",
+    r.status === 200 && r.j?.data?.issuanceForm?.laptop?.serialTag === "DL5440-77"
+    && r.j.data.issuanceForm.mobile?.imei1 === "3591-77-01" && r.j.data.issuanceForm.acknowledgement?.accepted === true);
+
+  r = await api("PUT", "/api/assets/issuance/EMP_FLOW_HIRE", {
+    issuanceForm: { assetReturn: { dateOfReturn: "2026-12-01", conditionAtReturn: "Good", amountRecoverable: "0" } },
+  });
+  rec("issuance return block saved (replaces form JSON)",
+    r.status === 200 && r.j?.data?.issuanceForm?.assetReturn?.conditionAtReturn === "Good");
+
+  r = await api("GET", "/api/assets/issuance/EMP_FLOW_HIRE");
+  rec("issuance record reads back", r.status === 200 && r.j?.data?.employeeId === "EMP_FLOW_HIRE");
+
+  r = await api("PUT", "/api/assets/issuance/EMP_NOT_REAL", { issuanceForm: {} });
+  rec("issuance rejects unknown employee -> 400", r.status === 400);
+
   // ---- NON-HR CANNOT ----
   console.log("\n=== RBAC ===");
   const eng = await login("flow.eng@test.local");
@@ -190,6 +219,8 @@ async function main() {
   rec("junior cannot list recruitment candidates", r.status === 403 || r.status === 401, `status ${r.status}`);
   r = await engApi("GET", "/api/exit/cases");
   rec("junior cannot list exit cases", r.status === 403 || r.status === 401, `status ${r.status}`);
+  r = await engApi("PUT", "/api/assets/issuance/EMP_FLOW_HIRE", { issuanceForm: {} });
+  rec("junior cannot write an issuance form", r.status === 403 || r.status === 401, `status ${r.status}`);
 
   console.log(`\n=== ${PASS} passed, ${FAIL} failed ===`);
   process.exit(FAIL ? 1 : 0);

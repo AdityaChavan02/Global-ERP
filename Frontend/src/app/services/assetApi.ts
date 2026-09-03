@@ -1,3 +1,27 @@
+import { request } from "./apiClient";
+
+export interface AssetIssuanceRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  employeeEmail: string | null;
+  status: string;
+  issuanceForm: Record<string, unknown> | null;
+  updatedAt: string;
+}
+
+export const assetIssuanceApi = {
+  get: (empNo: string) =>
+    request<{ success: boolean; data?: AssetIssuanceRecord; message?: string }>(
+      `/assets/issuance/${encodeURIComponent(empNo)}`,
+    ),
+  save: (empNo: string, body: { employeeName?: string; employeeEmail?: string | null; status?: string; issuanceForm: unknown }) =>
+    request<{ success: boolean; data: AssetIssuanceRecord; message?: string }>(
+      `/assets/issuance/${encodeURIComponent(empNo)}`,
+      { method: "PUT", body: JSON.stringify(body) },
+    ),
+};
+
 export const getAllAssetAssignments = async (params?: { search?: string; limit?: number; offset?: number }) => {
   try {
     const qs = new URLSearchParams();

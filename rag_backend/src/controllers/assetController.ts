@@ -2,8 +2,10 @@
 
 import { Request, Response } from "express";
 import { PrismaClient, Prisma } from "@prisma/client";
+import { AuthRequest } from "../middleware/authMiddleware";
 
 const prisma = new PrismaClient();
+const db = (req: AuthRequest): typeof prisma => (req.db as typeof prisma | undefined) ?? prisma;
 
 // GET ALL ASSET ASSIGNMENTS
 export const getAllAssetAssignments = async (req: Request, res: Response) => {
@@ -294,5 +296,57 @@ export const deleteAssetAssignment = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error deleting asset assignment:", error);
     return res.status(500).json({ success: false, message: "Failed to delete asset assignment" });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────
+// IT ASSET (LAPTOP & MOBILE) ISSUANCE FORM
+// The COMPANY issuance-and-liability form. One per employee, stored as
+// AssetAssignment.issuanceForm JSON. HR department only (route guard).
+// ─────────────────────────────────────────────────────────────────
+
+/** GET /api/assets/issuance/:empNo */
+export const getAssetIssuance = async (req: AuthRequest, res: Response) => {
+  try {
+    const empNo = String(req.params.empNo);
+    const row = await db(req).assetAssignment.findUnique({ where: { employeeId: empNo } });
+    return row
+      ? res.status(200).json({ success: true, data: row })
+      : res.status(404).json({ success: false, message: "No issuance record for this employee." });
+  } catch (error) {
+    console.error("Error fetching asset issuance:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch asset issuance" });
+  }
+};
+
+/** PUT /api/assets/issuance/:empNo  { employeeName?, employeeEmail?, status?, issuanceForm } */
+export const upsertAssetIssuance = async (req: AuthRequest, res: Response) => {
+  try {
+    const empNo = String(req.params.empNo);
+    const b = req.body ?? {};
+    const employee = await db(req).employee.findUnique({ where: { EMPNO: empNo } });
+    if (!employee) {
+      return res.status(400).json({ success: false, message: "Employee number not found in master records" });
+    }
+    const row = await db(req).assetAssignment.upsert({
+      where: { employeeId: empNo },
+      update: {
+        ...(b.employeeName ? { employeeName: b.employeeName } : {}),
+        ...(b.employeeEmail !== undefined ? { employeeEmail: b.employeeEmail } : {}),
+        ...(b.status ? { status: b.status } : {}),
+        ...(b.issuanceForm !== undefined ? { issuanceForm: b.issuanceForm } : {}),
+      },
+      create: {
+        employeeId: empNo,
+        employeeName: b.employeeName || employee.name,
+        employeeEmail: b.employeeEmail ?? null,
+        status: b.status || "Active",
+        issuanceForm: b.issuanceForm ?? undefined,
+      },
+    });
+    return res.status(200).json({ success: true, data: row });
+  } catch (error) {
+    console.error("Error saving asset issuance:", error);
+    return res.status(500).json({ success: false, message: "Failed to save asset issuance" });
   }
 };

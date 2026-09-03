@@ -1,4 +1,7 @@
 import express from "express";
+import { authMiddleware } from "../middleware/authMiddleware";
+import { requireAuth, requireHrDepartment } from "../middleware/rbac";
+import { attachRlsDb } from "../middleware/rlsContext";
 import {
   getAllAssetAssignments,
   getAllVendorAssetRecords,
@@ -8,9 +11,16 @@ import {
   createVendorAssetRecord,
   updateAssetAssignmentStatus,
   deleteAssetAssignment,
+  getAssetIssuance,
+  upsertAssetIssuance,
 } from "../controllers/assetController";
 
 const router = express.Router();
+
+// IT Asset Issuance form (COMPANY laptop + mobile issuance). HR department only.
+const hrOnly = [authMiddleware, requireAuth, requireHrDepartment, attachRlsDb];
+router.get("/assets/issuance/:empNo", ...hrOnly, getAssetIssuance);
+router.put("/assets/issuance/:empNo", ...hrOnly, upsertAssetIssuance);
 
 // Asset Assignment routes
 router.get("/assets/assignments", getAllAssetAssignments);

@@ -395,6 +395,10 @@ model AssetAssignment {
   employeeName  String
   employeeEmail String?
   status        String   @default("Active") // Active, Inactive, Returned
+  // The COMPANY IT Asset (Laptop & Mobile) Issuance form: employee block,
+  // laptop + mobile spec, T&C acknowledgement, HR return block. One per
+  // employee, kept as JSON so the form can evolve without a migration.
+  issuanceForm  Json?    @map("issuance_form")
   assignedAt    DateTime @default(now())
   submittedAt   DateTime @default(now())
   updatedAt     DateTime @updatedAt
