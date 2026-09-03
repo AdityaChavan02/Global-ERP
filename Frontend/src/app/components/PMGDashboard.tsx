@@ -35,7 +35,8 @@ import {
   Trash2,
   RotateCcw,
   FileText,
-  Presentation
+  Presentation,
+  Clock8
 } from "lucide-react";
 import pptxgen from "pptxgenjs";
 import { Card } from "./ui/card";
@@ -1590,20 +1591,35 @@ const generatePresentation = async () => {
 
           {/* PMG Tasks Overview Section */}
           <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="bg-card rounded-xl border border-border p-5">
-              <div className="text-sm text-muted-foreground">Unassigned</div>
-              <div className="text-3xl font-bold text-foreground mt-1">{unassignedCount}</div>
-              <div className="text-xs text-muted-foreground">tasks</div>
+            <div className="bg-card rounded-xl border border-border p-5 flex items-center gap-4 hover:border-orange-500/30 transition-colors">
+              <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0">
+                <Users className="w-6 h-6 text-orange-500" />
+              </div>
+              <div>
+                <div className="text-sm text-muted-foreground font-medium">Unassigned</div>
+                <div className="text-3xl font-bold text-foreground leading-tight">{unassignedCount}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">tasks</div>
+              </div>
             </div>
-            <div className="bg-card rounded-xl border border-border p-5">
-              <div className="text-sm text-muted-foreground">In Progress</div>
-              <div className="text-3xl font-bold text-foreground mt-1">{inProgressCount}</div>
-              <div className="text-xs text-muted-foreground">tasks</div>
+            <div className="bg-card rounded-xl border border-border p-5 flex items-center gap-4 hover:border-blue-500/30 transition-colors">
+              <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0">
+                <Clock8 className="w-6 h-6 text-blue-500" />
+              </div>
+              <div>
+                <div className="text-sm text-muted-foreground font-medium">In Progress</div>
+                <div className="text-3xl font-bold text-foreground leading-tight">{inProgressCount}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">tasks</div>
+              </div>
             </div>
-            <div className="bg-card rounded-xl border border-border p-5">
-              <div className="text-sm text-muted-foreground">Completed</div>
-              <div className="text-3xl font-bold text-foreground mt-1">{completedCount}</div>
-              <div className="text-xs text-muted-foreground">tasks</div>
+            <div className="bg-card rounded-xl border border-border p-5 flex items-center gap-4 hover:border-emerald-500/30 transition-colors">
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+              </div>
+              <div>
+                <div className="text-sm text-muted-foreground font-medium">Completed</div>
+                <div className="text-3xl font-bold text-foreground leading-tight">{completedCount}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">tasks</div>
+              </div>
             </div>
           </div>
 

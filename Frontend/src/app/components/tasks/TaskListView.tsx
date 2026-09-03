@@ -109,7 +109,10 @@ function Row({
           <Select value={task.status} onValueChange={(v) => onPatch(task.id, { status: v as TaskStatus })}>
             <SelectTrigger className="h-6 border-0 bg-transparent px-1 shadow-none hover:bg-muted [&>svg]:hidden w-fit">
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_META[task.status].bg} ${STATUS_META[task.status].text}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${task.status === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                {(() => {
+                  const StatusIcon = STATUS_META[task.status].icon;
+                  return <StatusIcon className="w-3.5 h-3.5" />;
+                })()}
                 {STATUS_META[task.status].label}
               </span>
             </SelectTrigger>

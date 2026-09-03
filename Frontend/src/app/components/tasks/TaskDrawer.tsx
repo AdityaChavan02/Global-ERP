@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X, Flag } from "lucide-react";
+import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X, Flag, Paperclip } from "lucide-react";
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -188,7 +188,10 @@ export default function TaskDrawer({
             <Select value={task.status} onValueChange={(v) => patch({ status: v as TaskStatus })}>
               <SelectTrigger className="h-8 w-fit min-w-40 border-0 shadow-none focus:ring-0 px-0 hover:bg-transparent data-[state=open]:bg-transparent">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_META[task.status].bg} ${STATUS_META[task.status].text}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${task.status === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                  {(() => {
+                    const StatusIcon = STATUS_META[task.status].icon;
+                    return <StatusIcon className="w-4 h-4" />;
+                  })()}
                   {STATUS_META[task.status].label}
                 </span>
               </SelectTrigger>
@@ -196,7 +199,10 @@ export default function TaskDrawer({
                 {STATUS_ORDER.map((s) => (
                   <SelectItem key={s} value={s}>
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${s === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+                      {(() => {
+                        const StatusIcon = STATUS_META[s].icon;
+                        return <StatusIcon className="w-3.5 h-3.5" />;
+                      })()}
                       {STATUS_META[s].label}
                     </span>
                   </SelectItem>
@@ -402,7 +408,13 @@ export default function TaskDrawer({
             ))}
           </div>
           <div className="p-3 border-t border-border flex items-start gap-2 shrink-0">
-            <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment..." rows={2} className="text-body" />
+            <div className="flex-1 relative">
+              <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment..." rows={2} className="text-body pr-10" />
+              <button className="absolute bottom-2 right-2 p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground rounded-md transition-colors" title="Attach file">
+                <Paperclip className="w-4 h-4" />
+                <input type="file" multiple hidden />
+              </button>
+            </div>
             <Button size="sm" onClick={postComment} disabled={!comment.trim()}>Send</Button>
           </div>
         </aside>
