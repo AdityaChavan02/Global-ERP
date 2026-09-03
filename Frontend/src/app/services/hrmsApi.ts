@@ -40,9 +40,12 @@ export interface SalaryStructure {
   createdBy: string | null;
 }
 
+export type NotificationCategory = "mentions" | "approvals" | "reminders" | "tasks" | "system";
+
 export interface HrmsNotification {
   id: string;
   type: string;
+  category: NotificationCategory;
   title: string;
   body: string;
   severity: "info" | "warning" | "critical";
@@ -51,6 +54,7 @@ export interface HrmsNotification {
   relatedEntityId: string | null;
   createdAt: string;
   readAt: string | null;
+  actionTakenAt: string | null;
 }
 
 export type LeaveType =
@@ -412,13 +416,33 @@ export const hrmsApi = {
       body: JSON.stringify({ ctcAnnual, reason }),
     }),
 
-  listNotifications: (unreadOnly = false) =>
-    request<ApiResponse<HrmsNotification[]>>(`/notifications${unreadOnly ? "?unreadOnly=true" : ""}`),
+  listNotifications: (opts: { unreadOnly?: boolean; category?: NotificationCategory } | boolean = {}) => {
+    const o = typeof opts === "boolean" ? { unreadOnly: opts } : opts;
+    const qs = new URLSearchParams();
+    if (o.unreadOnly) qs.set("unreadOnly", "true");
+    if (o.category) qs.set("category", o.category);
+    return request<ApiResponse<HrmsNotification[]>>(`/notifications${qs.toString() ? `?${qs}` : ""}`);
+  },
 
-  unreadCount: () => request<{ success: boolean; count: number }>(`/notifications/unread-count`),
+  unreadCount: () =>
+    request<{ success: boolean; count: number; byCategory: Record<NotificationCategory, number> }>(
+      `/notifications/unread-count`,
+    ),
 
-  markNotificationRead: (id: string) =>
-    request<ApiResponse>(`/notifications/${id}/read`, { method: "PATCH" }),
+  markNotificationRead: (id: string, read = true) =>
+    request<ApiResponse>(`/notifications/${id}/read`, { method: "PATCH", body: JSON.stringify({ read }) }),
+
+  markAllNotificationsRead: (category?: NotificationCategory) =>
+    request<{ success: boolean; count: number }>(`/notifications/read-all`, {
+      method: "POST",
+      body: JSON.stringify(category ? { category } : {}),
+    }),
+
+  markNotificationActionTaken: (id: string) =>
+    request<ApiResponse>(`/notifications/${id}/action-taken`, { method: "PATCH" }),
+
+  deleteNotification: (id: string) =>
+    request<ApiResponse>(`/notifications/${id}`, { method: "DELETE" }),
 
   // ── Leave (HRMS spec 5.7 / 6.7) ──────────────────────────────────
   getMyLeaveBalances: () => request<ApiResponse<LeaveBalance[]>>(`/leave/my-balance`),

@@ -1,5 +1,37 @@
 import prisma from "../prisma/client";
 
+export type NotificationCategory = "mentions" | "approvals" | "reminders" | "tasks" | "system";
+export const NOTIFICATION_CATEGORIES: NotificationCategory[] = ["mentions", "approvals", "reminders", "tasks", "system"];
+
+// Notification `type` -> panel category. Anything unmapped falls into "system".
+const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
+    mention: "mentions",
+    channel_mention: "mentions",
+    comment_mention: "mentions",
+    leave_approval_pending: "approvals",
+    grievance_submitted: "approvals",
+    onboarding_approval: "approvals",
+    exit_clearance: "approvals",
+    offer_approval: "approvals",
+    agreement_signature: "approvals",
+    reminder_due: "reminders",
+    reminder_snoozed: "reminders",
+    task: "tasks",
+    task_assigned: "tasks",
+    task_referenced: "tasks",
+    task_due: "tasks",
+    checklist: "tasks",
+};
+
+export function categoryForType(type: string): NotificationCategory {
+    return CATEGORY_FOR_TYPE[type] ?? "system";
+}
+
+/** Which notification types carry an approve/reject decision. */
+export function isApprovalType(type: string): boolean {
+    return categoryForType(type) === "approvals";
+}
+
 export type NotificationInput = {
     recipientEmployeeId: string;
     type: string;
@@ -14,6 +46,14 @@ export type NotificationInput = {
      * scheduled-job retry can never double-send the same alert. */
     dedupeKey: string;
 };
+
+type Row = {
+    id: string; type: string; title: string; body: string;
+    severity: string; requiresAction: boolean;
+    relatedEntityType: string | null; relatedEntityId: string | null;
+    createdAt: Date; readAt: Date | null; actionTakenAt: Date | null;
+};
+const withCategory = <T extends { type: string }>(n: T) => ({ ...n, category: categoryForType(n.type) });
 
 export class NotificationService {
     static async send(input: NotificationInput) {
@@ -43,39 +83,86 @@ export class NotificationService {
 
     static async listForEmployee(
         empno: string,
-        opts: { unreadOnly?: boolean; limit?: number } = {}
+        opts: { unreadOnly?: boolean; limit?: number; category?: NotificationCategory } = {}
     ) {
-        return prisma.notification.findMany({
+        const rows = await prisma.notification.findMany({
             where: {
                 recipientEmployeeId: empno,
+                deletedAt: null,
                 ...(opts.unreadOnly ? { readAt: null } : {}),
             },
             orderBy: [{ requiresAction: "desc" }, { createdAt: "desc" }],
-            take: opts.limit ?? 50,
+            take: opts.limit ?? 100,
         });
+        const shaped = (rows as Row[]).map(withCategory);
+        return opts.category ? shaped.filter((n) => n.category === opts.category) : shaped;
     }
 
     /** Ownership-scoped: a notification can only be marked read by its own
      * recipient, enforced in the WHERE clause, not just by caller intent. */
-    static async markRead(id: string, empno: string) {
+    static async markRead(id: string, empno: string, read = true) {
         const result = await prisma.notification.updateMany({
-            where: { id, recipientEmployeeId: empno },
-            data: { readAt: new Date() },
+            where: { id, recipientEmployeeId: empno, deletedAt: null },
+            data: { readAt: read ? new Date() : null },
         });
         return result.count > 0;
     }
 
     static async markActionTaken(id: string, empno: string) {
         const result = await prisma.notification.updateMany({
-            where: { id, recipientEmployeeId: empno },
+            where: { id, recipientEmployeeId: empno, deletedAt: null },
             data: { actionTakenAt: new Date(), readAt: new Date() },
         });
         return result.count > 0;
     }
 
+    static async softDelete(id: string, empno: string) {
+        const result = await prisma.notification.updateMany({
+            where: { id, recipientEmployeeId: empno, deletedAt: null },
+            data: { deletedAt: new Date() },
+        });
+        return result.count > 0;
+    }
+
+    /** Mark every unread notification read, optionally within one category. */
+    static async markAllRead(empno: string, category?: NotificationCategory) {
+        const unread = await prisma.notification.findMany({
+            where: { recipientEmployeeId: empno, deletedAt: null, readAt: null },
+            select: { id: true, type: true },
+        });
+        const ids = unread
+            .filter((n) => !category || categoryForType(n.type) === category)
+            .map((n) => n.id);
+        if (!ids.length) return 0;
+        const result = await prisma.notification.updateMany({
+            where: { id: { in: ids } },
+            data: { readAt: new Date() },
+        });
+        return result.count;
+    }
+
     static async unreadCount(empno: string) {
         return prisma.notification.count({
-            where: { recipientEmployeeId: empno, readAt: null },
+            where: { recipientEmployeeId: empno, deletedAt: null, readAt: null },
+        });
+    }
+
+    /** { total, byCategory: { mentions: n, ... } } for the panel badges. */
+    static async unreadBreakdown(empno: string) {
+        const rows = await prisma.notification.findMany({
+            where: { recipientEmployeeId: empno, deletedAt: null, readAt: null },
+            select: { type: true },
+        });
+        const byCategory: Record<NotificationCategory, number> = {
+            mentions: 0, approvals: 0, reminders: 0, tasks: 0, system: 0,
+        };
+        for (const r of rows) byCategory[categoryForType(r.type)]++;
+        return { total: rows.length, byCategory };
+    }
+
+    static async getOwned(id: string, empno: string) {
+        return prisma.notification.findFirst({
+            where: { id, recipientEmployeeId: empno, deletedAt: null },
         });
     }
 }

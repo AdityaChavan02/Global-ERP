@@ -54,7 +54,35 @@ async function main() {
     });
   }
 
-  console.log("seed-flow-test: departments + flow.hr@test.local + flow.eng@test.local (pw test1234), artefacts cleaned");
+  // Employee rows for both logins so notifications / reminders (keyed by
+  // EMPNO via loadEmployeeContext) work.
+  await prisma.employee.upsert({
+    where: { EMPNO: "EMP_FLOW_HR" },
+    update: {},
+    create: { EMPNO: "EMP_FLOW_HR", name: "Flow HR", department: "HR", presentEmail: "flow.hr@test.local" },
+  });
+  await prisma.employee.upsert({
+    where: { EMPNO: "EMP_FLOW_ENG" },
+    update: {},
+    create: { EMPNO: "EMP_FLOW_ENG", name: "Flow Engineer", department: "Structural", presentEmail: "flow.eng@test.local" },
+  });
+
+  // a spread of notifications across categories for the panel
+  await prisma.notification.deleteMany({ where: { recipientEmployeeId: "EMP_FLOW_HR" } });
+  const seedNotifs = [
+    { type: "channel_mention", title: "You were mentioned", body: "in #design by Flow Eng", relatedEntityType: "channel_message" },
+    { type: "leave_approval_pending", title: "Leave request to approve", body: "Flow Eng, 3 days CL", relatedEntityType: "hr_leave_applications", relatedEntityId: "la_seed", requiresAction: true },
+    { type: "task_assigned", title: "Task assigned to you", body: "Review the GA drawings", relatedEntityType: "task", relatedEntityId: "task_seed" },
+    { type: "statutory_data_missing", title: "Statutory data missing", body: "PAN not on file for 2 employees" },
+  ];
+  for (const [i, n] of seedNotifs.entries()) {
+    await prisma.notification.create({
+      data: { recipientEmployeeId: "EMP_FLOW_HR", severity: "info", dedupeKey: `seed:${i}`, requiresAction: false, ...n },
+    });
+  }
+  await prisma.reminder.deleteMany({ where: { ownerEmpno: "EMP_FLOW_HR" } });
+
+  console.log("seed-flow-test: departments + flow.hr/flow.eng logins + EMP_FLOW_HR + 4 notifications, artefacts cleaned");
 }
 
 main()

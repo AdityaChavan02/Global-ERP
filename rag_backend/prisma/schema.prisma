@@ -949,6 +949,7 @@ model Notification {
   createdAt           DateTime  @default(now()) @map("created_at")
   readAt              DateTime? @map("read_at")
   actionTakenAt       DateTime? @map("action_taken_at")
+  deletedAt           DateTime? @map("deleted_at")
 
   @@unique([recipientEmployeeId, dedupeKey])
   @@index([recipientEmployeeId, readAt])
@@ -2102,4 +2103,32 @@ model ExitCase {
   updatedAt      DateTime @updatedAt
 
   @@map("exit_cases")
+}
+
+// ─── Reminders ──────────────────────────────────────────────────────────
+// Cross-cutting: a reminder can hang off any feature or data point (a task,
+// a project, a leave request, an invoice, a candidate, an exit case) or
+// stand alone. A minute-granularity worker fires them - an in-app
+// notification + email - and, 5 min before, the client raises a desktop
+// notification. Owner-only, loosely coupled to Employee by EMPNO string.
+
+model Reminder {
+  id          String    @id @default(uuid())
+  ownerEmpno  String    @map("owner_empno")
+  title       String
+  note        String?
+  entityType  String?   @map("entity_type")
+  entityId    String?   @map("entity_id")
+  dueAt       DateTime  @map("due_at")
+  frequency   String    @default("ONCE") // ONCE | DAILY | WEEKLY | MONTHLY
+  status      String    @default("SCHEDULED") // SCHEDULED | FIRED | DONE | CANCELLED
+  lastFiredAt DateTime? @map("last_fired_at")
+  nextFireAt  DateTime  @map("next_fire_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([ownerEmpno, status])
+  @@index([nextFireAt, status])
+  @@index([entityType, entityId])
+  @@map("reminders")
 }
