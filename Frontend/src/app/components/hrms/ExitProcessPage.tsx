@@ -34,6 +34,15 @@ const SETTLEMENT_LINES = [
   "Salary payable (days)", "Leave encashment", "Reimbursement", "Bonus / incentive", "Other earnings",
   "Notice period recovery", "Advance / loan recovery", "Other deductions",
 ];
+const EXIT_REASONS = [
+  "Better career opportunity", "Higher education", "Higher compensation", "Relocation",
+  "Personal reasons", "Work environment", "Career growth", "Health reasons", "Other",
+];
+const EXIT_FEEDBACK_ROWS = [
+  "Job role and responsibilities", "Reporting manager", "Work environment", "Team cooperation",
+  "Learning and development", "Career growth opportunities", "Compensation and benefits", "HR support",
+];
+const EXIT_RATINGS = ["Excellent", "Good", "Average", "Poor"];
 
 const SLICE_TITLE: Record<ExitSlice, string> = {
   checklist: "Exit Checklist",
@@ -173,6 +182,7 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
               {slice === "handover" && <HandoverForm value={sliceData} onChange={setSliceData} />}
               {slice === "noDues" && <NoDuesForm value={sliceData} onChange={setSliceData} />}
               {slice === "settlement" && <SettlementForm value={sliceData} onChange={setSliceData} />}
+              {slice === "exitInterview" && <ExitInterviewForm value={sliceData} onChange={setSliceData} />}
             </div>
 
             <div className="flex items-center gap-2">
@@ -385,6 +395,137 @@ function SettlementForm({ value, onChange }: { value: unknown; onChange: (v: unk
       <p className="text-caption text-good inline-flex items-center gap-1">
         <Check className="w-3.5 h-3.5" /> Recorded against the exit case; the employee acknowledges receipt on the printed form.
       </p>
+    </div>
+  );
+}
+
+/* ── exit interview ───────────────────────────────────────────────────────── */
+function ExitInterviewForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
+  const data = asObj(value);
+  const reasons = Array.isArray(data.reasons) ? (data.reasons as string[]) : [];
+  const ratings = asObj(data.ratings) as Record<string, string>;
+  const setField = (k: string, v: string) => onChange({ ...data, [k]: v });
+  const toggleReason = (r: string) =>
+    onChange({ ...data, reasons: reasons.includes(r) ? reasons.filter((x) => x !== r) : [...reasons, r] });
+  const setRating = (row: string, v: string) => onChange({ ...data, ratings: { ...ratings, [row]: v } });
+
+  const text = (k: string, label: string, rows = 2) => (
+    <div className="space-y-1">
+      <Label className="text-caption">{label}</Label>
+      <textarea
+        value={String(data[k] ?? "")}
+        onChange={(e) => setField(k, e.target.value)}
+        rows={rows}
+        className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption"
+      />
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1">
+          <Label className="text-caption">Reporting manager</Label>
+          <Input value={String(data.reportingManager ?? "")} onChange={(e) => setField("reportingManager", e.target.value)} placeholder="Manager name" className="h-8 text-caption" />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-caption">Interview date</Label>
+          <DatePicker value={(data.interviewDate as string) || null} onChange={(v) => setField("interviewDate", v ?? "")} size="sm" className="w-full" />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-caption">Interview conducted by</Label>
+          <Input value={String(data.conductedBy ?? "")} onChange={(e) => setField("conductedBy", e.target.value)} placeholder="HR representative" className="h-8 text-caption" />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-label text-foreground">Reason for leaving</h3>
+        <div className="grid gap-1.5 sm:grid-cols-3">
+          {EXIT_REASONS.map((r) => (
+            <label key={r} className="flex items-center gap-2 text-caption">
+              <input type="checkbox" checked={reasons.includes(r)} onChange={() => toggleReason(r)} />
+              {r}
+            </label>
+          ))}
+        </div>
+        {reasons.includes("Other") && (
+          <Input
+            value={String(data.reasonOther ?? "")}
+            onChange={(e) => setField("reasonOther", e.target.value)}
+            placeholder="Please specify"
+            className="h-8 text-caption max-w-sm"
+          />
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-label text-foreground">Employee feedback</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-caption">
+            <thead>
+              <tr className="text-overline text-muted-foreground">
+                <th className="text-left font-medium py-1.5">Particular</th>
+                {EXIT_RATINGS.map((r) => <th key={r} className="font-medium px-2 py-1.5 text-center">{r}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {EXIT_FEEDBACK_ROWS.map((row) => (
+                <tr key={row} className="border-t border-border">
+                  <td className="py-1.5 text-foreground">{row}</td>
+                  {EXIT_RATINGS.map((r) => (
+                    <td key={r} className="text-center px-2 py-1.5">
+                      <input type="radio" name={`eir-${row}`} checked={ratings[row] === r} onChange={() => setRating(row, r)} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="text-label text-foreground">Feedback and suggestions</h3>
+        {text("enjoyedMost", "What did you enjoy most about working at COMPANY?")}
+        {text("factorsInfluencing", "What factors influenced your decision to leave?")}
+        {text("improvements", "What improvements would you recommend?")}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label className="text-caption">Would you consider rejoining COMPANY?</Label>
+            <div className="flex gap-4 text-caption pt-1">
+              {["Yes", "No", "Maybe"].map((o) => (
+                <label key={o} className="flex items-center gap-1.5">
+                  <input type="radio" name="eir-rejoin" checked={data.wouldRejoin === o} onChange={() => setField("wouldRejoin", o)} />
+                  {o}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label className="text-caption">Would you recommend COMPANY as a workplace?</Label>
+            <div className="flex gap-4 text-caption pt-1">
+              {["Yes", "No"].map((o) => (
+                <label key={o} className="flex items-center gap-1.5">
+                  <input type="radio" name="eir-recommend" checked={data.wouldRecommend === o} onChange={() => setField("wouldRecommend", o)} />
+                  {o}
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+        {text("additionalComments", "Additional comments")}
+      </div>
+
+      <div className="space-y-1 border-t border-border pt-4">
+        <Label className="text-caption">HR remarks</Label>
+        <textarea
+          value={String(data.hrRemarks ?? "")}
+          onChange={(e) => setField("hrRemarks", e.target.value)}
+          rows={2}
+          placeholder="For HR use"
+          className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption"
+        />
+      </div>
     </div>
   );
 }

@@ -95,6 +95,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/exit/handover", element: <ExitProcessPage slice="handover" /> },
       { path: "/hrms/exit/no-dues", element: <ExitProcessPage slice="noDues" /> },
       { path: "/hrms/exit/settlement", element: <ExitProcessPage slice="settlement" /> },
+      { path: "/hrms/exit/interview", element: <ExitProcessPage slice="exitInterview" /> },
       { path: "/hrms/exit-feedback", Component: ExitFeedbackHrms },
       { path: "/hrms/it-assets", Component: ITAssetFormHrms },
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },

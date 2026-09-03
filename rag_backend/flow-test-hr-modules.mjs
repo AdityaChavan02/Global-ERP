@@ -119,6 +119,20 @@ async function main() {
   r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", { settlement: { lines: { "Leave encashment": { amount: "45000" } }, netPayable: "120000", modeOfPayment: "Bank transfer" } });
   rec("save settlement slice", r.status === 200 && r.j?.data?.settlement?.netPayable === "120000");
 
+  r = await api("PUT", "/api/exit/case/EMP_ENG_FLOW", {
+    exitInterview: {
+      reportingManager: "Flow Manager", interviewDate: "2026-11-20", conductedBy: "Flow HR",
+      reasons: ["Better career opportunity", "Higher compensation"],
+      ratings: { "Reporting manager": "Good", "HR support": "Excellent" },
+      wouldRejoin: "Maybe", wouldRecommend: "Yes", hrRemarks: "Amicable exit",
+    },
+  });
+  rec("save exit interview slice, other slices preserved",
+    r.status === 200 && r.j?.data?.exitInterview?.wouldRejoin === "Maybe"
+    && r.j.data.exitInterview.reasons?.length === 2
+    && r.j?.data?.settlement?.netPayable === "120000" && Array.isArray(r.j?.data?.checklist),
+    `interview ${r.j?.data?.exitInterview ? "saved" : "LOST"}`);
+
   // ---- NON-HR CANNOT ----
   console.log("\n=== RBAC ===");
   const eng = await login("flow.eng@test.local");
