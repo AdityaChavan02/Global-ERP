@@ -123,15 +123,18 @@ Large. Needs product decisions before the big pieces start.
   interactive, deep left shadow, `overscroll-contain` so panel scroll never
   chains to the page; `size` prop (content / regular / wide ~58%);
   TaskDrawer = wide. (`08b0db5`)
-- ⬜ **T.2** Rebuild the drawer body to the ClickUp layout: property rows
+- ✅ **T.2** (`dc897d9`) Split drawer: fields/description/checklist/subtasks left, Activity feed + composer right.
+- ~~old T.2~~ Rebuild the drawer body to the ClickUp layout: property rows
   (Status / Assignees / Dates / Priority / Time estimate / Track time /
   Tags), description, subtasks, Fields, and the Activity feed as a
   right-hand column *inside* the drawer (edit left, chat right).
-- ⬜ **T.3** Checklist visible in every task view: a checklist icon by the
+- ✅ **T.3** (`dc897d9`, `f212df4`) List rows show a checklist chip that expands items inline with a tick; board cards show a progress chip.
+- ~~old T.3~~ Checklist visible in every task view: a checklist icon by the
   task name expands the items inline as sub-rows with the same columns.
 
 ### Channels (Slack clone) — XL, decisions needed
-- ⬜ **CH.1** Sidebar item "Channels" under AI Chat. Schema: `channels`,
+- ✅ **CH.1-CH.4** (`8f59e68`, `025f706`, `a078c02`) Channels: schema + RLS + routes, two-pane UI, DMs, file attach, `@`/`/` autocomplete with highlighted tokens + task chips, bottom-right notification toasts (mention / task-ref -> task drawer), message three-dot menu (add-as-task / reminder / flag). 14/14 flow test. migration `20260903160000_channels` for the user.
+- ~~old CH.1~~ Sidebar item "Channels" under AI Chat. Schema: `channels`,
   `channel_members`, `channel_messages`, `message_attachments`,
   `message_reactions`. HOD/manager creates a channel (title, colour, icon,
   members); everyone posts. DMs (1:1 and group). Full history. File upload
@@ -153,7 +156,8 @@ Large. Needs product decisions before the big pieces start.
   attachment size limits.
 
 ### Modal -> drawer sweep (was item 24, expanded)
-- ⬜ **M.1** Every centred `<Dialog>` / `fixed inset-0` modal (~20 files)
+- ✅ **M.1** (`0c721a4`) `DialogContent` defaults to a right-side content-width drawer; `centered` prop kept for EventDialog + command palette. Hand-rolled `fixed inset-0` modals in the Track A giants still pending.
+- ~~old M.1~~ Every centred `<Dialog>` / `fixed inset-0` modal (~20 files)
   becomes a right-side drawer; width follows content
   (`size="content"` for short forms, `"regular"`/`"wide"` for long ones).
   `EventDialog` stays a `<Dialog>`.
@@ -162,7 +166,8 @@ Large. Needs product decisions before the big pieces start.
 - ✅ **P.1** Company-email login generated at approval:
   `<first>.<surname-initial>@company.in`, flipped on collision, numeric
   suffix as fallback. Personal email carried through. (`08b0db5`)
-- ⬜ **P.2** Joining-day credential email: a scheduled job (extend
+- ✅ **P.2** (`f883ccc`) daily job resets the password and mails company email + password to the personal address on the joining date. Verified on scratch.
+- ~~old P.2~~ Joining-day credential email: a scheduled job (extend
   `scheduler.ts`) that, on `dateOfJoining`, emails the company email +
   temp password to the joiner's personal address, and (optionally) forces a
   password reset on first login.
