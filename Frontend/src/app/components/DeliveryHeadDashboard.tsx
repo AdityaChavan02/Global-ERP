@@ -507,7 +507,7 @@ export default function DeliveryHeadDashboard() {
                               <TableCell className="font-mono font-semibold text-primary">{d.drawingNo}</TableCell>
                               <TableCell className="text-caption font-semibold text-muted-foreground/70">{d.department}</TableCell>
                               <TableCell className="text-muted-foreground">{d.description}</TableCell>
-                              <TableCell className="font-mono text-muted-foreground/70">{d.deadline || "—"}</TableCell>
+                              <TableCell className="font-mono text-muted-foreground/70">{d.deadline || "-"}</TableCell>
                               <TableCell>
                                 <Badge variant={drawingStatusVariant(d.status)}>{d.status}</Badge>
                               </TableCell>

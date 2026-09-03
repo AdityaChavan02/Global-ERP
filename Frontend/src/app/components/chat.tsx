@@ -417,7 +417,7 @@ const nbcWindowData = {
     ["7", "Common Corridor / Lobby", "5%", "2.5%", "1200", "Open-to-sky portion considered"],
     ["8", "Staircase Enclosure", "5%", "2.5%", "Varies per landing", "One window per landing min"],
     ["9", "Basement (Habitable)", "Artificial Light", "Mechanical Ventilation", "N/A", "Natural light not counted; NBC Cl. 4.3.5"],
-    ["10", "Pooja Room / Store", "No Minimum", "No Minimum", "—", "Not a habitable room"],
+    ["10", "Pooja Room / Store", "No Minimum", "No Minimum", "-", "Not a habitable room"],
     ["11", "Study / Home Office", "10%", "5%", "900", "Treated as habitable room"],
     ["12", "Dining Room", "10%", "5%", "900", "NBC 2016, Part-3, Cl. 4.3.1"],
   ],
@@ -433,8 +433,8 @@ const nbcRoomSizeData = {
     ["5", "Bathroom (Attached)", "1.8", "1.2", "2.1", "NBC 2016, Part-3, Cl. 4.1"],
     ["6", "WC / Toilet (Separate)", "Min 1.1×1.2 m", "1.1", "2.1", "NBC 2016, Part-3, Cl. 4.1"],
     ["7", "Dining Room", "9.5", "2.4", "2.75", "NBC 2016, Part-3, Cl. 4.1"],
-    ["8", "Corridor / Passage (Internal)", "—", "0.9 min", "2.1", "NBC 2016, Part-3, Cl. 4.5"],
-    ["9", "Common Staircase Width", "—", "1.0 min (Residential)", "2.2 headroom", "NBC 2016, Part-3, Cl. 4.9"],
+    ["8", "Corridor / Passage (Internal)", "-", "0.9 min", "2.1", "NBC 2016, Part-3, Cl. 4.5"],
+    ["9", "Common Staircase Width", "-", "1.0 min (Residential)", "2.2 headroom", "NBC 2016, Part-3, Cl. 4.9"],
     ["10", "Pooja Room / Store", "No minimum", "0.9 min", "2.1", "Non-habitable; no area clause"],
   ],
 };
@@ -541,10 +541,10 @@ const ftaListData = {
     ["9", "India-Nepal FTA", "Nepal", "FTA", "2009", "✅ In Force", "Border trade"],
     ["10", "India-Afghanistan PTA", "Afghanistan", "PTA", "2003", "✅ In Force", "Limited goods"],
     ["11", "India-Australia ECTA", "Australia", "ECTA", "2022", "✅ In Force", "Minerals, textiles"],
-    ["12", "India-UK FTA", "United Kingdom", "FTA", "—", "🔄 Under Negotiation", "Expected 2025-26"],
-    ["13", "India-EU FTA", "European Union", "FTA", "—", "🔄 Under Negotiation", "Major trade bloc"],
-    ["14", "India-Canada FTA", "Canada", "FTA", "—", "🔄 Under Negotiation", "Services focus"],
-    ["15", "India-GCC FTA", "Gulf Cooperation Council", "FTA", "—", "🔄 Under Negotiation", "6 Gulf nations"],
+    ["12", "India-UK FTA", "United Kingdom", "FTA", "-", "🔄 Under Negotiation", "Expected 2025-26"],
+    ["13", "India-EU FTA", "European Union", "FTA", "-", "🔄 Under Negotiation", "Major trade bloc"],
+    ["14", "India-Canada FTA", "Canada", "FTA", "-", "🔄 Under Negotiation", "Services focus"],
+    ["15", "India-GCC FTA", "Gulf Cooperation Council", "FTA", "-", "🔄 Under Negotiation", "6 Gulf nations"],
   ],
 };
 
@@ -1333,7 +1333,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
     const fallback = genericFallback[selectedDept];
     if (fallback) return { text: fallback.intro, tableData: fallback.tableData };
 
-    return { text: `Thank you for your message. I'm the ${selectedDept} AI assistant. This is a demo response — your actual AI-powered answers will appear here.` };
+    return { text: `Thank you for your message. I'm the ${selectedDept} AI assistant. This is a demo response - your actual AI-powered answers will appear here.` };
   };
 
   const extractMarkdownTable = (text: string): { text: string; tableData?: TableData; employeeTable?: boolean } => {
@@ -1578,7 +1578,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
 
   /**
-   * handleFileSelect — called when the user picks files from the Plus menu.
+   * handleFileSelect - called when the user picks files from the Plus menu.
    * Immediately uploads each file to the Python VaultRAG backend, updating
    * per-file status badges in the UI.
    */
@@ -2613,10 +2613,10 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 </div>
               </div>
               {[
-                { label: "Employee No.", value: currentUser?.employee_id ?? "—" },
-                { label: "Name", value: currentUser?.name ?? "—" },
+                { label: "Employee No.", value: currentUser?.employee_id ?? "-" },
+                { label: "Name", value: currentUser?.name ?? "-" },
                 { label: "Department", value: currentUser?.department_id ?? selectedDept },
-                { label: "Email ID", value: currentUser?.email ?? "—" }
+                { label: "Email ID", value: currentUser?.email ?? "-" }
               ].map(({ label, value }) => (
                 <div key={label}><label className="block text-sm font-medium text-muted-foreground mb-1">{label}</label><p className="text-sm text-foreground font-medium">{value}</p></div>
               ))}
@@ -2668,7 +2668,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   const msgs = [
                     "How can I assist you today? Ask me anything about employees, vendors, policies, or company data.",
                     "I'm here to help! Search for employee details, vendor info, or ask about company policies.",
-                    "Ready to help — just type your query and I'll find the information you need.",
+                    "Ready to help - just type your query and I'll find the information you need.",
                     "What would you like to know? I can look up people, documents, and company records for you."
                   ];
                   return msgs[Math.floor(new Date().getMinutes() / 15) % msgs.length];

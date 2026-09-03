@@ -92,7 +92,7 @@ router.get("/", async (req: Request, res: Response) => {
   }
 });
 
-/** GET /api/tasks/:id — full detail incl. subtasks, checklist, comments, activity. */
+/** GET /api/tasks/:id - full detail incl. subtasks, checklist, comments, activity. */
 router.get("/:id", async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
@@ -115,7 +115,7 @@ router.get("/:id", async (req: Request, res: Response) => {
   }
 });
 
-/** POST /api/tasks — create a task (or subtask if parentTaskId given). */
+/** POST /api/tasks - create a task (or subtask if parentTaskId given). */
 router.post("/", async (req: Request, res: Response) => {
   try {
     const me = empno(req);
@@ -158,7 +158,7 @@ router.post("/", async (req: Request, res: Response) => {
 
 const EDITABLE_FIELDS = ["title", "description", "status", "priority", "projectId", "startDate", "dueDate", "timeEstimateMinutes", "tags", "orderKey"] as const;
 
-/** PATCH /api/tasks/:id — partial update; logs status / priority / due-date / title changes. */
+/** PATCH /api/tasks/:id - partial update; logs status / priority / due-date / title changes. */
 router.patch("/:id", async (req: Request, res: Response) => {
   try {
     const me = empno(req);
@@ -188,7 +188,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
   }
 });
 
-/** DELETE /api/tasks/:id — hard delete (cascades subtasks/checklist/comments/activity). */
+/** DELETE /api/tasks/:id - hard delete (cascades subtasks/checklist/comments/activity). */
 router.delete("/:id", async (req: Request, res: Response) => {
   try {
     await req.db!.task.delete({ where: { id: String(req.params.id) } });
@@ -261,7 +261,7 @@ router.delete("/checklist/:itemId", async (req: Request, res: Response) => {
 });
 
 // ── Time tracking ────────────────────────────────────────────────────────
-/** POST /api/tasks/:id/time/start — start (or restart) my timer on this task. */
+/** POST /api/tasks/:id/time/start - start (or restart) my timer on this task. */
 router.post("/:id/time/start", async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
@@ -281,7 +281,7 @@ router.post("/:id/time/start", async (req: Request, res: Response) => {
   }
 });
 
-/** POST /api/tasks/:id/time/stop — stop my running timer on this task. */
+/** POST /api/tasks/:id/time/stop - stop my running timer on this task. */
 router.post("/:id/time/stop", async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
@@ -298,7 +298,7 @@ router.post("/:id/time/stop", async (req: Request, res: Response) => {
   }
 });
 
-/** POST /api/tasks/:id/time — add a manual time entry (minutes). */
+/** POST /api/tasks/:id/time - add a manual time entry (minutes). */
 router.post("/:id/time", async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);

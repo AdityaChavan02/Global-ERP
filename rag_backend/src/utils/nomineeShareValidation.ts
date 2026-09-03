@@ -1,8 +1,8 @@
 /**
  * Nominee share validation (HRMS spec 5.6): "Nominee share percentages
- * across all nominees for an employee must sum to exactly 100% — validate
+ * across all nominees for an employee must sum to exactly 100% - validate
  * server-side before allowing save." Applies to the EPF Nomination &
- * Declaration form (Form 2)'s epfNominees rows — see
+ * Declaration form (Form 2)'s epfNominees rows - see
  * Frontend/src/app/components/NominationandDeclarationForm.tsx, column
  * "Total amount of share of accumulation in provident fund to be paid to
  * each nominee".
@@ -22,7 +22,7 @@ export function validateNomineeSharesSum100(epfNominees: unknown): NomineeShareV
     });
 
     if (rows.length === 0) {
-        // No nominees entered yet — enforcing "must sum to 100" on an empty
+        // No nominees entered yet - enforcing "must sum to 100" on an empty
         // form belongs to a separate required-field check at final
         // submission, not this validator.
         return { valid: true, sum: 0 };

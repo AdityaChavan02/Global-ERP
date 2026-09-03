@@ -36,7 +36,7 @@ export async function ingestDocument(
     const documentId = uuidv4();
     const isPdf = originalName.toLowerCase().endsWith(".pdf") || mimeType === "application/pdf";
 
-    // File upload disabled — no Cloudinary
+    // File upload disabled - no Cloudinary
 
     // ── Step 2: Text Extraction ───────────────────────────────────
     let rawText = "";
@@ -223,7 +223,7 @@ export async function ingestDocument(
         const embedding = await generateEmbedding(imageDescription);
         
         if (embedding.length !== getVectorSize()) {
-          console.warn(`[DocumentIngestionService] Skipping image point — embedding size mismatch (expected ${getVectorSize()}, got ${embedding.length})`);
+          console.warn(`[DocumentIngestionService] Skipping image point - embedding size mismatch (expected ${getVectorSize()}, got ${embedding.length})`);
           continue;
         }
 

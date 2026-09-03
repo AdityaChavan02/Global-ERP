@@ -10,7 +10,7 @@ export interface HrmsRequest extends AuthRequest {
 
 /**
  * authMiddleware (see ./authMiddleware.ts) only *populates* req.user when a
- * valid token is present — it never rejects, because several legacy routes
+ * valid token is present - it never rejects, because several legacy routes
  * rely on "proceed as guest" behavior. Every HRMS route sits behind this
  * stricter gate in addition to authMiddleware.
  */
@@ -90,7 +90,7 @@ export const requireEmployeeMasterListAccess = (req: HrmsRequest, res: Response,
  * Loads the requesting user's own Employee row (if any) and the EMPNOs of
  * their direct reports, so downstream ownership checks don't each re-query
  * the database. HR accounts frequently have no Employee row at all
- * (they are system/back-office logins, not necessarily onboarded staff) —
+ * (they are system/back-office logins, not necessarily onboarded staff) -
  * that is expected, not an error.
  */
 export const loadEmployeeContext = async (req: HrmsRequest, res: Response, next: NextFunction) => {
@@ -122,7 +122,7 @@ export const loadEmployeeContext = async (req: HrmsRequest, res: Response, next:
 };
 
 type OwnershipOptions = {
-    /** Allow the resource owner's reporting manager through too — opt in only
+    /** Allow the resource owner's reporting manager through too - opt in only
      * for the specific manager-scoped views the spec names (approval queues,
      * team attendance summary), never as a blanket default. */
     allowManagerOfTarget?: boolean;
@@ -150,7 +150,7 @@ export type EmployeeAccessLevel = "FULL" | "BASIC" | "NONE";
 
 /**
  * Like canAccessEmployeeResource, but also tells the caller HOW MUCH they
- * may see — Employee Master grants an Admin-department user full read-only
+ * may see - Employee Master grants an Admin-department user full read-only
  * access, while some HRMS views grant a reporting manager
  * only a "basic fields" subset of a direct report's record, never the full
  * row. Controllers use this to decide which fields to project, not just

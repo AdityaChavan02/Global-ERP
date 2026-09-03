@@ -38,8 +38,8 @@ function buildPayslipDownloadHtml(p: Payslip): string {
     <div class="grid">
       <div><span class="label">Employee</span></div><div><span class="value">${p.employeeName}</span></div>
       <div><span class="label">Employee Code</span></div><div><span class="value">${p.empNo}</span></div>
-      <div><span class="label">Designation</span></div><div><span class="value">${p.designation ?? "—"}</span></div>
-      <div><span class="label">Department</span></div><div><span class="value">${p.department ?? "—"}</span></div>
+      <div><span class="label">Designation</span></div><div><span class="value">${p.designation ?? "-"}</span></div>
+      <div><span class="label">Department</span></div><div><span class="value">${p.department ?? "-"}</span></div>
       <div><span class="label">Paid Days</span></div><div><span class="value">${p.paidDays} / ${p.totalDays}</span></div>
       <div><span class="label">LOP Days</span></div><div><span class="value">${p.lopDays}</span></div>
     </div>

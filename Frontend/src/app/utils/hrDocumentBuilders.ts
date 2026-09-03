@@ -1,5 +1,5 @@
 /**
- * HR document HTML builders — relocated out of AdminDashboard.tsx so the
+ * HR document HTML builders - relocated out of AdminDashboard.tsx so the
  * new hrms/ components (OnboardingHrms, PayslipGenerationHrms) do not need
  * to import from a page component. Pure string-template functions: each
  * one takes form/payslip data and returns a printable HTML document,
@@ -234,7 +234,7 @@ export const buildPayslipHtml = (data: {
           <tr class="total-row">
             <td>Gross Wages</td>
             <td style="text-align: right;">${totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td style="text-align: right;">—</td>
+            <td style="text-align: right;">-</td>
           </tr>
         </tbody>
       </table>
@@ -255,7 +255,7 @@ export const buildPayslipHtml = (data: {
           <tr class="total-row">
             <td>Gross Deductions</td>
             <td style="text-align: right;">${totalDeductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td style="text-align: right;">—</td>
+            <td style="text-align: right;">-</td>
           </tr>
         </tbody>
       </table>
@@ -274,7 +274,7 @@ export const buildPayslipHtml = (data: {
           <tr class="total-row">
             <td>Total Employer Contributes</td>
             <td style="text-align: right;">${totalEmployer.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td style="text-align: right;">—</td>
+            <td style="text-align: right;">-</td>
           </tr>
         </tbody>
       </table>
@@ -1300,7 +1300,7 @@ export const buildEPFFormHtml = (form: any) => {
       <td colspan="2">
         <div class="yn-row-cell">
           <span>Whether earlier a member of Employees' Provident Fund Scheme, 1952</span>
-          <span style="font-weight: bold; text-transform: uppercase;">${escapeHtml(form.prevEPF || "—")}</span>
+          <span style="font-weight: bold; text-transform: uppercase;">${escapeHtml(form.prevEPF || "-")}</span>
         </div>
       </td>
     </tr>
@@ -1309,7 +1309,7 @@ export const buildEPFFormHtml = (form: any) => {
       <td colspan="2">
         <div class="yn-row-cell">
           <span>Whether earlier a member of Employees' Pension Scheme, 1995</span>
-          <span style="font-weight: bold; text-transform: uppercase;">${escapeHtml(form.prevEPS || "—")}</span>
+          <span style="font-weight: bold; text-transform: uppercase;">${escapeHtml(form.prevEPS || "-")}</span>
         </div>
       </td>
     </tr>
@@ -1373,7 +1373,7 @@ export const buildEPFFormHtml = (form: any) => {
       <td colspan="2">
         <div class="yn-row-cell">
           <span><span style="font-weight: bold;">a)</span> International Worker:</span>
-          <span style="font-weight: bold; text-transform: uppercase;">${escapeHtml(form.intlWorker || "—")}</span>
+          <span style="font-weight: bold; text-transform: uppercase;">${escapeHtml(form.intlWorker || "-")}</span>
         </div>
       </td>
     </tr>
@@ -1462,11 +1462,11 @@ export const buildEPFFormHtml = (form: any) => {
       The UAN Allotted for the member is: <span style="border-bottom: 1px solid #000; padding: 0 4px; font-weight: bold;">${escapeHtml(form.allocatedUAN || "")}</span>
     </div>
     <div style="font-size: 10px; margin-left: 10px; margin-bottom: 4px;">
-      KYC status in UAN database: <strong>${escapeHtml(form.kycStatus === "notUploaded" ? "Have not been uploaded" : form.kycStatus === "uploadedNotApproved" ? "Have been uploaded but not approved" : form.kycStatus === "uploadedApproved" ? "Have been uploaded and approved" : "—")}</strong>
+      KYC status in UAN database: <strong>${escapeHtml(form.kycStatus === "notUploaded" ? "Have not been uploaded" : form.kycStatus === "uploadedNotApproved" ? "Have been uploaded but not approved" : form.kycStatus === "uploadedApproved" ? "Have been uploaded and approved" : "-")}</strong>
     </div>
     <div class="sub-head">C) In case the person was earlier a member of EPF Scheme, 1952 and EPS, 1995:</div>
     <div style="font-size: 10px; margin-left: 10px;">
-      Transfer status: <strong>${escapeHtml(form.transferStatus === "approved" ? "Approved with DSC and transfer generated" : form.transferStatus === "physical" ? "Establishment DSC not registered, physical claim needed" : "—")}</strong>
+      Transfer status: <strong>${escapeHtml(form.transferStatus === "approved" ? "Approved with DSC and transfer generated" : form.transferStatus === "physical" ? "Establishment DSC not registered, physical claim needed" : "-")}</strong>
     </div>
 
     <div class="emp-sign-row">

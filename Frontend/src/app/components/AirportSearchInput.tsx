@@ -13,7 +13,7 @@
  *     value={value}
  *     onChange={setValue}
  *     placeholder="Search airport…"
- *     mode="airport"   // "airport" | "iata" — controls display format
+ *     mode="airport"   // "airport" | "iata" - controls display format
  *   />
  */
 
@@ -39,7 +39,7 @@ interface AirportSearchInputProps {
     placeholder?: string;
     disabled?: boolean;
     className?: string;
-    /** "airport" shows "BOM — Mumbai (IN)" | "iata" shows just the IATA code */
+    /** "airport" shows "BOM - Mumbai (IN)" | "iata" shows just the IATA code */
     mode?: AirportMode;
 }
 

@@ -101,7 +101,7 @@ export default function LeaveHrms() {
       setBalances(balanceRes.data ?? []);
       setApplications(appsRes.data ?? []);
     } catch {
-      // Balances/applications failing to load shouldn't blank the whole page — sections show their own empty state.
+      // Balances/applications failing to load shouldn't blank the whole page - sections show their own empty state.
     } finally {
       setLoadingMyLeave(false);
     }
@@ -318,7 +318,7 @@ export default function LeaveHrms() {
                               <div className="font-medium text-foreground">{row.name}</div>
                               <div className="text-xs text-muted-foreground font-mono">{row.empNo}</div>
                             </TableCell>
-                            <TableCell className="text-muted-foreground">{row.department ?? "—"}</TableCell>
+                            <TableCell className="text-muted-foreground">{row.department ?? "-"}</TableCell>
                             <TableCell className="text-foreground">{row.balances.CL ?? 0}</TableCell>
                             <TableCell className="text-foreground">{row.balances.SL ?? 0}</TableCell>
                             <TableCell className="text-foreground">{row.balances.EL ?? 0}</TableCell>
@@ -329,7 +329,7 @@ export default function LeaveHrms() {
                                 <Badge variant="success">Available</Badge>
                               )}
                             </TableCell>
-                            <TableCell className="text-muted-foreground">{row.pendingApplications > 0 ? row.pendingApplications : "—"}</TableCell>
+                            <TableCell className="text-muted-foreground">{row.pendingApplications > 0 ? row.pendingApplications : "-"}</TableCell>
                           </TableRow>
                         ))}
                     </TableBody>
@@ -347,7 +347,7 @@ export default function LeaveHrms() {
               <div className="text-overline text-muted-foreground mb-3">Leave Balances</div>
               {loadingMyLeave && <div className="text-sm text-muted-foreground py-4 text-center">Loading…</div>}
               {!loadingMyLeave && balances.length === 0 && (
-                <div className="text-sm text-muted-foreground py-4 text-center">No leave balances found yet — check with HR.</div>
+                <div className="text-sm text-muted-foreground py-4 text-center">No leave balances found yet - check with HR.</div>
               )}
               {!loadingMyLeave && balances.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -399,7 +399,7 @@ export default function LeaveHrms() {
                         {availableCredits.map((c) => (
                           <SelectItem key={c.id} value={c.id}>
                             Earned {fmt(c.earnedDate)}
-                            {c.expiryDate ? ` — expires ${fmt(c.expiryDate)}` : ""}
+                            {c.expiryDate ? ` - expires ${fmt(c.expiryDate)}` : ""}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -490,7 +490,7 @@ export default function LeaveHrms() {
                           <TableCell className="text-muted-foreground">
                             {fmt(a.startDate)}{a.startDate !== a.endDate ? ` – ${fmt(a.endDate)}` : ""}
                           </TableCell>
-                          <TableCell className="text-muted-foreground max-w-xs truncate">{a.reason || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground max-w-xs truncate">{a.reason || "-"}</TableCell>
                           <TableCell>
                             <Badge variant={LEAVE_STATUS_VARIANTS[a.status]}>{a.status}</Badge>
                           </TableCell>
@@ -566,7 +566,7 @@ export default function LeaveHrms() {
                           <TableCell>
                             <Badge variant={COMP_OFF_STATUS_VARIANTS[c.status]}>{c.status.replace(/_/g, " ")}</Badge>
                           </TableCell>
-                          <TableCell className="text-muted-foreground">{c.expiryDate ? fmt(c.expiryDate) : "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{c.expiryDate ? fmt(c.expiryDate) : "-"}</TableCell>
                         </TableRow>
                       ))}
                   </TableBody>

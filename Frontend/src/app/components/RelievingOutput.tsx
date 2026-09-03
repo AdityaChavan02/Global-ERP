@@ -17,7 +17,7 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
         <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
             <DialogContent className="sm:max-w-4xl max-h-[92vh] flex flex-col p-0 gap-0">
                 <DialogHeader className="px-6 py-3 border-b border-border flex-row items-center justify-between space-y-0">
-                    <DialogTitle className="text-section text-primary">Relieving Letter — {data.name}</DialogTitle>
+                    <DialogTitle className="text-section text-primary">Relieving Letter - {data.name}</DialogTitle>
                     <Button size="sm" onClick={() => window.print()} className="mr-8">
                         Print / Download
                     </Button>

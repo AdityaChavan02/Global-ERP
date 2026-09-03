@@ -55,7 +55,7 @@ export const applyForLeave = async (req: HrmsRequest, res: Response) => {
     }
 };
 
-// HR-only: past-dated regularization entry (5.7 — "restricted to HR-only
+// HR-only: past-dated regularization entry (5.7 - "restricted to HR-only
 // entry, not available to the employee self-service flow").
 export const regularizeLeaveForEmployee = async (req: HrmsRequest, res: Response) => {
     try {
@@ -155,7 +155,7 @@ export const getOrgLeaveOverviewController = async (_req: HrmsRequest, res: Resp
 };
 
 // Unified queue across every approval-engine-driven entity type (leave AND
-// comp-off work requests) — see listPendingApprovalItemsForApprover for why
+// comp-off work requests) - see listPendingApprovalItemsForApprover for why
 // listPendingApprovalsForMe above isn't sufficient on its own.
 export const listPendingApprovalQueue = async (req: HrmsRequest, res: Response) => {
     if (!req.employee?.EMPNO) {

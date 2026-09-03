@@ -41,7 +41,7 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
   },
   {
     "term": "Immediate Payment",
-    "code": "—",
+    "code": "-",
     "description": "Payment due upon receipt of invoice. No credit period allowed.",
     "category": "Net Terms"
   },
@@ -150,7 +150,7 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
   {
     "term": "Standby Letter of Credit",
     "code": "SBLC",
-    "description": "Backup payment guarantee — activated only if buyer defaults on payment.",
+    "description": "Backup payment guarantee - activated only if buyer defaults on payment.",
     "category": "Letter of Credit"
   },
   {
@@ -209,13 +209,13 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
   },
   {
     "term": "Consignment",
-    "code": "—",
+    "code": "-",
     "description": "Seller ships goods; payment made only after buyer sells the goods to end customers.",
     "category": "Open Account"
   },
   {
     "term": "Trade Credit",
-    "code": "—",
+    "code": "-",
     "description": "Seller extends credit allowing buyer to purchase now and pay later per agreed terms.",
     "category": "Trade Finance"
   },
@@ -227,13 +227,13 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
   },
   {
     "term": "Factoring",
-    "code": "—",
+    "code": "-",
     "description": "Seller sells invoices to a third party (factor) at a discount for immediate cash.",
     "category": "Trade Finance"
   },
   {
     "term": "Forfaiting",
-    "code": "—",
+    "code": "-",
     "description": "Exporter sells medium/long-term receivables to a forfaiter at a discount, without recourse.",
     "category": "Trade Finance"
   },
@@ -245,31 +245,31 @@ export const PAYMENT_TERMS_LIST: PaymentTermInfo[] = [
   },
   {
     "term": "Export Credit",
-    "code": "—",
+    "code": "-",
     "description": "Government-backed credit extended to foreign buyers to purchase exporter's goods.",
     "category": "Trade Finance"
   },
   {
     "term": "Deferred Payment",
-    "code": "—",
+    "code": "-",
     "description": "Payment postponed to a future agreed date, beyond normal credit terms.",
     "category": "Special Terms"
   },
   {
     "term": "Milestone-based Payment",
-    "code": "—",
+    "code": "-",
     "description": "Payment triggered upon completion of specific project milestones or deliverables.",
     "category": "Special Terms"
   },
   {
     "term": "Progress Payment",
-    "code": "—",
+    "code": "-",
     "description": "Incremental payments made as work or production progresses (common in construction).",
     "category": "Special Terms"
   },
   {
     "term": "Payment on Acceptance",
-    "code": "—",
+    "code": "-",
     "description": "Payment due after buyer inspects and formally accepts the goods or services.",
     "category": "Special Terms"
   },
@@ -545,7 +545,7 @@ export const PaymentTermSelect: React.FC<PaymentTermSelectProps> = ({
 
                       {/* Right: Code */}
                       <span className="text-right font-mono text-caption font-bold text-muted-foreground">
-                        {item.code !== "—" ? item.code : ""}
+                        {item.code !== "-" ? item.code : ""}
                       </span>
                     </div>
                   </button>

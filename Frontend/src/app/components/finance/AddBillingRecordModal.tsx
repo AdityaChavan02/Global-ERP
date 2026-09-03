@@ -184,7 +184,7 @@ export default function AddBillingRecordModal({ recordType, entries, onClose, on
                 <SelectContent>
                   {projectOptions.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.id} — {p.name}
+                      {p.id} - {p.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

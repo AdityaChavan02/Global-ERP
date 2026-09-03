@@ -391,7 +391,7 @@ const VendorDetailField = ({ label, value, span = false, action }: { label: stri
   <div className={span ? "col-span-2" : ""}>
     <p className="text-label text-muted-foreground  mb-0.5">{label}</p>
     <div className="flex items-center gap-2">
-      <p className="text-sm text-foreground font-medium">{value || "—"}</p>
+      <p className="text-sm text-foreground font-medium">{value || "-"}</p>
       {action}
     </div>
   </div>
@@ -481,9 +481,9 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
                   {vendor.financial.map((f: any, i: number) => (
                     <tr key={i} className="border-b border-border">
                       <td className="px-3 py-2.5 text-sm font-medium text-foreground">{f.year || `Year ${i + 1}`}</td>
-                      <td className="px-3 py-2.5 text-sm text-foreground">{f.turnover || '—'}</td>
-                      <td className="px-3 py-2.5 text-sm text-foreground">{f.netProfit || '—'}</td>
-                      <td className="px-3 py-2.5 text-sm text-foreground">{f.caCertified || '—'}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">{f.turnover || '-'}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">{f.netProfit || '-'}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">{f.caCertified || '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -503,13 +503,13 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
                 <div key={i} className="bg-muted border border-border rounded-card px-4 py-3">
                   <p className="text-sm font-semibold text-foreground">{exp.projectName || 'Project'}</p>
                   <div className="mt-2 grid gap-2 text-sm text-foreground">
-                    <div><span className="font-semibold">Client:</span> {exp.clientName || '—'}</div>
-                    <div><span className="font-semibold">Location:</span> {exp.location || '—'}</div>
-                    <div><span className="font-semibold">Description:</span> {exp.workDescription || '—'}</div>
+                    <div><span className="font-semibold">Client:</span> {exp.clientName || '-'}</div>
+                    <div><span className="font-semibold">Location:</span> {exp.location || '-'}</div>
+                    <div><span className="font-semibold">Description:</span> {exp.workDescription || '-'}</div>
                     <div className="flex flex-wrap gap-4 pt-1 text-xs text-muted-foreground">
-                      <span>Contract: {exp.contractValue || '—'}</span>
-                      <span>Year: {exp.year || '—'}</span>
-                      <span>Status: {exp.completionStatus || '—'}</span>
+                      <span>Contract: {exp.contractValue || '-'}</span>
+                      <span>Year: {exp.year || '-'}</span>
+                      <span>Status: {exp.completionStatus || '-'}</span>
                     </div>
                   </div>
                 </div>
@@ -534,10 +534,10 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
                 <tbody>
                   {vendor.equipmentList.map((eq: any, i: number) => (
                     <tr key={i} className="border-b border-border">
-                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.name || '—'}</td>
-                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.capacity || '—'}</td>
-                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.quantity || '—'}</td>
-                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.ownedHired || '—'}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.name || '-'}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.capacity || '-'}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.quantity || '-'}</td>
+                      <td className="px-3 py-2.5 text-sm text-foreground">{eq.ownedHired || '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -555,9 +555,9 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
                     <User className="w-3.5 h-3.5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">{p.designation || '—'}</p>
-                    <p className="text-xs text-muted-foreground">{p.qualification || '—'} · {p.experience || '—'} yrs</p>
-                    <p className="text-xs text-muted-foreground">{p.certification || '—'}</p>
+                    <p className="text-sm font-semibold text-foreground">{p.designation || '-'}</p>
+                    <p className="text-xs text-muted-foreground">{p.qualification || '-'} · {p.experience || '-'} yrs</p>
+                    <p className="text-xs text-muted-foreground">{p.certification || '-'}</p>
                   </div>
                 </div>
               ))}
@@ -620,12 +620,12 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
               <tbody>
                 {vendor.escalationMatrix.map((row: any, i: number) => (
                   <tr key={`${row.srNo || i}-${row.department || i}`} className="border-b border-border">
-                    <td className="px-3 py-2.5 text-sm font-bold text-primary">{row.srNo || '—'}</td>
-                    <td className="px-3 py-2.5 text-sm font-semibold text-foreground">{row.department || '—'}</td>
-                    <td className="px-3 py-2.5 text-sm text-foreground">{row.nameOfPerson || '—'}</td>
-                    <td className="px-3 py-2.5 text-sm text-foreground">{row.designation || '—'}</td>
-                    <td className="px-3 py-2.5 text-sm text-foreground">{row.emailId || '—'}</td>
-                    <td className="px-3 py-2.5 text-sm text-foreground">{row.mobileNo || '—'}</td>
+                    <td className="px-3 py-2.5 text-sm font-bold text-primary">{row.srNo || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm font-semibold text-foreground">{row.department || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{row.nameOfPerson || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{row.designation || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{row.emailId || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm text-foreground">{row.mobileNo || '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -702,7 +702,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
           {matchType === 'partial' && <span className="text-caption text-warn font-bold flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Partial Match</span>}
           {matchType === 'mismatch' && <span className="text-caption text-crit font-bold flex items-center gap-1"><XCircle className="w-3 h-3"/> Mismatch</span>}
         </div>
-        <p className="text-sm text-foreground font-medium">{gstValue || '—'}</p>
+        <p className="text-sm text-foreground font-medium">{gstValue || '-'}</p>
       </div>
     );
   };
@@ -828,14 +828,14 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
                     <p className="text-caption text-muted-foreground/70 font-semibold">Status</p>
                   </div>
                   <p className={`text-sm font-semibold ${gstData.details?.sts === 'Active' ? 'text-good' : 'text-crit'}`}>
-                    {gstData.details?.sts || '—'}
+                    {gstData.details?.sts || '-'}
                   </p>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="text-caption text-muted-foreground/70 font-semibold">Registration Date</p>
                   </div>
-                  <p className="text-sm text-foreground font-medium">{gstData.details?.rgdt || '—'}</p>
+                  <p className="text-sm text-foreground font-medium">{gstData.details?.rgdt || '-'}</p>
                 </div>
               </div>
             </div>
@@ -1090,7 +1090,7 @@ function EditableField({ label, value, isEdit, onChange, type = "text" }: {
       {isEdit ? (
         <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className={editInputCls} />
       ) : (
-        <p className="text-sm text-foreground font-medium">{value || "—"}</p>
+        <p className="text-sm text-foreground font-medium">{value || "-"}</p>
       )}
     </div>
   );
@@ -1105,7 +1105,7 @@ function EditableTextarea({ label, value, isEdit, onChange }: {
       {isEdit ? (
         <textarea rows={2} value={value} onChange={(e) => onChange(e.target.value)} className={`${editInputCls} resize-none`} />
       ) : (
-        <p className="text-sm text-foreground font-medium">{value || "—"}</p>
+        <p className="text-sm text-foreground font-medium">{value || "-"}</p>
       )}
     </div>
   );
@@ -1119,11 +1119,11 @@ function EditableSelect({ label, value, isEdit, onChange, options }: {
       <p className="text-label text-muted-foreground  mb-0.5">{label}</p>
       {isEdit ? (
         <select value={value} onChange={(e) => onChange(e.target.value)} className={`${editInputCls} bg-card`}>
-          <option value="">—</option>
+          <option value="">-</option>
           {options.map((o) => <option key={o} value={o}>{o}</option>)}
         </select>
       ) : (
-        <p className="text-sm text-foreground font-medium">{value || "—"}</p>
+        <p className="text-sm text-foreground font-medium">{value || "-"}</p>
       )}
     </div>
   );
@@ -1143,7 +1143,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const displayName = vendor.companyProfile?.legalName || masterVendor.vendorName;
 
-  // Editable state — mirrors vendor data sections
+  // Editable state - mirrors vendor data sections
   const [cp, setCp] = useState({ ...vendor.companyProfile });
   const [bank, setBank] = useState({ ...vendor.bankDetails });
   const [nob, setNob] = useState({ ...vendor.natureOfBusiness });
@@ -1314,7 +1314,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                     </div>
                     <div>
                       <p className={`text-label text-muted-foreground ${isEditMode ? "text-warn" : "text-good"}`}>Vendor Type</p>
-                      <p className={`text-sm font-semibold mt-0.5 ${isEditMode ? "text-warn" : "text-good"}`}>{masterVendor.vendorType || "—"}</p>
+                      <p className={`text-sm font-semibold mt-0.5 ${isEditMode ? "text-warn" : "text-good"}`}>{masterVendor.vendorType || "-"}</p>
                     </div>
                     <div>
                       <p className={`text-label text-muted-foreground ${isEditMode ? "text-warn" : "text-good"}`}>Onboarded Date</p>
@@ -1435,7 +1435,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                               {isEditMode ? (
                                 <input type="text" value={f[key] || ""} onChange={(e) => { const u = [...financial]; u[i] = { ...u[i], [key]: e.target.value }; setFinancial(u); }} className={editInputCls} />
                               ) : (
-                                <span className="text-sm text-foreground">{f[key] || "—"}</span>
+                                <span className="text-sm text-foreground">{f[key] || "-"}</span>
                               )}
                             </td>
                           ))}
@@ -1502,7 +1502,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                               {isEditMode ? (
                                 <input type="text" value={eq[key] || ""} onChange={(e) => { const u = [...equipmentList]; u[i] = { ...u[i], [key]: e.target.value }; setEquipmentList(u); }} className={editInputCls} />
                               ) : (
-                                <span className="text-sm text-foreground">{eq[key] || eq.qty || "—"}</span>
+                                <span className="text-sm text-foreground">{eq[key] || eq.qty || "-"}</span>
                               )}
                             </td>
                           ))}
@@ -1609,7 +1609,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                                 className={editInputCls}
                               />
                             ) : (
-                              <span className="text-sm text-foreground">{row[key] || "—"}</span>
+                              <span className="text-sm text-foreground">{row[key] || "-"}</span>
                             )}
                           </td>
                         ))}
@@ -1660,7 +1660,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
         <div className="bg-card border-t border-border shrink-0 shadow-[0_-2px_12px_rgba(0,0,0,0.06)]">
           <div className="max-w-[1400px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
             <p className="text-xs text-muted-foreground/70">
-              {masterVendor.vendorId} · {isEditMode ? "Unsaved changes — click Save Changes to persist" : "Read-only master record"}
+              {masterVendor.vendorId} · {isEditMode ? "Unsaved changes - click Save Changes to persist" : "Read-only master record"}
             </p>
             <div className="flex items-center gap-3">
               <button
@@ -1940,10 +1940,10 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                       >
                         {/* Vendor Name */}
                         <td className="px-4 py-4">
-                          <div className="font-semibold text-foreground">{vendor.companyProfile?.legalName || "—"}</div>
+                          <div className="font-semibold text-foreground">{vendor.companyProfile?.legalName || "-"}</div>
                           <div className="flex items-center gap-1 text-caption text-muted-foreground/70 mt-0.5">
                             <MapPin className="w-3 h-3" />
-                            {vendor.city || "—"}
+                            {vendor.city || "-"}
                           </div>
                         </td>
 
@@ -1961,14 +1961,14 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                         {/* GST */}
                         <td className="px-4 py-4">
                           <span className="font-mono text-caption text-foreground bg-muted px-2 py-0.5 rounded">
-                            {vendor.companyProfile?.gstin || "—"}
+                            {vendor.companyProfile?.gstin || "-"}
                           </span>
                         </td>
 
                         {/* Contact */}
                         <td className="px-4 py-4">
-                          <div className="text-sm font-medium text-foreground">{vendor.companyProfile?.contactPerson || "—"}</div>
-                          <div className="text-caption text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.mobile || "—"}</div>
+                          <div className="text-sm font-medium text-foreground">{vendor.companyProfile?.contactPerson || "-"}</div>
+                          <div className="text-caption text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.mobile || "-"}</div>
                         </td>
 
                         {/* Rejected Date */}
@@ -2190,9 +2190,9 @@ const mapLiveVendor = (req: any): VendorRegistration => {
     uploadedFiles,
     documents: req.documents || [],
     escalationMatrix: normalizeEscalationMatrix(formData.escalationMatrix),
-    category: formData.category || "—",
+    category: formData.category || "-",
     deadline: req.submissionDeadline || undefined,
-    city: formData.city || formData.companyProfile?.city || "—",
+    city: formData.city || formData.companyProfile?.city || "-",
     vendorEmail: req.vendorEmail || formData.companyProfile?.email || undefined,
     vendorCompany: req.vendorCompany || formData.companyProfile?.legalName || undefined,
     registrationLink: req.registrationLink || undefined,
@@ -2360,10 +2360,10 @@ export default function ProcurementDashboard() {
           vendorCategory: v.vendorCategory,
           gstNumber: v.gstNumber,
           contactPerson: v.contactPersonName,
-          contactPhone: companyProfile?.mobile || v.contactDetails || "—",
-          contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "—",
-          vendorType: formData?.natureOfBusiness?.primaryBusiness || "—",
-          city: formData?.city || companyProfile?.city || "—",
+          contactPhone: companyProfile?.mobile || v.contactDetails || "-",
+          contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "-",
+          vendorType: formData?.natureOfBusiness?.primaryBusiness || "-",
+          city: formData?.city || companyProfile?.city || "-",
           fullData: {
             ...formData,
             documents: v.createdFromRequest?.documents || [],
@@ -2896,7 +2896,7 @@ export default function ProcurementDashboard() {
               <div className="px-5 py-3.5 border-b border-border bg-muted/70 flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">Active Onboarding Workflow</h3>
-                  <p className="text-xs text-muted-foreground/70 mt-0.5">Live queue — vendors under onboarding (Draft · Submitted · Revise · Expired)</p>
+                  <p className="text-xs text-muted-foreground/70 mt-0.5">Live queue - vendors under onboarding (Draft · Submitted · Revise · Expired)</p>
                 </div>
                 <span className="text-caption font-semibold bg-primary/10 text-primary px-2.5 py-1 rounded-full">
                   {onboardingVendors.length} in queue
@@ -2924,7 +2924,7 @@ export default function ProcurementDashboard() {
                     ) : (
                       onboardingVendors.map((vendor, index) => {
                         const pct = docProgress(vendor.documentsUploaded, vendor.totalDocuments);
-                        // Compute live — works for both seed vendors (no pre-computed value) and live API vendors
+                        // Compute live - works for both seed vendors (no pre-computed value) and live API vendors
                         const formPct = vendor.completionPercentage ?? calculateCompletionPercentage({
                           companyProfile: vendor.companyProfile,
                           bankDetails: vendor.bankDetails,
@@ -2940,7 +2940,7 @@ export default function ProcurementDashboard() {
                           <tr key={vendor.id} className={`transition-colors hover:bg-primary/5/20 ${index % 2 === 0 ? "bg-card" : "bg-muted/40"}`}>
                             <td className="px-4 py-3.5">
                               <div className="font-semibold text-foreground">{vendor.companyProfile?.legalName || "N/A"}</div>
-                              <div className="text-caption text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.contactPerson || "—"}</div>
+                              <div className="text-caption text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.contactPerson || "-"}</div>
                             </td>
                             <td className="px-4 py-3.5 text-muted-foreground">{vendor.category}</td>
                             <td className="px-4 py-3.5">
@@ -3009,7 +3009,7 @@ export default function ProcurementDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-foreground">Vendor Master Data</h2>
-                <p className="text-xs text-muted-foreground/70 mt-0.5">Approved vendor records — permanent ERP master database</p>
+                <p className="text-xs text-muted-foreground/70 mt-0.5">Approved vendor records - permanent ERP master database</p>
               </div>
               <div className="flex items-center gap-3">
                 <button
@@ -3171,7 +3171,7 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <h4 className="text-sm font-semibold text-foreground">{vendor.companyProfile?.legalName || "N/A"}</h4>
-                    <p className="text-xs text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.contactPerson || "—"}</p>
+                    <p className="text-xs text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.contactPerson || "-"}</p>
                   </div>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-semibold border ${
                     vendor.status === "Revise"
@@ -3453,7 +3453,7 @@ export default function ProcurementDashboard() {
                 <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Send className="w-5 h-5 text-primary" /></div>
                 <div>
                   <p className="text-sm font-semibold text-foreground">{resendFormData.vendorCompany || 'Vendor'}</p>
-                  <p className="text-xs text-muted-foreground/70">{resendFormData.vendorEmail || '—'}</p>
+                  <p className="text-xs text-muted-foreground/70">{resendFormData.vendorEmail || '-'}</p>
                 </div>
               </div>
 
@@ -3528,7 +3528,7 @@ export default function ProcurementDashboard() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-crit/20 bg-crit">
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-primary-foreground" />
-                <h2 className="text-sm font-semibold text-primary-foreground">Blacklist Vendor — Compliance Action</h2>
+                <h2 className="text-sm font-semibold text-primary-foreground">Blacklist Vendor - Compliance Action</h2>
               </div>
               <button onClick={() => { setShowBlacklistMasterModal(false); setMasterBlacklistReason(""); }} className="text-primary-foreground/80 hover:text-primary-foreground"><X className="w-5 h-5" /></button>
             </div>
@@ -3537,7 +3537,7 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="w-5 h-5 text-crit shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-xs font-bold text-crit mb-1">Governance Warning — Irreversible Action</p>
+                    <p className="text-xs font-bold text-crit mb-1">Governance Warning - Irreversible Action</p>
                     <p className="text-xs text-crit leading-relaxed">This action removes the vendor from the approved master database and permanently blocks them from all procurement activities. Reserved for fraud, compliance violations, or critical policy breaches.</p>
                   </div>
                 </div>
@@ -3605,7 +3605,7 @@ export default function ProcurementDashboard() {
 
 
       {/* ══ Blacklisted Vendors Slide-Over ══ */}
-      <SlideOver open={showBlacklistedPanel} onClose={() => setShowBlacklistedPanel(false)} title="Blacklisted Vendors — Compliance Registry" subtitle={`${blacklistedVendors.length} vendor${blacklistedVendors.length !== 1 ? "s" : ""} permanently blocked from procurement`}>
+      <SlideOver open={showBlacklistedPanel} onClose={() => setShowBlacklistedPanel(false)} title="Blacklisted Vendors - Compliance Registry" subtitle={`${blacklistedVendors.length} vendor${blacklistedVendors.length !== 1 ? "s" : ""} permanently blocked from procurement`}>
         {blacklistedVendors.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-center px-6">
             <Shield className="w-10 h-10 text-muted-foreground/50 mb-3" />
@@ -3621,7 +3621,7 @@ export default function ProcurementDashboard() {
                     <h4 className="text-sm font-semibold text-foreground">{vendor.companyProfile?.legalName || "N/A"}</h4>
                     <div className="flex items-center gap-1 text-caption text-muted-foreground/70 mt-0.5">
                       <MapPin className="w-3 h-3" />
-                      {vendor.city || "—"} · {vendor.category}
+                      {vendor.city || "-"} · {vendor.category}
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-semibold bg-crit text-primary-foreground">

@@ -5,7 +5,7 @@
    (type, spacing, elevation, motion, chart palette) and exposes them to
    Tailwind v4 as utilities. Does NOT change any colour token, the brand
    accent (--primary: #010073) or the font family (Montserrat). Presentation
-   only — no component here carries logic.
+   only - no component here carries logic.
    =========================================================================== */
 
 :root {
@@ -44,7 +44,7 @@
   --space-6: 2rem;
   --space-7: 3rem;
   --space-8: 4rem;
-  --gutter: var(--space-6);   /* airier page padding — clean/open dashboard feel */
+  --gutter: var(--space-6);   /* airier page padding - clean/open dashboard feel */
 
   /* --- Radius: derived from theme.css --radius (0.75rem). --- */
   --radius-field: calc(var(--radius) - 0.125rem); /* ~10px */
@@ -122,7 +122,7 @@
 }
 
 /* --- Expose to Tailwind v4 as utilities (rounded-*, shadow-*, colours, etc.).
-   Typography roles are intentionally NOT registered here — they are richer
+   Typography roles are intentionally NOT registered here - they are richer
    than a font-size (weight + line-height + tracking) and live as component
    classes below, so `text-section` etc. always mean the full role. --- */
 @theme inline {

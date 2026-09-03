@@ -280,7 +280,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
           <div className="flex items-center gap-6 text-right text-sm shrink-0">
-            <div><span className="block text-caption uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "—"}</span></div>
+            <div><span className="block text-caption uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "-"}</span></div>
             <div><span className="block text-caption uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
             <div><span className="block text-caption uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
           </div>
@@ -313,7 +313,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
 
         <form onSubmit={handleSubmit(onSubmit)}>
 
-          {/* ══ A — INQUIRY DETAILS (read-only) ═══════════════════════════ */}
+          {/* ══ A - INQUIRY DETAILS (read-only) ═══════════════════════════ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
@@ -332,7 +332,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
 
-          {/* ══ B — ROUTING DETAILS (read-only) ═══════════════════════════ */}
+          {/* ══ B - ROUTING DETAILS (read-only) ═══════════════════════════ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;ROUTING DETAILS</h2>
@@ -352,7 +352,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
 
-          {/* ══ C — CARGO & CONTAINER DETAILS (read-only) ════════════════ */}
+          {/* ══ C - CARGO & CONTAINER DETAILS (read-only) ════════════════ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;CARGO &amp; CONTAINER DETAILS</h2>
@@ -428,7 +428,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
 
-          {/* ══ D — RATE QUOTATION (vendor-editable) ════════════════════ */}
+          {/* ══ D - RATE QUOTATION (vendor-editable) ════════════════════ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">
@@ -550,7 +550,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                         <input
                           readOnly
                           value={calculateAmount(ch.sno)}
-                          placeholder="—"
+                          placeholder="-"
                           className={tblInput + " bg-blue-50 text-blue-800 font-semibold cursor-default"}
                         />
                       </td>
@@ -571,7 +571,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                       </td>
                       <td className="px-1 py-1 border border-border">
                         <select {...register(`sectionD.charges.${ch.sno}.perUnit` as any)} disabled={isView} className={tblSelect}>
-                          <option value="">— Select —</option>
+                          <option value="">- Select -</option>
                           {PER_UNIT_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       </td>
@@ -603,7 +603,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
 
-          {/* ══ E — TRANSIT & SCHEDULE (vendor-editable) ════════════════ */}
+          {/* ══ E - TRANSIT & SCHEDULE (vendor-editable) ════════════════ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">
@@ -625,7 +625,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                   <input {...register("sectionE.sailingFrequency")} disabled className={roInput} />
                 ) : (
                   <select {...register("sectionE.sailingFrequency")} className={edSelect}>
-                    <option value="">— Select —</option>
+                    <option value="">- Select -</option>
                     {SAILING_FREQ_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                   </select>
                 )}
@@ -637,7 +637,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                   <input {...register("sectionE.transshipment")} disabled className={roInput} />
                 ) : (
                   <select {...register("sectionE.transshipment")} className={edSelect}>
-                    <option value="">— Select —</option>
+                    <option value="">- Select -</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
                   </select>
@@ -663,25 +663,25 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                   className={isView ? roInput : edInput} />
               </div>
               <div>
-                <label className={lbl}>Cutoff — Gate In</label>
+                <label className={lbl}>Cutoff - Gate In</label>
                 <input type={isView ? "text" : "date"} {...register("sectionE.cutoffGateIn")} disabled={isView} className={isView ? roInput : edInput} />
               </div>
               <div>
-                <label className={lbl}>Cutoff — Shipping Bill</label>
+                <label className={lbl}>Cutoff - Shipping Bill</label>
                 <input type={isView ? "text" : "date"} {...register("sectionE.cutoffShippingBill")} disabled={isView} className={isView ? roInput : edInput} />
               </div>
               <div>
-                <label className={lbl}>Cutoff — SI Instructions</label>
+                <label className={lbl}>Cutoff - SI Instructions</label>
                 <input type={isView ? "text" : "date"} {...register("sectionE.cutoffSiInstructions")} disabled={isView} className={isView ? roInput : edInput} />
               </div>
               <div>
-                <label className={lbl}>Cutoff — VGM</label>
+                <label className={lbl}>Cutoff - VGM</label>
                 <input type={isView ? "text" : "date"} {...register("sectionE.cutoffVgm")} disabled={isView} className={isView ? roInput : edInput} />
               </div>
             </div>
           </div>
 
-          {/* ══ F — TERMS & CONDITIONS (vendor-editable) ════════════════ */}
+          {/* ══ F - TERMS & CONDITIONS (vendor-editable) ════════════════ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">F.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
@@ -704,12 +704,12 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
                 )}
               </div>
               <div>
-                <label className={lbl}>Free Days — Demurrage</label>
+                <label className={lbl}>Free Days - Demurrage</label>
                 <input type="number" min="0" {...register("sectionF.freeDaysDemurrage")} disabled={isView}
                   placeholder="e.g. 5" className={isView ? roInput : edInput} />
               </div>
               <div>
-                <label className={lbl}>Free Days — Detention</label>
+                <label className={lbl}>Free Days - Detention</label>
                 <input type="number" min="0" {...register("sectionF.freeDaysDetention")} disabled={isView}
                   placeholder="e.g. 7" className={isView ? roInput : edInput} />
               </div>
@@ -721,7 +721,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
 
-          {/* ══ G — FREIGHT FORWARDER / NVOCC DETAILS (vendor-editable) ═ */}
+          {/* ══ G - FREIGHT FORWARDER / NVOCC DETAILS (vendor-editable) ═ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">
@@ -761,7 +761,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
             </div>
           </div>
 
-          {/* ══ H — APPROVAL & AUTHORIZATION (vendor-editable) ══════════ */}
+          {/* ══ H - APPROVAL & AUTHORIZATION (vendor-editable) ══════════ */}
           <div className="bg-card shadow mb-0.5 overflow-hidden">
             <div className={sectionHeaderClass}>
               <h2 className="text-sm font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
@@ -810,7 +810,7 @@ export const OceanFreightInquiryForm: React.FC<OceanFreightInquiryFormProps> = (
 
         {/* Footer */}
         <div className="text-center py-4 text-xs text-muted-foreground/70 uppercase tracking-wider">
-          Confidential — [Company Name] | Mumbai, India
+          Confidential - [Company Name] | Mumbai, India
         </div>
       </div>
     </div>

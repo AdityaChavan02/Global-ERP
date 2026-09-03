@@ -247,7 +247,7 @@ export default function GrievanceHrms() {
                             <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{fmt(g.createdAt)}</TableCell>
-                          <TableCell className="text-muted-foreground max-w-xs truncate">{g.resolution || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground max-w-xs truncate">{g.resolution || "-"}</TableCell>
                         </TableRow>
                       ))}
                   </TableBody>

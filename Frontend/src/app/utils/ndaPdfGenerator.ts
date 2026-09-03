@@ -159,7 +159,7 @@ export function buildNdaHtml(): string {
     <p>"<span class="bold">Confidential Information</span>" means any and all technical and non-technical information provided by the Disclosing Party to the Receiving Party, including but not limited to (a) patent and patent applications, (b) trade secrets, and (c) proprietary information, ideas, techniques, sketches, drawings, work of authorship, models, inventions, know-how, processes, apparatuses, equipment, algorithms, software programs, software source documents and formulae related to the current, future and proposed services of the Consultant, and including, without limitation, information concerning research, experimental work, developments, design details and specifications, engineering, financial information, procurement requirements, purchasing, customer lists, investors, employees, business and contractual relationships (actual or prospective), business forecasts, sales and merchandising, marketing plans and information that is not readily available to the public shall be considered as Confidential Information.</p>
   </div>
 
-  <div class="footer">[Company Name] — Confidential — Page 1 of 3</div>
+  <div class="footer">[Company Name] - Confidential - Page 1 of 3</div>
 </div>
 
 <!-- Page 2 -->
@@ -205,7 +205,7 @@ export function buildNdaHtml(): string {
     <p>The Parties recognize and acknowledge that Confidential Information is of a special, unique and extraordinary character and that unauthorized disclosure, misappropriation or unauthorized use of such Confidential Information shall cause irreparable injury to the Disclosing Party. The Receiving Party expressly agrees, that in the event of any unauthorized disclosure, the Disclosing Party shall be entitled to injunctive relief and any other rights and remedies available under laws of India.</p>
   </div>
 
-  <div class="footer">[Company Name] — Confidential — Page 2 of 3</div>
+  <div class="footer">[Company Name] - Confidential - Page 2 of 3</div>
 </div>
 
 <!-- Page 3 -->
@@ -258,7 +258,7 @@ export function buildNdaHtml(): string {
     </div>
   </div>
 
-  <div class="footer">[Company Name] — Confidential — Page 3 of 3</div>
+  <div class="footer">[Company Name] - Confidential - Page 3 of 3</div>
 </div>
 
 </body>

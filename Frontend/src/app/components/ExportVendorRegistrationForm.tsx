@@ -214,7 +214,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
         { designation: "", qualification: "", experience: "" },
     ]);
 
-    // ── Section G — Compliance with upload state ───────────────────────────────
+    // ── Section G - Compliance with upload state ───────────────────────────────
     const [compliance, setCompliance] = useState<Record<string, boolean>>(
         Object.fromEntries(complianceItems.map((k) => [k, false]))
     );
@@ -480,7 +480,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         </div>
                     )}
 
-                    {/* ══════ A — COMPANY PROFILE ══════ */}
+                    {/* ══════ A - COMPANY PROFILE ══════ */}
                     <section id="section-A" className={`${sectionCls} ${highlightedSections.includes("A") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="A" title="Company Profile" />
@@ -612,7 +612,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         </div>
                     </section>
 
-                    {/* ══════ B — BANK DETAILS ══════ */}
+                    {/* ══════ B - BANK DETAILS ══════ */}
                     <section id="section-B" className={`${sectionCls} ${highlightedSections.includes("B") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="B" title="Bank Details" />
@@ -640,7 +640,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         </div>
                     </section>
 
-                    {/* ══════ C — SERVICE CAPABILITIES ══════ */}
+                    {/* ══════ C - SERVICE CAPABILITIES ══════ */}
                     <section id="section-C" className={`${sectionCls} ${highlightedSections.includes("C") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="C" title="Service Capabilities" />
@@ -680,7 +680,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     />
                                 </div>
                             ))}
-                            {/* Payment Terms — searchable dropdown (same as inquiry forms) */}
+                            {/* Payment Terms - searchable dropdown (same as inquiry forms) */}
                             <div>
                                 <label className={labelCls}>Payment Terms Offered</label>
                                 <PaymentTermSelect
@@ -691,7 +691,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         </div>
                     </section>
 
-                    {/* ══════ D — EXPERIENCE DETAILS ══════ */}
+                    {/* ══════ D - EXPERIENCE DETAILS ══════ */}
                     <section id="section-D" className={`${sectionCls} ${highlightedSections.includes("D") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="D" title="Experience Details (if you have any experience in project)" />
@@ -729,7 +729,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                                             setExperience(updated);
                                                         }}
                                                         className={tableInputCls}
-                                                        placeholder="—"
+                                                        placeholder="-"
                                                     />
                                                 </td>
                                             ))}
@@ -740,7 +740,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         </div>
                     </section>
 
-                    {/* ══════ E — FINANCIAL DETAILS ══════ */}
+                    {/* ══════ E - FINANCIAL DETAILS ══════ */}
                     <section id="section-E" className={`${sectionCls} ${highlightedSections.includes("E") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="E" title="Financial Details" />
@@ -792,7 +792,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                                     }}
                                                     className={tableInputCls}
                                                 >
-                                                    <option value="">—</option>
+                                                    <option value="">-</option>
                                                     <option value="Yes">Yes</option>
                                                     <option value="No">No</option>
                                                 </select>
@@ -841,7 +841,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         </div>
                     </section>
 
-                    {/* ══════ F — KEY PERSONNEL ══════ */}
+                    {/* ══════ F - KEY PERSONNEL ══════ */}
                     <section id="section-F" className={`${sectionCls} ${highlightedSections.includes("F") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="F" title="Key Personnel" />
@@ -902,7 +902,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         </div>
                     </section>
 
-                    {/* ══════ G — COMPLIANCE & DECLARATION ══════ */}
+                    {/* ══════ G - COMPLIANCE & DECLARATION ══════ */}
                     <section id="section-G" className={`${sectionCls} ${highlightedSections.includes("G") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="G" title="Compliance & Declaration" />

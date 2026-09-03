@@ -136,9 +136,9 @@ export const router = createBrowserRouter([
   // Export Vendor Onboarding
   { path: "/export/vendor-registration", Component: ExportVendorRegistrationForm },
   { path: "/export-vendor-registration", Component: ExportVendorRegistrationForm },
-  // Export Inquiry — vendor-facing form (token-based Ocean Freight)
+  // Export Inquiry - vendor-facing form (token-based Ocean Freight)
   { path: "/export/inquiry-form", Component: ExportInquiryForms },
-  // Export Inquiry — package-based multi-form portal
+  // Export Inquiry - package-based multi-form portal
   { path: "/export/inquiry", Component: ExportInquiryFormPage },
   // Admin HR forms
   { path: "/esi-form", Component: ESIForm1 },

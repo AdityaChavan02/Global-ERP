@@ -3,7 +3,7 @@ import { Request, Response, NextFunction } from "express";
 import { documentUploadFileFilter } from "../utils/uploadValidation";
 
 /**
- * Shared multer config for the (intentionally unauthenticated —
+ * Shared multer config for the (intentionally unauthenticated -
  * candidates upload before any login exists) document upload routes. No
  * global Express error handler exists in this app, so fileFilter
  * rejections are caught here and turned into a clean 400 JSON response

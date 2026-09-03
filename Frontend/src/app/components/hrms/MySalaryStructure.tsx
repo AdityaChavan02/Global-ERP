@@ -17,7 +17,7 @@ function getMyEmpno(): string | null {
 }
 
 // HRMS spec 6.2: read-only rendering of the employee's own current salary
-// structure. No edit capability whatsoever on the employee side — only
+// structure. No edit capability whatsoever on the employee side - only
 // HR/Admin can create a revision (see EmployeeSalaryDetail.tsx).
 export default function MySalaryStructure() {
   const [structure, setStructure] = useState<SalaryStructure | null>(null);
@@ -36,7 +36,7 @@ export default function MySalaryStructure() {
         const res = await hrmsApi.getSalaryStructure(empno);
         setStructure(res.data as SalaryStructure);
       } catch (e: any) {
-        setError(e?.message ?? "No salary structure found yet — check with HR.");
+        setError(e?.message ?? "No salary structure found yet - check with HR.");
       } finally {
         setLoading(false);
       }

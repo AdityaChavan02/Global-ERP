@@ -383,7 +383,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
                     <div className="flex items-center gap-6 text-right text-sm shrink-0">
-                        <div><span className="block text-caption uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "—"}</span></div>
+                        <div><span className="block text-caption uppercase opacity-60">Ref. No.</span><span className="font-bold">{inquiryData?.referenceNumber || "-"}</span></div>
                         <div><span className="block text-caption uppercase opacity-60">Revision</span><span className="font-bold">Rev 01</span></div>
                         <div><span className="block text-caption uppercase opacity-60">Date</span><span className="font-bold">{new Date().toLocaleDateString("en-GB")}</span></div>
                     </div>
@@ -416,7 +416,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
 
                 <form onSubmit={handleSubmit(onSubmit)}>
 
-                    {/* ══ A — INQUIRY DETAILS (read-only) ════════════════════════ */}
+                    {/* ══ A - INQUIRY DETAILS (read-only) ════════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
@@ -436,7 +436,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
 
-                    {/* ══ B — CARGO DETAILS (read-only) ══════════════════════════ */}
+                    {/* ══ B - CARGO DETAILS (read-only) ══════════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;AIR FREIGHT CARGO DETAILS</h2>
@@ -459,7 +459,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
 
-                    {/* ══ C — ROUTING & SCHEDULE (read-only) ════════════════════ */}
+                    {/* ══ C - ROUTING & SCHEDULE (read-only) ════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;ROUTING &amp; SCHEDULE</h2>
@@ -482,7 +482,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
 
-                    {/* ══ D — AIR FREIGHT RATE QUOTATION (vendor-editable) ══════ */}
+                    {/* ══ D - AIR FREIGHT RATE QUOTATION (vendor-editable) ══════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">
@@ -524,14 +524,14 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                         <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-blue-50/20"}>
                                             <td className="px-3 py-1.5 border border-border text-xs text-muted-foreground text-center">{ch.sno}</td>
                                             <td className="px-3 py-1.5 border border-border text-xs font-medium">{ch.name}</td>
-                                            {/* Basis — dropdown */}
+                                            {/* Basis - dropdown */}
                                             <td className="px-1 py-1 border border-border">
                                                 {isView ? (
                                                     <input {...register(`sectionD.charges.${ch.sno}.basis` as any)} disabled className={tblInput} />
                                                 ) : (
                                                     <select {...register(`sectionD.charges.${ch.sno}.basis` as any)} className={tblSelect}
                                                         defaultValue={ch.basis}>
-                                                        <option value="">—</option>
+                                                        <option value="">-</option>
                                                         {CHARGE_BASIS_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                                     </select>
                                                 )}
@@ -617,7 +617,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
 
-                    {/* ══ E — FLIGHT & SCHEDULE DETAILS (vendor-editable) ════════ */}
+                    {/* ══ E - FLIGHT & SCHEDULE DETAILS (vendor-editable) ════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">
@@ -626,7 +626,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                             </h2>
                         </div>
                         <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-                            {/* Airline / Flight No. — dropdown + manual */}
+                            {/* Airline / Flight No. - dropdown + manual */}
                             <div className="col-span-2">
                                 <label className={lbl}>Airline / Flight No.</label>
                                 <input type="text" list="airline-list" {...register("sectionE.airlineFlightNo")} disabled={isView}
@@ -642,7 +642,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     <input type="text" {...register("sectionE.awbPrefix")} disabled className={roInput} />
                                 ) : (
                                     <select {...register("sectionE.awbPrefix")} className={edSelect}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {AWB_PREFIX_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 )}
@@ -682,7 +682,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     <input type="text" {...register("sectionE.rateValidity")} disabled className={roInput} />
                                 ) : (
                                     <select {...register("sectionE.rateValidity")} className={edSelect}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {RATE_VALIDITY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 )}
@@ -714,7 +714,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
 
-                    {/* ══ F — AIR FREIGHT AGENT DETAILS (vendor-editable) ════════ */}
+                    {/* ══ F - AIR FREIGHT AGENT DETAILS (vendor-editable) ════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">
@@ -810,7 +810,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
 
-                    {/* ══ G — TERMS & CONDITIONS (vendor-editable) ═══════════════ */}
+                    {/* ══ G - TERMS & CONDITIONS (vendor-editable) ═══════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">G.&nbsp;&nbsp;TERMS &amp; CONDITIONS</h2>
@@ -822,7 +822,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     <input type="text" {...register("sectionG.rateValidity")} disabled className={roInput} />
                                 ) : (
                                     <select {...register("sectionG.rateValidity")} className={edSelect}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {RATE_VALIDITY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 )}
@@ -849,7 +849,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                     <input type="text" {...register("sectionG.serviceLevel")} disabled className={roInput} />
                                 ) : (
                                     <select {...register("sectionG.serviceLevel")} className={edSelect}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {SERVICE_LEVEL_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 )}
@@ -862,7 +862,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                         </div>
                     </div>
 
-                    {/* ══ H — APPROVAL & AUTHORIZATION (vendor-editable) ════════ */}
+                    {/* ══ H - APPROVAL & AUTHORIZATION (vendor-editable) ════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">H.&nbsp;&nbsp;APPROVAL &amp; AUTHORIZATION</h2>
@@ -893,7 +893,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
 
                 {/* Footer */}
                 <div className="text-center py-4 text-xs text-muted-foreground/70 uppercase tracking-wider">
-                    Confidential — [Company Name] | Mumbai, India
+                    Confidential - [Company Name] | Mumbai, India
                 </div>
             </div>
         </div>

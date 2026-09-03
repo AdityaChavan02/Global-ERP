@@ -4,8 +4,8 @@ import { PolicyConfigService } from "./policyConfig.service";
 
 /**
  * Leave accrual mechanics (HRMS spec 5.7 + 5.7.5). Accrual is a stored,
- * queryable number computed by a scheduled job — never derived ad hoc on
- * page load — so balance lookups are cheap and "why is my balance X" is
+ * queryable number computed by a scheduled job - never derived ad hoc on
+ * page load - so balance lookups are cheap and "why is my balance X" is
  * always answerable from LeaveAccrualLog.
  *
  * Confirmed policy (Section 2 of the plan, answered 2026-08-20): during
@@ -13,7 +13,7 @@ import { PolicyConfigService } from "./policyConfig.service";
  * CL/SL-equivalent pool (modeled here as LeaveType.PROBATION), no EL
  * access. On confirmation (the day after probationEndDate), the profile
  * switches to standard accrual (0.5 CL + 0.5 SL + 1.5 EL = 2.5/month),
- * non-retroactively — days already accrued as PROBATION stay as PROBATION.
+ * non-retroactively - days already accrued as PROBATION stay as PROBATION.
  */
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

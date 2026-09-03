@@ -63,7 +63,7 @@ export const vendorRegistrationApi = {
 };
 
 // ─────────────────────────────────────────────────────────────────
-// Export Head — Vendor Onboarding & Master Data
+// Export Head - Vendor Onboarding & Master Data
 // ─────────────────────────────────────────────────────────────────
 export const exportHeadApi = {
   getPendingSubmissions: (params: { limit?: number; offset?: number } = {}) => {
@@ -119,7 +119,7 @@ export const exportHeadApi = {
 };
 
 // ─────────────────────────────────────────────────────────────────
-// Inquiry Forms — Ocean Freight (old token-based system)
+// Inquiry Forms - Ocean Freight (old token-based system)
 // ─────────────────────────────────────────────────────────────────
 export const inquiryApi = {
   // VENDOR: Get inquiry form by access token

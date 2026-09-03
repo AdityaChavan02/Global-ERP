@@ -8,7 +8,7 @@ import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue, initials } from 
 
 function DueLabel({ iso }: { iso: string | null }) {
   const r = relativeDue(iso);
-  if (!r) return <span className="text-muted-foreground/40">—</span>;
+  if (!r) return <span className="text-muted-foreground/40">-</span>;
   return (
     <span className={r.tone === "over" ? "text-crit" : r.tone === "soon" ? "text-good" : "text-muted-foreground"}>
       {r.label}
@@ -17,7 +17,7 @@ function DueLabel({ iso }: { iso: string | null }) {
 }
 
 function AssigneeStack({ ids, dir }: { ids: string[]; dir: Map<string, string> }) {
-  if (ids.length === 0) return <span className="text-muted-foreground/30 text-caption">—</span>;
+  if (ids.length === 0) return <span className="text-muted-foreground/30 text-caption">-</span>;
   return (
     <div className="flex -space-x-1.5">
       {ids.slice(0, 3).map((e) => (

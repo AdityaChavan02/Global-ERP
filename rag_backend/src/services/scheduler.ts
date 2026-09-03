@@ -5,7 +5,7 @@ import cron from "node-cron";
  * Section 4: "A scheduled job (runs daily, e.g. at 6 AM server time) that
  * evaluates trigger rules and inserts notification rows").
  *
- * This module only owns the *scheduling mechanism* — individual business
+ * This module only owns the *scheduling mechanism* - individual business
  * rules (birthday reminders, probation deadlines, comp-off expiry, etc.)
  * register themselves here from their own feature module as each phase is
  * built (Section 12 phasing), rather than this file accumulating a pile of

@@ -22,7 +22,7 @@ router.post("/mail/welcome", sendWelcome);
 // Route to send password reset email
 router.post("/mail/password-reset", sendPasswordReset);
 
-// Route to send offer letter email — HRMS spec 5.5: HR only.
+// Route to send offer letter email - HRMS spec 5.5: HR only.
 router.post("/mail/offer-letter", authMiddleware, requireAuth, requireHrDepartment, sendOfferLetter);
 
 // Route to send employee onboarding email

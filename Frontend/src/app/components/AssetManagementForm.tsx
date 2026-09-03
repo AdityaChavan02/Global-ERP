@@ -58,7 +58,7 @@ export default function AssetManagementForm() {
     message: '',
   });
 
-  // Debounced employee lookup — fires 500ms after user stops typing
+  // Debounced employee lookup - fires 500ms after user stops typing
   const lookupEmployee = useCallback(
     (() => {
       let timer: ReturnType<typeof setTimeout>;

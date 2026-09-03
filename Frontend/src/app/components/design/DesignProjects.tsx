@@ -86,7 +86,7 @@ export default function DesignProjects() {
   ];
 
   return (
-    <PageContainer title={`${dept.label} — Projects`}>
+    <PageContainer title={`${dept.label} - Projects`}>
       <div className="space-y-5">
         {pending && (
           <div className="grid gap-4 sm:grid-cols-3">

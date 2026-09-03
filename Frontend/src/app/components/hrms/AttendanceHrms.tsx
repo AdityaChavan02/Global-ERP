@@ -64,7 +64,7 @@ function buildRegister(records: AttendanceRecord[], fromISO: string, toISO: stri
 }
 
 function fmtTime(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
@@ -127,7 +127,7 @@ function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loadi
                 <TableCell className="text-foreground">{fmtDate(r.date)}</TableCell>
                 <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}</TableCell>
                 <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}</TableCell>
-                <TableCell className="text-muted-foreground">{r.hoursWorked != null ? r.hoursWorked.toFixed(1) : "—"}</TableCell>
+                <TableCell className="text-muted-foreground">{r.hoursWorked != null ? r.hoursWorked.toFixed(1) : "-"}</TableCell>
                 <TableCell>
                   {r.punchOut ? (
                     <Badge variant={r.isRedDay ? "warning" : "success"}>
@@ -452,9 +452,9 @@ export default function AttendanceHrms() {
                               <TableRow key={row.date} className={`hover:bg-muted ${!row.record ? "bg-crit-soft/40" : ""}`}>
                                 <TableCell className="text-foreground">{fmtDate(row.date)}</TableCell>
                                 <TableCell className="text-muted-foreground">{row.day}</TableCell>
-                                <TableCell className="text-muted-foreground">{row.record ? fmtTime(row.record.punchIn) : "—"}</TableCell>
-                                <TableCell className="text-muted-foreground">{row.record ? fmtTime(row.record.punchOut) : "—"}</TableCell>
-                                <TableCell className="text-muted-foreground">{row.record?.hoursWorked != null ? row.record.hoursWorked.toFixed(1) : "—"}</TableCell>
+                                <TableCell className="text-muted-foreground">{row.record ? fmtTime(row.record.punchIn) : "-"}</TableCell>
+                                <TableCell className="text-muted-foreground">{row.record ? fmtTime(row.record.punchOut) : "-"}</TableCell>
+                                <TableCell className="text-muted-foreground">{row.record?.hoursWorked != null ? row.record.hoursWorked.toFixed(1) : "-"}</TableCell>
                                 <TableCell>
                                   {!row.record ? (
                                     <Badge variant="critical">Absent</Badge>
@@ -520,7 +520,7 @@ export default function AttendanceHrms() {
                               <div className="font-medium text-foreground">{row.name}</div>
                               <div className="text-xs text-muted-foreground font-mono">{row.empNo}</div>
                             </TableCell>
-                            <TableCell className="text-muted-foreground">{row.department ?? "—"}</TableCell>
+                            <TableCell className="text-muted-foreground">{row.department ?? "-"}</TableCell>
                             <TableCell className="text-muted-foreground">{fmtTime(row.punchInToday)}</TableCell>
                             <TableCell className="text-muted-foreground">{fmtTime(row.punchOutToday)}</TableCell>
                             <TableCell>

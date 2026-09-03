@@ -33,7 +33,7 @@ const round = (n: number) => Math.round(n);
  * Design decisions (documented since the source formula was ambiguous on
  * these two points):
  * - "Components sum exactly to CTC" is defined as Basic + HRA + Conveyance
- *   + Medical + Flexi + PF(employee) + PF(employer) + Gratuity == CTC —
+ *   + Medical + Flexi + PF(employee) + PF(employer) + Gratuity == CTC -
  *   i.e. CTC includes both sides of PF and gratuity as real employer cost.
  *   Flexi/special allowance is the exact balancing remainder, so this
  *   invariant holds by construction (never approximate/drifting).
@@ -41,7 +41,7 @@ const round = (n: number) => Math.round(n);
  *   reconciliation: ESI is a statutory deduction computed on gross, not a
  *   component of cost-to-company in this org's existing tool, and TDS is a
  *   payslip-time (fiscal-year, income-tax-slab) calculation out of scope
- *   for a Salary Structure record — that stays in Pay Slip Generation.
+ *   for a Salary Structure record - that stays in Pay Slip Generation.
  */
 export async function computeCtcBreakup(ctcAnnual: number): Promise<CtcBreakup> {
     if (!Number.isFinite(ctcAnnual) || ctcAnnual <= 0) {
@@ -110,7 +110,7 @@ export async function computeCtcBreakup(ctcAnnual: number): Promise<CtcBreakup> 
 
 /**
  * Inserts a new versioned structure and closes the previously-open one.
- * Never mutates an existing row — this is what makes "don't retroactively
+ * Never mutates an existing row - this is what makes "don't retroactively
  * alter a past-dated structure" true by construction rather than a rule
  * that has to be separately enforced.
  */

@@ -39,7 +39,7 @@ router.patch("/registration-data/:requestId/submit", submitRegistration);
 // GET vendor registration (including saved form data + deadline)
 router.get("/registration-data/:requestId", getVendorRegistrationByRequestId);
 
-// GET endpoint to fetch onboarding vendors — fronted calls /api/procurement/onboarding-vendors
+// GET endpoint to fetch onboarding vendors - fronted calls /api/procurement/onboarding-vendors
 router.get("/procurement/onboarding-vendors", authMiddleware, requireAuth, attachRlsDb, getOnboardingVendors);
 
 // POST endpoint to sweep and auto-submit expired forms

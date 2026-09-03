@@ -54,7 +54,7 @@ export default function VendorRegistrationPage() {
         }
         setPageState("ready");
       } catch {
-        // Network error — still show the form, the form itself will handle errors
+        // Network error - still show the form, the form itself will handle errors
         setPageState("ready");
       }
     };
@@ -181,7 +181,7 @@ export default function VendorRegistrationPage() {
     );
   }
 
-  // ── Ready — render the form ────────────────────────────────────────────────
+  // ── Ready - render the form ────────────────────────────────────────────────
   return (
     <VendorRegistrationForm
       onClose={() => navigate("/")}

@@ -653,7 +653,7 @@ export default function DepartmentScrumBoard({
                     <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {REVISION_CODES.map((r) => (
-                        <SelectItem key={r.code} value={r.code}>{r.code} — {r.description}</SelectItem>
+                        <SelectItem key={r.code} value={r.code}>{r.code} - {r.description}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>

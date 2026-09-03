@@ -43,7 +43,7 @@ export const signAccessToken = (user: AccessTokenUser): string =>
  * The exact JSON object that gets injected into the Postgres session as
  * `request.jwt.claims` before every RLS-scoped query. RLS policies read it
  * via `current_setting('request.jwt.claims', true)::json ->> '<key>'`, so
- * the key names and value types here are a contract with the SQL policies —
+ * the key names and value types here are a contract with the SQL policies -
  * do not change them without updating every policy.
  *
  * Values are coerced to strings (or empty string) because `->>` yields text

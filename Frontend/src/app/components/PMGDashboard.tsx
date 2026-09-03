@@ -1212,7 +1212,7 @@ const generatePresentation = async () => {
       // Add dynamic rows for all projects from DB
       projects.forEach((proj, idx) => {
         const srNo = `${idx + 1}.`;
-        const overallProgress = getProgressStats(proj.projectId, proj.projectId === "1002" ? "88%" : proj.projectId === "1007" ? "28%" : proj.projectId === "1006" ? "20%" : proj.projectId === "1008" ? "6%" : "—");
+        const overallProgress = getProgressStats(proj.projectId, proj.projectId === "1002" ? "88%" : proj.projectId === "1007" ? "28%" : proj.projectId === "1006" ? "20%" : proj.projectId === "1008" ? "6%" : "-");
         const status = getProjectStatus(proj.projectId, proj.projectName);
         const remarks = getProjectRemarks(proj.projectId, proj.projectName, deliveryRemarks);
         tableRows.push([srNo, proj.projectName, overallProgress, status, remarks]);

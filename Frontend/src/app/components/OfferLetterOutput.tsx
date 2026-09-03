@@ -322,7 +322,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
           allowTaint: true,     // same-origin images don't taint canvas
           logging: false,
           backgroundColor: "#ffffff",
-          imageTimeout: 0,      // no timeout — wait as long as needed
+          imageTimeout: 0,      // no timeout - wait as long as needed
           removeContainer: true,
           width: pageDiv.scrollWidth,
           height: pageDiv.scrollHeight,
@@ -461,7 +461,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   );
 
   // ══════════════════════════════════════════════════════════════════════════
-  //  PAGE 1 — OFFER LETTER
+  //  PAGE 1 - OFFER LETTER
   // ══════════════════════════════════════════════════════════════════════════
   const Page1 = () => (
     <div style={{ ...pageStyle, background: "#fff", marginBottom: "12px", fontSize: "14px", lineHeight: "1.8" }}>
@@ -552,7 +552,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   );
 
   // ══════════════════════════════════════════════════════════════════════════
-  //  PAGE 2 — JOINING DOCUMENTS
+  //  PAGE 2 - JOINING DOCUMENTS
   // ══════════════════════════════════════════════════════════════════════════
   const Page2 = () => (
     <div style={{ ...pageStyle, background: "#fff", marginBottom: "12px", fontSize: "14px", lineHeight: "1.8" }}>
@@ -592,7 +592,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   );
 
   // ══════════════════════════════════════════════════════════════════════════
-  //  PAGE 3A — ANNEXURE 1 (FULL TIME / CTC)
+  //  PAGE 3A - ANNEXURE 1 (FULL TIME / CTC)
   // ══════════════════════════════════════════════════════════════════════════
   const AnnexureFullTime = () => (
     <div style={{ ...pageStyle, background: "#fff", display: "flex", flexDirection: "column", height: "297mm", minHeight: "unset" }}>
@@ -755,7 +755,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   );
 
   // ══════════════════════════════════════════════════════════════════════════
-  //  PAGE 3B — ANNEXURE 1 (CONSULTANT / MONTHLY)
+  //  PAGE 3B - ANNEXURE 1 (CONSULTANT / MONTHLY)
   // ══════════════════════════════════════════════════════════════════════════
   const AnnexureConsultant = () => (
     <div style={{ ...pageStyle, background: "#fff", display: "flex", flexDirection: "column", height: "297mm", minHeight: "unset" }}>
@@ -774,7 +774,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
             </td>
           </tr>
 
-          {/* Employee info rows — 4 columns to match image */}
+          {/* Employee info rows - 4 columns to match image */}
           {[
             { label: "Employee Name", value: data.name },
             { label: "Designation", value: data.designation },
@@ -869,7 +869,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         <DialogHeader className="flex-row items-center justify-between px-6 py-3 border-b border-border flex-shrink-0 space-y-0">
           <div className="flex items-center gap-3">
             <DialogTitle className="text-section text-primary">
-              Offer Letter — {data.name}
+              Offer Letter - {data.name}
             </DialogTitle>
             <Badge variant={isConsultant ? "success" : "default"}>
               {isConsultant ? "Consultant" : "Full Time"}

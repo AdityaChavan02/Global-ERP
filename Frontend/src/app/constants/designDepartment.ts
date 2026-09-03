@@ -1,4 +1,4 @@
-// ─── Design Department — sub-departments & Mechanical sub-disciplines ───────
+// ─── Design Department - sub-departments & Mechanical sub-disciplines ───────
 //
 // The Design Department groups the 5 engineering drawing-register
 // sub-departments. Each has its own dashboard + drawing register, RBAC-scoped
@@ -7,7 +7,7 @@
 //
 // The register `department` column keeps the values the existing PMG code
 // already uses ("Architecture" | "Structural" | "Mechanical" | "Electrical" |
-// "PHE&FF") — this file is the single source for labels / routes / config.
+// "PHE&FF") - this file is the single source for labels / routes / config.
 
 export type DesignDepartmentKey =
   | "Architecture"
@@ -54,7 +54,7 @@ export const DESIGN_DEPARTMENT_BY_DEPARTMENT_ID: Record<string, DesignDepartment
 // Mechanical's register is banded into horizontal row-groups by
 // sub-discipline. An employee registered to a single sub-discipline (e.g.
 // Utility) sees only that band; the Mechanical HOD + PMG see all bands.
-// "Fire Fighting" is one of these — it is NOT a separate top-level
+// "Fire Fighting" is one of these - it is NOT a separate top-level
 // sub-department.
 
 export type MechanicalSubDiscipline =
@@ -76,7 +76,7 @@ export const MECHANICAL_SUB_DISCIPLINE_KEYS = MECHANICAL_SUB_DISCIPLINES.map((s)
 
 // ── Revision families for the drawing register ────────────────────────────
 // GFC-only layout uses just GFC (R0, R1, …). Architecture also uses TENDER
-// (T1, T2, …) and SCHEMATIC (S1, S2, …). Codes are dynamic — a new column is
+// (T1, T2, …) and SCHEMATIC (S1, S2, …). Codes are dynamic - a new column is
 // added by inserting another revision row.
 
 export type RevisionFamily = "TENDER" | "SCHEMATIC" | "GFC";

@@ -130,7 +130,7 @@ export async function togglePmgProjectAccess(
 }
 
 // ─────────────────────────────────────────────────────────────────
-// Invoice OCR — upload a billing/collection document, verify, save
+// Invoice OCR - upload a billing/collection document, verify, save
 // ─────────────────────────────────────────────────────────────────
 export interface ExtractedInvoice {
   invoiceNumber: string | null;
@@ -148,7 +148,7 @@ export interface InvoiceUploadResult {
   extractedMetadata: unknown;
 }
 
-/** Multipart upload — cannot go through `request()` (which forces a JSON
+/** Multipart upload - cannot go through `request()` (which forces a JSON
  *  Content-Type); the browser must set the multipart boundary itself. */
 export async function uploadInvoiceFile(file: File): Promise<InvoiceUploadResult> {
   const fd = new FormData();

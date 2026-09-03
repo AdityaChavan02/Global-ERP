@@ -240,7 +240,7 @@ export default function DrawingRegister() {
   }
 
   return (
-    <PageContainer title={`${dept.label} — Drawing Register`}>
+    <PageContainer title={`${dept.label} - Drawing Register`}>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -381,7 +381,7 @@ export default function DrawingRegister() {
                                 </TableCell>
                               )}
                               <TableCell className="p-1 min-w-[150px]">
-                                <TextCell value={d.remarks ?? ""} placeholder="—" onSave={(v) => patchDrawing(d.id, { remarks: v })} />
+                                <TextCell value={d.remarks ?? ""} placeholder="-" onSave={(v) => patchDrawing(d.id, { remarks: v })} />
                               </TableCell>
                               <TableCell className="p-1 text-center">
                                 <button
@@ -559,7 +559,7 @@ function RevisionCell({
       </PopoverTrigger>
       <PopoverContent className="w-64 space-y-3" align="center">
         <div className="flex items-center justify-between">
-          <span className="text-overline">{rev.code} — {issued ? "issued" : "planned"}</span>
+          <span className="text-overline">{rev.code} - {issued ? "issued" : "planned"}</span>
           <button type="button" onClick={() => { onDelete(); setOpen(false); }} title="Remove this revision"
             className="text-muted-foreground/60 hover:text-crit transition-fast">
             <Trash2 className="w-3.5 h-3.5" />

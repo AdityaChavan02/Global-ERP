@@ -3,7 +3,7 @@ import { HrmsRequest } from "../middleware/rbac";
 import { NotificationService } from "../services/notification.service";
 
 /**
- * A notification inbox is inherently self-scoped — even HR/Admin only see
+ * A notification inbox is inherently self-scoped - even HR/Admin only see
  * their own notifications here, never someone else's, so every handler
  * below keys strictly off req.employee.EMPNO rather than any request param.
  */

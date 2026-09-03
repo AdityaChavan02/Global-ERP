@@ -24,8 +24,8 @@ const EMPLOYEE_BASIC_FIELDS = {
  * Walks the manager chain starting from candidateManagerId; returns true if
  * following it ever reaches empno (i.e. setting candidateManagerId as
  * empno's manager would create a reporting-line cycle). A simple FK
- * constraint cannot catch this — it only prevents a dangling reference, not
- * a cycle several hops away — so this must be a real graph check.
+ * constraint cannot catch this - it only prevents a dangling reference, not
+ * a cycle several hops away - so this must be a real graph check.
  */
 export async function wouldCreateManagerCycle(
     empno: string,
@@ -330,7 +330,7 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
 // Get master employee records. HR and Admin get the full org-wide, searchable
 // list. A plain employee who happens to be a reporting manager gets a
 // read-only, basic-fields-only list scoped to their own direct reports
-// (HRMS spec 5.1 RBAC row) — anyone else gets 403.
+// (HRMS spec 5.1 RBAC row) - anyone else gets 403.
 export const getEmployees = async (req: HrmsRequest, res: Response) => {
   try {
     const { search, limit, offset, status, includeExited, department } = req.query as {
@@ -448,7 +448,7 @@ export const getEmployeeStats = async (req: HrmsRequest, res: Response) => {
 
 // Fetch a single master employee record by EMPNO. Route-level
 // route-level access middleware already guarantees the caller is HR/Admin, the
-// employee themself, or (for basic fields) their reporting manager — this
+// employee themself, or (for basic fields) their reporting manager - this
 // handler decides how MUCH of the record to project based on that same
 // access level, and PII fields are always masked (see 3.3 / revealEmployeePiiField).
 export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
@@ -481,7 +481,7 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
 };
 
 // Update an employee record by EMPNO. HR only (enforced at route
-// level) — Employee Master has no self-edit path; specific downstream
+// level) - Employee Master has no self-edit path; specific downstream
 // resources (leave applications, attachments, etc.) are separately writable
 // by the employee themself.
 export const updateEmployee = async (req: AuthRequest, res: Response) => {
@@ -604,7 +604,7 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
 // CSV export of the Employee Master, HR only. Every cell is passed
 // through sanitizeCsvCell to defeat formula injection (a name/designation
 // starting with =, +, -, or @ must not execute as a formula when the export
-// is opened in Excel/Sheets — OWASP-relevant, and explicitly called out in
+// is opened in Excel/Sheets - OWASP-relevant, and explicitly called out in
 // the HRMS security checklist).
 export const exportEmployeesCsv = async (req: AuthRequest, res: Response) => {
   try {
@@ -663,7 +663,7 @@ export const exportEmployeesCsv = async (req: AuthRequest, res: Response) => {
 
 // Reveal an unmasked PII field (aadhaar or panNo). Self or HR only
 // (route-level requireEmployeeOwnership), rate-limited (route-level
-// createRateLimiter), and every reveal is individually audit-logged —
+// createRateLimiter), and every reveal is individually audit-logged -
 // this is a *read* action but must still be logged per Section 8/A09
 // ("who looked at whose salary/statutory data" must always be answerable).
 export const revealEmployeePiiField = async (req: AuthRequest, res: Response) => {

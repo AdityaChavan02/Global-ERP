@@ -696,7 +696,7 @@ export default function ArchitectureDashboard() {
                                   {d.status}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="font-mono text-muted-foreground">{d.deadline || "—"}</TableCell>
+                              <TableCell className="font-mono text-muted-foreground">{d.deadline || "-"}</TableCell>
                             </TableRow>
                           ))
                         )}
@@ -767,7 +767,7 @@ export default function ArchitectureDashboard() {
         </div>
       </main>
 
-      {/* ── HOD ADD ARCHITECTURE DRAWING MODAL — COMPANY Standard ── */}
+      {/* ── HOD ADD ARCHITECTURE DRAWING MODAL - COMPANY Standard ── */}
       <Dialog open={isArchModalOpen} onOpenChange={setIsArchModalOpen}>
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -815,7 +815,7 @@ export default function ArchitectureDashboard() {
                   <SelectContent>
                     {dynamicOrgCodes.map((o) => (
                       <SelectItem key={o.code} value={o.code}>
-                        {o.code} — {o.description}
+                        {o.code} - {o.description}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -834,7 +834,7 @@ export default function ArchitectureDashboard() {
                   <SelectContent>
                     {AREA_CODES.map((a) => (
                       <SelectItem key={a.code} value={a.code}>
-                        {a.code} — {a.description}
+                        {a.code} - {a.description}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -847,7 +847,7 @@ export default function ArchitectureDashboard() {
                   <SelectContent>
                     {DISCIPLINE_CODES.map((d) => (
                       <SelectItem key={d.code} value={d.code}>
-                        {d.code} — {d.description}
+                        {d.code} - {d.description}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -869,7 +869,7 @@ export default function ArchitectureDashboard() {
                         <SelectLabel>{cat}</SelectLabel>
                         {DOC_TYPE_CODES.filter(d => d.category === cat).map(d => (
                           <SelectItem key={d.code} value={d.code}>
-                            {d.code} — {d.description}
+                            {d.code} - {d.description}
                           </SelectItem>
                         ))}
                       </SelectGroup>
@@ -884,7 +884,7 @@ export default function ArchitectureDashboard() {
                   <SelectContent>
                     {REVISION_CODES.map((r) => (
                       <SelectItem key={r.code} value={r.code}>
-                        {r.code} — {r.description}
+                        {r.code} - {r.description}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -895,7 +895,7 @@ export default function ArchitectureDashboard() {
             {/* Sequential Number (Read-only) */}
             <div className="bg-muted rounded-card p-3 border border-border">
               <div className="flex items-center justify-between">
-                <span className="text-overline text-muted-foreground">Sequential No (SSS) — Auto</span>
+                <span className="text-overline text-muted-foreground">Sequential No (SSS) - Auto</span>
                 <span className="font-mono font-black text-primary text-body">{String(archNextSeqNo).padStart(3, "0")}</span>
               </div>
             </div>

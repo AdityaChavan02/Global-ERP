@@ -52,7 +52,7 @@ export function registerStatutoryDataCheckJob() {
                 for (const hrEmpno of hrEmpnos) {
                     // One HR-facing employee record may not physically exist
                     // for every HR login (Notification has a hard FK to
-                    // Employee) — send() is idempotent per (recipient,
+                    // Employee) - send() is idempotent per (recipient,
                     // dedupeKey), so a missing FK target just fails that one
                     // send without blocking the rest.
                     try {

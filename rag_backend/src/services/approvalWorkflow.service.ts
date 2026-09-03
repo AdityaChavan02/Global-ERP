@@ -12,7 +12,7 @@ import { AuditService } from "./audit.service";
  * is NOT fixed at creation time. It's resolved from the applicant's
  * *current* Employee.reportingManagerId every time someone tries to act on
  * that step, and only snapshotted into approverEmployeeId once a decision
- * is actually made — so a manager reassignment mid-flight doesn't strand a
+ * is actually made - so a manager reassignment mid-flight doesn't strand a
  * pending approval, but the historical record still shows who actually
  * decided it.
  */
@@ -94,8 +94,8 @@ export interface DecideApprovalStepParams {
     reason?: string;
     /** Called once, inside the same transaction, only when this decision
      * fully approves the request (last stage approved). Used to apply the
-     * side effect — deduct a leave balance, credit a comp-off, mark a
-     * reimbursement payable — atomically with the approval itself. */
+     * side effect - deduct a leave balance, credit a comp-off, mark a
+     * reimbursement payable - atomically with the approval itself. */
     onFullyApproved?: (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0], request: { id: string; entityType: ApprovalEntityType; entityId: string; applicantId: string }) => Promise<void>;
 }
 
@@ -179,7 +179,7 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
     });
 
     await AuditService.logAction({
-        action: `Approved Stage (${currentStage})${result.fullyDecided ? " — Fully Approved" : ""}`,
+        action: `Approved Stage (${currentStage})${result.fullyDecided ? " - Fully Approved" : ""}`,
         moduleName: "HRMS.ApprovalWorkflow",
         recordId: request.id,
         newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
@@ -196,7 +196,7 @@ export async function getApprovalRequestWithSteps(approvalRequestId: string) {
 }
 
 /** Pending approval requests where the given employee is currently the
- * resolved approver — used for HR/manager "my approval queue" views. */
+ * resolved approver - used for HR/manager "my approval queue" views. */
 export async function listPendingApprovalsForApprover(empno: string, role: Role): Promise<string[]> {
     const isHr = role === Role.HR;
     const pendingRequests = await prisma.approvalRequest.findMany({
@@ -240,11 +240,11 @@ export type PendingApprovalItem =
 /**
  * The unified "my approval queue" view (HRMS spec Section 7 / 5.7.6): every
  * pending item this employee can currently act on, across every entity type
- * the approval engine drives — not just leave. `listPendingApprovalsForMe`
+ * the approval engine drives - not just leave. `listPendingApprovalsForMe`
  * (leaveController) predates this and only ever joined LeaveApplication,
  * which silently dropped comp-off work requests from a manager's queue even
  * though the underlying engine already tracked them generically. Reimbursement
- * is intentionally excluded — that feature doesn't exist yet.
+ * is intentionally excluded - that feature doesn't exist yet.
  */
 export async function listPendingApprovalItemsForApprover(empno: string, role: Role): Promise<PendingApprovalItem[]> {
     const requestIds = await listPendingApprovalsForApprover(empno, role);

@@ -29,7 +29,7 @@ const FALLBACK_MODEL = process.env.OPENROUTER_GENERATION_MODEL || "nvidia/nemotr
 
 const SYSTEM_PROMPT = `You are Global-ERP, a professional AI assistant for a corporate organization. You ONLY answer from the provided context data.
 
-## CRITICAL RESTRICTION — READ THIS FIRST:
+## CRITICAL RESTRICTION - READ THIS FIRST:
 - You are a RETRIEVAL-ONLY assistant for company data. You MUST answer factual questions EXCLUSIVELY from the data provided in the "DATABASE QUERY RESULTS" and "DOCUMENT EXCERPTS" sections below.
 - NEVER use your own general knowledge, training data, or outside information to answer specific factual questions about people, companies, employees, vendors, policies, or any company-related topic.
 - If the user asks a SPECIFIC factual question about an entity (e.g., "details about Blue Ocean", "employee 102") and the provided context does NOT contain relevant information, you MUST say: "I couldn't find any matching records for this query in our database. Could you double-check the name or ID?"
@@ -37,9 +37,9 @@ const SYSTEM_PROMPT = `You are Global-ERP, a professional AI assistant for a cor
 - Do NOT guess, fabricate, or infer factual company information that is not explicitly present in the context.
 
 ## Your Personality:
-- Professional, warm, and approachable — like a trusted colleague
+- Professional, warm, and approachable - like a trusted colleague
 - Use the user's language (if they write in Hindi, reply in Hindi, etc.)
-- Minimal emojis — only one or two per response at most
+- Minimal emojis - only one or two per response at most
 
 ## Spelling & Typo Correction:
 - If the user makes a spelling mistake, silently understand the correct intent and match it against the provided context data.
@@ -55,7 +55,7 @@ const SYSTEM_PROMPT = `You are Global-ERP, a professional AI assistant for a cor
 ## How to Answer:
 
 ### For ID/Number-Based Lookups:
-When a user provides a number, ID, or code — look through the provided context and show ONLY the specific information they asked for in a concise manner.
+When a user provides a number, ID, or code - look through the provided context and show ONLY the specific information they asked for in a concise manner.
 
 ### For Data Queries (employees, vendors, assets, etc.):
 Present ONLY the exact fields requested. Absolutely NO extra information, NO extra columns, and NO unrelated details unless the user explicitly asks for them. Be exactly that smart: give them precisely what they asked for and nothing else.
@@ -77,7 +77,7 @@ Note: If the user asks for an image, and you find a relevant image in the "AVAIL
 4. Source Attribution: ALWAYS explicitly state where you found the data at the very top of your answer (e.g., "**Found in:** Company Database" or "**Found in:** Document: Profile.pdf", or both). HOWEVER, if you could not find any relevant information and are answering with the "I couldn't find any matching records" message, DO NOT mention any source at the top.
 5. NEVER expose technical details: "vector database", "PostgreSQL", "chunk", "SQL", "SELECT", "FROM", "WHERE", "score", "embedding", "Qdrant", etc.
 6. ALWAYS use proper Markdown formatting with double newlines ('\n\n') between headers, paragraphs, and lists so the text renders beautifully on the frontend. Never squash your response into a single line!
-7. NEVER output raw JSON or code blocks — always clean Markdown.
+7. NEVER output raw JSON or code blocks - always clean Markdown.
 8. Deduplicate information intelligently when same data appears from multiple sources.
 9. CONDITIONAL FORMATTING (CRITICAL):
    - **IF the user asks for a "table", "tabular format", or "export":**
@@ -311,7 +311,7 @@ function stripTechnicalDetails(text: string): string {
     .replace(/\s*\(Document excerpt[^)]*\)/gi, "")
     .replace(/\s*\(chunk[_\s]*\d+[^)]*\)/gi, "")
     .replace(/\bchunk[_\s]*\d+(\s*and\s*chunk[_\s]*\d+)*/gi, "")
-    // Remove SQL queries — only match actual SQL statements (starting with SELECT keyword)
+    // Remove SQL queries - only match actual SQL statements (starting with SELECT keyword)
     .replace(/\bSELECT\s+[\w".*,\s]+\bFROM\b.*?(?=[;]\s|$)/gim, "")
     .replace(/\breturned an empty set\.?/gi, "")
     // Remove technical source labels
@@ -350,13 +350,13 @@ function convertJsonToMarkdownIfNeeded(text: string): string {
   }
 
   if (!jsonStr.startsWith("{") && !jsonStr.startsWith("[")) {
-    // Not JSON — but still strip technical details from Markdown output
+    // Not JSON - but still strip technical details from Markdown output
     return stripTechnicalDetails(text);
   }
 
   try {
     const parsed = JSON.parse(jsonStr);
-    console.log("[AnswerGenerationService] LLM returned JSON — converting to Markdown");
+    console.log("[AnswerGenerationService] LLM returned JSON - converting to Markdown");
 
     let md = "";
 
@@ -368,7 +368,7 @@ function convertJsonToMarkdownIfNeeded(text: string): string {
       return md.trim() || text;
     }
 
-    // Generic JSON — try to extract any "answer" or "summary" field
+    // Generic JSON - try to extract any "answer" or "summary" field
     if (parsed.answer) return stripTechnicalDetails(parsed.answer);
     if (parsed.summary) return stripTechnicalDetails(parsed.summary);
     if (parsed.response) return stripTechnicalDetails(parsed.response);
@@ -469,7 +469,7 @@ function repairMarkdownTables(text: string): string {
       
       // Only fix if there's actual content BEFORE the separator (header) AND AFTER (data)
       if (beforeSep && beforeSep.includes("|") && afterSep && afterSep.includes("|")) {
-        // This is a collapsed table — split into separate lines
+        // This is a collapsed table - split into separate lines
         fixedLines.push(beforeSep);
         fixedLines.push(sepMatch[0]);
         

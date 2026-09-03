@@ -7,8 +7,8 @@
  * Previously used Cloudflare R2, now uses Supabase Storage.
  *
  * Required environment variables:
- *   SUPABASE_URL         — Your Supabase project URL
- *   SUPABASE_SERVICE_KEY — Your Supabase service role key
+ *   SUPABASE_URL         - Your Supabase project URL
+ *   SUPABASE_SERVICE_KEY - Your Supabase service role key
  */
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import * as fs from 'fs';

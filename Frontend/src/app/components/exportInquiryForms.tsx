@@ -7,7 +7,7 @@ import { inquiryApi } from "../services/apiClient";
 import { useFormNavigation } from "../hooks/useFormNavigation";
 
 /**
- * ExportInquiryForms — Router/wrapper component for all export inquiry form types.
+ * ExportInquiryForms - Router/wrapper component for all export inquiry form types.
  *
  * Currently supports:
  *   - OCEAN_FREIGHT              →  OceanFreightInquiryForm

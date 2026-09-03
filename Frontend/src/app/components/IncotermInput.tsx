@@ -49,7 +49,7 @@ const INCOTERMS_DATA: Incoterm[] = [
   {
     code: "DDP",
     name: "Delivered Duty Paid",
-    description: "Seller handles everything—including delivery, import duties, and taxes—right up to the buyer's door."
+    description: "Seller handles everything-including delivery, import duties, and taxes-right up to the buyer's door."
   },
   {
     code: "FAS",
@@ -86,7 +86,7 @@ function score(item: Incoterm, q: string): number {
 
 /* ─── Display formatter ─────────────────────────────────────────────────────── */
 function formatDisplay(i: Incoterm): string {
-  return `${i.code} — ${i.name}`;
+  return `${i.code} - ${i.name}`;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════

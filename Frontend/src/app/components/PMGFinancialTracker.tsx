@@ -350,7 +350,7 @@ export default function PMGFinancialTracker() {
                     <span className="mr-2 font-mono text-caption text-muted-foreground/70">{index + 1}</span>{entry.projectName}
                     {entry.projectId && <span className="mt-0.5 block font-mono text-caption text-primary">{entry.projectId}</span>}
                   </td>
-                  <td className="px-3 py-3 text-muted-foreground">{entry.location || "—"}</td>
+                  <td className="px-3 py-3 text-muted-foreground">{entry.location || "-"}</td>
                   <td className="px-3 py-3 text-right font-mono font-semibold text-foreground">{formatCrores(entry.openingOrder)}</td>
                   {MONTHS.map((month) => <td key={`billing-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Billing", month)}</td>)}
                   {MONTHS.map((month) => <td key={`collection-${entry.id}-${month.key}`} className="px-2 py-2 text-center">{renderAmountInput(entry, "Collection", month)}</td>)}
@@ -428,10 +428,10 @@ export default function PMGFinancialTracker() {
                   </SelectTrigger>
                   <SelectContent>
                     {draft.projectId && !projectOptions.some((project) => project.projectId === draft.projectId) && (
-                      <SelectItem value={draft.projectId}>{draft.projectId} — {draft.projectName} (not in current PMG list)</SelectItem>
+                      <SelectItem value={draft.projectId}>{draft.projectId} - {draft.projectName} (not in current PMG list)</SelectItem>
                     )}
                     {projectOptions.map((project) => (
-                      <SelectItem key={project.projectId} value={project.projectId}>{project.projectId} — {project.projectName}</SelectItem>
+                      <SelectItem key={project.projectId} value={project.projectId}>{project.projectId} - {project.projectName}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

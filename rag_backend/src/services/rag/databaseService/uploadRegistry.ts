@@ -71,7 +71,7 @@ export function findRecentUploadUrl(
         return entry.url;
       }
     } else {
-      // No specific file mentioned — return the most recent spreadsheet
+      // No specific file mentioned - return the most recent spreadsheet
       if (/\.(xlsx|xls|csv)$/i.test(entry.filename)) {
         return entry.url;
       }

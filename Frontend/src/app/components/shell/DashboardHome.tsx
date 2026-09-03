@@ -26,7 +26,7 @@ const leaveChartConfig: ChartConfig = {
 };
 
 function inrCrores(amount: number | null): string {
-  if (amount == null) return "—";
+  if (amount == null) return "-";
   return `₹${(amount / 1e7).toFixed(2)} Cr`;
 }
 

@@ -105,7 +105,7 @@ export interface DatePickerProps {
 /**
  * Calendar + Popover date picker. Controlled on an ISO date string; `onChange`
  * gets the ISO string (or undefined when cleared). Use instead of
- * <input type="date">. Self-contained — no external calendar dependency.
+ * <input type="date">. Self-contained - no external calendar dependency.
  */
 export function DatePicker({
   value,

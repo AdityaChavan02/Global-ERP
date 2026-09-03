@@ -56,7 +56,7 @@ router.delete("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartme
 router.post("/employee/:empNo/reveal-pii", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeOwnership("empNo"), revealPiiRateLimit, revealEmployeePiiField);
 
 // Salary Structure / CTC Calculator (HRMS spec 5.3 / 6.2). Writes are
-// HR-only. Reads are self-or-HR ONLY — deliberately no
+// HR-only. Reads are self-or-HR ONLY - deliberately no
 // allowManagerOfTarget, since salary is explicitly excluded from the
 // "basic fields" a reporting manager may see (RBAC matrix, Section 3.2).
 router.post("/employee/:empNo/salary-structure", authMiddleware, requireAuth, requireHrDepartment, createSalaryStructureForEmployee);

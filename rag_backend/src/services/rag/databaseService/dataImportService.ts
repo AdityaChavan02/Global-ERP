@@ -44,7 +44,7 @@ Your task is to generate a valid bulk UPSERT SQL statement to save data into the
 7. If the data cannot be mapped to any table, return an empty string for "sql".
 8. Handle single quotes in the data properly by escaping them for PostgreSQL (e.g., 'O''Brien').
 9. Ensure required fields according to the schema (like primary keys) are present or can be mapped.
-10. NEVER use plain INSERT without ON CONFLICT — always generate an UPSERT to handle existing data gracefully.
+10. NEVER use plain INSERT without ON CONFLICT - always generate an UPSERT to handle existing data gracefully.
 
 ### Example output format for a table with primary key "EMPNO":
 {

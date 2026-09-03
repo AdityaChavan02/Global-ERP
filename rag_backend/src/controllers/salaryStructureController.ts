@@ -43,7 +43,7 @@ export const createSalaryStructureForEmployee = async (req: AuthRequest, res: Re
     }
 };
 
-// HR (any employee) or the employee themself (own record only) — see
+// HR (any employee) or the employee themself (own record only) - see
 // route-level requireEmployeeOwnership. Never manager-visible, per the
 // RBAC matrix: salary/statutory data is not a "basic field."
 export const getSalaryStructureForEmployee = async (req: AuthRequest, res: Response) => {

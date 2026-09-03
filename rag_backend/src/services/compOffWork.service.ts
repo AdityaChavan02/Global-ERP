@@ -18,13 +18,13 @@ function isSaturday(d: Date): boolean {
 
 /**
  * Step 1 of comp-off (spec 5.7.4): requesting *prior* permission to work an
- * off-day, before any credit exists. Manager-only single-stage approval —
+ * off-day, before any credit exists. Manager-only single-stage approval -
  * deliberately not the standard two-stage leave flow, since this isn't a
  * leave request at all.
  *
  * Holiday-calendar eligibility (working a gazetted/company holiday, not
  * just a Saturday) is out of scope until the Holiday Calendar exists
- * (HRMS spec 5.13, Phase 6) — Saturday eligibility is fully implemented
+ * (HRMS spec 5.13, Phase 6) - Saturday eligibility is fully implemented
  * now and holiday eligibility is a natural, additive extension once that
  * calendar exists, not a stub standing in for it.
  */
@@ -116,7 +116,7 @@ export async function decideCompOffWorkRequest(params: {
     });
 
     if (result.status === "REJECTED") {
-        // No dangling PENDING_WORK_APPROVAL row — a rejected request never
+        // No dangling PENDING_WORK_APPROVAL row - a rejected request never
         // becomes usable, so remove it rather than leaving an inert state.
         await prisma.compOffCredit.delete({ where: { id: credit.id } });
     }

@@ -203,7 +203,7 @@ export async function getOrgAttendanceOverview() {
  * Org-wide "HR attendance dashboard" summary: today's present/absent/
  * on-leave/late-arrival/early-out counts, a 30-day late-comers leaderboard,
  * headcount by gender, and who's absent today. Everything is derived from
- * AttendanceRecord + LeaveApplication + Employee — no separate approval
+ * AttendanceRecord + LeaveApplication + Employee - no separate approval
  * concept exists for attendance itself (unlike leave/comp-off), so there is
  * deliberately no "pending attendance approvals" figure here.
  */

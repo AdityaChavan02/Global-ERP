@@ -226,7 +226,7 @@ export default function FinanceProjectBilling() {
 
                     return (
                       <TableRow key={entry.id}>
-                        <TableCell className="font-mono font-semibold text-primary whitespace-nowrap">{entry.projectId || "—"}</TableCell>
+                        <TableCell className="font-mono font-semibold text-primary whitespace-nowrap">{entry.projectId || "-"}</TableCell>
                         <TableCell className="font-semibold text-foreground whitespace-nowrap">{entry.projectName}</TableCell>
                         <TableCell className="tabular text-muted-foreground whitespace-nowrap">{getAmt(lastMonthStr, false).toLocaleString("en-IN")}</TableCell>
                         <TableCell className="tabular font-semibold text-good whitespace-nowrap">{getAmt(lastMonthStr, true).toLocaleString("en-IN")}</TableCell>

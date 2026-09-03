@@ -1297,13 +1297,13 @@ router.patch('/access/:id/toggle', loadEmployeeContext, async (req: HrmsRequest,
 });
 
 // ─────────────────────────────────────────────────────────────────────────
-// Design Department — drawing register (revisions live in pmg_drawing_revisions)
+// Design Department - drawing register (revisions live in pmg_drawing_revisions)
 // RLS on pmg_deliverables / pmg_drawing_revisions already scopes every read
 // and write to the caller's design sub-department (and Mechanical band), so
 // these routes stay thin and run on req.db like the rest of the file.
 //
 // PMG stays derived: instead of a separate view, each drawing's `deadline`
-// column is kept as a denormalised cache of "the next target date" — the
+// column is kept as a denormalised cache of "the next target date" - the
 // earliest planned-but-not-issued revision, else the latest issued one. PMG's
 // existing /deliverables, /30-day, /90-day and /deliverables/weekly endpoints
 // read that column unchanged, so every register edit reflects in the PMG tabs

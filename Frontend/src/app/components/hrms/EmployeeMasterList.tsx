@@ -122,16 +122,16 @@ export default function EmployeeMasterList() {
                     <TableRow key={emp.EMPNO} className="hover:bg-muted">
                       <TableCell className="font-mono text-caption text-muted-foreground">{emp.EMPNO}</TableCell>
                       <TableCell className="font-medium text-foreground">{emp.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{emp.designation || "—"}</TableCell>
-                      <TableCell className="text-muted-foreground">{emp.department || "—"}</TableCell>
-                      <TableCell className="text-muted-foreground">{emp.employmentType || "—"}</TableCell>
+                      <TableCell className="text-muted-foreground">{emp.designation || "-"}</TableCell>
+                      <TableCell className="text-muted-foreground">{emp.department || "-"}</TableCell>
+                      <TableCell className="text-muted-foreground">{emp.employmentType || "-"}</TableCell>
                       <TableCell>
                         <Badge variant={STATUS_VARIANT[emp.status || "ACTIVE"] ?? "secondary"}>
                           {emp.status || "ACTIVE"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {emp.dateOfJoining ? new Date(emp.dateOfJoining).toLocaleDateString() : "—"}
+                        {emp.dateOfJoining ? new Date(emp.dateOfJoining).toLocaleDateString() : "-"}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-4">

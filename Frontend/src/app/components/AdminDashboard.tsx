@@ -144,10 +144,10 @@ interface AdminDashboardProps {
 }
 
 const formatDisplayDate = (value?: string | null) => {
-  if (!value) return "â€”";
+  if (!value) return "-";
 
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "â€”" : date.toLocaleDateString("en-GB");
+  return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString("en-GB");
 };
 
 const getWarrantyDate = (row: { warrantyDate?: string | null; dateExpires?: string | null }) =>
@@ -229,14 +229,14 @@ export default function AdminDashboard({
     const payslipData = {
       employeeCode: record.id,
       employeeName: record.form.name || "Employee",
-      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "â€”"),
+      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "-"),
       designation: record.form.designation || "N/A",
       workingDays: 26,
       lopDays: 0,
       bankName: (record.form as any)?.bankName || "HDFC Bank",
-      bankAccount: (record.form as any)?.accountNumber || "â€”",
-      uan: (record.form as any)?.uanNo || "â€”",
-      pan: (record.form as any)?.panNo || "â€”",
+      bankAccount: (record.form as any)?.accountNumber || "-",
+      uan: (record.form as any)?.uanNo || "-",
+      pan: (record.form as any)?.panNo || "-",
       payMonth: currentMonthYear,
       earnings: [
         { name: "Basic Salary", amount: m.basicSalary || ((breakdown.basicSalary || 0) / 12), ytd: (m.basicSalary || (breakdown.basicSalary || 0)) },
@@ -326,14 +326,14 @@ export default function AdminDashboard({
     const payslipData = {
       employeeCode: result.empNo,
       employeeName: result.employeeName,
-      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "â€”"),
+      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "-"),
       designation: result.designation,
       workingDays: result.totalDays,
       lopDays: result.lopDays,
-      bankName: (record.form as any)?.bankName || "â€”",
-      bankAccount: (record.form as any)?.accountNumber || "â€”",
-      uan: (record.form as any)?.uanNo || "â€”",
-      pan: (record.form as any)?.panNo || "â€”",
+      bankName: (record.form as any)?.bankName || "-",
+      bankAccount: (record.form as any)?.accountNumber || "-",
+      uan: (record.form as any)?.uanNo || "-",
+      pan: (record.form as any)?.panNo || "-",
       payMonth: formatPayMonth(result.payMonth, result.payYear),
       earnings: [
         { name: "Basic Salary", amount: result.basicSalary, ytd: result.fullMonthly.basicSalary * payslipMonth },
@@ -359,7 +359,7 @@ export default function AdminDashboard({
     setPayslipGenerating(record.id);
     try {
       await apiGeneratePayslip(result);
-      notify.success(`Payslip generated for ${result.employeeName} â€” ${formatPayMonth(payslipMonth, payslipYear)}`);
+      notify.success(`Payslip generated for ${result.employeeName} - ${formatPayMonth(payslipMonth, payslipYear)}`);
       await loadPayslipHistory(payslipMonth, payslipYear);
     } catch (e: any) {
       console.error("Failed to save payslip:", e);
@@ -413,14 +413,14 @@ export default function AdminDashboard({
     const payslipData = {
       employeeCode: p.empNo,
       employeeName: p.employeeName,
-      dateOfJoining: "â€”",
+      dateOfJoining: "-",
       designation: p.designation || "N/A",
       workingDays: p.totalDays,
       lopDays: p.lopDays,
-      bankName: "â€”",
-      bankAccount: "â€”",
-      uan: "â€”",
-      pan: "â€”",
+      bankName: "-",
+      bankAccount: "-",
+      uan: "-",
+      pan: "-",
       payMonth: formatPayMonth(p.payMonth, p.payYear),
       earnings: [
         { name: "Basic Salary", amount: p.basicSalary, ytd: 0 },
@@ -602,8 +602,8 @@ export default function AdminDashboard({
             status: assignment.status,
             assignedAt: undefined,
             submittedAt: assignment.submittedAt,
-            assetName: "â€”",
-            assetId: "â€”",
+            assetName: "-",
+            assetId: "-",
             assetType: null,
             serialNumber: null,
             modelName: null,
@@ -661,11 +661,11 @@ export default function AdminDashboard({
             vendorAddress: record.vendorAddress,
             status: record.status,
             submittedAt: record.submittedAt,
-            assetType: "â€”",
-            assetName: "â€”",
+            assetType: "-",
+            assetName: "-",
             modelName: null,
             serialNumber: null,
-            assetId: "â€”",
+            assetId: "-",
             dateAssigned: undefined,
             dateExpires: null,
             warrantyDate: null,
@@ -725,7 +725,7 @@ export default function AdminDashboard({
   // (onboarding/esiForms/epfForms/nomForms), which moved to
   // hrms/OnboardingHrms.tsx along with that tab. The real data source for
   // this modal is the per-record async fetch in handleDownloadAllForms
-  // (formsModalSubmissions, via getCandidateAllSubmissions) â€” this is now
+  // (formsModalSubmissions, via getCandidateAllSubmissions) - this is now
   // just a stable placeholder so the render gate below
   // (formsModalRecord && formsModalData) still passes and the
   // formsModalSubmissions?.x?.formData fallbacks in printFilledForm degrade
@@ -989,7 +989,7 @@ export default function AdminDashboard({
                               </Link>
                             </td>
                             <td className="px-4 py-3 text-foreground">{row.assetName}</td>
-                            <td className="px-4 py-3 text-foreground">{row.serialNumber || "â€”"}</td>
+                            <td className="px-4 py-3 text-foreground">{row.serialNumber || "-"}</td>
                             <td className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</td>
                             <td className="px-4 py-3 text-foreground">{row.status}</td>
                           </tr>
@@ -1022,7 +1022,7 @@ export default function AdminDashboard({
                               </Link>
                             </td>
                             <td className="px-4 py-3 text-foreground">{row.assetName}</td>
-                            <td className="px-4 py-3 text-foreground">{row.serialNumber || row.modelName || "â€”"}</td>
+                            <td className="px-4 py-3 text-foreground">{row.serialNumber || row.modelName || "-"}</td>
                             <td className="px-4 py-3 text-foreground">{getWarrantyDate(row)}</td>
                             <td className="px-4 py-3 text-foreground">{row.status}</td>
                           </tr>
@@ -1092,7 +1092,7 @@ export default function AdminDashboard({
                     {masterLoading ? (
                       <tr>
                         <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                          Loading employeesâ€¦
+                          Loading employees...
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
@@ -1104,7 +1104,7 @@ export default function AdminDashboard({
                     ) : (
                       filteredMasterData.map((record) => (
                         <tr key={record.id} className="hover:bg-muted">
-                          <td className="px-4 py-3 text-foreground">{record.form.employeeNumber || "â€”"}</td>
+                          <td className="px-4 py-3 text-foreground">{record.form.employeeNumber || "-"}</td>
                           <td className="px-4 py-3 text-foreground font-medium">
                             <Link
                               to={`/employee/${record.id}`}
@@ -1113,8 +1113,8 @@ export default function AdminDashboard({
                               {record.form.name || "N/A"}
                             </Link>
                           </td>
-                          <td className="px-4 py-3 text-foreground">{record.form.designation || "â€”"}</td>
-                          <td className="px-4 py-3 text-foreground">{record.form.department || "â€”"}</td>
+                          <td className="px-4 py-3 text-foreground">{record.form.designation || "-"}</td>
+                          <td className="px-4 py-3 text-foreground">{record.form.department || "-"}</td>
                           <td className="px-4 py-3 text-foreground font-medium">
                             {record.ctcPA ? (
                               <div className="flex items-center gap-1.5">
@@ -1145,7 +1145,7 @@ export default function AdminDashboard({
                                   <Plus className="w-3 h-3" /> Add CTC
                                 </button>
                               ) : (
-                                <span className="text-caption text-muted-foreground/70">â€”</span>
+                                <span className="text-caption text-muted-foreground/70">-</span>
                               )
                             )}
                           </td>
@@ -1171,7 +1171,7 @@ export default function AdminDashboard({
                                 )}
                               </div>
                             ) : (
-                              <span className="text-caption text-muted-foreground/70">â€”</span>
+                              <span className="text-caption text-muted-foreground/70">-</span>
                             )}
                           </td>
                           )}
@@ -1215,10 +1215,10 @@ export default function AdminDashboard({
               <div className="flex flex-col gap-3 border-t border-border bg-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-muted-foreground">
                   {masterTotal === null
-                    ? "Loading employee countâ€¦"
+                    ? "Loading employee count..."
                     : masterTotal === 0
                       ? "No employees found"
-                      : <>Showing <strong>{masterPage * masterLimit + 1}â€“{Math.min((masterPage + 1) * masterLimit, masterTotal)}</strong> of <strong>{masterTotal}</strong> employees</>}
+                      : <>Showing <strong>{masterPage * masterLimit + 1}-{Math.min((masterPage + 1) * masterLimit, masterTotal)}</strong> of <strong>{masterTotal}</strong> employees</>}
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -1319,7 +1319,7 @@ export default function AdminDashboard({
               <div className="flex items-center gap-3 p-3 rounded-field border border-border bg-muted">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold text-foreground">ESIC Form 1</div>
-                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.esiPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark ESI as Checked first'}</div>
+                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.esiPdfUrl ? 'PDF saved' : 'Not generated yet - mark ESI as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.esiPdfUrl ? (
                   <ZstdDocumentLink url={formsModalRecord.form.documents.esiPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary hover:bg-primary text-primary-foreground text-caption font-semibold transition-colors">
@@ -1363,7 +1363,7 @@ export default function AdminDashboard({
               <div className="flex items-center gap-3 p-3 rounded-field border border-border bg-muted">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold text-foreground">EPF Form No. 11</div>
-                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.epfPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark EPF as Checked first'}</div>
+                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.epfPdfUrl ? 'PDF saved' : 'Not generated yet - mark EPF as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.epfPdfUrl ? (
                   <ZstdDocumentLink url={formsModalRecord.form.documents.epfPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary hover:bg-primary text-primary-foreground text-caption font-semibold transition-colors">
@@ -1407,7 +1407,7 @@ export default function AdminDashboard({
               <div className="flex items-center gap-3 p-3 rounded-field border border-border bg-muted">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold text-foreground">Nomination & Declaration (Form 2)</div>
-                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.nominationPdfUrl ? 'PDF saved' : 'Not generated yet â€” mark Nomination as Checked first'}</div>
+                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.nominationPdfUrl ? 'PDF saved' : 'Not generated yet - mark Nomination as Checked first'}</div>
                 </div>
                 {formsModalRecord.form.documents?.nominationPdfUrl ? (
                   <ZstdDocumentLink url={formsModalRecord.form.documents.nominationPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary hover:bg-primary text-primary-foreground text-caption font-semibold transition-colors">
@@ -1448,7 +1448,7 @@ export default function AdminDashboard({
               </div>
             </div>
 
-            {/* Footer â€” Download ZIP */}
+            {/* Footer - Download ZIP */}
             <div className="px-5 py-4 border-t border-border flex items-center justify-between gap-3">
               <span className="text-caption text-muted-foreground/70">Downloads all generated PDFs as a ZIP file.</span>
               <button
@@ -1457,7 +1457,7 @@ export default function AdminDashboard({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-field bg-good hover:bg-good disabled:bg-good text-primary-foreground text-xs font-bold transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
-                {zipDownloadLoading ? 'Preparing ZIPâ€¦' : 'Download All as ZIP'}
+                {zipDownloadLoading ? 'Preparing ZIP...' : 'Download All as ZIP'}
               </button>
             </div>
           </div>

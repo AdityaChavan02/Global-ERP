@@ -84,26 +84,26 @@ interface MaterialItem {
 const demoProjects: StructuralProject[] = [
   { id: "SP001", projectName: "Global-ERP Tower Block-A Foundation", location: "Mumbai", type: "Foundation", status: "Active", progress: 72, startDate: "2025-11-01", endDate: "2026-09-30", engineer: "Arjun Mehta", budget: "₹4.2 Cr", priority: "High" },
   { id: "SP002", projectName: "Industrial Warehouse Steel Frame", location: "Pune", type: "Steel Frame", status: "Active", progress: 48, startDate: "2026-01-15", endDate: "2026-12-31", engineer: "Priya Sharma", budget: "₹2.8 Cr", priority: "High" },
-  { id: "SP003", projectName: "Flyover Deck Widening — NH48", location: "Bengaluru", type: "Bridge", status: "Review", progress: 91, startDate: "2025-06-01", endDate: "2026-07-15", engineer: "Suresh Nair", budget: "₹7.1 Cr", priority: "High" },
+  { id: "SP003", projectName: "Flyover Deck Widening - NH48", location: "Bengaluru", type: "Bridge", status: "Review", progress: 91, startDate: "2025-06-01", endDate: "2026-07-15", engineer: "Suresh Nair", budget: "₹7.1 Cr", priority: "High" },
   { id: "SP004", projectName: "Residential Complex RCC Frame", location: "Hyderabad", type: "RCC Frame", status: "Active", progress: 33, startDate: "2026-03-01", endDate: "2027-02-28", engineer: "Kavita Rao", budget: "₹3.5 Cr", priority: "Medium" },
   { id: "SP005", projectName: "Retaining Wall & Slope Stability", location: "Chennai", type: "Geotechnical", status: "Completed", progress: 100, startDate: "2025-04-01", endDate: "2026-01-31", engineer: "Deepak Singh", budget: "₹1.2 Cr", priority: "Low" },
   { id: "SP006", projectName: "Metro Station Roof Truss", location: "Delhi", type: "Roof Truss", status: "On Hold", progress: 20, startDate: "2026-05-01", endDate: "2027-01-31", engineer: "Rahul Verma", budget: "₹5.6 Cr", priority: "Medium" },
 ];
 
 const demoDrawings: DrawingRecord[] = [
-  { id: "DWG001", drawingNo: "STR-FDN-001-R3", title: "Foundation Plan — Block A", revision: "R3", type: "Foundation", status: "Approved", uploadedBy: "Arjun Mehta", date: "2026-05-12" },
-  { id: "DWG002", drawingNo: "STR-FRM-002-R1", title: "Steel Frame Elevation — Warehouse", revision: "R1", type: "Frame", status: "Under Review", uploadedBy: "Priya Sharma", date: "2026-06-01" },
+  { id: "DWG001", drawingNo: "STR-FDN-001-R3", title: "Foundation Plan - Block A", revision: "R3", type: "Foundation", status: "Approved", uploadedBy: "Arjun Mehta", date: "2026-05-12" },
+  { id: "DWG002", drawingNo: "STR-FRM-002-R1", title: "Steel Frame Elevation - Warehouse", revision: "R1", type: "Frame", status: "Under Review", uploadedBy: "Priya Sharma", date: "2026-06-01" },
   { id: "DWG003", drawingNo: "STR-BRG-003-R2", title: "Flyover Deck Section Details", revision: "R2", type: "Bridge", status: "Approved", uploadedBy: "Suresh Nair", date: "2026-04-22" },
-  { id: "DWG004", drawingNo: "STR-RCC-004-R0", title: "RCC Beam Layout — Floor 3", revision: "R0", type: "RCC", status: "Draft", uploadedBy: "Kavita Rao", date: "2026-06-17" },
+  { id: "DWG004", drawingNo: "STR-RCC-004-R0", title: "RCC Beam Layout - Floor 3", revision: "R0", type: "RCC", status: "Draft", uploadedBy: "Kavita Rao", date: "2026-06-17" },
   { id: "DWG005", drawingNo: "STR-RET-005-R4", title: "Retaining Wall Section A-A", revision: "R4", type: "Retaining", status: "Approved", uploadedBy: "Deepak Singh", date: "2026-01-10" },
   { id: "DWG006", drawingNo: "STR-TRS-006-R0", title: "Metro Roof Truss Isometric", revision: "R0", type: "Truss", status: "Draft", uploadedBy: "Rahul Verma", date: "2026-06-18" },
 ];
 
 const demoInspections: InspectionLog[] = [
-  { id: "INS001", projectName: "Global-ERP Tower Block-A Foundation", inspectionType: "Concrete Pour", result: "Pass", inspector: "QC Team Alpha", date: "2026-06-10", notes: "M40 concrete, cube strength 48 MPa — satisfactory." },
-  { id: "INS002", projectName: "Industrial Warehouse Steel Frame", inspectionType: "Weld Quality", result: "Conditional", inspector: "QC Team Beta", date: "2026-06-14", notes: "Minor undercut on column flange — rectification required within 7 days." },
-  { id: "INS003", projectName: "Flyover Deck Widening", inspectionType: "Pre-stress Check", result: "Pass", inspector: "Third Party Agency", date: "2026-06-08", notes: "All tendons tensioned to 80% UTS — compliant." },
-  { id: "INS004", projectName: "Residential Complex RCC Frame", inspectionType: "Reinforcement Check", result: "Fail", inspector: "QC Team Alpha", date: "2026-06-16", notes: "Cover to main bars non-conforming — rework ordered." },
+  { id: "INS001", projectName: "Global-ERP Tower Block-A Foundation", inspectionType: "Concrete Pour", result: "Pass", inspector: "QC Team Alpha", date: "2026-06-10", notes: "M40 concrete, cube strength 48 MPa - satisfactory." },
+  { id: "INS002", projectName: "Industrial Warehouse Steel Frame", inspectionType: "Weld Quality", result: "Conditional", inspector: "QC Team Beta", date: "2026-06-14", notes: "Minor undercut on column flange - rectification required within 7 days." },
+  { id: "INS003", projectName: "Flyover Deck Widening", inspectionType: "Pre-stress Check", result: "Pass", inspector: "Third Party Agency", date: "2026-06-08", notes: "All tendons tensioned to 80% UTS - compliant." },
+  { id: "INS004", projectName: "Residential Complex RCC Frame", inspectionType: "Reinforcement Check", result: "Fail", inspector: "QC Team Alpha", date: "2026-06-16", notes: "Cover to main bars non-conforming - rework ordered." },
   { id: "INS005", projectName: "Metro Station Roof Truss", inspectionType: "Shop Drawing Review", result: "Pass", inspector: "Senior Engineer", date: "2026-06-05", notes: "Drawings approved with minor comments addressed." },
 ];
 
@@ -603,7 +603,7 @@ export default function StructuralDashboard() {
 
               {/* Footer row */}
               <div className="px-5 py-3 border-t border-border bg-muted/60 flex items-center justify-between">
-                <p className="text-caption text-muted-foreground/70">Structural Engineering — Project Control Centre</p>
+                <p className="text-caption text-muted-foreground/70">Structural Engineering - Project Control Centre</p>
                 <p className="text-caption text-muted-foreground/70 font-mono">dept-structural · STRUCT</p>
               </div>
             </div>
@@ -709,7 +709,7 @@ export default function StructuralDashboard() {
                                   {d.status}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="font-mono text-muted-foreground">{d.deadline || "—"}</TableCell>
+                              <TableCell className="font-mono text-muted-foreground">{d.deadline || "-"}</TableCell>
                             </TableRow>
                           ))
                         )}
@@ -787,12 +787,12 @@ export default function StructuralDashboard() {
               </div>
               <div className="divide-y divide-border">
                 {[
-                  { time: "Today, 10:42 AM", text: "Concrete pour completed at Global-ERP Tower Block-A — Grid A3–A7", type: "success" },
-                  { time: "Today, 09:15 AM", text: "Weld rectification work initiated — Warehouse Column C4", type: "warning" },
-                  { time: "Today, 08:30 AM", text: "RFI raised for rebar cover non-conformance — Residential Floor 3", type: "error" },
+                  { time: "Today, 10:42 AM", text: "Concrete pour completed at Global-ERP Tower Block-A - Grid A3–A7", type: "success" },
+                  { time: "Today, 09:15 AM", text: "Weld rectification work initiated - Warehouse Column C4", type: "warning" },
+                  { time: "Today, 08:30 AM", text: "RFI raised for rebar cover non-conformance - Residential Floor 3", type: "error" },
                   { time: "Yesterday, 05:00 PM", text: "Drawing STR-BRG-003-R2 approved by Senior Engineer", type: "success" },
                   { time: "Yesterday, 02:15 PM", text: "Material delivery: 450 cum M40 RMC received at Mumbai site", type: "info" },
-                  { time: "Yesterday, 11:00 AM", text: "Pre-stress check passed — Flyover Deck Span 3 & 4", type: "success" },
+                  { time: "Yesterday, 11:00 AM", text: "Pre-stress check passed - Flyover Deck Span 3 & 4", type: "success" },
                 ].map((item, idx) => {
                   const dot = { success: "bg-good", warning: "bg-warn", error: "bg-crit", info: "bg-primary" }[item.type];
                   return (

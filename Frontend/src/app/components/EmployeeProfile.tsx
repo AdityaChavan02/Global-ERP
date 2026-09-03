@@ -155,7 +155,7 @@ export default function EmployeeProfile() {
 
     const photoUrl = employee?.photoDataUrl || null;
     const employeeName = employee?.name || "Employee";
-    const employeeNumber = employee?.EMPNO || id || "—";
+    const employeeNumber = employee?.EMPNO || id || "-";
     const employeeDepartment = employee?.department || "Not available";
     const employeeDesignation = employee?.designation || "Employee";
 

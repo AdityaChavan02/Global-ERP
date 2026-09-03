@@ -10,7 +10,7 @@ const router = Router();
 // notification lead time is editable here without a code deploy.
 // Scoped to "/policy-config" specifically (not a bare router.use) because
 // this router is mounted at the shared "/api" prefix alongside many others
-// (see app.ts) — an unscoped router.use() here would run for every request
+// (see app.ts) - an unscoped router.use() here would run for every request
 // that reaches this router regardless of path, including ones meant for
 // routers mounted later (e.g. leave, notifications), 403-ing non-HR
 // users out of completely unrelated endpoints.

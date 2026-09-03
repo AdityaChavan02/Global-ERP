@@ -163,14 +163,14 @@ export default function PayslipGenerationHrms() {
     const payslipData = {
       employeeCode: result.empNo,
       employeeName: result.employeeName,
-      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "—"),
+      dateOfJoining: (record.form as any)?.employment?.[0]?.doj || (record.savedAt ? new Date(record.savedAt).toLocaleDateString("en-GB") : "-"),
       designation: result.designation,
       workingDays: result.totalDays,
       lopDays: result.lopDays,
-      bankName: (record.form as any)?.bankName || "—",
-      bankAccount: (record.form as any)?.accountNumber || "—",
-      uan: (record.form as any)?.uanNo || "—",
-      pan: (record.form as any)?.panNo || "—",
+      bankName: (record.form as any)?.bankName || "-",
+      bankAccount: (record.form as any)?.accountNumber || "-",
+      uan: (record.form as any)?.uanNo || "-",
+      pan: (record.form as any)?.panNo || "-",
       payMonth: formatPayMonth(result.payMonth, result.payYear),
       earnings: [
         { name: "Basic Salary", amount: result.basicSalary, ytd: result.fullMonthly.basicSalary * payslipMonth },
@@ -195,7 +195,7 @@ export default function PayslipGenerationHrms() {
     setPayslipGenerating(record.id);
     try {
       await apiGeneratePayslip(result);
-      notify.success(`Payslip generated for ${result.employeeName} — ${formatPayMonth(payslipMonth, payslipYear)}`);
+      notify.success(`Payslip generated for ${result.employeeName} - ${formatPayMonth(payslipMonth, payslipYear)}`);
       await loadPayslipHistory(payslipMonth, payslipYear);
     } catch (e: any) {
       console.error("Failed to save payslip:", e);
@@ -247,14 +247,14 @@ export default function PayslipGenerationHrms() {
     const payslipData = {
       employeeCode: p.empNo,
       employeeName: p.employeeName,
-      dateOfJoining: "—",
+      dateOfJoining: "-",
       designation: p.designation || "N/A",
       workingDays: p.totalDays,
       lopDays: p.lopDays,
-      bankName: "—",
-      bankAccount: "—",
-      uan: "—",
-      pan: "—",
+      bankName: "-",
+      bankAccount: "-",
+      uan: "-",
+      pan: "-",
       payMonth: formatPayMonth(p.payMonth, p.payYear),
       earnings: [
         { name: "Basic Salary", amount: p.basicSalary, ytd: 0 },
@@ -431,10 +431,10 @@ export default function PayslipGenerationHrms() {
                           <tr key={record.id} className={`hover:bg-muted/50 transition-colors ${hasLop ? "bg-destructive/10" : ""}`}>
                             <td className="px-4 py-3 text-xs font-bold text-primary">{record.id}</td>
                             <td className="px-4 py-3">
-                              <div className="text-sm font-semibold text-foreground">{record.form.name || "—"}</div>
+                              <div className="text-sm font-semibold text-foreground">{record.form.name || "-"}</div>
                               <div className="text-caption text-muted-foreground">{record.form.department || ""}</div>
                             </td>
-                            <td className="px-4 py-3 text-xs text-muted-foreground">{record.form.designation || "—"}</td>
+                            <td className="px-4 py-3 text-xs text-muted-foreground">{record.form.designation || "-"}</td>
                             <td className="px-4 py-3 text-xs text-right font-semibold text-foreground">
                               ₹{ctcVal.toLocaleString("en-IN")}
                             </td>
@@ -498,7 +498,7 @@ export default function PayslipGenerationHrms() {
               <div className="bg-card rounded-card border border-border p-6 mt-6">
                 <div className="flex items-center justify-between mb-4">
                   <h4 className="text-sm font-bold text-foreground">
-                    Generated Payslips — {formatPayMonth(payslipMonth, payslipYear)}
+                    Generated Payslips - {formatPayMonth(payslipMonth, payslipYear)}
                   </h4>
                   <button
                     onClick={() => loadPayslipHistory(payslipMonth, payslipYear)}
@@ -545,7 +545,7 @@ export default function PayslipGenerationHrms() {
                             <td className="px-3 py-2 text-right font-semibold text-destructive">₹{Math.round(p.totalDeductions).toLocaleString("en-IN")}</td>
                             <td className="px-3 py-2 text-right font-bold text-good">₹{Math.round(p.netPayable).toLocaleString("en-IN")}</td>
                             <td className="px-3 py-2 text-center text-muted-foreground">
-                              {p.generatedAt ? new Date(p.generatedAt).toLocaleDateString("en-GB") : "—"}
+                              {p.generatedAt ? new Date(p.generatedAt).toLocaleDateString("en-GB") : "-"}
                             </td>
                             <td className="px-3 py-2 text-center">
                               <button

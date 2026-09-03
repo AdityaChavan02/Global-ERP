@@ -6,17 +6,17 @@ import { NotificationService } from "../services/notification.service";
 
 /**
  * Year-end leave settlement (HRMS spec 5.7.1 / 5.7.2). Runs daily but is a
- * no-op for any employee already processed for the current period — so a
+ * no-op for any employee already processed for the current period - so a
  * missed day (deploy downtime, etc.) is caught up automatically on the next
  * run rather than silently skipped, without ever double-processing.
  *
- * Fiscal boundary: calendar year (Jan 1) — not specified in Section 2 of
+ * Fiscal boundary: calendar year (Jan 1) - not specified in Section 2 of
  * the plan, so this is a documented default rather than a guess baked in
  * silently; change policyConfig "leave.fiscal_year.month" and this job's
  * boundary math together if that's wrong.
  *
  * EL biennium anchor: even-numbered start years (2024-2025, 2026-2027,
- * 2028-2029, ...) — also not specified, same treatment: documented,
+ * 2028-2029, ...) - also not specified, same treatment: documented,
  * reconfigurable, not silently assumed to be "obviously right."
  */
 
@@ -65,7 +65,7 @@ export async function runBiennialElCapForEmployee(employeeId: string, biennium: 
 
     const capDays = await PolicyConfigService.get<number>("leave.el.carry_forward_cap_days");
     // confirmed with HR 2026-08-20: overflow_treatment is always LAPSE (no
-    // encash path exists — same "structural guarantee, not a UI
+    // encash path exists - same "structural guarantee, not a UI
     // restriction" principle as comp-off's no-encashment rule).
     await PolicyConfigService.get<string>("leave.el.overflow_treatment");
 
@@ -88,7 +88,7 @@ export async function runBiennialElCapForEmployee(employeeId: string, biennium: 
             recipientEmployeeId: employeeId,
             type: "leave_el_biennial_cap",
             title: "Earned Leave capped at the 2-year limit",
-            body: `${overflow} day(s) of Earned Leave above the ${capDays}-day cap have lapsed at the end of the ${biennium} cycle. No payout — carry-forward is capped, never encashed.`,
+            body: `${overflow} day(s) of Earned Leave above the ${capDays}-day cap have lapsed at the end of the ${biennium} cycle. No payout - carry-forward is capped, never encashed.`,
             relatedEntityType: "LeaveBalance",
             relatedEntityId: `${employeeId}:EL:${biennium}`,
             severity: "warning",

@@ -8,7 +8,7 @@ import { NotificationService } from "../services/notification.service";
  * HRMS spec 5.7.4: comp-off credit expires exactly 3 months from grant.
  * "A scheduled job must lapse expired, unused comp-off credits and notify
  * the employee at T-7 days before expiry." No encashment path exists
- * anywhere in this codebase for comp-off — that's a structural guarantee,
+ * anywhere in this codebase for comp-off - that's a structural guarantee,
  * not just a UI restriction (spec's explicit requirement).
  */
 export function registerCompOffExpiryJob() {
@@ -58,7 +58,7 @@ export function registerCompOffExpiryJob() {
                     recipientEmployeeId: credit.employeeId,
                     type: "comp_off_expiry_warning",
                     title: "A comp-off day is about to expire",
-                    body: `Your comp-off earned on ${credit.earnedDate.toISOString().slice(0, 10)} expires on ${credit.expiryDate.toISOString().slice(0, 10)} (${daysUntilExpiry} day(s) left). Use it before it lapses — comp-off is never encashed.`,
+                    body: `Your comp-off earned on ${credit.earnedDate.toISOString().slice(0, 10)} expires on ${credit.expiryDate.toISOString().slice(0, 10)} (${daysUntilExpiry} day(s) left). Use it before it lapses - comp-off is never encashed.`,
                     relatedEntityType: "CompOffCredit",
                     relatedEntityId: credit.id,
                     severity: "warning",

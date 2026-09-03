@@ -55,11 +55,11 @@ interface SubmitLeaveApplicationParams {
     endDate: Date;
     halfDay: boolean;
     reason?: string;
-    /** True only when HR is entering a past-dated regularization — the
+    /** True only when HR is entering a past-dated regularization - the
      * employee self-service path must never set this. */
     allowPastDate?: boolean;
     createdBy?: string;
-    /** Required when leaveType is COMP_OFF — which specific earned credit
+    /** Required when leaveType is COMP_OFF - which specific earned credit
      * is being consumed. Comp-off never draws from a pooled LeaveBalance. */
     compOffCreditId?: string;
 }
@@ -86,7 +86,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         throw new LeaveValidationError(`${params.leaveType === LeaveType.MATERNITY ? "Maternity" : "Miscarriage"} leave is only applicable for female employees.`);
     }
 
-    // Probation employees get only the PROBATION pool — no EL, no SL/CL/PMS
+    // Probation employees get only the PROBATION pool - no EL, no SL/CL/PMS
     // proper (spec 5.7.5, Section 2 confirmed interpretation).
     if (employee.employmentType === EmploymentType.PROBATION) {
         if (params.leaveType === LeaveType.EL) {
@@ -98,7 +98,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
     }
 
     // Comp-off: validate the specific credit up front (never a pooled
-    // balance). No encashment, no partial use — one credit == one day off.
+    // balance). No encashment, no partial use - one credit == one day off.
     let compOffCredit: { id: string; expiryDate: Date | null } | null = null;
     if (params.leaveType === LeaveType.COMP_OFF) {
         if (!params.compOffCreditId) {
@@ -135,7 +135,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         throw new LeaveValidationError("This date range overlaps an existing pending or approved leave application.");
     }
 
-    // Balance check (server-side, at submission time — re-checked again at
+    // Balance check (server-side, at submission time - re-checked again at
     // approval time in leaveApplication.service's decision path in case the
     // balance changed between submission and approval).
     if (BALANCE_TRACKED_TYPES.includes(params.leaveType)) {
@@ -205,7 +205,7 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
 
         if (compOffCredit) {
             // Reserve the credit immediately so a second application can't
-            // also claim it while this one is pending — the same race
+            // also claim it while this one is pending - the same race
             // protection getAvailableBalance gives pooled leave types.
             const reserved = await tx.compOffCredit.updateMany({
                 where: { id: compOffCredit.id, status: "CREDITED" },
@@ -277,7 +277,7 @@ export async function decideLeaveApplication(params: {
         onFullyApproved: async (tx) => {
             // Re-check balance at approval time (spec 5.7 test case: two
             // concurrent applications racing the same balance must not both
-            // clear past the actual balance) — this whole callback runs
+            // clear past the actual balance) - this whole callback runs
             // inside decideApprovalStep's transaction, so the read+write
             // below is atomic with the approval itself.
             if (BALANCE_TRACKED_TYPES.includes(application.leaveType)) {
@@ -310,7 +310,7 @@ export async function decideLeaveApplication(params: {
                 });
             }
             if (application.compOffCreditId) {
-                // Release the reservation — the credit is usable again
+                // Release the reservation - the credit is usable again
                 // (still subject to its original expiry).
                 await tx.compOffCredit.update({
                     where: { id: application.compOffCreditId },

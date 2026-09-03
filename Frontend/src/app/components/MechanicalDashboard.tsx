@@ -524,7 +524,7 @@ export default function MechanicalDashboard() {
                                       {d.status}
                                     </Badge>
                                   </TableCell>
-                                  <TableCell className="font-mono text-muted-foreground">{d.deadline || "—"}</TableCell>
+                                  <TableCell className="font-mono text-muted-foreground">{d.deadline || "-"}</TableCell>
                                 </TableRow>
                               ))
                             )}

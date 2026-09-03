@@ -38,7 +38,7 @@ export interface ExtractedPdfImage {
 
 /**
  * PDF image extraction is disabled (Cloudinary removed).
- * Returns an empty array — no images are extracted from chat uploads.
+ * Returns an empty array - no images are extracted from chat uploads.
  */
 export async function extractPdfImages(
   pdfBuffer: Buffer,

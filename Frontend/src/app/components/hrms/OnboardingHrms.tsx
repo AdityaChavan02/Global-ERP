@@ -25,12 +25,12 @@ import { getEmployeesPaged, approveOnboardingForm, getEmployeeByEmpNo, updateEmp
 import { generatePdfFromHtml } from "../../utils/pdfGenerator";
 import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
 
-// Relocated from AdminDashboard.tsx's "Onboarding Pending" tab — HR-only
+// Relocated from AdminDashboard.tsx's "Onboarding Pending" tab - HR-only
 // feature, no longer reachable from the Admin Dashboard. The one behavioral
 // difference from the original: resolveEmpNoAsync no longer checks a local
 // in-memory Master Employee cache before falling back to a backend search
 // (that cache lived in AdminDashboard's "Master Emp Data" tab, which this
-// component doesn't have) — it goes straight to the backend search, same
+// component doesn't have) - it goes straight to the backend search, same
 // end result, one extra round-trip in the cases that would have hit cache.
 
 export default function OnboardingHrms() {

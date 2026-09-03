@@ -73,7 +73,7 @@ export const handleEmployeeQuery = async (req: Request, res: Response) => {
 
 /**
  * Checks whether a department ID represents a privileged (HR/Admin) department.
- * The check is lenient — it looks for "hr" or "admin" anywhere in the normalized ID.
+ * The check is lenient - it looks for "hr" or "admin" anywhere in the normalized ID.
  */
 function isPrivilegedDepartment(departmentId?: string | null): boolean {
   if (!departmentId) return false;

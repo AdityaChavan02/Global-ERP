@@ -103,7 +103,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<title>Vendor Registration Form — ${v(cp.legalName) || vendor.vendorName}</title>
+<title>Vendor Registration Form - ${v(cp.legalName) || vendor.vendorName}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #1a1a2e; background: #fff; padding: 12px; }
@@ -152,7 +152,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
   </table>
   <hr style="border:none;border-top:2px solid #010073;margin-bottom:12px;"/>
 
-  <!-- A — COMPANY PROFILE -->
+  <!-- A - COMPANY PROFILE -->
   <div class="section-wrap">
     <table style="${tableStyle}">
       ${sectionHeader("A", "Company Profile")}
@@ -213,7 +213,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- B — BANK DETAILS -->
+  <!-- B - BANK DETAILS -->
   <div class="section-wrap">
     <table style="${tableStyle}">
       ${sectionHeader("B", "Bank Details")}
@@ -245,7 +245,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- C — NATURE OF BUSINESS -->
+  <!-- C - NATURE OF BUSINESS -->
   <div class="section-wrap">
     <table style="${tableStyle}">
       ${sectionHeader("C", "Nature of Business")}
@@ -264,7 +264,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- D — EXPERIENCE DETAILS -->
+  <!-- D - EXPERIENCE DETAILS -->
   <div class="section-wrap" style="page-break-inside:avoid;">
     <table style="${tableStyle}">
       ${sectionHeader("D", "Experience Details")}
@@ -288,7 +288,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- E — FINANCIAL DETAILS -->
+  <!-- E - FINANCIAL DETAILS -->
   <div class="section-wrap" style="page-break-before:always;page-break-inside:avoid;margin-bottom:20px;">
     <table style="${tableStyle}">
       ${sectionHeader("E", "Financial Details")}
@@ -314,7 +314,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- F — PLANT, EQUIPMENT & TOOLS -->
+  <!-- F - PLANT, EQUIPMENT & TOOLS -->
   <div class="section-wrap" style="page-break-inside:avoid;margin-bottom:20px;">
     <table style="${tableStyle}">
       ${sectionHeader("F", "Plant, Equipment & Tools")}
@@ -336,7 +336,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- G — KEY PERSONNEL -->
+  <!-- G - KEY PERSONNEL -->
   <div class="section-wrap" style="page-break-inside:avoid;margin-bottom:20px;">
     <table style="${tableStyle}">
       ${sectionHeader("G", "Key Personnel")}
@@ -358,7 +358,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- H — ESCALATION MATRIX -->
+  <!-- H - ESCALATION MATRIX -->
   <div class="section-wrap" style="page-break-inside:avoid;margin-bottom:20px;">
     <table style="${tableStyle}">
       ${sectionHeader("H", "Escalation Matrix / Key Contacts")}
@@ -382,7 +382,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
     </table>
   </div>
 
-  <!-- I — COMPLIANCE & DOCUMENTS CHECKLIST -->
+  <!-- I - COMPLIANCE & DOCUMENTS CHECKLIST -->
   <div class="section-wrap" style="page-break-inside:avoid;margin-bottom:22px;">
     <table style="${tableStyle}">
       ${sectionHeader("I", "Compliance & Documents Checklist")}

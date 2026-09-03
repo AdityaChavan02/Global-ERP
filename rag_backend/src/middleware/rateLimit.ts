@@ -3,13 +3,13 @@ import { AuthRequest } from "./authMiddleware";
 
 /**
  * Minimal in-memory sliding-window rate limiter. This app runs as a single
- * Node process per deployment (see rag_backend/Dockerfile — one container,
+ * Node process per deployment (see rag_backend/Dockerfile - one container,
  * no clustering), so an in-memory store is sufficient and avoids pulling in
  * Redis for something this small. If the app is ever horizontally scaled,
  * this should move to a shared store.
  *
  * Used for sensitive, scriptable-enumeration-prone actions (Section 8:
- * "Rate limiting on the reveal-sensitive-data action") — not a general
+ * "Rate limiting on the reveal-sensitive-data action") - not a general
  * substitute for infra-level DDoS protection.
  */
 

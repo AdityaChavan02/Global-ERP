@@ -133,7 +133,7 @@ export const getSenderEmailForDepartment = (department?: string): string => {
  * Sends an email via Microsoft Graph API.
  *
  * Authentication: OAuth2 client credentials (app-level, not user-level).
- * Sending: Calls /users/{fromEmail}/sendMail — requires Mail.Send
+ * Sending: Calls /users/{fromEmail}/sendMail - requires Mail.Send
  *          application permission granted in Azure AD App Registration.
  *
  * The "from" address is resolved from the department mapping, so each
@@ -972,4 +972,4 @@ export const sendInquiryRejectionEmail = async (
 };
 
 // ─── STARTUP LOG ─────────────────────────────────────────────────────────────
-console.log("[MailService] Initialised — using Microsoft Graph API for all email delivery.");
+console.log("[MailService] Initialised - using Microsoft Graph API for all email delivery.");

@@ -218,7 +218,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         ${labelCell("GSTIN")}
         <td style="border:1px solid #c8cfe0;padding:9px 12px;font-size:11px;color:#1a1a2e;font-weight:600;">
           ${cp.gstDetails && cp.gstDetails.length > 0 
-            ? cp.gstDetails.map((g: any) => `${g.state ? g.state + ': ' : ''}${g.gstin || ''}`).filter(Boolean).join('<br/>') || '—' 
+            ? cp.gstDetails.map((g: any) => `${g.state ? g.state + ': ' : ''}${g.gstin || ''}`).filter(Boolean).join('<br/>') || '-' 
             : v(cp.gstin)}
         </td>
       </tr>

@@ -1117,21 +1117,21 @@ function CreateInquiryModal({
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Warehouse Type</label>
                                     <select value={rfqData.sectionA.warehouseType} onChange={(e) => setRfqA('warehouseType', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Open Yard", "Covered Warehouse", "Bonded Warehouse", "Temperature Controlled", "Cold Storage", "Hazardous Cargo Warehouse", "Container Yard (CY)", "Distribution Center", "FTWZ", "3PL Warehouse"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Purpose</label>
                                     <select value={rfqData.sectionA.purpose} onChange={(e) => setRfqA('purpose', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Export Packing", "Import Storage", "Domestic Dispatch", "Transit Storage", "Project Cargo", "Temporary Storage", "Long Term Storage", "Consolidation", "Deconsolidation"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Service Type</label>
                                     <select value={rfqData.sectionA.serviceType} onChange={(e) => setRfqA('serviceType', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Packing", "Labelling", "Warehousing", "Transportation", "Crating", "Palletization", "VCI Packaging", "Export Compliance", "End-to-End Logistics"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
@@ -1151,13 +1151,13 @@ function CreateInquiryModal({
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Unit</label>
                                     <select value={rfqData.sectionB.unit} onChange={(e) => setRfqB('unit', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Nos", "Boxes", "Crates", "Pallets", "Cartons", "Bags", "Drums", "Containers", "Sets", "MT"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <input type="number" min="0" placeholder="Gross Weight (KG)" value={rfqData.sectionB.grossWeight} onChange={(e) => setRfqB('grossWeight', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="Dimensions (L × W × H in mm)" value={rfqData.sectionB.dimensions} onChange={(e) => setRfqB('dimensions', e.target.value)} className={inputClass} />
-                                {/* Packing Material — multi-select chips */}
+                                {/* Packing Material - multi-select chips */}
                                 <div className="col-span-2">
                                     <label className="block text-xs text-muted-foreground mb-1">Packing Material Required</label>
                                     <div className="flex flex-wrap gap-1.5">
@@ -1185,7 +1185,7 @@ function CreateInquiryModal({
                                 </div>
                                 <input type="text" placeholder="UN Packaging Code (if applicable)" value={rfqData.sectionB.unPackagingCode} onChange={(e) => setRfqB('unPackagingCode', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="Export Destination (Country)" value={rfqData.sectionB.exportDestination} onChange={(e) => setRfqB('exportDestination', e.target.value)} className={inputClass} />
-                                {/* Special Packing Instructions — multi-select */}
+                                {/* Special Packing Instructions - multi-select */}
                                 <div className="col-span-2">
                                     <label className="block text-xs text-muted-foreground mb-1">Special Packing Instructions</label>
                                     <div className="flex flex-wrap gap-1.5">
@@ -1211,7 +1211,7 @@ function CreateInquiryModal({
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Label Type / Format</label>
                                     <select value={rfqData.sectionC.labelType} onChange={(e) => setRfqC('labelType', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Barcode Label", "QR Code Label", "Shipping Label", "Product Label", "Warning Label", "Hazard Label", "RFID Label", "Asset Tag", "Metal Tag", "Stencil Marking"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
@@ -1219,13 +1219,13 @@ function CreateInquiryModal({
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Label Material</label>
                                     <select value={rfqData.sectionC.labelMaterial} onChange={(e) => setRfqC('labelMaterial', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Paper", "Vinyl", "Polyester", "Metal", "PVC", "Reflective", "Waterproof Synthetic"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <input type="number" min="0" placeholder="Total No. of Labels" value={rfqData.sectionC.totalLabels} onChange={(e) => setRfqC('totalLabels', e.target.value)} className={inputClass} />
                                 <input type="number" min="0" placeholder="No. of Labels per Package" value={rfqData.sectionC.labelsPerPackage} onChange={(e) => setRfqC('labelsPerPackage', e.target.value)} className={inputClass} />
-                                {/* Colors — multi-select */}
+                                {/* Colors - multi-select */}
                                 <div className="col-span-2">
                                     <label className="block text-xs text-muted-foreground mb-1">Colors</label>
                                     <div className="flex flex-wrap gap-1.5">
@@ -1240,7 +1240,7 @@ function CreateInquiryModal({
                                         })}
                                     </div>
                                 </div>
-                                {/* Barcode Required — radio */}
+                                {/* Barcode Required - radio */}
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Barcode Required</label>
                                     <div className="flex gap-4 mt-2">
@@ -1252,7 +1252,7 @@ function CreateInquiryModal({
                                         ))}
                                     </div>
                                 </div>
-                                {/* Compliance Marks — multi-select */}
+                                {/* Compliance Marks - multi-select */}
                                 <div className="col-span-2">
                                     <label className="block text-xs text-muted-foreground mb-1">Compliance Marks</label>
                                     <div className="flex flex-wrap gap-1.5">
@@ -1279,26 +1279,26 @@ function CreateInquiryModal({
                                 <input type="number" min="0" placeholder="Total Volume (CBM)" value={rfqData.sectionD.totalVolume} onChange={(e) => setRfqD('totalVolume', e.target.value)} className={inputClass} />
                                 <input type="number" min="0" placeholder="Approx. Weight (MT)" value={rfqData.sectionD.approxWeight} onChange={(e) => setRfqD('approxWeight', e.target.value)} className={inputClass} />
                                 <input type="number" min="0" placeholder="No. of Packages" value={rfqData.sectionD.noOfPackages} onChange={(e) => setRfqD('noOfPackages', e.target.value)} className={inputClass} />
-                                {/* Storage Duration — from/to date range */}
+                                {/* Storage Duration - from/to date range */}
                                 <div>
-                                    <label className="block text-xs text-muted-foreground mb-1">Storage Duration — From</label>
+                                    <label className="block text-xs text-muted-foreground mb-1">Storage Duration - From</label>
                                     <input type="date" value={rfqData.sectionD.storageDurationFrom || ''} onChange={(e) => setRfqD('storageDurationFrom', e.target.value)} className={inputClass} />
                                 </div>
                                 <div>
-                                    <label className="block text-xs text-muted-foreground mb-1">Storage Duration — To</label>
+                                    <label className="block text-xs text-muted-foreground mb-1">Storage Duration - To</label>
                                     <input type="date" value={rfqData.sectionD.storageDurationTo || ''} onChange={(e) => setRfqD('storageDurationTo', e.target.value)} className={inputClass} />
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Cargo Nature</label>
                                     <select value={rfqData.sectionD.cargoNature} onChange={(e) => setRfqD('cargoNature', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["General Cargo", "Fragile", "Hazardous", "Heavy Lift", "ODC", "Perishable", "High Value", "Chemical", "Engineering Equipment"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Temperature Requirement</label>
                                     <select value={rfqData.sectionD.temperatureRequirement} onChange={(e) => setRfqD('temperatureRequirement', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Ambient", "Air Conditioned", "Cold Storage (2–8°C)", "Frozen (-20°C)", "Controlled Humidity"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
@@ -1330,25 +1330,25 @@ function CreateInquiryModal({
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Direction</label>
                                     <select value={airData.sectionA.direction} onChange={(e) => setAirA('direction', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Export", "Import", "Cross Trade", "Domestic Air Cargo"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Service Type</label>
                                     <select value={airData.sectionA.serviceType} onChange={(e) => setAirA('serviceType', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Airport to Airport", "Door to Airport", "Airport to Door", "Door to Door", "Express", "Consolidation", "Charter Service"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Service Level</label>
                                     <select value={airData.sectionA.serviceLevel} onChange={(e) => setAirA('serviceLevel', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Standard", "Express", "Priority", "Deferred", "Next Flight Out (NFO)"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
-                                {/* Preferred Airline — searchable datalist */}
+                                {/* Preferred Airline - searchable datalist */}
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Preferred Airline</label>
                                     <input type="text" list="admin-airline-list"
@@ -1362,7 +1362,7 @@ function CreateInquiryModal({
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">AWB Prefix</label>
                                     <select value={airData.sectionA.awbPrefix} onChange={(e) => setAirA('awbPrefix', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["098 – Air India", "157 – Qatar Airways", "176 – Emirates", "020 – Lufthansa", "160 – Cathay Pacific", "Others"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
@@ -1388,7 +1388,7 @@ function CreateInquiryModal({
                         <div>
                             <h3 className="mb-3 border-b border-border pb-2 text-section text-foreground">B. AIR FREIGHT CARGO DETAILS</h3>
                             <div className="grid grid-cols-2 gap-3">
-                                {/* Commodity — searchable datalist */}
+                                {/* Commodity - searchable datalist */}
                                 <div className="col-span-2">
                                     <label className="block text-xs text-muted-foreground mb-1">Commodity Description</label>
                                     <input type="text" list="commodity-list"
@@ -1407,28 +1407,28 @@ function CreateInquiryModal({
                                     onChange={(e) => setAirB('largestPiece', e.target.value)} className={inputClass} />
                                 <input type="number" min="0" step="0.001" placeholder="Total Volume (CBM)" value={airData.sectionB.totalVolume}
                                     onChange={(e) => setAirB('totalVolume', e.target.value)} className={inputClass} />
-                                <input type="number" min="0" step="0.01" placeholder="Chargeable Weight (KG) — auto or manual" value={airData.sectionB.chargeableWeight}
+                                <input type="number" min="0" step="0.01" placeholder="Chargeable Weight (KG) - auto or manual" value={airData.sectionB.chargeableWeight}
                                     onChange={(e) => setAirB('chargeableWeight', e.target.value)} className={inputClass} />
                                 <input type="text" placeholder="Dimensions (L × W × H cm)" value={airData.sectionB.dimensions}
                                     onChange={(e) => setAirB('dimensions', e.target.value)} className={inputClass} />
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Unit Basis</label>
                                     <select value={airData.sectionB.unitBasis || ''} onChange={(e) => setAirB('unitBasis', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Per KG", "Per Shipment", "Per AWB", "Per Package", "Lump Sum"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Cargo Nature</label>
                                     <select value={airData.sectionB.cargoNature} onChange={(e) => setAirB('cargoNature', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["General Cargo", "Dangerous Goods (DG)", "Perishable", "Valuable Cargo", "Live Animals", "Heavy Lift", "Oversized Cargo", "Temperature Sensitive"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">DG Classification</label>
                                     <select value={airData.sectionB.dgClassification} onChange={(e) => setAirB('dgClassification', e.target.value)} className={inputClass}>
-                                        <option value="">— Select (if applicable) —</option>
+                                        <option value="">- Select (if applicable) -</option>
                                         {["Not Applicable", "Class 1 – Explosives", "Class 2 – Gases", "Class 3 – Flammable Liquids", "Class 4 – Flammable Solids", "Class 5 – Oxidizers", "Class 6 – Toxic / Infectious", "Class 7 – Radioactive", "Class 8 – Corrosives", "Class 9 – Miscellaneous"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
@@ -1502,7 +1502,7 @@ function CreateInquiryModal({
                                 <div>
                                     <label className="block text-xs text-muted-foreground mb-1">Transit Time</label>
                                     <select value={airData.sectionC.transitTime || ''} onChange={(e) => setAirC('transitTime', e.target.value)} className={inputClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["Same Day", "1 Day", "2–3 Days", "4–7 Days", "Flexible"].map(o => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 </div>
@@ -1555,13 +1555,13 @@ function CreateInquiryModal({
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   VIEW SUBMISSION MODAL — renders the full vendor-submitted form read-only
+   VIEW SUBMISSION MODAL - renders the full vendor-submitted form read-only
    ═══════════════════════════════════════════════════════════════════════════ */
 const SField: React.FC<{ label: string; value?: any; wide?: boolean }> = ({ label, value, wide }) => (
     <div className={wide ? "col-span-2 md:col-span-4" : ""}>
         <p className="text-caption text-muted-foreground mb-0.5">{label}</p>
         <p className="text-sm text-foreground font-medium break-words">
-            {Array.isArray(value) ? value.join(", ") || "—" : (value ?? "—") === "" ? "—" : String(value ?? "—")}
+            {Array.isArray(value) ? value.join(", ") || "-" : (value ?? "-") === "" ? "-" : String(value ?? "-")}
         </p>
     </div>
 );
@@ -1605,12 +1605,12 @@ const ChargeTable: React.FC<{ title: string; charges: any; heads: { sno: number;
                                 <tr key={h.sno} className={idx % 2 === 0 ? "bg-card" : "bg-muted"}>
                                     <td className="px-3 py-1.5 text-muted-foreground/70">{h.sno}</td>
                                     <td className="px-3 py-1.5 font-medium text-foreground">{h.name}</td>
-                                    {extraCols.map(c => <td key={c} className="px-3 py-1.5 text-muted-foreground">{row[c.toLowerCase().replace(/ /g, '')] || row[c] || "—"}</td>)}
-                                    <td className="px-3 py-1.5 text-muted-foreground">{row.currency || "—"}</td>
-                                    <td className="px-3 py-1.5 text-muted-foreground">{row.rateUsd || row.rate || "—"}</td>
-                                    <td className="px-3 py-1.5 text-muted-foreground">{row.rateInr || "—"}</td>
-                                    <td className="px-3 py-1.5 text-muted-foreground">{row.amount || "—"}</td>
-                                    <td className="px-3 py-1.5 text-muted-foreground italic">{row.remarks || "—"}</td>
+                                    {extraCols.map(c => <td key={c} className="px-3 py-1.5 text-muted-foreground">{row[c.toLowerCase().replace(/ /g, '')] || row[c] || "-"}</td>)}
+                                    <td className="px-3 py-1.5 text-muted-foreground">{row.currency || "-"}</td>
+                                    <td className="px-3 py-1.5 text-muted-foreground">{row.rateUsd || row.rate || "-"}</td>
+                                    <td className="px-3 py-1.5 text-muted-foreground">{row.rateInr || "-"}</td>
+                                    <td className="px-3 py-1.5 text-muted-foreground">{row.amount || "-"}</td>
+                                    <td className="px-3 py-1.5 text-muted-foreground italic">{row.remarks || "-"}</td>
                                 </tr>
                             );
                         })}
@@ -1618,10 +1618,10 @@ const ChargeTable: React.FC<{ title: string; charges: any; heads: { sno: number;
                         {(charges.totalUsd || charges.totalInr || charges.totalAmount) && (
                             <tr className="bg-muted text-foreground">
                                 <td className="px-3 py-2" colSpan={2 + extraCols.length}>TOTAL</td>
-                                <td className="px-3 py-2">{charges.totalCurrency || "—"}</td>
-                                <td className="px-3 py-2">{charges.totalUsd || "—"}</td>
-                                <td className="px-3 py-2">{charges.totalInr || "—"}</td>
-                                <td className="px-3 py-2">{charges.totalAmount || "—"}</td>
+                                <td className="px-3 py-2">{charges.totalCurrency || "-"}</td>
+                                <td className="px-3 py-2">{charges.totalUsd || "-"}</td>
+                                <td className="px-3 py-2">{charges.totalInr || "-"}</td>
+                                <td className="px-3 py-2">{charges.totalAmount || "-"}</td>
                                 <td className="px-3 py-2"></td>
                             </tr>
                         )}
@@ -1672,20 +1672,20 @@ const OceanChargeTable: React.FC<{ charges: any }> = ({ charges }) => {
                                 <tr key={h.sno} className={idx % 2 === 0 ? "bg-card" : "bg-muted"}>
                                     <td className="px-3 py-1.5 text-muted-foreground/70">{h.sno}</td>
                                     <td className="px-3 py-1.5 font-medium text-foreground">{h.name}</td>
-                                    <td className="px-3 py-1.5">{row.currency || "—"}</td>
-                                    <td className="px-3 py-1.5 font-semibold">{row.rate || "—"}</td>
-                                    <td className="px-3 py-1.5">{row.containerType || "—"}</td>
-                                    <td className="px-3 py-1.5">{row.perUnit || "—"}</td>
-                                    <td className="px-3 py-1.5">{row.validity || "—"}</td>
-                                    <td className="px-3 py-1.5 italic text-muted-foreground">{row.remarks || "—"}</td>
+                                    <td className="px-3 py-1.5">{row.currency || "-"}</td>
+                                    <td className="px-3 py-1.5 font-semibold">{row.rate || "-"}</td>
+                                    <td className="px-3 py-1.5">{row.containerType || "-"}</td>
+                                    <td className="px-3 py-1.5">{row.perUnit || "-"}</td>
+                                    <td className="px-3 py-1.5">{row.validity || "-"}</td>
+                                    <td className="px-3 py-1.5 italic text-muted-foreground">{row.remarks || "-"}</td>
                                 </tr>
                             );
                         })}
                         {(charges.totalRate || charges.totalCurrency) && (
                             <tr className="bg-muted text-foreground">
                                 <td className="px-3 py-2" colSpan={2}>TOTAL ESTIMATED COST</td>
-                                <td className="px-3 py-2">{charges.totalCurrency || "—"}</td>
-                                <td className="px-3 py-2">{charges.totalRate || "—"}</td>
+                                <td className="px-3 py-2">{charges.totalCurrency || "-"}</td>
+                                <td className="px-3 py-2">{charges.totalRate || "-"}</td>
                                 <td className="px-3 py-2" colSpan={4}></td>
                             </tr>
                         )}
@@ -1720,10 +1720,10 @@ const PLChargeTable: React.FC<{ title: string; charges: any; heads: { sno: numbe
                                 <tr key={h.sno} className={idx % 2 === 0 ? "bg-card" : "bg-muted"}>
                                     <td className="px-3 py-1.5 text-muted-foreground/70">{h.sno}</td>
                                     <td className="px-3 py-1.5 font-medium text-foreground">{h.name}</td>
-                                    <td className="px-3 py-1.5">{row.unit || "—"}</td>
-                                    <td className="px-3 py-1.5 font-semibold">{row.rate || "—"}</td>
-                                    <td className="px-3 py-1.5">{row.qty || row.duration || "—"}</td>
-                                    <td className="px-3 py-1.5 font-semibold">{row.amount || "—"}</td>
+                                    <td className="px-3 py-1.5">{row.unit || "-"}</td>
+                                    <td className="px-3 py-1.5 font-semibold">{row.rate || "-"}</td>
+                                    <td className="px-3 py-1.5">{row.qty || row.duration || "-"}</td>
+                                    <td className="px-3 py-1.5 font-semibold">{row.amount || "-"}</td>
                                 </tr>
                             );
                         })}
@@ -1808,7 +1808,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                 {/* ── Header ── */}
                 <div className="bg-primary text-primary-foreground rounded-t-card px-6 py-4 flex items-center justify-between">
                     <div>
-                        <h2 className="text-lg font-bold">Vendor Submission — {inq.referenceNumber || "—"}</h2>
+                        <h2 className="text-lg font-bold">Vendor Submission - {inq.referenceNumber || "-"}</h2>
                         <p className="text-xs opacity-70 mt-0.5">
                             {formType === "OCEAN_FREIGHT" ? "Ocean Freight Inquiry" : formType === "AIR_FREIGHT" ? "Air Freight Inquiry" : "Packing, Labelling & Warehouse RFQ"}
                         </p>
@@ -1827,7 +1827,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                     {/* ── Meta strip ── */}
                     <div className="flex flex-wrap gap-6 bg-muted rounded-field px-4 py-3 mb-4 text-sm">
                         <div><span className="text-caption text-muted-foreground">Vendor</span><p className="font-semibold text-foreground">{submission.vendorEmail}</p></div>
-                        <div><span className="text-caption text-muted-foreground">Submitted</span><p className="font-semibold text-foreground">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}</p></div>
+                        <div><span className="text-caption text-muted-foreground">Submitted</span><p className="font-semibold text-foreground">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "-"}</p></div>
                         {submission.reviewedBy && <div><span className="text-caption text-muted-foreground">Reviewed By</span><p className="font-semibold text-foreground">{submission.reviewedBy}</p></div>}
                         {submission.remarks && <div><span className="text-caption text-muted-foreground">Remarks</span><p className="font-semibold text-warn">{submission.remarks}</p></div>}
                     </div>
@@ -1854,7 +1854,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                             <SField label="Purpose" value={sA.purpose} />
                             <SField label="Shipment Reference" value={sA.shipmentReference} />
                         </>}
-                        <SField label="Validity Required Till" value={sA.validityRequiredTill ? new Date(sA.validityRequiredTill).toLocaleDateString("en-GB") : "—"} />
+                        <SField label="Validity Required Till" value={sA.validityRequiredTill ? new Date(sA.validityRequiredTill).toLocaleDateString("en-GB") : "-"} />
                     </SSection>
 
                     {/* Section B */}
@@ -1909,8 +1909,8 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                             <SField label="Airport of Destination" value={sC.airportOfDestination} />
                             <SField label="Place of Receipt" value={sC.placeOfReceipt} />
                             <SField label="Place of Delivery" value={sC.placeOfDelivery} />
-                            <SField label="Preferred Flight Date" value={sC.preferredFlightDate ? new Date(sC.preferredFlightDate).toLocaleDateString("en-GB") : "—"} />
-                            <SField label="Required Delivery Date" value={sC.requiredDeliveryDate ? new Date(sC.requiredDeliveryDate).toLocaleDateString("en-GB") : "—"} />
+                            <SField label="Preferred Flight Date" value={sC.preferredFlightDate ? new Date(sC.preferredFlightDate).toLocaleDateString("en-GB") : "-"} />
+                            <SField label="Required Delivery Date" value={sC.requiredDeliveryDate ? new Date(sC.requiredDeliveryDate).toLocaleDateString("en-GB") : "-"} />
                             <SField label="Connections" value={sC.connections} />
                             <SField label="Transit Time" value={sC.transitTime} />
                         </>}
@@ -1933,8 +1933,8 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                             <SField label="Volume (CBM)" value={sD_inq.totalVolume} />
                             <SField label="Approx. Weight (MT)" value={sD_inq.approxWeight} />
                             <SField label="No. of Packages" value={sD_inq.noOfPackages} />
-                            <SField label="Storage From" value={sD_inq.storageDurationFrom ? new Date(sD_inq.storageDurationFrom).toLocaleDateString("en-GB") : "—"} />
-                            <SField label="Storage To" value={sD_inq.storageDurationTo ? new Date(sD_inq.storageDurationTo).toLocaleDateString("en-GB") : "—"} />
+                            <SField label="Storage From" value={sD_inq.storageDurationFrom ? new Date(sD_inq.storageDurationFrom).toLocaleDateString("en-GB") : "-"} />
+                            <SField label="Storage To" value={sD_inq.storageDurationTo ? new Date(sD_inq.storageDurationTo).toLocaleDateString("en-GB") : "-"} />
                             <SField label="Cargo Nature" value={sD_inq.cargoNature} />
                             <SField label="Temperature" value={sD_inq.temperatureRequirement} />
                             <SField label="Stacking Allowed" value={sD_inq.stackingAllowed} />
@@ -1943,10 +1943,10 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
 
                     {/* ════════ VENDOR-FILLED SECTIONS ════════ */}
 
-                    {/* Ocean Freight — D Rate Quotation table */}
+                    {/* Ocean Freight - D Rate Quotation table */}
                     {formType === "OCEAN_FREIGHT" && <OceanChargeTable charges={sD.charges} />}
 
-                    {/* Ocean Freight — E Transit & Schedule */}
+                    {/* Ocean Freight - E Transit & Schedule */}
                     {formType === "OCEAN_FREIGHT" && (
                         <SSection title="E. Transit & Schedule (Vendor-Filled)">
                             <SField label="Vessel / Voyage" value={sE.vesselName} wide />
@@ -1963,7 +1963,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* Ocean Freight — F Terms */}
+                    {/* Ocean Freight - F Terms */}
                     {formType === "OCEAN_FREIGHT" && (
                         <SSection title="F. Terms & Conditions (Vendor-Filled)">
                             <SField label="Rate Validity" value={sF.rateValidity} />
@@ -1974,7 +1974,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* Ocean Freight — G Forwarder Details */}
+                    {/* Ocean Freight - G Forwarder Details */}
                     {formType === "OCEAN_FREIGHT" && (
                         <SSection title="G. Freight Forwarder / NVOCC Details (Vendor-Filled)">
                             <SField label="Company" value={sG.companyName} />
@@ -1987,12 +1987,12 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* Air Freight — D Rate Quotation table */}
+                    {/* Air Freight - D Rate Quotation table */}
                     {formType === "AIR_FREIGHT" && (
                         <ChargeTable title="D. Air Freight Rate Quotation (Vendor-Filled)" charges={sD.charges} heads={AIR_CHARGES} />
                     )}
 
-                    {/* Air Freight — E Flight & Schedule */}
+                    {/* Air Freight - E Flight & Schedule */}
                     {formType === "AIR_FREIGHT" && (
                         <SSection title="E. Flight & Schedule Details (Vendor-Filled)">
                             <SField label="Airline / Flight No." value={sE.airlineFlightNo} wide />
@@ -2007,7 +2007,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* Air Freight — F Agent Details */}
+                    {/* Air Freight - F Agent Details */}
                     {formType === "AIR_FREIGHT" && (
                         <SSection title="F. Air Freight Agent Details (Vendor-Filled)">
                             <SField label="Company" value={sF.companyName} />
@@ -2025,7 +2025,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* Air Freight — G Terms */}
+                    {/* Air Freight - G Terms */}
                     {formType === "AIR_FREIGHT" && (
                         <SSection title="G. Terms & Conditions (Vendor-Filled)">
                             <SField label="Rate Validity" value={sG.rateValidity} />
@@ -2036,7 +2036,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* PL & WH — E Warehouse Facility */}
+                    {/* PL & WH - E Warehouse Facility */}
                     {formType === "PACKING_LABELLING_WH_RFQ" && (
                         <SSection title="E. Warehouse Facility Details (Vendor-Filled)">
                             <SField label="Warehouse Name & Address" value={sE.warehouseNameAddress} wide />
@@ -2054,7 +2054,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* PL & WH — F1 & F2 Charge Tables */}
+                    {/* PL & WH - F1 & F2 Charge Tables */}
                     {formType === "PACKING_LABELLING_WH_RFQ" && (
                         <>
                             <PLChargeTable title="F1. Packing & Labelling Charges (Vendor-Filled)" charges={sF1} heads={PL_CHARGES} />
@@ -2062,7 +2062,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </>
                     )}
 
-                    {/* PL & WH — G Vendor Details */}
+                    {/* PL & WH - G Vendor Details */}
                     {formType === "PACKING_LABELLING_WH_RFQ" && (
                         <SSection title="G. Vendor / Warehouse Details (Vendor-Filled)">
                             <SField label="Vendor Name" value={sG.vendorName} />
@@ -2081,7 +2081,7 @@ function ViewSubmissionModal({ submission, onClose, onApprove, onReject, onPrint
                         </SSection>
                     )}
 
-                    {/* Section H — Approval & Authorization (all forms) */}
+                    {/* Section H - Approval & Authorization (all forms) */}
                     {(sH.requestedByName || sH.checkedByName || sH.approvedByName) && (
                         <SSection title="H. Approval & Authorization (Vendor-Filled)">
                             <SField label="Requested By" value={sH.requestedByName} />
@@ -2515,16 +2515,16 @@ function InquiryDashboardSection() {
                                         <tbody>
                                             {submissions.map((submission, idx) => (
                                                 <tr key={submission.id} className={`border-b hover:bg-muted ${idx % 2 === 0 ? 'bg-card' : 'bg-muted'}`}>
-                                                    <td className="px-4 py-3 font-semibold text-primary whitespace-nowrap">{submission.inquiry?.referenceNumber || "—"}</td>
+                                                    <td className="px-4 py-3 font-semibold text-primary whitespace-nowrap">{submission.inquiry?.referenceNumber || "-"}</td>
                                                     <td className="px-4 py-3 text-foreground">{submission.vendorEmail}</td>
                                                     <td className="px-4 py-3">
                                                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${submission.status === "APPROVED" ? "bg-good-soft text-good" : submission.status === "REJECTED" ? "bg-crit-soft text-crit" : "bg-primary/10 text-primary"}`}>
                                                             {submission.status}
                                                         </span>
                                                     </td>
-                                                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "—"}</td>
-                                                    <td className="px-4 py-3 text-muted-foreground">{submission.reviewedBy || "—"}</td>
-                                                    <td className="px-4 py-3 text-muted-foreground text-xs">{submission.remarks || "—"}</td>
+                                                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString("en-GB") : "-"}</td>
+                                                    <td className="px-4 py-3 text-muted-foreground">{submission.reviewedBy || "-"}</td>
+                                                    <td className="px-4 py-3 text-muted-foreground text-xs">{submission.remarks || "-"}</td>
                                                     <td className="px-4 py-3">
                                                         <div className="flex items-center gap-2">
                                                             <button

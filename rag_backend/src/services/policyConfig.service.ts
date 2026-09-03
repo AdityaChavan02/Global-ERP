@@ -48,7 +48,7 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // confirmed with HR 2026-08-20: every red day counts, no late-vs-short-hours split
     "attendance.late_escalation.counts_all_red_days": true,
     "statutory.esi_wage_ceiling_monthly": 21000,
-    // CTC breakup formula (HRMS spec 5.3) — ported from the existing
+    // CTC breakup formula (HRMS spec 5.3) - ported from the existing
     // frontend ctcCalculator.ts so the new backend Salary Structure agrees
     // with the figures HR already sees in Pay Slip Generation, rather than
     // introducing a second, different formula.
@@ -89,7 +89,7 @@ export class PolicyConfigService {
         try {
             await prisma.policyConfig.create({ data: { key, value: defaultValue as any } });
         } catch (error: any) {
-            // Race: another request seeded it first — fine, just re-read.
+            // Race: another request seeded it first - fine, just re-read.
             if (error?.code !== "P2002") throw error;
         }
         return defaultValue as T;

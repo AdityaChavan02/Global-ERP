@@ -529,7 +529,7 @@ export default function FinanceDashboard() {
                     <div className="flex flex-wrap items-center justify-between mb-4 gap-2">
                       <div>
                         <h3 className="text-label text-foreground">
-                          Reimbursable Trend —{" "}
+                          Reimbursable Trend -{" "}
                           {trendTimeframe === "12M"
                             ? "Last 12 Months"
                             : trendTimeframe === "6M"
@@ -592,7 +592,7 @@ export default function FinanceDashboard() {
                         return (
                           <span>
                             Monthly Claim Range: ₹
-                            {Math.min(...list.map((d) => d.amount)).toLocaleString("en-IN")} — ₹
+                            {Math.min(...list.map((d) => d.amount)).toLocaleString("en-IN")} - ₹
                             {Math.max(...list.map((d) => d.amount)).toLocaleString("en-IN")}
                           </span>
                         );
@@ -962,7 +962,7 @@ export default function FinanceDashboard() {
                 {selectedEmpObj && (
                   <div className="bg-good-soft border border-good/20 text-good px-3 py-2 rounded-field text-caption font-semibold flex items-center justify-between mt-1">
                     <span>
-                      ✓ Linked Master Employee: <strong>{selectedEmpObj.employeeName}</strong> ({selectedEmpObj.employeeCode}) —{" "}
+                      ✓ Linked Master Employee: <strong>{selectedEmpObj.employeeName}</strong> ({selectedEmpObj.employeeCode}) -{" "}
                       {selectedEmpObj.department}
                     </span>
                   </div>

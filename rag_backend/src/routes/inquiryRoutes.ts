@@ -17,7 +17,7 @@ const isEXIM = (req: AuthRequest, res: Response, next: NextFunction) => {
   next();
 };
 
-// EXIM Routes (Protected — auth first, then department check)
+// EXIM Routes (Protected - auth first, then department check)
 router.post("/inquiry", authMiddleware, isEXIM, attachRlsDb, inquiryController.createInquiry);
 router.get("/inquiry", authMiddleware, isEXIM, attachRlsDb, inquiryController.listInquiries);
 router.post("/inquiry/send", authMiddleware, isEXIM, attachRlsDb, inquiryController.sendInquiry);

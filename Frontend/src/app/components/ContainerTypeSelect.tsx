@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 
-/* ——— Container master data ————————————————————————————————————————————————— */
+/* --- Container master data ------------------------------------------------- */
 
 export interface ContainerSpec {
   type: string;   // display name, e.g. "20' Standard"
@@ -14,32 +14,32 @@ export interface ContainerSpec {
 }
 
 export const CONTAINER_SPECS: ContainerSpec[] = [
-  // — Standard Dry
+  // - Standard Dry
   { type: "20' Standard", dims: "589 × 234 × 238 cm", capacity: "26-33 CBM", maxPayload: "~28,200 kg", bestFor: "Dense cargo, general goods, LCL, storage", category: "Dry", group: "Standard Dry Containers" },
   { type: "40' Standard", dims: "1,200 × 234 × 238 cm", capacity: "56-67 CBM", maxPayload: "~28,800 kg", bestFor: "Electronics, furniture, general cargo", category: "Dry", group: "Standard Dry Containers" },
   { type: "40' HC (High Cube)", dims: "1,200 × 234 × 269 cm", capacity: "68-76 CBM", maxPayload: "~28,560 kg", bestFor: "Voluminous/light cargo, furniture, e-commerce", category: "Dry", group: "Standard Dry Containers" },
   { type: "45' HC (High Cube)", dims: "1,251 × 245 × 269 cm", capacity: "72-86 CBM", maxPayload: "~27,600 kg", bestFor: "High-volume cargo on specific trade lanes", category: "Dry", group: "Standard Dry Containers" },
   { type: "10' Standard", dims: "294 × 234 × 238 cm", capacity: "~14 CBM", maxPayload: "~10,000 kg", bestFor: "Small shipments, storage, LCL", category: "Dry", group: "Standard Dry Containers" },
-  // — Reefer
+  // - Reefer
   { type: "20' Reefer", dims: "538 × 228 × 218 cm", capacity: "~28 CBM", maxPayload: "~27,400 kg", bestFor: "Meat, fish, dairy, pharmaceuticals, flowers", category: "Reefer", group: "Reefer (Refrigerated) Containers" },
   { type: "40' Reefer", dims: "1,145 × 228 × 218 cm", capacity: "~60 CBM", maxPayload: "~27,700 kg", bestFor: "Fresh produce, frozen goods, chemicals", category: "Reefer", group: "Reefer (Refrigerated) Containers" },
   { type: "40' Reefer HC", dims: "1,145 × 228 × 249 cm", capacity: "~67 CBM", maxPayload: "~29,000 kg", bestFor: "Large palletised chilled/frozen cargo", category: "Reefer", group: "Reefer (Refrigerated) Containers" },
-  // — Open Top
+  // - Open Top
   { type: "20' Open Top", dims: "589 × 234 × 238 cm", capacity: "~32 CBM", maxPayload: "~28,200 kg", bestFor: "Tall machinery, steel coils, glass, timber", category: "Open Top", group: "Open-Top Containers" },
   { type: "40' Open Top", dims: "1,200 × 234 × 238 cm", capacity: "~66 CBM", maxPayload: "~26,500 kg", bestFor: "Oversized cargo loaded by crane from above", category: "Open Top", group: "Open-Top Containers" },
-  // — Flat Rack
+  // - Flat Rack
   { type: "20' Flat Rack", dims: "568 × 224 × 213 cm (deck)", capacity: "N/A (deck)", maxPayload: "~30,000 kg", bestFor: "Heavy machinery, pipes, boats, vehicles", category: "Flat Rack", group: "Flat Rack Containers" },
   { type: "40' Flat Rack", dims: "1,185 × 230 × 197 cm (deck)", capacity: "N/A (deck)", maxPayload: "~40,000–52,500 kg", bestFor: "Construction equipment, over-width cargo", category: "Flat Rack", group: "Flat Rack Containers" },
-  // — Tank
+  // - Tank
   { type: "20' Tank", dims: "Cylindrical inside ISO frame", capacity: "~24,000 L", maxPayload: "~26,000 kg", bestFor: "Chemicals, fuels, food-grade liquids, gases", category: "Tank", group: "Tank Containers" },
-  // — Specialised
+  // - Specialised
   { type: "20' / 40' Side Opening", dims: "Same as standard dry", capacity: "Same as dry", maxPayload: "Same as dry", bestFor: "Side-loading, retail, project cargo", category: "Special", group: "Specialised Containers" },
-  { type: "Ventilated (20')", dims: "~589 × 234 × 238 cm", capacity: "~26 CBM", maxPayload: "~28,000 kg", bestFor: "Coffee, cocoa, avocados — moisture-sensitive cargo", category: "Special", group: "Specialised Containers" },
+  { type: "Ventilated (20')", dims: "~589 × 234 × 238 cm", capacity: "~26 CBM", maxPayload: "~28,000 kg", bestFor: "Coffee, cocoa, avocados - moisture-sensitive cargo", category: "Special", group: "Specialised Containers" },
   { type: "Bulk / Powder (20')", dims: "~589 × 234 × 238 cm", capacity: "~32 CBM", maxPayload: "~27,000 kg", bestFor: "Grain, rice, flour, cement, mineral powder", category: "Special", group: "Specialised Containers" },
   { type: "Car / Vehicle Carrier", dims: "Varies (internal ramps)", capacity: "2-4 cars", maxPayload: "~27,000 kg", bestFor: "Automobiles, motorcycles", category: "Special", group: "Specialised Containers" },
 ];
 
-/* ——— Category badge colours ————————————————————————————————————————————— */
+/* --- Category badge colours --------------------------------------------- */
 const BADGE: Record<string, string> = {
   "Dry": "bg-sky-100 text-sky-700 border-sky-200",
   "Reefer": "bg-teal-100 text-teal-700 border-teal-200",
@@ -49,12 +49,12 @@ const BADGE: Record<string, string> = {
   "Special": "bg-rose-100 text-rose-700 border-rose-200",
 };
 
-/* ——— Helpers ————————————————————————————————————————————————————————————— */
+/* --- Helpers ------------------------------------------------------------- */
 const groups = Array.from(new Set(CONTAINER_SPECS.map((s) => s.group)));
 
 /*
  * ═══════════════════════════════════════════════════════════════════════════
- *   COMPONENT  —  used INSIDE a table cell (compact trigger)
+ *   COMPONENT  -  used INSIDE a table cell (compact trigger)
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -143,7 +143,7 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
     setOpen(false);
   };
 
-  /* — Disabled view — */
+  /* - Disabled view - */
   if (disabled) {
     return (
       <input
@@ -158,7 +158,7 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
   return (
     <div ref={ref} className="relative">
 
-      {/* — Trigger — */}
+      {/* - Trigger - */}
       <button
         ref={triggerRef}
         type="button"
@@ -199,7 +199,7 @@ export const ContainerTypeSelect: React.FC<ContainerTypeSelectProps> = ({
         </svg>
       </button>
 
-      {/* — Dropdown panel — */}
+      {/* - Dropdown panel - */}
       {open && typeof document !== "undefined" && createPortal(
         <div
           ref={panelRef}

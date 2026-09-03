@@ -266,7 +266,7 @@ export const getExitCase = async (req: AuthRequest, res: Response) => {
   }
 };
 
-/** PUT /api/exit/case/:empNo  — upsert; body may carry any subset of the slices/scalars. */
+/** PUT /api/exit/case/:empNo  - upsert; body may carry any subset of the slices/scalars. */
 export const upsertExitCase = async (req: AuthRequest, res: Response) => {
   const db = req.db ?? prisma;
   try {

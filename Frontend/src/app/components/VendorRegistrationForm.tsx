@@ -191,7 +191,7 @@ export default function VendorRegistrationForm({
     if (diffDays < 0) return null;
     if (diffDays === 0) return { type: "urgent" as const, text: `Submission deadline is TODAY (${formatted}). Submit before midnight.` };
     if (diffDays === 1) return { type: "urgent" as const, text: `Submission deadline is TOMORROW (${formatted}). Please submit today.` };
-    if (diffDays <= 3) return { type: "warning" as const, text: `Deadline in ${diffDays} days — ${formatted}. Please submit soon.` };
+    if (diffDays <= 3) return { type: "warning" as const, text: `Deadline in ${diffDays} days - ${formatted}. Please submit soon.` };
     if (diffDays <= 7) return { type: "info" as const, text: `Submission deadline: ${formatted} (${diffDays} days remaining).` };
     return null;
   })();
@@ -776,7 +776,7 @@ export default function VendorRegistrationForm({
                         setExperience(updated);
                       }}
                       className="w-full px-2.5 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/90 bg-card placeholder:text-muted-foreground/70"
-                      placeholder="—" />
+                      placeholder="-" />
                   </td>
                 ))}
               </tr>
@@ -832,7 +832,7 @@ export default function VendorRegistrationForm({
                       setFinancial(updated);
                     }}
                     className="w-full px-2 py-1.5 border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary bg-card">
-                    <option value="">—</option>
+                    <option value="">-</option>
                     <option>Yes</option>
                     <option>No</option>
                   </select>
@@ -847,7 +847,7 @@ export default function VendorRegistrationForm({
 
   const renderTechnical = () => (
     <>
-      <SectionHead letter="T" title="Technical capability" desc="For civil vendors — list key equipment on your rolls." accent="#3d3d9e" />
+      <SectionHead letter="T" title="Technical capability" desc="For civil vendors - list key equipment on your rolls." accent="#3d3d9e" />
 
       {/* Equipment */}
       <SubHead title="Equipment list" />
@@ -1016,7 +1016,7 @@ export default function VendorRegistrationForm({
           <Check className="w-4 h-4" />
         </div>
         <div>
-          <p className="text-caption font-semibold mb-1" style={{ color: "#078b35" }}>Step 1 — Download the NDA</p>
+          <p className="text-caption font-semibold mb-1" style={{ color: "#078b35" }}>Step 1 - Download the NDA</p>
           <p className="text-xs mb-3" style={{ color: "#2f8f55" }}>Click below to download the NDA as a PDF document.</p>
           <button
             type="button"
@@ -1047,7 +1047,7 @@ export default function VendorRegistrationForm({
       <div className="flex items-start gap-4 p-4 rounded-xl border border-amber-200 bg-amber-50 mb-3">
         <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-amber-500 text-primary-foreground text-caption font-semibold">2</div>
         <div>
-          <p className="text-caption font-semibold text-amber-800 mb-1">Step 2 — Print, sign &amp; scan</p>
+          <p className="text-caption font-semibold text-amber-800 mb-1">Step 2 - Print, sign &amp; scan</p>
           <p className="text-xs text-amber-700">Print the PDF · Sign on the signature page · Scan back to PDF or image.</p>
         </div>
       </div>
@@ -1057,7 +1057,7 @@ export default function VendorRegistrationForm({
         <div className="flex items-start gap-4">
           <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border border-border bg-muted text-caption font-semibold text-muted-foreground">3</div>
           <div>
-            <p className="text-caption font-semibold text-foreground mb-0.5">Step 3 — Upload signed NDA</p>
+            <p className="text-caption font-semibold text-foreground mb-0.5">Step 3 - Upload signed NDA</p>
             <p className="text-xs text-muted-foreground">Accepted: PDF, JPG, PNG · Max size: 10 MB</p>
           </div>
         </div>

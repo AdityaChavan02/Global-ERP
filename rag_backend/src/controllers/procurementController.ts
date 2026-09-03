@@ -241,13 +241,13 @@ export const saveDraftRegistration = async (req: Request, res: Response) => {
       // Terminal statuses that cannot be modified (but SUBMITTED is OK if auto-submitted)
       const terminalStatuses = ["APPROVED", "REJECTED", "EXPIRED", "BLACKLISTED"];
       if (terminalStatuses.includes(existing.status)) {
-        console.log(`🚫 Draft save blocked — registration ${requestId} is in terminal status: ${existing.status}`);
+        console.log(`🚫 Draft save blocked - registration ${requestId} is in terminal status: ${existing.status}`);
         return res.status(403).json({ success: false, message: `Cannot modify registration in ${existing.status} status.` });
       }
       
       // If SUBMITTED but NOT auto-submitted, it's been manually submitted so block editing
       if (existing.status === "SUBMITTED" && !existing.autoSubmittedAt) {
-        console.log(`🚫 Draft save blocked — registration ${requestId} has been manually submitted`);
+        console.log(`🚫 Draft save blocked - registration ${requestId} has been manually submitted`);
         return res.status(403).json({ success: false, message: `Cannot modify registration that has been submitted.` });
       }
     }
@@ -333,7 +333,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
     if (existing) {
       const terminalStatuses = ["APPROVED", "REJECTED", "BLACKLISTED"];
       if (terminalStatuses.includes(existing.status)) {
-        console.log(`🚫 Submit blocked — registration ${requestId} is in terminal status: ${existing.status}`);
+        console.log(`🚫 Submit blocked - registration ${requestId} is in terminal status: ${existing.status}`);
         return res.status(403).json({ success: false, message: `Cannot modify registration in ${existing.status} status.` });
       }
     }
@@ -344,7 +344,7 @@ export const submitRegistration = async (req: Request, res: Response) => {
     // ── Expiry check ──────────────────────────────────────────────────────────
     const expiry = await autoExpireIfNeeded(requestId);
     if (expiry.expired) {
-      console.log(`⏰ Submit blocked — registration ${requestId} is EXPIRED`);
+      console.log(`⏰ Submit blocked - registration ${requestId} is EXPIRED`);
       return res.status(410).json({
         success: false,
         expired: true,
@@ -620,11 +620,11 @@ export const approveVendor = async (req: Request, res: Response) => {
       companyProfile?.legalName ||
       updated.vendorCompany ||
       "Unknown Vendor";
-    const vendorCategory = formData?.category || "—";
-    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
-    const contactPersonName = companyProfile?.contactPerson || "—";
+    const vendorCategory = formData?.category || "-";
+    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "-";
+    const contactPersonName = companyProfile?.contactPerson || "-";
     const contactDetails =
-      companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "—";
+      companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "-";
 
     // 3. Check if vendor already exists (for re-approval scenario)
     const existingVendor = await db.vendor.findUnique({
@@ -722,11 +722,11 @@ export const reapproveVendor = async (req: Request, res: Response) => {
       companyProfile?.legalName ||
       updated.vendorCompany ||
       "Unknown Vendor";
-    const vendorCategory = formData?.category || "—";
-    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
-    const contactPersonName = companyProfile?.contactPerson || "—";
+    const vendorCategory = formData?.category || "-";
+    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "-";
+    const contactPersonName = companyProfile?.contactPerson || "-";
     const contactDetails =
-      companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "—";
+      companyProfile?.mobile || companyProfile?.email || updated.vendorEmail || "-";
 
     // 3. Check if vendor already exists
     const existingVendor = await db.vendor.findUnique({
@@ -906,10 +906,10 @@ export const updateVendorMasterRecord = async (req: Request, res: Response) => {
     // Sync the Vendor master table with the updated form data
     const companyProfile = (mergedFormData as any)?.companyProfile ?? {};
     const companyName = companyProfile?.legalName || (registration as any).vendorCompany || "Unknown Vendor";
-    const vendorCategory = (formData as any)?.category || "—";
-    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "—";
-    const contactPersonName = companyProfile?.contactPerson || "—";
-    const contactDetails = companyProfile?.mobile || companyProfile?.email || registration.vendorEmail || "—";
+    const vendorCategory = (formData as any)?.category || "-";
+    const gstNumber = companyProfile?.gstin || companyProfile?.gstNumber || "-";
+    const contactPersonName = companyProfile?.contactPerson || "-";
+    const contactDetails = companyProfile?.mobile || companyProfile?.email || registration.vendorEmail || "-";
 
     // Check if vendor exists, if not create with new ID
     const existingVendor = await db.vendor.findUnique({
@@ -1018,13 +1018,13 @@ export const getVendorMasters = async (req: Request, res: Response) => {
       const formData = v.createdFromRequest?.registrationData?.formData || {};
       const companyProfile = formData.companyProfile || {};
       
-      const vendorCategory = v.vendorCategory || "—";
-      const vendorType = formData.natureOfBusiness?.primaryBusiness || "—";
-      const vendorCity = formData.city || companyProfile.city || "—";
+      const vendorCategory = v.vendorCategory || "-";
+      const vendorType = formData.natureOfBusiness?.primaryBusiness || "-";
+      const vendorCity = formData.city || companyProfile.city || "-";
 
-      if (vendorCategory && vendorCategory !== "—") availableCategories.add(vendorCategory);
-      if (vendorType && vendorType !== "—") availableTypes.add(vendorType);
-      if (vendorCity && vendorCity !== "—") availableCities.add(vendorCity);
+      if (vendorCategory && vendorCategory !== "-") availableCategories.add(vendorCategory);
+      if (vendorType && vendorType !== "-") availableTypes.add(vendorType);
+      if (vendorCity && vendorCity !== "-") availableCities.add(vendorCity);
     });
 
     const availableFilters = {
@@ -1038,9 +1038,9 @@ export const getVendorMasters = async (req: Request, res: Response) => {
       const formData = v.createdFromRequest?.registrationData?.formData || {};
       const companyProfile = formData.companyProfile || {};
       
-      const vendorCategory = v.vendorCategory || "—";
-      const vendorType = formData.natureOfBusiness?.primaryBusiness || "—";
-      const vendorCity = formData.city || companyProfile.city || "—";
+      const vendorCategory = v.vendorCategory || "-";
+      const vendorType = formData.natureOfBusiness?.primaryBusiness || "-";
+      const vendorCity = formData.city || companyProfile.city || "-";
       const formattedVendorId = `V-${v.vendorId.slice(-6).toUpperCase()}`;
 
       // Check specific search match against vendorId if a search string is active

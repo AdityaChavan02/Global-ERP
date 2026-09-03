@@ -261,7 +261,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-// ─── Page 1 — Personal Info ───────────────────────────────────────────────────
+// ─── Page 1 - Personal Info ───────────────────────────────────────────────────
 
 function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
@@ -446,7 +446,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
   );
 }
 
-// ─── Page 2 — Education & Employment ─────────────────────────────────────────
+// ─── Page 2 - Education & Employment ─────────────────────────────────────────
 
 function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
   const updateEdu = (i: number, k: keyof EducationRow, v: string) => {
@@ -550,7 +550,7 @@ function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
   );
 }
 
-// ─── Page 3 — Additional Info ─────────────────────────────────────────────────
+// ─── Page 3 - Additional Info ─────────────────────────────────────────────────
 
 function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
   const updateLang = (i: number, k: keyof LanguageRow, v: string | boolean) => {
@@ -624,7 +624,7 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
   );
 }
 
-// ─── Page 4 — Other Info & Declaration ───────────────────────────────────────
+// ─── Page 4 - Other Info & Declaration ───────────────────────────────────────
 
 function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
   const updateRef = (i: number, k: keyof ReferenceRow, v: string) => {
@@ -723,7 +723,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
         <div className="mt-4">
           <p className="text-xs text-muted-foreground mb-1">Signature of Applicant</p>
           <div className="border border-border rounded-lg h-16 flex items-center justify-center">
-            <span className="text-xs text-muted-foreground/70 italic">— Digital signature placeholder —</span>
+            <span className="text-xs text-muted-foreground/70 italic">- Digital signature placeholder -</span>
           </div>
         </div>
       </div>

@@ -18,7 +18,7 @@ import { RlsClaims } from "../auth/rlsClaims";
  *      `current_setting('request.jwt.claims', true)::json ->> '<key>'`.
  *
  * Because connections are pooled (Supabase transaction-mode pooler), the
- * claims cannot be SET once per connection — they must be scoped to a
+ * claims cannot be SET once per connection - they must be scoped to a
  * transaction with `set_config(..., true)` (local) so Postgres discards
  * them at COMMIT/ROLLBACK and they never leak to the next borrower of that
  * connection. Every operation on the returned client therefore runs inside
@@ -31,7 +31,7 @@ let warnedNoRlsUrl = false;
 /**
  * Force `pgbouncer=true` onto a Supabase pooler URL. Prisma uses this flag
  * to stop relying on persistent server-side prepared statements, which the
- * transaction-mode pooler (port 6543) silently drops between checkouts —
+ * transaction-mode pooler (port 6543) silently drops between checkouts -
  * the cause of `prepared statement "sNN" does not exist`. Harmless on a
  * direct connection. Applied defensively so a Render env var that omits the
  * query string still behaves.
@@ -53,7 +53,7 @@ const forcePgBouncer = (url: string): string => {
  *
  * Staged rollout: if `RLS_DATABASE_URL` is not configured yet, fall back to
  * the default (BYPASSRLS) client and warn loudly, ONCE. Routes keep working
- * exactly as they did before the rollout — the DB policies are already in
+ * exactly as they did before the rollout - the DB policies are already in
  * place, they are simply not being enforced for this connection until the
  * dedicated `erp_app` URL is wired in. Setting the env var is the switch
  * that activates enforcement, with no code change or redeploy of logic.
@@ -66,7 +66,7 @@ const getBaseRlsClient = (): PrismaClient => {
         if (!warnedNoRlsUrl) {
             warnedNoRlsUrl = true;
             console.warn(
-                "[RLS] RLS_DATABASE_URL is not set — req.db is running on the BYPASSRLS " +
+                "[RLS] RLS_DATABASE_URL is not set - req.db is running on the BYPASSRLS " +
                 "connection, so Row-Level Security is NOT being enforced. Set RLS_DATABASE_URL " +
                 "to the erp_app transaction-pooler URL to activate enforcement."
             );

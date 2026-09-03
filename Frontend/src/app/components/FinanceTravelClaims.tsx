@@ -625,7 +625,7 @@ export default function FinanceTravelClaims() {
                 {selectedEmpObj && (
                   <div className="bg-good-soft border border-good/20 text-good px-3 py-2 rounded-field text-caption font-semibold flex items-center justify-between mt-1">
                     <span>
-                      ✓ Linked Master Employee: <strong>{selectedEmpObj.employeeName}</strong> ({selectedEmpObj.employeeCode}) —{" "}
+                      ✓ Linked Master Employee: <strong>{selectedEmpObj.employeeName}</strong> ({selectedEmpObj.employeeCode}) -{" "}
                       {selectedEmpObj.department}
                     </span>
                   </div>

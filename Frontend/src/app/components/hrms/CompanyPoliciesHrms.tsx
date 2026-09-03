@@ -238,7 +238,7 @@ export default function CompanyPoliciesHrms() {
                             <TableCell className="text-foreground">{a.policyDocument.title}</TableCell>
                             <TableCell className="text-muted-foreground">v{a.policyDocument.version}</TableCell>
                             <TableCell className="text-muted-foreground">{fmt(a.acknowledgedAt)}</TableCell>
-                            <TableCell className="text-muted-foreground font-mono text-xs">{a.ipAddress ?? "—"}</TableCell>
+                            <TableCell className="text-muted-foreground font-mono text-xs">{a.ipAddress ?? "-"}</TableCell>
                             <TableCell className="text-muted-foreground font-mono text-xs">{a.contentHashAtAcceptance.slice(0, 12)}…</TableCell>
                           </TableRow>
                         ))}

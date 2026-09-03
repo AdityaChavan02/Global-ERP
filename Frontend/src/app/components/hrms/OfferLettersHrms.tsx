@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 
-// Relocated from AdminDashboard.tsx's "Offer Letters" tab — HR-only feature,
+// Relocated from AdminDashboard.tsx's "Offer Letters" tab - HR-only feature,
 // no longer reachable from the Admin Dashboard.
 export default function OfferLettersHrms() {
   const [offerLettersList, setOfferLettersList] = useState<OfferLetterData[]>([]);

@@ -99,10 +99,10 @@ export default function MasterVendorsTable({
           vendorCategory: v.vendorCategory,
           gstNumber: companyProfile?.gstDetails?.[0]?.gstin || companyProfile?.gstin || v.gstNumber,
           contactPerson: v.contactPersonName,
-          contactPhone: companyProfile?.mobile || v.contactDetails || "—",
-          contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "—",
-          vendorType: formData?.natureOfBusiness?.primaryBusiness || "—",
-          city: formData?.city || companyProfile?.city || "—",
+          contactPhone: companyProfile?.mobile || v.contactDetails || "-",
+          contactEmail: companyProfile?.email || v.createdFromRequest?.vendorEmail || "-",
+          vendorType: formData?.natureOfBusiness?.primaryBusiness || "-",
+          city: formData?.city || companyProfile?.city || "-",
           fullData: formData,
           rawRegistration: v.createdFromRequest,
         };
@@ -120,7 +120,7 @@ export default function MasterVendorsTable({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-section text-foreground">Vendor Master Data</h2>
-          <p className="text-caption text-muted-foreground/70 mt-0.5">Approved vendor records — permanent ERP master database</p>
+          <p className="text-caption text-muted-foreground/70 mt-0.5">Approved vendor records - permanent ERP master database</p>
         </div>
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={() => exportVendorsToExcel(masterVendors)} className="text-good border-good/30 hover:bg-good-soft">

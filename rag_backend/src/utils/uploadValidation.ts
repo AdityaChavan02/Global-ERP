@@ -6,7 +6,7 @@ import type { FileFilterCallback } from "multer";
  * and Security Checklist item "File upload abuse"). These upload routes are
  * intentionally left unauthenticated (candidates fill onboarding/ESI/EPF
  * forms before any login exists), so content-type validation is the actual
- * line of defense here — never trust the client's <input accept> attribute,
+ * line of defense here - never trust the client's <input accept> attribute,
  * and don't trust the filename extension alone either.
  */
 const ALLOWED_MIME_TYPES = new Set([

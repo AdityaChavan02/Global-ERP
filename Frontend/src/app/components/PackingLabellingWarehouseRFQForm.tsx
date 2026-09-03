@@ -393,13 +393,13 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                         <div className="border-l border-card/30 pl-5">
                             <h1 className="text-xl font-bold">Packing, Labelling &amp; Warehouse RFQ</h1>
-                            <p className="text-xs opacity-70">Request for Quotation — Export Packing, Labelling &amp; Warehousing Services</p>
+                            <p className="text-xs opacity-70">Request for Quotation - Export Packing, Labelling &amp; Warehousing Services</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-6 text-right text-sm">
                         <div>
                             <span className="block text-caption uppercase opacity-60">Ref. No.</span>
-                            <span className="font-bold">{inquiryData?.referenceNumber || "—"}</span>
+                            <span className="font-bold">{inquiryData?.referenceNumber || "-"}</span>
                         </div>
                         <div>
                             <span className="block text-caption uppercase opacity-60">Revision</span>
@@ -439,7 +439,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
 
                 <form onSubmit={handleSubmit(onSubmit)}>
 
-                    {/* ═══ A — INQUIRY DETAILS (read-only) ═══════════════════════════ */}
+                    {/* ═══ A - INQUIRY DETAILS (read-only) ═══════════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">A.&nbsp;&nbsp;INQUIRY DETAILS</h2>
@@ -458,7 +458,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                     </div>
 
-                    {/* ═══ B — CARGO & PACKING SPECIFICATIONS (read-only) ════════════ */}
+                    {/* ═══ B - CARGO & PACKING SPECIFICATIONS (read-only) ════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">B.&nbsp;&nbsp;CARGO &amp; PACKING SPECIFICATIONS</h2>
@@ -477,7 +477,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                     </div>
 
-                    {/* ═══ C — LABELLING SPECIFICATIONS (read-only) ══════════════════ */}
+                    {/* ═══ C - LABELLING SPECIFICATIONS (read-only) ══════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">C.&nbsp;&nbsp;LABELLING SPECIFICATIONS</h2>
@@ -495,7 +495,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                     </div>
 
-                    {/* ═══ D — STORAGE REQUIREMENTS (read-only) ══════════════════════ */}
+                    {/* ═══ D - STORAGE REQUIREMENTS (read-only) ══════════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">D.&nbsp;&nbsp;STORAGE REQUIREMENTS</h2>
@@ -506,11 +506,11 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                             <ReadOnlyField label="Approx. Weight (MT)" value={sD.approxWeight} />
                             <ReadOnlyField label="No. of Packages" value={sD.noOfPackages} />
                             <ReadOnlyField
-                                label="Storage Duration — From"
+                                label="Storage Duration - From"
                                 value={sD.storageDurationFrom ? new Date(sD.storageDurationFrom).toLocaleDateString("en-GB") : sD.storageDuration || ""}
                             />
                             <ReadOnlyField
-                                label="Storage Duration — To"
+                                label="Storage Duration - To"
                                 value={sD.storageDurationTo ? new Date(sD.storageDurationTo).toLocaleDateString("en-GB") : ""}
                             />
                             <ReadOnlyField label="Cargo Nature" value={sD.cargoNature} />
@@ -519,7 +519,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                     </div>
 
-                    {/* ═══ E — WAREHOUSE FACILITY DETAILS (vendor-editable) ══════════ */}
+                    {/* ═══ E - WAREHOUSE FACILITY DETAILS (vendor-editable) ══════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">
@@ -535,14 +535,14 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <input {...register("sectionE.warehouseNameAddress")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
                             </div>
 
-                            {/* Warehouse Type — dropdown */}
+                            {/* Warehouse Type - dropdown */}
                             <div>
                                 <label className={labelClass}>Warehouse Type</label>
                                 {isView ? (
                                     <input value={eWarehouseType} disabled className={readOnlyInputClass} />
                                 ) : (
                                     <select value={eWarehouseType} onChange={(e) => setEWarehouseType(e.target.value)} className={editableSelectClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {WAREHOUSE_TYPE_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 )}
@@ -560,7 +560,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <input type="number" min="0" {...register("sectionE.coveredArea")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
                             </div>
 
-                            {/* Working Hours — radio */}
+                            {/* Working Hours - radio */}
                             <RadioGroup
                                 label="Working Hours"
                                 options={WORKING_HOURS_OPTIONS}
@@ -569,14 +569,14 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 disabled={isView}
                             />
 
-                            {/* Quote Validity — dropdown */}
+                            {/* Quote Validity - dropdown */}
                             <div>
                                 <label className={labelClass}>Quote Validity</label>
                                 {isView ? (
                                     <input value={eQuoteValidity} disabled className={readOnlyInputClass} />
                                 ) : (
                                     <select value={eQuoteValidity} onChange={(e) => setEQuoteValidity(e.target.value)} className={editableSelectClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {QUOTE_VALIDITY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 )}
@@ -597,7 +597,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                     </div>
 
-                    {/* ═══ F1 — PACKING & LABELLING CHARGES (vendor-editable) ════════ */}
+                    {/* ═══ F1 - PACKING & LABELLING CHARGES (vendor-editable) ════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">
@@ -690,7 +690,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                     </div>
 
-                    {/* ═══ F2 — WAREHOUSE CHARGES (vendor-editable) ══════════════════ */}
+                    {/* ═══ F2 - WAREHOUSE CHARGES (vendor-editable) ══════════════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">
@@ -783,7 +783,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         </div>
                     </div>
 
-                    {/* ═══ G — VENDOR / WAREHOUSE DETAILS (vendor-editable) ══════════ */}
+                    {/* ═══ G - VENDOR / WAREHOUSE DETAILS (vendor-editable) ══════════ */}
                     <div className="bg-card shadow mb-0.5 overflow-hidden">
                         <div className={sectionHeaderClass}>
                             <h2 className="text-sm font-bold tracking-wide">
@@ -805,7 +805,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 </div>
                             ))}
 
-                            {/* Address — full width */}
+                            {/* Address - full width */}
                             <div className="col-span-2 md:col-span-3">
                                 <label className={labelClass}>Address</label>
                                 <input {...register("sectionG.address")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
@@ -817,17 +817,17 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 <input type="number" min="0" {...register("sectionG.totalArea")} disabled={isView} className={isView ? readOnlyInputClass : editableInputClass} />
                             </div>
 
-                            {/* Working Hours — radio */}
+                            {/* Working Hours - radio */}
                             <RadioGroup label="Working Hours" options={["24x7", "General Shift", "Two Shift", "Three Shift"]} value={gWorkingHours} onChange={setGWorkingHours} disabled={isView} />
 
-                            {/* Quote Validity — dropdown */}
+                            {/* Quote Validity - dropdown */}
                             <div>
                                 <label className={labelClass}>Quote Validity</label>
                                 {isView ? (
                                     <input value={gQuoteValidity} disabled className={readOnlyInputClass} />
                                 ) : (
                                     <select value={gQuoteValidity} onChange={(e) => setGQuoteValidity(e.target.value)} className={editableSelectClass}>
-                                        <option value="">— Select —</option>
+                                        <option value="">- Select -</option>
                                         {["7 Days", "15 Days", "30 Days", "60 Days"].map((o) => <option key={o} value={o}>{o}</option>)}
                                     </select>
                                 )}

@@ -32,7 +32,7 @@ export function isOverdue(t: Pick<Task, "dueDate" | "status">): boolean {
   return d.getTime() < Date.now();
 }
 
-/** "Tomorrow", "6 days ago", "8/27/26" — the ClickUp-style relative label. */
+/** "Tomorrow", "6 days ago", "8/27/26" - the ClickUp-style relative label. */
 export function relativeDue(iso: string | null): { label: string; tone: "over" | "soon" | "normal" } | null {
   if (!iso) return null;
   const due = new Date(iso + "T00:00:00");

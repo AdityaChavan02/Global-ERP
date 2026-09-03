@@ -392,7 +392,7 @@ export default function DepartmentDeliverablesSchedule({
           <div>
             <h3 className="text-overline text-foreground flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" />
-              {department} Drawing Schedule — Project {selectedProjectId}
+              {department} Drawing Schedule - Project {selectedProjectId}
             </h3>
             <p className="text-caption text-muted-foreground mt-0.5">
               Showing drawings specifically for selected project: <strong className="text-primary font-mono">{selectedProjectId}</strong> ({filteredDeliverables.length} total)
@@ -495,7 +495,7 @@ export default function DepartmentDeliverablesSchedule({
         </div>
       </div>
 
-      {/* Modal for Adding / Editing Drawing Deliverable — COMPANY Standard */}
+      {/* Modal for Adding / Editing Drawing Deliverable - COMPANY Standard */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -537,7 +537,7 @@ export default function DepartmentDeliverablesSchedule({
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {dynamicOrgCodes.map((o) => (
-                      <SelectItem key={o.code} value={o.code}>{o.code} — {o.description}</SelectItem>
+                      <SelectItem key={o.code} value={o.code}>{o.code} - {o.description}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -552,7 +552,7 @@ export default function DepartmentDeliverablesSchedule({
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {AREA_CODES.map((a) => (
-                      <SelectItem key={a.code} value={a.code}>{a.code} — {a.description}</SelectItem>
+                      <SelectItem key={a.code} value={a.code}>{a.code} - {a.description}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -563,7 +563,7 @@ export default function DepartmentDeliverablesSchedule({
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {DISCIPLINE_CODES.map((d) => (
-                      <SelectItem key={d.code} value={d.code}>{d.code} — {d.description}</SelectItem>
+                      <SelectItem key={d.code} value={d.code}>{d.code} - {d.description}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -581,7 +581,7 @@ export default function DepartmentDeliverablesSchedule({
                       <SelectGroup key={cat}>
                         <SelectLabel>{cat}</SelectLabel>
                         {DOC_TYPE_CODES.filter(d => d.category === cat).map(d => (
-                          <SelectItem key={d.code} value={d.code}>{d.code} — {d.description}</SelectItem>
+                          <SelectItem key={d.code} value={d.code}>{d.code} - {d.description}</SelectItem>
                         ))}
                       </SelectGroup>
                     ))}
@@ -594,7 +594,7 @@ export default function DepartmentDeliverablesSchedule({
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {REVISION_CODES.map((r) => (
-                      <SelectItem key={r.code} value={r.code}>{r.code} — {r.description}</SelectItem>
+                      <SelectItem key={r.code} value={r.code}>{r.code} - {r.description}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -604,7 +604,7 @@ export default function DepartmentDeliverablesSchedule({
             {/* Sequential Number (Read-only) */}
             <div className="bg-muted rounded-card p-3 border border-border">
               <div className="flex items-center justify-between">
-                <span className="text-overline text-muted-foreground">Sequential No (SSS) — Auto</span>
+                <span className="text-overline text-muted-foreground">Sequential No (SSS) - Auto</span>
                 <span className="font-mono font-semibold text-primary text-body">{String(nextSeqNo).padStart(3, "0")}</span>
               </div>
             </div>

@@ -380,7 +380,7 @@ export default function FinanceTravelAnalytics() {
               <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 mb-4 gap-2">
                 <div>
                   <h3 className="text-overline text-primary">
-                    Reimbursable Trend — {trendTimeframe === "12M" ? "Last 12 Months" : trendTimeframe === "6M" ? "Last 6 Months" : "Custom Range"}
+                    Reimbursable Trend - {trendTimeframe === "12M" ? "Last 12 Months" : trendTimeframe === "6M" ? "Last 6 Months" : "Custom Range"}
                   </h3>
                   <p className="text-caption text-muted-foreground/70 font-medium">Monthly Expense (INR)</p>
                 </div>
