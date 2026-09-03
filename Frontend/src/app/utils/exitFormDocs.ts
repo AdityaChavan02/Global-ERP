@@ -245,6 +245,86 @@ export function buildInterviewSubmissionDoc(sub: Obj): string {
   return buildFormDoc(isApp ? "Interview Application" : "Interview Feedback", sections);
 }
 
+/* ---- offer letter + employment agreement ---- */
+
+const AGREEMENT_CLAUSES: { h: string; t: string }[] = [
+  { h: "1. Position and reporting", t: "You are appointed to the position stated above and will report as directed by the Company. You may be assigned duties consistent with your role and may be transferred between locations, departments or projects as the Company requires." },
+  { h: "2. Commencement and probation", t: "Your employment begins on the date of joining stated above. The first six months are a probation period, during which either party may end the employment with seven days notice. On confirmation, the notice period is sixty days." },
+  { h: "3. Remuneration", t: "Your remuneration is the annual cost to company stated above, payable monthly after statutory deductions (PF, ESI, professional tax, TDS). The full salary structure is set out in Annexure 1 and may be revised by the Company from time to time." },
+  { h: "4. Working hours and leave", t: "You will observe the Company's working hours, attendance and leave policy as amended from time to time. Leave is governed by the COMPANY leave policy." },
+  { h: "5. Confidentiality and intellectual property", t: "You will keep confidential all Company and client information during and after your employment. All work product, designs, drawings and inventions made in the course of your employment are the sole property of the Company." },
+  { h: "6. Company property", t: "Any assets issued to you (laptop, mobile, access cards, documents) remain Company property and must be returned in good condition on separation. Loss or damage due to negligence is recoverable from you." },
+  { h: "7. Conduct", t: "You will comply with the Company's code of conduct, anti-harassment policy and all applicable law. Misconduct may lead to disciplinary action up to termination without notice." },
+  { h: "8. Termination", t: "After probation, either party may end the employment by sixty days written notice or salary in lieu. The Company may terminate without notice for misconduct, breach of this agreement or unsatisfactory performance. On separation you will complete the exit and no-dues process and hand over all responsibilities and property." },
+  { h: "9. Governing law", t: "This agreement is governed by the laws of India and subject to the jurisdiction of the courts of Navi Mumbai, Maharashtra." },
+];
+
+export function buildOfferLetterDoc(o: {
+  candidateName: string; department: string | null; designation: string | null;
+  annualCtc: string; joiningDate: string | null; offerLetterNumber?: string | null;
+}, ctc?: { rows: { label: string; annual: number; monthly: number }[] }): string {
+  const sections: DocSection[] = [
+    { text: `Date: ${new Date().toLocaleDateString("en-IN")}${o.offerLetterNumber ? `   Ref: ${o.offerLetterNumber}` : ""}` },
+    { text: `Dear ${o.candidateName},` },
+    {
+      text: `We are pleased to offer you employment with [Company Name] in the position of ${o.designation || "the role discussed"}${o.department ? `, ${o.department} department` : ""}, with a proposed date of joining of ${o.joiningDate || "a date to be confirmed"}.`,
+    },
+    {
+      heading: "Offer summary",
+      rows: [
+        { label: "Designation", value: o.designation },
+        { label: "Department", value: o.department },
+        { label: "Annual cost to company", value: `INR ${o.annualCtc}` },
+        { label: "Date of joining", value: o.joiningDate },
+      ],
+    },
+  ];
+  if (ctc?.rows.length) {
+    sections.push({
+      heading: "Annexure 1 - salary structure",
+      table: {
+        head: ["Component", "Annual (INR)", "Monthly (INR)"],
+        body: ctc.rows.map((r) => [r.label, Math.round(r.annual).toLocaleString("en-IN"), Math.round(r.monthly).toLocaleString("en-IN")]),
+      },
+    });
+  }
+  sections.push({
+    text: "This offer is subject to satisfactory reference and background checks and to your acceptance below. On acceptance you will receive the onboarding pack and, following completion, your employment agreement. We look forward to welcoming you to the team.",
+  });
+  sections.push({ text: "For [Company Name]\nHuman Resources" });
+  return buildFormDoc("Offer of Employment", sections);
+}
+
+export function buildAgreementDoc(a: Obj): string {
+  const g2 = (k: string) => g(a, k) as Val;
+  const sections: DocSection[] = [
+    { text: `This employment agreement is made between [Company Name] ("the Company") and ${g2("candidateName")} ("the Employee").` },
+    {
+      heading: "Particulars",
+      rows: [
+        { label: "Employee", value: g2("candidateName") },
+        { label: "Position", value: g2("designation") },
+        { label: "Department", value: g2("department") },
+        { label: "Date of joining", value: g2("joiningDate") },
+        { label: "Annual cost to company", value: (obj(a.companyData).annualCtc as string) || "As per the offer letter" },
+      ],
+    },
+    ...AGREEMENT_CLAUSES.map((c) => ({ heading: c.h, text: c.t })),
+    {
+      heading: "Signatures",
+      table: {
+        head: ["Party", "Name", "Signed on"],
+        body: [
+          ["For the Company (CEO)", g2("ceoSignatureName") || "Pending", g2("ceoSignedAt") ? new Date(String(g2("ceoSignedAt"))).toLocaleString("en-IN") : "-"],
+          ["Employee", g2("candidateSignatureName") || "Pending", g2("candidateSignedAt") ? new Date(String(g2("candidateSignedAt"))).toLocaleString("en-IN") : "-"],
+        ],
+      },
+    },
+    { text: "Both signatures are typed-name electronic signatures recorded with a server timestamp and, for the Employee, the originating IP address." },
+  ];
+  return buildFormDoc("Employment Agreement", sections);
+}
+
 export function buildAssetIssuanceDoc(rec: Obj): string {
   const f = obj(rec.issuanceForm);
   const e = obj(f.employee), l = obj(f.laptop), m = obj(f.mobile), a = obj(f.acknowledgement), r = obj(f.assetReturn);

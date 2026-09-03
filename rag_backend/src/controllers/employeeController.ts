@@ -336,6 +336,17 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    // If this onboarding came through the hiring pipeline, close the loop:
+    // mark the agreement Completed and move the recruitment candidate to Hired.
+    await prisma.agreement.updateMany({
+      where: { onboardingId: submissionId, status: { not: "Cancelled" } },
+      data: { status: "Completed", employeeId: EMPNO },
+    }).catch(() => {});
+    await prisma.recruitmentCandidate.updateMany({
+      where: { onboardingCandidateId: submissionId },
+      data: { stage: "Hired", employeeId: EMPNO },
+    }).catch(() => {});
+
     await AuditService.logAction({
       userId: req.user?.id,
       action: "Approved Employee Onboarding",

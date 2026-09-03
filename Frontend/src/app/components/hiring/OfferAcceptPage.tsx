@@ -4,6 +4,9 @@ import PublicFormShell from "../recruitment/PublicFormShell";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildOfferLetterDoc } from "../../utils/exitFormDocs";
+import { calculateCTCBreakdown } from "../../utils/ctcCalculator";
 import { publicHiringApi } from "../../services/hiringApi";
 
 type Offer = Awaited<ReturnType<typeof publicHiringApi.getOffer>>["offer"];
@@ -46,6 +49,20 @@ export default function OfferAcceptPage() {
     }
   };
 
+  const bd = offer ? calculateCTCBreakdown(Number(String(offer.annualCtc).replace(/[^\d.]/g, "")) || 0) : null;
+  const ctcRows = bd ? [
+    { label: "Basic + DA", annual: bd.basicPlusDa, monthly: bd.basicPlusDa / 12 },
+    { label: "HRA", annual: bd.hra, monthly: bd.hra / 12 },
+    { label: "Conveyance", annual: bd.conveyance, monthly: bd.conveyance / 12 },
+    { label: "Medical allowance", annual: bd.medicalAllowance, monthly: bd.medicalAllowance / 12 },
+    { label: "Flexi allowance", annual: bd.flexiAllowance, monthly: bd.flexiAllowance / 12 },
+    { label: "Gross salary", annual: bd.grossSalary, monthly: bd.grossSalary / 12 },
+    { label: "Employer PF", annual: bd.pfEmployer, monthly: bd.pfEmployer / 12 },
+    { label: "Gratuity", annual: bd.gratuity, monthly: bd.gratuity / 12 },
+    { label: "Total CTC", annual: bd.totalCTC, monthly: bd.totalCTC / 12 },
+  ] : [];
+  const inr = (n: number) => Math.round(n).toLocaleString("en-IN");
+
   return (
     <PublicFormShell
       title="Offer of Employment"
@@ -63,6 +80,32 @@ export default function OfferAcceptPage() {
             <Row label="Date of joining" value={offer.joiningDate} />
             {offer.offerLetterNumber && <Row label="Offer letter no." value={offer.offerLetterNumber} />}
           </div>
+
+          <div className="rounded-field border border-border overflow-hidden">
+            <div className="px-3 py-2 bg-muted/60 text-overline text-muted-foreground">Salary structure - Annexure 1</div>
+            <table className="w-full text-caption">
+              <thead><tr className="text-overline text-muted-foreground border-b border-border">
+                <th className="text-left font-medium px-3 py-1.5">Component</th>
+                <th className="text-right font-medium px-3 py-1.5">Annual</th>
+                <th className="text-right font-medium px-3 py-1.5">Monthly</th>
+              </tr></thead>
+              <tbody>
+                {ctcRows.map((r) => (
+                  <tr key={r.label} className={`border-t border-border/60 ${r.label === "Gross salary" || r.label === "Total CTC" ? "font-medium text-foreground" : "text-muted-foreground"}`}>
+                    <td className="px-3 py-1.5">{r.label}</td>
+                    <td className="px-3 py-1.5 text-right tabular">{inr(r.annual)}</td>
+                    <td className="px-3 py-1.5 text-right tabular">{inr(r.monthly)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <DownloadPdfButton
+            filename={`offer-letter-${offer.candidateName.replace(/\s+/g, "-")}`}
+            label="Download the offer letter"
+            html={() => buildOfferLetterDoc(offer, { rows: ctcRows })}
+          />
           <p className="text-caption text-muted-foreground">
             By accepting, you confirm your intent to join [Company Name] on the terms above. This
             acceptance and its timestamp are recorded.

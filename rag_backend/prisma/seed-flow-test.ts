@@ -40,8 +40,8 @@ async function main() {
   // clean prior-run artefacts (order: children first)
   await prisma.exitCase.deleteMany({ where: { employeeId: EXIT_EMPNO } });
   await prisma.assetAssignment.deleteMany({ where: { employeeId: HIRE_EMPNO } }).catch(() => {});
-  await prisma.employee.deleteMany({ where: { EMPNO: { in: [HIRE_EMPNO] } } });
-  await prisma.user.deleteMany({ where: { email: HIRE_LOGIN_EMAIL } });
+  await prisma.employee.deleteMany({ where: { EMPNO: { in: [HIRE_EMPNO, "EMP_HIRE_FLOW2"] } } });
+  await prisma.user.deleteMany({ where: { email: { in: [HIRE_LOGIN_EMAIL, "nikhil.bose@company.test"] } } });
   const cands = await prisma.recruitmentCandidate.findMany({ where: { email: { in: TEST_CANDIDATE_EMAILS } }, select: { id: true, onboardingCandidateId: true } });
   const onbIds = cands.map((c) => c.onboardingCandidateId).filter(Boolean) as string[];
   await prisma.recruitmentCandidate.deleteMany({ where: { id: { in: cands.map((c) => c.id) } } }); // cascades rounds + submissions
@@ -76,6 +76,8 @@ async function main() {
   // hiring-pipeline artefacts
   await prisma.agreement.deleteMany({ where: { candidateEmail: { contains: "@ext.test" } } });
   await prisma.offerLetter.deleteMany({ where: { candidate_email: { contains: "@ext.test" } } });
+  await prisma.onboardingSubmission.deleteMany({ where: { email: { contains: "@ext.test" } } });
+  await prisma.recruitmentCandidate.deleteMany({ where: { email: { contains: "@ext.test" } } });
 
   // a spread of notifications across categories for the panel
   await prisma.notification.deleteMany({ where: { recipientEmployeeId: "EMP_FLOW_HR" } });

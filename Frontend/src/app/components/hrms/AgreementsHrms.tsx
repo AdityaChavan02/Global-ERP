@@ -8,6 +8,8 @@ import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildAgreementDoc } from "../../utils/exitFormDocs";
 import { hiringApi, Agreement } from "../../services/hiringApi";
 import { approveOnboardingForm } from "../../services/adminApi";
 import { getCurrentUser, isCeo } from "../../utils/auth";
@@ -42,7 +44,8 @@ export default function AgreementsHrms() {
   );
 
   const copyLink = async (a: Agreement) => {
-    const url = `${window.location.origin}/agreement/${a.id}`; // placeholder; real link is emailed
+    if (!a.candidateToken) { notify.error("No signing link yet."); return; }
+    const url = `${window.location.origin}/agreement/${a.candidateToken}`;
     await navigator.clipboard.writeText(url).catch(() => {});
     setCopied(a.id);
     setTimeout(() => setCopied(null), 1500);
@@ -88,13 +91,20 @@ export default function AgreementsHrms() {
                       {a.candidateSignedAt && <div>Candidate: {a.candidateSignatureName}</div>}
                       {!a.ceoSignedAt && "-"}
                     </td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-3 py-2">
+                      <div className="flex items-center justify-end gap-2">
+                      <DownloadPdfButton
+                        filename={`employment-agreement-${a.candidateName.replace(/\s+/g, "-")}`}
+                        label="PDF"
+                        variant="ghost"
+                        html={() => buildAgreementDoc(a as unknown as Record<string, unknown>)}
+                      />
                       {ceo && a.status === "HrApproved" && (
                         <Button size="sm" onClick={() => setSignId(a.id)}><PenLine className="w-3.5 h-3.5" /> Sign</Button>
                       )}
-                      {a.status === "CeoSigned" && !ceo && (
+                      {a.status === "CeoSigned" && (
                         <Button size="sm" variant="ghost" onClick={() => copyLink(a)}>
-                          {copied === a.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Link sent
+                          {copied === a.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied === a.id ? "Copied" : "Copy signing link"}
                         </Button>
                       )}
                       {a.status === "CandidateSigned" && !ceo && (
@@ -103,6 +113,7 @@ export default function AgreementsHrms() {
                         </Button>
                       )}
                       {a.status === "Completed" && <span className="text-caption text-good">Registered</span>}
+                      </div>
                     </td>
                   </tr>
                 ))}

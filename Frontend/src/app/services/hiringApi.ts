@@ -25,8 +25,11 @@ export interface Agreement {
   hrApprovedAt: string | null;
   ceoSignatureName: string | null;
   ceoSignedAt: string | null;
+  candidateToken: string | null;
   candidateSignatureName: string | null;
+  candidateSignatureIp: string | null;
   candidateSignedAt: string | null;
+  companyData: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
 }

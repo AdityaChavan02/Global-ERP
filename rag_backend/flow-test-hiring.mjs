@@ -95,6 +95,16 @@ async function main() {
   rec("agreement now CandidateSigned, both signatures present",
     r.j.agreement.status === "CandidateSigned" && r.j.agreement.candidateSignatureName === "Nikhil Bose" && !!r.j.agreement.ceoSignedAt);
 
+  // ---- REGISTER IN MASTER ----
+  console.log("\n=== REGISTER ===");
+  r = await api("POST", "/api/employee/approve", { submissionId: onbId, EMPNO: "EMP_HIRE_FLOW2", systemRole: "JUNIOR", loginEmail: "nikhil.bose@company.test" });
+  rec("HR registers -> Employee + login", r.status === 200 && r.j?.employee?.EMPNO === "EMP_HIRE_FLOW2" && r.j?.login?.role === "JUNIOR");
+  r = await ceoApi("GET", "/api/hiring/agreements?status=Completed");
+  rec("agreement is now Completed with the employeeId",
+    r.j?.data?.some((a) => a.id === agId && a.status === "Completed" && a.employeeId === "EMP_HIRE_FLOW2"));
+  r = await api("GET", `/api/recruitment/candidates/${cid}`);
+  rec("recruitment candidate is now Hired", r.j?.candidate?.stage === "Hired" && r.j.candidate.employeeId === "EMP_HIRE_FLOW2");
+
   // ---- FEEDBACK HR REVIEW ----
   console.log("\n=== FEEDBACK HR REVIEW ===");
   r = await api("POST", `/api/recruitment/candidates/${cid}/rounds/1/schedule`, { interviewerName: "I", interviewerEmail: "i@ext.test", scheduledAt: "2026-11-01T10:00:00Z" });

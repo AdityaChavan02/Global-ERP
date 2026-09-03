@@ -4,6 +4,8 @@ import PublicFormShell from "../recruitment/PublicFormShell";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildAgreementDoc } from "../../utils/exitFormDocs";
 import { publicHiringApi } from "../../services/hiringApi";
 
 type Ag = Awaited<ReturnType<typeof publicHiringApi.getAgreement>>["agreement"];
@@ -64,6 +66,11 @@ export default function AgreementSignPage() {
               <span className="text-foreground font-medium">{ag.ceoSignatureName || "-"}{ag.ceoSignedAt ? ` (${new Date(ag.ceoSignedAt).toLocaleDateString()})` : ""}</span>
             </div>
           </div>
+          <DownloadPdfButton
+            filename={`employment-agreement-${ag.candidateName.replace(/\s+/g, "-")}`}
+            label="Download the agreement"
+            html={() => buildAgreementDoc(ag as unknown as Record<string, unknown>)}
+          />
           <p className="text-caption text-muted-foreground">
             This is your employment agreement with [Company Name]. Your typed name below is your
             signature; it is recorded with a timestamp.
