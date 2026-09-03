@@ -56,9 +56,7 @@ import ReimbursementHrms from "./components/hrms/ReimbursementHrms";
 
 import EmployeeEditPage from "./components/hrms/EmployeeEditPage";
 import MyDashboardHrms from "./components/hrms/MyDashboardHrms";
-import ExitFormHrms from "./components/hrms/ExitFormHrms";
 import ExitProcessPage from "./components/hrms/ExitProcessPage";
-import ExitFeedbackHrms from "./components/hrms/ExitFeedbackHrms";
 import ITAssetFormHrms from "./components/hrms/ITAssetFormHrms";
 import { getCurrentUser, isHr } from "./utils/auth";
 
@@ -90,13 +88,11 @@ export const router = createBrowserRouter([
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/my-salary", Component: MySalaryStructure },
       { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
-      { path: "/hrms/exit", Component: ExitFormHrms },
       { path: "/hrms/exit/checklist", element: <ExitProcessPage slice="checklist" /> },
       { path: "/hrms/exit/handover", element: <ExitProcessPage slice="handover" /> },
       { path: "/hrms/exit/no-dues", element: <ExitProcessPage slice="noDues" /> },
       { path: "/hrms/exit/settlement", element: <ExitProcessPage slice="settlement" /> },
       { path: "/hrms/exit/interview", element: <ExitProcessPage slice="exitInterview" /> },
-      { path: "/hrms/exit-feedback", Component: ExitFeedbackHrms },
       { path: "/hrms/it-assets", Component: ITAssetFormHrms },
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
       { path: "/hrms/leave", Component: LeaveHrms },
