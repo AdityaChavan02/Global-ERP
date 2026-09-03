@@ -12,7 +12,7 @@ Bash tool also available.
 - Backend: Node + Express + TS + Prisma, in `rag_backend/`.
 - DB: Postgres on Supabase (prod). Deploy: Render (API) + Cloudflare Pages (web).
 - Working branch: **`main`** (the user merged everything; work directly on main).
-  ~27 commits ahead of `origin/main`, all **local and unpushed**.
+  ~32 commits ahead of `origin/main`, all **local and unpushed**.
 - `origin/feat/project-centric-rbac` / `origin/ui-overhaul` / `origin/aditya`
   are stale - user may delete them.
 
@@ -113,7 +113,7 @@ env vars. Kill stale servers with PowerShell
 `npx prisma generate` fails with EPERM while a server holds the query-engine
 DLL - kill servers first.
 
-## 5. WHAT WAS DONE THIS SESSION (27 unpushed commits on main, `be90062..HEAD`)
+## 5. WHAT WAS DONE THIS SESSION (32 unpushed commits on main, `be90062..HEAD`)
 
 **Phase 1** (`343f5ee`, `026b638`): status matrix; removed 13 dead `scratch_*`.
 
@@ -206,7 +206,7 @@ DLL - kill servers first.
 
 ## 6. IMMEDIATE FIRST STEPS
 
-1. `git log --oneline be90062..HEAD` - confirm the 27 commits, tree clean.
+1. `git log --oneline be90062..HEAD` - confirm the 32 commits, tree clean.
 2. Run the 3 flow tests (section 4) to confirm nothing rotted. Expect
    32 / 17 / 28 (hr-modules / notifications / hiring).
 3. Then continue PENDING WORK below.
