@@ -42,8 +42,8 @@ export default function PolicyConfigHrms() {
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
 
-  async function load() {
-    setLoading(true);
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const res = await hrmsApi.listPolicyConfig();
@@ -101,7 +101,7 @@ export default function PolicyConfigHrms() {
       await hrmsApi.updatePolicyConfig(row.key, parsed);
       setSavedKey(row.key);
       setTimeout(() => setSavedKey((k) => (k === row.key ? null : k)), 2000);
-      await load();
+      await load(true);
       setDrafts((p) => {
         const next = { ...p };
         delete next[row.key];
@@ -121,7 +121,7 @@ export default function PolicyConfigHrms() {
       await hrmsApi.updatePolicyConfig(row.key, next);
       setSavedKey(row.key);
       setTimeout(() => setSavedKey((k) => (k === row.key ? null : k)), 2000);
-      await load();
+      await load(true);
     } catch (e: any) {
       setRowError((p) => ({ ...p, [row.key]: e?.message ?? "Failed to save." }));
     } finally {

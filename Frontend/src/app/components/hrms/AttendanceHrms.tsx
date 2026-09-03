@@ -180,8 +180,8 @@ export default function AttendanceHrms() {
   const [filterLate, setFilterLate] = useState(false);
   const [filterAbsent, setFilterAbsent] = useState(false);
 
-  async function load() {
-    setLoading(true);
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const [recordsRes, summaryRes] = await Promise.all([
         hrmsApi.listMyAttendance(month),
@@ -228,7 +228,7 @@ export default function AttendanceHrms() {
     setActionError(null);
     try {
       await hrmsApi.punchIn();
-      await load();
+      await load(true);
     } catch (e: any) {
       setActionError(e?.message ?? "Failed to punch in.");
     } finally {
@@ -241,7 +241,7 @@ export default function AttendanceHrms() {
     setActionError(null);
     try {
       await hrmsApi.punchOut();
-      await load();
+      await load(true);
     } catch (e: any) {
       setActionError(e?.message ?? "Failed to punch out.");
     } finally {

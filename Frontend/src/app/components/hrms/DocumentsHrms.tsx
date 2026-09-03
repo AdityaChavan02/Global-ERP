@@ -123,8 +123,8 @@ export default function DocumentsHrms() {
   const [orgUploadError, setOrgUploadError] = useState<string | null>(null);
   const orgFileInputRef = useRef<HTMLInputElement>(null);
 
-  async function load() {
-    setLoading(true);
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const res = await hrmsApi.listMyDocuments();
       setDocs(res.data ?? []);
@@ -159,7 +159,7 @@ export default function DocumentsHrms() {
     setUploadError(null);
     try {
       await hrmsApi.uploadMyDocument(file, docType);
-      await load();
+      await load(true);
     } catch (e: any) {
       setUploadError(e?.message ?? "Failed to upload document.");
     } finally {
@@ -172,7 +172,7 @@ export default function DocumentsHrms() {
     setDeletingId(id);
     try {
       await hrmsApi.deleteDocument(id);
-      await load();
+      await load(true);
     } finally {
       setDeletingId(null);
     }

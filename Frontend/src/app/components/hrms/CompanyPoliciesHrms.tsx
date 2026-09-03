@@ -33,8 +33,8 @@ export default function CompanyPoliciesHrms() {
   const [audit, setAudit] = useState<PolicyAcknowledgmentAuditRow[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(true);
 
-  async function load() {
-    setLoading(true);
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const res = await hrmsApi.getMyPolicyStatus();
       setDocs(res.data ?? []);
@@ -69,7 +69,7 @@ export default function CompanyPoliciesHrms() {
     setAckError(null);
     try {
       await hrmsApi.acknowledgePolicyDocument(id);
-      await load();
+      await load(true);
       await loadAudit();
     } catch (e: any) {
       setAckError(e?.message ?? "Failed to record acknowledgment.");
@@ -90,7 +90,7 @@ export default function CompanyPoliciesHrms() {
       await hrmsApi.uploadPolicyDocument(uploadTitle.trim(), file);
       setUploadSuccess(`Published "${uploadTitle.trim()}". Employees will see it as a new version to acknowledge.`);
       setUploadTitle("");
-      await load();
+      await load(true);
       await loadAudit();
     } catch (e: any) {
       setUploadError(e?.message ?? "Failed to upload policy document.");

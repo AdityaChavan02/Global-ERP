@@ -51,8 +51,8 @@ export default function TasksPage() {
     setParams(next, { replace: true });
   };
 
-  const load = async () => {
-    setLoading(true);
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await tasksApi.list({ projectId, scope: scope === "mine" ? "mine" : undefined });
       setTasks(res.tasks);
@@ -76,7 +76,7 @@ export default function TasksPage() {
     const res = await tasksApi.create({ title: newTitle.trim(), projectId: projectId ?? null });
     setNewTitle("");
     setAdding(false);
-    load();
+    load(true);
     setOpenId(res.task.id);
   };
 
@@ -147,7 +147,7 @@ export default function TasksPage() {
           onCreateEvent={(date) => setEventDialog({ event: null, date })}
           onCreateTask={async (date) => {
             const res = await tasksApi.create({ title: "New task", dueDate: date, projectId: projectId ?? null });
-            load();
+            load(true);
             setOpenId(res.task.id);
           }}
         />
@@ -155,7 +155,7 @@ export default function TasksPage() {
         <TaskGanttView tasks={tasks} onOpen={setOpenId} />
       )}
 
-      <TaskDrawer taskId={openId} onClose={() => setOpenId(null)} onChanged={() => { load(); }} directory={directory} />
+      <TaskDrawer taskId={openId} onClose={() => setOpenId(null)} onChanged={() => { load(true); }} directory={directory} />
       <EventDialog
         open={!!eventDialog}
         event={eventDialog?.event ?? null}
