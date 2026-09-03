@@ -126,9 +126,9 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-exit-group",
     label: "Exit Process",
     items: [
-      { id: "hr-exit-clearance", label: "Exit Clearance", path: "/hrms/exit-clearance", icon: UserMinus, visible: isHr },
+      { id: "hr-exit-clearance", label: "Exit Clearance", path: "/hrms/exit", icon: UserMinus, visible: isHr },
       { id: "hr-exit-feedback", label: "Exit Feedback", path: "/hrms/exit-feedback", icon: MessageSquare, visible: isHr },
-      { id: "hr-it-asset", label: "IT Asset Clearance", path: "/hrms/it-asset", icon: Laptop, visible: isHr },
+      { id: "hr-it-asset", label: "IT Asset Clearance", path: "/hrms/it-assets", icon: Laptop, visible: isHr },
     ]
   }
 ];
