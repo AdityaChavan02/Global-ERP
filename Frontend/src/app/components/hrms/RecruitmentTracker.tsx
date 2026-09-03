@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation } from "react-router";
 import SubmissionDetailDrawer from "../recruitment/SubmissionDetailDrawer";
 import ReminderButton from "../reminders/ReminderButton";
+import { hiringApi } from "../../services/hiringApi";
 import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
@@ -47,7 +48,6 @@ const dt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 
 export default function RecruitmentTracker() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const initialView: "pipeline" | "forms" =
     pathname.endsWith("/applications") || pathname.endsWith("/feedback") ? "forms" : "pipeline";
@@ -256,7 +256,6 @@ export default function RecruitmentTracker() {
             candidate={selected}
             onPatch={patchLocal}
             onRefreshStats={() => recruitmentApi.stats().then((s) => s?.success && setStats(s.stats))}
-            onOpenOffer={(prefill) => navigate("/hrms/offer-letters", { state: { prefill } })}
           />
         )}
       </div>
@@ -359,14 +358,14 @@ function FormsLog({ initialType = "All" }: { initialType?: string }) {
 /* ── candidate detail + rounds ─────────────────────────────────────────────── */
 
 function CandidateDetail({
-  candidate, onPatch, onRefreshStats, onOpenOffer,
+  candidate, onPatch, onRefreshStats,
 }: {
   candidate: RecruitmentCandidate;
   onPatch: (c: RecruitmentCandidate) => void;
   onRefreshStats: () => void;
-  onOpenOffer: (prefill: Record<string, string>) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
   const allCleared = candidate.rounds.length === TOTAL_ROUNDS && candidate.rounds.every((r) => r.status === "Cleared");
   const appSub = candidate.submissions.find((s) => s.formType === "interview_application");
 
@@ -438,19 +437,8 @@ function CandidateDetail({
             <span className="text-caption text-good font-medium inline-flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> All three rounds cleared
             </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => onOpenOffer({
-                name: candidate.name,
-                email: candidate.email,
-                designation: candidate.positionTitle,
-                positionTitle: candidate.positionTitle,
-                department: candidate.department ?? "",
-                ctcPA: String(candidate.offeredCtc ?? candidate.expectedCtc ?? "").replace(/[^\d.]/g, ""),
-              })}
-            >
-              <Mail className="w-3.5 h-3.5" /> Extend offer
+            <Button size="sm" variant="secondary" onClick={() => setOfferOpen(true)}>
+              <Mail className="w-3.5 h-3.5" /> Send offer letter
             </Button>
           </>
         )}
@@ -476,7 +464,87 @@ function CandidateDetail({
           <Badge variant="secondary">Onboarding candidate {candidate.onboardingCandidateId}</Badge>
         )}
       </div>
+
+      {offerOpen && (
+        <SendOfferDialog
+          candidate={candidate}
+          onClose={() => setOfferOpen(false)}
+          onSent={() => { setOfferOpen(false); onRefreshStats(); recruitmentApi.getCandidate(candidate.id).then((c) => c.success && onPatch(c.candidate)); }}
+        />
+      )}
     </div>
+  );
+}
+
+/* ── send offer ───────────────────────────────────────────────────────────── */
+function SendOfferDialog({
+  candidate, onClose, onSent,
+}: {
+  candidate: RecruitmentCandidate;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const [ctc, setCtc] = useState(String(candidate.offeredCtc ?? candidate.expectedCtc ?? "").replace(/[^\d.]/g, ""));
+  const [joining, setJoining] = useState<string | null>(null);
+  const [designation, setDesignation] = useState(candidate.positionTitle);
+  const [step, setStep] = useState<"form" | "preview">("form");
+  const [busy, setBusy] = useState(false);
+
+  const send = async () => {
+    setBusy(true);
+    try {
+      const r = await hiringApi.sendOffer(candidate.id, {
+        annualCtc: ctc, joiningDate: joining ?? "", designation, department: candidate.department ?? undefined,
+      });
+      if (r.success) {
+        notify.success(r.emailed ? "Offer letter sent to the candidate." : "Offer created; email could not be sent.");
+        onSent();
+      } else {
+        notify.error(r.message || "Could not send the offer.");
+      }
+    } catch {
+      notify.error("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>{step === "form" ? "Offer letter" : "Preview"}</DialogTitle></DialogHeader>
+        {step === "form" ? (
+          <div className="space-y-3">
+            <div className="space-y-1"><Label className="text-caption">Designation</Label>
+              <Input value={designation} onChange={(e) => setDesignation(e.target.value)} /></div>
+            <div className="space-y-1"><Label className="text-caption">Annual CTC (INR)</Label>
+              <Input value={ctc} onChange={(e) => setCtc(e.target.value)} inputMode="numeric" placeholder="e.g. 1200000" /></div>
+            <div className="space-y-1"><Label className="text-caption">Date of joining</Label>
+              <DatePicker value={joining} onChange={setJoining} className="w-full" /></div>
+          </div>
+        ) : (
+          <div className="rounded-field border border-border bg-muted/40 p-4 space-y-1.5 text-caption">
+            <p className="text-label text-foreground">[Company Name] - Offer of Employment</p>
+            <p>Dear {candidate.name},</p>
+            <p>We are pleased to offer you the position of <b>{designation}</b>{candidate.department ? ` in ${candidate.department}` : ""} at an annual CTC of <b>INR {ctc || "-"}</b>, with a start date of <b>{joining || "-"}</b>.</p>
+            <p className="text-muted-foreground">The candidate receives this by email with a link to accept. Acceptance is recorded with a typed-name signature and timestamp.</p>
+          </div>
+        )}
+        <DialogFooter>
+          {step === "form" ? (
+            <>
+              <Button variant="ghost" onClick={onClose}>Cancel</Button>
+              <Button onClick={() => setStep("preview")} disabled={!ctc || !joining}>Preview</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => setStep("form")} disabled={busy}>Back</Button>
+              <Button onClick={send} disabled={busy}>{busy ? "Sending." : "Send to candidate"}</Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

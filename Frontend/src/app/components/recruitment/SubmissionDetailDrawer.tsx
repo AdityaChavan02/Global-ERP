@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { notify } from "../ui/notify";
 import DownloadPdfButton from "../ui/download-pdf-button";
 import { buildInterviewSubmissionDoc } from "../../utils/exitFormDocs";
 import { recruitmentApi, SubmissionDetail } from "../../services/recruitmentApi";
@@ -25,6 +30,58 @@ const LABELS: Record<string, string> = {
 
 const titleCase = (k: string) =>
   k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()).trim();
+
+function HrReviewBlock({ submission }: { submission: SubmissionDetail }) {
+  const seed = (submission.hrReview ?? {}) as Record<string, string | boolean>;
+  const [r, setR] = useState<Record<string, string | boolean>>(seed);
+  const [busy, setBusy] = useState(false);
+  const set = (k: string, v: string | boolean) => setR((p) => ({ ...p, [k]: v }));
+  const save = async () => {
+    setBusy(true);
+    try {
+      const res = await recruitmentApi.saveHrReview(submission.id, r);
+      if (res.success) notify.success("HR review saved.");
+      else notify.error(res.error ?? "Could not save.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
+  };
+  const yn = (k: string, label: string) => (
+    <div className="space-y-1">
+      <Label className="text-caption">{label}</Label>
+      <div className="flex gap-4 text-caption pt-1">
+        {["Yes", "No"].map((o) => (
+          <label key={o} className="flex items-center gap-1.5">
+            <input type="radio" name={k} checked={r[k] === (o === "Yes")} onChange={() => set(k, o === "Yes")} /> {o}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-3 border-t border-border pt-4">
+      <h3 className="text-overline text-muted-foreground">HR use only</h3>
+      <div className="space-y-1">
+        <Label className="text-caption">Interview status</Label>
+        <Select value={String(r.interviewStatus ?? "")} onValueChange={(v) => set("interviewStatus", v)}>
+          <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+          <SelectContent>{["Selected", "On hold", "Rejected"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {yn("salaryDiscussionCompleted", "Salary discussion completed")}
+        {yn("referenceCheckRequired", "Reference check required")}
+      </div>
+      <div className="space-y-1">
+        <Label className="text-caption">Final approval by</Label>
+        <Input value={String(r.finalApprovalBy ?? "")} onChange={(e) => set("finalApprovalBy", e.target.value)} className="h-8 text-caption" />
+      </div>
+      <div className="space-y-1">
+        <Label className="text-caption">HR remarks</Label>
+        <textarea value={String(r.hrRemarks ?? "")} onChange={(e) => set("hrRemarks", e.target.value)} rows={2} className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption" />
+      </div>
+      <Button size="sm" onClick={save} disabled={busy}>{busy ? "Saving." : "Save HR review"}</Button>
+    </div>
+  );
+}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -146,6 +203,7 @@ export default function SubmissionDetailDrawer({
                     ))}
                   </div>
                 ))}
+                {current.formType === "interview_feedback" && <HrReviewBlock submission={current} />}
               </>
             )}
           </div>

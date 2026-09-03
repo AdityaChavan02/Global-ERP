@@ -1,0 +1,78 @@
+import { request } from "./apiClient";
+
+export interface PipelineRow {
+  id: string;
+  name: string;
+  email: string;
+  department: string | null;
+  submittedAt: string;
+  stage: "Draft" | "OfferAccepted" | "Submitted" | "HrApproved" | "CeoSigned" | "CandidateSigned" | "Completed" | "Registered";
+  agreementId: string | null;
+  formFilled: boolean;
+}
+
+export interface Agreement {
+  id: string;
+  onboardingId: string;
+  candidateName: string;
+  candidateEmail: string;
+  department: string | null;
+  designation: string | null;
+  joiningDate: string | null;
+  employeeId: string | null;
+  status: "HrApproved" | "CeoSigned" | "CandidateSigned" | "Completed" | "Cancelled";
+  hrApprovedBy: string | null;
+  hrApprovedAt: string | null;
+  ceoSignatureName: string | null;
+  ceoSignedAt: string | null;
+  candidateSignatureName: string | null;
+  candidateSignedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const j = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
+
+export const hiringApi = {
+  sendOffer: (candidateId: string, body: { annualCtc: string; joiningDate: string; designation?: string; department?: string }) =>
+    request<{ success: boolean; acceptUrl: string; emailed: boolean; message?: string }>(
+      `/hiring/candidates/${candidateId}/send-offer`, j(body),
+    ),
+  pipeline: () => request<{ success: boolean; data: PipelineRow[] }>(`/hiring/pipeline`),
+  startOnboarding: (onboardingId: string) =>
+    request<{ success: boolean; links: Record<string, string>; emailed: boolean; message?: string }>(
+      `/hiring/onboarding/${onboardingId}/start`, j({}),
+    ),
+  createAgreement: (body: { onboardingId: string; empNo: string; systemRole?: string; loginEmail?: string; designation?: string; joiningDate?: string; department?: string }) =>
+    request<{ success: boolean; agreement: Agreement; alreadyExists?: boolean; message?: string }>(`/hiring/agreements`, j(body)),
+  listAgreements: (status?: string) =>
+    request<{ success: boolean; data: Agreement[] }>(`/hiring/agreements${status ? `?status=${status}` : ""}`),
+  ceoSign: (id: string, signatureName: string) =>
+    request<{ success: boolean; agreement: Agreement; signUrl: string; message?: string }>(
+      `/hiring/agreements/${id}/ceo-sign`, j({ signatureName }),
+    ),
+  setCeo: (empNo: string, isCeo: boolean) =>
+    request<{ success: boolean; isCeo: boolean; message?: string }>(`/hiring/ceo`, j({ empNo, isCeo })),
+};
+
+// Public token pages
+export const publicHiringApi = {
+  getOffer: (token: string) =>
+    request<{ success: boolean; offer: { candidateName: string; department: string; designation: string; annualCtc: string; joiningDate: string; offerLetterNumber: string | null; acceptedAt: string | null; acceptanceName: string | null }; error?: string }>(
+      `/public/offer/${token}`,
+    ),
+  acceptOffer: (token: string, name: string) =>
+    request<{ success: boolean; alreadyAccepted?: boolean; error?: string }>(`/public/offer/${token}/accept`, j({ name })),
+  getAgreement: (token: string) =>
+    request<{ success: boolean; agreement: { candidateName: string; department: string | null; designation: string | null; joiningDate: string | null; status: string; ceoSignatureName: string | null; ceoSignedAt: string | null; candidateSignatureName: string | null; candidateSignedAt: string | null }; error?: string }>(
+      `/public/agreement/${token}`,
+    ),
+  signAgreement: (token: string, name: string) =>
+    request<{ success: boolean; alreadySigned?: boolean; error?: string }>(`/public/agreement/${token}/sign`, j({ name })),
+  getExitInterview: (token: string) =>
+    request<{ success: boolean; form: { employeeName: string; designation: string | null; department: string | null; lastWorkingDay: string | null; submitted: boolean }; error?: string }>(
+      `/public/exit-interview/${token}`,
+    ),
+  submitExitInterview: (token: string, formData: Record<string, unknown>) =>
+    request<{ success: boolean; error?: string }>(`/public/exit-interview/${token}`, j({ formData })),
+};

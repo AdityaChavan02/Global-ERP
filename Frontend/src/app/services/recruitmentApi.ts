@@ -110,6 +110,10 @@ export const recruitmentApi = {
   },
   getSubmission: (id: string) =>
     request<{ success: boolean; submission: SubmissionDetail; error?: string }>(`/recruitment/submissions/${id}`),
+  saveHrReview: (id: string, hrReview: Record<string, unknown>) =>
+    request<{ success: boolean; hrReview: Record<string, unknown>; error?: string }>(
+      `/recruitment/submissions/${id}/hr-review`, { method: "PATCH", body: JSON.stringify({ hrReview }) },
+    ),
 };
 
 export interface SubmissionDetail {
@@ -122,6 +126,7 @@ export interface SubmissionDetail {
   recipientName: string | null;
   status: "Sent" | "Opened" | "Submitted" | "Expired";
   formData: Record<string, unknown> | null;
+  hrReview: Record<string, unknown> | null;
   sentAt: string;
   submittedAt: string | null;
 }

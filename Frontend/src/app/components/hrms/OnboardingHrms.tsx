@@ -7,7 +7,11 @@ import { notify } from "../ui/notify";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { useNavigate } from "react-router";
+import { hiringApi, PipelineRow } from "../../services/hiringApi";
 import {
   toFormState,
   buildEmployeeFormHtml,
@@ -340,6 +344,8 @@ export default function OnboardingHrms() {
   return (
     <PageContainer title="Onboarding">
       <>
+        <HiringPipelineStrip onChanged={loadOnboardingData} />
+
         <div className="bg-card border border-border rounded-card p-5 mb-6">
           <div className="mb-4 border-b border-border pb-3">
             <h2 className="text-section text-foreground">Candidate onboarding link generator</h2>
@@ -791,5 +797,147 @@ export default function OnboardingHrms() {
         />
       )}
     </PageContainer>
+  );
+}
+
+/* ── hiring pipeline strip ───────────────────────────────────────────────── */
+
+const STAGE_META: Record<string, { label: string; variant: "secondary" | "warning" | "default" | "success" }> = {
+  OfferAccepted: { label: "Offer accepted", variant: "warning" },
+  Submitted: { label: "Forms submitted", variant: "default" },
+  HrApproved: { label: "With the CEO", variant: "default" },
+  CeoSigned: { label: "Awaiting candidate", variant: "default" },
+  CandidateSigned: { label: "Signed by both", variant: "success" },
+  Completed: { label: "Registered", variant: "success" },
+  Registered: { label: "Registered", variant: "success" },
+  Draft: { label: "Draft", variant: "secondary" },
+};
+
+function HiringPipelineStrip({ onChanged }: { onChanged: () => void }) {
+  const navigate = useNavigate();
+  const [rows, setRows] = useState<PipelineRow[] | null>(null);
+  const [routeFor, setRouteFor] = useState<PipelineRow | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = () => {
+    hiringApi.pipeline().then((r) => { if (r.success) setRows(r.data); }).catch(() => setRows((p) => p ?? []));
+  };
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const active = (rows ?? []).filter((r) => !["Registered", "Completed", "Draft"].includes(r.stage));
+  if (rows === null || active.length === 0) return null;
+
+  const startOnboarding = async (row: PipelineRow) => {
+    setBusyId(row.id);
+    try {
+      const r = await hiringApi.startOnboarding(row.id);
+      if (r.success) { notify.success(r.emailed ? "Onboarding package sent." : "Package ready; email could not be sent."); load(); onChanged(); }
+      else notify.error(r.message || "Could not start onboarding.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusyId(null); }
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-card p-5 mb-6">
+      <div className="mb-3 border-b border-border pb-3 flex items-center justify-between">
+        <div>
+          <h2 className="text-section text-foreground">Hiring pipeline</h2>
+          <p className="text-caption text-muted-foreground mt-1">Candidates who accepted an offer, through to registration.</p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => navigate("/hrms/agreements")}>Open Agreements</Button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-caption">
+          <thead>
+            <tr className="text-overline text-muted-foreground">
+              <th className="text-left font-medium py-1.5">Candidate</th>
+              <th className="text-left font-medium py-1.5">Department</th>
+              <th className="text-left font-medium py-1.5">Stage</th>
+              <th className="text-right font-medium py-1.5">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {active.map((row) => {
+              const m = STAGE_META[row.stage] ?? { label: row.stage, variant: "secondary" as const };
+              return (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="py-2">
+                    <div className="text-label text-foreground">{row.name}</div>
+                    <div className="text-caption text-muted-foreground">{row.email}</div>
+                  </td>
+                  <td className="py-2 text-muted-foreground">{row.department || "-"}</td>
+                  <td className="py-2"><Badge variant={m.variant}>{m.label}</Badge></td>
+                  <td className="py-2 text-right">
+                    {row.stage === "OfferAccepted" && (
+                      <Button size="sm" onClick={() => startOnboarding(row)} disabled={busyId === row.id}>
+                        {busyId === row.id ? "Sending." : "Start onboarding"}
+                      </Button>
+                    )}
+                    {row.stage === "Submitted" && (
+                      <Button size="sm" variant="secondary" onClick={() => setRouteFor(row)}>Approve and route to CEO</Button>
+                    )}
+                    {["HrApproved", "CeoSigned", "CandidateSigned"].includes(row.stage) && (
+                      <Button size="sm" variant="ghost" onClick={() => navigate("/hrms/agreements")}>View agreement</Button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {routeFor && (
+        <RouteToCeoDialog
+          row={routeFor}
+          onClose={() => setRouteFor(null)}
+          onDone={() => { setRouteFor(null); load(); onChanged(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+function RouteToCeoDialog({ row, onClose, onDone }: { row: PipelineRow; onClose: () => void; onDone: () => void }) {
+  const [empNo, setEmpNo] = useState("");
+  const [role, setRole] = useState("JUNIOR");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (!empNo.trim()) { notify.error("Enter an employee number."); return; }
+    setBusy(true);
+    try {
+      const r = await hiringApi.createAgreement({
+        onboardingId: row.id, empNo: empNo.trim(), systemRole: role, loginEmail: row.email, department: row.department ?? undefined,
+      });
+      if (r.success) { notify.success("Agreement created and routed to the CEO."); onDone(); }
+      else notify.error(r.message || "Could not create the agreement.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md" centered>
+        <DialogHeader><DialogTitle>Route {row.name}'s agreement to the CEO</DialogTitle></DialogHeader>
+        <p className="text-caption text-muted-foreground">
+          You have reviewed the onboarding forms. Set the employee number and role now; the master record and
+          login are created once the CEO and the candidate have both signed.
+        </p>
+        <div className="space-y-3 mt-3">
+          <div className="space-y-1">
+            <Label className="text-caption">Employee number</Label>
+            <Input value={empNo} onChange={(e) => setEmpNo(e.target.value)} placeholder="e.g. EMP_ELEC_07" autoFocus />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-caption">System role</Label>
+            <Select value={role} onValueChange={setRole}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{["JUNIOR", "TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "HR", "ADMIN"].map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? "Routing." : "Route to CEO"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

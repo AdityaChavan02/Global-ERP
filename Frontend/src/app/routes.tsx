@@ -57,6 +57,10 @@ import ReimbursementHrms from "./components/hrms/ReimbursementHrms";
 import EmployeeEditPage from "./components/hrms/EmployeeEditPage";
 import MyDashboardHrms from "./components/hrms/MyDashboardHrms";
 import ExitProcessPage from "./components/hrms/ExitProcessPage";
+import AgreementsHrms from "./components/hrms/AgreementsHrms";
+import OfferAcceptPage from "./components/hiring/OfferAcceptPage";
+import AgreementSignPage from "./components/hiring/AgreementSignPage";
+import ExitInterviewPublicPage from "./components/hiring/ExitInterviewPublicPage";
 import ITAssetFormHrms from "./components/hrms/ITAssetFormHrms";
 import { getCurrentUser, isHr } from "./utils/auth";
 
@@ -86,6 +90,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/recruitment/applications", element: <RecruitmentTracker key="applications" /> },
       { path: "/hrms/recruitment/feedback", element: <RecruitmentTracker key="feedback" /> },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
+      { path: "/hrms/agreements", Component: AgreementsHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/my-salary", Component: MySalaryStructure },
@@ -134,6 +139,10 @@ export const router = createBrowserRouter([
   // Recruitment - candidate / interviewer token forms
   { path: "/interview-application", Component: InterviewApplicationForm },
   { path: "/interview-feedback", Component: InterviewFeedbackForm },
+  // Hiring pipeline - candidate token pages
+  { path: "/offer/:token", Component: OfferAcceptPage },
+  { path: "/agreement/:token", Component: AgreementSignPage },
+  { path: "/exit-interview/:token", Component: ExitInterviewPublicPage },
   // Export Vendor Onboarding
   { path: "/export/vendor-registration", Component: ExportVendorRegistrationForm },
   { path: "/export-vendor-registration", Component: ExportVendorRegistrationForm },

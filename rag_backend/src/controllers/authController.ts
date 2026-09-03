@@ -70,6 +70,7 @@ export const loginUser = async (req: Request, res: Response) => {
                 employee_id: user.employee_id,
                 department_id: user.department_id,
                 role: user.role,
+                is_ceo: user.is_ceo,
                 email: user.email,
                 name: user.username || user.email.split('@')[0]
             }

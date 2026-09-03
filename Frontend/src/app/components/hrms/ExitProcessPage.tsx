@@ -281,6 +281,27 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
 
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={save} disabled={busy}>{busy ? "Saving." : `Save ${SLICE_TITLE[slice]}`}</Button>
+              {slice === "exitInterview" && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    const email = window.prompt("Email address to send the exit interview link to (leave blank to just copy the link):", "") ?? "";
+                    setBusy(true);
+                    try {
+                      const r = await exitApi.sendInterviewToken(loaded.empNo, email.trim() || undefined);
+                      if (r.success) {
+                        await navigator.clipboard?.writeText(r.url).catch(() => {});
+                        notify.success(r.emailed ? "Sent to the employee. Link also copied." : "Link copied to clipboard.");
+                      } else notify.error(r.message || "Could not create the link.");
+                    } catch { notify.error("Could not reach the server."); }
+                    finally { setBusy(false); }
+                  }}
+                >
+                  Send to employee
+                </Button>
+              )}
               <DownloadPdfButton
                 filename={`${slice}-${loaded.empNo}`}
                 label={`${SLICE_TITLE[slice]} PDF`}

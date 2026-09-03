@@ -34,8 +34,14 @@ export interface CurrentUser {
   employee_id?: string;
   department_id?: string | null;
   role?: UserRole;
+  is_ceo?: boolean;
   email?: string;
   name?: string;
+}
+
+/** The CEO: a MANAGEMENT user flagged is_ceo. Signs employment agreements. */
+export function isCeo(user: CurrentUser | null): boolean {
+  return !!user?.is_ceo;
 }
 
 /** A "head" (department/team lead and up) sees every project. HR never does. */

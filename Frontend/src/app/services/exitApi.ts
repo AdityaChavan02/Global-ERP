@@ -32,4 +32,9 @@ export const exitApi = {
       method: "PUT",
       body: JSON.stringify(body),
     }),
+  sendInterviewToken: (empNo: string, email?: string) =>
+    request<{ success: boolean; url: string; emailed: boolean; message?: string }>(
+      `/exit/case/${encodeURIComponent(empNo)}/interview-token`,
+      { method: "POST", body: JSON.stringify(email ? { email } : {}) },
+    ),
 };
