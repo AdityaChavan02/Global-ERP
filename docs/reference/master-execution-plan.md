@@ -67,7 +67,7 @@ handed to the user.
 ## Block 2 — UI / behaviour fixes (merge #2 target)
 
 12. ✅ **E.1** Login + public token forms always light (`useForceLightTheme`). (`b7e6486`)
-13. 🟡 **E.2** Silent refetch: DrawingRegister, FinanceProjectBilling/Collections done (`2d3c8aa`). Remaining register/list screens are a continuing sweep. — silent refetch / optimistic
+13. ✅ **E.2** Silent refetch across DrawingRegister, Finance Billing/Collections, Attendance, Company Policies, Documents, Policy Config, Tasks page (`2d3c8aa`, `4bbe7b8`). Recruitment/Exit pages built silent. ExportDashboard giant still pending its Track A pass. — silent refetch / optimistic
     update, swept across the ~26 files that use the pattern.
 14. ✅ **E.3** Removed the two universal `*{transition!important}` rules; transitions now target interactive elements only; `.theme-transition` is a transient 360ms class the provider stamps. (`b7e6486`): remove the universal
     `* { transition … !important }` rules in `theme.css`, make
@@ -85,14 +85,16 @@ handed to the user.
 
 ## Block 3 — deferred Phase 3 backlog (merge #3 target)
 
-19. ⬜ Personal Dashboard redesign: "Good morning {name}" + ClickUp
+19. ✅ Personal Dashboard: status-grouped task list + Due today (`fe2d816`).
+19b. done — replaced mock dept-analytics, DashboardHome now lints clean.
+19c. old: Personal Dashboard redesign: "Good morning {name}" + ClickUp
     status-grouped task list from the `/tasks` set. (FR-11.8.40)
-20. ⬜ Personal Dashboard charts: task-count-by-project pie + committed vs
+20. ✅ Personal Dashboard charts: tasks-by-project pie + committed vs completed combo w/ period selector (`fe2d816`).
+20c. old: Personal Dashboard charts: task-count-by-project pie + committed vs
     completed combo bar/line with a period selector, token colours.
     (FR-11.8.41-42)
-21. ⬜ Finance Dashboard shows PMG projects (frontend only). (FR-11.7.2)
-22. ⬜ Travel Claims analytics strip below the search bar, recompute
-    < 300 ms. (FR-11.7.4)
+21. ✅ Finance Dashboard PMG project table (`3278d59`, FR-11.7.2).
+22. ✅ Travel Claims numbered analytics strip (`3278d59`, FR-11.7.4).
 23. ⬜ PMG IA restructure: drop the "Vendor Master Data" War Room tab; add
     "Master Deliverables" + "Vendor Master Data" as PMG sidebar sub-items;
     PMG sidebar project search. (FR-11.3.90)
