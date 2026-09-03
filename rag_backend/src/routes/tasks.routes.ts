@@ -103,6 +103,7 @@ router.get("/:id", async (req: Request, res: Response) => {
         subtasks: { include: TASK_INCLUDE, orderBy: [{ orderKey: "asc" }, { created_at: "asc" }] },
         comments: { orderBy: { created_at: "asc" } },
         activity: { orderBy: { created_at: "desc" }, take: 100 },
+        timeEntries: { orderBy: { startedAt: "desc" } },
         parent: { select: { id: true, title: true } },
       },
     });
@@ -255,6 +256,63 @@ router.delete("/checklist/:itemId", async (req: Request, res: Response) => {
     return res.json({ success: true });
   } catch (error: any) {
     console.error("[Tasks] checklist delete error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── Time tracking ────────────────────────────────────────────────────────
+/** POST /api/tasks/:id/time/start — start (or restart) my timer on this task. */
+router.post("/:id/time/start", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const me = empno(req);
+    // stop any of my running timers first (one at a time)
+    const open = await req.db!.taskTimeEntry.findMany({ where: { employeeId: me, endedAt: null } });
+    for (const o of open) {
+      const secs = Math.max(0, Math.round((Date.now() - new Date(o.startedAt).getTime()) / 1000));
+      await req.db!.taskTimeEntry.update({ where: { id: o.id }, data: { endedAt: new Date(), durationSeconds: secs } });
+    }
+    const entry = await req.db!.taskTimeEntry.create({ data: { taskId: id, employeeId: me, startedAt: new Date() } });
+    await logActivity(req.db!, id, me, "time", null, "started");
+    return res.status(201).json({ success: true, entry });
+  } catch (error: any) {
+    console.error("[Tasks] time start error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** POST /api/tasks/:id/time/stop — stop my running timer on this task. */
+router.post("/:id/time/stop", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const me = empno(req);
+    const running = await req.db!.taskTimeEntry.findFirst({ where: { taskId: id, employeeId: me, endedAt: null }, orderBy: { startedAt: "desc" } });
+    if (!running) return res.status(404).json({ success: false, error: "No running timer" });
+    const secs = Math.max(0, Math.round((Date.now() - new Date(running.startedAt).getTime()) / 1000));
+    const entry = await req.db!.taskTimeEntry.update({ where: { id: running.id }, data: { endedAt: new Date(), durationSeconds: secs, note: req.body?.note ?? null } });
+    await logActivity(req.db!, id, me, "time", "running", `+${Math.round(secs / 60)}m`);
+    return res.json({ success: true, entry });
+  } catch (error: any) {
+    console.error("[Tasks] time stop error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** POST /api/tasks/:id/time — add a manual time entry (minutes). */
+router.post("/:id/time", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const me = empno(req);
+    const minutes = Math.max(1, Math.round(Number(req.body?.minutes) || 0));
+    if (!minutes) return res.status(400).json({ success: false, error: "minutes is required" });
+    const now = new Date();
+    const entry = await req.db!.taskTimeEntry.create({
+      data: { taskId: id, employeeId: me, startedAt: new Date(now.getTime() - minutes * 60_000), endedAt: now, durationSeconds: minutes * 60, note: req.body?.note ?? null },
+    });
+    await logActivity(req.db!, id, me, "time", null, `+${minutes}m`);
+    return res.status(201).json({ success: true, entry });
+  } catch (error: any) {
+    console.error("[Tasks] time manual error:", error);
     return res.status(500).json({ success: false, error: error.message });
   }
 });

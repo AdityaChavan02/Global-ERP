@@ -196,6 +196,30 @@ export const RULES: TableRule[] = [
       insert: "actor_empno = rls.empno()",
     },
     note: "append-only activity feed" },
+  { table: "task_time_entries", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "employee_id = rls.empno() OR rls.task_manageable(task_id)",
+      insert: "employee_id = rls.empno() AND rls.task_visible(task_id)",
+      update: "employee_id = rls.empno()",
+      delete: "employee_id = rls.empno() OR rls.task_manageable(task_id)",
+    },
+    note: "time tracking; you own your own entries, the task's managers can see/remove all" },
+  { table: "calendar_events", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "rls.cal_event_visible(id)",
+      insert: "created_by = rls.empno() AND NOT rls.is_hr()",
+      update: "rls.cal_event_manageable(id)",
+      delete: "rls.cal_event_manageable(id)",
+    },
+    note: "calendar events (meetings / reminders); creator + heads manage, attendees + project-viewers see" },
+  { table: "calendar_event_attendees", cluster: 1, category: "PROJECT",
+    raw: {
+      select: "rls.cal_event_visible(event_id)",
+      insert: "rls.cal_event_manageable(event_id)",
+      update: "rls.cal_event_manageable(event_id)",
+      delete: "rls.cal_event_manageable(event_id)",
+    },
+    note: "event <-> employee; managed by the event creator / heads" },
 
   // ---------------------------------------------------------------------
   // Cluster 2 — EMPLOYEE (HR)

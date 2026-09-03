@@ -272,6 +272,27 @@ $$ SELECT EXISTS (
      )
    ) $$;
 
+-- Calendar events (same recursion concern as tasks: events <-> attendees).
+CREATE OR REPLACE FUNCTION rls.cal_event_visible(p_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT EXISTS (
+     SELECT 1 FROM public.calendar_events e WHERE e.id = p_id AND (
+       e.created_by = rls.empno() OR rls.is_head() OR rls.is_pmg() OR rls.is_admin()
+       OR EXISTS (SELECT 1 FROM public.calendar_event_attendees a WHERE a.event_id = e.id AND a.employee_id = rls.empno())
+       OR (e.project_id IS NOT NULL AND rls.project_visible(e.project_id))
+     )
+   ) $$;
+
+CREATE OR REPLACE FUNCTION rls.cal_event_manageable(p_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT EXISTS (
+     SELECT 1 FROM public.calendar_events e WHERE e.id = p_id AND (
+       e.created_by = rls.empno() OR rls.is_head() OR rls.is_pmg() OR rls.is_admin()
+     )
+   ) $$;
+
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).
 GRANT USAGE ON SCHEMA rls TO erp_app;
