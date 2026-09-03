@@ -15,7 +15,7 @@ const LABELS: Record<string, string> = {
   willingToRelocate: "Willing to relocate", keySkills: "Key skills", certifications: "Certifications",
   majorProjects: "Major projects", education: "Education", employmentHistory: "Employment history",
   keyStrengths: "Key strengths", areasForDevelopment: "Areas for development", careerObjective: "Career objective",
-  whyJoin: "Why join COMPANY",
+  whyJoin: "Why join COMPANY", educationRows: "Education", employmentRows: "Employment history",
   interviewerName: "Interviewer", recommendation: "Recommendation", recommendedPosition: "Recommended position",
   recommendedCtc: "Recommended CTC", expectedJoiningDate: "Expected joining date", strengths: "Strengths observed",
   concerns: "Concerns / gaps", comments: "Additional comments",
@@ -61,9 +61,14 @@ export default function SubmissionDetailDrawer({
   const isLoading = open && !!submissionId && !current && !isError;
 
   const fd = current?.formData ?? {};
-  const ratings = (fd.ratings && typeof fd.ratings === "object" ? fd.ratings : null) as Record<string, string> | null;
+  const ratings = (fd.ratings && typeof fd.ratings === "object" && !Array.isArray(fd.ratings) ? fd.ratings : null) as Record<string, string> | null;
+  const isRowArray = (v: unknown): v is Record<string, unknown>[] =>
+    Array.isArray(v) && v.length > 0 && v.every((r) => r && typeof r === "object");
+  const tableEntries = Object.entries(fd)
+    .filter(([, v]) => isRowArray(v))
+    .map(([k, v]) => [LABELS[k] ?? titleCase(k), v as Record<string, unknown>[]] as const);
   const scalarEntries = Object.entries(fd)
-    .filter(([k, v]) => k !== "ratings" && v != null && String(v).trim() !== "")
+    .filter(([k, v]) => k !== "ratings" && !isRowArray(v) && v != null && typeof v !== "object" && String(v).trim() !== "")
     .map(([k, v]) => [LABELS[k] ?? titleCase(k), String(v)] as const);
 
   return (
@@ -112,12 +117,25 @@ export default function SubmissionDetailDrawer({
                   </div>
                 )}
                 <div className="space-y-1">
-                  {scalarEntries.length === 0 ? (
+                  {scalarEntries.length === 0 && tableEntries.length === 0 ? (
                     <p className="text-caption text-muted-foreground">No fields were filled in.</p>
                   ) : (
                     scalarEntries.map(([label, value]) => <Row key={label} label={label} value={value} />)
                   )}
                 </div>
+                {tableEntries.map(([label, list]) => (
+                  <div key={label} className="space-y-1">
+                    <h3 className="text-overline text-muted-foreground">{label}</h3>
+                    {list.map((row, i) => (
+                      <div key={i} className="rounded-field border border-border/60 p-2 text-caption text-foreground">
+                        {Object.entries(row)
+                          .filter(([, v]) => v != null && String(v).trim() !== "")
+                          .map(([k, v]) => `${titleCase(k)}: ${String(v)}`)
+                          .join(" - ")}
+                      </div>
+                    ))}
+                  </div>
+                ))}
               </>
             )}
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { Plus, X } from "lucide-react";
 import PublicFormShell from "./PublicFormShell";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -9,11 +10,62 @@ import { publicRecruitmentFormApi } from "../../services/recruitmentApi";
 
 const MARITAL = ["Single", "Married", "Other"];
 
+type RowRec = Record<string, string>;
+const asRowRecs = (v: unknown): RowRec[] =>
+  Array.isArray(v) ? v.map((r) => (r && typeof r === "object" ? (r as RowRec) : {})) : [];
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
       <Label className="text-caption">{label}</Label>
       {children}
+    </div>
+  );
+}
+
+// A repeatable set of rows for the education / employment-history tables.
+// Each row is a bordered block so it stays readable on a phone.
+function RepeatRows({
+  label, addLabel, cols, rows, onChange,
+}: {
+  label: string;
+  addLabel: string;
+  cols: { key: string; label: string; wide?: boolean }[];
+  rows: RowRec[];
+  onChange: (rows: RowRec[]) => void;
+}) {
+  const setCell = (i: number, key: string, v: string) =>
+    onChange(rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+  return (
+    <div className="space-y-2">
+      <Label className="text-caption">{label}</Label>
+      {rows.map((row, i) => (
+        <div key={i} className="rounded-field border border-border p-3 space-y-2 relative">
+          <button
+            type="button"
+            onClick={() => onChange(rows.filter((_, j) => j !== i))}
+            className="absolute right-2 top-2 text-muted-foreground/60 hover:text-crit"
+            aria-label="Remove row"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {cols.map((c) => (
+              <div key={c.key} className={c.wide ? "sm:col-span-2" : ""}>
+                <Input
+                  value={row[c.key] ?? ""}
+                  onChange={(e) => setCell(i, c.key, e.target.value)}
+                  placeholder={c.label}
+                  className="text-caption"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <Button type="button" variant="secondary" size="sm" onClick={() => onChange([...rows, {}])}>
+        <Plus className="w-3.5 h-3.5" /> {addLabel}
+      </Button>
     </div>
   );
 }
@@ -30,10 +82,12 @@ export default function InterviewApplicationForm() {
     fullName: "", dateOfBirth: "", mobile: "", email: "", currentLocation: "", nationality: "",
     maritalStatus: "", languagesKnown: "", currentAddress: "", permanentAddress: "",
     totalExperience: "", relevantExperience: "", currentCompany: "", currentDesignation: "",
-    noticePeriod: "", currentCtc: "", expectedCtc: "", availableToJoin: "", willingToRelocate: "",
-    keySkills: "", certifications: "", majorProjects: "", education: "", employmentHistory: "",
+    noticePeriod: "", reasonForChange: "", currentCtc: "", expectedCtc: "", availableToJoin: "", willingToRelocate: "",
+    keySkills: "", certifications: "", majorProjects: "",
     keyStrengths: "", areasForDevelopment: "", careerObjective: "", whyJoin: "",
   });
+  const [educationRows, setEducationRows] = useState<RowRec[]>([]);
+  const [employmentRows, setEmploymentRows] = useState<RowRec[]>([]);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -51,6 +105,8 @@ export default function InterviewApplicationForm() {
           fullName: (res.form.formData?.fullName as string) ?? res.form.candidate.name ?? "",
           email: (res.form.formData?.email as string) ?? res.form.candidate.email ?? "",
         }));
+        setEducationRows(asRowRecs(res.form.formData?.educationRows));
+        setEmploymentRows(asRowRecs(res.form.formData?.employmentRows));
         setState(res.form.submittedAt ? "submitted" : "ready");
       })
       .catch(() => { if (alive) { setState("error"); setErrorMessage("Could not load the form."); } });
@@ -65,7 +121,11 @@ export default function InterviewApplicationForm() {
     }
     setBusy(true);
     try {
-      const res = await publicRecruitmentFormApi.submit(token, f);
+      const res = await publicRecruitmentFormApi.submit(token, {
+        ...f,
+        educationRows: educationRows.filter((r) => Object.values(r).some((v) => v?.trim())),
+        employmentRows: employmentRows.filter((r) => Object.values(r).some((v) => v?.trim())),
+      });
       if (res.success) setState("submitted");
       else setErrorMessage(res.error ?? "Could not submit the form.");
     } catch {
@@ -119,16 +179,38 @@ export default function InterviewApplicationForm() {
             <Field label="Current designation"><Input value={f.currentDesignation} onChange={set("currentDesignation")} placeholder="Your title" /></Field>
             <Field label="Notice period / last working day"><Input value={f.noticePeriod} onChange={set("noticePeriod")} placeholder="e.g. 30 days" /></Field>
             <Field label="Available to join"><Input value={f.availableToJoin} onChange={set("availableToJoin")} placeholder="e.g. Immediately, 1 month" /></Field>
+            <Field label="Reason for change"><Input value={f.reasonForChange} onChange={set("reasonForChange")} placeholder="Why you are looking to move" /></Field>
             <Field label="Current CTC"><Input value={f.currentCtc} onChange={set("currentCtc")} placeholder="Annual, in INR" /></Field>
             <Field label="Expected CTC"><Input value={f.expectedCtc} onChange={set("expectedCtc")} placeholder="Annual, in INR" /></Field>
             <Field label="Willing to relocate"><Input value={f.willingToRelocate} onChange={set("willingToRelocate")} placeholder="Yes / No / preferred location" /></Field>
           </div>
-          <Field label="Education (qualification, institute, year, score)">
-            <textarea value={f.education} onChange={set("education")} rows={3} placeholder="One qualification per line" className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption" />
-          </Field>
-          <Field label="Employment history (company, designation, dates, responsibilities)">
-            <textarea value={f.employmentHistory} onChange={set("employmentHistory")} rows={3} placeholder="One role per line" className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption" />
-          </Field>
+          <RepeatRows
+            label="Education"
+            addLabel="Add qualification"
+            cols={[
+              { key: "qualification", label: "Qualification" },
+              { key: "specialization", label: "Specialization / stream" },
+              { key: "institute", label: "Institute / university", wide: true },
+              { key: "year", label: "Year of passing" },
+              { key: "score", label: "Percentage / CGPA" },
+              { key: "mode", label: "Full-time / part-time" },
+            ]}
+            rows={educationRows}
+            onChange={setEducationRows}
+          />
+          <RepeatRows
+            label="Employment history"
+            addLabel="Add role"
+            cols={[
+              { key: "company", label: "Company" },
+              { key: "designation", label: "Designation" },
+              { key: "period", label: "From - to" },
+              { key: "reasonForLeaving", label: "Reason for leaving" },
+              { key: "responsibilities", label: "Key responsibilities", wide: true },
+            ]}
+            rows={employmentRows}
+            onChange={setEmploymentRows}
+          />
         </section>
 
         <section className="space-y-3">

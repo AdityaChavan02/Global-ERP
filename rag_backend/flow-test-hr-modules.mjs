@@ -50,7 +50,11 @@ async function main() {
   // candidate fills the public form
   r = await fetch(BASE + "/api/public/recruitment-form/" + appToken).then(x => x.json());
   rec("public GET application form", r.success && r.form.formType === "interview_application" && r.form.candidate.name === "Asha Rao");
-  r = await fetch(BASE + "/api/public/recruitment-form/" + appToken, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ formData: { fullName: "Asha Rao", mobile: "9999999999", email: "asha.rao@ext.test", totalExperience: "5 years" } }) }).then(x => x.json());
+  r = await fetch(BASE + "/api/public/recruitment-form/" + appToken, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ formData: {
+    fullName: "Asha Rao", mobile: "9999999999", email: "asha.rao@ext.test", totalExperience: "5 years", reasonForChange: "Career growth",
+    educationRows: [{ qualification: "B.E. Civil", institute: "VJTI", year: "2019", score: "8.4" }],
+    employmentRows: [{ company: "ABC Consultants", designation: "Design Engineer", period: "2019-2024", reasonForLeaving: "Better role" }],
+  } }) }).then(x => x.json());
   rec("public POST application submit", r.success === true);
   r = await fetch(BASE + "/api/public/recruitment-form/" + appToken, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ formData: { x: 1 } }) }).then(x => x.json());
   rec("public POST twice -> rejected", r.success === false);
@@ -88,8 +92,11 @@ async function main() {
   const appSubId = r.j?.submissions?.find(s => s.formType === "interview_application")?.id;
 
   r = await api("GET", `/api/recruitment/submissions/${appSubId}`);
-  rec("submission detail returns the filled formData",
+  rec("submission detail returns the filled formData incl structured rows",
     r.status === 200 && r.j?.submission?.formData?.totalExperience === "5 years"
+    && r.j.submission.formData?.reasonForChange === "Career growth"
+    && Array.isArray(r.j.submission.formData?.educationRows) && r.j.submission.formData.educationRows[0].institute === "VJTI"
+    && r.j.submission.formData?.employmentRows?.[0]?.company === "ABC Consultants"
     && r.j.submission.candidate?.name === "Asha Rao",
     `keys ${Object.keys(r.j?.submission?.formData ?? {}).join(",")}`);
 
