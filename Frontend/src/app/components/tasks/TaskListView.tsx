@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, ChevronDown, Plus, Flag } from "lucide-react";
+import { ChevronRight, ChevronDown, Plus, Flag, ListChecks, Check } from "lucide-react";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger} from "../ui/select";
@@ -30,12 +30,15 @@ function AssigneeStack({ ids, dir }: { ids: string[]; dir: Map<string, string> }
   );
 }
 
+const GRID = "grid grid-cols-[1fr_130px_120px_100px_150px] items-center gap-2 px-3 py-2 border-b border-border text-caption";
+
 function Row({
   task,
   depth,
   dir,
   onOpen,
   onPatch,
+  onReload,
   expanded,
   toggleExpand,
 }: {
@@ -44,56 +47,91 @@ function Row({
   dir: Map<string, string>;
   onOpen: (id: string) => void;
   onPatch: (id: string, data: Partial<Task>) => void;
+  onReload: () => void;
   expanded: boolean;
   toggleExpand: (id: string) => void;
 }) {
   const subCount = task._count?.subtasks ?? task.subtasks?.length ?? 0;
+  const checklist = task.checklist ?? [];
+  const [ckOpen, setCkOpen] = useState(false);
+  const done = checklist.filter((c) => c.done).length;
+
+  const toggleItem = async (id: string, next: boolean) => {
+    await tasksApi.updateChecklist(id, { done: next });
+    onReload();
+  };
+
   return (
-    <div
-      className="grid grid-cols-[1fr_130px_120px_100px_150px] items-center gap-2 px-3 py-2 border-b border-border hover:bg-muted/40 text-caption group"
-      style={{ paddingLeft: 12 + depth * 22 }}
-    >
-      <div className="flex items-center gap-1.5 min-w-0">
-        {subCount > 0 ? (
-          <button onClick={() => toggleExpand(task.id)} className="text-muted-foreground hover:text-foreground shrink-0">
-            {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+    <>
+      <div className={`${GRID} hover:bg-muted/40 group`} style={{ paddingLeft: 12 + depth * 22 }}>
+        <div className="flex items-center gap-1.5 min-w-0">
+          {subCount > 0 ? (
+            <button onClick={() => toggleExpand(task.id)} className="text-muted-foreground hover:text-foreground shrink-0">
+              {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+            </button>
+          ) : (
+            <span className="w-3.5 shrink-0" />
+          )}
+          <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${STATUS_META[task.status].dot}`} />
+          <button onClick={() => onOpen(task.id)} className="truncate text-foreground hover:text-primary text-left">
+            {task.title}
           </button>
-        ) : (
-          <span className="w-3.5 shrink-0" />
-        )}
-        <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${STATUS_META[task.status].dot}`} />
-        <button onClick={() => onOpen(task.id)} className="truncate text-foreground hover:text-primary text-left">
-          {task.title}
-        </button>
-        {subCount > 0 && <span className="text-muted-foreground/60 text-overline shrink-0">{subCount}</span>}
-        {task._count?.comments ? <span className="text-muted-foreground/50 text-overline shrink-0">{task._count.comments}c</span> : null}
+          {checklist.length > 0 && (
+            <button
+              onClick={() => setCkOpen((v) => !v)}
+              title={`Checklist ${done}/${checklist.length}`}
+              className={`shrink-0 inline-flex items-center gap-0.5 text-overline rounded-field px-1 py-0.5 transition-colors ${
+                ckOpen ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              {done}/{checklist.length}
+            </button>
+          )}
+          {subCount > 0 && <span className="text-muted-foreground/60 text-overline shrink-0">{subCount}</span>}
+          {task._count?.comments ? <span className="text-muted-foreground/50 text-overline shrink-0">{task._count.comments}c</span> : null}
+        </div>
+
+        <div><AssigneeStack ids={task.assignees.map((a) => a.employeeId)} dir={dir} /></div>
+        <div><DueLabel iso={task.dueDate} /></div>
+        <div>
+          {task.priority !== "NONE" ? (
+            <span className={`inline-flex items-center gap-1 ${PRIORITY_META[task.priority].className}`}>
+              <Flag className="w-3 h-3" /> {PRIORITY_META[task.priority].label}
+            </span>
+          ) : (
+            <Flag className="w-3 h-3 text-muted-foreground/25" />
+          )}
+        </div>
+        <div>
+          <Select value={task.status} onValueChange={(v) => onPatch(task.id, { status: v as TaskStatus })}>
+            <SelectTrigger className="h-6 border-0 bg-transparent px-1 shadow-none hover:bg-muted [&>svg]:hidden w-fit">
+              <Badge variant={STATUS_META[task.status].variant}>{STATUS_META[task.status].label}</Badge>
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_ORDER.map((s) => <SelectItem key={s} value={s}>{STATUS_META[s].label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      <div><AssigneeStack ids={task.assignees.map((a) => a.employeeId)} dir={dir} /></div>
-
-      <div><DueLabel iso={task.dueDate} /></div>
-
-      <div>
-        {task.priority !== "NONE" ? (
-          <span className={`inline-flex items-center gap-1 ${PRIORITY_META[task.priority].className}`}>
-            <Flag className="w-3 h-3" /> {PRIORITY_META[task.priority].label}
-          </span>
-        ) : (
-          <Flag className="w-3 h-3 text-muted-foreground/25" />
-        )}
-      </div>
-
-      <div>
-        <Select value={task.status} onValueChange={(v) => onPatch(task.id, { status: v as TaskStatus })}>
-          <SelectTrigger className="h-6 border-0 bg-transparent px-1 shadow-none hover:bg-muted [&>svg]:hidden w-fit">
-            <Badge variant={STATUS_META[task.status].variant}>{STATUS_META[task.status].label}</Badge>
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_ORDER.map((s) => <SelectItem key={s} value={s}>{STATUS_META[s].label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
+      {ckOpen && checklist.map((c) => (
+        <div key={c.id} className={`${GRID} bg-muted/20`} style={{ paddingLeft: 12 + depth * 22 + 30 }}>
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              onClick={() => toggleItem(c.id, !c.done)}
+              className={`h-3.5 w-3.5 shrink-0 rounded-full border flex items-center justify-center transition-colors ${
+                c.done ? "bg-good border-good text-primary-foreground" : "border-muted-foreground/40 hover:border-primary"
+              }`}
+            >
+              {c.done && <Check className="w-2.5 h-2.5" />}
+            </button>
+            <span className={`truncate ${c.done ? "line-through text-muted-foreground" : "text-foreground"}`}>{c.text}</span>
+          </div>
+          <div /><div /><div /><div />
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -173,9 +211,9 @@ export default function TaskListView({
               <>
                 {rows.map((t) => (
                   <div key={t.id}>
-                    <Row task={t} depth={0} dir={dir} onOpen={onOpen} onPatch={patch} expanded={expanded.has(t.id)} toggleExpand={toggleExpand} />
+                    <Row task={t} depth={0} dir={dir} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={expanded.has(t.id)} toggleExpand={toggleExpand} />
                     {expanded.has(t.id) && (subtasks[t.id] ?? []).map((st) => (
-                      <Row key={st.id} task={st} depth={1} dir={dir} onOpen={onOpen} onPatch={patch} expanded={false} toggleExpand={() => {}} />
+                      <Row key={st.id} task={st} depth={1} dir={dir} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={false} toggleExpand={() => {}} />
                     ))}
                   </div>
                 ))}

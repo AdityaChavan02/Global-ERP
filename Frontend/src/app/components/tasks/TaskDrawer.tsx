@@ -168,11 +168,12 @@ export default function TaskDrawer({
       onClose={onClose}
       storageKey="globalerp.taskDrawer.width"
       size="wide"
+      bodyScroll={false}
       title={task ? (task.parent ? <span className="text-caption text-muted-foreground">Subtask of {task.parent.title}</span> : null) : null}
     >
       {loading && !task && <div className="p-6 text-body text-muted-foreground">Loading…</div>}
       {task && (
-        <div className="p-5 space-y-5">
+        <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain p-5 space-y-5">
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -338,36 +339,43 @@ export default function TaskDrawer({
             </div>
           )}
 
-          {/* comments + activity */}
-          <div className="border-t border-border pt-4">
-            <span className="text-overline text-muted-foreground flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" /> Activity</span>
-            <div className="mt-3 space-y-2.5">
-              {(task.comments ?? []).map((c) => (
-                <div key={c.id} className="flex items-start gap-2">
-                  <Avatar name={dirMap.get(c.authorEmpno) ?? c.authorEmpno} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-caption text-muted-foreground">{dirMap.get(c.authorEmpno) ?? c.authorEmpno} · {new Date(c.created_at).toLocaleString()}</div>
-                    <div className="text-body text-foreground whitespace-pre-wrap">{c.body}</div>
-                  </div>
-                </div>
-              ))}
-              {(task.activity ?? []).map((a) => (
-                <div key={a.id} className="text-caption text-muted-foreground flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-muted-foreground/40 shrink-0" />
-                  {activityText(a)} · {new Date(a.created_at).toLocaleString()}
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 flex items-start gap-2">
-              <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" rows={2} className="text-body" />
-              <Button size="sm" onClick={postComment} disabled={!comment.trim()}>Send</Button>
-            </div>
-          </div>
-
           {relativeDue(task.dueDate) && (
             <div className="text-caption text-muted-foreground">Due {relativeDue(task.dueDate)!.label}</div>
           )}
         </div>
+      )}
+
+      {/* activity / comments — its own column inside the drawer (edit left, chat right) */}
+      {task && (
+        <aside className="flex w-[300px] xl:w-[360px] shrink-0 border-l border-border flex-col bg-muted/20">
+          <div className="px-4 py-3.5 border-b border-border text-overline text-muted-foreground flex items-center gap-1.5 shrink-0">
+            <MessageSquare className="w-3.5 h-3.5" /> Activity
+          </div>
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-2.5">
+            {(task.comments ?? []).length === 0 && (task.activity ?? []).length === 0 && (
+              <p className="text-caption text-muted-foreground">No activity yet.</p>
+            )}
+            {(task.comments ?? []).map((c) => (
+              <div key={c.id} className="flex items-start gap-2">
+                <Avatar name={dirMap.get(c.authorEmpno) ?? c.authorEmpno} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-caption text-muted-foreground">{dirMap.get(c.authorEmpno) ?? c.authorEmpno} · {new Date(c.created_at).toLocaleString()}</div>
+                  <div className="text-body text-foreground whitespace-pre-wrap">{c.body}</div>
+                </div>
+              </div>
+            ))}
+            {(task.activity ?? []).map((a) => (
+              <div key={a.id} className="text-caption text-muted-foreground flex items-start gap-2">
+                <span className="w-1 h-1 rounded-full bg-muted-foreground/40 shrink-0 mt-1.5" />
+                <span>{activityText(a)} · {new Date(a.created_at).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+          <div className="p-3 border-t border-border flex items-start gap-2 shrink-0">
+            <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" rows={2} className="text-body" />
+            <Button size="sm" onClick={postComment} disabled={!comment.trim()}>Send</Button>
+          </div>
+        </aside>
       )}
     </ResizableDrawer>
   );

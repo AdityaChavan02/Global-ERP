@@ -135,9 +135,9 @@ export default function TasksPage() {
       {loading && tasks.length === 0 ? (
         <div className="text-body text-muted-foreground py-12 text-center">Loading tasks…</div>
       ) : view === "list" ? (
-        <TaskListView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={load} />
+        <TaskListView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
       ) : view === "board" ? (
-        <TaskBoardView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={load} />
+        <TaskBoardView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
       ) : view === "calendar" ? (
         <TaskCalendarView
           tasks={tasks}

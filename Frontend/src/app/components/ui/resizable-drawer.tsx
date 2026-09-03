@@ -30,6 +30,7 @@ export function ResizableDrawer({
   defaultWidth,
   size = "regular",
   closeOnClickOutside = false,
+  bodyScroll = true,
   className,
 }: {
   open: boolean;
@@ -43,6 +44,9 @@ export function ResizableDrawer({
   defaultWidth?: number;
   size?: "content" | "regular" | "wide";
   closeOnClickOutside?: boolean;
+  /** false = the drawer body is a fixed-height flex area (the content manages
+   *  its own scrolling, e.g. a split edit / activity layout). */
+  bodyScroll?: boolean;
   className?: string;
 }) {
   const area = () => (typeof window === "undefined" ? 1280 : Math.max(600, window.innerWidth - SIDEBAR_PX));
@@ -141,7 +145,7 @@ export function ResizableDrawer({
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain">{children}</div>
+        <div className={bodyScroll ? "flex-1 min-h-0 overflow-y-auto overscroll-contain" : "flex-1 min-h-0 flex"}>{children}</div>
       </div>
     </>
   );
