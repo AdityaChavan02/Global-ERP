@@ -229,6 +229,49 @@ $$ SELECT EXISTS (
    ) $$;
 DROP FUNCTION IF EXISTS rls.project_dept_in_scope(text, text, text);
 
+-- ── Tasks ────────────────────────────────────────────────────────────────
+-- The tasks / task_assignees policies reference each other, so the checks
+-- run as SECURITY DEFINER helpers that read the tables directly and never
+-- re-enter RLS (which would recurse). One task is:
+--   visible    - to its creator, its assignees, heads / PMG / admin, and
+--                anyone who can see its project
+--   editable   - status / checklist / comments: creator + assignees + heads
+--   manageable - assignee list + delete: creator + heads
+CREATE OR REPLACE FUNCTION rls.task_assignee_of(p_task_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT EXISTS (SELECT 1 FROM public.task_assignees a WHERE a.task_id = p_task_id AND a.employee_id = rls.empno()) $$;
+
+CREATE OR REPLACE FUNCTION rls.task_visible(p_task_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT EXISTS (
+     SELECT 1 FROM public.tasks t WHERE t.id = p_task_id AND (
+       t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()
+       OR EXISTS (SELECT 1 FROM public.task_assignees a WHERE a.task_id = t.id AND a.employee_id = rls.empno())
+       OR (t.project_id IS NOT NULL AND rls.project_visible(t.project_id))
+     )
+   ) $$;
+
+CREATE OR REPLACE FUNCTION rls.task_editable(p_task_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT EXISTS (
+     SELECT 1 FROM public.tasks t WHERE t.id = p_task_id AND (
+       t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()
+       OR EXISTS (SELECT 1 FROM public.task_assignees a WHERE a.task_id = t.id AND a.employee_id = rls.empno())
+     )
+   ) $$;
+
+CREATE OR REPLACE FUNCTION rls.task_manageable(p_task_id text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT EXISTS (
+     SELECT 1 FROM public.tasks t WHERE t.id = p_task_id AND (
+       t.created_by = rls.empno() OR rls.is_pmg() OR rls.is_admin() OR rls.is_head()
+     )
+   ) $$;
+
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).
 GRANT USAGE ON SCHEMA rls TO erp_app;
