@@ -1,0 +1,307 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Trash2, Check, MessageSquare } from "lucide-react";
+import { ResizableDrawer } from "../ui/resizable-drawer";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Textarea } from "../ui/textarea";
+import { DatePicker } from "../ui/date-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, relativeDue } from "./taskMeta";
+import { getCurrentUser } from "../../utils/auth";
+
+function Avatar({ name }: { name: string }) {
+  return (
+    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-overline">
+      {initials(name)}
+    </span>
+  );
+}
+
+export default function TaskDrawer({
+  taskId,
+  onClose,
+  onChanged,
+  directory,
+}: {
+  taskId: string | null;
+  onClose: () => void;
+  onChanged: () => void;
+  directory: DirectoryEmployee[];
+}) {
+  const [task, setTask] = useState<Task | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [title, setTitle] = useState("");
+  const [desc, setDesc] = useState("");
+  const [newItem, setNewItem] = useState("");
+  const [comment, setComment] = useState("");
+  const [showAssignPicker, setShowAssignPicker] = useState(false);
+  const [assignQuery, setAssignQuery] = useState("");
+  const me = getCurrentUser();
+  const dirMap = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.name])), [directory]);
+  const descTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const load = async () => {
+    if (!taskId) return;
+    setLoading(true);
+    try {
+      const res = await tasksApi.get(taskId);
+      setTask(res.task);
+      setTitle(res.task.title);
+      setDesc(res.task.description ?? "");
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    if (taskId) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId]);
+
+  if (!taskId) return null;
+
+  const patch = async (data: Partial<Task>) => {
+    if (!task) return;
+    const res = await tasksApi.update(task.id, data);
+    setTask((t) => (t ? { ...t, ...res.task } : res.task));
+    onChanged();
+  };
+
+  const commitTitle = () => {
+    if (task && title.trim() && title !== task.title) patch({ title: title.trim() });
+  };
+  const onDescChange = (v: string) => {
+    setDesc(v);
+    if (descTimer.current) clearTimeout(descTimer.current);
+    descTimer.current = setTimeout(() => patch({ description: v }), 600);
+  };
+
+  const toggleChecklist = async (id: string, done: boolean) => {
+    await tasksApi.updateChecklist(id, { done });
+    setTask((t) => (t ? { ...t, checklist: t.checklist.map((c) => (c.id === id ? { ...c, done } : c)) } : t));
+  };
+  const addChecklist = async () => {
+    if (!task || !newItem.trim()) return;
+    const res = await tasksApi.addChecklist(task.id, newItem.trim());
+    setTask((t) => (t ? { ...t, checklist: [...t.checklist, res.item] } : t));
+    setNewItem("");
+  };
+  const removeChecklist = async (id: string) => {
+    await tasksApi.removeChecklist(id);
+    setTask((t) => (t ? { ...t, checklist: t.checklist.filter((c) => c.id !== id) } : t));
+  };
+
+  const toggleAssignee = async (empno: string) => {
+    if (!task) return;
+    const cur = task.assignees.map((a) => a.employeeId);
+    const next = cur.includes(empno) ? cur.filter((e) => e !== empno) : [...cur, empno];
+    const res = await tasksApi.setAssignees(task.id, next);
+    setTask((t) => (t ? { ...t, assignees: res.task.assignees } : t));
+    onChanged();
+  };
+
+  const postComment = async () => {
+    if (!task || !comment.trim()) return;
+    const res = await tasksApi.addComment(task.id, comment.trim());
+    setTask((t) => (t ? { ...t, comments: [...(t.comments ?? []), res.comment], activity: t.activity } : t));
+    setComment("");
+    load();
+  };
+
+  const doneCount = task?.checklist.filter((c) => c.done).length ?? 0;
+  const filteredDir = directory
+    .filter((d) => !assignQuery || d.name.toLowerCase().includes(assignQuery.toLowerCase()) || d.EMPNO.toLowerCase().includes(assignQuery.toLowerCase()))
+    .slice(0, 20);
+
+  const activityText = (a: NonNullable<Task["activity"]>[number]) => {
+    const who = a.actorEmpno === me?.employee_id ? "You" : dirMap.get(a.actorEmpno) ?? a.actorEmpno;
+    switch (a.kind) {
+      case "created": return `${who} created this task`;
+      case "status": return `${who} changed status ${a.fromValue ? `from ${STATUS_META[a.fromValue as TaskStatus]?.label ?? a.fromValue} ` : ""}to ${STATUS_META[a.toValue as TaskStatus]?.label ?? a.toValue}`;
+      case "priority": return `${who} set priority to ${PRIORITY_META[a.toValue as TaskPriority]?.label ?? a.toValue}`;
+      case "due_date": return `${who} ${a.toValue ? `set the due date to ${a.toValue}` : "cleared the due date"}`;
+      case "assignee": return `${who} updated assignees`;
+      case "title": return `${who} renamed the task`;
+      case "checklist": return `${who} updated the checklist`;
+      case "comment": return `${who} commented`;
+      default: return `${who} updated ${a.kind}`;
+    }
+  };
+
+  return (
+    <ResizableDrawer
+      open={!!taskId}
+      onClose={onClose}
+      storageKey="globalerp.taskDrawer.width"
+      title={task ? (task.parent ? <span className="text-caption text-muted-foreground">Subtask of {task.parent.title}</span> : null) : null}
+    >
+      {loading && !task && <div className="p-6 text-body text-muted-foreground">Loading…</div>}
+      {task && (
+        <div className="p-5 space-y-5">
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={commitTitle}
+            onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+            className="text-section font-semibold border-transparent px-0 focus-visible:border-border h-auto py-1"
+          />
+
+          {/* property grid */}
+          <div className="grid grid-cols-[110px_1fr] gap-y-3 gap-x-3 text-label items-center">
+            <span className="text-muted-foreground">Status</span>
+            <Select value={task.status} onValueChange={(v) => patch({ status: v as TaskStatus })}>
+              <SelectTrigger className="h-8 w-fit min-w-40"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {STATUS_ORDER.map((s) => (
+                  <SelectItem key={s} value={s}>{STATUS_META[s].label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <span className="text-muted-foreground">Priority</span>
+            <Select value={task.priority} onValueChange={(v) => patch({ priority: v as TaskPriority })}>
+              <SelectTrigger className="h-8 w-fit min-w-32"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PRIORITY_ORDER.map((p) => (
+                  <SelectItem key={p} value={p}>{PRIORITY_META[p].label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <span className="text-muted-foreground">Dates</span>
+            <div className="flex items-center gap-2">
+              <DatePicker value={task.startDate || null} onChange={(v) => patch({ startDate: v ?? null })} size="sm" className="w-36" />
+              <span className="text-muted-foreground">→</span>
+              <DatePicker value={task.dueDate || null} onChange={(v) => patch({ dueDate: v ?? null })} size="sm" className="w-36" />
+            </div>
+
+            <span className="text-muted-foreground self-start pt-1.5">Assignees</span>
+            <div className="relative">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {task.assignees.map((a) => (
+                  <button key={a.employeeId} onClick={() => toggleAssignee(a.employeeId)} title={`Remove ${dirMap.get(a.employeeId) ?? a.employeeId}`} className="flex items-center gap-1 rounded-full bg-muted pl-0.5 pr-2 py-0.5 hover:bg-crit-soft transition-colors">
+                    <Avatar name={dirMap.get(a.employeeId) ?? a.employeeId} />
+                    <span className="text-caption">{dirMap.get(a.employeeId) ?? a.employeeId}</span>
+                  </button>
+                ))}
+                <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setShowAssignPicker((v) => !v)}>
+                  <Plus className="w-3.5 h-3.5" /> {task.assignees.length ? "" : "Assign"}
+                </Button>
+              </div>
+              {showAssignPicker && (
+                <div className="absolute z-20 mt-1 w-64 rounded-card border border-border bg-popover shadow-overlay p-1">
+                  <Input autoFocus placeholder="Search people…" value={assignQuery} onChange={(e) => setAssignQuery(e.target.value)} className="h-8 mb-1" />
+                  <div className="max-h-56 overflow-y-auto">
+                    {filteredDir.map((d) => {
+                      const on = task.assignees.some((a) => a.employeeId === d.EMPNO);
+                      return (
+                        <button key={d.EMPNO} onClick={() => toggleAssignee(d.EMPNO)} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-field hover:bg-muted text-left">
+                          <Avatar name={d.name} />
+                          <span className="text-caption flex-1 truncate">{d.name}</span>
+                          {on && <Check className="w-3.5 h-3.5 text-primary" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {task.projectId && (
+              <>
+                <span className="text-muted-foreground">Project</span>
+                <span className="font-mono text-caption text-primary bg-primary/10 rounded-field px-2 py-0.5 w-fit">{task.projectId}</span>
+              </>
+            )}
+          </div>
+
+          <Textarea
+            value={desc}
+            onChange={(e) => onDescChange(e.target.value)}
+            placeholder="Add a description…"
+            rows={3}
+            className="text-body"
+          />
+
+          {/* checklist */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-overline text-muted-foreground">Checklist {task.checklist.length > 0 && `· ${doneCount}/${task.checklist.length}`}</span>
+            </div>
+            <div className="space-y-1">
+              {task.checklist.map((c) => (
+                <div key={c.id} className="group flex items-center gap-2.5">
+                  <button
+                    onClick={() => toggleChecklist(c.id, !c.done)}
+                    className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center transition-colors ${c.done ? "bg-good border-good text-primary-foreground" : "border-muted-foreground/40 hover:border-primary"}`}
+                  >
+                    {c.done && <Check className="w-3 h-3" />}
+                  </button>
+                  <span className={`text-body flex-1 ${c.done ? "line-through text-muted-foreground" : "text-foreground"}`}>{c.text}</span>
+                  <button onClick={() => removeChecklist(c.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-crit transition-opacity">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+              <div className="flex items-center gap-2.5 pt-1">
+                <span className="h-4 w-4 shrink-0 rounded-full border border-dashed border-muted-foreground/40" />
+                <Input
+                  value={newItem}
+                  onChange={(e) => setNewItem(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addChecklist()}
+                  placeholder="Add checklist item…"
+                  className="h-7 border-transparent px-0 focus-visible:border-border text-body"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* subtasks */}
+          {task.subtasks && task.subtasks.length > 0 && (
+            <div>
+              <span className="text-overline text-muted-foreground">Subtasks · {task.subtasks.length}</span>
+              <div className="mt-2 space-y-1">
+                {task.subtasks.map((s) => (
+                  <div key={s.id} className="flex items-center gap-2 text-body">
+                    <span className={`inline-block w-1.5 h-1.5 rounded-full ${STATUS_META[s.status].dot}`} />
+                    <span className={s.status === "COMPLETE" ? "line-through text-muted-foreground" : "text-foreground"}>{s.title}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* comments + activity */}
+          <div className="border-t border-border pt-4">
+            <span className="text-overline text-muted-foreground flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" /> Activity</span>
+            <div className="mt-3 space-y-2.5">
+              {(task.comments ?? []).map((c) => (
+                <div key={c.id} className="flex items-start gap-2">
+                  <Avatar name={dirMap.get(c.authorEmpno) ?? c.authorEmpno} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-caption text-muted-foreground">{dirMap.get(c.authorEmpno) ?? c.authorEmpno} · {new Date(c.created_at).toLocaleString()}</div>
+                    <div className="text-body text-foreground whitespace-pre-wrap">{c.body}</div>
+                  </div>
+                </div>
+              ))}
+              {(task.activity ?? []).map((a) => (
+                <div key={a.id} className="text-caption text-muted-foreground flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-muted-foreground/40 shrink-0" />
+                  {activityText(a)} · {new Date(a.created_at).toLocaleString()}
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex items-start gap-2">
+              <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment…" rows={2} className="text-body" />
+              <Button size="sm" onClick={postComment} disabled={!comment.trim()}>Send</Button>
+            </div>
+          </div>
+
+          {relativeDue(task.dueDate) && (
+            <div className="text-caption text-muted-foreground">Due {relativeDue(task.dueDate)!.label}</div>
+          )}
+        </div>
+      )}
+    </ResizableDrawer>
+  );
+}

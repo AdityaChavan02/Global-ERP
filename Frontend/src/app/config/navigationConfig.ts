@@ -26,6 +26,7 @@ import {
   DollarSign,
   BarChart3,
   FileSpreadsheet,
+  ListTodo,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -50,6 +51,7 @@ const always = () => true;
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, visible: always },
+  { id: "tasks", label: "Tasks", path: "/tasks", icon: ListTodo, visible: (u) => u?.department_id !== "dept-hr" },
   { id: "ai-chat", label: "AI Chat", path: "/chat", icon: MessageSquare, visible: always },
 ];
 
