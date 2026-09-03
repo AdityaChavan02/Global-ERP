@@ -38,9 +38,13 @@ enum MessageRole {
 // derived dynamically from Employee.reportingManagerId (anyone with direct
 // reports is treated as a manager for approval/read-scope purposes).
 enum Role {
-  EMPLOYEE
+  EMPLOYEE // legacy: treated exactly like JUNIOR. Kept so existing rows stay valid; not offered in the UI.
   HR
   ADMIN
+  JUNIOR
+  TEAM_LEADER
+  SENIOR_MANAGER
+  MANAGEMENT
 }
 
 enum EmployeeStatus {
@@ -163,7 +167,7 @@ model User {
   username        String
   email           String           @unique
   password_hash   String
-  role            Role             @default(EMPLOYEE)
+  role            Role             @default(JUNIOR)
   created_at      DateTime         @default(now())
   updated_at      DateTime         @updatedAt
   personalization Personalization?

@@ -1,12 +1,49 @@
 /* Shared auth/session helpers used across the app shell. */
 
+export type UserRole =
+  | "EMPLOYEE" // legacy, == JUNIOR
+  | "JUNIOR"
+  | "TEAM_LEADER"
+  | "SENIOR_MANAGER"
+  | "MANAGEMENT"
+  | "HR"
+  | "ADMIN";
+
+/** The onboarding role choices, in order. EMPLOYEE is legacy-only. */
+export const ONBOARDING_ROLES: { value: Exclude<UserRole, "EMPLOYEE">; label: string }[] = [
+  { value: "JUNIOR", label: "Junior" },
+  { value: "TEAM_LEADER", label: "Team Leader" },
+  { value: "SENIOR_MANAGER", label: "Senior Manager" },
+  { value: "MANAGEMENT", label: "Management" },
+  { value: "HR", label: "HR" },
+  { value: "ADMIN", label: "Admin" },
+];
+
+export const ROLE_LABEL: Record<UserRole, string> = {
+  EMPLOYEE: "Junior",
+  JUNIOR: "Junior",
+  TEAM_LEADER: "Team Leader",
+  SENIOR_MANAGER: "Senior Manager",
+  MANAGEMENT: "Management",
+  HR: "HR",
+  ADMIN: "Admin",
+};
+
 export interface CurrentUser {
   id?: number;
   employee_id?: string;
   department_id?: string | null;
-  role?: "EMPLOYEE" | "HR" | "ADMIN";
+  role?: UserRole;
   email?: string;
   name?: string;
+}
+
+/** A "head" (department/team lead and up) sees every project. HR never does. */
+export function isHead(user: CurrentUser | null): boolean {
+  return (
+    (user?.role === "TEAM_LEADER" || user?.role === "SENIOR_MANAGER" || user?.role === "MANAGEMENT") &&
+    user.department_id !== "dept-hr"
+  );
 }
 
 export function getCurrentUser(): CurrentUser | null {

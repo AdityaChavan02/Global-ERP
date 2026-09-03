@@ -56,6 +56,30 @@ CREATE OR REPLACE FUNCTION rls.is_finance() RETURNS boolean
 CREATE OR REPLACE FUNCTION rls.is_delivery() RETURNS boolean
   LANGUAGE sql STABLE AS $$ SELECT rls.claim('department_id') = 'dept-delivery' $$;
 
+-- Onboarding role set (User.role). EMPLOYEE is the pre-rollout value and is
+-- treated exactly like JUNIOR. A "head" (team leader / senior manager /
+-- management) sees every project; a junior sees only the projects they are
+-- staffed on (pmg_project_assignments). HR is excluded from project access
+-- regardless of role.
+CREATE OR REPLACE FUNCTION rls.is_head() RETURNS boolean
+  LANGUAGE sql STABLE AS
+$$ SELECT rls.claim('role') IN ('TEAM_LEADER', 'SENIOR_MANAGER', 'MANAGEMENT')
+     AND rls.claim('department_id') <> 'dept-hr' $$;
+
+CREATE OR REPLACE FUNCTION rls.is_junior() RETURNS boolean
+  LANGUAGE sql STABLE AS
+$$ SELECT rls.claim('role') IN ('JUNIOR', 'EMPLOYEE') $$;
+
+-- Is the caller staffed on this project (pmg_project_assignments)? HR never
+-- is for access purposes. SECURITY DEFINER so the lookup is not RLS-filtered.
+CREATE OR REPLACE FUNCTION rls.project_assigned(pid text)
+  RETURNS boolean LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$ SELECT NOT rls.is_hr() AND EXISTS (
+     SELECT 1 FROM public.pmg_project_assignments a
+     WHERE a.project_id = pid AND a.employee_id = rls.empno()
+   ) $$;
+
 -- Does the caller hold an active pmg_project_access grant for this project
 -- id, at or above min_level? PMG department and ADMIN see every project.
 --
@@ -71,6 +95,9 @@ $$
     OR rls.is_admin()
     OR rls.is_delivery()
     OR (rls.is_finance() AND min_level IN ('Basic', 'Financials'))
+    -- Every department except HR: a head sees all projects, a junior sees
+    -- the projects they are staffed on. 'Full' still needs an explicit grant.
+    OR (min_level IN ('Basic', 'Financials') AND (rls.is_head() OR rls.project_assigned(pid)))
     OR EXISTS (
       SELECT 1 FROM public.pmg_project_access a
       WHERE a.project_id = pid

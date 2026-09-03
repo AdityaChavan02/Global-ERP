@@ -3,7 +3,7 @@
 
 -- ============================ UP ============================
 
--- pmg_projects  [PROJECT  //  project list is not secret; full detail still gated via children]
+-- pmg_projects  [PROJECT  //  project list (name/id) is not secret; access control is on the children (deliverables, tasks, billing, ...) and the per-view queries (my-projects, task master view)]
 ALTER TABLE "pmg_projects" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "pmg_projects_select" ON "pmg_projects";
 CREATE POLICY "pmg_projects_select" ON "pmg_projects" FOR SELECT USING (rls.is_authenticated());

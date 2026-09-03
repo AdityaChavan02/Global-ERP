@@ -51,7 +51,7 @@ export const RULES: TableRule[] = [
   // ---------------------------------------------------------------------
   { table: "pmg_projects", cluster: 1, category: "PROJECT", projectCol: "\"projectId\"",
     raw: { select: "rls.is_authenticated()" }, write: "PMG",
-    note: "project list is not secret; full detail still gated via children" },
+    note: "project list (name/id) is not secret; access control is on the children (deliverables, tasks, billing, ...) and the per-view queries (my-projects, task master view)" },
   { table: "pmg_project_access", cluster: 1, category: "PROJECT", projectCol: "project_id",
     raw: {
       // No project_visible() here: that function reads this same table.
