@@ -24,15 +24,16 @@ handed to the user.
 
 1. ✅ **Phase A** HR Dashboard + remove the 2 charts from Master Employee. (`f13530a`)
 2. ✅ **Phase B** Recruitment schema + RLS + backend routes. (`c5624d3`)
-3. ⬜ **Phase C.1** Frontend recruitment API service + Interview Tracker page
-   (`/hrms/recruitment`): candidate pipeline, the 3 gated rounds, per-round
-   interviewer + date/time, "interviews scheduled / conducted" counts.
-   **← start here.**
-4. ⬜ **Phase C.2** Interview Application Form: HR sends (name + email) from
-   the Onboarding area, emailed token link, public fill page
-   (`/interview-application`), submission log table.
-5. ⬜ **Phase C.3** Interview Feedback Form: HR sends to the round's
-   interviewer, public fill page (`/interview-feedback`), log table.
+3. ✅ **Phase C.1** Interview Tracker page (`/hrms/recruitment`, new
+   Recruitment nav group) + `recruitmentApi.ts`. (`3af83f4`)
+4. ✅ **Phase C.2** Interview Application Form: send from the tracker,
+   emailed token link, public page `/interview-application`. (`3af83f4`)
+   Still to add: a dedicated submission log table in the Onboarding area
+   (the tracker's detail panel shows per-candidate application status now).
+5. ✅ **Phase C.3** Interview Feedback Form: send per round to the
+   interviewer, public page `/interview-feedback`. (`3af83f4`)
+   Still to add: a feedback submission log view.
+   **← next: flow-test C against a running backend, then C.4/C.5.**
 6. ⬜ **Phase C.4** Wire "3 rounds cleared → Extend Offer" (prefill the
    existing offer-letter flow) and "offer accepted → Start Onboarding"
    (existing candidate portal), so the tracker feeds the existing
