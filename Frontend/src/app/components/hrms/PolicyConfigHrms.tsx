@@ -131,13 +131,13 @@ export default function PolicyConfigHrms() {
 
   return (
     <PageContainer title="Policy Configuration">
-      <p className="text-sm text-muted-foreground mb-6 max-w-2xl">
+      <p className="text-body text-muted-foreground mb-6 max-w-2xl">
         These settings control how leave, attendance, and payroll rules work across the company. Changes take effect immediately.
       </p>
       {error && (
-        <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
+        <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
-      {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
+      {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
       {!loading && (
         <div className="space-y-6">
           {grouped.map(([category, catRows]) => (
@@ -152,9 +152,9 @@ export default function PolicyConfigHrms() {
                     return (
                       <div key={row.key} className="flex items-start justify-between gap-4 py-2 border-b border-border last:border-0">
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium text-foreground">{meta.label}</div>
-                          {meta.description && <div className="text-xs text-muted-foreground mt-0.5">{meta.description}</div>}
-                          {rowError[row.key] && <div className="text-xs text-destructive mt-1">{rowError[row.key]}</div>}
+                          <div className="text-body font-medium text-foreground">{meta.label}</div>
+                          {meta.description && <div className="text-caption text-muted-foreground mt-0.5">{meta.description}</div>}
+                          {rowError[row.key] && <div className="text-caption text-destructive mt-1">{rowError[row.key]}</div>}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {meta.readOnly ? (
@@ -173,7 +173,7 @@ export default function PolicyConfigHrms() {
                               disabled={isSaving}
                               onValueChange={(v) => saveValue(row, v)}
                             >
-                              <SelectTrigger className="w-56 h-8 text-sm">
+                              <SelectTrigger className="w-56 h-8 text-body">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -185,12 +185,12 @@ export default function PolicyConfigHrms() {
                           ) : (
                             <>
                               <Input
-                                className="w-36 h-8 text-sm"
+                                className="w-36 h-8 text-body"
                                 value={draftFor(row)}
                                 disabled={isSaving}
                                 onChange={(e) => setDrafts((p) => ({ ...p, [row.key]: e.target.value }))}
                               />
-                              {meta.unit && <span className="text-xs text-muted-foreground whitespace-nowrap">{meta.unit}</span>}
+                              {meta.unit && <span className="text-caption text-muted-foreground whitespace-nowrap">{meta.unit}</span>}
                               <Button size="sm" disabled={isSaving} onClick={() => saveValue(row, draftFor(row))}>
                                 {isSaving ? "..." : "Save"}
                               </Button>

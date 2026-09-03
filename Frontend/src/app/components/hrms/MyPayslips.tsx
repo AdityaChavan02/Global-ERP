@@ -161,7 +161,7 @@ export default function MyPayslips() {
                       <TableCell className="text-muted-foreground">{p.paidDays} / {p.totalDays}</TableCell>
                       <TableCell className="text-foreground">{inr(p.grossEarnings)}</TableCell>
                       <TableCell className="text-muted-foreground">{inr(p.totalDeductions)}</TableCell>
-                      <TableCell className="text-foreground font-semibold">{inr(p.netPayable)}</TableCell>
+                      <TableCell className="text-foreground font-medium">{inr(p.netPayable)}</TableCell>
                       <TableCell className="text-right">
                         <Button size="sm" variant="outline" disabled={downloadingId === p.id} onClick={() => handleDownload(p)}>
                           <Download size={13} className="mr-1" />

@@ -724,17 +724,17 @@ export default function OnboardingHrms() {
                             </span>
                             <div className="flex flex-col gap-1 mt-1">
                               {row.submission.form.documents.aadharUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> Aadhar
                                 </ZstdDocumentLink>
                               )}
                               {row.submission.form.documents.panUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.panUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.panUrl} className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> PAN
                                 </ZstdDocumentLink>
                               )}
                               {row.submission.form.documents.cancelledCheckUrl && (
-                                <ZstdDocumentLink url={row.submission.form.documents.cancelledCheckUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
+                                <ZstdDocumentLink url={row.submission.form.documents.cancelledCheckUrl} className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5">
                                   <ExternalLink className="w-3 h-3" /> Cancelled Check
                                 </ZstdDocumentLink>
                               )}
@@ -754,7 +754,7 @@ export default function OnboardingHrms() {
           </div>
 
           <div className="px-4 py-3 flex items-center justify-between bg-card">
-            <div className="text-xs text-muted-foreground">
+            <div className="text-caption text-muted-foreground">
               {onboardingLoading ? (
                 "Loading..."
               ) : (
@@ -768,12 +768,12 @@ export default function OnboardingHrms() {
               <button
                 onClick={() => setOnboardingPage(Math.max(0, onboardingPage - 1))}
                 disabled={onboardingPage === 0}
-                className="px-3 py-1 rounded-field border text-sm bg-card disabled:opacity-50"
+                className="px-3 py-1 rounded-field border text-body bg-card disabled:opacity-50"
               >Prev</button>
               <button
                 onClick={() => setOnboardingPage(onboardingPage + 1)}
                 disabled={onboardingTotal !== null && (onboardingPage + 1) * onboardingLimit >= (onboardingTotal ?? 0)}
-                className="px-3 py-1 rounded-field border text-sm bg-card disabled:opacity-50"
+                className="px-3 py-1 rounded-field border text-body bg-card disabled:opacity-50"
               >Next</button>
             </div>
           </div>

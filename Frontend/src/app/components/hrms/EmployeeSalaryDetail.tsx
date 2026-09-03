@@ -118,7 +118,7 @@ export default function EmployeeSalaryDetail() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <div className="text-label font-semibold text-foreground">{employee?.name ?? empNo}</div>
+                <div className="text-label font-medium text-foreground">{employee?.name ?? empNo}</div>
                 <div className="text-caption text-muted-foreground font-mono mt-0.5">{empNo}</div>
               </div>
               {employee?.employmentType && (
@@ -202,9 +202,9 @@ export default function EmployeeSalaryDetail() {
                       </TableRow>
                     ))}
                     <TableRow className="bg-primary/5">
-                      <TableCell className="font-semibold text-foreground" colSpan={2}>Gross Salary</TableCell>
-                      <TableCell className="text-right font-semibold text-foreground">{inr(current.grossAnnual / 12)}</TableCell>
-                      <TableCell className="text-right font-semibold text-foreground">{inr(current.grossAnnual)}</TableCell>
+                      <TableCell className="font-medium text-foreground" colSpan={2}>Gross Salary</TableCell>
+                      <TableCell className="text-right font-medium text-foreground">{inr(current.grossAnnual / 12)}</TableCell>
+                      <TableCell className="text-right font-medium text-foreground">{inr(current.grossAnnual)}</TableCell>
                     </TableRow>
                     {deductionRows(current).map((row) => (
                       <TableRow key={row.label}>
@@ -236,10 +236,10 @@ export default function EmployeeSalaryDetail() {
 
         <Card className="border-border">
           <CardContent className="pt-6">
-            <div className="text-label font-semibold text-foreground mb-4">Revision History</div>
-            {loading && <div className="text-sm text-muted-foreground">Loading...</div>}
+            <div className="text-label font-medium text-foreground mb-4">Revision History</div>
+            {loading && <div className="text-body text-muted-foreground">Loading...</div>}
             {!loading && history.length === 0 && (
-              <div className="text-sm text-muted-foreground">No salary structure set yet.</div>
+              <div className="text-body text-muted-foreground">No salary structure set yet.</div>
             )}
             <div className="space-y-3">
               {history.map((row) => (

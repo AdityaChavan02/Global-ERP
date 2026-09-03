@@ -153,7 +153,7 @@ export default function GrievanceHrms() {
     return (
       <PageContainer title="Grievance / Issue Management">
         <Card className="border-border max-w-2xl">
-          <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
+          <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
@@ -192,10 +192,10 @@ export default function GrievanceHrms() {
                   <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} required />
                 </div>
                 {submitError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{submitError}</div>
+                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{submitError}</div>
                 )}
                 {submitSuccess && (
-                  <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
+                  <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
                     {submitSuccess}
                   </div>
                 )}
@@ -268,7 +268,7 @@ export default function GrievanceHrms() {
                       <button
                         key={s}
                         onClick={() => setStatusFilter(s)}
-                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                        className={`px-2.5 py-1 rounded-md text-caption font-medium transition-colors ${
                           statusFilter === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
                         }`}
                       >
@@ -278,12 +278,12 @@ export default function GrievanceHrms() {
                   </div>
                 </div>
                 {queueError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
+                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
                 )}
                 <div className="space-y-3">
-                  {loadingQueue && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
+                  {loadingQueue && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
                   {!loadingQueue && queue.length === 0 && (
-                    <div className="text-sm text-muted-foreground py-8 text-center">No issues in this view.</div>
+                    <div className="text-body text-muted-foreground py-8 text-center">No issues in this view.</div>
                   )}
                   {!loadingQueue &&
                     queue.map((g) => {
@@ -294,12 +294,12 @@ export default function GrievanceHrms() {
                           <div className="flex items-start justify-between gap-4">
                             <div>
                               <div className="font-medium text-foreground">{g.subject}</div>
-                              <div className="text-xs text-muted-foreground mt-0.5">
+                              <div className="text-caption text-muted-foreground mt-0.5">
                                 {g.employee?.name ?? g.employeeId} · Raised {fmt(g.createdAt)} · SLA {fmt(g.slaDeadline)}
                                 {overdue && <span className="text-destructive font-medium"> · Overdue</span>}
                               </div>
-                              <p className="text-sm text-muted-foreground mt-2">{g.description}</p>
-                              {g.resolution && <p className="text-sm text-foreground mt-2"><span className="font-medium">Resolution:</span> {g.resolution}</p>}
+                              <p className="text-body text-muted-foreground mt-2">{g.description}</p>
+                              {g.resolution && <p className="text-body text-foreground mt-2"><span className="font-medium">Resolution:</span> {g.resolution}</p>}
                             </div>
                             <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
                           </div>

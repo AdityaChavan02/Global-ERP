@@ -47,16 +47,16 @@ export default function MySalaryStructure() {
     <PageContainer title="My Salary Structure">
       <Card className="border-border max-w-2xl">
         <CardContent className="pt-6">
-          {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
+          {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
           {!loading && error && (
-            <div className="text-sm text-muted-foreground py-8 text-center">{error}</div>
+            <div className="text-body text-muted-foreground py-8 text-center">{error}</div>
           )}
           {!loading && structure && (
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-overline text-muted-foreground">Annual CTC</div>
-                  <div className="text-2xl font-semibold text-foreground">{inr(structure.ctcAnnual)}</div>
+                  <div className="text-display font-medium text-foreground">{inr(structure.ctcAnnual)}</div>
                 </div>
                 <Badge variant="outline" className="text-muted-foreground">
                   Effective {new Date(structure.effectiveFrom).toLocaleDateString()}
@@ -65,7 +65,7 @@ export default function MySalaryStructure() {
 
               <div>
                 <div className="text-overline text-muted-foreground mb-2">Annual Breakup</div>
-                <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+                <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-body">
                   <Row label="Basic" value={structure.basicAnnual} />
                   <Row label="HRA" value={structure.hraAnnual} />
                   <Row label="Conveyance Allowance" value={structure.conveyanceAnnual} />
@@ -77,7 +77,7 @@ export default function MySalaryStructure() {
 
               <div>
                 <div className="text-overline text-muted-foreground mb-2">Deductions &amp; Contributions</div>
-                <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+                <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-body">
                   <Row label="Professional Tax" value={structure.ptAnnual} />
                   <Row label="Employee PF" value={structure.pfEmployeeAnnual} />
                   <Row label="Employer PF" value={structure.pfEmployerAnnual} />
@@ -92,7 +92,7 @@ export default function MySalaryStructure() {
                 </div>
               </div>
 
-              <p className="text-xs text-muted-foreground pt-2 border-t border-border">
+              <p className="text-caption text-muted-foreground pt-2 border-t border-border">
                 This figure excludes TDS, which varies by declared investments and is shown on your payslip.
                 For questions about your structure, contact HR.
               </p>
@@ -107,8 +107,8 @@ export default function MySalaryStructure() {
 function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
     <>
-      <div className={strong ? "font-semibold text-foreground" : "text-muted-foreground"}>{label}</div>
-      <div className={`text-right ${strong ? "font-semibold text-foreground" : "text-foreground"}`}>{inr(value)}</div>
+      <div className={strong ? "font-medium text-foreground" : "text-muted-foreground"}>{label}</div>
+      <div className={`text-right ${strong ? "font-medium text-foreground" : "text-foreground"}`}>{inr(value)}</div>
     </>
   );
 }

@@ -119,16 +119,16 @@ export default function CompanyPoliciesHrms() {
         </TabsList>
 
         <TabsContent value="policies" className="mt-4 space-y-4">
-          <p className="text-sm text-muted-foreground max-w-2xl">
+          <p className="text-body text-muted-foreground max-w-2xl">
             Every policy below must be read and acknowledged. Acknowledging records a tamper-evident digital signature, tied to the exact document content, timestamp, and your account. This applies to everyone in the organization.
           </p>
           {ackError && (
-            <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{ackError}</div>
+            <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{ackError}</div>
           )}
-          {loading && <div className="text-sm text-muted-foreground py-8 text-center">Loading...</div>}
+          {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
           {!loading && docs.length === 0 && (
             <Card className="border-border border-dashed">
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">No policy documents published yet.</CardContent>
+              <CardContent className="py-10 text-center text-body text-muted-foreground">No policy documents published yet.</CardContent>
             </Card>
           )}
           {!loading &&
@@ -139,16 +139,16 @@ export default function CompanyPoliciesHrms() {
                     <FileText size={18} className="text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <div className="font-medium text-foreground">{doc.title}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">Version {doc.version}</div>
+                      <div className="text-caption text-muted-foreground mt-0.5">Version {doc.version}</div>
                       {doc.acknowledged && (
-                        <div className="text-xs text-good mt-1 flex items-center gap-1">
+                        <div className="text-caption text-good mt-1 flex items-center gap-1">
                           <CheckCircle2 size={12} /> Signed {doc.acknowledgedAt ? fmt(doc.acknowledgedAt) : ""}
                         </div>
                       )}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <a href={doc.downloadURL} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline font-medium">
+                    <a href={doc.downloadURL} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline font-medium">
                       View Document
                     </a>
                     {doc.acknowledged ? (
@@ -175,7 +175,7 @@ export default function CompanyPoliciesHrms() {
                   <div>
                     <Label className="mb-1.5">Title</Label>
                     <Input value={uploadTitle} onChange={(e) => setUploadTitle(e.target.value)} placeholder="e.g. Code of Conduct Policy" />
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-caption text-muted-foreground mt-1">
                       Uploading with a title that matches an existing policy publishes it as a new version. Employees who already acknowledged the old version will need to acknowledge the new one.
                     </p>
                   </div>
@@ -184,12 +184,12 @@ export default function CompanyPoliciesHrms() {
                     <Input ref={fileInputRef} type="file" disabled={uploading} onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
                   </div>
                   {uploadError && (
-                    <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{uploadError}</div>
+                    <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{uploadError}</div>
                   )}
                   {uploadSuccess && (
-                    <div className="text-sm text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{uploadSuccess}</div>
+                    <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{uploadSuccess}</div>
                   )}
-                  {uploading && <div className="text-sm text-muted-foreground">Uploading...</div>}
+                  {uploading && <div className="text-body text-muted-foreground">Uploading...</div>}
                 </div>
               </CardContent>
             </Card>
@@ -204,7 +204,7 @@ export default function CompanyPoliciesHrms() {
                   <ShieldCheck size={16} className="text-muted-foreground" />
                   <div className="text-overline text-muted-foreground">Acknowledgment Audit Log</div>
                 </div>
-                <p className="text-xs text-muted-foreground mb-4">Every signature ever recorded, across every employee and every document version. This log is create-only and cannot be edited.</p>
+                <p className="text-caption text-muted-foreground mb-4">Every signature ever recorded, across every employee and every document version. This log is create-only and cannot be edited.</p>
                 <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
@@ -233,13 +233,13 @@ export default function CompanyPoliciesHrms() {
                           <TableRow key={a.id} className="hover:bg-muted">
                             <TableCell>
                               <div className="font-medium text-foreground">{a.employee.name}</div>
-                              <div className="text-xs text-muted-foreground">{a.employee.department ?? ""}</div>
+                              <div className="text-caption text-muted-foreground">{a.employee.department ?? ""}</div>
                             </TableCell>
                             <TableCell className="text-foreground">{a.policyDocument.title}</TableCell>
                             <TableCell className="text-muted-foreground">v{a.policyDocument.version}</TableCell>
                             <TableCell className="text-muted-foreground">{fmt(a.acknowledgedAt)}</TableCell>
-                            <TableCell className="text-muted-foreground font-mono text-xs">{a.ipAddress ?? "-"}</TableCell>
-                            <TableCell className="text-muted-foreground font-mono text-xs">{a.contentHashAtAcceptance.slice(0, 12)}...</TableCell>
+                            <TableCell className="text-muted-foreground font-mono text-caption">{a.ipAddress ?? "-"}</TableCell>
+                            <TableCell className="text-muted-foreground font-mono text-caption">{a.contentHashAtAcceptance.slice(0, 12)}...</TableCell>
                           </TableRow>
                         ))}
                     </TableBody>

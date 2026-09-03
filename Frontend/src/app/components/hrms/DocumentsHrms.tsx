@@ -66,7 +66,7 @@ function DocumentsTable({
                 {showOwner && (
                   <TableCell>
                     <div className="font-medium text-foreground">{d.employee?.name ?? d.employeeId}</div>
-                    <div className="text-xs text-muted-foreground">{d.employee?.department ?? ""}</div>
+                    <div className="text-caption text-muted-foreground">{d.employee?.department ?? ""}</div>
                   </TableCell>
                 )}
                 <TableCell className="font-medium text-foreground">
@@ -81,13 +81,13 @@ function DocumentsTable({
                 <TableCell className="text-muted-foreground">{fmtSize(d.size)}</TableCell>
                 <TableCell className="text-muted-foreground">{new Date(d.createdAt).toLocaleDateString()}</TableCell>
                 <TableCell className="text-right space-x-3">
-                  <a href={d.downloadURL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-medium">
+                  <a href={d.downloadURL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-caption text-primary hover:underline font-medium">
                     <Download size={12} /> Download
                   </a>
                   <button
                     onClick={() => onDelete(d.id)}
                     disabled={deletingId === d.id}
-                    className="inline-flex items-center gap-1 text-xs text-destructive hover:underline font-medium disabled:opacity-50"
+                    className="inline-flex items-center gap-1 text-caption text-destructive hover:underline font-medium disabled:opacity-50"
                   >
                     <Trash2 size={12} /> {deletingId === d.id ? "..." : "Delete"}
                   </button>
@@ -224,7 +224,7 @@ export default function DocumentsHrms() {
     return (
       <PageContainer title="Document Center">
         <Card className="border-border max-w-2xl">
-          <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
+          <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
@@ -273,10 +273,10 @@ export default function DocumentsHrms() {
                   onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
                   className="sm:max-w-xs"
                 />
-                {uploading && <span className="text-sm text-muted-foreground self-center">Uploading...</span>}
+                {uploading && <span className="text-body text-muted-foreground self-center">Uploading...</span>}
               </div>
               {uploadError && (
-                <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{uploadError}</div>
+                <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mb-4">{uploadError}</div>
               )}
               <DocumentsTable docs={filteredDocs} loading={loading} onDelete={handleDelete} deletingId={deletingId} />
             </CardContent>
@@ -307,10 +307,10 @@ export default function DocumentsHrms() {
                     onChange={(e) => e.target.files?.[0] && handleOrgUpload(e.target.files[0])}
                     className="sm:max-w-xs"
                   />
-                  {orgUploading && <span className="text-sm text-muted-foreground self-center">Uploading...</span>}
+                  {orgUploading && <span className="text-body text-muted-foreground self-center">Uploading...</span>}
                 </div>
                 {orgUploadError && (
-                  <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mt-3">{orgUploadError}</div>
+                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-4 py-3 mt-3">{orgUploadError}</div>
                 )}
               </CardContent>
             </Card>

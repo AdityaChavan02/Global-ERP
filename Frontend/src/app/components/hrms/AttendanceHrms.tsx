@@ -77,20 +77,20 @@ function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
       <div className="rounded-field border border-border p-3">
-        <div className="text-xs text-muted-foreground">Days Recorded</div>
-        <div className="text-xl font-semibold text-foreground">{summary.totalDaysRecorded}</div>
+        <div className="text-caption text-muted-foreground">Days Recorded</div>
+        <div className="text-page-title font-medium text-foreground">{summary.totalDaysRecorded}</div>
       </div>
       <div className="rounded-field border border-border p-3">
-        <div className="text-xs text-muted-foreground">Red Days</div>
-        <div className="text-xl font-semibold text-foreground">{summary.redDays}</div>
+        <div className="text-caption text-muted-foreground">Red Days</div>
+        <div className="text-page-title font-medium text-foreground">{summary.redDays}</div>
       </div>
       <div className="rounded-field border border-border p-3">
-        <div className="text-xs text-muted-foreground">Penalties (½ / Full)</div>
-        <div className="text-xl font-semibold text-foreground">{summary.halfDayPenalties} / {summary.fullDayPenalties}</div>
+        <div className="text-caption text-muted-foreground">Penalties (½ / Full)</div>
+        <div className="text-page-title font-medium text-foreground">{summary.halfDayPenalties} / {summary.fullDayPenalties}</div>
       </div>
       <div className="rounded-field border border-border p-3">
-        <div className="text-xs text-muted-foreground">Total Hours</div>
-        <div className="text-xl font-semibold text-foreground">{summary.totalHoursWorked.toFixed(1)}</div>
+        <div className="text-caption text-muted-foreground">Total Hours</div>
+        <div className="text-page-title font-medium text-foreground">{summary.totalHoursWorked.toFixed(1)}</div>
       </div>
     </div>
   );
@@ -319,7 +319,7 @@ export default function AttendanceHrms() {
     return (
       <PageContainer title="Attendance">
         <Card className="border-border max-w-2xl">
-          <CardContent className="pt-6 text-sm text-muted-foreground text-center py-8">
+          <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
             No employee record is linked to this account.
           </CardContent>
         </Card>
@@ -341,7 +341,7 @@ export default function AttendanceHrms() {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-overline text-muted-foreground mb-1">Today</div>
-                  <div className="text-sm text-foreground">
+                  <div className="text-body text-foreground">
                     {today?.punchIn ? `Punched in at ${fmtTime(today.punchIn)}` : "Not punched in yet"}
                     {today?.punchOut ? ` · Punched out at ${fmtTime(today.punchOut)}` : ""}
                   </div>
@@ -351,7 +351,7 @@ export default function AttendanceHrms() {
                   <Button variant="outline" disabled={busy || !today?.punchIn || !!today?.punchOut} onClick={handlePunchOut}>Punch Out</Button>
                 </div>
               </div>
-              {actionError && <div className="text-sm text-destructive mt-3">{actionError}</div>}
+              {actionError && <div className="text-body text-destructive mt-3">{actionError}</div>}
             </CardContent>
           </Card>
 
@@ -359,7 +359,7 @@ export default function AttendanceHrms() {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="text-overline text-muted-foreground">My Records</div>
-                <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-sm" />
+                <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-body" />
               </div>
               <SummaryRow summary={summary} />
               <RecordsTable records={records} loading={loading} />
@@ -374,7 +374,7 @@ export default function AttendanceHrms() {
                 <div className="text-overline text-muted-foreground mb-4">Attendance Register</div>
                 <div className="flex flex-wrap items-end gap-4 mb-5">
                   <div className="relative w-64">
-                    <label className="block text-xs font-semibold text-muted-foreground mb-1">Select Employee</label>
+                    <label className="block text-caption font-medium text-muted-foreground mb-1">Select Employee</label>
                     <div className="relative">
                       <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                       <Input
@@ -392,28 +392,28 @@ export default function AttendanceHrms() {
                           <button
                             key={emp.EMPNO}
                             onClick={() => openDetail(emp.EMPNO, emp.name)}
-                            className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex items-center justify-between gap-2"
+                            className="w-full text-left px-3 py-2 text-body hover:bg-muted transition-colors flex items-center justify-between gap-2"
                           >
                             <span className="text-foreground truncate">{emp.name}</span>
-                            <span className="text-xs text-muted-foreground font-mono shrink-0">{emp.EMPNO}</span>
+                            <span className="text-caption text-muted-foreground font-mono shrink-0">{emp.EMPNO}</span>
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-muted-foreground mb-1">From Date</label>
+                    <label className="block text-caption font-medium text-muted-foreground mb-1">From Date</label>
                     <DatePicker value={detailFrom || null} onChange={(v) => setDetailFrom(v ?? "")} size="sm" className="h-9 w-40" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-muted-foreground mb-1">To Date</label>
+                    <label className="block text-caption font-medium text-muted-foreground mb-1">To Date</label>
                     <DatePicker value={detailTo || null} onChange={(v) => setDetailTo(v ?? "")} size="sm" className="h-9 w-40" />
                   </div>
-                  <label className="flex items-center gap-1.5 text-sm text-foreground pb-2 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-body text-foreground pb-2 cursor-pointer">
                     <Checkbox checked={filterLate} onCheckedChange={(v) => setFilterLate(v === true)} />
                     Late
                   </label>
-                  <label className="flex items-center gap-1.5 text-sm text-foreground pb-2 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-body text-foreground pb-2 cursor-pointer">
                     <Checkbox checked={filterAbsent} onCheckedChange={(v) => setFilterAbsent(v === true)} />
                     Absent
                   </label>
@@ -421,7 +421,7 @@ export default function AttendanceHrms() {
 
                 {detailEmpNo ? (
                   <>
-                    <div className="text-sm font-medium text-foreground mb-3">{detailEmpName} <span className="text-xs text-muted-foreground font-mono">({detailEmpNo})</span></div>
+                    <div className="text-body font-medium text-foreground mb-3">{detailEmpName} <span className="text-caption text-muted-foreground font-mono">({detailEmpNo})</span></div>
                     <SummaryRow summary={detailSummary} />
                     <div className="overflow-x-auto min-w-0">
                       <Table>
@@ -476,7 +476,7 @@ export default function AttendanceHrms() {
                     </div>
                   </>
                 ) : (
-                  <div className="text-sm text-muted-foreground py-8 text-center border border-dashed border-border rounded-field">
+                  <div className="text-body text-muted-foreground py-8 text-center border border-dashed border-border rounded-field">
                     Select an employee above to view their attendance register.
                   </div>
                 )}
@@ -518,7 +518,7 @@ export default function AttendanceHrms() {
                           <TableRow key={row.empNo} className="hover:bg-muted">
                             <TableCell>
                               <div className="font-medium text-foreground">{row.name}</div>
-                              <div className="text-xs text-muted-foreground font-mono">{row.empNo}</div>
+                              <div className="text-caption text-muted-foreground font-mono">{row.empNo}</div>
                             </TableCell>
                             <TableCell className="text-muted-foreground">{row.department ?? "-"}</TableCell>
                             <TableCell className="text-muted-foreground">{fmtTime(row.punchInToday)}</TableCell>
@@ -534,7 +534,7 @@ export default function AttendanceHrms() {
                             </TableCell>
                             <TableCell className="text-muted-foreground">{row.redDaysThisMonth}</TableCell>
                             <TableCell className="text-right">
-                              <button onClick={() => openDetail(row.empNo, row.name)} className="text-xs text-primary hover:underline font-medium">
+                              <button onClick={() => openDetail(row.empNo, row.name)} className="text-caption text-primary hover:underline font-medium">
                                 View Detail
                               </button>
                             </TableCell>

@@ -63,38 +63,38 @@ export default function MyDashboardHrms() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Attendance Score</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">Attendance Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">98%</div>
-            <p className="text-xs text-muted-foreground mt-1">This month</p>
+            <div className="text-display font-bold">98%</div>
+            <p className="text-caption text-muted-foreground mt-1">This month</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Leave Balance</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">Leave Balance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">40 Days</div>
-            <p className="text-xs text-muted-foreground mt-1">Across all types</p>
+            <div className="text-display font-bold">40 Days</div>
+            <p className="text-caption text-muted-foreground mt-1">Across all types</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Open Issues</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">Open Issues</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1</div>
-            <p className="text-xs text-muted-foreground mt-1">Pending resolution</p>
+            <div className="text-display font-bold">1</div>
+            <p className="text-caption text-muted-foreground mt-1">Pending resolution</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Policy Compliance</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">Policy Compliance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">83%</div>
-            <p className="text-xs text-muted-foreground mt-1">3 pending acknowledgments</p>
+            <div className="text-display font-bold">83%</div>
+            <p className="text-caption text-muted-foreground mt-1">3 pending acknowledgments</p>
           </CardContent>
         </Card>
       </div>

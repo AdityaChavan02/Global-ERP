@@ -9,6 +9,7 @@ import {
   PmgBillingCollectionEntry,
 } from "../services/financeApi";
 import AddBillingRecordModal from "./finance/AddBillingRecordModal";
+import ReminderButton from "./reminders/ReminderButton";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -233,7 +234,8 @@ export default function FinanceProjectBilling() {
                         <TableCell className="tabular text-muted-foreground whitespace-nowrap">{getAmt(nextMonthStr, false).toLocaleString("en-IN")}</TableCell>
                         <TableCell className="tabular font-semibold text-good whitespace-nowrap">{getAmt(nextMonthStr, true).toLocaleString("en-IN")}</TableCell>
                         <TableCell className="tabular font-semibold text-warn whitespace-nowrap">{actualBillingYTD.toLocaleString("en-IN")}</TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell className="whitespace-nowrap space-x-2 flex items-center">
+                          <ReminderButton entityType="ProjectBilling" entityId={entry.id} title={`Billing for ${entry.projectName}`} />
                           <button
                             onClick={() => openEdit(entry)}
                             className={`flex items-center gap-1 text-label transition-fast ${canEdit ? 'text-primary hover:opacity-80' : 'text-muted-foreground/50 cursor-not-allowed'}`}
