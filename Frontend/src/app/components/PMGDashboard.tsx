@@ -1535,7 +1535,9 @@ const generatePresentation = async () => {
                             <TableCell className="py-3 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
                             <TableCell className="py-3 px-4 font-bold text-foreground">
                               <div className="flex items-center gap-2">
-                                {row.projectName}
+                                <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
+                                  {row.projectName}
+                                </button>
                                 <ReminderButton entityType="Project" entityId={row.projectId} title={`Project: ${row.projectName}`} />
                               </div>
                             </TableCell>
@@ -1631,7 +1633,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter((t) => t.status === "TO DO" && (scrumDeptFilter === "All" || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-card p-4 rounded-card border border-border transition-colors space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
-                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
+                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
                         <span className="px-2 py-0.5 bg-muted text-foreground font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
@@ -1657,7 +1659,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-card p-4 rounded-card border border-primary/20 space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
-                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
+                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
                         <span className="px-2 py-0.5 bg-primary/10 text-primary font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
@@ -1682,7 +1684,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-card p-4 rounded-card border border-good/20 space-y-2.5 opacity-90">
                       <div className="flex items-center justify-between text-caption">
-                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
+                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
                         <span className="px-2 py-0.5 bg-good-soft text-good font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold line-through text-muted-foreground leading-snug">{t.task}</p>
@@ -1748,7 +1750,11 @@ const generatePresentation = async () => {
                           <TableRow key={row.id || idx} className="hover:bg-muted/50 transition-colors">
                             <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
                             <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-bold text-foreground">
+                              <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
+                                {row.projectName}
+                              </button>
+                            </TableCell>
                             <TableCell className="py-3.5 px-4 font-semibold text-foreground">{row.what}</TableCell>
                             <TableCell className="py-3.5 px-4 font-mono text-primary font-bold">{row.byWhen}</TableCell>
                             <TableCell className="py-3.5 px-4">{row.byWho}</TableCell>
@@ -1897,7 +1903,11 @@ const generatePresentation = async () => {
                         <TableRow key={row.id || idx} className="hover:bg-muted/50 transition-colors">
                           <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
                           <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                          <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-bold text-foreground">
+                            <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
+                              {row.projectName || row.projectId}
+                            </button>
+                          </TableCell>
                           <TableCell className="py-3.5 px-4 font-semibold text-foreground">{row.riskDescription}</TableCell>
                           <TableCell className="py-3.5 px-4 text-crit font-medium">{row.potentialFailureMode}</TableCell>
                           <TableCell className="py-3.5 px-4">
