@@ -11,9 +11,8 @@ Bash tool also available.
 - Frontend: React 18 + Vite + TS + Tailwind + shadcn/ui, in `Frontend/`.
 - Backend: Node + Express + TS + Prisma, in `rag_backend/`.
 - DB: Postgres on Supabase (prod). Deploy: Render (API) + Cloudflare Pages (web).
-- Working branch: **`main`** (the user merged everything; work directly on main).
-  Check `git rev-list --count origin/main..HEAD` - all commits are **local and
-  unpushed** and the push is gated on the 5 prod migrations (section 8).
+- Working branch: **`main`**, tracks `origin/main`. Everything through
+  `a45db81` is pushed and live on prod (section 8). Work directly on `main`.
 - `origin/feat/project-centric-rbac` / `origin/ui-overhaul` / `origin/aditya`
   are stale - user may delete them.
 
@@ -242,16 +241,14 @@ see `docs/reference/audit-2026-09-03.md`):
 + `frontend-performance-exec-prompt.md` - phased plan for the responsive /
 render-perf / cinematic-motion epic. Baseline captured, not started.
 
-**Pending prod migrations** (5 folders, additive/guarded, one bundle, RUNBOOK 5):
-`20260904120000_asset_issuance_form`, `20260904130000_notification_soft_delete`,
-`20260904140000_reminders` (+RLS_apply), `20260904150000_hiring_pipeline`
-(+RLS_apply with `rls.is_ceo()` + agreements policies),
-`20260904160000_auto_tasks` (+RLS_apply: `task_assignees` self-assign policies +
-`rls.tasks_restrict_assignee_edits` fn + trigger).
+**Prod migrations - APPLIED 2026-09-04** (section 8): the 5 folders
+`20260904120000_asset_issuance_form` .. `20260904160000_auto_tasks` and their
+RLS_apply are live on prod; `_prisma_migrations` recorded; `migrate status`
+green. Nothing pending.
 
 ## 6. IMMEDIATE FIRST STEPS
 
-1. `git log --oneline be90062..HEAD` - confirm the tree is clean.
+1. `git status` - clean, `main` up to date with `origin/main`.
 2. Re-seed then run the 4 flow tests (section 4). Expect 32 / 18 / 28 / 11
    (hr-modules / notifications / hiring / approval-race). Optionally the psql
    RLS check (7/7).
@@ -333,24 +330,20 @@ into the plan, report back before Phase 1.
 - `git gc --prune=now` post-LFS; delete stale remote branches; prune
   Cloudflare / Render old builds (user only).
 
-## 8. SHIP - migrations MUST land before the push
+## 8. SHIP STATUS - done 2026-09-04
 
-Everything is committed on `main` but unpushed. **Do not `git push origin main`
-until the 5 migrations are applied to prod** - the pushed API code queries
-`reminders`, `agreements`, `Task.auto_source`, `User.is_ceo`,
-`RecruitmentFormSubmission.hr_review`, `ExitCase.interview_token`,
-`AssetAssignment.issuance_form`; against today's prod schema those endpoints
-(and the auto-task / reminder jobs) 500.
+`be90062..a45db81` (41 commits) pushed to `origin/main`. All 5 migrations
+(`20260904120000`..`20260904160000`) + their RLS_apply applied to prod Supabase
+by hand, `_prisma_migrations` recorded, `npx prisma migrate status` -> green.
+Prod backup at `../globalerp-backups/globalerp_pre_migrate_20260904_075844.dump`.
 
-Order (RUNBOOK section 5, user runs it - rule 4):
-1. `pg_dump` backup of prod.
-2. For each of the 5 folders in date order: apply `migration.sql`, then
-   `RLS_apply.sql` where present (`20260904140000_reminders`,
-   `20260904150000_hiring_pipeline`, `20260904160000_auto_tasks`), then insert
-   the `_prisma_migrations` row (checksum = `git show HEAD:<migration.sql> |
-   sha256sum`). The `20260904160000_auto_tasks` RLS_apply also creates
-   `rls.tasks_restrict_assignee_edits` + its trigger.
-3. `npx prisma migrate status` against prod -> all green.
-4. `git push origin main` (deploys Render API + Cloudflare Pages).
-5. Smoke-test: log in, open the notification panel, `/hrms/agreements`,
-   `/tasks`.
+Render redeploys from `main` on push (its `migrate deploy` is now a no-op); it
+sometimes stalls - if the new build is not live in ~10 min, Manual Deploy ->
+Deploy latest commit from the Render dashboard. Cloudflare Pages publishes
+`main` automatically. Smoke-test once live: log in, notification panel,
+`/hrms/agreements`, `/tasks`.
+
+For the NEXT schema change, follow RUNBOOK section 5: `pg_dump` first, apply
+`migration.sql` then `RLS_apply.sql` per folder, record `_prisma_migrations`
+(checksum = `git show HEAD:<migration.sql> | sha256sum`), `prisma migrate
+status` green, then push.
