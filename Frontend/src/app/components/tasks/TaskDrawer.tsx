@@ -11,6 +11,27 @@ import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, rel
 import { getCurrentUser } from "../../utils/auth";
 import ReminderButton from "../reminders/ReminderButton";
 
+const fmtDur = (s: number) => {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m` : `${s}s`;
+};
+
+/** Elapsed time-tracking total. Owns its own 1s tick ONLY while a timer is
+ * running, so the parent TaskDrawer does not reconcile every second. */
+function LiveDuration({
+  baseSeconds, runningSince, estimateSeconds,
+}: { baseSeconds: number; runningSince: string | null; estimateSeconds: number | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!runningSince) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [runningSince]);
+  const total = baseSeconds
+    + (runningSince ? Math.max(0, Math.round((now - new Date(runningSince).getTime()) / 1000)) : 0);
+  return <>{fmtDur(total)}{estimateSeconds ? ` / ${fmtDur(estimateSeconds)}` : ""}</>;
+}
+
 function Avatar({ name }: { name: string }) {
   return (
     <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-overline ${hashColor(name)}`}>
@@ -39,7 +60,6 @@ export default function TaskDrawer({
   const [showAssignPicker, setShowAssignPicker] = useState(false);
   const [assignQuery, setAssignQuery] = useState("");
   const [tagInput, setTagInput] = useState("");
-  const [nowTick, setNowTick] = useState(() => Date.now());
   const me = getCurrentUser();
   const dirMap = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.name])), [directory]);
   const descTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -62,11 +82,6 @@ export default function TaskDrawer({
   }, [taskId]);
 
   const myRunning = task?.timeEntries?.find((e) => e.employeeId === me?.employee_id && !e.endedAt) ?? null;
-  useEffect(() => {
-    if (!myRunning) return;
-    const t = setInterval(() => setNowTick(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [myRunning]);
 
   if (!taskId) return null;
 
@@ -119,12 +134,6 @@ export default function TaskDrawer({
   };
 
   // ── time tracking ──
-  const loggedSeconds = (task?.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0)
-    + (myRunning ? Math.max(0, Math.round((nowTick - new Date(myRunning.startedAt).getTime()) / 1000)) : 0);
-  const fmtDur = (s: number) => {
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-    return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m` : `${s}s`;
-  };
   const toggleTimer = async () => {
     if (!task) return;
     if (myRunning) await tasksApi.timeStop(task.id);
@@ -319,8 +328,12 @@ export default function TaskDrawer({
                 {myRunning ? <><Square className="w-3.5 h-3.5" /> Stop</> : <><Play className="w-3.5 h-3.5" /> Start</>}
               </Button>
               <span className={`text-caption tabular ${myRunning ? "text-crit" : "text-muted-foreground"}`}>
-                <Clock className="w-3.5 h-3.5 inline mr-1" />{fmtDur(loggedSeconds)}
-                {task.timeEstimateMinutes ? ` / ${fmtDur(task.timeEstimateMinutes * 60)}` : ""}
+                <Clock className="w-3.5 h-3.5 inline mr-1" />
+                <LiveDuration
+                  baseSeconds={(task.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0)}
+                  runningSince={myRunning?.startedAt ?? null}
+                  estimateSeconds={task.timeEstimateMinutes ? task.timeEstimateMinutes * 60 : null}
+                />
               </span>
             </div>
           </div>

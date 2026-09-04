@@ -74,14 +74,18 @@ export class AutoTasks {
         const ceos = await prisma.user.findMany({ where: { is_ceo: true }, select: { employee_id: true } });
         for (const c of ceos) {
             if (!c.employee_id) continue;
-            await ensureTask({
-                owner: c.employee_id,
-                source: `agreement-sign:${agreement.id}:${c.employee_id}`,
-                kind: "agreement-sign",
-                title: `Sign the employment agreement for ${agreement.candidateName}`,
-                description: "Open HR Management > Agreements to review and sign.",
-                priority: "HIGH",
-            });
+            try {
+                await ensureTask({
+                    owner: c.employee_id,
+                    source: `agreement-sign:${agreement.id}:${c.employee_id}`,
+                    kind: "agreement-sign",
+                    title: `Sign the employment agreement for ${agreement.candidateName}`,
+                    description: "Open HR Management > Agreements to review and sign.",
+                    priority: "HIGH",
+                });
+            } catch (e) {
+                console.error("[autoTasks.onAgreementNeedsCeo]", agreement.id, c.employee_id, e);
+            }
         }
     }
     static async onAgreementSignedByCeo(agreementId: string) {
@@ -139,14 +143,18 @@ export class AutoTasks {
         });
         for (const r of rounds) {
             if (!r.candidate.createdBy) continue;
-            await ensureTask({
-                owner: r.candidate.createdBy,
-                source: `interview-round:${r.id}`,
-                kind: "interview-round",
-                title: `Schedule round ${r.roundNumber} for ${r.candidate.name} (${r.candidate.positionTitle})`,
-                description: "Open HR Management > Recruitment > Interview Tracker.",
-                priority: "NORMAL",
-            });
+            try {
+                await ensureTask({
+                    owner: r.candidate.createdBy,
+                    source: `interview-round:${r.id}`,
+                    kind: "interview-round",
+                    title: `Schedule round ${r.roundNumber} for ${r.candidate.name} (${r.candidate.positionTitle})`,
+                    description: "Open HR Management > Recruitment > Interview Tracker.",
+                    priority: "NORMAL",
+                });
+            } catch (e) {
+                console.error("[autoTasks.syncInterviewRounds] round", r.id, e);
+            }
         }
         // resolve the ones that got scheduled or decided
         const stale = await prisma.task.findMany({
@@ -164,14 +172,14 @@ export class AutoTasks {
      * this reconciles anything the event path missed (server was down, an
      * approval stage advanced, a task the user quietly completed). */
     static async sweep() {
-        await this.syncInterviewRounds().catch((e) => console.error("autoTasks.syncInterviewRounds", e));
-        await this.syncApprovals().catch((e) => console.error("autoTasks.syncApprovals", e));
+        await this.syncInterviewRounds().catch((e) => console.error("[autoTasks.sweep] syncInterviewRounds", e));
+        await this.syncApprovals().catch((e) => console.error("[autoTasks.sweep] syncApprovals", e));
 
         // agreements still awaiting the CEO
         const pending = await prisma.agreement.findMany({ where: { status: "HrApproved" }, select: { id: true, candidateName: true } });
-        for (const a of pending) await this.onAgreementNeedsCeo(a).catch(() => {});
+        for (const a of pending) await this.onAgreementNeedsCeo(a).catch((e) => console.error("[autoTasks.sweep] onAgreementNeedsCeo", a.id, e));
         // agreements the CEO has since signed -> clear any lingering sign tasks
         const signed = await prisma.agreement.findMany({ where: { status: { not: "HrApproved" } }, select: { id: true } });
-        for (const a of signed) await this.onAgreementSignedByCeo(a.id).catch(() => {});
+        for (const a of signed) await this.onAgreementSignedByCeo(a.id).catch((e) => console.error("[autoTasks.sweep] onAgreementSignedByCeo", a.id, e));
     }
 }

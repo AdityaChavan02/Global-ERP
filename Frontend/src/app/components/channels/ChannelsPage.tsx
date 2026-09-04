@@ -22,7 +22,9 @@ function dirName(dir: Map<string, string>, empno: string) {
   return dir.get(empno) ?? empno;
 }
 
-/** Render a message body, highlighting mention + task spans by their text. */
+/** Render a message body, highlighting mention + task spans by their text.
+ * `body` is user-authored - it stays a React text node, never
+ * dangerouslySetInnerHTML, so a message can't inject markup. */
 function MessageBody({ body, mentions, onTask }: { body: string; mentions: MentionSpan[] | null; onTask: (id: string) => void }) {
   if (!mentions?.length) return <span className="whitespace-pre-wrap">{body}</span>;
   const marks: { text: string; kind: "mention" | "task"; id?: string }[] = [];

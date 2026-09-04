@@ -240,6 +240,9 @@ export default function NotificationBell() {
   );
 }
 
+// n.title / n.body are server-authored strings that may quote user input
+// (mention text, a leave reason, ...). They MUST stay React text nodes -
+// never dangerouslySetInnerHTML - or this becomes a stored-XSS sink.
 function NotificationRow({
   n, onOpen, onRead, onDelete, onSetReminder, onMentionInChat, onQuickDecide,
 }: {
