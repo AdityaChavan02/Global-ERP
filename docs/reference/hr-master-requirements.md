@@ -70,17 +70,42 @@ forms, issue detail, leave approval, asset detail) use it.
 - [ ] Every drawer passes `resizable`
 - [ ] Retire `ResizableDrawer` and the bespoke preview modals onto it
 
-### F0.4 Notification panel -> popover; new Inbox page  - State: NONE
-- [ ] Notification panel: `Popover` not drawer, ~50% shorter, ~25%
+### F0.4 Notification panel -> popover; new Inbox page  - State: DONE
+- [x] Notification panel: `Popover` not drawer, ~50% shorter, ~25%
       narrower, rounded, anchored just below the navbar with a small gap;
-      per-category colour; global search dropdown uses the same top offset
-- [ ] **Inbox page** at `/inbox`, nav item directly under "Dashboard".
-      Outlook split: left = every notification / message / approval /
-      reminder, categorised (All, Approvals, Tasks, Mentions, Reminders,
-      Issues, System); right = the selected item's detail / preview with
-      its inline actions (approve, reply, open). Marks read on view.
-- [ ] Backend: the notification list already exists; add a "thread/detail"
-      shape per type so the right pane can render + act
+      per-category colour; global search dropdown uses the same top offset.
+      `NotificationBell.tsx` swapped `Dialog`/`DialogContent` for
+      `Popover`/`PopoverContent` (`w-80`, was `defaultWidth 420` - about
+      24% narrower; list area `max-h-[35vh]`, was `max-h-[70vh]`;
+      `rounded-card` + `shadow-overlay`). `sideOffset={8}` matches
+      `GlobalSearch`'s popover exactly, so both open at the same gap below
+      the navbar. Per-category accent (amber/blue/violet/teal, "system"
+      grey substituted with `text-muted-foreground` since the gray/slate/
+      zinc ramps are banned in src/app) as a coloured left rule + icon
+      tint + unread-dot colour, in new shared
+      `utils/notificationCategoryMeta.ts` (also used by `/inbox`, so the
+      two never drift).
+- [x] **Inbox page** at `/inbox`, nav item directly under "Dashboard" (with
+      Audit Log - F0.5 - right after it). Outlook split: left = every
+      notification, categorised (All, Approvals, Tasks, Mentions,
+      Reminders, Issues, System - "Issues" is a display-only regroup of
+      grievance-linked notifications, not a new value in the shared
+      `NotificationCategory` type); right = the selected item's title,
+      category, timestamp, full body, and inline actions - Approve/Reject
+      when `quickDecidable`, Open (via the existing `notificationHref`
+      map), Reply in chat (prefills a channel message quoting the item,
+      same pattern `NotificationBell`'s "mention in chat" already used),
+      Mark read/unread. Selecting an unread item marks it read.
+- [x] Backend: `GET /notifications` gains a `limit` param (service already
+      supported it, just wasn't wired to the controller/frontend), capped
+      at 300 server-side, so `/inbox` can request a full page in one call
+      instead of the popover's small default. No new "thread/detail" model
+      was needed - `HrmsNotification.body` already carries a real per-type
+      summary (every `NotificationService.send()` call site writes one),
+      so the existing row is the detail; a genuinely polymorphic "fetch
+      the full underlying record" view per notification type would be a
+      much larger, open-ended change and isn't what's blocking the Outlook
+      split from working today.
 
 ### F0.5 Comprehensive audit log  - State: PARTIAL (`AuditLog` + service exist)
 Every field change on any employee-linked entity is logged; visibility is

@@ -29,7 +29,8 @@ export const listMyNotifications = async (req: HrmsRequest, res: Response) => {
     if (!empno) return;
     const unreadOnly = req.query.unreadOnly === "true";
     const category = parseCategory(req.query.category);
-    const notifications = await NotificationService.listForEmployee(empno, { unreadOnly, category });
+    const limit = req.query.limit ? Math.min(Number(req.query.limit), 300) : undefined;
+    const notifications = await NotificationService.listForEmployee(empno, { unreadOnly, category, limit });
     res.status(200).json({ success: true, data: notifications });
 };
 

@@ -418,11 +418,12 @@ export const hrmsApi = {
       body: JSON.stringify({ ctcAnnual, reason }),
     }),
 
-  listNotifications: (opts: { unreadOnly?: boolean; category?: NotificationCategory } | boolean = {}) => {
+  listNotifications: (opts: { unreadOnly?: boolean; category?: NotificationCategory; limit?: number } | boolean = {}) => {
     const o = typeof opts === "boolean" ? { unreadOnly: opts } : opts;
     const qs = new URLSearchParams();
     if (o.unreadOnly) qs.set("unreadOnly", "true");
     if (o.category) qs.set("category", o.category);
+    if (o.limit) qs.set("limit", String(o.limit));
     return request<ApiResponse<HrmsNotification[]>>(`/notifications${qs.toString() ? `?${qs}` : ""}`);
   },
 
