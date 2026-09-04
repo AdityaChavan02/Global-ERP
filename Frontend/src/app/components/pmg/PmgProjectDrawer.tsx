@@ -32,6 +32,19 @@ export default function PmgProjectDrawer({
   onClose: () => void;
   onManageScope?: (projectId: string, projectName: string) => void;
 }) {
+  if (!projectId) return null;
+  return <DrawerBody projectId={projectId} onClose={onClose} onManageScope={onManageScope} />;
+}
+
+function DrawerBody({
+  projectId,
+  onClose,
+  onManageScope,
+}: {
+  projectId: string;
+  onClose: () => void;
+  onManageScope?: (projectId: string, projectName: string) => void;
+}) {
   const nav = useNavigate();
   const [tab, setTab] = useState<DrawerTab>("overview");
   const { projects, deliverables, premortems, wwwItems, board } = usePmgData();
@@ -49,7 +62,7 @@ export default function PmgProjectDrawer({
   const defaultWidth = typeof window !== "undefined" ? Math.round(window.innerWidth * 0.6) : 720;
 
   return (
-    <Dialog open={!!projectId} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         resizable
         resizeKey="globalerp.pmg.project.width"
