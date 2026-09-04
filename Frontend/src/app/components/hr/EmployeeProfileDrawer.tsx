@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ResizableDrawer } from "../ui/resizable-drawer";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 import { tasksApi, Task } from "../../services/tasksApi";
 import { initials, hashColor } from "../tasks/taskMeta";
@@ -35,20 +35,21 @@ export function EmployeeProfileDrawer({
 
   const completedTasks = tasks.filter(t => t.status === "COMPLETE").length;
   const inProgressTasks = tasks.filter(t => t.status === "IN_PROGRESS").length;
+  const defaultWidth = typeof window !== "undefined" ? Math.round(window.innerWidth * 0.58) : 720;
 
   return (
-    <ResizableDrawer
-      open={!!empNo}
-      onClose={onClose}
-      storageKey="globalerp.employeeProfile.width"
-      size="wide"
-      title={
-        <div className="flex items-center gap-3">
-          <span className="text-body font-semibold">Employee Profile</span>
-        </div>
-      }
-    >
-      {loading ? (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        resizable
+        resizeKey="globalerp.employeeProfile.width"
+        defaultWidth={defaultWidth}
+        minWidth={420}
+        className="flex flex-col p-0 gap-0"
+      >
+        <DialogHeader className="border-b border-border px-5 py-3.5 shrink-0 space-y-0">
+          <DialogTitle className="text-section">Employee Profile</DialogTitle>
+        </DialogHeader>
+        {loading ? (
         <div className="p-6 text-body text-muted-foreground">Loading profile...</div>
       ) : employee ? (
         <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-8">
@@ -134,6 +135,7 @@ export function EmployeeProfileDrawer({
       ) : (
         <div className="p-6 text-body text-muted-foreground">Employee not found.</div>
       )}
-    </ResizableDrawer>
+      </DialogContent>
+    </Dialog>
   );
 }
