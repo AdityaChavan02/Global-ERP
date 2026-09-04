@@ -40,6 +40,7 @@ export interface Task {
   id: string;
   title: string;
   description: string | null;
+  taskType: string | null;
   status: TaskStatus;
   priority: TaskPriority;
   projectId: string | null;
@@ -66,13 +67,14 @@ export interface Task {
 
 export interface NewTask {
   title: string;
+  description?: string | null;
+  taskType?: string | null;
   status?: TaskStatus;
   priority?: TaskPriority;
   projectId?: string | null;
   parentTaskId?: string | null;
   startDate?: string | null;
   dueDate?: string | null;
-  description?: string | null;
   assigneeIds?: string[];
   tags?: string[];
 }
@@ -88,7 +90,7 @@ export interface DirectoryEmployee { EMPNO: string; name: string; department: st
 
 export const tasksApi = {
   directory: () => request<{ success: boolean; employees: DirectoryEmployee[] }>(`/tasks/directory`),
-  list: (opts: { projectId?: string; scope?: "mine"; parentTaskId?: string; includeArchived?: string } = {}) =>
+  list: (opts: { projectId?: string; scope?: "mine"; parentTaskId?: string; includeArchived?: string; assigneeIds?: string } = {}) =>
     request<{ success: boolean; tasks: Task[] }>(`/tasks${q(opts)}`),
   get: (id: string) => request<{ success: boolean; task: Task }>(`/tasks/${id}`),
   create: (data: NewTask) =>

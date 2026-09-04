@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { Plus, Flag, MessageSquare, ListChecks } from "lucide-react";
+import { Plus, Flag, MessageSquare, ListChecks, User, Calendar, Tag } from "lucide-react";
 import { Input } from "../ui/input";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue, initials } from "./taskMeta";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue } from "./taskMeta";
 
 function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onOpen: (id: string) => void }) {
   const r = relativeDue(task.dueDate);
@@ -12,16 +12,10 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
       onClick={() => onOpen(task.id)}
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/task", task.id)}
-      className="w-full text-left bg-card border border-border rounded-card p-3 hover:border-primary/40 transition-colors space-y-2 cursor-grab active:cursor-grabbing"
+      className="w-full text-left bg-card rounded-card p-3 shadow-flat hover:shadow-raised transition-shadow space-y-2 cursor-grab active:cursor-grabbing"
     >
       <div className="text-caption text-foreground leading-snug">{task.title}</div>
-      <div className="flex items-center gap-2 flex-wrap text-overline text-muted-foreground">
-        {task.priority !== "NONE" && (
-          <span className={`inline-flex items-center gap-1 ${PRIORITY_META[task.priority].className}`}>
-            <Flag className="w-3 h-3" /> {PRIORITY_META[task.priority].label}
-          </span>
-        )}
-        {r && <span className={r.tone === "over" ? "text-crit" : r.tone === "soon" ? "text-good" : ""}>{r.label}</span>}
+      <div className="flex items-center gap-2 flex-wrap text-overline text-muted-foreground mb-2">
         {sub > 0 && <span>{sub} subtasks</span>}
         {(task.checklist?.length ?? 0) > 0 && (
           <span className="inline-flex items-center gap-0.5">
@@ -31,18 +25,40 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
         {task._count?.comments ? <span className="inline-flex items-center gap-0.5"><MessageSquare className="w-3 h-3" />{task._count.comments}</span> : null}
         {task.projectId && <span className="font-mono text-primary">{task.projectId}</span>}
       </div>
-      {task.assignees.length > 0 && (
-        <div className="flex -space-x-1.5">
-          {task.assignees.slice(0, 4).map((a) => (
-            <span key={a.employeeId} title={dir.get(a.employeeId) ?? a.employeeId} className="h-5 w-5 rounded-full bg-primary/10 text-primary text-overline flex items-center justify-center ring-1 ring-card">
-              {initials(dir.get(a.employeeId) ?? a.employeeId)}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="flex items-center gap-1.5 mt-3">
+        {task.assignees.length > 0 && (
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={task.assignees.map(a => dir.get(a.employeeId) ?? a.employeeId).join(', ')}>
+            <User className="w-3 h-3" />
+          </div>
+        )}
+        {r && (
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={r.label}>
+            <Calendar className="w-3 h-3" />
+          </div>
+        )}
+        {task.priority !== "NONE" && (
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={PRIORITY_META[task.priority].label}>
+            <Flag className={`w-3 h-3 ${PRIORITY_META[task.priority].className}`} />
+          </div>
+        )}
+        {(task.tags?.length ?? 0) > 0 && (
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={task.tags?.join(", ")}>
+            <Tag className="w-3 h-3" />
+          </div>
+        )}
+      </div>
     </button>
   );
 }
+
+// Column tint by status, using semantic tokens (kept subtle).
+const COL_TINT: Record<string, string> = {
+  AT_RISK: "bg-crit-soft/50",
+  UPDATE_REQUIRED: "bg-warn-soft/50",
+  ON_HOLD: "bg-warn-soft/40",
+  COMPLETE: "bg-good-soft/50",
+};
+const colTint = (s: string) => COL_TINT[s] ?? "bg-muted/30";
 
 export default function TaskBoardView({
   tasks,
@@ -89,19 +105,24 @@ export default function TaskBoardView({
   };
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-3">
+    <div className="flex gap-3 overflow-x-auto pb-3 h-full">
       {STATUS_ORDER.map((s) => (
         <div
           key={s}
           onDragOver={(e) => { e.preventDefault(); setDragOver(s); }}
           onDragLeave={() => setDragOver((d) => (d === s ? null : d))}
           onDrop={(e) => drop(s, e)}
-          className={`w-72 shrink-0 rounded-card border p-2 flex flex-col gap-2 ${dragOver === s ? "border-primary/50 bg-primary/5" : "border-border bg-muted/30"}`}
+          className={`w-72 shrink-0 rounded-card p-2 flex flex-col gap-2 border ${dragOver === s ? "border-primary/50 bg-primary/5" : `border-transparent ${colTint(s)}`}`}
         >
-          <div className="flex items-center gap-2 px-1 py-1">
-            <span className={`inline-block w-2 h-2 rounded-full ${STATUS_META[s].dot}`} />
-            <span className="text-label text-foreground">{STATUS_META[s].label}</span>
+          <div className="flex items-center gap-2 px-1 py-1 mb-1">
+            <span className={`px-2.5 py-0.5 rounded-full text-primary-foreground text-overline flex items-center ${STATUS_META[s].dot}`}>
+              {STATUS_META[s].label}
+            </span>
             <span className="text-caption text-muted-foreground">{cols[s].length}</span>
+          </div>
+
+          <div className="flex flex-col gap-2 flex-1 overflow-y-auto">
+            {cols[s].map((t) => <Card key={t.id} task={t} dir={dir} onOpen={onOpen} />)}
           </div>
 
           {addingIn === s ? (
@@ -112,17 +133,13 @@ export default function TaskBoardView({
               onKeyDown={(e) => { if (e.key === "Enter") addTask(s); if (e.key === "Escape") { setAddingIn(null); setNewTitle(""); } }}
               onBlur={() => addTask(s)}
               placeholder="Task name..."
-              className="h-8 text-caption"
+              className="h-8 text-caption mt-2"
             />
           ) : (
-            <button onClick={() => setAddingIn(s)} className="flex items-center gap-1.5 px-1 py-1 text-caption text-muted-foreground hover:text-primary">
-              <Plus className="w-3.5 h-3.5" /> Add Task
+            <button onClick={() => setAddingIn(s)} className="flex items-center gap-1.5 px-2 py-2 text-caption text-muted-foreground hover:text-primary mt-1 transition-colors">
+              <Plus className="w-4 h-4" /> Add task
             </button>
           )}
-
-          <div className="flex flex-col gap-2">
-            {cols[s].map((t) => <Card key={t.id} task={t} dir={dir} onOpen={onOpen} />)}
-          </div>
         </div>
       ))}
     </div>

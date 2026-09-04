@@ -3,6 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { authMiddleware, AuthRequest } from "../middleware/authMiddleware";
 import { requireAuth } from "../middleware/rbac";
 import { attachRlsDb } from "../middleware/rlsContext";
+import { formatTaskText, determineTaskType } from "../controllers/tasksController";
 
 const bypassPrisma = new PrismaClient();
 
@@ -71,7 +72,7 @@ async function logActivity(
 router.get("/", async (req: Request, res: Response) => {
   try {
     const me = empno(req);
-    const { projectId, scope, parentTaskId, includeArchived } = req.query as Record<string, string>;
+    const { projectId, scope, parentTaskId, includeArchived, assigneeIds } = req.query as Record<string, string>;
     const where: any = {};
     if (parentTaskId) where.parentTaskId = parentTaskId;
     else where.parentTaskId = null;
@@ -79,6 +80,9 @@ router.get("/", async (req: Request, res: Response) => {
     if (!includeArchived) where.archivedAt = null;
     if (scope === "mine") {
       where.OR = [{ createdBy: me }, { assignees: { some: { employeeId: me } } }];
+    } else if (assigneeIds) {
+      const ids = assigneeIds.split(",");
+      where.assignees = { some: { employeeId: { in: ids } } };
     }
     const tasks = await req.db!.task.findMany({
       where,
@@ -123,6 +127,10 @@ router.post("/", async (req: Request, res: Response) => {
     if (!b.title || !String(b.title).trim()) {
       return res.status(400).json({ success: false, error: "title is required" });
     }
+    let formattedTitle = formatTaskText(String(b.title));
+    let formattedDescription = b.description ? formatTaskText(String(b.description)) : null;
+    let finalTaskType = b.taskType ? String(b.taskType) : determineTaskType(formattedTitle, formattedDescription);
+
     const assigneeIds: string[] = Array.isArray(b.assigneeIds) ? b.assigneeIds.filter(Boolean) : [];
     // order_key: put new tasks at the end of their status column
     const last = await req.db!.task.findFirst({
@@ -132,8 +140,9 @@ router.post("/", async (req: Request, res: Response) => {
     });
     const task = await req.db!.task.create({
       data: {
-        title: String(b.title).trim(),
-        description: b.description ?? null,
+        title: formattedTitle,
+        description: formattedDescription,
+        taskType: finalTaskType,
         status: b.status ?? "TO_DO",
         priority: b.priority ?? "NONE",
         projectId: b.projectId ?? null,
@@ -156,7 +165,7 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-const EDITABLE_FIELDS = ["title", "description", "status", "priority", "projectId", "startDate", "dueDate", "timeEstimateMinutes", "tags", "orderKey"] as const;
+const EDITABLE_FIELDS = ["title", "description", "status", "priority", "projectId", "startDate", "dueDate", "timeEstimateMinutes", "tags", "orderKey", "taskType"] as const;
 
 /** PATCH /api/tasks/:id - partial update; logs status / priority / due-date / title changes. */
 router.patch("/:id", async (req: Request, res: Response) => {
@@ -167,6 +176,19 @@ router.patch("/:id", async (req: Request, res: Response) => {
     if (!existing) return res.status(404).json({ success: false, error: "Task not found" });
 
     const b = req.body ?? {};
+    
+    // Formatting
+    if ("title" in b) b.title = formatTaskText(String(b.title));
+    if ("description" in b && b.description) b.description = formatTaskText(String(b.description));
+    
+    // Auto taskType if title or description changes and no taskType provided
+    if (("title" in b || "description" in b) && !("taskType" in b) && !existing.taskType) {
+      b.taskType = determineTaskType(
+        b.title !== undefined ? b.title : existing.title,
+        b.description !== undefined ? b.description : existing.description
+      );
+    }
+
     const data: any = {};
     for (const f of EDITABLE_FIELDS) {
       if (f in b) data[f] = b[f];
