@@ -131,8 +131,18 @@ export const refreshUserToken = async (req: Request, res: Response) => {
         return res.status(401).json({ message: "Invalid or expired refresh token" });
     }
 
-    // 1. Delete the old refresh token (prevents replay attacks)
-    await prisma.refreshToken.delete({ where: { id: tokenRecord.id } });
+    // 1. Retire the old refresh token. Keep it alive for a 20-second grace
+    //    window instead of deleting outright: when the 15-min access token
+    //    expires while the app is busy, several requests (or tabs) can hit
+    //    /refresh within the same instant - without the grace the losers of
+    //    that race send an already-deleted token, get 401, and the user is
+    //    logged out mid-session. After 20s the row is expired and rejected
+    //    like any stale token, so replay protection still holds.
+    const grace = new Date(Date.now() + 20_000);
+    await prisma.refreshToken.update({
+        where: { id: tokenRecord.id },
+        data: { expires_at: grace },
+    });
 
     // 2. Generate a new access token
     const accessToken = signAccessToken(tokenRecord.user);
