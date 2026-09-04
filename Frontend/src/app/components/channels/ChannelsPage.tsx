@@ -269,39 +269,41 @@ export default function ChannelsPage() {
 
             <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-3">
               {messages.length === 0 && <p className="text-caption text-muted-foreground">No messages yet. Say hello.</p>}
-              {messages.map((m) => (
-                <div key={m.id} className="flex items-start gap-2.5 group">
-                  <span className="h-7 w-7 rounded-full bg-primary/10 text-primary text-overline flex items-center justify-center shrink-0 mt-0.5">
-                    {initials(dirName(dirMap, m.authorEmpno))}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-caption text-muted-foreground">
-                      {dirName(dirMap, m.authorEmpno)} · {new Date(m.createdAt).toLocaleString()}
-                      {m.editedAt && <span className="ml-1">(edited)</span>}
+                {messages.map((m) => {
+                  const isMe = m.authorEmpno === myId;
+                  return (
+                  <div key={m.id} className={`flex items-end gap-2.5 group ${isMe ? 'flex-row-reverse' : 'flex-row'} mb-4`}>
+                    <span className="h-7 w-7 rounded-full bg-primary/20 text-primary text-overline flex items-center justify-center shrink-0 mb-1">
+                      {initials(dirName(dirMap, m.authorEmpno))}
+                    </span>
+                    <div className={`min-w-0 max-w-[70%] flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                      <div className="text-caption text-muted-foreground mb-1">
+                        {dirName(dirMap, m.authorEmpno)} &bull; {new Date(m.createdAt).toLocaleString()}
+                        {m.editedAt && <span className="ml-1">(edited)</span>}
+                      </div>
+                      <div className={`px-4 py-2 rounded-2xl text-body ${isMe ? 'bg-primary text-primary-foreground rounded-br-sm' : 'bg-card border border-border text-card-foreground rounded-bl-sm'}`}>
+                        <MessageBody body={m.body} mentions={m.mentions} onTask={openTask} />
+                      </div>
+                      {m.attachments.map((a) => (
+                        <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-caption text-primary hover:underline">
+                          <Paperclip className="w-3.5 h-3.5" /> {a.fileName}
+                        </a>
+                      ))}
                     </div>
-                    <div className="text-body text-foreground">
-                      <MessageBody body={m.body} mentions={m.mentions} onTask={openTask} />
-                    </div>
-                    {m.attachments.map((a) => (
-                      <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-caption text-primary hover:underline">
-                        <Paperclip className="w-3.5 h-3.5" /> {a.fileName}
-                      </a>
-                    ))}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground shrink-0 transition-opacity mb-2" title="Message actions">
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align={isMe ? 'end' : 'start'}>
+                        <DropdownMenuItem onClick={() => addAsTask(m)}><ListPlus className="w-3.5 h-3.5" /> Add as a task</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setReminderFor(m)}><BellPlus className="w-3.5 h-3.5" /> Set a reminder</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => flagForLater(m)}><Bookmark className="w-3.5 h-3.5" /> Flag for later</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground shrink-0 transition-opacity" title="Message actions">
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => addAsTask(m)}><ListPlus className="w-3.5 h-3.5" /> Add as a task</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setReminderFor(m)}><BellPlus className="w-3.5 h-3.5" /> Set a reminder</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => flagForLater(m)}><Bookmark className="w-3.5 h-3.5" /> Flag for later</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              ))}
+                )})}
             </div>
 
             <Composer key={active.id} dir={dir} tasks={tasks} onSend={send} initialText={params.get("text") ?? (params.get("about") ? `Regarding ${params.get("about")}:\n` : "")} />
@@ -461,9 +463,9 @@ function Composer({
           ))}
         </div>
       )}
-      <div className="flex items-end gap-2">
-        <button onClick={() => fileRef.current?.click()} className="p-2 text-muted-foreground hover:text-foreground shrink-0" title="Attach a file">
-          <Paperclip className="w-4 h-4" />
+      <div className="flex items-center bg-input-background border border-border rounded-full pl-2 pr-2 py-1 shadow-sm">
+        <button onClick={() => fileRef.current?.click()} className="p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground shrink-0" title="Attach a file">
+          <Plus className="w-4 h-4" />
         </button>
         <input ref={fileRef} type="file" multiple hidden onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
         <textarea
@@ -473,11 +475,11 @@ function Composer({
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !menu) { e.preventDefault(); submit(); } }}
           rows={1}
           placeholder="Message.  @ to mention, / to link a task"
-          className="flex-1 resize-none rounded-field border border-border bg-input-background px-3 py-2 text-body max-h-32"
+          className="flex-1 resize-none bg-transparent border-none outline-none focus:ring-0 px-2 py-1.5 text-body overflow-hidden h-[36px]"
         />
-        <Button size="sm" onClick={submit} disabled={busy || (!text.trim() && files.length === 0)}>
-          <Send className="w-3.5 h-3.5" />
-        </Button>
+        <button onClick={submit} disabled={busy || (!text.trim() && files.length === 0)} className="p-2 rounded-full text-primary hover:bg-primary/10 shrink-0 disabled:opacity-50 disabled:hover:bg-transparent">
+          <Send className="w-4 h-4" />
+        </button>
       </div>
     </div>
   );

@@ -40,6 +40,7 @@ export interface Task {
   id: string;
   title: string;
   description: string | null;
+  taskType: string | null;
   status: TaskStatus;
   priority: TaskPriority;
   projectId: string | null;
@@ -66,13 +67,14 @@ export interface Task {
 
 export interface NewTask {
   title: string;
+  description?: string | null;
+  taskType?: string | null;
   status?: TaskStatus;
   priority?: TaskPriority;
   projectId?: string | null;
   parentTaskId?: string | null;
   startDate?: string | null;
   dueDate?: string | null;
-  description?: string | null;
   assigneeIds?: string[];
   tags?: string[];
 }

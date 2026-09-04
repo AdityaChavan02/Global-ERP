@@ -4,12 +4,15 @@ import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
-import { DatePicker } from "../ui/date-picker";
+import { AdvancedDateTimePicker } from "../ui/AdvancedDateTimePicker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, relativeDue, hashColor } from "./taskMeta";
 import { getCurrentUser } from "../../utils/auth";
 import ReminderButton from "../reminders/ReminderButton";
+import { TagsManagerDialog } from "./TagsManagerDialog";
+import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
+import { Settings2 } from "lucide-react";
 
 const fmtDur = (s: number) => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
@@ -55,11 +58,35 @@ export default function TaskDrawer({
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [activityWidth, setActivityWidth] = useState(() => {
+    const saved = localStorage.getItem('globalerp-activity-width');
+    return saved ? parseInt(saved, 10) : 320;
+  });
+  const startResizing = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.pageX;
+    const startWidth = activityWidth;
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const delta = startX - moveEvent.pageX;
+      const newWidth = Math.min(Math.max(startWidth + delta, 250), 600);
+      setActivityWidth(newWidth);
+    };
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      localStorage.setItem('globalerp-activity-width', activityWidth.toString());
+    };
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  };
   const [newItem, setNewItem] = useState("");
   const [comment, setComment] = useState("");
   const [showAssignPicker, setShowAssignPicker] = useState(false);
+  const [showTagsManager, setShowTagsManager] = useState(false);
   const [assignQuery, setAssignQuery] = useState("");
   const [tagInput, setTagInput] = useState("");
+  const [selectedEmpNo, setSelectedEmpNo] = useState<string | null>(null);
   const me = getCurrentUser();
   const dirMap = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.name])), [directory]);
   const descTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -173,6 +200,7 @@ export default function TaskDrawer({
   };
 
   return (
+    <>
     <ResizableDrawer
       open={!!taskId}
       onClose={onClose}
@@ -194,7 +222,7 @@ export default function TaskDrawer({
             onChange={(e) => setTitle(e.target.value)}
             onBlur={commitTitle}
             onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-            className="text-section font-semibold border-transparent px-0 focus-visible:border-border h-auto py-1"
+            className="text-page-title font-bold border-transparent px-0 focus-visible:border-border h-auto py-1"
           />
 
           {/* property grid */}
@@ -221,6 +249,20 @@ export default function TaskDrawer({
                       {STATUS_META[s].label}
                     </span>
                   </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <span className="text-muted-foreground">Type</span>
+            <Select value={task.taskType || "General"} onValueChange={(v) => patch({ taskType: v })}>
+              <SelectTrigger className="h-8 w-fit min-w-32 border-0 shadow-none focus:ring-0 px-0 hover:bg-transparent data-[state=open]:bg-transparent">
+                <span className="inline-flex items-center gap-1.5 rounded-field px-2.5 py-1 text-xs font-medium bg-muted text-foreground">
+                  {task.taskType || "General"}
+                </span>
+              </SelectTrigger>
+              <SelectContent>
+                {["General", "Coding", "Testing", "Documentation", "Drafting", "Design"].map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -256,20 +298,24 @@ export default function TaskDrawer({
             </Select>
 
             <span className="text-muted-foreground">Dates</span>
-            <div className="flex items-center gap-2">
-              <DatePicker value={task.startDate || null} onChange={(v) => patch({ startDate: v ?? null })} size="sm" className="w-36" />
-              <span className="text-muted-foreground">→</span>
-              <DatePicker value={task.dueDate || null} onChange={(v) => patch({ dueDate: v ?? null })} size="sm" className="w-36" />
+            <div className="flex flex-col gap-2">
+              <AdvancedDateTimePicker value={task.startDate || null} onChange={(v) => patch({ startDate: v ?? null })} size="sm" className="w-56" />
+              <AdvancedDateTimePicker value={task.dueDate || null} onChange={(v) => patch({ dueDate: v ?? null })} size="sm" className="w-56" />
             </div>
 
             <span className="text-muted-foreground self-start pt-1.5">Assignees</span>
             <div className="relative">
               <div className="flex flex-wrap items-center gap-1.5">
                 {task.assignees.map((a) => (
-                  <button key={a.employeeId} onClick={() => toggleAssignee(a.employeeId)} title={`Remove ${dirMap.get(a.employeeId) ?? a.employeeId}`} className="flex items-center gap-1 rounded-full bg-muted pl-0.5 pr-2 py-0.5 hover:bg-crit-soft transition-colors">
-                    <Avatar name={dirMap.get(a.employeeId) ?? a.employeeId} />
-                    <span className="text-caption">{dirMap.get(a.employeeId) ?? a.employeeId}</span>
-                  </button>
+                  <div key={a.employeeId} className="flex items-center gap-1 rounded-full bg-muted pl-0.5 pr-1 py-0.5 group border border-transparent hover:border-border transition-colors">
+                    <button onClick={() => setSelectedEmpNo(a.employeeId)} title={`View ${dirMap.get(a.employeeId) ?? a.employeeId}`} className="flex items-center gap-1 hover:opacity-80">
+                      <Avatar name={dirMap.get(a.employeeId) ?? a.employeeId} />
+                      <span className="text-caption">{dirMap.get(a.employeeId) ?? a.employeeId}</span>
+                    </button>
+                    <button onClick={() => toggleAssignee(a.employeeId)} title={`Remove ${dirMap.get(a.employeeId) ?? a.employeeId}`} className="p-0.5 text-muted-foreground hover:text-crit rounded-full hover:bg-muted-foreground/10 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
                 ))}
                 <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setShowAssignPicker((v) => !v)}>
                   <Plus className="w-3.5 h-3.5" /> {task.assignees.length ? "" : "Assign"}
@@ -301,7 +347,12 @@ export default function TaskDrawer({
               </>
             )}
 
-            <span className="text-muted-foreground self-start pt-1.5">Tags</span>
+              <div className="flex flex-col self-start pt-1.5">
+                <span className="text-muted-foreground">Tags</span>
+                <button onClick={() => setShowTagsManager(true)} className="text-xs text-primary hover:underline flex items-center gap-1 mt-1">
+                  <Settings2 className="w-3 h-3" /> Manage
+                </button>
+              </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {task.tags.map((t) => (
                 <span key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-caption text-foreground">
@@ -402,7 +453,15 @@ export default function TaskDrawer({
 
       {/* activity / comments - its own column inside the drawer (edit left, chat right) */}
       {task && (
-        <aside className="flex w-[40%] min-w-[300px] shrink-0 border-l border-border flex-col bg-muted/20">
+        <aside 
+          className="flex shrink-0 border-l border-border flex-col bg-muted/20 relative"
+          style={{ width: activityWidth }}
+        >
+          <div 
+            className="absolute left-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/30 active:bg-primary/50 transition-colors z-10" 
+            style={{ transform: 'translateX(-50%)' }}
+            onMouseDown={startResizing}
+          />
           <div className="px-4 py-3.5 border-b border-border text-overline text-muted-foreground flex items-center gap-1.5 shrink-0">
             <MessageSquare className="w-3.5 h-3.5" /> Activity
           </div>
@@ -439,5 +498,8 @@ export default function TaskDrawer({
         </aside>
       )}
     </ResizableDrawer>
+    <EmployeeProfileDrawer empNo={selectedEmpNo} onClose={() => setSelectedEmpNo(null)} />
+    <TagsManagerDialog open={showTagsManager} onClose={() => setShowTagsManager(false)} />
+    </>
   );
 }

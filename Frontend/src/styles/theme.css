@@ -26,7 +26,7 @@
   --border: #e6e8ec;
   --input: #dfe2e7;
   --input-background: #ffffff;
-  --ring: #010073;
+  --ring: transparent;
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. */
@@ -37,7 +37,7 @@
   --sidebar-accent: #eceef1;
   --sidebar-accent-foreground: #0f1521;
   --sidebar-border: #e4e6ea;
-  --sidebar-ring: #010073;
+  --sidebar-ring: transparent;
   /* Table column-header row */
   --table-header: #eef0f4;
 }

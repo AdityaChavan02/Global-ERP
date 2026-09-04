@@ -1491,6 +1491,7 @@ enum TaskPriority {
 
 model Task {
   id                  String       @id @default(uuid())
+  taskType            String?      @map("task_type")
   title               String
   description         String?
   status              TaskStatus   @default(TO_DO)
