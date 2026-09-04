@@ -8,7 +8,7 @@
      secondary text colour that clears WCAG AA on every surface. */
   --background: #fdfdfd;
   --foreground: #0f1521;
-  --card: #f4f5f7;
+  --card: #ffffff;
   --card-foreground: #0f1521;
   --popover: #ffffff;
   --popover-foreground: #0f1521;
@@ -32,7 +32,7 @@
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. */
-  --sidebar: #fdfdfd;
+  --sidebar: #ffffff;
   --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
@@ -186,7 +186,7 @@
   .light {
     --background: #fdfdfd;
     --foreground: #0f1521;
-    --card: #f4f5f7;
+    --card: #ffffff;
     --card-foreground: #0f1521;
     --popover: #ffffff;
     --popover-foreground: #0f1521;
