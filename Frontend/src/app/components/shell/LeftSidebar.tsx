@@ -27,7 +27,7 @@ function NavButton({ item, isActive, collapsed, onClick }: { item: NavItem; isAc
       title={collapsed ? item.label : undefined}
       className={`${collapsed ? "justify-center" : ""} ${
         isActive
-          ? "bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+          ? "relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] text-primary font-semibold hover:relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] hover:text-primary data-[active=true]:relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] data-[active=true]:text-primary"
           : "text-sidebar-foreground hover:bg-sidebar-accent"
       }`}
     >
@@ -75,7 +75,7 @@ function CollapsibleNavGroup({
                   }}
                   className={`${collapsed ? "justify-center" : ""} ${
                     groupActive
-                      ? "bg-primary/10 text-primary font-medium"
+                      ? "relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] text-primary font-medium"
                       : "text-sidebar-foreground hover:bg-sidebar-accent"
                   }`}
                 >
@@ -145,7 +145,7 @@ function NestedCollapsibleNavGroup({
                   }}
                   className={`${collapsed ? "justify-center" : ""} ${
                     groupActive
-                      ? "bg-primary/10 text-primary font-medium"
+                      ? "relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] text-primary font-medium"
                       : "text-sidebar-foreground hover:bg-sidebar-accent"
                   }`}
                 >
@@ -177,7 +177,7 @@ function NestedCollapsibleNavGroup({
                   }
                   return (
                     <div key={group.id} className="flex flex-col">
-                      <div className="text-caption font-semibold text-muted-foreground uppercase tracking-wider px-2 py-1.5">{group.label}</div>
+                      <div className="text-caption font-semibold text-primary/60 uppercase tracking-wider px-2 py-1.5">{group.label}</div>
                       <SidebarMenu className="border-l border-sidebar-border ml-2 pl-2">
                         {group.items.map((item) => (
                           <SidebarMenuItem key={item.id}>
