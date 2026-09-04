@@ -106,7 +106,7 @@ $env:PORT="5099"; $env:JWT_SECRET="flowtestsecret"; $env:NODE_ENV="development";
 # then in another shell:
 node flow-test-hr-modules.mjs      # last: 32/32
 node flow-test-notifications.mjs   # last: 18/18
-node flow-test-hiring.mjs          # last: 28/28
+node flow-test-hiring.mjs          # last: 33/33  (+ recruitment-role assertions)
 node flow-test-approval-race.mjs   # last: 11/11  (C1 concurrency guard; flips
                                     #  leave.approval.stages to HR, restores it)
 ```
@@ -241,8 +241,8 @@ see `docs/reference/audit-2026-09-03.md`):
 + `frontend-performance-exec-prompt.md` - phased plan for the responsive /
 render-perf / cinematic-motion epic. Baseline captured, not started.
 
-**Prod migrations - APPLIED 2026-09-04** (section 8): the 6 folders
-`20260904120000_asset_issuance_form` .. `20260904170000_job_locks` and their
+**Prod migrations - APPLIED 2026-09-04** (section 8): the 7 folders
+`20260904120000_asset_issuance_form` .. `20260904180000_recruitment_roles` and their
 RLS_apply are live on prod; `_prisma_migrations` recorded; `migrate status`
 green. Nothing pending. **The full audit (`audit-2026-09-03.md`) is closed** -
 C1/H1/H2/H3/M1-M4/N1-N7 all fixed and shipped.
@@ -322,11 +322,12 @@ into the plan, report back before Phase 1.
   table-header treatment (fill + bold), trimmed the AI-chat / Copilot chrome,
   hid internal candidate/onboarding ids, added Button `size="xs"`.
 - **Combobox rollout is phased** (`f16f624` `ui/combobox.tsx` -
-  searchable + type-Enter-to-create). Applied so far: Add Candidate
-  (position/department/source), Tasks project filter. Continue where it cuts
-  clicks: Onboarding dept/designation, HR-form categorical fields, PMG lead
-  names, Finance expense type. Skip free-text notes / names / dates / 2-3
-  value enums (a Select is less friction there).
+  searchable + type-Enter-to-create). Applied: Add Candidate + New Role
+  (title/department/source), Tasks project filter, Onboarding new-candidate
+  department, travel-claim department + expense-type (`e770fe9`). Continue
+  where it cuts clicks: PMG lead names, HR-form categorical fields, other
+  finance/export dropdowns. Skip free-text notes / names / dates / 2-3 value
+  enums (a Select is less friction there).
 - Tasks + Channels got token unification + the combobox + `.flow-children`,
   not a deep redesign - more aesthetic passes welcome.
 - `OnboardingHrms` still has ~22 pre-existing `any`.
@@ -350,7 +351,7 @@ into the plan, report back before Phase 1.
 
 ## 8. SHIP STATUS - done 2026-09-04
 
-`be90062..b70a2ef` pushed to `origin/main`. All 6 migrations
+`be90062..1dbf0a9` pushed to `origin/main`. All 7 migrations
 (`20260904120000`..`20260904170000`) + their RLS_apply applied to prod Supabase
 by hand, `_prisma_migrations` recorded, `npx prisma migrate status` -> green.
 Prod backups under `../globalerp-backups/` (`globalerp_pre_migrate_*`,

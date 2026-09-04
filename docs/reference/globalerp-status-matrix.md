@@ -16,7 +16,7 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | # | Item | Status | Detail / what is left |
 |---|------|--------|------------------------|
 | 0.1 | Git history rewrite (LFS / filter-repo) | DONE | Every pre-rewrite commit hash is dead. |
-| 0.1a | Session work shipped to prod (2026-09-04) | DONE | `be90062..b70a2ef` pushed to `origin/main`; **6** migrations (`20260904120000`..`20260904170000`) + RLS_apply applied to prod Supabase by hand, `_prisma_migrations` recorded, `prisma migrate status` green. Audit `docs/reference/audit-2026-09-03.md` fully closed. Prod backups under `../globalerp-backups/`. Render redeploys from `main` (its `migrate deploy` is now a no-op); if it stalls, Manual Deploy from the dashboard. |
+| 0.1a | Session work shipped to prod (2026-09-04) | DONE | `be90062..1dbf0a9` pushed to `origin/main`; **7** migrations (`20260904120000`..`20260904180000`) + RLS_apply applied to prod Supabase by hand, `_prisma_migrations` recorded, `prisma migrate status` green. Audit `docs/reference/audit-2026-09-03.md` fully closed. Prod backups under `../globalerp-backups/`. Render redeploys from `main` (its `migrate deploy` is now a no-op); if it stalls, Manual Deploy from the dashboard. |
 | 0.2 | `feat/project-centric-rbac` merged to `main` | DONE (implicitly) | The force-push put the entire branch body **plus 5 newer UI commits** onto `main`. `origin/feat/project-centric-rbac` (`fd702da`) is stale pre-rewrite history - that is why GitHub shows "nothing to compare". Nothing to merge. All future work goes straight to `main`. |
 | 0.3 | Uncatalogued UI-overhaul commits on `main` | PROD? | `3b68957` UI Overhaul (global background, ClickUp task drawer, AI Chat layout, TopNavbar sizing, PMG insights +146 L), `6dcee1e` forgot-password flow, `e29bcf2` clock icons + task-comment upload, `53741c9` PMG type fixes, `be90062` partial sidebar/appshell revert. Not in any plan doc. Touch tasks, theme, PMG, chat - want their own test pass. |
 | 0.4 | Stale remote branches | TODO (user) | `origin/aditya` (4 mo), `origin/ui-overhaul` (12 d), `origin/feat/project-centric-rbac` (superseded) can be deleted. |
@@ -64,7 +64,7 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 3.1 | HR Dashboard (`/hrms/dashboard`) - headcount + charts | DONE + prod | - |
-| 3.2 | Interview Tracker - candidates, 3 gated rounds, per-round interviewer + datetime, stage transitions | DONE + prod | - |
+| 3.2 | Interview Tracker - now **role-centric** (`1dbf0a9`): HR opens a role (title/dept/headcount/status), adds candidates to it; each candidate's title/dept inherit from the role. Candidates keep the 3 gated rounds + stage transitions. | DONE + prod | Kanban / board view per role; role-level notes timeline. |
 | 3.3 | Interview Application Form (public token page) | DONE (`6210cc2`, `8ff641e`) | Structured Education + Employment History rows, Reason for change added. Submissions now readable via SubmissionDetailDrawer. Declaration checkbox + PDF still open. |
 | 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | HR can now read the ratings/recommendation (SubmissionDetailDrawer). Still open: the "HR Use Only" block (interview status / salary discussion / reference check / final approval / HR remarks) - needs an `hrReview` store, Phase 2b. Candidate-context card for the interviewer; PDF. |
 | 3.5 | Forms-log with submission read view | DONE (`8ff641e`) | Rows open a drawer showing the filled formData. `GET /api/recruitment/submissions/:id`. |
@@ -298,7 +298,7 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
   auto-task upsert + multi-instance daily-job lock, M1-M4, N1-N7. See
   `audit-2026-09-03.md`. New `flow-test-approval-race.mjs` 11/11.
 - **Shipped to prod 2026-09-04**: all of the above pushed to `origin/main` and
-  the 6 migrations below applied (see item 0.1a). `prisma migrate status` green.
+  the 7 migrations below applied (see item 0.1a). `prisma migrate status` green.
 
 ### Prod migrations - APPLIED 2026-09-04 (RUNBOOK section 5)
 
@@ -312,6 +312,9 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
    trigger (`RLS_apply.sql`).
 6. `20260904170000_job_locks` - `job_locks` table (daily-batch single-run
    guard; RLS deny-all, no erp_app grant) (`RLS_apply.sql`).
+7. `20260904180000_recruitment_roles` - `recruitment_roles` table +
+   `recruitment_candidates.role_id` FK; backfills one role per distinct
+   (positionTitle, department) among existing candidates (`RLS_apply.sql`).
 
 ---
 
