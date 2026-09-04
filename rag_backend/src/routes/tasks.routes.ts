@@ -72,7 +72,7 @@ async function logActivity(
 router.get("/", async (req: Request, res: Response) => {
   try {
     const me = empno(req);
-    const { projectId, scope, parentTaskId, includeArchived } = req.query as Record<string, string>;
+    const { projectId, scope, parentTaskId, includeArchived, assigneeIds } = req.query as Record<string, string>;
     const where: any = {};
     if (parentTaskId) where.parentTaskId = parentTaskId;
     else where.parentTaskId = null;
@@ -80,6 +80,9 @@ router.get("/", async (req: Request, res: Response) => {
     if (!includeArchived) where.archivedAt = null;
     if (scope === "mine") {
       where.OR = [{ createdBy: me }, { assignees: { some: { employeeId: me } } }];
+    } else if (assigneeIds) {
+      const ids = assigneeIds.split(",");
+      where.assignees = { some: { employeeId: { in: ids } } };
     }
     const tasks = await req.db!.task.findMany({
       where,

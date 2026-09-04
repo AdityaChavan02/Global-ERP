@@ -90,7 +90,7 @@ export interface DirectoryEmployee { EMPNO: string; name: string; department: st
 
 export const tasksApi = {
   directory: () => request<{ success: boolean; employees: DirectoryEmployee[] }>(`/tasks/directory`),
-  list: (opts: { projectId?: string; scope?: "mine"; parentTaskId?: string; includeArchived?: string } = {}) =>
+  list: (opts: { projectId?: string; scope?: "mine"; parentTaskId?: string; includeArchived?: string; assigneeIds?: string } = {}) =>
     request<{ success: boolean; tasks: Task[] }>(`/tasks${q(opts)}`),
   get: (id: string) => request<{ success: boolean; task: Task }>(`/tasks/${id}`),
   create: (data: NewTask) =>

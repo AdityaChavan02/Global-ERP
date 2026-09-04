@@ -30,6 +30,7 @@ export default function TasksPage() {
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [directory, setDirectory] = useState<DirectoryEmployee[]>([]);
   const [projects, setProjects] = useState<{ projectId: string; projectName: string }[]>([]);
   const [openId, setOpenId] = useState<string | null>(params.get("task"));
@@ -55,7 +56,11 @@ export default function TasksPage() {
   const load = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await tasksApi.list({ projectId, scope: scope === "mine" ? "mine" : undefined });
+      const res = await tasksApi.list({ 
+        projectId, 
+        scope: scope === "mine" ? "mine" : undefined,
+        assigneeIds: assigneeIds.length > 0 ? assigneeIds.join(",") : undefined
+      });
       setTasks(res.tasks);
     } finally {
       setLoading(false);
@@ -70,7 +75,7 @@ export default function TasksPage() {
     load();
     loadEvents();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, scope]);
+  }, [projectId, scope, assigneeIds]);
 
   const createTask = async () => {
     if (!newTitle.trim()) { setAdding(false); return; }
@@ -145,6 +150,9 @@ export default function TasksPage() {
           <TaskCalendarView
             tasks={tasks}
             events={events}
+            directory={directory}
+            assigneeIds={assigneeIds}
+            onAssigneesChange={setAssigneeIds}
             onOpen={setOpenId}
             onOpenEvent={(e) => setEventDialog({ event: e, date: null })}
             onCreateEvent={(date) => setEventDialog({ event: null, date })}
