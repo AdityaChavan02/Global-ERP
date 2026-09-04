@@ -29,7 +29,7 @@ exist, behaviour missing) / **PARTIAL** (works, gaps listed) / **DONE**.
 
 Most of the per-screen UI asks disappear once these land.
 
-### F0.1 One table / list design system  - State: NONE
+### F0.1 One table / list design system  - State: PARTIAL (component shipped; per-screen migrations happen inside each screen's own phase)
 The req: every table across the product looks and behaves the same;
 white card body, header row and group-divider rows the only tinted parts;
 borders unchanged; header text on **one line**, column content justified so
@@ -38,17 +38,23 @@ place where it makes sense; one action-icon vocabulary (trash red, tick
 green, eye = preview, download, three-dot = more, paper-plane = send),
 always borderless.
 
-- [ ] `ui/data-table.tsx` - columns (key, header, width, align, render,
+- [x] `ui/data-table.tsx` - columns (key, header, width, align, render,
       editable), rows, `onCellCommit`, `groupBy`, `getRowActions`
-- [ ] `ui/row-actions.tsx` - the icon set, one component
-- [ ] Header: `white-space: nowrap`, auto/again-fit width, `text-label`
+- [x] `ui/row-actions.tsx` - the icon set, one component
+- [x] Header: `white-space: nowrap`, auto/again-fit width, `text-label`
       weight per the reference; content justified to the header
-- [ ] Inline edit: bare field, empty shows a muted `-`; commit -> PATCH ->
-      optimistic -> audit-log row (F0.5) -> propagates everywhere the field
-      shows
-- [ ] Migrate, one PR each: Payroll, Reimbursements, Leave (HR),
-      Attendance (HR), Documents, Issues, IT Assets, Onboarding records,
-      Exit, plus the already-shipped task list / board
+- [x] Inline edit: bare field, empty shows a muted `-`; commit -> PATCH ->
+      optimistic (reverts on rejection) -> audit-log row -> propagates.
+      Proven end to end on `EmployeeMasterList` (Designation is editable,
+      commits through `updateEmployee` -> `AuditService.logAction`, which
+      already writes the audit row; F0.5 widens that schema later, no
+      change needed here). Row actions (Salary / Edit / Delete) also
+      migrated to `RowActions`.
+- [ ] Migrate the rest, one PR each, done alongside that screen's own
+      feature work rather than pre-emptively: Payroll (F1), Reimbursements
+      (F2), Leave HR (F4), Attendance HR (F5), Documents (F6), Issues (F7),
+      IT Assets (F8), Onboarding records (F9), Exit (F12), plus the
+      already-shipped task list / board (T1/T2 touch it first)
 
 ### F0.2 Theme: white surfaces + white shadow  - State: NONE
 - [ ] `--card` and the navbar surface -> pure white (`#ffffff`); sidebar
