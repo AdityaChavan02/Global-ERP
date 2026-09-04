@@ -12,7 +12,7 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
       onClick={() => onOpen(task.id)}
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/task", task.id)}
-      className="w-full text-left bg-card rounded-card p-3 shadow-flat hover:shadow-raised transition-shadow space-y-2 cursor-grab active:cursor-grabbing"
+      className="w-full text-left bg-card rounded-field p-2.5 shadow-flat hover:shadow-raised transition-shadow space-y-1.5 cursor-grab active:cursor-grabbing"
     >
       <div className="text-caption text-foreground leading-snug">{task.title}</div>
       <div className="flex items-center gap-2 flex-wrap text-overline text-muted-foreground mb-2">
@@ -51,14 +51,15 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
   );
 }
 
-// Column tint by status, using semantic tokens (kept subtle).
+// Column background by status. Darker than the page so cards read as
+// raised; semantic tint on the columns that carry meaning.
 const COL_TINT: Record<string, string> = {
-  AT_RISK: "bg-crit-soft/50",
-  UPDATE_REQUIRED: "bg-warn-soft/50",
-  ON_HOLD: "bg-warn-soft/40",
-  COMPLETE: "bg-good-soft/50",
+  AT_RISK: "bg-crit-soft",
+  UPDATE_REQUIRED: "bg-warn-soft",
+  ON_HOLD: "bg-warn-soft/80",
+  COMPLETE: "bg-good-soft",
 };
-const colTint = (s: string) => COL_TINT[s] ?? "bg-muted/30";
+const colTint = (s: string) => COL_TINT[s] ?? "bg-muted/70";
 
 export default function TaskBoardView({
   tasks,
@@ -105,23 +106,23 @@ export default function TaskBoardView({
   };
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-3 h-full">
+    <div className="flex gap-2.5 overflow-x-auto scroll-thin pb-2">
       {STATUS_ORDER.map((s) => (
         <div
           key={s}
           onDragOver={(e) => { e.preventDefault(); setDragOver(s); }}
           onDragLeave={() => setDragOver((d) => (d === s ? null : d))}
           onDrop={(e) => drop(s, e)}
-          className={`w-72 shrink-0 rounded-card p-2 flex flex-col gap-2 border ${dragOver === s ? "border-primary/50 bg-primary/5" : `border-transparent ${colTint(s)}`}`}
+          className={`w-72 shrink-0 rounded-card p-1.5 flex flex-col gap-1.5 border ${dragOver === s ? "border-primary/50 bg-primary/5" : `border-transparent ${colTint(s)}`}`}
         >
-          <div className="flex items-center gap-2 px-1 py-1 mb-1">
+          <div className="flex items-center gap-2 px-1 py-1">
             <span className={`px-2.5 py-0.5 rounded-full text-primary-foreground text-overline flex items-center ${STATUS_META[s].dot}`}>
               {STATUS_META[s].label}
             </span>
             <span className="text-caption text-muted-foreground">{cols[s].length}</span>
           </div>
 
-          <div className="flex flex-col gap-2 flex-1 overflow-y-auto">
+          <div className="flex flex-col gap-1.5">
             {cols[s].map((t) => <Card key={t.id} task={t} dir={dir} onOpen={onOpen} />)}
           </div>
 
@@ -133,10 +134,10 @@ export default function TaskBoardView({
               onKeyDown={(e) => { if (e.key === "Enter") addTask(s); if (e.key === "Escape") { setAddingIn(null); setNewTitle(""); } }}
               onBlur={() => addTask(s)}
               placeholder="Task name..."
-              className="h-8 text-caption mt-2"
+              className="h-8 text-caption mt-1"
             />
           ) : (
-            <button onClick={() => setAddingIn(s)} className="flex items-center gap-1.5 px-2 py-2 text-caption text-muted-foreground hover:text-primary mt-1 transition-colors">
+            <button onClick={() => setAddingIn(s)} className="flex items-center gap-1.5 px-2 py-1.5 text-caption text-muted-foreground hover:text-primary transition-colors">
               <Plus className="w-4 h-4" /> Add task
             </button>
           )}

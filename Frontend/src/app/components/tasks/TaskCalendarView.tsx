@@ -62,8 +62,13 @@ export default function TaskCalendarView({
   return (
     <div className="rounded-card border border-border bg-card flex flex-col relative" onClick={() => setMenuDay(null)}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-border overflow-x-auto">
-        <div className="flex items-center gap-2 md:gap-4 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => setCursor(new Date())}>Today</Button>
+        <div className="flex items-center gap-2 md:gap-3 shrink-0">
+          <button
+            onClick={() => setCursor(new Date())}
+            className="text-caption text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-field transition-colors"
+          >
+            Today
+          </button>
           <div className="flex items-center gap-1">
             <button onClick={() => setCursor((c) => new Date(c.getFullYear(), c.getMonth() - 1, 1))} className="p-1.5 rounded-field hover:bg-muted"><ChevronLeft className="w-4 h-4" /></button>
             <button onClick={() => setCursor((c) => new Date(c.getFullYear(), c.getMonth() + 1, 1))} className="p-1.5 rounded-field hover:bg-muted"><ChevronRight className="w-4 h-4" /></button>
@@ -102,11 +107,46 @@ export default function TaskCalendarView({
               </div>
             </PopoverContent>
           </Popover>
-          <Button size="sm" className="ml-1" onClick={() => onCreateTask(todayIso)}><Plus className="w-4 h-4 mr-1.5" /> Add task</Button>
         </div>
       </div>
-      
+
       <div className="flex flex-1 relative overflow-hidden">
+        {/* Unscheduled + overdue rail - left of the calendar */}
+        <div className={`flex transition-[width] duration-300 ease-in-out border-r border-border bg-muted/30 shrink-0 ${drawerOpen ? "w-64" : "w-8"}`}>
+           {drawerOpen && (
+             <div className="flex-1 p-4 overflow-y-auto min-w-0 order-1">
+               <h3 className="text-label text-foreground mb-4">Unscheduled &amp; overdue</h3>
+               <div className="space-y-2">
+                 {tasks.filter((t) => !t.dueDate || isOverdue(t)).map((t) => (
+                   <button type="button" key={t.id} onClick={(e) => { e.stopPropagation(); onOpen(t.id); }} className="w-full text-left p-2 border border-border rounded-field bg-card hover:bg-muted cursor-pointer text-caption">
+                     <div className="flex items-center gap-2">
+                       <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${isOverdue(t) ? "bg-crit" : STATUS_META[t.status].dot}`} />
+                       <span className="truncate text-label text-foreground">{t.title}</span>
+                     </div>
+                     <div className="text-caption text-muted-foreground mt-1 ml-4">
+                       {t.dueDate ? "Overdue" : "Unscheduled"}
+                     </div>
+                   </button>
+                 ))}
+                 {tasks.filter((t) => !t.dueDate || isOverdue(t)).length === 0 && (
+                   <div className="text-caption text-muted-foreground text-center mt-8">Nothing here.</div>
+                 )}
+               </div>
+             </div>
+           )}
+           <button
+             type="button"
+             className="w-8 shrink-0 flex flex-col items-center py-4 cursor-pointer hover:bg-muted transition-colors order-2 border-l border-border"
+             onClick={(e) => { e.stopPropagation(); setDrawerOpen(!drawerOpen); }}
+             title="Unscheduled and overdue"
+           >
+             <div className="[writing-mode:vertical-lr] text-overline text-muted-foreground whitespace-nowrap mt-2 flex items-center gap-2">
+               Unscheduled &amp; overdue
+               {unscheduled > 0 && <span className="bg-muted text-foreground px-1.5 py-0.5 rounded-full text-overline [writing-mode:horizontal-tb]">{unscheduled}</span>}
+             </div>
+           </button>
+        </div>
+
         <div className="flex-1 flex flex-col min-w-0">
           <div className="grid grid-cols-7 border-b border-border">
             {DOW.map((d) => <div key={d} className="px-2 py-1.5 text-overline text-muted-foreground border-r border-border last:border-r-0">{d}</div>)}
@@ -158,42 +198,6 @@ export default function TaskCalendarView({
               );
             })}
           </div>
-        </div>
-
-        {/* Unscheduled + overdue rail */}
-        <div className={`flex transition-[width] duration-300 ease-in-out border-l border-border bg-card shrink-0 ${drawerOpen ? "w-64" : "w-8"}`}>
-           <button
-             type="button"
-             className="w-8 shrink-0 flex flex-col items-center py-4 cursor-pointer hover:bg-muted transition-colors"
-             onClick={(e) => { e.stopPropagation(); setDrawerOpen(!drawerOpen); }}
-             title="Unscheduled and overdue"
-           >
-             <div className="[writing-mode:vertical-lr] rotate-180 text-overline text-muted-foreground whitespace-nowrap mt-2 flex items-center gap-2">
-               Unscheduled &amp; overdue
-               {unscheduled > 0 && <span className="bg-muted text-foreground px-1.5 py-0.5 rounded-full text-overline [writing-mode:horizontal-tb] rotate-180">{unscheduled}</span>}
-             </div>
-           </button>
-           {drawerOpen && (
-             <div className="flex-1 p-4 overflow-y-auto border-l border-border min-w-0">
-               <h3 className="text-label text-foreground mb-4">Unscheduled &amp; overdue</h3>
-               <div className="space-y-2">
-                 {tasks.filter((t) => !t.dueDate || isOverdue(t)).map((t) => (
-                   <button type="button" key={t.id} onClick={(e) => { e.stopPropagation(); onOpen(t.id); }} className="w-full text-left p-2 border border-border rounded-field hover:bg-muted cursor-pointer text-caption">
-                     <div className="flex items-center gap-2">
-                       <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${isOverdue(t) ? "bg-crit" : STATUS_META[t.status].dot}`} />
-                       <span className="truncate text-label text-foreground">{t.title}</span>
-                     </div>
-                     <div className="text-caption text-muted-foreground mt-1 ml-4">
-                       {t.dueDate ? "Overdue" : "Unscheduled"}
-                     </div>
-                   </button>
-                 ))}
-                 {tasks.filter((t) => !t.dueDate || isOverdue(t)).length === 0 && (
-                   <div className="text-caption text-muted-foreground text-center mt-8">Nothing here.</div>
-                 )}
-               </div>
-             </div>
-           )}
         </div>
       </div>
     </div>
