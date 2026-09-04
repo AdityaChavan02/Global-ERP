@@ -361,6 +361,7 @@ export const RULES: TableRule[] = [
     note: "the 5 design register sub-departments; PMG/ADMIN configurable" },
   { table: "vendor_sequence", cluster: 4, category: "SYSTEM", rlsOnly: true },
   { table: "inquiry_reference_sequences", cluster: 4, category: "SYSTEM", rlsOnly: true },
+  { table: "job_locks", cluster: 4, category: "SYSTEM", rlsOnly: true, note: "daily-batch single-run guard; bypass client only" },
   { table: "User", cluster: 4, category: "SYSTEM", write: "HR",
     raw: { select: "employee_id = rls.empno() OR email = rls.email() OR rls.is_hr() OR rls.is_admin()" } },
   { table: "RefreshToken", cluster: 4, category: "SYSTEM", rlsOnly: true, note: "auth path only, pre-JWT, on the global client" },

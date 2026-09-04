@@ -975,6 +975,18 @@ model PolicyConfig {
   @@map("hr_policy_config")
 }
 
+// Single-run guard for the daily job batch. If the API runs on more than one
+// instance, all instances fire the 06:00 cron; the first to claim a stale /
+// absent row runs the batch, the rest skip. Internal - bypass client only,
+// no RLS, no erp_app grant.
+model JobLock {
+  name     String   @id
+  lockedAt DateTime @default(now()) @map("locked_at")
+  lockedBy String?  @map("locked_by")
+
+  @@map("job_locks")
+}
+
 model Notification {
   id                  String    @id @default(uuid())
   recipientEmployeeId String    @map("recipient_employee_id")
