@@ -97,6 +97,49 @@ export async function resolveApproverCandidates(applicantId: string, stage: Appr
     return Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
 }
 
+/**
+ * Batch form of resolveApproverCandidates for the daily auto-task sweep: same
+ * rules, two queries total instead of two per request. Returns EMPNO[] keyed by
+ * request id.
+ */
+export async function resolveApproverCandidatesBatch(
+    requests: { id: string; applicantId: string; stage: ApprovalStage | undefined }[],
+): Promise<Map<string, string[]>> {
+    const out = new Map<string, string[]>();
+    const managerApplicants = new Set<string>();
+    let needHr = false;
+    for (const r of requests) {
+        if (r.stage === ApprovalStage.MANAGER) managerApplicants.add(r.applicantId);
+        else if (r.stage) needHr = true;
+    }
+
+    const [managers, hrUsers] = await Promise.all([
+        managerApplicants.size
+            ? prisma.employee.findMany({
+                  where: { EMPNO: { in: [...managerApplicants] } },
+                  select: { EMPNO: true, reportingManagerId: true },
+              })
+            : Promise.resolve([] as { EMPNO: string; reportingManagerId: string | null }[]),
+        needHr
+            ? prisma.user.findMany({ where: { role: Role.HR, department_id: "dept-hr" }, select: { employee_id: true } })
+            : Promise.resolve([] as { employee_id: string | null }[]),
+    ]);
+
+    const managerOf = new Map(managers.map((m) => [m.EMPNO, m.reportingManagerId]));
+    const hrEmpnos = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
+
+    for (const r of requests) {
+        if (!r.stage) { out.set(r.id, []); continue; }
+        if (r.stage === ApprovalStage.MANAGER) {
+            const mgr = managerOf.get(r.applicantId);
+            out.set(r.id, mgr ? [mgr] : []);
+        } else {
+            out.set(r.id, hrEmpnos);
+        }
+    }
+    return out;
+}
+
 export interface DecideApprovalStepParams {
     approvalRequestId: string;
     decidingEmpno: string;

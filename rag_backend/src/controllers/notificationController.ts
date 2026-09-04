@@ -73,14 +73,14 @@ export const deleteNotification = async (req: HrmsRequest, res: Response) => {
     res.status(200).json({ success: true });
 };
 
-/** Map the requesting user's role to the string the approval engine expects.
- * HR-department HR logins act as HR; the Admin department acts as ADMIN;
- * everyone else acts as EMPLOYEE (the MANAGER stage is then authorised by
- * the applicant's live reportingManagerId, not by this string). */
-function approverRole(req: HrmsRequest): "EMPLOYEE" | "HR" | "ADMIN" {
-    if (req.user?.role === Role.HR && req.user.department_id === "dept-hr") return "HR";
-    if (req.user?.role === Role.ADMIN || req.user?.department_id === "dept-admin") return "ADMIN";
-    return "EMPLOYEE";
+/** Map the requesting user to the role string the approval engine expects.
+ * Only an HR-department HR login may act on an HR stage; everyone else is
+ * evaluated as a manager (the MANAGER stage is authorised by the applicant's
+ * live reportingManagerId, not by this string). Mirrors
+ * decideLeaveApplicationController - the engine has no ADMIN branch, so there
+ * is no third value to return. */
+function approverRole(req: HrmsRequest): "EMPLOYEE" | "HR" {
+    return req.user?.role === Role.HR && req.user.department_id === "dept-hr" ? "HR" : "EMPLOYEE";
 }
 
 /** Inline approve / reject straight from the notification panel. Dispatches to
@@ -119,6 +119,11 @@ export const quickDecideNotification = async (req: HrmsRequest, res: Response) =
         return res.status(status).json({ success: false, message });
     }
 
-    await NotificationService.markActionTaken(n.id, empno);
+    // The decision is committed; clearing the notification is bookkeeping. A
+    // failure here must not turn a successful approval into an error response -
+    // log it (the row stays actionable, a re-click hits the 409 fast-path).
+    await NotificationService.markActionTaken(n.id, empno).catch((e) =>
+        console.error("[quickDecideNotification] markActionTaken failed", n.id, e),
+    );
     return res.status(200).json({ success: true });
 };

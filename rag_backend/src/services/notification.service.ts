@@ -1,4 +1,5 @@
 import prisma from "../prisma/client";
+import { getQuickDecider } from "./notificationActions";
 
 export type NotificationCategory = "mentions" | "approvals" | "reminders" | "tasks" | "system";
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = ["mentions", "approvals", "reminders", "tasks", "system"];
@@ -10,7 +11,6 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     comment_mention: "mentions",
     leave_approval_pending: "approvals",
     comp_off_work_pending: "approvals",
-    reimbursement_approval_pending: "approvals",
     grievance_submitted: "approvals",
     onboarding_approval: "approvals",
     exit_clearance: "approvals",
@@ -55,7 +55,13 @@ type Row = {
     relatedEntityType: string | null; relatedEntityId: string | null;
     createdAt: Date; readAt: Date | null; actionTakenAt: Date | null;
 };
-const withCategory = <T extends { type: string }>(n: T) => ({ ...n, category: categoryForType(n.type) });
+/** category for the panel filter, plus whether the panel can offer an inline
+ * Approve / Reject for this row (a decider is registered for its type). */
+const withCategory = <T extends { type: string }>(n: T) => ({
+    ...n,
+    category: categoryForType(n.type),
+    quickDecidable: getQuickDecider(n.type) !== undefined,
+});
 
 export class NotificationService {
     static async send(input: NotificationInput) {

@@ -1,5 +1,5 @@
 import prisma from "../prisma/client";
-import { resolveApproverCandidates } from "./approvalWorkflow.service";
+import { resolveApproverCandidatesBatch } from "./approvalWorkflow.service";
 import { ApprovalStatus } from "@prisma/client";
 
 // Automatic task creation. Pending action items that would otherwise need the
@@ -96,14 +96,14 @@ export class AutoTasks {
             where: { status: ApprovalStatus.PENDING },
             include: { applicant: { select: { name: true } } },
         });
+        const approversByRequest = await resolveApproverCandidatesBatch(
+            pending.map((r) => ({ id: r.id, applicantId: r.applicantId, stage: r.stages[r.currentStageIndex] })),
+        );
         const seen = new Set<string>();
         let complete = true;
         for (const req of pending) {
-            const stage = req.stages[req.currentStageIndex];
-            if (!stage) continue;
             try {
-                const approvers = await resolveApproverCandidates(req.applicantId, stage);
-                for (const empno of approvers) {
+                for (const empno of approversByRequest.get(req.id) ?? []) {
                     const src = `approval:${req.id}:${empno}`;
                     seen.add(src);
                     await ensureTask({

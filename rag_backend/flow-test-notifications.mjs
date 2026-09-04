@@ -35,6 +35,13 @@ async function main() {
   r = await api("GET", "/api/notifications?category=approvals");
   rec("?category filter works", r.status === 200 && r.j?.data?.length >= 1 && r.j.data.every((n) => n.category === "approvals"));
 
+  r = await api("GET", "/api/notifications");
+  const leaveN = r.j?.data?.find((n) => n.type === "leave_approval_pending");
+  const taskN = r.j?.data?.find((n) => n.type === "task_assigned");
+  rec("quickDecidable flags the inline-decidable rows only",
+    leaveN?.quickDecidable === true && taskN?.quickDecidable === false,
+    `leave ${leaveN?.quickDecidable} task ${taskN?.quickDecidable}`);
+
   r = await api("GET", "/api/notifications/unread-count");
   rec("unread breakdown by category", r.status === 200 && r.j?.count >= 4 && typeof r.j?.byCategory?.mentions === "number",
     JSON.stringify(r.j?.byCategory));

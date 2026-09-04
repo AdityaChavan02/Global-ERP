@@ -267,7 +267,7 @@ function NotificationRow({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          {n.category === "approvals" && href && (
+          {href && n.category === "approvals" && n.quickDecidable && (
             <>
               <DropdownMenuItem onClick={onOpen}><ExternalLink className="w-3.5 h-3.5" /> Open to review</DropdownMenuItem>
               <DropdownMenuItem onClick={(e) => { e.preventDefault(); onQuickDecide("APPROVED"); }} className="text-good focus:text-good">
@@ -278,8 +278,10 @@ function NotificationRow({
               </DropdownMenuItem>
             </>
           )}
-          {n.category !== "approvals" && href && (
-            <DropdownMenuItem onClick={onOpen}><ExternalLink className="w-3.5 h-3.5" /> Open</DropdownMenuItem>
+          {href && !(n.category === "approvals" && n.quickDecidable) && (
+            <DropdownMenuItem onClick={onOpen}>
+              <ExternalLink className="w-3.5 h-3.5" /> {n.category === "approvals" ? "Open to review" : "Open"}
+            </DropdownMenuItem>
           )}
           <DropdownMenuItem onClick={() => onRead(!n.readAt)}>
             {n.readAt ? <><Mail className="w-3.5 h-3.5" /> Mark unread</> : <><MailOpen className="w-3.5 h-3.5" /> Mark read</>}

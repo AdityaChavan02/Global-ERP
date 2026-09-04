@@ -16,8 +16,10 @@
 export type QuickDecideContext = {
     /** EMPNO of the user acting from their own notification inbox. */
     empno: string;
-    /** Role string the approval engine expects. */
-    role: "EMPLOYEE" | "HR" | "ADMIN";
+    /** Role the approval engine evaluates the decision against. Only an
+     * HR-department HR login is "HR"; everyone else is "EMPLOYEE" (and the
+     * MANAGER stage is then authorised by reportingManagerId). */
+    role: "EMPLOYEE" | "HR";
     decision: "APPROVED" | "REJECTED";
 };
 

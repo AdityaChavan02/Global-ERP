@@ -46,6 +46,8 @@ export interface HrmsNotification {
   id: string;
   type: string;
   category: NotificationCategory;
+  /** true when the panel can offer an inline Approve / Reject for this row. */
+  quickDecidable?: boolean;
   title: string;
   body: string;
   severity: "info" | "warning" | "critical";
