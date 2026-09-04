@@ -316,11 +316,28 @@ into the plan, report back before Phase 1.
   or panel change (the panel reads `quickDecidable`).
 
 ### D. UI polish leftovers
-- Type-scale tightening + Onboarding restyle + the HR/finance text sweep
-  (`4358de2`) are done; the rest of the text/size work is folded into epic A
-  Phase 3. `OnboardingHrms` still has ~22 pre-existing `any`.
+- Type-scale + Onboarding restyle + HR/finance text sweep (`4358de2`) done.
+  `233a50e` shipped f8f8f8 canvas, softer hairlines, resizable right panels,
+  inset main well. `9646f89` unified sidebar tokens, added the product-wide
+  table-header treatment (fill + bold), trimmed the AI-chat / Copilot chrome,
+  hid internal candidate/onboarding ids, added Button `size="xs"`.
+- **Combobox rollout is phased** (`f16f624` `ui/combobox.tsx` -
+  searchable + type-Enter-to-create). Applied so far: Add Candidate
+  (position/department/source), Tasks project filter. Continue where it cuts
+  clicks: Onboarding dept/designation, HR-form categorical fields, PMG lead
+  names, Finance expense type. Skip free-text notes / names / dates / 2-3
+  value enums (a Select is less friction there).
+- Tasks + Channels got token unification + the combobox + `.flow-children`,
+  not a deep redesign - more aesthetic passes welcome.
+- `OnboardingHrms` still has ~22 pre-existing `any`.
 - Block D1 (fold into epic A Phase 2/3): standardise lucide icon sizes
   (`w-4` / `w-3.5` / `w-5`), write `docs/reference/icon-usage.md`.
+- **Onboarding -> Global-ERP account is NOT automatic**: after both agreement
+  signatures HR still clicks "Register in master" on the Agreements tab
+  (picks the System Role) - that one call creates the Employee + the login;
+  credentials auto-email on the joining date. Wiring it to fire on
+  candidate-sign is a small follow-up (extract `approveOnboarding`'s
+  create logic into a shared service, call from `HiringPipeline.candidateSign`).
 
 ### E. Deferred (only if asked)
 - PMG IA restructure (matrix 9.2). Design C14/C15/C16 (matrix 2.6-2.8).
