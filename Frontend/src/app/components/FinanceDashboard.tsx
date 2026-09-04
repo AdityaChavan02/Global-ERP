@@ -34,6 +34,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Combobox } from "./ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { DatePicker } from "./ui/date-picker";
@@ -1021,34 +1022,25 @@ export default function FinanceDashboard() {
 
               <div className="space-y-1.5">
                 <Label className="text-label">Department</Label>
-                <Select value={formData.department} onValueChange={(v) => setFormData({ ...formData, department: v })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {departmentList.map((d) => (
-                      <SelectItem key={d} value={d}>
-                        {d}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  value={formData.department}
+                  onChange={(v) => setFormData({ ...formData, department: v })}
+                  allowCreate
+                  options={departmentList}
+                  placeholder="Select or type"
+                />
               </div>
 
               <div className="space-y-1.5">
                 <Label className="text-label">Expense Type</Label>
-                <Select value={formData.expenseType} onValueChange={(v) => setFormData({ ...formData, expenseType: v })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {expenseTypesList.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Combobox
+                  value={formData.expenseType}
+                  onChange={(v) => setFormData({ ...formData, expenseType: v })}
+                  allowCreate
+                  options={expenseTypesList}
+                  placeholder="Select or type"
+                  searchPlaceholder="Search or type..."
+                />
               </div>
 
               <div className="space-y-1.5">

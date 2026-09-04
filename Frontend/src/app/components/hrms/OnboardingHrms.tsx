@@ -9,6 +9,7 @@ import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { useNavigate } from "react-router";
 import { hiringApi, PipelineRow } from "../../services/hiringApi";
@@ -359,14 +360,14 @@ export default function OnboardingHrms() {
             </div>
             <div className="space-y-1">
               <Label className="text-caption">Department</Label>
-              <Select value={newCandDept || "HR/ADMIN"} onValueChange={setNewCandDept}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {["HR/ADMIN", "ARCHITECTURE", "STRUCTURAL", "MECHANICAL", "ELECTRICAL", "PLUMBING", "PROCUREMENT", "EXPORT"].map((d) => (
-                    <SelectItem key={d} value={d}>{d}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Combobox
+                value={newCandDept || "HR/ADMIN"}
+                onChange={setNewCandDept}
+                allowCreate
+                options={["HR/ADMIN", "ARCHITECTURE", "STRUCTURAL", "MECHANICAL", "ELECTRICAL", "PLUMBING", "PROCUREMENT", "EXPORT"]}
+                placeholder="Select or type"
+                searchPlaceholder="Search or type..."
+              />
             </div>
             <Button type="submit" className="w-full">
               <Plus className="w-4 h-4" /> Generate package
