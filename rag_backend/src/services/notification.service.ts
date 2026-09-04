@@ -15,6 +15,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     onboarding_approval: "approvals",
     exit_clearance: "approvals",
     offer_approval: "approvals",
+    offer_accepted: "system",
     agreement_signature: "approvals",
     reminder_due: "reminders",
     reminder_snoozed: "reminders",

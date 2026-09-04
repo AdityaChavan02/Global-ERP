@@ -3,6 +3,16 @@ import prisma from "../prisma/client";
 import { sendEmail } from "./mailService";
 import { AuditService } from "./audit.service";
 import { AutoTasks } from "./autoTasks.service";
+import { NotificationService } from "./notification.service";
+
+/** Every HR user's EMPNO, for fan-out notifications. */
+async function hrEmpnos(): Promise<string[]> {
+    const hr = await prisma.user.findMany({
+        where: { OR: [{ role: "HR" }, { department_id: "dept-hr" }] },
+        select: { employee_id: true },
+    });
+    return [...new Set(hr.map((u) => u.employee_id).filter(Boolean))];
+}
 
 // The offer -> acceptance -> onboarding -> agreement -> CEO sign -> candidate
 // sign -> Employee master + login pipeline. Public (candidate-facing) steps
@@ -100,12 +110,33 @@ export class HiringPipeline {
             await prisma.recruitmentCandidate.update({
                 where: { id: offer.recruitment_candidate_id },
                 data: { stage: "Onboarding", onboardingCandidateId: onboardingId },
-            }).catch(() => {});
+            }).catch((e) => console.error("[acceptOffer] candidate stage update failed", offer.recruitment_candidate_id, e));
         }
         await AuditService.logAction({
             action: "Offer Accepted", moduleName: "HiringPipeline", recordId: String(offer.id),
-            newValue: { signatureName: name, ip, at: new Date().toISOString() },
+            newValue: { candidate: offer.candidate_name, department: offer.department, signatureName: name, ip, at: new Date().toISOString() },
         });
+
+        // Tell HR. Without this the offer just flips to accepted in the DB and
+        // nobody knows to start onboarding.
+        try {
+            for (const empno of await hrEmpnos()) {
+                await NotificationService.send({
+                    recipientEmployeeId: empno,
+                    type: "offer_accepted",
+                    title: `${offer.candidate_name} accepted the offer`,
+                    body: `${offer.candidate_name} (${offer.designation}, ${offer.department}) signed the offer letter as "${name}". Start their onboarding from the Onboarding page.`,
+                    relatedEntityType: "OfferLetter",
+                    relatedEntityId: String(offer.id),
+                    severity: "info",
+                    requiresAction: true,
+                    dedupeKey: `offer-accepted:${offer.id}`,
+                });
+            }
+        } catch (e) {
+            console.error("[acceptOffer] HR notification failed", offer.id, e);
+        }
+
         return { offer: updated, onboardingId };
     }
 

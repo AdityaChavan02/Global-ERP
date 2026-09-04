@@ -9,6 +9,23 @@ export interface ApiResponse<T = any> {
   total?: number;
 }
 
+// The refresh token rotates on every /refresh (old one is deleted). When the
+// 15-minute access token expires while the app is active, a burst of requests
+// all 401 at once - without this single-flight guard they each POST /refresh,
+// the first rotates the token, the rest send the now-dead token, get 401, and
+// the user is logged out mid-session. Coalesce them onto one refresh call.
+let refreshInFlight: Promise<boolean> | null = null;
+
+function refreshOnce(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch(`${API_BASE}/refresh`, { method: 'POST', credentials: 'same-origin' })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+}
+
 export async function request<T = ApiResponse>(url: string, options: RequestInit = {}): Promise<T> {
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
@@ -24,8 +41,8 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
   let response = await fetch(`${API_BASE}${url}`, fetchOptions);
 
   if (response.status === 401 && url !== '/refresh' && url !== '/login') {
-    const refreshRes = await fetch(`${API_BASE}/refresh`, { method: 'POST', credentials: 'same-origin' });
-    if (refreshRes.ok) {
+    const ok = await refreshOnce();
+    if (ok) {
       response = await fetch(`${API_BASE}${url}`, fetchOptions);
     } else {
       localStorage.removeItem('user');
