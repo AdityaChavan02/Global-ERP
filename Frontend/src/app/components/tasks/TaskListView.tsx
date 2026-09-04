@@ -1,16 +1,56 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, ChevronDown, Plus, Flag, ListChecks, Check } from "lucide-react";
+import { ChevronRight, ChevronDown, Plus, Flag, ListChecks, Check, Clock } from "lucide-react";
 import { Input } from "../ui/input";
-import { Badge } from "../ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "../ui/select";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue, initials, hashColor } from "./taskMeta";
+
+const fmtDur = (s: number) => {
+  const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+};
+const taskTrackedSeconds = (t: Task) =>
+  (t.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0) +
+  (t.checklist ?? []).reduce((n, c) => n + (c.timeSeconds ?? 0), 0);
+
+/** ClickUp-style status control: the trigger is only the status icon, the
+ * dropdown carries the labels. Picking one swaps just the icon. */
+function StatusIconPicker({ value, onChange }: { value: TaskStatus; onChange: (s: TaskStatus) => void }) {
+  const Icon = STATUS_META[value].icon;
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as TaskStatus)}>
+      <SelectTrigger
+        className="h-6 w-6 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none hover:bg-muted [&>svg]:hidden flex items-center justify-center"
+        title={STATUS_META[value].label}
+      >
+        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${STATUS_META[value].bg}`}>
+          <Icon className={`w-3 h-3 ${STATUS_META[value].text}`} />
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {STATUS_ORDER.map((s) => {
+          const SIcon = STATUS_META[s].icon;
+          return (
+            <SelectItem key={s} value={s}>
+              <span className="inline-flex items-center gap-2 text-caption">
+                <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full ${STATUS_META[s].bg}`}>
+                  <SIcon className={`w-2.5 h-2.5 ${STATUS_META[s].text}`} />
+                </span>
+                {STATUS_META[s].label}
+              </span>
+            </SelectItem>
+          );
+        })}
+      </SelectContent>
+    </Select>
+  );
+}
 
 function DueLabel({ iso }: { iso: string | null }) {
   const r = relativeDue(iso);
   if (!r) return <span className="text-muted-foreground/40">-</span>;
   return (
-    <span className={r.tone === "over" ? "text-red-500 font-medium" : r.tone === "soon" ? "text-amber-500" : "text-muted-foreground"}>
+    <span className={r.tone === "over" ? "text-crit font-medium" : r.tone === "soon" ? "text-warn" : "text-muted-foreground"}>
       {r.label}
     </span>
   );
@@ -23,30 +63,26 @@ function AssigneeStack({ ids, dir }: { ids: string[]; dir: Map<string, string> }
       {ids.slice(0, 3).map((e) => {
         const name = dir.get(e) ?? e;
         return (
-        <span key={e} title={name} className={`h-7 w-7 rounded-full text-overline flex items-center justify-center ring-2 ring-card ${hashColor(name)}`}>
-          {initials(name)}
-        </span>
-      )})}
+          <span key={e} title={name} className={`h-7 w-7 rounded-full text-overline flex items-center justify-center ring-2 ring-card ${hashColor(name)}`}>
+            {initials(name)}
+          </span>
+        );
+      })}
       {ids.length > 3 && <span className="h-7 w-7 rounded-full bg-muted text-muted-foreground text-overline flex items-center justify-center ring-2 ring-card">+{ids.length - 3}</span>}
     </div>
   );
 }
 
-const GRID = "grid grid-cols-[1fr_130px_120px_100px_150px] items-center gap-2 px-3 py-2 border-b border-border text-caption";
+// Name | Project | Assignee | Due | Priority
+const GRID = "grid grid-cols-[1fr_150px_130px_110px_100px] items-center gap-2 px-3 py-2 border-b border-border text-caption";
 
 function Row({
-  task,
-  depth,
-  dir,
-  onOpen,
-  onPatch,
-  onReload,
-  expanded,
-  toggleExpand,
+  task, depth, dir, projectName, onOpen, onPatch, onReload, expanded, toggleExpand,
 }: {
   task: Task;
   depth: number;
   dir: Map<string, string>;
+  projectName: (id: string | null) => string;
   onOpen: (id: string) => void;
   onPatch: (id: string, data: Partial<Task>) => void;
   onReload: () => void;
@@ -74,7 +110,7 @@ function Row({
           ) : (
             <span className="w-3.5 shrink-0" />
           )}
-          <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${STATUS_META[task.status].dot}`} />
+          <StatusIconPicker value={task.status} onChange={(s) => onPatch(task.id, { status: s })} />
           <button onClick={() => onOpen(task.id)} className="truncate text-foreground hover:text-primary text-left">
             {task.title}
           </button>
@@ -92,8 +128,16 @@ function Row({
           )}
           {subCount > 0 && <span className="text-muted-foreground/60 text-overline shrink-0">{subCount}</span>}
           {task._count?.comments ? <span className="text-muted-foreground/50 text-overline shrink-0">{task._count.comments}c</span> : null}
+          {task.status === "COMPLETE" && taskTrackedSeconds(task) > 0 && (
+            <span className="shrink-0 inline-flex items-center gap-0.5 text-overline text-good" title="Total time tracked">
+              <Clock className="w-3 h-3" /> {fmtDur(taskTrackedSeconds(task))}
+            </span>
+          )}
         </div>
 
+        <div className="truncate text-muted-foreground">
+          {task.projectId ? projectName(task.projectId) : <span className="text-muted-foreground/40">-</span>}
+        </div>
         <div><AssigneeStack ids={task.assignees.map((a) => a.employeeId)} dir={dir} /></div>
         <div><DueLabel iso={task.dueDate} /></div>
         <div>
@@ -102,31 +146,8 @@ function Row({
               <Flag className="w-3.5 h-3.5" fill="currentColor" /> {PRIORITY_META[task.priority].label}
             </span>
           ) : (
-            <Flag className="w-3 h-3 text-gray-300" />
+            <Flag className="w-3 h-3 text-muted-foreground/30" />
           )}
-        </div>
-        <div>
-          <Select value={task.status} onValueChange={(v) => onPatch(task.id, { status: v as TaskStatus })}>
-            <SelectTrigger className="h-6 border-0 bg-transparent px-1 shadow-none hover:bg-muted [&>svg]:hidden w-fit">
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_META[task.status].bg} ${STATUS_META[task.status].text}`}>
-                {(() => {
-                  const StatusIcon = STATUS_META[task.status].icon;
-                  return <StatusIcon className="w-3.5 h-3.5" />;
-                })()}
-                {STATUS_META[task.status].label}
-              </span>
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_ORDER.map((s) => (
-                <SelectItem key={s} value={s}>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${s === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
-                    {STATUS_META[s].label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
@@ -151,19 +172,18 @@ function Row({
 }
 
 export default function TaskListView({
-  tasks,
-  directory,
-  projectId,
-  onOpen,
-  onReload,
+  tasks, directory, projectId, projects, onOpen, onReload,
 }: {
   tasks: Task[];
   directory: DirectoryEmployee[];
   projectId?: string;
+  projects?: { projectId: string; projectName: string }[];
   onOpen: (id: string) => void;
   onReload: () => void;
 }) {
   const dir = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.name])), [directory]);
+  const projectName = (id: string | null) =>
+    (id ? projects?.find((p) => p.projectId === id)?.projectName ?? `Project ${id}` : "-");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [subtasks, setSubtasks] = useState<Record<string, Task[]>>({});
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -204,10 +224,11 @@ export default function TaskListView({
   };
 
   return (
-    <div className="rounded-card border border-border bg-card overflow-hidden">
-      <div className="grid grid-cols-[1fr_130px_120px_100px_150px] gap-2 px-3 py-2 border-b border-border text-overline text-muted-foreground">
-        <span className="pl-5">Name</span><span>Assignee</span><span>Due date</span><span>Priority</span><span>Status</span>
+    <div className="rounded-card border border-border bg-card overflow-hidden scroll-thin overflow-x-auto">
+      <div className="grid grid-cols-[1fr_150px_130px_110px_100px] gap-2 px-3 py-2.5 border-b border-border bg-table-header text-overline text-muted-foreground min-w-[720px]">
+        <span className="pl-11">Name</span><span>Project</span><span>Assignee</span><span>Due date</span><span>Priority</span>
       </div>
+      <div className="min-w-[720px]">
       {STATUS_ORDER.map((s) => {
         const rows = groups[s];
         if (rows.length === 0 && addingIn !== s) return null;
@@ -216,11 +237,11 @@ export default function TaskListView({
           <div key={s}>
             <button
               onClick={() => setCollapsedGroups((c) => { const n = new Set(c); if (n.has(s)) n.delete(s); else n.add(s); return n; })}
-              className="w-full flex items-center gap-2 px-3 py-2 bg-muted/40 border-b border-border text-label text-foreground"
+              className="w-full flex items-center gap-2 px-3 py-2 bg-primary/[0.04] border-y border-border text-label text-foreground"
             >
               {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${s === 'COMPLETE' ? 'bg-white/80' : 'bg-white/60'}`} />
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-overline ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${s === "COMPLETE" ? "bg-white/80" : "bg-white/60"}`} />
                 {STATUS_META[s].label}
               </span>
               <span className="text-muted-foreground text-caption">{rows.length}</span>
@@ -229,14 +250,14 @@ export default function TaskListView({
               <>
                 {rows.map((t) => (
                   <div key={t.id}>
-                    <Row task={t} depth={0} dir={dir} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={expanded.has(t.id)} toggleExpand={toggleExpand} />
+                    <Row task={t} depth={0} dir={dir} projectName={projectName} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={expanded.has(t.id)} toggleExpand={toggleExpand} />
                     {expanded.has(t.id) && (subtasks[t.id] ?? []).map((st) => (
-                      <Row key={st.id} task={st} depth={1} dir={dir} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={false} toggleExpand={() => {}} />
+                      <Row key={st.id} task={st} depth={1} dir={dir} projectName={projectName} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={false} toggleExpand={() => {}} />
                     ))}
                   </div>
                 ))}
                 {addingIn === s ? (
-                  <div className="px-3 py-2 border-b border-border" style={{ paddingLeft: 34 }}>
+                  <div className="px-3 py-2 border-b border-border" style={{ paddingLeft: 44 }}>
                     <Input
                       autoFocus
                       value={newTitle}
@@ -248,7 +269,7 @@ export default function TaskListView({
                     />
                   </div>
                 ) : (
-                  <button onClick={() => setAddingIn(s)} className="w-full flex items-center gap-1.5 px-3 py-2 border-b border-border text-caption text-muted-foreground hover:text-primary" style={{ paddingLeft: 34 }}>
+                  <button onClick={() => setAddingIn(s)} className="w-full flex items-center gap-1.5 px-3 py-2 border-b border-border text-caption text-muted-foreground hover:text-primary" style={{ paddingLeft: 44 }}>
                     <Plus className="w-3.5 h-3.5" /> Add task
                   </button>
                 )}
@@ -257,6 +278,7 @@ export default function TaskListView({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

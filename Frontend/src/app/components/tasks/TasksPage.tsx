@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { List, LayoutGrid, CalendarDays, GanttChartSquare, Plus } from "lucide-react";
+import { List, LayoutGrid, CalendarDays, GanttChartSquare, Plus, Search, SlidersHorizontal, Flag } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Combobox } from "../ui/combobox";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { PRIORITY_META, PRIORITY_ORDER } from "./taskMeta";
 import { tasksApi, calendarApi, Task, DirectoryEmployee, CalendarEvent } from "../../services/tasksApi";
 import { projectApi } from "../../services/projectApi";
 import TaskListView from "./TaskListView";
@@ -38,6 +39,8 @@ export default function TasksPage() {
   const [newTitle, setNewTitle] = useState("");
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [eventDialog, setEventDialog] = useState<{ event: CalendarEvent | null; date: string | null } | null>(null);
+  const [search, setSearch] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState<string[]>([]);
 
   const loadEvents = async () => {
     try {
@@ -88,6 +91,16 @@ export default function TasksPage() {
 
   const projectName = useMemo(() => projects.find((p) => p.projectId === projectId)?.projectName, [projects, projectId]);
 
+  const shownTasks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return tasks.filter((t) => {
+      if (q && !t.title.toLowerCase().includes(q)) return false;
+      if (priorityFilter.length > 0 && !priorityFilter.includes(t.priority)) return false;
+      return true;
+    });
+  }, [tasks, search, priorityFilter]);
+  const filterCount = (scope === "mine" ? 1 : 0) + (projectId ? 1 : 0) + priorityFilter.length;
+
   return (
     <div className="flow-children px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -98,21 +111,69 @@ export default function TasksPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Combobox
-            value={projectId ?? ""}
-            onChange={(v) => setParam("project", v || null)}
-            options={[{ value: "", label: "All projects" }, ...projects.map((p) => ({ value: p.projectId, label: `${p.projectId} - ${p.projectName}` }))]}
-            placeholder="All projects"
-            searchPlaceholder="Search projects..."
-            className="h-8 w-56"
-          />
-          <Select value={scope} onValueChange={(v) => setParam("scope", v)}>
-            <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All tasks</SelectItem>
-              <SelectItem value="mine">My tasks</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search tasks"
+              className="h-8 w-52 pl-8"
+            />
+          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className={filterCount > 0 ? "text-primary border-primary/40" : ""}>
+                <SlidersHorizontal className="w-4 h-4" /> Filter{filterCount > 0 && ` (${filterCount})`}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 p-3 space-y-3">
+              <div>
+                <div className="text-overline text-muted-foreground mb-1.5">Project</div>
+                <Combobox
+                  value={projectId ?? ""}
+                  onChange={(v) => setParam("project", v || null)}
+                  options={[{ value: "", label: "All projects" }, ...projects.map((p) => ({ value: p.projectId, label: `${p.projectId} - ${p.projectName}` }))]}
+                  placeholder="All projects"
+                  searchPlaceholder="Search projects..."
+                  className="h-8 w-full"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-caption text-foreground">
+                <input type="checkbox" checked={scope === "mine"} onChange={(e) => setParam("scope", e.target.checked ? "mine" : null)} />
+                Only tasks assigned to me
+              </label>
+              <div>
+                <div className="text-overline text-muted-foreground mb-1.5">Priority</div>
+                <div className="flex flex-col gap-1">
+                  {PRIORITY_ORDER.filter((p) => p !== "NONE").map((p) => (
+                    <label key={p} className="flex items-center gap-2 text-caption">
+                      <input
+                        type="checkbox"
+                        checked={priorityFilter.includes(p)}
+                        onChange={(e) => setPriorityFilter((cur) => e.target.checked ? [...cur, p] : cur.filter((x) => x !== p))}
+                      />
+                      <Flag className={`w-3 h-3 ${PRIORITY_META[p].flagColor}`} fill="currentColor" />
+                      {PRIORITY_META[p].label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+              {filterCount > 0 && (
+                <button
+                  onClick={() => {
+                    const next = new URLSearchParams(params);
+                    next.delete("project");
+                    next.delete("scope");
+                    setParams(next, { replace: true });
+                    setPriorityFilter([]);
+                  }}
+                  className="text-caption text-primary hover:underline"
+                >
+                  Clear filters
+                </button>
+              )}
+            </PopoverContent>
+          </Popover>
           {adding ? (
             <Input autoFocus value={newTitle} onChange={(e) => setNewTitle(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") createTask(); if (e.key === "Escape") setAdding(false); }}
@@ -143,9 +204,9 @@ export default function TasksPage() {
         {loading && tasks.length === 0 ? (
           <div className="text-body text-muted-foreground py-12 text-center">Loading tasks...</div>
         ) : view === "list" ? (
-          <TaskListView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
+          <TaskListView tasks={shownTasks} directory={directory} projectId={projectId} projects={projects} onOpen={setOpenId} onReload={() => load(true)} />
         ) : view === "board" ? (
-          <TaskBoardView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
+          <TaskBoardView tasks={shownTasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
         ) : view === "calendar" ? (
           <TaskCalendarView
             tasks={tasks}
@@ -163,7 +224,7 @@ export default function TasksPage() {
             }}
           />
         ) : (
-          <TaskGanttView tasks={tasks} onOpen={setOpenId} />
+          <TaskGanttView tasks={shownTasks} onOpen={setOpenId} />
         )}
       </div>
 

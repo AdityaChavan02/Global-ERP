@@ -1543,14 +1543,20 @@ model TaskAssignee {
 }
 
 model TaskChecklistItem {
-  id         String   @id @default(uuid())
-  taskId     String   @map("task_id")
-  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  text       String
-  done       Boolean  @default(false)
-  orderKey   Float    @default(0) @map("order_key")
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id          String   @id @default(uuid())
+  taskId      String   @map("task_id")
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  text        String
+  done        Boolean  @default(false)
+  orderKey    Float    @default(0) @map("order_key")
+  // A checklist item is a lightweight sub-task: it can carry its own
+  // assignee, due date and tracked time. Task total time = the task's own
+  // time entries plus the sum of its items' timeSeconds.
+  assigneeId  String?  @map("assignee_id")
+  dueDate     String?  @map("due_date")
+  timeSeconds Int      @default(0) @map("time_seconds")
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
 
   @@index([taskId])
   @@map("task_checklist_items")

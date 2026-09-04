@@ -317,18 +317,28 @@
 }
 
 
-/* Thin scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Opt-in thin, rounded scrollbar. The global rule in theme.css hides
+   scrollbars everywhere; add `scroll-thin` to a scroll container (a kanban
+   board, a wide table, a drawer) to show a slim rounded one instead. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
-::-webkit-scrollbar-track {
+.scroll-thin::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+  height: 8px;
+}
+.scroll-thin::-webkit-scrollbar-track {
   background: transparent;
 }
-::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
-  border-radius: 4px;
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--foreground);
+.scroll-thin:hover::-webkit-scrollbar-thumb {
+  background: var(--muted-foreground);
+  background-clip: content-box;
 }

@@ -10,6 +10,9 @@ export interface TaskChecklistItem {
   text: string;
   done: boolean;
   orderKey: number;
+  assigneeId: string | null;
+  dueDate: string | null;
+  timeSeconds: number;
 }
 export interface TaskComment {
   id: string;
@@ -102,7 +105,7 @@ export const tasksApi = {
     request<{ success: boolean; task: Task }>(`/tasks/${id}/assignees`, { method: "PUT", body: JSON.stringify({ employeeIds }) }),
   addChecklist: (id: string, text: string) =>
     request<{ success: boolean; item: TaskChecklistItem }>(`/tasks/${id}/checklist`, { method: "POST", body: JSON.stringify({ text }) }),
-  updateChecklist: (itemId: string, data: { text?: string; done?: boolean; orderKey?: number }) =>
+  updateChecklist: (itemId: string, data: { text?: string; done?: boolean; orderKey?: number; assigneeId?: string | null; dueDate?: string | null; timeSeconds?: number }) =>
     request<{ success: boolean; item: TaskChecklistItem }>(`/tasks/checklist/${itemId}`, { method: "PATCH", body: JSON.stringify(data) }),
   removeChecklist: (itemId: string) =>
     request<{ success: boolean }>(`/tasks/checklist/${itemId}`, { method: "DELETE" }),

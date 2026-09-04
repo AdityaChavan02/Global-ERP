@@ -2630,7 +2630,6 @@ export default function Chat({ variant = "page" }: ChatProps) {
         <header className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
-            <span className="text-section text-foreground">{departmentLabel}</span>
           </div>
         </header>
         )}

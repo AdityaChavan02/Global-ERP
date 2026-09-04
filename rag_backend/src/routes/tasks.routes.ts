@@ -42,6 +42,7 @@ const empno = (req: Request) => (req as AuthRequest).user?.employee_id ?? (req a
 const TASK_INCLUDE = {
   assignees: { select: { employeeId: true, assignedAt: true } },
   checklist: { orderBy: { orderKey: "asc" as const } },
+  timeEntries: { select: { durationSeconds: true } },
   _count: { select: { subtasks: true, comments: true } },
 };
 
@@ -271,6 +272,9 @@ router.patch("/checklist/:itemId", async (req: Request, res: Response) => {
     if ("text" in req.body) data.text = String(req.body.text);
     if ("done" in req.body) data.done = !!req.body.done;
     if ("orderKey" in req.body) data.orderKey = Number(req.body.orderKey);
+    if ("assigneeId" in req.body) data.assigneeId = req.body.assigneeId ? String(req.body.assigneeId) : null;
+    if ("dueDate" in req.body) data.dueDate = req.body.dueDate ? String(req.body.dueDate) : null;
+    if ("timeSeconds" in req.body) data.timeSeconds = Math.max(0, Math.round(Number(req.body.timeSeconds) || 0));
     const item = await req.db!.taskChecklistItem.update({ where: { id: String(req.params.itemId) }, data });
     return res.json({ success: true, item });
   } catch (error: any) {
