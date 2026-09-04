@@ -3,6 +3,10 @@
 import { Request, Response } from "express";
 import { PrismaClient, Prisma } from "@prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
+import {
+  uploadAssetImage as uploadAssetImageToStorage,
+  getSignedAssetUrl as getSignedAssetImageUrl,
+} from "../config/assetStorage";
 
 const prisma = new PrismaClient();
 const db = (req: AuthRequest): typeof prisma => (req.db as typeof prisma | undefined) ?? prisma;
@@ -348,5 +352,38 @@ export const upsertAssetIssuance = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error("Error saving asset issuance:", error);
     return res.status(500).json({ success: false, message: "Failed to save asset issuance" });
+  }
+};
+
+// F0.8: upload an asset photo / serial-plate image to the private assets
+// bucket. Returns a storage path, not a public URL - callers must fetch a
+// signed URL (getAssetImageUrl below) to view it. Linking the returned
+// storagePath to an AssetAssignment / ITAssetDetail row is F8's job.
+export const uploadAssetImage = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, error: "No file uploaded" });
+    }
+    const folder = (req.body.folder as string) || "misc";
+    const result = await uploadAssetImageToStorage(req.file.buffer, req.file.originalname, req.file.mimetype, folder);
+    return res.status(200).json({ success: true, ...result });
+  } catch (error: any) {
+    console.error("Error uploading asset image:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+export const getAssetImageUrl = async (req: AuthRequest, res: Response) => {
+  try {
+    const path = req.query.path as string;
+    if (!path) {
+      return res.status(400).json({ success: false, error: "path is required" });
+    }
+    const expiresIn = req.query.expiresIn ? Number(req.query.expiresIn) : 3600;
+    const signedUrl = await getSignedAssetImageUrl(path, expiresIn);
+    return res.status(200).json({ success: true, signedUrl });
+  } catch (error: any) {
+    console.error("Error signing asset image URL:", error);
+    return res.status(500).json({ success: false, error: error.message });
   }
 };
