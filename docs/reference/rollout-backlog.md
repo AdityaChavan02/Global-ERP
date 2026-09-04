@@ -371,3 +371,69 @@ are gone from HEAD but still in history.
 - [ ] **C16** clean up the orphaned demo code (demoDrawings / demoInspections /
       demoMaterials / tabs / statusOptions) in StructuralDashboard once C14/C15
       land (or sooner if dropping them).
+
+---
+
+## Track D - PMG portal follow-ups + platform-wide (queued 2026-09-04)
+
+Branch `feat/pmg-portal` shipped the PMG Portal / Projects / project-drawer
+restructure. Follow-ups deliberately deferred so that branch stayed
+PMG-scoped and did not collide with `feat/ux-refresh` (a second agent's
+active branch):
+
+### PMG
+- [ ] Per-project drawer: replicate the full set of PMG Portal tabs at
+      project scope (Delivery Plan matrix, Weekly Scrum board, Billing and
+      Collection, Vendor list filtered to the project). The drawer today
+      does Overview + Drawing register/deliverables + WWW + Backlog risks,
+      and links out for Scrum / Billing.
+- [ ] Fold the old Master Deliverable List expansion (per-project
+      deliverable tree with progress) into the Projects card / drawer. The
+      drawer currently shows a flat register table; the expandable grouped
+      view from `MasterDeliverablesList.tsx` is not carried over.
+      `MasterDeliverablesList.tsx` is now unreferenced - delete it once the
+      grouped view is reproduced.
+- [ ] PMG "Activity" table currently derives from task `updated_at`. Wire it
+      to a real audit feed: `GET /api/audit/?module=PMG` (already
+      department-scoped server-side) merged with deliverable / premortem /
+      www change events. Columns Owner / Activity update / Time.
+- [ ] The rich "Create project" modal (auto ID preview + scope checklist)
+      still lives in `PMGDashboard.tsx` but is no longer reachable from the
+      portal (button moved to the Projects page, which uses a simpler
+      dialog). Either wire the Projects page to open the rich modal
+      (`/pmg-dashboard?new=1` auto-open) or port the scope checklist into
+      `PmgProjectsView`'s `NewProjectDialog`, then delete the dead modal.
+- [ ] Delivery board (planned-vs-issued bars) was removed from the portal
+      landing and its data now feeds the Projects cards. If PMG still wants
+      the single-glance stacked-bar board, add it as a view on the Projects
+      page.
+
+### Platform-wide
+- [ ] Resizable drag-borders on every left/right panel. `dialog.tsx`
+      already supports `resizable` for right drawers (used by the new PMG
+      project drawer, NotificationBell, TaskDrawer). Extend to: the left
+      nav sidebar (`LeftSidebar.tsx`, persist to `globalerp.sidebar.width`),
+      the Copilot panel, and any other drawer not yet passing `resizable`.
+- [ ] App-wide clickable entities. Wherever an entity with a detail view is
+      only text (not a link), make it open that view. Audit list, not
+      exhaustive:
+      - tasks referenced in dashboards, channel messages, notifications,
+        MyWork, activity feeds should open the task drawer, not just the
+        task list row
+      - projects referenced outside PMG (Finance billing, Design register,
+        Delivery Head) should open the PMG project drawer
+      - employees referenced anywhere should open the employee profile
+        drawer (the `feat/ux-refresh` branch adds `EmployeeProfileDrawer.tsx`
+        for the assignee-pill case; reuse it)
+      - deliverables / drawings referenced in scrum / WWW should open the
+        deliverable detail
+- [ ] Channels and chat permissions (coordinate with the other agent's
+      `ChannelsPage` work first, then layer this on):
+      - channel creation gated to role Manager and above
+      - any employee can start a direct chat with any other employee
+      - starting a chat adds the person to the chat roster with their
+        circle avatar and name on the right
+- [ ] End-to-end encrypted chat: see
+      `docs/reference/e2e-chat-encryption-plan.md`. Standalone security
+      workstream, not a quick add. Needs a product decision on scope
+      (at-rest vs DM-only E2E vs full E2E) before any build.
