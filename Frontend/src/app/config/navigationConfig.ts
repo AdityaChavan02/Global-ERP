@@ -94,14 +94,11 @@ export const FINANCE_ITEMS: NavItem[] = [
 // available to the Admin department as well.
 export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   {
-    id: "hr-onboarding-group",
-    label: "Onboarding",
+    id: "hr-dashboard-group",
+    label: "",
     items: [
       { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: BarChart3, visible: isHr },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: Users, visible: canReadEmployeeMaster },
-      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHr },
-      { id: "hr-agreements", label: "Agreements", path: "/hrms/agreements", icon: FileText, visible: (u) => isHr(u) || !!u?.is_ceo },
-      { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHr },
     ]
   },
   {
@@ -111,6 +108,15 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-recruitment", label: "Interview Tracker", path: "/hrms/recruitment", icon: ClipboardList, visible: isHr },
       { id: "hr-recruitment-applications", label: "Interview Applications", path: "/hrms/recruitment/applications", icon: FileText, visible: isHr },
       { id: "hr-recruitment-feedback", label: "Interview Feedback", path: "/hrms/recruitment/feedback", icon: MessageSquare, visible: isHr },
+    ]
+  },
+  {
+    id: "hr-onboarding-group",
+    label: "Onboarding",
+    items: [
+      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHr },
+      { id: "hr-agreements", label: "Agreements", path: "/hrms/agreements", icon: FileText, visible: (u) => isHr(u) || !!u?.is_ceo },
+      { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHr },
     ]
   },
   {

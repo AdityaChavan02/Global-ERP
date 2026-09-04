@@ -163,18 +163,31 @@ function NestedCollapsibleNavGroup({
           {!collapsed && (
             <CollapsibleContent>
               <div className="mt-1 ml-4 flex flex-col gap-2">
-                {groups.map((group) => (
-                  <div key={group.id} className="flex flex-col">
-                    <div className="text-caption font-semibold text-muted-foreground uppercase tracking-wider px-2 py-1.5">{group.label}</div>
-                    <SidebarMenu className="border-l border-sidebar-border ml-2 pl-2">
-                      {group.items.map((item) => (
-                        <SidebarMenuItem key={item.id}>
-                          <NavButton item={item} isActive={activePath === item.path} collapsed={false} onClick={() => onNavigate(item.path)} />
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
-                  </div>
-                ))}
+                {groups.map((group) => {
+                  if (!group.label) {
+                    return (
+                      <SidebarMenu key={group.id} className="ml-0 pl-0">
+                        {group.items.map((item) => (
+                          <SidebarMenuItem key={item.id}>
+                            <NavButton item={item} isActive={activePath === item.path} collapsed={false} onClick={() => onNavigate(item.path)} />
+                          </SidebarMenuItem>
+                        ))}
+                      </SidebarMenu>
+                    );
+                  }
+                  return (
+                    <div key={group.id} className="flex flex-col">
+                      <div className="text-caption font-semibold text-muted-foreground uppercase tracking-wider px-2 py-1.5">{group.label}</div>
+                      <SidebarMenu className="border-l border-sidebar-border ml-2 pl-2">
+                        {group.items.map((item) => (
+                          <SidebarMenuItem key={item.id}>
+                            <NavButton item={item} isActive={activePath === item.path} collapsed={false} onClick={() => onNavigate(item.path)} />
+                          </SidebarMenuItem>
+                        ))}
+                      </SidebarMenu>
+                    </div>
+                  );
+                })}
               </div>
             </CollapsibleContent>
           )}

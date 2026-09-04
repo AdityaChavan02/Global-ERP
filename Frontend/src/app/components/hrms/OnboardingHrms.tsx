@@ -104,6 +104,9 @@ export default function OnboardingHrms() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
 
+  const [candidateSearch, setCandidateSearch] = useState("");
+  const [loginPromptData, setLoginPromptData] = useState<{ id: string; empNo: string } | null>(null);
+
   // System Role: set before approving to also create the employee's login.
   const [approveRole, setApproveRole] = useState("");
   const [approveLoginEmail, setApproveLoginEmail] = useState("");
@@ -194,7 +197,15 @@ export default function OnboardingHrms() {
     });
   }, [candidates, onboarding, esiForms, epfForms, nomForms]);
 
-  const filteredCandidateRows = useMemo(() => candidateRows, [candidateRows]);
+  const filteredCandidateRows = useMemo(() => {
+    if (!candidateSearch) return candidateRows;
+    const lower = candidateSearch.toLowerCase();
+    return candidateRows.filter(r => 
+      r.name.toLowerCase().includes(lower) || 
+      (r.email && r.email.toLowerCase().includes(lower)) || 
+      (r.department && r.department.toLowerCase().includes(lower))
+    );
+  }, [candidateRows, candidateSearch]);
 
   const handleGenerateLinks = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -280,18 +291,7 @@ export default function OnboardingHrms() {
     try {
       const empNo = storedForm.employeeNumber || `EMP-${Date.now()}`;
       await submitOnboardingFormToBackend(activeSubmission.id, storedForm);
-      const approveRes = await approveOnboardingForm(activeSubmission.id, empNo, {
-        systemRole: approveRole || undefined,
-        loginEmail: approveLoginEmail.trim() || undefined,
-      });
-      if (approveRes.login) {
-        setCreatedLogin(approveRes.login);
-        notify.success(`Login created for ${approveRes.login.email}.`);
-        setApproveRole("");
-        setApproveLoginEmail("");
-      }
-      await loadOnboardingData();
-      setReviewOpen(false);
+      
       try {
         const html = buildEmployeeFormHtml(storedForm);
         const pdfFile = await generatePdfFromHtml(html, 'onboarding-form.pdf');
@@ -299,13 +299,48 @@ export default function OnboardingHrms() {
         const emp = await getEmployeeByEmpNo(empNo);
         const docs = (emp as any).documents || {};
         await updateEmployee(empNo, { documents: { ...docs, onboardingPdfUrl: downloadURL } });
-        await loadOnboardingData();
         notify.success('Onboarding PDF generated and saved.');
       } catch (pdfErr) {
         console.error('Auto PDF generation failed:', pdfErr);
       }
+      
+      await loadOnboardingData();
+      const subId = activeSubmission.id;
+      setReviewOpen(false);
+      setLoginPromptData({ id: subId, empNo });
     } catch (e: any) {
       notify.error("Failed to save to master: " + e.message);
+    }
+  };
+
+  const handleLoginCreation = async () => {
+    if (!loginPromptData) return;
+    try {
+      const approveRes = await approveOnboardingForm(loginPromptData.id, loginPromptData.empNo, {
+        systemRole: approveRole || undefined,
+        loginEmail: approveLoginEmail.trim() || undefined,
+      });
+      if (approveRes.login) {
+        setCreatedLogin(approveRes.login);
+        notify.success(`Login created for ${approveRes.login.email}.`);
+      }
+      setApproveRole("");
+      setApproveLoginEmail("");
+      setLoginPromptData(null);
+      await loadOnboardingData();
+    } catch (e: any) {
+      notify.error("Failed to create login: " + e.message);
+    }
+  };
+  
+  const skipLoginCreation = async () => {
+    if (!loginPromptData) return;
+    try {
+      await approveOnboardingForm(loginPromptData.id, loginPromptData.empNo, {});
+      setLoginPromptData(null);
+      await loadOnboardingData();
+    } catch (e: any) {
+      notify.error("Failed to approve candidate: " + e.message);
     }
   };
 
@@ -500,29 +535,13 @@ export default function OnboardingHrms() {
         )}
 
         <div className="bg-card border border-border rounded-card overflow-hidden">
-          <div className="p-4 border-b border-border flex flex-wrap items-end gap-3">
-            <div className="w-full md:w-52 space-y-1">
-              <Label className="text-caption">System role (login)</Label>
-              <Select value={approveRole || "none"} onValueChange={(v) => setApproveRole(v === "none" ? "" : v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No login</SelectItem>
-                  <SelectItem value="JUNIOR">Junior</SelectItem>
-                  <SelectItem value="TEAM_LEADER">Team Leader</SelectItem>
-                  <SelectItem value="SENIOR_MANAGER">Senior Manager</SelectItem>
-                  <SelectItem value="MANAGEMENT">Management</SelectItem>
-                  <SelectItem value="HR">HR</SelectItem>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="w-full md:w-64 space-y-1">
-              <Label className="text-caption">Login email (optional)</Label>
-              <Input type="email" value={approveLoginEmail} onChange={(e) => setApproveLoginEmail(e.target.value)} placeholder="Defaults to the onboarding email" />
-            </div>
-            <p className="w-full text-caption text-muted-foreground">
-              Set a role here before you review and approve a candidate to also create their login.
-            </p>
+          <div className="p-4 border-b border-border">
+            <Input 
+              placeholder="Search candidates by name, email or department" 
+              value={candidateSearch} 
+              onChange={(e) => setCandidateSearch(e.target.value)} 
+            />
+            <div className="text-caption text-muted-foreground mt-2">{filteredCandidateRows.length} candidates</div>
           </div>
           <div className="overflow-x-auto min-w-0">
             <table className="w-full">
@@ -798,6 +817,38 @@ export default function OnboardingHrms() {
           showEmployeeNumber={true}
         />
       )}
+      <Dialog open={!!loginPromptData} onOpenChange={(open) => !open && skipLoginCreation()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create an Global-ERP login for this person?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-1">
+              <Label className="text-caption">System role (login)</Label>
+              <Select value={approveRole || "none"} onValueChange={(v) => setApproveRole(v === "none" ? "" : v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No login</SelectItem>
+                  <SelectItem value="JUNIOR">Junior</SelectItem>
+                  <SelectItem value="TEAM_LEADER">Team Leader</SelectItem>
+                  <SelectItem value="SENIOR_MANAGER">Senior Manager</SelectItem>
+                  <SelectItem value="MANAGEMENT">Management</SelectItem>
+                  <SelectItem value="HR">HR</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-caption">Login email (optional)</Label>
+              <Input type="email" value={approveLoginEmail} onChange={(e) => setApproveLoginEmail(e.target.value)} placeholder="Defaults to the onboarding email" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={skipLoginCreation}>Skip</Button>
+            <Button onClick={handleLoginCreation}>Create login</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }
