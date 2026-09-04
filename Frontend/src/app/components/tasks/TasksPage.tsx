@@ -119,7 +119,7 @@ export default function TasksPage() {
       </div>
 
       {/* view tabs */}
-      <div className="flex items-center gap-1 border-b border-border -mb-px">
+      <div className="flex items-center gap-1 border-b border-border">
         {VIEWS.map((v) => (
           <button
             key={v.id}
@@ -134,28 +134,30 @@ export default function TasksPage() {
         ))}
       </div>
 
-      {loading && tasks.length === 0 ? (
-        <div className="text-body text-muted-foreground py-12 text-center">Loading tasks...</div>
-      ) : view === "list" ? (
-        <TaskListView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
-      ) : view === "board" ? (
-        <TaskBoardView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
-      ) : view === "calendar" ? (
-        <TaskCalendarView
-          tasks={tasks}
-          events={events}
-          onOpen={setOpenId}
-          onOpenEvent={(e) => setEventDialog({ event: e, date: null })}
-          onCreateEvent={(date) => setEventDialog({ event: null, date })}
-          onCreateTask={async (date) => {
-            const res = await tasksApi.create({ title: "New task", dueDate: date, projectId: projectId ?? null });
-            load(true);
-            setOpenId(res.task.id);
-          }}
-        />
-      ) : (
-        <TaskGanttView tasks={tasks} onOpen={setOpenId} />
-      )}
+      <div className="mt-5">
+        {loading && tasks.length === 0 ? (
+          <div className="text-body text-muted-foreground py-12 text-center">Loading tasks...</div>
+        ) : view === "list" ? (
+          <TaskListView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
+        ) : view === "board" ? (
+          <TaskBoardView tasks={tasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
+        ) : view === "calendar" ? (
+          <TaskCalendarView
+            tasks={tasks}
+            events={events}
+            onOpen={setOpenId}
+            onOpenEvent={(e) => setEventDialog({ event: e, date: null })}
+            onCreateEvent={(date) => setEventDialog({ event: null, date })}
+            onCreateTask={async (date) => {
+              const res = await tasksApi.create({ title: "New task", dueDate: date, projectId: projectId ?? null });
+              load(true);
+              setOpenId(res.task.id);
+            }}
+          />
+        ) : (
+          <TaskGanttView tasks={tasks} onOpen={setOpenId} />
+        )}
+      </div>
 
       <TaskDrawer taskId={openId} onClose={() => setOpenId(null)} onChanged={() => { load(true); }} directory={directory} />
       <EventDialog

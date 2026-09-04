@@ -270,8 +270,11 @@ export default function RecruitmentTracker() {
                       }`}
                     >
                       <td className="px-3 py-2">
-                        <div className="text-label text-foreground">{c.name}</div>
-                        <div className="text-caption text-muted-foreground">{c.positionTitle} · {c.email}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-label text-foreground">{c.name}</span>
+                          <Badge variant="outline">{c.positionTitle}</Badge>
+                        </div>
+                        <div className="text-caption text-muted-foreground">{c.email}</div>
                       </td>
                       <td className="px-3 py-2 text-muted-foreground">{c.department || "-"}</td>
                       <td className="px-3 py-2"><Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"}>{c.stage}</Badge></td>
@@ -531,8 +534,10 @@ function FormsLog({ initialType = "All" }: { initialType?: string }) {
                       {label(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="text-foreground">{r.candidateName}</span>
-                      <span className="text-muted-foreground"> · {r.positionTitle}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-foreground">{r.candidateName}</span>
+                        <Badge variant="outline">{r.positionTitle}</Badge>
+                      </div>
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">{r.recipientName || r.recipientEmail}</td>
                     <td className="px-3 py-2"><Badge variant={statusVariant(r.status)}>{r.status}</Badge></td>
@@ -596,9 +601,12 @@ function CandidateDetail({
     <div className="bg-card border border-border rounded-card p-4 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-section text-foreground">{candidate.name}</div>
+          <div className="flex items-center gap-2">
+            <span className="text-section text-foreground">{candidate.name}</span>
+            <Badge variant="outline">{candidate.positionTitle}</Badge>
+          </div>
           <div className="text-caption text-muted-foreground">
-            {candidate.positionTitle}{candidate.department ? ` · ${candidate.department}` : ""} · {candidate.email}
+            {candidate.department ? `${candidate.department} · ` : ""}{candidate.email}
             {candidate.phone ? ` · ${candidate.phone}` : ""}
           </div>
         </div>

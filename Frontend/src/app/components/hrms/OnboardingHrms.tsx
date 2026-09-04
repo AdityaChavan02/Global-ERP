@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Plus, Copy, Check, ExternalLink, Eye, FileText } from "lucide-react";
+import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import OnboardingFormModal, { StoredOnboardingForm, OnboardingSubmission } from "../OnboardingFormModal";
 import ZstdDocumentLink from "../ZstdDocumentLink";
@@ -42,6 +42,39 @@ import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
 // component doesn't have) - it goes straight to the backend search, same
 // end result, one extra round-trip in the cases that would have hit cache.
 
+function StatusDot({ state, label }: { state: "done" | "pending" | "none" | "doc", label: string }) {
+  if (state === "done") {
+    return (
+      <div className="flex items-center" title={label} aria-label={label}>
+        <CheckCircle2 className="w-4 h-4 text-good" />
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+  }
+  if (state === "pending") {
+    return (
+      <div className="flex items-center" title={label} aria-label={label}>
+        <Clock className="w-4 h-4 text-warn" />
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+  }
+  if (state === "doc") {
+    return (
+      <div className="flex items-center" title={label} aria-label={label}>
+        <FileCheck2 className="w-4 h-4 text-good" />
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center" title={label} aria-label={label}>
+      <CircleDashed className="w-4 h-4 text-muted-foreground/50" />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
 export default function OnboardingHrms() {
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
   const [candidates, setCandidates] = useState<{ id: string; name: string; email: string; department: string; createdAt: string }[]>([]);
@@ -70,6 +103,9 @@ export default function OnboardingHrms() {
 
   const [reviewOpen, setReviewOpen] = useState(false);
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
+
+  const [candidateSearch, setCandidateSearch] = useState("");
+  const [loginPromptData, setLoginPromptData] = useState<{ id: string; empNo: string } | null>(null);
 
   // System Role: set before approving to also create the employee's login.
   const [approveRole, setApproveRole] = useState("");
@@ -161,7 +197,15 @@ export default function OnboardingHrms() {
     });
   }, [candidates, onboarding, esiForms, epfForms, nomForms]);
 
-  const filteredCandidateRows = useMemo(() => candidateRows, [candidateRows]);
+  const filteredCandidateRows = useMemo(() => {
+    if (!candidateSearch) return candidateRows;
+    const lower = candidateSearch.toLowerCase();
+    return candidateRows.filter(r => 
+      r.name.toLowerCase().includes(lower) || 
+      (r.email && r.email.toLowerCase().includes(lower)) || 
+      (r.department && r.department.toLowerCase().includes(lower))
+    );
+  }, [candidateRows, candidateSearch]);
 
   const handleGenerateLinks = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,18 +291,7 @@ export default function OnboardingHrms() {
     try {
       const empNo = storedForm.employeeNumber || `EMP-${Date.now()}`;
       await submitOnboardingFormToBackend(activeSubmission.id, storedForm);
-      const approveRes = await approveOnboardingForm(activeSubmission.id, empNo, {
-        systemRole: approveRole || undefined,
-        loginEmail: approveLoginEmail.trim() || undefined,
-      });
-      if (approveRes.login) {
-        setCreatedLogin(approveRes.login);
-        notify.success(`Login created for ${approveRes.login.email}.`);
-        setApproveRole("");
-        setApproveLoginEmail("");
-      }
-      await loadOnboardingData();
-      setReviewOpen(false);
+      
       try {
         const html = buildEmployeeFormHtml(storedForm);
         const pdfFile = await generatePdfFromHtml(html, 'onboarding-form.pdf');
@@ -266,13 +299,48 @@ export default function OnboardingHrms() {
         const emp = await getEmployeeByEmpNo(empNo);
         const docs = (emp as any).documents || {};
         await updateEmployee(empNo, { documents: { ...docs, onboardingPdfUrl: downloadURL } });
-        await loadOnboardingData();
         notify.success('Onboarding PDF generated and saved.');
       } catch (pdfErr) {
         console.error('Auto PDF generation failed:', pdfErr);
       }
+      
+      await loadOnboardingData();
+      const subId = activeSubmission.id;
+      setReviewOpen(false);
+      setLoginPromptData({ id: subId, empNo });
     } catch (e: any) {
       notify.error("Failed to save to master: " + e.message);
+    }
+  };
+
+  const handleLoginCreation = async () => {
+    if (!loginPromptData) return;
+    try {
+      const approveRes = await approveOnboardingForm(loginPromptData.id, loginPromptData.empNo, {
+        systemRole: approveRole || undefined,
+        loginEmail: approveLoginEmail.trim() || undefined,
+      });
+      if (approveRes.login) {
+        setCreatedLogin(approveRes.login);
+        notify.success(`Login created for ${approveRes.login.email}.`);
+      }
+      setApproveRole("");
+      setApproveLoginEmail("");
+      setLoginPromptData(null);
+      await loadOnboardingData();
+    } catch (e: any) {
+      notify.error("Failed to create login: " + e.message);
+    }
+  };
+  
+  const skipLoginCreation = async () => {
+    if (!loginPromptData) return;
+    try {
+      await approveOnboardingForm(loginPromptData.id, loginPromptData.empNo, {});
+      setLoginPromptData(null);
+      await loadOnboardingData();
+    } catch (e: any) {
+      notify.error("Failed to approve candidate: " + e.message);
     }
   };
 
@@ -467,29 +535,13 @@ export default function OnboardingHrms() {
         )}
 
         <div className="bg-card border border-border rounded-card overflow-hidden">
-          <div className="p-4 border-b border-border flex flex-wrap items-end gap-3">
-            <div className="w-full md:w-52 space-y-1">
-              <Label className="text-caption">System role (login)</Label>
-              <Select value={approveRole || "none"} onValueChange={(v) => setApproveRole(v === "none" ? "" : v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No login</SelectItem>
-                  <SelectItem value="JUNIOR">Junior</SelectItem>
-                  <SelectItem value="TEAM_LEADER">Team Leader</SelectItem>
-                  <SelectItem value="SENIOR_MANAGER">Senior Manager</SelectItem>
-                  <SelectItem value="MANAGEMENT">Management</SelectItem>
-                  <SelectItem value="HR">HR</SelectItem>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="w-full md:w-64 space-y-1">
-              <Label className="text-caption">Login email (optional)</Label>
-              <Input type="email" value={approveLoginEmail} onChange={(e) => setApproveLoginEmail(e.target.value)} placeholder="Defaults to the onboarding email" />
-            </div>
-            <p className="w-full text-caption text-muted-foreground">
-              Set a role here before you review and approve a candidate to also create their login.
-            </p>
+          <div className="p-4 border-b border-border">
+            <Input 
+              placeholder="Search candidates by name, email or department" 
+              value={candidateSearch} 
+              onChange={(e) => setCandidateSearch(e.target.value)} 
+            />
+            <div className="text-caption text-muted-foreground mt-2">{filteredCandidateRows.length} candidates</div>
           </div>
           <div className="overflow-x-auto min-w-0">
             <table className="w-full">
@@ -522,9 +574,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.submission ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.submission.status === "Saved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.submission.status === "Saved" ? "Saved to Master" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.submission.status === "Saved" ? "done" : "pending"} label={row.submission.status === "Saved" ? "Saved to Master" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => openReview(row.submission!)}
@@ -543,18 +593,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.hasEsi ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.esiForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.esiForm?.status === "Approved" ? "Checked" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.esiForm?.status === "Approved" ? "done" : "pending"} label={row.esiForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/esi-form?candidateId=${row.id}&review=true`}
@@ -595,18 +641,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.hasEpf ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.epfForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.epfForm?.status === "Approved" ? "Checked" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.epfForm?.status === "Approved" ? "done" : "pending"} label={row.epfForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/epf-form?candidateId=${row.id}&review=true`}
@@ -647,18 +689,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.hasNomination ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.nomForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.nomForm?.status === "Approved" ? "Checked" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.nomForm?.status === "Approved" ? "done" : "pending"} label={row.nomForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/nomination-form?candidateId=${row.id}&review=true`}
@@ -699,18 +737,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.submission?.form?.documents ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max bg-good-soft text-good border-good/20">
-                              Uploaded
-                            </span>
+                            <StatusDot state="doc" label="Uploaded" />
                             <div className="flex flex-col gap-1 mt-1">
                               {row.submission.form.documents.aadharUrl && (
                                 <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5">
@@ -730,9 +764,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending
-                          </span>
+                          <StatusDot state="none" label="Pending" />
                         )}
                       </td>
                     </tr>
@@ -785,6 +817,38 @@ export default function OnboardingHrms() {
           showEmployeeNumber={true}
         />
       )}
+      <Dialog open={!!loginPromptData} onOpenChange={(open) => !open && skipLoginCreation()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create an Global-ERP login for this person?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-1">
+              <Label className="text-caption">System role (login)</Label>
+              <Select value={approveRole || "none"} onValueChange={(v) => setApproveRole(v === "none" ? "" : v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No login</SelectItem>
+                  <SelectItem value="JUNIOR">Junior</SelectItem>
+                  <SelectItem value="TEAM_LEADER">Team Leader</SelectItem>
+                  <SelectItem value="SENIOR_MANAGER">Senior Manager</SelectItem>
+                  <SelectItem value="MANAGEMENT">Management</SelectItem>
+                  <SelectItem value="HR">HR</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-caption">Login email (optional)</Label>
+              <Input type="email" value={approveLoginEmail} onChange={(e) => setApproveLoginEmail(e.target.value)} placeholder="Defaults to the onboarding email" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={skipLoginCreation}>Skip</Button>
+            <Button onClick={handleLoginCreation}>Create login</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }

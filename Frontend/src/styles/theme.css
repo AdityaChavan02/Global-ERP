@@ -6,31 +6,31 @@
   /* Light palette, tuned for legibility: a soft grey canvas so white cards
      and inputs separate cleanly, borders that are actually visible, and a
      secondary text colour that clears WCAG AA on every surface. */
-  --background: #f8f8f8;
+  --background: #fdfdfd;
   --foreground: #0f1521;
-  --card: #ffffff;
+  --card: #f4f5f7;
   --card-foreground: #0f1521;
   --popover: #ffffff;
   --popover-foreground: #0f1521;
   --primary: #010073;
   --primary-foreground: #ffffff;
-  --secondary: #eceef1;
+  --secondary: #e9ebef;
   --secondary-foreground: #0f1521;
-  --muted: #f0f1f4;
-  --muted-foreground: #52596a;
+  --muted: #eceef1;
+  --muted-foreground: #586074;
   --accent: #eceef1;
   --accent-foreground: #0f1521;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   /* softer hairlines - was #ccd2dc, which read as a heavy grey rule */
-  --border: #e4e6ea;
+  --border: #e6e8ec;
   --input: #dfe2e7;
   --input-background: #ffffff;
   --ring: #010073;
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. */
-  --sidebar: #ffffff;
+  --sidebar: #fdfdfd;
   --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
@@ -39,7 +39,7 @@
   --sidebar-border: #e4e6ea;
   --sidebar-ring: #010073;
   /* Table column-header row */
-  --table-header: #f1f2f5;
+  --table-header: #eef0f4;
 }
 
 .dark {
@@ -182,26 +182,28 @@
   /* Force Light Mode for pre-login pages (Login, the external token forms).
      Mirrors the tuned :root light palette above. */
   .light {
-    --background: #f8f8f8;
+    --background: #fdfdfd;
     --foreground: #0f1521;
-    --card: #ffffff;
+    --card: #f4f5f7;
     --card-foreground: #0f1521;
     --popover: #ffffff;
     --popover-foreground: #0f1521;
-    --secondary: #eceef1;
+    --secondary: #e9ebef;
     --secondary-foreground: #0f1521;
-    --muted: #f0f1f4;
-    --muted-foreground: #52596a;
+    --muted: #eceef1;
+    --muted-foreground: #586074;
     --accent: #eceef1;
     --accent-foreground: #0f1521;
-    --border: #e4e6ea;
+    --border: #e6e8ec;
     --input: #dfe2e7;
     --input-background: #ffffff;
     color: #0f1521 !important;
   }
-  .light * {
-    border-color: #e4e6ea !important;
-  }
+  html:not(.dark) .border-gray-100,
+html:not(.dark) .border-gray-200,
+html:not(.dark) .border-gray-300 {
+  border-color: var(--border);
+}
 
   h3 {
     font-size: var(--text-lg);
