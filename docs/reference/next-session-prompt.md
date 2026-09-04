@@ -12,16 +12,19 @@ Bash tool also available.
 - Backend: Node + Express + TS + Prisma, in `rag_backend/`.
 - DB: Postgres on Supabase (prod). Deploy: Render (API) + Cloudflare Pages (web).
 - Working branch: **`main`** (the user merged everything; work directly on main).
-  ~35 commits ahead of `origin/main`, all **local and unpushed**.
+  Check `git rev-list --count origin/main..HEAD` - all commits are **local and
+  unpushed** and the push is gated on the 5 prod migrations (section 8).
 - `origin/feat/project-centric-rbac` / `origin/ui-overhaul` / `origin/aditya`
   are stale - user may delete them.
 
 Read first, in order:
 1. `docs/reference/globalerp-status-matrix.md` - the living tracker.
-2. `docs/reference/hiring-pipeline-spec.md` - the epic being built now.
-3. `docs/reference/hr-forms-audit` (the HTML in the user's files, or the
-   commits) and `docs/reference/hr-modules-plan.md`.
-4. `docs/official/RUNBOOK.md` section 5 (prod schema-change procedure).
+2. `docs/reference/frontend-performance-plan.md` + `frontend-performance-exec-prompt.md`
+   - the NEXT major epic (responsive + render perf + cinematic motion). Not started.
+3. `docs/reference/audit-2026-09-03.md` - security/robustness audit of the
+   hiring / auto-task / quick-decide work; every finding closed.
+4. `docs/reference/hiring-pipeline-spec.md` and `hr-modules-plan.md`.
+5. `docs/official/RUNBOOK.md` section 5 (prod schema-change procedure).
 
 ## 1. STANDING RULES (never break)
 
@@ -98,14 +101,18 @@ Employee rows, 4 notifications, cleans prior-run artefacts).
 ```
 cd rag_backend
 $env:DATABASE_URL="postgresql://postgres:test@localhost:55432/hrms_test"; $env:DIRECT_URL=$env:DATABASE_URL
-npx tsx prisma/seed-flow-test.ts
+npx tsx prisma/seed-flow-test.ts    # re-seed before EVERY run; the tests mutate state
 # start the backend against scratch (RLS_DATABASE_URL empty -> req.db = bypass):
-$env:PORT="5099"; $env:JWT_SECRET=((Select-String -Path .env -Pattern '^JWT_SECRET=').Line -replace '^JWT_SECRET=','' -replace '"',''); npx tsx src/server.ts
+$env:PORT="5099"; $env:JWT_SECRET="flowtestsecret"; $env:NODE_ENV="development"; npx tsx src/server.ts
 # then in another shell:
 node flow-test-hr-modules.mjs      # last: 32/32
-node flow-test-notifications.mjs   # last: 17/17
+node flow-test-notifications.mjs   # last: 18/18
 node flow-test-hiring.mjs          # last: 28/28
+node flow-test-approval-race.mjs   # last: 11/11  (C1 concurrency guard; flips
+                                    #  leave.approval.stages to HR, restores it)
 ```
+RLS trigger/policy checks run separately in psql:
+`PGPASSWORD=test psql -h localhost -p 55432 -U postgres -d hrms_test -v ON_ERROR_STOP=1 -f prisma/rls/verify_task_edit_guard.sql`  (7/7)
 There is a bash helper at
 `<scratchpad>/start-flow-server.sh` from the last session; or just set the
 env vars. Kill stale servers with PowerShell
@@ -113,7 +120,7 @@ env vars. Kill stale servers with PowerShell
 `npx prisma generate` fails with EPERM while a server holds the query-engine
 DLL - kill servers first.
 
-## 5. WHAT WAS DONE THIS SESSION (35 unpushed commits on main, `be90062..HEAD`)
+## 5. WHAT WAS DONE (all local on `main`, `be90062..HEAD`; run `git log` for the count)
 
 **Phase 1** (`343f5ee`, `026b638`): status matrix; removed 13 dead `scratch_*`.
 
@@ -154,8 +161,6 @@ DLL - kill servers first.
   polls `/reminders/imminent` and raises a native desktop `Notification`
   ("Enable desktop alerts" asks on demand).
 - `02e285f` `ReminderButton` on exit cases + candidates.
-- Inline approve/reject is "Open to approve" (deep-link) - true inline decide
-  needs a generic decide endpoint with per-type side effects; NOT built.
 
 **Hiring pipeline epic** (`6eee96f` schema, `02c3c14` backend, `5d7cbdb` frontend):
 - Schema: `Agreement` model, `User.is_ceo` + `rls.is_ceo()`, `OfferLetter`
@@ -193,83 +198,133 @@ DLL - kill servers first.
   assignee from rewriting structural fields (title / dates / project).
   flow-test-hiring now 28/28 (2 auto-task assertions).
 - `470415d` notification panel: Quick Approve / Quick Reject in the 3-dot
-  (`PATCH /notifications/:id/quick-decide`, single-call types only);
-  "Mention in chat" pre-addresses the composer; `comp_off_work_pending` /
-  `reimbursement_approval_pending` -> approvals category. `ReminderButton`
-  added to task / project / travel-claim / approval-queue rows.
+  (`PATCH /notifications/:id/quick-decide`); "Mention in chat" pre-addresses
+  the composer; `ReminderButton` on task / project / travel-claim / approval
+  rows.
 - `4358de2` `style(hrms)`: mechanical text-xs/sm+bold -> role-class sweep
   across the HR + finance screens.
+
+**Audit + fixes** (`cb718e0` `81cd08c` `d62d7c2` `52acf7a` `21515bf` `b68dddf`;
+see `docs/reference/audit-2026-09-03.md`):
+- `cb718e0` **C1**: `decideApprovalStep` now atomically claims the request
+  inside the transaction (`UPDATE ... WHERE status = PENDING AND
+  current_stage_index = ?`); a raced second decision loses -> `AlreadyDecidedError`
+  -> 409. Stops double-deducting a leave balance / comp-off credit on a
+  double-clicked Quick Approve. Plus `utils/fireAndForget.ts` (background hooks
+  can no longer crash the process on an unhandled rejection) +
+  `process.on("unhandledRejection"|"uncaughtException")` in `server.ts`.
+- `81cd08c` **H3/M2**: `AutoTasks.ensureTask` is a `prisma.task.upsert` on the
+  unique `autoSource` (no read-then-create race); `syncApprovals` catches
+  per-request and only reconciles stale tasks when the whole pass succeeded.
+- `d62d7c2` **M1/M3**: `NotificationBell.quickDecide` rolls the row back + toasts
+  on failure and guards repeat clicks; "Mention in chat" now works when the
+  target channel is already open, and `?text=` is stripped once consumed.
+- `52acf7a` **H2**: `BEFORE UPDATE` trigger `rls.tasks_restrict_assignee_edits`
+  on `tasks` - a self-added assignee (Finance / Delivery / project-grant /
+  staffed junior, none `task_manageable`) can move status/priority/order but
+  NOT rewrite title / description / project_id / parent / dates. Skipped for the
+  bypass client (no JWT claims). In `helpers.sql` + `00_helpers.sql` + the
+  pending `20260904160000_auto_tasks/RLS_apply.sql`. Verified by
+  `prisma/rls/verify_task_edit_guard.sql`.
+- `21515bf` **M4**: `services/notificationActions.ts` - a
+  `registerQuickDecider(type, fn)` registry (like `registerDailyJob`).
+  `leaveApplication.service` / `compOffWork.service` register their own decider;
+  `quickDecideNotification` is a thin dispatcher. Add a new inline-decidable
+  type = one `registerQuickDecider` line in that feature's module.
+- `b68dddf` **N1-N3/N5**: `approverRole()` drops the inert `"ADMIN"`;
+  `reimbursement_approval_pending` removed from the category map;
+  `listForEmployee` returns `quickDecidable` and the panel only shows Quick
+  Approve/Reject for those rows; `syncApprovals` uses
+  `resolveApproverCandidatesBatch` (2 queries, not N+1); `markActionTaken` is
+  best-effort so it can't 500 a committed approval.
+
+**Frontend performance plan** (`8b05231`): `docs/reference/frontend-performance-plan.md`
++ `frontend-performance-exec-prompt.md` - phased plan for the responsive /
+render-perf / cinematic-motion epic. Baseline captured, not started.
 
 **Pending prod migrations** (5 folders, additive/guarded, one bundle, RUNBOOK 5):
 `20260904120000_asset_issuance_form`, `20260904130000_notification_soft_delete`,
 `20260904140000_reminders` (+RLS_apply), `20260904150000_hiring_pipeline`
 (+RLS_apply with `rls.is_ceo()` + agreements policies),
-`20260904160000_auto_tasks` (+RLS_apply: task_assignees self-assign policies +
-the tasks structural-edit trigger).
+`20260904160000_auto_tasks` (+RLS_apply: `task_assignees` self-assign policies +
+`rls.tasks_restrict_assignee_edits` fn + trigger).
 
 ## 6. IMMEDIATE FIRST STEPS
 
-1. `git log --oneline be90062..HEAD` - confirm the 35 commits, tree clean.
-2. Run the 3 flow tests (section 4) to confirm nothing rotted. Expect
-   32 / 17 / 28 (hr-modules / notifications / hiring).
-3. Then continue PENDING WORK below.
+1. `git log --oneline be90062..HEAD` - confirm the tree is clean.
+2. Re-seed then run the 4 flow tests (section 4). Expect 32 / 18 / 28 / 11
+   (hr-modules / notifications / hiring / approval-race). Optionally the psql
+   RLS check (7/7).
+3. Then PENDING WORK below - the frontend performance epic (A) is the headline.
 
 ## 7. PENDING WORK (in order)
 
-### A. Finish the hiring-pipeline epic
-- A1. **Browser-test the whole flow** with the Chrome MCP against a local
+### A. Frontend performance / responsive / cinematic motion (THE headline epic)
+Full plan: `docs/reference/frontend-performance-plan.md`. Execution manual:
+`frontend-performance-exec-prompt.md`. User's ask: responsive down to phone
+width; all text except titles medium-small with proportionate controls +
+breathing-room padding; leaner/faster render; a data change re-renders one
+component not the app; smooth, sequenced, professional animation. Phased:
+0 measure -> 1 data layer (TanStack Query, kills the polling storms + gives
+per-key re-render) -> 2 route code-split + lazy `xlsx`/`recharts`/`jspdf` +
+memo/virtualize the big tables -> 3 type-scale + control-size tokens ->
+4 responsive pass -> 5 Framer Motion variant lib + `<Reveal>`/`<Stagger>` +
+route transitions -> 6 CI budgets. Start at Phase 0, fill the baseline numbers
+into the plan, report back before Phase 1.
+
+### B. Finish the hiring-pipeline epic
+- B1. **Browser-test the whole flow** with the Chrome MCP against a local
   frontend+backend: HR sends offer -> `/offer/:token` accept -> Onboarding
   pipeline strip -> Start onboarding -> candidate fills forms -> Approve and
   route to CEO -> log in as `flow.ceo@test.local` -> `/hrms/agreements` Sign ->
   `/agreement/:token` sign -> Register in master. Fix whatever breaks.
-- A2. **Agreement document**: the public `/agreement/:token` page shows a stub
+- B2. **Agreement document**: the public `/agreement/:token` page shows a stub
   paragraph. Build a real COMPANY employment-agreement HTML (reuse
   `OfferLetterOutput.tsx` / the `exitFormDocs.ts` doc shell) + a Download PDF
   on both the candidate page and the Agreements tab.
-- A3. **Offer letter document**: `send-offer` does not attach/generate the
+- B3. **Offer letter document**: `send-offer` does not attach/generate the
   actual offer-letter PDF. Reuse `OfferLetterForm` / `OfferLetterOutput` /
   `ctcCalculator` so the emailed offer and the `/offer/:token` page show the
   full CTC-broken-down letter, not just a summary.
-- A4. The `AgreementsHrms` "Link sent" button builds a placeholder URL
+- B4. The `AgreementsHrms` "Link sent" button builds a placeholder URL
   (`/agreement/${a.id}` not the real token) - the real link is only in the
   candidate email. Either surface `signUrl` from the `ceo-sign` response
   (store it) or add `candidateToken` to the `listAgreements` payload (HR-only).
-- A5. Auto-advance the candidate's recruitment `stage` to "Hired" and mark the
+- B5. Auto-advance the candidate's recruitment `stage` to "Hired" and mark the
   OnboardingSubmission `status` when the agreement completes + registration
   runs (right now registration is the existing `approveOnboarding`, which does
   set status Approved - verify the pipeline strip then shows "Registered").
-- A6. Consider auto-calling registration on `candidateSign` instead of the HR
+- B6. Consider auto-calling registration on `candidateSign` instead of the HR
   "Register in master" button (the user asked for automatic). Safer path:
   extract `approveOnboarding`'s Employee-create + login-create into a shared
   service and call it from `HiringPipeline.candidateSign`. The flow test would
   need the onboarding form pre-filled with enough fields. Currently deliberately
   a one-click HR step to keep the tested path intact.
 
-### B. Cross-department task coordination (matrix section 12) - DONE (`03c0962`)
-- RLS never department-scoped tasks; `task_assignees` now also allows self
-  add/remove on any visible task; the assignee directory already spans every
-  department. Remaining nicety (not required): an "Assign to me" quick button
-  and department grouping in the `TaskDrawer` picker.
+### C. Done this session (no action unless extending)
+- **Cross-department tasks** (matrix 12, `03c0962` + `52acf7a`): task RLS was
+  never department-scoped; `task_assignees` allows self add/remove on any
+  visible task; the structural-edit trigger keeps that from being an
+  escalation. Nicety left: an "Assign to me" button + department grouping in
+  the `TaskDrawer` picker.
+- **Automatic task creation** (matrix 13, `03c0962` + `81cd08c`):
+  `autoTasks.service.ts`, kinds `agreement-sign` / `approval` /
+  `interview-round`. Add a kind = a `syncX()` called from `sweep()` + the
+  event path. `assets-to-return` is the obvious next one.
+- **Inline approve/reject** (`470415d` + `21515bf` + `b68dddf`): fully wired
+  for leave + comp-off via the `notificationActions` registry. A new
+  inline-decidable type (reimbursement, ...) is one `registerQuickDecider`
+  line in that feature's module + a `CATEGORY_FOR_TYPE` entry - no controller
+  or panel change (the panel reads `quickDecidable`).
 
-### C. Automatic task creation (matrix section 13) - DONE (`03c0962`)
-- `autoTasks.service.ts`. Covered kinds: `agreement-sign`, `approval`,
-  `interview-round`. To extend later: assets-to-return, reminders-due (the
-  reminder worker already notifies, a task may be redundant). Add new kinds by
-  writing a `syncX()` + calling it from `sweep()` and the relevant event path.
-
-### D. Notifications leftovers - DONE (`470415d`)
-- Quick Approve / Quick Reject wired for leave + comp-off work. Reimbursement
-  approval is multi-step-ish; it currently falls through to "open the screen".
-  If the user wants inline reimbursement decide, add a branch to
-  `quickDecideNotification` once that decide service is a single call.
-
-### E. UI polish leftovers (user-flagged: "text too big in a lot of places")
+### D. UI polish leftovers
 - Type-scale tightening + Onboarding restyle + the HR/finance text sweep
-  (`4358de2`) are done. `OnboardingHrms` still has ~22 pre-existing `any`.
-- Block D1 (not started): standardise lucide icon sizes (`w-4` / `w-3.5` /
-  `w-5`), write `docs/reference/icon-usage.md`.
+  (`4358de2`) are done; the rest of the text/size work is folded into epic A
+  Phase 3. `OnboardingHrms` still has ~22 pre-existing `any`.
+- Block D1 (fold into epic A Phase 2/3): standardise lucide icon sizes
+  (`w-4` / `w-3.5` / `w-5`), write `docs/reference/icon-usage.md`.
 
-### F. Deferred (only if asked)
+### E. Deferred (only if asked)
 - PMG IA restructure (matrix 9.2). Design C14/C15/C16 (matrix 2.6-2.8).
 - Invoice OCR (blocked on provider + budget). ExportDashboard / Vendor /
   chat.tsx structural passes. `theme.css` `!important` dark block removal.
@@ -278,12 +333,24 @@ the tasks structural-edit trigger).
 - `git gc --prune=now` post-LFS; delete stale remote branches; prune
   Cloudflare / Render old builds (user only).
 
-## 8. WHEN READY TO SHIP
+## 8. SHIP - migrations MUST land before the push
 
-The user's call was "hold, one big batch later". When they say go:
-1. Apply the 5 migrations to prod (RUNBOOK 5: backup, apply migration.sql then
-   RLS_apply.sql for the three that have it - reminders, hiring_pipeline,
-   auto_tasks - record each `_prisma_migrations` row). Hand PowerShell paste
-   blocks.
-2. `git push origin main` (hand to the user - deploys Render + Cloudflare).
-3. `npx prisma migrate status` green before calling it done.
+Everything is committed on `main` but unpushed. **Do not `git push origin main`
+until the 5 migrations are applied to prod** - the pushed API code queries
+`reminders`, `agreements`, `Task.auto_source`, `User.is_ceo`,
+`RecruitmentFormSubmission.hr_review`, `ExitCase.interview_token`,
+`AssetAssignment.issuance_form`; against today's prod schema those endpoints
+(and the auto-task / reminder jobs) 500.
+
+Order (RUNBOOK section 5, user runs it - rule 4):
+1. `pg_dump` backup of prod.
+2. For each of the 5 folders in date order: apply `migration.sql`, then
+   `RLS_apply.sql` where present (`20260904140000_reminders`,
+   `20260904150000_hiring_pipeline`, `20260904160000_auto_tasks`), then insert
+   the `_prisma_migrations` row (checksum = `git show HEAD:<migration.sql> |
+   sha256sum`). The `20260904160000_auto_tasks` RLS_apply also creates
+   `rls.tasks_restrict_assignee_edits` + its trigger.
+3. `npx prisma migrate status` against prod -> all green.
+4. `git push origin main` (deploys Render API + Cloudflare Pages).
+5. Smoke-test: log in, open the notification panel, `/hrms/agreements`,
+   `/tasks`.
