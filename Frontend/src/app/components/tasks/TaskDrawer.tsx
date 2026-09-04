@@ -142,6 +142,10 @@ export default function TaskDrawer({
     await tasksApi.removeChecklist(id);
     setTask((t) => (t ? { ...t, checklist: t.checklist.filter((c) => c.id !== id) } : t));
   };
+  const patchItem = async (id: string, data: { assigneeId?: string | null; dueDate?: string | null; timeSeconds?: number }) => {
+    setTask((t) => (t ? { ...t, checklist: t.checklist.map((c) => (c.id === id ? { ...c, ...data } : c)) } : t));
+    await tasksApi.updateChecklist(id, data);
+  };
 
   const toggleAssignee = async (empno: string) => {
     if (!task) return;
@@ -377,7 +381,10 @@ export default function TaskDrawer({
               <span className={`text-caption tabular ${myRunning ? "text-crit" : "text-muted-foreground"}`}>
                 <Clock className="w-3.5 h-3.5 inline mr-1" />
                 <LiveDuration
-                  baseSeconds={(task.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0)}
+                  baseSeconds={
+                    (task.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0) +
+                    (task.checklist ?? []).reduce((n, c) => n + (c.timeSeconds ?? 0), 0)
+                  }
                   runningSince={myRunning?.startedAt ?? null}
                   estimateSeconds={task.timeEstimateMinutes ? task.timeEstimateMinutes * 60 : null}
                 />
@@ -398,21 +405,54 @@ export default function TaskDrawer({
             <div className="flex items-center justify-between mb-2">
               <span className="text-overline text-muted-foreground">Checklist {task.checklist.length > 0 && `· ${doneCount}/${task.checklist.length}`}</span>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {task.checklist.map((c) => (
-                <div key={c.id} className="group flex items-center gap-2.5">
+                <div key={c.id} className="group flex items-center gap-2">
                   <button
                     onClick={() => toggleChecklist(c.id, !c.done)}
                     className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center transition-colors ${c.done ? "bg-good border-good text-primary-foreground" : "border-muted-foreground/40 hover:border-primary"}`}
                   >
                     {c.done && <Check className="w-3 h-3" />}
                   </button>
-                  <span className={`text-body flex-1 ${c.done ? "line-through text-muted-foreground" : "text-foreground"}`}>{c.text}</span>
-                  <button onClick={() => removeChecklist(c.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-crit transition-opacity">
+                  <span className={`text-body flex-1 min-w-0 truncate ${c.done ? "line-through text-muted-foreground" : "text-foreground"}`}>{c.text}</span>
+                  <select
+                    value={c.assigneeId ?? ""}
+                    onChange={(e) => patchItem(c.id, { assigneeId: e.target.value || null })}
+                    className="h-6 shrink-0 w-24 text-caption bg-transparent border-0 text-muted-foreground focus:outline-none"
+                    title="Assignee"
+                  >
+                    <option value="">Unassigned</option>
+                    {directory.map((d) => <option key={d.EMPNO} value={d.EMPNO}>{d.name}</option>)}
+                  </select>
+                  <input
+                    type="date"
+                    value={c.dueDate ?? ""}
+                    onChange={(e) => patchItem(c.id, { dueDate: e.target.value || null })}
+                    className="h-6 shrink-0 w-[7.5rem] text-caption bg-transparent border-0 text-muted-foreground focus:outline-none"
+                    title="Due date"
+                  />
+                  <span className="shrink-0 inline-flex items-center gap-1 text-caption text-muted-foreground" title="Minutes tracked">
+                    <Clock className="w-3 h-3" />
+                    <input
+                      type="number"
+                      min={0}
+                      value={Math.round((c.timeSeconds ?? 0) / 60) || ""}
+                      onChange={(e) => patchItem(c.id, { timeSeconds: Math.max(0, Number(e.target.value) || 0) * 60 })}
+                      placeholder="0"
+                      className="w-10 h-6 bg-transparent border-0 text-right tabular focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <span>m</span>
+                  </span>
+                  <button onClick={() => removeChecklist(c.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-crit transition-opacity shrink-0">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}
+              {task.checklist.some((c) => (c.timeSeconds ?? 0) > 0) && (
+                <div className="text-caption text-muted-foreground pt-1 border-t border-border mt-1">
+                  Checklist time: {fmtDur(task.checklist.reduce((n, c) => n + (c.timeSeconds ?? 0), 0))}
+                </div>
+              )}
               <div className="flex items-center gap-2.5 pt-1">
                 <span className="h-4 w-4 shrink-0 rounded-full border border-dashed border-muted-foreground/40" />
                 <Input

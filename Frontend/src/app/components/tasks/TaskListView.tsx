@@ -1,9 +1,17 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, ChevronDown, Plus, Flag, ListChecks, Check } from "lucide-react";
+import { ChevronRight, ChevronDown, Plus, Flag, ListChecks, Check, Clock } from "lucide-react";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "../ui/select";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue, initials, hashColor } from "./taskMeta";
+
+const fmtDur = (s: number) => {
+  const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+};
+const taskTrackedSeconds = (t: Task) =>
+  (t.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0) +
+  (t.checklist ?? []).reduce((n, c) => n + (c.timeSeconds ?? 0), 0);
 
 /** ClickUp-style status control: the trigger is only the status icon, the
  * dropdown carries the labels. Picking one swaps just the icon. */
@@ -120,6 +128,11 @@ function Row({
           )}
           {subCount > 0 && <span className="text-muted-foreground/60 text-overline shrink-0">{subCount}</span>}
           {task._count?.comments ? <span className="text-muted-foreground/50 text-overline shrink-0">{task._count.comments}c</span> : null}
+          {task.status === "COMPLETE" && taskTrackedSeconds(task) > 0 && (
+            <span className="shrink-0 inline-flex items-center gap-0.5 text-overline text-good" title="Total time tracked">
+              <Clock className="w-3 h-3" /> {fmtDur(taskTrackedSeconds(task))}
+            </span>
+          )}
         </div>
 
         <div className="truncate text-muted-foreground">
