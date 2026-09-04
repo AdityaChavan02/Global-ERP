@@ -217,6 +217,14 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Column-header row, product-wide. A low-specificity default (0,0,3) so any
+     table that sets its own header colour / weight via a class still wins;
+     bare <thead><th> tables (there are many) pick this up automatically. */
+  table thead th {
+    background-color: var(--table-header);
+    font-weight: var(--fw-bold);
+  }
 }
 
 /* --- Motion primitives --- */

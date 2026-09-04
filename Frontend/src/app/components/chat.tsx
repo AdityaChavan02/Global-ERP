@@ -17,12 +17,9 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useTheme } from "../../theme/use-theme";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Switch from "@radix-ui/react-switch";
-import logo from "../../imports/image-1.png";
-import logoDark from "../../imports/Image-11.png";
 import OnboardingFormModal from "./OnboardingFormModal";
 import DiagramRenderer from "./DiagramRenderer";
 import TableExportMenu from "./TableExportMenu";
@@ -793,9 +790,6 @@ interface ChatProps {
 }
 
 export default function Chat({ variant = "page" }: ChatProps) {
-  const { theme } = useTheme();
-  const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [selectedDept, setSelectedDept] = useState("Department");
@@ -2633,13 +2627,10 @@ export default function Chat({ variant = "page" }: ChatProps) {
       {/* ════════ MAIN PANEL ════════ */}
       <div className="flex-1 flex flex-col min-w-0 bg-background">
         {variant === "page" && (
-        <header className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <header className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
-            <img src={isDark ? logoDark : logo} alt="Company Logo" className="h-9 w-auto" />
-            <div className="relative flex items-center px-3 py-1.5 rounded-xl">
-              <span className="text-foreground font-semibold" style={{ fontFamily: "Montserrat, sans-serif", fontSize: "1rem" }}>{departmentLabel}</span>
-            </div>
+            <span className="text-section text-foreground">{departmentLabel}</span>
           </div>
         </header>
         )}

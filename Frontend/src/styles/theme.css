@@ -28,14 +28,18 @@
   --input-background: #ffffff;
   --ring: #010073;
   --radius: 0.75rem;
+  /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
+     Finance, Design, the AI chat aside - reads as one product. */
   --sidebar: #ffffff;
   --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f3f4f6;
+  --sidebar-accent: #eceef1;
   --sidebar-accent-foreground: #0f1521;
-  --sidebar-border: #e5e7eb;
+  --sidebar-border: #e4e6ea;
   --sidebar-ring: #010073;
+  /* Table column-header row */
+  --table-header: #f1f2f5;
 }
 
 .dark {
@@ -59,14 +63,15 @@
   --input: #3a3a3a;
   --input-background: #262626;
   --ring: #3b82f6;
-  --sidebar: #0d0d0d;
+  --sidebar: #212121;
   --sidebar-foreground: #ececec;
   --sidebar-primary: #3b82f6;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #212121;
+  --sidebar-accent: #2d2d2d;
   --sidebar-accent-foreground: #ececec;
-  --sidebar-border: #2d2d2d;
+  --sidebar-border: #333333;
   --sidebar-ring: #3b82f6;
+  --table-header: #262626;
 }
 
 /* Custom enhancements */
@@ -119,6 +124,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-table-header: var(--table-header);
 }
 
 @layer base {

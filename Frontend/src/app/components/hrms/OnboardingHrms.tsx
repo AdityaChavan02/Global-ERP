@@ -48,7 +48,6 @@ export default function OnboardingHrms() {
   const [epfForms, setEpfForms] = useState<any[]>([]);
   const [nomForms, setNomForms] = useState<any[]>([]);
 
-  const [onboardingCandidateSearch, setOnboardingCandidateSearch] = useState("");
   const [onboardingPage, setOnboardingPage] = useState(0);
   const [onboardingLimit] = useState(20);
   const [onboardingTotal, setOnboardingTotal] = useState<number | null>(null);
@@ -116,7 +115,7 @@ export default function OnboardingHrms() {
         getAllEPFSubmissions(),
         getAllNominationSubmissions(),
       ]);
-      await fetchOnboardingPage(onboardingPage, onboardingLimit, onboardingCandidateSearch);
+      await fetchOnboardingPage(onboardingPage, onboardingLimit);
       if (esiRes.success) setEsiForms(esiRes.data);
       if (epfRes.success) setEpfForms(epfRes.data);
       if (nomRes.success) setNomForms(nomRes.data);
@@ -130,12 +129,7 @@ export default function OnboardingHrms() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => fetchOnboardingPage(0, onboardingLimit, onboardingCandidateSearch), 300);
-    return () => clearTimeout(t);
-  }, [onboardingCandidateSearch]);
-
-  useEffect(() => {
-    fetchOnboardingPage(onboardingPage, onboardingLimit, onboardingCandidateSearch);
+    fetchOnboardingPage(onboardingPage, onboardingLimit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboardingPage]);
 
@@ -473,11 +467,6 @@ export default function OnboardingHrms() {
 
         <div className="bg-card border border-border rounded-card overflow-hidden">
           <div className="p-4 border-b border-border flex flex-wrap items-end gap-3">
-            <div className="w-full md:w-80 space-y-1">
-              <Label className="text-caption">Search candidate ID</Label>
-              <Input value={onboardingCandidateSearch} onChange={(e) => setOnboardingCandidateSearch(e.target.value)} placeholder="Search by candidate ID" />
-            </div>
-
             <div className="w-full md:w-52 space-y-1">
               <Label className="text-caption">System role (login)</Label>
               <Select value={approveRole || "none"} onValueChange={(v) => setApproveRole(v === "none" ? "" : v)}>
@@ -504,23 +493,22 @@ export default function OnboardingHrms() {
           <div className="overflow-x-auto min-w-0">
             <table className="w-full">
               <thead>
-                <tr className="bg-muted/60 border-b border-border">
-                  {["Candidate ID", "Candidate", "Department", "Onboarding form", "ESI form 1", "EPF form 11", "Nomination (form 2)", "Documents"].map((h) => (
-                    <th key={h} className="px-4 py-2.5 text-left text-overline text-muted-foreground">{h}</th>
+                <tr className="border-b border-border">
+                  {["Candidate", "Department", "Onboarding form", "ESI form 1", "EPF form 11", "Nomination (form 2)", "Documents"].map((h) => (
+                    <th key={h} className="px-4 py-2.5 text-left text-caption font-bold text-foreground">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredCandidateRows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-12 text-center text-caption text-muted-foreground">
-                      {candidateRows.length === 0 ? "No active onboarding workflows. Use the generator above to start." : "No candidates match this ID."}
+                    <td colSpan={7} className="px-4 py-12 text-center text-caption text-muted-foreground">
+                      No active onboarding workflows. Use the generator above to start.
                     </td>
                   </tr>
                 ) : (
                   filteredCandidateRows.map((row) => (
                     <tr key={row.id} className="hover:bg-muted/40 transition-colors">
-                      <td className="px-4 py-3 text-caption text-foreground font-mono">{row.id}</td>
                       <td className="px-4 py-3">
                         <div className="text-label text-foreground">{row.name}</div>
                         <div className="text-caption text-muted-foreground mt-0.5">{row.email}</div>
@@ -843,7 +831,7 @@ function HiringPipelineStrip({ onChanged }: { onChanged: () => void }) {
           <h2 className="text-section text-foreground">Hiring pipeline</h2>
           <p className="text-caption text-muted-foreground mt-1">Candidates who accepted an offer, through to registration.</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => navigate("/hrms/agreements")}>Open Agreements</Button>
+        <Button variant="ghost" size="xs" onClick={() => navigate("/hrms/agreements")}>Open Agreements</Button>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
@@ -868,15 +856,15 @@ function HiringPipelineStrip({ onChanged }: { onChanged: () => void }) {
                   <td className="py-2"><Badge variant={m.variant}>{m.label}</Badge></td>
                   <td className="py-2 text-right">
                     {row.stage === "OfferAccepted" && (
-                      <Button size="sm" onClick={() => startOnboarding(row)} disabled={busyId === row.id}>
+                      <Button size="xs" onClick={() => startOnboarding(row)} disabled={busyId === row.id}>
                         {busyId === row.id ? "Sending." : "Start onboarding"}
                       </Button>
                     )}
                     {row.stage === "Submitted" && (
-                      <Button size="sm" variant="secondary" onClick={() => setRouteFor(row)}>Approve and route to CEO</Button>
+                      <Button size="xs" variant="secondary" onClick={() => setRouteFor(row)}>Approve and route to CEO</Button>
                     )}
                     {["HrApproved", "CeoSigned", "CandidateSigned"].includes(row.stage) && (
-                      <Button size="sm" variant="ghost" onClick={() => navigate("/hrms/agreements")}>View agreement</Button>
+                      <Button size="xs" variant="ghost" onClick={() => navigate("/hrms/agreements")}>View agreement</Button>
                     )}
                   </td>
                 </tr>

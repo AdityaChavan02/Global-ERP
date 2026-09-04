@@ -26,16 +26,13 @@ export default function CopilotPanel({ open, onClose }: { open: boolean; onClose
         </div>
       )}
       <div style={{ width }} className="h-full flex flex-col">
-        <div className="h-16 shrink-0 border-b border-border flex items-center justify-between px-4">
-          <span className="text-label text-foreground">Copilot</span>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-field hover:bg-secondary text-muted-foreground transition-colors duration-fast"
-            aria-label="Close Copilot"
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 z-10 w-8 h-8 flex items-center justify-center rounded-field hover:bg-secondary text-muted-foreground transition-colors duration-fast"
+          aria-label="Close Copilot"
+        >
+          <X size={16} />
+        </button>
         <div className="flex-1 min-h-0 flex flex-col">
           <Chat variant="panel" />
         </div>
