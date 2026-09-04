@@ -1,7 +1,6 @@
-import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useMemo, useEffect } from "react";
-import { tasksApi, Task } from "../services/tasksApi";
-import { STATUS_META, PRIORITY_META, initials, relativeDue, isOverdue } from "./tasks/taskMeta";
+import PmgProjectOverview from "./pmg/PmgProjectOverview";
+import PmgProjectDrawer from "./pmg/PmgProjectDrawer";
 import {
   Building2,
   Eye,
@@ -17,16 +16,13 @@ import {
   Filter,
   CheckCircle2,
   ListTodo,
-  ShieldAlert,
   ArrowRight,
-  Users,
   Edit2,
   Lock,
   Sparkles,
   X,
   Save,
   Shield,
-  Radio,
   BarChart3,
   Crosshair,
   TrendingUp,
@@ -36,14 +32,11 @@ import {
   RotateCcw,
   FileText,
   Presentation,
-  Clock8
 } from "lucide-react";
 import pptxgen from "pptxgenjs";
-import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import { Badge } from "./ui/badge";
 import { Textarea } from "./ui/textarea";
 import { Checkbox } from "./ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
@@ -128,10 +121,6 @@ const scopeRowsToState = (rows: DeptScope[]): ScopeState => {
   return s;
 };
 
-const isDeptInScope = (p: Pick<ProjectOverviewItem, "departmentScopes">, deptKey: string): boolean => {
-  if (!p.departmentScopes) return true; // no scope data loaded -> assume in scope
-  return p.departmentScopes.some((r) => r.department === deptKey);
-};
 
 /** The 5 department checkboxes + Mechanical band expansion. Presentation only. */
 function ScopeChecklist({ value, onChange }: { value: ScopeState; onChange: (s: ScopeState) => void }) {
@@ -239,7 +228,7 @@ const initialPremortemData: PremortemItem[] = [
   { id: "P-4", srNo: 4, projectId: "1008", projectName: "Prologis KV", riskDescription: "Monsoon Waterlogging at Drainage Outlet", potentialFailureMode: "Basement flooding during pour", severity: "Medium", mitigationPlan: "Install high-capacity dewatering pumps & temporary sump", owner: "Site Civil PM", targetDate: "2026-08-16" },
 ];
 
-type WarRoomTab = "master-deliverables" | "overview"
+type WarRoomTab = "overview"
   | "planning"
   | "scrum"
   | "www"
@@ -282,35 +271,8 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
 };
 
 export default function PMGDashboard() {
-  const [activeTab, setActiveTab] = useState<WarRoomTab>("master-deliverables");
-  
-  // PMG Tasks state
-  const [pmgTasks, setPmgTasks] = useState<Task[]>([]);
-  useEffect(() => {
-    tasksApi.list({}).then(r => setPmgTasks(r.tasks ?? [])).catch(() => {});
-  }, []);
-
-  const overdueTasks = useMemo(() => {
-    return pmgTasks.filter(t => t.dueDate && isOverdue(t) && t.status !== 'COMPLETE');
-  }, [pmgTasks]);
-
-  const thisWeekTasks = useMemo(() => {
-    const nextWeek = new Date();
-    nextWeek.setDate(nextWeek.getDate() + 7);
-    return pmgTasks.filter(t => t.dueDate && !isOverdue(t) && new Date(t.dueDate) <= nextWeek && t.status !== 'COMPLETE');
-  }, [pmgTasks]);
-
-  const dueTasksList = useMemo(() => {
-    return [...overdueTasks, ...thisWeekTasks].slice(0, 10);
-  }, [overdueTasks, thisWeekTasks]);
-
-  const unassignedCount = useMemo(() => pmgTasks.filter(t => !(t.assignees && t.assignees.length > 0)).length, [pmgTasks]);
-  const inProgressCount = useMemo(() => pmgTasks.filter(t => t.status === 'IN_PROGRESS').length, [pmgTasks]);
-  const completedCount = useMemo(() => pmgTasks.filter(t => t.status === 'COMPLETE').length, [pmgTasks]);
-
-  const latestActivity = useMemo(() => {
-    return [...pmgTasks].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()).slice(0, 5);
-  }, [pmgTasks]);
+  const [activeTab, setActiveTab] = useState<WarRoomTab>("overview");
+  const [drawerProjectId, setDrawerProjectId] = useState<string | null>(null);
 
   // Delivery Plan tab: one matrix, horizon chosen here (was 3 separate tabs).
   const [planHorizon, setPlanHorizon] = useState<"90day" | "30day" | "weekly">("90day");
@@ -518,96 +480,6 @@ export default function PMGDashboard() {
     return { totalProjectsCount, totalDrawingsBaseline, critical30DayTarget, activeTasksCount };
   }, [projects, scrumTasks]);
 
-  // ── Project Overview delivery board (derived, read-only) ──
-  // Planned = the PMG baseline on the project record; issued / overdue are
-  // counted live from the drawing register (deliverables) exactly as each
-  // department marks its rows. No new fetch: reuses projects + deliverables
-  // + premortems + wwwItems already loaded above.
-  const overviewBoard = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const isIssued = (s: string) => s === "Issued" || s === "Approved";
-    const DEPTS: { key: string; label: string; field: keyof ProjectOverviewItem }[] = [
-      { key: "Architecture", label: "Architecture", field: "architecture" },
-      { key: "Structural", label: "Structural", field: "structural" },
-      { key: "Mechanical", label: "Mechanical", field: "mechanical" },
-      { key: "Electrical", label: "Electrical", field: "electrical" },
-      { key: "PHE&FF", label: "PHE & FF", field: "pheFf" },
-    ];
-
-    const rows = projects.map((p) => {
-      const projDeliv = deliverables.filter((d) => d.projectId === p.projectId);
-      const disciplines = DEPTS.map((dep) => {
-        const all = projDeliv.filter((d) => d.department === dep.key);
-        const issued = all.filter((d) => isIssued(d.status)).length;
-        const overdue = all.filter(
-          (d) => !isIssued(d.status) && d.deadline && new Date(d.deadline) < today,
-        ).length;
-        const planned = Math.max(Number(p[dep.field]) || 0, all.length);
-        return { ...dep, planned, issued, overdue, inScope: isDeptInScope(p, dep.key) };
-      });
-      const plannedTotal = disciplines.reduce((n, d) => n + d.planned, 0) || p.totalDrawings || 0;
-      const issuedTotal = disciplines.reduce((n, d) => n + d.issued, 0);
-      const overdueTotal = disciplines.reduce((n, d) => n + d.overdue, 0);
-      const highRisk = premortems.filter((r) => r.projectId === p.projectId && r.severity === "High").length;
-      const pct = plannedTotal > 0 ? Math.round((issuedTotal / plannedTotal) * 100) : 0;
-      const health: "delayed" | "risk" | "ok" =
-        overdueTotal > 0 ? "delayed" : highRisk > 0 ? "risk" : "ok";
-      const nextDl =
-        projDeliv
-          .filter((d) => !isIssued(d.status) && d.deadline && new Date(d.deadline) >= today)
-          .map((d) => d.deadline as string)
-          .sort()[0] || null;
-      return { projectId: p.projectId, projectName: p.projectName, disciplines, plannedTotal, issuedTotal, overdueTotal, pct, health, nextDl };
-    });
-
-    const kpi = {
-      activeProjects: projects.length,
-      delayed: rows.filter((r) => r.health === "delayed").length,
-      atRisk: rows.filter((r) => r.health === "risk").length,
-      issued: rows.reduce((n, r) => n + r.issuedTotal, 0),
-      planned: rows.reduce((n, r) => n + r.plannedTotal, 0),
-      overdue: rows.reduce((n, r) => n + r.overdueTotal, 0),
-      highRisk: premortems.filter((r) => r.severity === "High").length,
-      openRisks: premortems.length,
-    };
-
-    const attention: { kind: "overdue" | "risk" | "action"; title: string; who: string; meta: string }[] = [];
-    for (const d of deliverables) {
-      if (isIssued(d.status) || !d.deadline) continue;
-      const dl = new Date(d.deadline);
-      if (isNaN(dl.getTime()) || dl >= today) continue;
-      const days = Math.round((today.getTime() - dl.getTime()) / 86400000);
-      const proj = projects.find((p) => p.projectId === d.projectId);
-      attention.push({
-        kind: "overdue",
-        title: `${d.drawingNo} ${d.description}`,
-        who: `${proj?.projectName ?? d.projectId} · ${d.department}`,
-        meta: `${days} day${days === 1 ? "" : "s"} overdue`,
-      });
-    }
-    for (const r of premortems) {
-      if (r.severity !== "High") continue;
-      const proj = projects.find((p) => p.projectId === r.projectId);
-      attention.push({
-        kind: "risk",
-        title: r.riskDescription,
-        who: `${proj?.projectName ?? r.projectId} · owner ${r.owner}`,
-        meta: r.targetDate ? `target ${r.targetDate}` : "high severity",
-      });
-    }
-    for (const w of wwwItems) {
-      if (w.status === "Completed" || !w.byWhen) continue;
-      const bw = new Date(w.byWhen);
-      if (isNaN(bw.getTime()) || bw >= today) continue;
-      const days = Math.round((today.getTime() - bw.getTime()) / 86400000);
-      attention.push({ kind: "action", title: w.what, who: `${w.projectName} · ${w.byWho}`, meta: `action ${days}d late` });
-    }
-    const rank = { overdue: 0, risk: 1, action: 2 };
-    attention.sort((a, b) => rank[a.kind] - rank[b.kind]);
-
-    return { rows, kpi, attention };
-  }, [projects, deliverables, premortems, wwwItems]);
 
   // Create Project Action (PM Only)
   const handleCreateProject = async (e: React.FormEvent) => {
@@ -1552,25 +1424,9 @@ const generatePresentation = async () => {
             <Building2 className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-page-title text-foreground">PMG Project War Room</h1>
+            <h1 className="text-page-title text-foreground">PMG Portal</h1>
             <p className="text-caption text-muted-foreground mt-0.5">Project management &amp; governance</p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={generatePresentation}
-            title="Generate Weekly PPT Presentation of Project Status"
-          >
-            <Presentation className="w-4 h-4" />
-            <span className="hidden sm:inline">Generate PPT</span>
-          </Button>
-          <Button size="sm" onClick={() => setIsCreateModalOpen(true)}>
-            <Plus className="w-4 h-4" />
-            <span>New project</span>
-          </Button>
         </div>
       </header>
 
@@ -1603,6 +1459,17 @@ const generatePresentation = async () => {
               </button>
             );
           })}
+          <span className="flex-1" />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={generatePresentation}
+            title="Generate a weekly PPT of project status"
+            className="shrink-0"
+          >
+            <Presentation className="w-4 h-4" />
+            <span className="hidden sm:inline">Generate PPT</span>
+          </Button>
         </div>
       </div>
 
@@ -1610,284 +1477,9 @@ const generatePresentation = async () => {
       <main className="flex-1 overflow-x-hidden px-4 sm:px-6 lg:px-8 py-8">
         <div className="max-w-[1600px] mx-auto space-y-6">
 
-          {/* PMG Tasks Overview Section */}
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="bg-card rounded-xl border border-border p-5 flex items-center gap-4 hover:border-orange-500/30 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0">
-                <Users className="w-6 h-6 text-orange-500" />
-              </div>
-              <div>
-                <div className="text-sm text-muted-foreground font-medium">Unassigned</div>
-                <div className="text-3xl font-bold text-foreground leading-tight">{unassignedCount}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">tasks</div>
-              </div>
-            </div>
-            <div className="bg-card rounded-xl border border-border p-5 flex items-center gap-4 hover:border-blue-500/30 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0">
-                <Clock8 className="w-6 h-6 text-blue-500" />
-              </div>
-              <div>
-                <div className="text-sm text-muted-foreground font-medium">In Progress</div>
-                <div className="text-3xl font-bold text-foreground leading-tight">{inProgressCount}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">tasks</div>
-              </div>
-            </div>
-            <div className="bg-card rounded-xl border border-border p-5 flex items-center gap-4 hover:border-emerald-500/30 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-              </div>
-              <div>
-                <div className="text-sm text-muted-foreground font-medium">Completed</div>
-                <div className="text-3xl font-bold text-foreground leading-tight">{completedCount}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">tasks</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col lg:flex-row gap-6 mb-8">
-            <div className="lg:w-[70%]">
-              <Card className="p-5 h-full flex flex-col">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-lg flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-muted-foreground" />
-                    Tasks Due This Week or Overdue
-                  </h3>
-                  <Badge variant="secondary">{dueTasksList.length} Tasks</Badge>
-                </div>
-                <div className="flex-1 overflow-y-auto min-h-[300px] pr-2 space-y-3">
-                  {dueTasksList.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-10">
-                      <CheckCircle2 className="w-10 h-10 mb-2 opacity-20" />
-                      <p>All caught up!</p>
-                    </div>
-                  ) : (
-                    dueTasksList.map(task => {
-                      const overdue = task.dueDate ? isOverdue(task) : false;
-                      const statusMeta = STATUS_META[task.status] || STATUS_META.TO_DO;
-                      const StatusIcon = statusMeta.icon;
-                      return (
-                        <div key={task.id} className="flex items-center gap-4 p-3 rounded-lg border border-border bg-background hover:border-primary/30 transition-colors">
-                          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 text-primary font-medium">
-                            {(task.assignees && task.assignees[0]?.employeeId) ? initials((task.assignees && task.assignees[0]?.employeeId)) : '?'}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-medium text-foreground truncate">{task.title}</h4>
-                            <div className="flex items-center gap-3 mt-1 text-xs">
-                              {task.dueDate && (
-                                <span className={`flex items-center gap-1 ${overdue ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
-                                  <Calendar className="w-3 h-3" />
-                                  {relativeDue(task.dueDate)?.label}
-                                </span>
-                              )}
-                              {task.priority && (
-                                <span className={`flex items-center gap-1 ${PRIORITY_META[task.priority]?.flagColor || ''}`}>
-                                  <AlertTriangle className="w-3 h-3" />
-                                  {PRIORITY_META[task.priority]?.label || task.priority}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex-shrink-0">
-                            <Badge variant="outline" className={`${statusMeta.bg} bg-background`}>
-                              <StatusIcon className="w-3 h-3 mr-1" />
-                              {statusMeta.label}
-                            </Badge>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </Card>
-            </div>
-
-            <div className="lg:w-[30%]">
-              <Card className="p-5 h-full flex flex-col">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-lg flex items-center gap-2">
-                    <Radio className="w-5 h-5 text-muted-foreground" />
-                    Latest Activity
-                  </h3>
-                </div>
-                <div className="flex-1 overflow-y-auto min-h-[300px] pr-2 space-y-4">
-                  {latestActivity.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-10">
-                      <p>No activity yet</p>
-                    </div>
-                  ) : (
-                    latestActivity.map(task => {
-                      const statusMeta = STATUS_META[task.status] || STATUS_META.TO_DO;
-                      const StatusIcon = statusMeta.icon;
-                      return (
-                        <div key={task.id} className="relative pl-6 pb-4 border-l border-border last:border-0 last:pb-0">
-                          <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full border-2 border-background bg-primary"></div>
-                          <div className="text-xs text-muted-foreground mb-1">
-                            {new Date(task.updated_at).toLocaleDateString()}
-                          </div>
-                          <div className="text-sm font-medium text-foreground line-clamp-2">
-                            {task.title}
-                          </div>
-                          <div className="flex items-center gap-2 mt-2">
-                            <StatusIcon className={`w-3.5 h-3.5 ${statusMeta.bg}`} />
-                            <span className="text-xs text-muted-foreground">{statusMeta.label}</span>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </Card>
-            </div>
-          </div>
-
-          {/* 1. PROJECT OVERVIEW */}
-          {activeTab === "master-deliverables" && (
-              <MasterDeliverablesList />
-            )}
-
-            {activeTab === "overview" && (
-            <div className="space-y-5">
-              {/* KPI row */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-card border border-border rounded-card p-4">
-                  <div className="text-overline text-muted-foreground">Active projects</div>
-                  <div className="text-metric mt-1.5 tabular">{overviewBoard.kpi.activeProjects}</div>
-                  <div className="text-caption text-muted-foreground mt-1.5">
-                    {overviewBoard.kpi.delayed} delayed, {overviewBoard.kpi.atRisk} at risk
-                  </div>
-                </div>
-                <div className="bg-card border border-border rounded-card p-4">
-                  <div className="text-overline text-muted-foreground">Drawings issued</div>
-                  <div className="text-metric mt-1.5 tabular">
-                    {overviewBoard.kpi.issued}
-                    <span className="text-body text-muted-foreground font-normal"> / {overviewBoard.kpi.planned}</span>
-                  </div>
-                  <div className="mt-1.5">
-                    <Badge variant="success">
-                      {overviewBoard.kpi.planned > 0 ? Math.round((overviewBoard.kpi.issued / overviewBoard.kpi.planned) * 100) : 0}% complete
-                    </Badge>
-                  </div>
-                </div>
-                <div className="bg-card border border-border rounded-card p-4">
-                  <div className="text-overline text-muted-foreground">Overdue drawings</div>
-                  <div className="text-metric mt-1.5 tabular">{overviewBoard.kpi.overdue}</div>
-                  <div className="mt-1.5">
-                    {overviewBoard.kpi.overdue > 0
-                      ? <Badge variant="critical">needs PMG push</Badge>
-                      : <Badge variant="secondary">all clear</Badge>}
-                  </div>
-                </div>
-                <div className="bg-card border border-border rounded-card p-4">
-                  <div className="text-overline text-muted-foreground">Open risks</div>
-                  <div className="text-metric mt-1.5 tabular">{overviewBoard.kpi.openRisks}</div>
-                  <div className="mt-1.5">
-                    {overviewBoard.kpi.highRisk > 0
-                      ? <Badge variant="warning">{overviewBoard.kpi.highRisk} high severity</Badge>
-                      : <Badge variant="secondary">none high</Badge>}
-                  </div>
-                </div>
-              </div>
-
-              {/* Needs PMG attention */}
-              {overviewBoard.attention.length > 0 && (
-                <div className="bg-card border border-border rounded-card overflow-hidden">
-                  <div className="px-4 py-3 border-b border-border flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-primary" />
-                    <span className="text-label font-semibold text-foreground">Needs PMG attention</span>
-                    <span className="text-caption text-muted-foreground">{overviewBoard.attention.length} open</span>
-                  </div>
-                  <div className="divide-y divide-border">
-                    {overviewBoard.attention.slice(0, 8).map((a, i) => {
-                      const Icon = a.kind === "overdue" ? Clock : a.kind === "risk" ? AlertTriangle : ListTodo;
-                      return (
-                        <div key={i} className="px-4 py-2.5 flex items-center gap-3">
-                          <Icon className={`w-4 h-4 shrink-0 ${a.kind === "overdue" ? "text-crit" : "text-warn"}`} />
-                          <div className="min-w-0 flex-1">
-                            <div className="text-caption text-foreground truncate">{a.title}</div>
-                            <div className="text-caption text-muted-foreground truncate">{a.who}</div>
-                          </div>
-                          <span className="text-caption text-muted-foreground whitespace-nowrap">{a.meta}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Project delivery board */}
-              <div className="space-y-3">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-label font-semibold text-foreground">Project delivery board</span>
-                  <span className="text-caption text-muted-foreground">planned vs issued, live from the register</span>
-                </div>
-                {overviewBoard.rows.map((r) => {
-                  const shades = ["bg-primary", "bg-primary/70", "bg-primary/50", "bg-primary/30", "bg-primary/20"];
-                  return (
-                    <div key={r.projectId} className="bg-card border border-border rounded-card p-4">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-caption text-primary bg-primary/10 rounded-field px-2 py-0.5">{r.projectId}</span>
-                        <span className="text-section text-foreground">{r.projectName}</span>
-                        <span className="flex-1" />
-                        <button
-                          type="button"
-                          onClick={() => openScopeEditor(r.projectId, r.projectName)}
-                          className="flex items-center gap-1 text-caption text-muted-foreground hover:text-primary transition-fast"
-                          title="Edit which departments see this project"
-                        >
-                          <Shield className="w-3.5 h-3.5" /> Scope
-                        </button>
-                        {r.health === "delayed"
-                          ? <Badge variant="critical">Delayed</Badge>
-                          : r.health === "risk"
-                            ? <Badge variant="warning">At risk</Badge>
-                            : <Badge variant="success">On track</Badge>}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-3 text-caption text-muted-foreground">
-                        <span><span className="text-foreground font-semibold tabular">{r.issuedTotal}</span> / {r.plannedTotal} issued</span>
-                        <span><span className="text-foreground font-semibold tabular">{r.pct}%</span> complete</span>
-                        <span className={r.overdueTotal > 0 ? "text-crit font-semibold" : ""}>{r.overdueTotal} overdue</span>
-                        {r.nextDl && <span>next target <span className="text-foreground font-semibold">{r.nextDl}</span></span>}
-                      </div>
-                      <div className="mt-3 h-2 rounded-full overflow-hidden flex bg-muted">
-                        {r.disciplines.map((d, idx) => (
-                          <span
-                            key={d.key}
-                            className={d.inScope ? shades[idx] : "bg-transparent"}
-                            style={{ width: `${r.plannedTotal > 0 && d.inScope ? (d.issued / r.plannedTotal) * 100 : 0}%` }}
-                          />
-                        ))}
-                      </div>
-                      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
-                        {r.disciplines.map((d, idx) =>
-                          d.inScope ? (
-                            <button
-                              key={d.key}
-                              type="button"
-                              onClick={() => setViewingDeliverables({ projectId: r.projectId, projectName: r.projectName, department: d.key, filterType: "all" })}
-                              className="flex items-center gap-1.5 text-caption text-muted-foreground hover:text-primary transition-fast"
-                              title={`View ${d.label} deliverables`}
-                            >
-                              <span className={`inline-block w-2 h-2 rounded-full ${shades[idx]}`} />
-                              {d.label} <span className="tabular text-foreground">{d.issued}/{d.planned}</span>
-                              {d.overdue > 0 && <span className="text-crit">({d.overdue})</span>}
-                            </button>
-                          ) : (
-                            <span
-                              key={d.key}
-                              className="flex items-center gap-1.5 text-caption text-muted-foreground/40 line-through"
-                              title={`${d.label} is not in scope for this project`}
-                            >
-                              <span className="inline-block w-2 h-2 rounded-full bg-muted-foreground/20" />
-                              {d.label}
-                            </span>
-                          ),
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {/* PROJECT OVERVIEW - the PMG Portal landing */}
+          {activeTab === "overview" && (
+            <PmgProjectOverview onOpenProject={setDrawerProjectId} />
           )}
 
           {/* 2. DELIVERY PLAN (90 / 30 / week, one matrix) */}
@@ -1943,7 +1535,9 @@ const generatePresentation = async () => {
                             <TableCell className="py-3 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
                             <TableCell className="py-3 px-4 font-bold text-foreground">
                               <div className="flex items-center gap-2">
-                                {row.projectName}
+                                <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
+                                  {row.projectName}
+                                </button>
                                 <ReminderButton entityType="Project" entityId={row.projectId} title={`Project: ${row.projectName}`} />
                               </div>
                             </TableCell>
@@ -2039,7 +1633,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter((t) => t.status === "TO DO" && (scrumDeptFilter === "All" || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-card p-4 rounded-card border border-border transition-colors space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
-                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
+                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
                         <span className="px-2 py-0.5 bg-muted text-foreground font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
@@ -2065,7 +1659,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-card p-4 rounded-card border border-primary/20 space-y-2.5">
                       <div className="flex items-center justify-between text-caption">
-                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
+                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
                         <span className="px-2 py-0.5 bg-primary/10 text-primary font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
@@ -2090,7 +1684,7 @@ const generatePresentation = async () => {
                   {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
                     <div key={t.id} className="bg-card p-4 rounded-card border border-good/20 space-y-2.5 opacity-90">
                       <div className="flex items-center justify-between text-caption">
-                        <span className="font-mono font-bold text-primary">{t.projectName} ({t.projectId})</span>
+                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
                         <span className="px-2 py-0.5 bg-good-soft text-good font-semibold rounded">{t.department}</span>
                       </div>
                       <p className="text-xs font-semibold line-through text-muted-foreground leading-snug">{t.task}</p>
@@ -2156,7 +1750,11 @@ const generatePresentation = async () => {
                           <TableRow key={row.id || idx} className="hover:bg-muted/50 transition-colors">
                             <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
                             <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                            <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                            <TableCell className="py-3.5 px-4 font-bold text-foreground">
+                              <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
+                                {row.projectName}
+                              </button>
+                            </TableCell>
                             <TableCell className="py-3.5 px-4 font-semibold text-foreground">{row.what}</TableCell>
                             <TableCell className="py-3.5 px-4 font-mono text-primary font-bold">{row.byWhen}</TableCell>
                             <TableCell className="py-3.5 px-4">{row.byWho}</TableCell>
@@ -2305,7 +1903,11 @@ const generatePresentation = async () => {
                         <TableRow key={row.id || idx} className="hover:bg-muted/50 transition-colors">
                           <TableCell className="py-3.5 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
                           <TableCell className="py-3.5 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
-                          <TableCell className="py-3.5 px-4 font-bold text-foreground">{row.projectName}</TableCell>
+                          <TableCell className="py-3.5 px-4 font-bold text-foreground">
+                            <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
+                              {row.projectName || row.projectId}
+                            </button>
+                          </TableCell>
                           <TableCell className="py-3.5 px-4 font-semibold text-foreground">{row.riskDescription}</TableCell>
                           <TableCell className="py-3.5 px-4 text-crit font-medium">{row.potentialFailureMode}</TableCell>
                           <TableCell className="py-3.5 px-4">
@@ -2346,7 +1948,13 @@ const generatePresentation = async () => {
         </div>
       </main>
 
-      {/* ── CREATE PROJECT MODAL ── */}
+      <PmgProjectDrawer
+        projectId={drawerProjectId}
+        onClose={() => setDrawerProjectId(null)}
+        onManageScope={openScopeEditor}
+      />
+
+      {/* ── CREATE PROJECT MODAL (moved to the Projects sidebar item; kept here for the rich scope picker) ── */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
