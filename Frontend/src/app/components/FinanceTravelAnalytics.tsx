@@ -338,7 +338,7 @@ export default function FinanceTravelAnalytics() {
         )}
       </div>
 
-      <main className="flex-1 p-6 lg:p-8 max-w-[1700px] mx-auto w-full space-y-6">
+      <main className="flex-1 px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto w-full space-y-6">
 
         <Card><CardContent className="p-0">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -419,7 +419,7 @@ export default function FinanceTravelAnalytics() {
                   <YAxis dataKey="department" type="category" width={80} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="amount" fill="var(--color-amount)" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="amount" fill="var(--color-amount)" radius={[0, 4, 4, 0]} maxBarSize={48} />
                 </BarChart>
               </ChartContainer>
 
@@ -525,8 +525,8 @@ export default function FinanceTravelAnalytics() {
                   <YAxis tick={{ fontSize: 10 }} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="actualBilling" fill="var(--color-actualBilling)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="remainingBill" fill="var(--color-remainingBill)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="actualBilling" fill="var(--color-actualBilling)" radius={[4, 4, 0, 0]} maxBarSize={48} />
+                  <Bar dataKey="remainingBill" fill="var(--color-remainingBill)" radius={[4, 4, 0, 0]} maxBarSize={48} />
                 </BarChart>
               </ChartContainer>
             )}
@@ -546,8 +546,8 @@ export default function FinanceTravelAnalytics() {
                   <YAxis tick={{ fontSize: 10 }} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="actualCollections" fill="var(--color-actualCollections)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="remainingCollect" fill="var(--color-remainingCollect)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="actualCollections" fill="var(--color-actualCollections)" radius={[4, 4, 0, 0]} maxBarSize={48} />
+                  <Bar dataKey="remainingCollect" fill="var(--color-remainingCollect)" radius={[4, 4, 0, 0]} maxBarSize={48} />
                 </BarChart>
               </ChartContainer>
             )}

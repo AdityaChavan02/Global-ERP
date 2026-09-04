@@ -376,7 +376,7 @@ export default function FinanceTravelClaims() {
         )}
       </div>
 
-      <main className="flex-1 p-6 lg:p-8 max-w-[1700px] mx-auto w-full space-y-6">
+      <main className="flex-1 px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto w-full space-y-6">
         <Card>
           <CardContent className="p-4 flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[240px]">

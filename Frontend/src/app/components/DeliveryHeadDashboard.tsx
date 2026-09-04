@@ -306,7 +306,7 @@ export default function DeliveryHeadDashboard() {
                   <YAxis domain={[0, 100]} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="progress" fill="var(--color-progress)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="progress" fill="var(--color-progress)" radius={[4, 4, 0, 0]} maxBarSize={48} />
                 </BarChart>
               </ChartContainer>
             </CardContent>

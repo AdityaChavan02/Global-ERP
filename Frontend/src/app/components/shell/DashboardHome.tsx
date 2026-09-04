@@ -94,20 +94,20 @@ export default function DashboardHome() {
 
       <MyWork />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <Card className="border-border lg:col-span-2">
           <CardContent className="pt-6">
             <div className="text-overline text-muted-foreground mb-4">Leave Balance</div>
             {chartData.length === 0 ? (
-              <div className="text-sm text-muted-foreground py-10 text-center">No leave balance data yet.</div>
+              <div className="text-caption text-muted-foreground py-10 text-center">No leave balance data yet.</div>
             ) : (
               <ChartContainer config={leaveChartConfig} className="h-[220px] w-full">
-                <BarChart data={chartData}>
+                <BarChart data={chartData} barCategoryGap="35%">
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="type" tickLine={false} axisLine={false} fontSize={12} />
-                  <YAxis tickLine={false} axisLine={false} fontSize={12} width={28} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={12} width={28} allowDecimals={false} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="available" fill="var(--color-available)" radius={4} />
+                  <Bar dataKey="available" fill="var(--color-available)" radius={[4, 4, 0, 0]} maxBarSize={56} />
                 </BarChart>
               </ChartContainer>
             )}

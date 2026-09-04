@@ -259,7 +259,7 @@ export default function ElectricalDashboard() {
 
   return (
     <div className="selection:bg-primary selection:text-primary-foreground">
-      <main className="p-6 lg:p-8">
+      <main className="px-4 sm:px-6 lg:px-8 py-8">
         <div className="max-w-[1600px] mx-auto space-y-6">
           <div>
             <h1 className="text-page-title text-foreground">Electrical Department Dashboard</h1>
@@ -311,7 +311,7 @@ export default function ElectricalDashboard() {
                           <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
                           <YAxis fontSize={12} tickLine={false} axisLine={false} />
                           <ChartTooltip content={<ChartTooltipContent />} />
-                          <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={48} />
                         </BarChart>
                       </ResponsiveContainer>
                     </ChartContainer>

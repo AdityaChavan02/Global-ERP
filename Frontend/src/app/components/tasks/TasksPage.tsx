@@ -84,7 +84,7 @@ export default function TasksPage() {
   const projectName = useMemo(() => projects.find((p) => p.projectId === projectId)?.projectName, [projects, projectId]);
 
   return (
-    <div className="flow-children p-6 lg:p-8 max-w-[1700px] mx-auto space-y-4">
+    <div className="flow-children px-4 sm:px-6 lg:px-8 py-8 max-w-[1600px] mx-auto space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-page-title text-foreground">Tasks</h1>

@@ -116,8 +116,8 @@ export default function MyDashboardHrms() {
                     <YAxis />
                     <ChartTooltip content={<ChartTooltipContent />} />
                     <ChartLegend content={<ChartLegendContent />} />
-                    <Bar dataKey="available" fill="var(--color-available)" name="Available" />
-                    <Bar dataKey="used" fill="var(--color-used)" name="Used" />
+                    <Bar dataKey="available" fill="var(--color-available)" name="Available" maxBarSize={40} />
+                    <Bar dataKey="used" fill="var(--color-used)" name="Used" maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
@@ -199,7 +199,7 @@ export default function MyDashboardHrms() {
                     <YAxis />
                     <ChartTooltip content={<ChartTooltipContent />} />
                     <ChartLegend content={<ChartLegendContent />} />
-                    <Bar dataKey="hours" fill="var(--color-hours)" name="Hours Worked" />
+                    <Bar dataKey="hours" fill="var(--color-hours)" name="Hours Worked" maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>

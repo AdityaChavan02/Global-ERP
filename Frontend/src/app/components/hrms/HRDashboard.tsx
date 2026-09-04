@@ -129,7 +129,7 @@ export default function HRDashboard() {
                       <XAxis type="number" allowDecimals={false} />
                       <YAxis dataKey="department" type="category" width={110} tick={{ fontSize: 11 }} />
                       <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="count" fill="var(--color-count)" radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="count" fill="var(--color-count)" radius={[0, 4, 4, 0]} maxBarSize={48} />
                     </BarChart>
                   </ChartContainer>
                 )}
@@ -170,7 +170,7 @@ export default function HRDashboard() {
                       <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                       <YAxis allowDecimals={false} />
                       <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} maxBarSize={48} />
                     </BarChart>
                   </ChartContainer>
                 )}

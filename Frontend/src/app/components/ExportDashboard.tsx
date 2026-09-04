@@ -585,7 +585,7 @@ export default function ExportDashboard() {
                                         <YAxis />
                                         <ChartTooltip content={<ChartTooltipContent />} />
                                         <ChartLegend content={<ChartLegendContent />} />
-                                        <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
+                                        <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} maxBarSize={48} />
                                     </BarChart>
                                 </ChartContainer>
                             </div>
