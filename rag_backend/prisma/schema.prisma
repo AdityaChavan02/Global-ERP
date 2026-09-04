@@ -2004,11 +2004,35 @@ model ExitFeedback {
 // Loosely coupled to Employee / OnboardingSubmission by id string (the same
 // pattern the other candidate-facing tables here use); no cross-table FK.
 
+// A role the company is hiring for. Recruitment is tracked per role: HR
+// opens a role, then adds candidates to it for interviews. positionTitle /
+// department on the candidate are kept denormalised (legacy + fast list
+// rendering) but the role is the source of truth once roleId is set.
+model RecruitmentRole {
+  id              String   @id @default(uuid())
+  title           String
+  department      String?
+  headcount       Int      @default(1)
+  status          String   @default("Open") // Open | On Hold | Filled | Closed
+  targetStartDate String?  @map("target_start_date")
+  notes           String?
+  createdBy       String   @map("created_by") // HR EMPNO
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  candidates RecruitmentCandidate[]
+
+  @@index([status])
+  @@map("recruitment_roles")
+}
+
 model RecruitmentCandidate {
-  id                    String   @id @default(uuid())
+  id                    String           @id @default(uuid())
   name                  String
   email                 String
   phone                 String?
+  roleId                String?          @map("role_id")
+  role                  RecruitmentRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
   positionTitle         String
   department            String?
   source                String? // Referral | Job Portal | Consultant | Walk-in | Other
@@ -2028,6 +2052,7 @@ model RecruitmentCandidate {
 
   @@index([stage])
   @@index([email])
+  @@index([roleId])
   @@map("recruitment_candidates")
 }
 

@@ -44,12 +44,105 @@ async function emailForm(opts: {
   return sendEmail({ to: opts.to, subject: `COMPANY ${opts.formLabel}`, html, department: "HR" });
 }
 
-/** GET /api/recruitment/candidates?stage=&search= */
+// ── Roles ────────────────────────────────────────────────────────────────
+const ROLE_STATUSES = ["Open", "On Hold", "Filled", "Closed"];
+const ROLE_EDITABLE = ["title", "department", "headcount", "status", "targetStartDate", "notes"] as const;
+
+/** GET /api/recruitment/roles - roles + per-role candidate + stage counts. */
+export const listRoles = async (req: AuthRequest, res: Response) => {
+  try {
+    const roles = await db(req).recruitmentRole.findMany({
+      orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+      include: { candidates: { select: { stage: true } } },
+    });
+    const shaped = roles.map((r) => {
+      const byStage: Record<string, number> = {};
+      for (const c of r.candidates) byStage[c.stage] = (byStage[c.stage] ?? 0) + 1;
+      const active = r.candidates.filter((c) => !["Hired", "Rejected", "Withdrawn"].includes(c.stage)).length;
+      const hired = r.candidates.filter((c) => c.stage === "Hired").length;
+      return {
+        id: r.id, title: r.title, department: r.department, headcount: r.headcount,
+        status: r.status, targetStartDate: r.targetStartDate, notes: r.notes,
+        createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt,
+        candidateCount: r.candidates.length, activeCount: active, hiredCount: hired, byStage,
+      };
+    });
+    return res.json({ success: true, roles: shaped });
+  } catch (error: any) {
+    console.error("[Recruitment] listRoles error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** POST /api/recruitment/roles */
+export const createRole = async (req: AuthRequest, res: Response) => {
+  try {
+    const b = req.body ?? {};
+    if (!b.title?.trim()) return res.status(400).json({ success: false, error: "title is required" });
+    if (b.status && !ROLE_STATUSES.includes(b.status)) {
+      return res.status(400).json({ success: false, error: `status must be one of ${ROLE_STATUSES.join(", ")}` });
+    }
+    const role = await db(req).recruitmentRole.create({
+      data: {
+        title: String(b.title).trim(),
+        department: b.department?.trim() || null,
+        headcount: Number.isFinite(+b.headcount) && +b.headcount > 0 ? Math.floor(+b.headcount) : 1,
+        status: b.status || "Open",
+        targetStartDate: b.targetStartDate || null,
+        notes: b.notes?.trim() || null,
+        createdBy: actor(req),
+      },
+    });
+    return res.status(201).json({ success: true, role });
+  } catch (error: any) {
+    console.error("[Recruitment] createRole error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** GET /api/recruitment/roles/:id - the role + its candidates (full detail). */
+export const getRole = async (req: AuthRequest, res: Response) => {
+  try {
+    const role = await db(req).recruitmentRole.findUnique({
+      where: { id: String(req.params.id) },
+      include: {
+        candidates: {
+          orderBy: { updatedAt: "desc" },
+          include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
+        },
+      },
+    });
+    if (!role) return res.status(404).json({ success: false, error: "Role not found" });
+    return res.json({ success: true, role });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** PATCH /api/recruitment/roles/:id */
+export const updateRole = async (req: AuthRequest, res: Response) => {
+  try {
+    const b = req.body ?? {};
+    const data: any = {};
+    for (const f of ROLE_EDITABLE) if (f in b) data[f] = f === "headcount" ? Math.max(1, Math.floor(+b[f] || 1)) : b[f];
+    if (data.status && !ROLE_STATUSES.includes(data.status)) {
+      return res.status(400).json({ success: false, error: `status must be one of ${ROLE_STATUSES.join(", ")}` });
+    }
+    const role = await db(req).recruitmentRole.update({ where: { id: String(req.params.id) }, data });
+    return res.json({ success: true, role });
+  } catch (error: any) {
+    console.error("[Recruitment] updateRole error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+/** GET /api/recruitment/candidates?stage=&search=&roleId= */
 export const listCandidates = async (req: AuthRequest, res: Response) => {
   try {
-    const { stage, search } = req.query as { stage?: string; search?: string };
+    const { stage, search, roleId } = req.query as { stage?: string; search?: string; roleId?: string };
     const where: any = {};
     if (stage && stage !== "All") where.stage = stage;
+    if (roleId) where.roleId = roleId;
     if (search?.trim()) {
       where.OR = [
         { name: { contains: search, mode: "insensitive" } },
@@ -76,16 +169,27 @@ export const listCandidates = async (req: AuthRequest, res: Response) => {
 export const createCandidate = async (req: AuthRequest, res: Response) => {
   try {
     const b = req.body ?? {};
-    if (!b.name?.trim() || !b.email?.trim() || !b.positionTitle?.trim()) {
-      return res.status(400).json({ success: false, error: "name, email and positionTitle are required" });
+    // A candidate is added to a role. positionTitle / department default from
+    // the role when not given explicitly (the role is the source of truth).
+    let role: { id: string; title: string; department: string | null } | null = null;
+    if (b.roleId) {
+      role = await db(req).recruitmentRole.findUnique({
+        where: { id: String(b.roleId) }, select: { id: true, title: true, department: true },
+      });
+      if (!role) return res.status(400).json({ success: false, error: "role not found" });
+    }
+    const positionTitle = String(b.positionTitle ?? role?.title ?? "").trim();
+    if (!b.name?.trim() || !b.email?.trim() || !positionTitle) {
+      return res.status(400).json({ success: false, error: "name, email and a role (or positionTitle) are required" });
     }
     const candidate = await db(req).recruitmentCandidate.create({
       data: {
         name: String(b.name).trim(),
         email: String(b.email).trim(),
         phone: b.phone ?? null,
-        positionTitle: String(b.positionTitle).trim(),
-        department: b.department ?? null,
+        roleId: role?.id ?? null,
+        positionTitle,
+        department: b.department ?? role?.department ?? null,
         source: b.source ?? null,
         expectedCtc: b.expectedCtc ?? null,
         notes: b.notes ?? null,
@@ -124,7 +228,7 @@ export const getCandidate = async (req: AuthRequest, res: Response) => {
   }
 };
 
-const EDITABLE = ["name", "email", "phone", "positionTitle", "department", "source", "stage", "expectedCtc", "offeredCtc", "notes"] as const;
+const EDITABLE = ["name", "email", "phone", "roleId", "positionTitle", "department", "source", "stage", "expectedCtc", "offeredCtc", "notes"] as const;
 
 /** PATCH /api/recruitment/candidates/:id */
 export const updateCandidate = async (req: AuthRequest, res: Response) => {

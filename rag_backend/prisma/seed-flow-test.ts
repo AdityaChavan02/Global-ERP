@@ -81,6 +81,7 @@ async function main() {
   await prisma.offerLetter.deleteMany({ where: { candidate_email: { contains: "@ext.test" } } });
   await prisma.onboardingSubmission.deleteMany({ where: { email: { contains: "@ext.test" } } });
   await prisma.recruitmentCandidate.deleteMany({ where: { email: { contains: "@ext.test" } } });
+  await prisma.recruitmentRole.deleteMany({ where: { title: "Electrical Engineer", department: "Electrical" } });
 
   // a spread of notifications across categories for the panel
   await prisma.notification.deleteMany({ where: { recipientEmployeeId: "EMP_FLOW_HR" } });

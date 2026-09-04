@@ -306,6 +306,8 @@ export const RULES: TableRule[] = [
   { table: "exit_cases", cluster: 2, category: "EMPLOYEE", write: "HR", raw: { select: "rls.is_hr()" },
     note: "umbrella exit record (checklist / handover / no-dues / settlement / interview); HR-only" },
   { table: "OfferLetter", cluster: 2, category: "EMPLOYEE", write: "HR", raw: { select: "rls.is_hr()" } },
+  { table: "recruitment_roles", cluster: 2, category: "EMPLOYEE", write: "HR", raw: { select: "rls.is_hr()" },
+    note: "roles the company is hiring for; recruitment is tracked per role. HR-only" },
   { table: "recruitment_candidates", cluster: 2, category: "EMPLOYEE", write: "HR", raw: { select: "rls.is_hr()" },
     note: "recruitment pipeline; HR-only. Candidates/interviewers submit the emailed forms via /api/public/recruitment-form on a bypass client, never through RLS" },
   { table: "interview_rounds", cluster: 2, category: "EMPLOYEE", write: "HR", raw: { select: "rls.is_hr()" },

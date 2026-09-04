@@ -3,6 +3,10 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment } from "../middleware/rbac";
 import { attachRlsDb } from "../middleware/rlsContext";
 import {
+  listRoles,
+  createRole,
+  getRole,
+  updateRole,
   listCandidates,
   createCandidate,
   getCandidate,
@@ -24,6 +28,10 @@ const router = Router();
 router.use(authMiddleware, requireAuth, requireHrDepartment, attachRlsDb);
 
 router.get("/stats", getRecruitmentStats);
+router.get("/roles", listRoles);
+router.post("/roles", createRole);
+router.get("/roles/:id", getRole);
+router.patch("/roles/:id", updateRole);
 router.get("/submissions", listFormSubmissions);
 router.get("/submissions/:id", getFormSubmission);
 router.patch("/submissions/:id/hr-review", saveHrReview);

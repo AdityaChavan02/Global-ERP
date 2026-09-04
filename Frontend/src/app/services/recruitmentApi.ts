@@ -32,11 +32,31 @@ export interface RecruitmentFormSubmission {
   submittedAt: string | null;
 }
 
+export type RoleStatus = "Open" | "On Hold" | "Filled" | "Closed";
+
+export interface RecruitmentRole {
+  id: string;
+  title: string;
+  department: string | null;
+  headcount: number;
+  status: RoleStatus;
+  targetStartDate: string | null;
+  notes: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  candidateCount: number;
+  activeCount: number;
+  hiredCount: number;
+  byStage: Record<string, number>;
+}
+
 export interface RecruitmentCandidate {
   id: string;
   name: string;
   email: string;
   phone: string | null;
+  roleId: string | null;
   positionTitle: string;
   department: string | null;
   source: string | null;
@@ -62,11 +82,22 @@ export interface RecruitmentStats {
 
 const j = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
 
+export interface RecruitmentRoleDetail extends Omit<RecruitmentRole, "candidateCount" | "activeCount" | "hiredCount" | "byStage"> {
+  candidates: RecruitmentCandidate[];
+}
+
 export const recruitmentApi = {
-  listCandidates: (params: { stage?: string; search?: string } = {}) => {
+  listRoles: () => request<{ success: boolean; roles: RecruitmentRole[] }>(`/recruitment/roles`),
+  getRole: (id: string) => request<{ success: boolean; role: RecruitmentRoleDetail }>(`/recruitment/roles/${id}`),
+  createRole: (body: { title: string; department?: string; headcount?: number; status?: RoleStatus; targetStartDate?: string; notes?: string }) =>
+    request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles`, j(body)),
+  updateRole: (id: string, body: Partial<Pick<RecruitmentRole, "title" | "department" | "headcount" | "status" | "targetStartDate" | "notes">>) =>
+    request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  listCandidates: (params: { stage?: string; search?: string; roleId?: string } = {}) => {
     const qs = new URLSearchParams();
     if (params.stage && params.stage !== "All") qs.set("stage", params.stage);
     if (params.search?.trim()) qs.set("search", params.search.trim());
+    if (params.roleId) qs.set("roleId", params.roleId);
     return request<{ success: boolean; candidates: RecruitmentCandidate[] }>(
       `/recruitment/candidates${qs.toString() ? `?${qs}` : ""}`,
     );
@@ -74,11 +105,11 @@ export const recruitmentApi = {
   getCandidate: (id: string) =>
     request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}`),
   createCandidate: (body: {
-    name: string; email: string; positionTitle: string;
+    name: string; email: string; roleId?: string; positionTitle?: string;
     department?: string; source?: string; phone?: string; expectedCtc?: string; notes?: string;
   }) => request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates`, j(body)),
   updateCandidate: (id: string, body: Partial<Pick<RecruitmentCandidate,
-    "name" | "email" | "phone" | "positionTitle" | "department" | "source" | "stage" | "expectedCtc" | "offeredCtc" | "notes">>) =>
+    "name" | "email" | "phone" | "roleId" | "positionTitle" | "department" | "source" | "stage" | "expectedCtc" | "offeredCtc" | "notes">>) =>
     request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}`, {
       method: "PATCH", body: JSON.stringify(body),
     }),

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import SubmissionDetailDrawer from "../recruitment/SubmissionDetailDrawer";
 import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
-import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock } from "lucide-react";
+import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, ArrowLeft, Briefcase } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -18,10 +18,17 @@ import { DEPARTMENT_NAMES } from "../../config/departments";
 import {
   recruitmentApi,
   RecruitmentCandidate,
+  RecruitmentRole,
+  RoleStatus,
   RecruitmentStats,
   CandidateStage,
   FormSubmissionLogRow,
 } from "../../services/recruitmentApi";
+
+const ROLE_STATUSES: RoleStatus[] = ["Open", "On Hold", "Filled", "Closed"];
+const ROLE_STATUS_VARIANT: Record<RoleStatus, "success" | "warning" | "secondary" | "outline"> = {
+  Open: "success", "On Hold": "warning", Filled: "secondary", Closed: "outline",
+};
 
 const STAGES: CandidateStage[] = [
   "Applied", "Screening", "Interviewing", "Offer", "Onboarding", "Hired", "Rejected", "Withdrawn",
@@ -63,6 +70,17 @@ export default function RecruitmentTracker() {
     : pathname.endsWith("/feedback")
     ? "interview_feedback"
     : "All";
+  const [params, setParams] = useSearchParams();
+  const selectedRoleId = params.get("role");
+  const setSelectedRoleId = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("role", id); else next.delete("role");
+    next.delete("c");
+    setParams(next);
+    setSelectedId(null);
+  };
+
+  const [roles, setRoles] = useState<RecruitmentRole[]>([]);
   const [candidates, setCandidates] = useState<RecruitmentCandidate[]>([]);
   const [stats, setStats] = useState<RecruitmentStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,38 +93,48 @@ export default function RecruitmentTracker() {
   const [view, setView] = useState<"pipeline" | "forms">(initialView);
 
   const [addOpen, setAddOpen] = useState(false);
+  const [newRoleOpen, setNewRoleOpen] = useState(false);
 
-  const fetchAll = useCallback((silent: boolean) => {
+  const selectedRole = roles.find((r) => r.id === selectedRoleId) ?? null;
+
+  const fetchAll = (silent: boolean) => {
     if (silent) setRefreshing(true); else setLoading(true);
     return Promise.all([
-      recruitmentApi.listCandidates({ stage: stageFilter, search }),
+      recruitmentApi.listRoles(),
+      selectedRoleId ? recruitmentApi.listCandidates({ stage: stageFilter, search, roleId: selectedRoleId }) : Promise.resolve(null),
       recruitmentApi.stats(),
     ])
-      .then(([list, st]) => {
-        if (list?.success) setCandidates(list.candidates);
+      .then(([rl, list, st]) => {
+        if (rl?.success) setRoles(rl.roles);
+        if (list?.success) setCandidates(list.candidates); else if (!selectedRoleId) setCandidates([]);
         if (st?.success) setStats(st.stats);
         setError(null);
       })
       .catch(() => setError("Could not load the recruitment pipeline."))
       .finally(() => { setLoading(false); setRefreshing(false); });
-  }, [stageFilter, search]);
+  };
 
   useEffect(() => {
     let alive = true;
-    Promise.all([recruitmentApi.listCandidates({ stage: stageFilter, search }), recruitmentApi.stats()])
-      .then(([list, st]) => {
+    Promise.all([
+      recruitmentApi.listRoles(),
+      selectedRoleId ? recruitmentApi.listCandidates({ stage: stageFilter, search, roleId: selectedRoleId }) : Promise.resolve(null),
+      recruitmentApi.stats(),
+    ])
+      .then(([rl, list, st]) => {
         if (!alive) return;
-        if (list?.success) setCandidates(list.candidates);
+        if (rl?.success) setRoles(rl.roles);
+        if (list?.success) setCandidates(list.candidates); else if (!selectedRoleId) setCandidates([]);
         if (st?.success) setStats(st.stats);
         setError(null);
       })
       .catch(() => { if (alive) setError("Could not load the recruitment pipeline."); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [stageFilter, search]);
+  }, [stageFilter, search, selectedRoleId]);
 
   /** Replace one candidate in place, no full refetch. */
-  const patchLocal = useCallback((c: RecruitmentCandidate) => {
+  const patchLocal = (c: RecruitmentCandidate) => {
     setCandidates((prev) => {
       const i = prev.findIndex((x) => x.id === c.id);
       if (i === -1) return [c, ...prev];
@@ -114,12 +142,9 @@ export default function RecruitmentTracker() {
       next[i] = c;
       return next;
     });
-  }, []);
+  };
 
-  const selected = useMemo(
-    () => candidates.find((c) => c.id === selectedId) ?? null,
-    [candidates, selectedId],
-  );
+  const selected = candidates.find((c) => c.id === selectedId) ?? null;
 
   const stat = (label: string, value: number) => (
     <div className="rounded-field border border-border bg-card px-3 py-2">
@@ -137,18 +162,25 @@ export default function RecruitmentTracker() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {stat("In pipeline", candidates.filter((c) => !["Hired", "Rejected", "Withdrawn"].includes(c.stage)).length)}
+            {stat("Open roles", roles.filter((r) => r.status === "Open").length)}
+            {stat("Candidates in play", roles.reduce((n, r) => n + r.activeCount, 0))}
             {stat("Interviews scheduled", stats?.interviewsScheduled ?? 0)}
-            {stat("Interviews conducted", stats?.interviewsConducted ?? 0)}
             {stat("Applications in", stats?.applicationsSubmitted ?? 0)}
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => fetchAll(true)} disabled={loading || refreshing}>
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </Button>
-            <Button size="sm" onClick={() => setAddOpen(true)}>
-              <Plus className="w-3.5 h-3.5" /> Add candidate
-            </Button>
+            {view === "pipeline" && !selectedRoleId && (
+              <Button size="sm" onClick={() => setNewRoleOpen(true)}>
+                <Plus className="w-3.5 h-3.5" /> New role
+              </Button>
+            )}
+            {view === "pipeline" && selectedRoleId && (
+              <Button size="sm" onClick={() => setAddOpen(true)}>
+                <Plus className="w-3.5 h-3.5" /> Add candidate
+              </Button>
+            )}
           </div>
         </div>
 
@@ -162,12 +194,28 @@ export default function RecruitmentTracker() {
                 view === v ? "bg-card text-foreground shadow-flat font-medium" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {v === "pipeline" ? "Pipeline" : "Forms log"}
+              {v === "pipeline" ? "Roles" : "Forms log"}
             </button>
           ))}
         </div>
 
-        {view === "pipeline" && (
+        {view === "pipeline" && selectedRole && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={() => setSelectedRoleId(null)} className="inline-flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="w-3.5 h-3.5" /> All roles
+            </button>
+            <span className="text-muted-foreground/50">/</span>
+            <span className="text-section text-foreground">{selectedRole.title}</span>
+            {selectedRole.department && <span className="text-caption text-muted-foreground">{selectedRole.department}</span>}
+            <Badge variant={ROLE_STATUS_VARIANT[selectedRole.status]}>{selectedRole.status}</Badge>
+            <span className="text-caption text-muted-foreground">
+              {selectedRole.hiredCount}/{selectedRole.headcount} filled
+            </span>
+            <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
+          </div>
+        )}
+
+        {view === "pipeline" && selectedRoleId && (
         <div className="flex flex-wrap items-center gap-2">
           <Select value={stageFilter} onValueChange={setStageFilter}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -179,7 +227,7 @@ export default function RecruitmentTracker() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, email or position"
+            placeholder="Search by name or email"
             className="w-72"
           />
         </div>
@@ -189,25 +237,28 @@ export default function RecruitmentTracker() {
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
         )}
 
-        {view === "forms" ? <FormsLog initialType={initialFormType} /> : (
+        {view === "forms" ? <FormsLog initialType={initialFormType} />
+        : !selectedRoleId ? (
+          <RolesTable roles={roles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
+        ) : (
         <div className="bg-card border border-border rounded-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-caption">
               <thead>
-                <tr className="bg-muted/60 text-overline text-muted-foreground">
-                  <th className="text-left font-medium px-3 py-2">Candidate</th>
-                  <th className="text-left font-medium px-3 py-2">Department</th>
-                  <th className="text-left font-medium px-3 py-2">Stage</th>
-                  <th className="text-left font-medium px-3 py-2">Rounds</th>
-                  <th className="text-left font-medium px-3 py-2">Updated</th>
+                <tr>
+                  <th className="text-left px-3 py-2">Candidate</th>
+                  <th className="text-left px-3 py-2">Department</th>
+                  <th className="text-left px-3 py-2">Stage</th>
+                  <th className="text-left px-3 py-2">Rounds</th>
+                  <th className="text-left px-3 py-2">Updated</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">Loading pipeline.</td></tr>
+                  <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">Loading candidates.</td></tr>
                 ) : candidates.length === 0 ? (
                   <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">
-                    No candidates yet. Add one, or send an interview application form.
+                    No candidates on this role yet. Add one, or send an interview application form.
                   </td></tr>
                 ) : (
                   candidates.map((c) => (
@@ -270,9 +321,149 @@ export default function RecruitmentTracker() {
       <AddCandidateDialog
         open={addOpen}
         onOpenChange={setAddOpen}
+        role={selectedRole}
         onCreated={(c) => { patchLocal(c); setSelectedId(c.id); fetchAll(true); }}
       />
+      <NewRoleDialog
+        open={newRoleOpen}
+        onOpenChange={setNewRoleOpen}
+        onCreated={(r) => { setNewRoleOpen(false); setRoles((prev) => [{ ...r, candidateCount: 0, activeCount: 0, hiredCount: 0, byStage: {} }, ...prev]); setSelectedRoleId(r.id); }}
+      />
     </PageContainer>
+  );
+}
+
+/* ── roles table ──────────────────────────────────────────────────────────── */
+
+function RolesTable({
+  roles, loading, onOpen, onNew,
+}: { roles: RecruitmentRole[]; loading: boolean; onOpen: (id: string) => void; onNew: () => void }) {
+  return (
+    <div className="bg-card border border-border rounded-card overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-caption">
+          <thead>
+            <tr>
+              <th className="text-left px-3 py-2">Role</th>
+              <th className="text-left px-3 py-2">Department</th>
+              <th className="text-left px-3 py-2">Headcount</th>
+              <th className="text-left px-3 py-2">Candidates</th>
+              <th className="text-left px-3 py-2">Status</th>
+              <th className="text-left px-3 py-2">Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading roles.</td></tr>
+            ) : roles.length === 0 ? (
+              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">
+                No roles yet. <button onClick={onNew} className="text-primary hover:underline">Open your first role</button>.
+              </td></tr>
+            ) : (
+              roles.map((r) => (
+                <tr key={r.id} onClick={() => onOpen(r.id)} className="border-t border-border cursor-pointer hover:bg-muted/40 transition-colors">
+                  <td className="px-3 py-2">
+                    <div className="inline-flex items-center gap-1.5 text-label text-foreground">
+                      <Briefcase className="w-3.5 h-3.5 text-muted-foreground" /> {r.title}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">{r.department || "-"}</td>
+                  <td className="px-3 py-2 text-muted-foreground tabular">{r.hiredCount}/{r.headcount}</td>
+                  <td className="px-3 py-2 text-muted-foreground tabular">
+                    {r.activeCount} active{r.candidateCount !== r.activeCount ? ` · ${r.candidateCount} total` : ""}
+                  </td>
+                  <td className="px-3 py-2"><Badge variant={ROLE_STATUS_VARIANT[r.status]}>{r.status}</Badge></td>
+                  <td className="px-3 py-2 text-muted-foreground tabular">{new Date(r.updatedAt).toLocaleDateString()}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function RoleStatusPicker({ role, onChanged }: { role: RecruitmentRole; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Select
+      value={role.status}
+      onValueChange={async (v) => {
+        setBusy(true);
+        try { await recruitmentApi.updateRole(role.id, { status: v as RoleStatus }); onChanged(); }
+        catch { notify.error("Could not update the role."); }
+        finally { setBusy(false); }
+      }}
+    >
+      <SelectTrigger className="h-7 w-32 text-caption" disabled={busy}><SelectValue /></SelectTrigger>
+      <SelectContent>{ROLE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+    </Select>
+  );
+}
+
+function NewRoleDialog({
+  open, onOpenChange, onCreated,
+}: { open: boolean; onOpenChange: (v: boolean) => void; onCreated: (r: RecruitmentRole) => void }) {
+  const [title, setTitle] = useState("");
+  const [department, setDepartment] = useState("");
+  const [headcount, setHeadcount] = useState("1");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!title.trim()) { notify.error("Role title is required."); return; }
+    setBusy(true);
+    try {
+      const res = await recruitmentApi.createRole({
+        title: title.trim(),
+        department: department.trim() || undefined,
+        headcount: Math.max(1, parseInt(headcount) || 1),
+        notes: notes.trim() || undefined,
+      });
+      if (!res.success) { notify.error("Could not open the role."); return; }
+      onCreated(res.role);
+      setTitle(""); setDepartment(""); setHeadcount("1"); setNotes("");
+      notify.success("Role opened.");
+    } catch {
+      notify.error("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Open a role</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label>Role title</Label>
+            <Combobox value={title} onChange={setTitle} allowCreate options={COMMON_POSITIONS}
+              placeholder="Select or type a role" searchPlaceholder="Search or type a role..." />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label>Department</Label>
+              <Combobox value={department} onChange={setDepartment} allowCreate options={DEPARTMENT_NAMES}
+                placeholder="Select or type" searchPlaceholder="Search or type..." />
+            </div>
+            <div className="space-y-1">
+              <Label>Headcount</Label>
+              <Input type="number" min={1} value={headcount} onChange={(e) => setHeadcount(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label>Notes (optional)</Label>
+            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Context for this opening" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? "Opening." : "Open role"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -669,11 +860,12 @@ function RoundCard({
 /* ── add candidate ────────────────────────────────────────────────────────── */
 
 function AddCandidateDialog({
-  open, onOpenChange, onCreated,
+  open, onOpenChange, onCreated, role,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onCreated: (c: RecruitmentCandidate) => void;
+  role: RecruitmentRole | null;
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -686,15 +878,19 @@ function AddCandidateDialog({
   const reset = () => { setName(""); setEmail(""); setPosition(""); setDepartment(""); setSource(""); setAndSend(true); };
 
   const submit = async () => {
-    if (!name.trim() || !email.trim() || !position.trim()) {
-      notify.error("Name, email and position are required.");
+    const title = role?.title ?? position.trim();
+    if (!name.trim() || !email.trim() || !title) {
+      notify.error("Name, email and a role are required.");
       return;
     }
     setBusy(true);
     try {
       const res = await recruitmentApi.createCandidate({
-        name: name.trim(), email: email.trim(), positionTitle: position.trim(),
-        department: department.trim() || undefined, source: source || undefined,
+        name: name.trim(), email: email.trim(),
+        roleId: role?.id,
+        positionTitle: role ? undefined : title,
+        department: role ? undefined : (department.trim() || undefined),
+        source: source || undefined,
       });
       if (!res.success) { notify.error("Could not add the candidate."); return; }
       if (andSend) {
@@ -720,6 +916,13 @@ function AddCandidateDialog({
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle>Add candidate</DialogTitle></DialogHeader>
         <div className="space-y-3">
+          {role && (
+            <div className="rounded-field border border-border bg-muted/40 px-3 py-2 text-caption">
+              <span className="text-muted-foreground">For role </span>
+              <span className="text-foreground font-medium">{role.title}</span>
+              {role.department && <span className="text-muted-foreground"> · {role.department}</span>}
+            </div>
+          )}
           <div className="space-y-1">
             <Label>Full name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Candidate full name" />
@@ -728,33 +931,23 @@ function AddCandidateDialog({
             <Label>Email</Label>
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="candidate@example.com" />
           </div>
+          {!role && (
+            <>
+              <div className="space-y-1">
+                <Label>Position applied for</Label>
+                <Combobox value={position} onChange={setPosition} allowCreate options={COMMON_POSITIONS}
+                  placeholder="Select or type a role" searchPlaceholder="Search or type a role..." />
+              </div>
+              <div className="space-y-1">
+                <Label>Department</Label>
+                <Combobox value={department} onChange={setDepartment} allowCreate options={DEPARTMENT_NAMES}
+                  placeholder="Select or type" searchPlaceholder="Search or type..." />
+              </div>
+            </>
+          )}
           <div className="space-y-1">
-            <Label>Position applied for</Label>
-            <Combobox
-              value={position} onChange={setPosition} allowCreate
-              options={COMMON_POSITIONS}
-              placeholder="Select or type a role"
-              searchPlaceholder="Search or type a role..."
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label>Department</Label>
-              <Combobox
-                value={department} onChange={setDepartment} allowCreate
-                options={DEPARTMENT_NAMES}
-                placeholder="Select or type"
-                searchPlaceholder="Search or type..."
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Source</Label>
-              <Combobox
-                value={source} onChange={setSource} allowCreate
-                options={SOURCES}
-                placeholder="Select or type"
-              />
-            </div>
+            <Label>Source</Label>
+            <Combobox value={source} onChange={setSource} allowCreate options={SOURCES} placeholder="Select or type" />
           </div>
           <label className="flex items-center gap-2 text-caption text-muted-foreground">
             <input type="checkbox" checked={andSend} onChange={(e) => setAndSend(e.target.checked)} />

@@ -28,11 +28,29 @@ async function main() {
   rec("logins", hr.cookie && ceo.cookie && eng.cookie);
   const api = mk(hr.cookie), ceoApi = mk(ceo.cookie), engApi = mk(eng.cookie);
 
+  // ---- ROLE ----
+  console.log("\n=== ROLE ===");
+  let r = await api("POST", "/api/recruitment/roles", { title: "Electrical Engineer", department: "Electrical", headcount: 2 });
+  const roleId = r.j?.role?.id;
+  rec("HR opens a role", r.status === 201 && !!roleId && r.j.role.status === "Open");
+
+  r = await api("GET", "/api/recruitment/roles");
+  rec("role appears in the list with zero candidates", r.status === 200 && r.j?.roles?.some((x) => x.id === roleId && x.candidateCount === 0));
+
   // ---- OFFER ----
   console.log("\n=== OFFER ===");
-  let r = await api("POST", "/api/recruitment/candidates", { name: "Nikhil Bose", email: "nikhil.bose@ext.test", positionTitle: "Electrical Engineer", department: "Electrical" });
+  r = await api("POST", "/api/recruitment/candidates", { name: "Nikhil Bose", email: "nikhil.bose@ext.test", roleId });
   const cid = r.j?.candidate?.id;
-  rec("create candidate", r.status === 201 && !!cid);
+  rec("HR adds a candidate to the role (title/dept inherited)", r.status === 201 && !!cid && r.j.candidate.roleId === roleId && r.j.candidate.positionTitle === "Electrical Engineer" && r.j.candidate.department === "Electrical");
+
+  r = await api("GET", `/api/recruitment/roles/${roleId}`);
+  rec("role detail lists its candidate", r.status === 200 && r.j?.role?.candidates?.some((c) => c.id === cid));
+
+  r = await api("GET", `/api/recruitment/candidates?roleId=${roleId}`);
+  rec("candidates filter by roleId", r.status === 200 && r.j?.candidates?.length === 1 && r.j.candidates[0].id === cid);
+
+  r = await api("PATCH", `/api/recruitment/roles/${roleId}`, { status: "On Hold" });
+  rec("HR changes the role status", r.status === 200 && r.j?.role?.status === "On Hold");
 
   r = await api("POST", `/api/hiring/candidates/${cid}/send-offer`, { annualCtc: "1500000", joiningDate: "2026-12-01", designation: "Electrical Engineer" });
   const acceptUrl = r.j?.acceptUrl;
