@@ -222,8 +222,8 @@ see `docs/reference/audit-2026-09-03.md`):
   on `tasks` - a self-added assignee (Finance / Delivery / project-grant /
   staffed junior, none `task_manageable`) can move status/priority/order but
   NOT rewrite title / description / project_id / parent / dates. Skipped for the
-  bypass client (no JWT claims). In `helpers.sql` + `00_helpers.sql` + the
-  pending `20260904160000_auto_tasks/RLS_apply.sql`. Verified by
+  bypass client (no JWT claims). In `helpers.sql` + `00_helpers.sql` +
+  `20260904160000_auto_tasks/RLS_apply.sql` (live on prod). Verified by
   `prisma/rls/verify_task_edit_guard.sql`.
 - `21515bf` **M4**: `services/notificationActions.ts` - a
   `registerQuickDecider(type, fn)` registry (like `registerDailyJob`).
@@ -241,10 +241,11 @@ see `docs/reference/audit-2026-09-03.md`):
 + `frontend-performance-exec-prompt.md` - phased plan for the responsive /
 render-perf / cinematic-motion epic. Baseline captured, not started.
 
-**Prod migrations - APPLIED 2026-09-04** (section 8): the 5 folders
-`20260904120000_asset_issuance_form` .. `20260904160000_auto_tasks` and their
+**Prod migrations - APPLIED 2026-09-04** (section 8): the 6 folders
+`20260904120000_asset_issuance_form` .. `20260904170000_job_locks` and their
 RLS_apply are live on prod; `_prisma_migrations` recorded; `migrate status`
-green. Nothing pending.
+green. Nothing pending. **The full audit (`audit-2026-09-03.md`) is closed** -
+C1/H1/H2/H3/M1-M4/N1-N7 all fixed and shipped.
 
 ## 6. IMMEDIATE FIRST STEPS
 
@@ -332,10 +333,11 @@ into the plan, report back before Phase 1.
 
 ## 8. SHIP STATUS - done 2026-09-04
 
-`be90062..a45db81` (41 commits) pushed to `origin/main`. All 5 migrations
-(`20260904120000`..`20260904160000`) + their RLS_apply applied to prod Supabase
+`be90062..b70a2ef` pushed to `origin/main`. All 6 migrations
+(`20260904120000`..`20260904170000`) + their RLS_apply applied to prod Supabase
 by hand, `_prisma_migrations` recorded, `npx prisma migrate status` -> green.
-Prod backup at `../globalerp-backups/globalerp_pre_migrate_20260904_075844.dump`.
+Prod backups under `../globalerp-backups/` (`globalerp_pre_migrate_*`,
+`globalerp_pre_job_locks_*`).
 
 Render redeploys from `main` on push (its `migrate deploy` is now a no-op); it
 sometimes stalls - if the new build is not live in ~10 min, Manual Deploy ->

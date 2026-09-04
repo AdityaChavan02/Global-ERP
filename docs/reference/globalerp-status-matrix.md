@@ -16,7 +16,7 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | # | Item | Status | Detail / what is left |
 |---|------|--------|------------------------|
 | 0.1 | Git history rewrite (LFS / filter-repo) | DONE | Every pre-rewrite commit hash is dead. |
-| 0.1a | Session work shipped to prod (2026-09-04) | DONE | 41 commits `be90062..a45db81` pushed to `origin/main`; 5 migrations (`20260904120000`..`20260904160000`) + their RLS_apply applied to prod Supabase by hand, `_prisma_migrations` recorded, `prisma migrate status` green. Prod backup: `../globalerp-backups/globalerp_pre_migrate_20260904_075844.dump`. Render redeploys from `main` (its `migrate deploy` is now a no-op); if it stalls, Manual Deploy from the dashboard. |
+| 0.1a | Session work shipped to prod (2026-09-04) | DONE | `be90062..b70a2ef` pushed to `origin/main`; **6** migrations (`20260904120000`..`20260904170000`) + RLS_apply applied to prod Supabase by hand, `_prisma_migrations` recorded, `prisma migrate status` green. Audit `docs/reference/audit-2026-09-03.md` fully closed. Prod backups under `../globalerp-backups/`. Render redeploys from `main` (its `migrate deploy` is now a no-op); if it stalls, Manual Deploy from the dashboard. |
 | 0.2 | `feat/project-centric-rbac` merged to `main` | DONE (implicitly) | The force-push put the entire branch body **plus 5 newer UI commits** onto `main`. `origin/feat/project-centric-rbac` (`fd702da`) is stale pre-rewrite history - that is why GitHub shows "nothing to compare". Nothing to merge. All future work goes straight to `main`. |
 | 0.3 | Uncatalogued UI-overhaul commits on `main` | PROD? | `3b68957` UI Overhaul (global background, ClickUp task drawer, AI Chat layout, TopNavbar sizing, PMG insights +146 L), `6dcee1e` forgot-password flow, `e29bcf2` clock icons + task-comment upload, `53741c9` PMG type fixes, `be90062` partial sidebar/appshell revert. Not in any plan doc. Touch tasks, theme, PMG, chat - want their own test pass. |
 | 0.4 | Stale remote branches | TODO (user) | `origin/aditya` (4 mo), `origin/ui-overhaul` (12 d), `origin/feat/project-centric-rbac` (superseded) can be deleted. |
@@ -292,12 +292,13 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 - **HR/finance text sweep done** (`4358de2`): ad-hoc `text-xs/sm + bold`
   swapped for typography role classes, no logic change.
 
-- **Audit + fixes done** (`cb718e0` `81cd08c` `d62d7c2` `52acf7a` `21515bf`
-  `b68dddf`): C1 approval-decision race, H1 unhandled-rejection safety, H2 task
-  structural-edit trigger, H3 idempotent auto-task upsert, M1-M4 + N1-N5. See
+- **Audit fully closed** (`cb718e0` `81cd08c` `d62d7c2` `52acf7a` `21515bf`
+  `b68dddf` `060fbf4` `b70a2ef`): C1 approval-decision race, H1
+  unhandled-rejection safety, H2 task structural-edit trigger, H3 idempotent
+  auto-task upsert + multi-instance daily-job lock, M1-M4, N1-N7. See
   `audit-2026-09-03.md`. New `flow-test-approval-race.mjs` 11/11.
 - **Shipped to prod 2026-09-04**: all of the above pushed to `origin/main` and
-  the 5 migrations below applied (see item 0.1a). `prisma migrate status` green.
+  the 6 migrations below applied (see item 0.1a). `prisma migrate status` green.
 
 ### Prod migrations - APPLIED 2026-09-04 (RUNBOOK section 5)
 
@@ -309,6 +310,8 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 5. `20260904160000_auto_tasks` - `Task.auto_source` / `auto_kind` +
    `task_assignees` self-assign policies + `rls.tasks_restrict_assignee_edits`
    trigger (`RLS_apply.sql`).
+6. `20260904170000_job_locks` - `job_locks` table (daily-batch single-run
+   guard; RLS deny-all, no erp_app grant) (`RLS_apply.sql`).
 
 ---
 
