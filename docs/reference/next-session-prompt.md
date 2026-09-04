@@ -324,10 +324,13 @@ into the plan, report back before Phase 1.
 - **Combobox rollout is phased** (`f16f624` `ui/combobox.tsx` -
   searchable + type-Enter-to-create). Applied: Add Candidate + New Role
   (title/department/source), Tasks project filter, Onboarding new-candidate
-  department, travel-claim department + expense-type (`e770fe9`). Continue
-  where it cuts clicks: PMG lead names, HR-form categorical fields, other
-  finance/export dropdowns. Skip free-text notes / names / dates / 2-3 value
-  enums (a Select is less friction there).
+  department, travel-claim department + expense-type (`e770fe9`), PMG Risk
+  Owner + WWW "BY WHO" lead pickers (`cf01be3`). Interview application /
+  feedback forms were reviewed and left as `<Select>` - marital status and
+  final recommendation are closed 3-4 value enums, no friction win.
+  Remaining candidates if it cuts clicks: other finance/export dropdowns.
+  Skip free-text notes / names / dates / 2-3 value enums (a Select is less
+  friction there).
 - Tasks + Channels got token unification + the combobox + `.flow-children`,
   not a deep redesign - more aesthetic passes welcome.
 - `OnboardingHrms` still has ~22 pre-existing `any`.
