@@ -108,7 +108,7 @@ export function ResizableDrawer({
       <div
         role="dialog"
         aria-modal="false"
-        style={{ width, boxShadow: "-24px 0 64px -24px rgba(15, 21, 33, 0.45), -2px 0 0 0 var(--border)" }}
+        style={{ width, boxShadow: "var(--shadow-drawer-left)" }}
         className={cn(
           "fixed inset-y-0 right-0 z-[200] flex flex-col bg-card border-l border-border max-w-[96vw]",
           "animate-in slide-in-from-right duration-200",

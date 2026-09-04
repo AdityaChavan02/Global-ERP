@@ -52,12 +52,18 @@
   --radius-lg: calc(var(--radius) + 0.25rem);     /* 16px  */
   --radius-pill: 999px;
 
-  /* --- Elevation: quantised. flat | raised | overlay.
-     flat = no shadow at all; a resting surface is just its 1px border
-     (clean, open, Cloudflare-style). Lift only appears on raised/overlay. --- */
-  --shadow-flat: none;
-  --shadow-raised: 0 1px 2px rgba(17, 17, 34, 0.04), 0 6px 20px -14px rgba(17, 17, 34, 0.14);
-  --shadow-overlay: 0 2px 8px rgba(17, 17, 34, 0.08), 0 24px 48px -16px rgba(17, 17, 34, 0.24);
+  /* --- Elevation: quantised. flat | raised | overlay | inset.
+     flat = a resting surface: its hairline border plus a whisper of lift so
+     cards separate from the f8f8f8 canvas without a hard edge. raised = hover
+     / interactive. overlay = menus, popovers, drawers. inset = the recessed
+     main content well. --- */
+  --shadow-flat: 0 1px 2px rgba(17, 17, 34, 0.035), 0 1px 1px rgba(17, 17, 34, 0.02);
+  --shadow-raised: 0 1px 2px rgba(17, 17, 34, 0.04), 0 4px 12px -8px rgba(17, 17, 34, 0.10);
+  --shadow-overlay: 0 2px 8px rgba(17, 17, 34, 0.07), 0 18px 40px -18px rgba(17, 17, 34, 0.18);
+  --shadow-inset: inset 0 6px 14px -10px rgba(17, 17, 34, 0.14), inset 0 1px 0 0 rgba(17, 17, 34, 0.03);
+  /* the left-edge treatment shared by every right-side drawer / panel:
+     a soft cast, not the old 24px/45% slab + 2px grey rule */
+  --shadow-drawer-left: -14px 0 36px -22px rgba(15, 21, 33, 0.28), -1px 0 0 0 var(--border);
 
   /* --- Motion --- */
   --dur-fast: 120ms;
@@ -103,9 +109,11 @@
   --warn-soft: #2b2413;
   --crit-soft: #2e1618;
 
-  --shadow-flat: none;
-  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 34px -14px rgba(0, 0, 0, 0.6);
-  --shadow-overlay: 0 2px 10px rgba(0, 0, 0, 0.5), 0 28px 56px -18px rgba(0, 0, 0, 0.7);
+  --shadow-flat: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px -14px rgba(0, 0, 0, 0.55);
+  --shadow-overlay: 0 2px 10px rgba(0, 0, 0, 0.5), 0 24px 48px -20px rgba(0, 0, 0, 0.65);
+  --shadow-inset: inset 0 6px 14px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.02);
+  --shadow-drawer-left: -14px 0 36px -22px rgba(0, 0, 0, 0.6), -1px 0 0 0 var(--border);
 
   --chart-1: #7c8cff;
   --chart-2: #5b8bff;
@@ -135,6 +143,8 @@
   --shadow-flat: var(--shadow-flat);
   --shadow-raised: var(--shadow-raised);
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-inset: var(--shadow-inset);
+  --shadow-drawer-left: var(--shadow-drawer-left);
 
   --color-chart-6: var(--chart-6);
   --color-brand-2: var(--brand-2);
@@ -217,12 +227,16 @@
 }
 
 @keyframes globalerp-rise {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes globalerp-fade {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes globalerp-settle {
+  from { opacity: 0; transform: translateY(4px) scale(0.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes globalerp-overlay-in {
   from { opacity: 0; transform: translateY(4px) scale(0.97); }
@@ -240,14 +254,34 @@
 .animate-in-rise[style*="--i"] {
   animation-delay: calc(var(--i) * 40ms);
 }
+/* Route swap: the shell stays put, the incoming screen fades in as one piece.
+   Any per-section settling is done by .flow-children inside the page. */
 .route-enter {
-  animation: globalerp-rise var(--dur-slow) var(--ease-out) both;
+  animation: globalerp-fade var(--dur-base) var(--ease-out) both;
 }
+
+/* Rendering flow: a container whose direct children settle in, in order,
+   so a screen assembles top-to-bottom instead of popping whole. Applied to
+   the page content wrapper - one shot on mount, capped so a long list does
+   not keep animating. Only transform + opacity, so it is cheap. */
+.flow-children > * {
+  animation: globalerp-settle var(--dur-base) var(--ease-out) both;
+}
+.flow-children > *:nth-child(1) { animation-delay: 0ms; }
+.flow-children > *:nth-child(2) { animation-delay: 40ms; }
+.flow-children > *:nth-child(3) { animation-delay: 80ms; }
+.flow-children > *:nth-child(4) { animation-delay: 115ms; }
+.flow-children > *:nth-child(5) { animation-delay: 145ms; }
+.flow-children > *:nth-child(6) { animation-delay: 170ms; }
+.flow-children > *:nth-child(7) { animation-delay: 190ms; }
+.flow-children > *:nth-child(n+8) { animation-delay: 205ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-in-rise,
-  .route-enter {
-    animation: globalerp-fade var(--dur-fast) linear both;
+  .route-enter,
+  .flow-children > * {
+    animation: globalerp-fade var(--dur-fast) linear both !important;
+    animation-delay: 0ms !important;
   }
   *,
   *::before,

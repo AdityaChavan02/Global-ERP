@@ -56,7 +56,7 @@ export default function GlobalSearch() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 w-full max-w-sm px-3 py-2 rounded-field border border-border bg-input-background text-body text-muted-foreground hover:border-primary/40 transition-colors"
+        className="flex items-center gap-2 w-full max-w-[28.8rem] px-3 py-2 rounded-field border border-border bg-input-background text-body text-muted-foreground shadow-flat hover:border-primary/40 hover:shadow-raised transition-[box-shadow,border-color]"
       >
         <Search size={15} />
         <span className="flex-1 text-left">Search features, employees...</span>

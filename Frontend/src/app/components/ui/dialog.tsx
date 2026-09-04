@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { XIcon } from "lucide-react";
 
 import { cn } from "./utils";
+import { useHorizontalResize } from "./useHorizontalResize";
 
 function Dialog({
   ...props
@@ -53,32 +54,60 @@ function DialogOverlay({
 
 /**
  * DialogContent renders as a right-side, non-modal-looking drawer by default:
- * no dim, deep left shadow, its own contained scroll, width sized to the
+ * no dim, soft left shadow, its own contained scroll, width sized to the
  * `max-w-*` / `w-*` the caller passes (short forms stay narrow, long forms
  * get wider). Pass `centered` for a classic centre-screen dialog
- * (EventDialog does).
+ * (EventDialog does). Pass `resizable` (drawer only) for a drag-to-widen
+ * left edge, remembered per `resizeKey`.
  */
 function DialogContent({
   className,
   children,
   centered = false,
+  resizable = false,
+  resizeKey = "globalerp.dialog.width",
+  defaultWidth = 420,
+  minWidth = 360,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & { centered?: boolean }) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  centered?: boolean;
+  resizable?: boolean;
+  resizeKey?: string;
+  defaultWidth?: number;
+  minWidth?: number;
+}) {
+  const { width, dragHandleProps } = useHorizontalResize({ storageKey: resizeKey, defaultWidth, minWidth });
+  const asDrawer = !centered;
+  const doResize = asDrawer && resizable;
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay centered={centered} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        style={centered ? undefined : { boxShadow: "-24px 0 64px -24px rgba(15, 21, 33, 0.45), -2px 0 0 0 var(--border)" }}
+        style={
+          asDrawer
+            ? { boxShadow: "var(--shadow-drawer-left)", ...(doResize ? { width } : null) }
+            : undefined
+        }
         className={cn(
           "bg-card z-50 border p-6 duration-200 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           centered
             ? "fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-card shadow-overlay data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg"
-            : "fixed inset-y-0 right-0 flex flex-col gap-4 w-[36rem] max-w-[94vw] overflow-y-auto overscroll-contain border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            : "fixed inset-y-0 right-0 flex flex-col gap-4 max-w-[96vw] overflow-y-auto overscroll-contain border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+          !centered && !doResize && "w-[36rem]",
           className,
         )}
         {...props}
       >
+        {doResize && (
+          <div
+            {...dragHandleProps}
+            className="absolute left-0 inset-y-0 z-20 w-1.5 -ml-0.5 cursor-col-resize group"
+          >
+            <div className="mx-auto h-full w-px bg-transparent transition-colors group-hover:bg-primary/40" />
+          </div>
+        )}
         {children}
         <DialogPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
           <XIcon />

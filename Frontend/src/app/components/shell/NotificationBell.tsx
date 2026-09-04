@@ -156,7 +156,13 @@ export default function NotificationBell() {
       </button>
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="w-full sm:max-w-[420px] p-0 gap-0 flex flex-col">
+        <DialogContent
+          resizable
+          resizeKey="globalerp.notif.width"
+          defaultWidth={420}
+          minWidth={360}
+          className="p-0 gap-0 flex flex-col"
+        >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h2 className="text-section text-foreground">Notifications</h2>
             <div className="flex items-center gap-3">

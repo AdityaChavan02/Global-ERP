@@ -6,7 +6,7 @@
   /* Light palette, tuned for legibility: a soft grey canvas so white cards
      and inputs separate cleanly, borders that are actually visible, and a
      secondary text colour that clears WCAG AA on every surface. */
-  --background: #f9f9f9;
+  --background: #f8f8f8;
   --foreground: #0f1521;
   --card: #ffffff;
   --card-foreground: #0f1521;
@@ -14,16 +14,17 @@
   --popover-foreground: #0f1521;
   --primary: #010073;
   --primary-foreground: #ffffff;
-  --secondary: #e9ebef;
+  --secondary: #eceef1;
   --secondary-foreground: #0f1521;
-  --muted: #eef0f3;
+  --muted: #f0f1f4;
   --muted-foreground: #52596a;
-  --accent: #e9ebef;
+  --accent: #eceef1;
   --accent-foreground: #0f1521;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #ccd2dc;
-  --input: #ccd2dc;
+  /* softer hairlines - was #ccd2dc, which read as a heavy grey rule */
+  --border: #e4e6ea;
+  --input: #dfe2e7;
   --input-background: #ffffff;
   --ring: #010073;
   --radius: 0.75rem;
@@ -175,25 +176,25 @@
   /* Force Light Mode for pre-login pages (Login, the external token forms).
      Mirrors the tuned :root light palette above. */
   .light {
-    --background: #f9f9f9;
+    --background: #f8f8f8;
     --foreground: #0f1521;
     --card: #ffffff;
     --card-foreground: #0f1521;
     --popover: #ffffff;
     --popover-foreground: #0f1521;
-    --secondary: #e9ebef;
+    --secondary: #eceef1;
     --secondary-foreground: #0f1521;
-    --muted: #eef0f3;
+    --muted: #f0f1f4;
     --muted-foreground: #52596a;
-    --accent: #e9ebef;
+    --accent: #eceef1;
     --accent-foreground: #0f1521;
-    --border: #ccd2dc;
-    --input: #ccd2dc;
+    --border: #e4e6ea;
+    --input: #dfe2e7;
     --input-background: #ffffff;
     color: #0f1521 !important;
   }
   .light * {
-    border-color: #ccd2dc !important;
+    border-color: #e4e6ea !important;
   }
 
   h3 {

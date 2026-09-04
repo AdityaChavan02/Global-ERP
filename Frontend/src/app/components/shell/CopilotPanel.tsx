@@ -1,17 +1,38 @@
 import { X } from "lucide-react";
 import Chat from "../chat";
+import { useHorizontalResize } from "../ui/useHorizontalResize";
 
 export default function CopilotPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { width, dragHandleProps } = useHorizontalResize({
+    storageKey: "globalerp.copilot.width",
+    defaultWidth: 420,
+    minWidth: 340,
+  });
+
   return (
     <div
-      className={`shrink-0 border-l border-border bg-card overflow-hidden transition-[width] duration-300 ease-in-out ${
-        open ? "w-[420px]" : "w-0"
-      }`}
+      style={{
+        width: open ? width : 0,
+        boxShadow: open ? "var(--shadow-drawer-left)" : "none",
+      }}
+      className="relative shrink-0 bg-card overflow-hidden transition-[width] duration-300 ease-out"
     >
-      <div className="w-[420px] h-full flex flex-col">
+      {open && (
+        <div
+          {...dragHandleProps}
+          className="absolute left-0 inset-y-0 z-20 w-2 cursor-col-resize group"
+        >
+          <div className="h-full w-px bg-border transition-colors group-hover:bg-primary/40" />
+        </div>
+      )}
+      <div style={{ width }} className="h-full flex flex-col">
         <div className="h-16 shrink-0 border-b border-border flex items-center justify-between px-4">
           <span className="text-label text-foreground">Copilot</span>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-field hover:bg-secondary text-muted-foreground transition-colors duration-fast" aria-label="Close Copilot">
+          <button
+            onClick={onClose}
+            className="w-8 h-8 flex items-center justify-center rounded-field hover:bg-secondary text-muted-foreground transition-colors duration-fast"
+            aria-label="Close Copilot"
+          >
             <X size={16} />
           </button>
         </div>
