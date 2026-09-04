@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Plus, Copy, Check, ExternalLink, Eye, FileText } from "lucide-react";
+import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import OnboardingFormModal, { StoredOnboardingForm, OnboardingSubmission } from "../OnboardingFormModal";
 import ZstdDocumentLink from "../ZstdDocumentLink";
@@ -41,6 +41,39 @@ import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
 // (that cache lived in AdminDashboard's "Master Emp Data" tab, which this
 // component doesn't have) - it goes straight to the backend search, same
 // end result, one extra round-trip in the cases that would have hit cache.
+
+function StatusDot({ state, label }: { state: "done" | "pending" | "none" | "doc", label: string }) {
+  if (state === "done") {
+    return (
+      <div className="flex items-center" title={label} aria-label={label}>
+        <CheckCircle2 className="w-4 h-4 text-good" />
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+  }
+  if (state === "pending") {
+    return (
+      <div className="flex items-center" title={label} aria-label={label}>
+        <Clock className="w-4 h-4 text-warn" />
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+  }
+  if (state === "doc") {
+    return (
+      <div className="flex items-center" title={label} aria-label={label}>
+        <FileCheck2 className="w-4 h-4 text-good" />
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center" title={label} aria-label={label}>
+      <CircleDashed className="w-4 h-4 text-muted-foreground/50" />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
 
 export default function OnboardingHrms() {
   const [onboarding, setOnboarding] = useState<OnboardingSubmission[]>([]);
@@ -522,9 +555,7 @@ export default function OnboardingHrms() {
                       <td className="px-4 py-3">
                         {row.submission ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.submission.status === "Saved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.submission.status === "Saved" ? "Saved to Master" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.submission.status === "Saved" ? "done" : "pending"} label={row.submission.status === "Saved" ? "Saved to Master" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => openReview(row.submission!)}
@@ -543,18 +574,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.hasEsi ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.esiForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.esiForm?.status === "Approved" ? "Checked" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.esiForm?.status === "Approved" ? "done" : "pending"} label={row.esiForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/esi-form?candidateId=${row.id}&review=true`}
@@ -595,18 +622,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.hasEpf ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.epfForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.epfForm?.status === "Approved" ? "Checked" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.epfForm?.status === "Approved" ? "done" : "pending"} label={row.epfForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/epf-form?candidateId=${row.id}&review=true`}
@@ -647,18 +670,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.hasNomination ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max ${row.nomForm?.status === "Approved" ? "bg-good-soft text-good border-good/20" : "bg-warn-soft text-warn border-warn/20"}`}>
-                              {row.nomForm?.status === "Approved" ? "Checked" : "Submitted"}
-                            </span>
+                            <StatusDot state={row.nomForm?.status === "Approved" ? "done" : "pending"} label={row.nomForm?.status === "Approved" ? "Checked" : "Submitted"} />
                             <div className="flex items-center gap-1.5">
                               <a
                                 href={`/nomination-form?candidateId=${row.id}&review=true`}
@@ -699,18 +718,14 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending Form
-                          </span>
+                          <StatusDot state="none" label="Pending Form" />
                         )}
                       </td>
 
                       <td className="px-4 py-3">
                         {row.submission?.form?.documents ? (
                           <div className="flex flex-col gap-1.5">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption font-medium border max-w-max bg-good-soft text-good border-good/20">
-                              Uploaded
-                            </span>
+                            <StatusDot state="doc" label="Uploaded" />
                             <div className="flex flex-col gap-1 mt-1">
                               {row.submission.form.documents.aadharUrl && (
                                 <ZstdDocumentLink url={row.submission.form.documents.aadharUrl} className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5">
@@ -730,9 +745,7 @@ export default function OnboardingHrms() {
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-field text-caption bg-muted text-muted-foreground border border-border">
-                            Pending
-                          </span>
+                          <StatusDot state="none" label="Pending" />
                         )}
                       </td>
                     </tr>
