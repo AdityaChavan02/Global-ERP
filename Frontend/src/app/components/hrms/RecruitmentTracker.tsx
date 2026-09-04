@@ -11,8 +11,10 @@ import { Label } from "../ui/label";
 import { Badge } from "../ui/badge";
 import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { notify } from "../ui/notify";
+import { DEPARTMENT_NAMES } from "../../config/departments";
 import {
   recruitmentApi,
   RecruitmentCandidate,
@@ -29,8 +31,13 @@ const STAGE_VARIANT: Record<string, "default" | "secondary" | "success" | "warni
   Offer: "default", Onboarding: "default", Hired: "success",
   Rejected: "critical", Withdrawn: "outline",
 };
-const SOURCES = ["Referral", "Job Portal", "Consultant", "Walk-in", "Other"];
+const SOURCES = ["Referral", "Job Portal", "Consultant", "Walk-in", "LinkedIn", "Other"];
 const MODES = ["In-person", "Video", "Phone"];
+const COMMON_POSITIONS = [
+  "Structural Engineer", "Design Engineer", "Architect", "Mechanical Engineer",
+  "Electrical Engineer", "PHE/FF Engineer", "Project Manager", "BIM Modeller",
+  "Draughtsman", "Site Engineer", "QA/QC Engineer", "HR Executive", "Accountant",
+];
 const TOTAL_ROUNDS = 3;
 
 const roundBadge = (status: string) => {
@@ -406,7 +413,7 @@ function CandidateDetail({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ReminderButton entityType="RecruitmentCandidate" entityId={candidate.id} title={`${candidate.name} - ${candidate.positionTitle}`} />
-          <Button size="sm" variant="secondary" onClick={sendApplication} disabled={busy}>
+          <Button size="xs" variant="secondary" onClick={sendApplication} disabled={busy}>
             <Send className="w-3.5 h-3.5" />
             {appSub ? "Resend application form" : "Send application form"}
           </Button>
@@ -437,14 +444,14 @@ function CandidateDetail({
             <span className="text-caption text-good font-medium inline-flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> All three rounds cleared
             </span>
-            <Button size="sm" variant="secondary" onClick={() => setOfferOpen(true)}>
+            <Button size="xs" variant="secondary" onClick={() => setOfferOpen(true)}>
               <Mail className="w-3.5 h-3.5" /> Send offer letter
             </Button>
           </>
         )}
         {(candidate.stage === "Offer" || candidate.stage === "Onboarding") && (
           <Button
-            size="sm"
+            size="xs"
             disabled={busy}
             onClick={() =>
               run(async () => {
@@ -461,7 +468,7 @@ function CandidateDetail({
           </Button>
         )}
         {candidate.onboardingCandidateId && (
-          <Badge variant="secondary">Onboarding candidate {candidate.onboardingCandidateId}</Badge>
+          <Badge variant="secondary">In onboarding</Badge>
         )}
       </div>
 
@@ -723,19 +730,30 @@ function AddCandidateDialog({
           </div>
           <div className="space-y-1">
             <Label>Position applied for</Label>
-            <Input value={position} onChange={(e) => setPosition(e.target.value)} placeholder="e.g. Structural Engineer" />
+            <Combobox
+              value={position} onChange={setPosition} allowCreate
+              options={COMMON_POSITIONS}
+              placeholder="Select or type a role"
+              searchPlaceholder="Search or type a role..."
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <Label>Department</Label>
-              <Input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="e.g. Structural" />
+              <Combobox
+                value={department} onChange={setDepartment} allowCreate
+                options={DEPARTMENT_NAMES}
+                placeholder="Select or type"
+                searchPlaceholder="Search or type..."
+              />
             </div>
             <div className="space-y-1">
               <Label>Source</Label>
-              <Select value={source} onValueChange={setSource}>
-                <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                <SelectContent>{SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-              </Select>
+              <Combobox
+                value={source} onChange={setSource} allowCreate
+                options={SOURCES}
+                placeholder="Select or type"
+              />
             </div>
           </div>
           <label className="flex items-center gap-2 text-caption text-muted-foreground">

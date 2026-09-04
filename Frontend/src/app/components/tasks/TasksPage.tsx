@@ -4,6 +4,7 @@ import { List, LayoutGrid, CalendarDays, GanttChartSquare, Plus } from "lucide-r
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Combobox } from "../ui/combobox";
 import { tasksApi, calendarApi, Task, DirectoryEmployee, CalendarEvent } from "../../services/tasksApi";
 import { projectApi } from "../../services/projectApi";
 import TaskListView from "./TaskListView";
@@ -83,7 +84,7 @@ export default function TasksPage() {
   const projectName = useMemo(() => projects.find((p) => p.projectId === projectId)?.projectName, [projects, projectId]);
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1700px] mx-auto space-y-4">
+    <div className="flow-children p-6 lg:p-8 max-w-[1700px] mx-auto space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-page-title text-foreground">Tasks</h1>
@@ -92,13 +93,14 @@ export default function TasksPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Select value={projectId ?? "__all"} onValueChange={(v) => setParam("project", v === "__all" ? null : v)}>
-            <SelectTrigger className="h-8 w-52"><SelectValue placeholder="All projects" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all">All projects (master)</SelectItem>
-              {projects.map((p) => <SelectItem key={p.projectId} value={p.projectId}>{p.projectId} · {p.projectName}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Combobox
+            value={projectId ?? ""}
+            onChange={(v) => setParam("project", v || null)}
+            options={[{ value: "", label: "All projects" }, ...projects.map((p) => ({ value: p.projectId, label: `${p.projectId} - ${p.projectName}` }))]}
+            placeholder="All projects"
+            searchPlaceholder="Search projects..."
+            className="h-8 w-56"
+          />
           <Select value={scope} onValueChange={(v) => setParam("scope", v)}>
             <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
             <SelectContent>

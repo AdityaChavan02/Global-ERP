@@ -19,6 +19,9 @@ export const departmentIdMap: Record<string, string> = {
   "dept-ai": "Artificial Intelligence",
 };
 
+/** Distinct human department names, for pickers. */
+export const DEPARTMENT_NAMES: string[] = Array.from(new Set(Object.values(departmentIdMap))).sort();
+
 export function departmentLabel(departmentId: string | null | undefined): string {
   if (!departmentId) return "Department";
   if (departmentIdMap[departmentId]) return departmentIdMap[departmentId];
