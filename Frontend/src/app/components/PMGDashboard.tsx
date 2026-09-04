@@ -48,6 +48,7 @@ import { Textarea } from "./ui/textarea";
 import { Checkbox } from "./ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Combobox } from "./ui/combobox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import coverSlideImage from "../../imports/image-19.png";
@@ -410,6 +411,25 @@ export default function PMGDashboard() {
   const [wwwByWho, setWwwByWho] = useState("");
   const [wwwStatus, setWwwStatus] = useState<"Pending" | "In Progress" | "Completed">("Pending");
   const [wwwProjectId, setWwwProjectId] = useState("1002");
+
+  // Owner / lead names recur across risk items and WWW actions - offer the
+  // known ones as a searchable list, and let HR type a new one on the fly.
+  const ownerOptions = Array.from(
+    new Set(
+      [
+        "PMG Lead",
+        "Procurement / PMG",
+        "Structural Lead",
+        "Mechanical Lead",
+        "Electrical Lead",
+        "PHE&FF Lead",
+        "BIM Lead",
+        "Site Civil PM",
+        ...premortems.map((p) => p.owner),
+        ...wwwItems.map((w) => w.byWho),
+      ].filter(Boolean),
+    ),
+  ).sort();
 
   // ── Deliverables State (For dynamic target calculations) ──
   const [deliverables, setDeliverables] = useState<any[]>([]);
@@ -2586,11 +2606,13 @@ const generatePresentation = async () => {
 
             <div className="space-y-1">
               <Label>Risk Owner</Label>
-              <Input
-                type="text"
-                placeholder="e.g. Procurement / PMG"
+              <Combobox
                 value={riskOwner}
-                onChange={(e) => setRiskOwner(e.target.value)}
+                onChange={setRiskOwner}
+                options={ownerOptions}
+                allowCreate
+                placeholder="e.g. Procurement / PMG"
+                aria-label="Risk owner"
               />
             </div>
 
@@ -2664,11 +2686,13 @@ const generatePresentation = async () => {
 
             <div className="space-y-1">
               <Label>BY WHO (Owner / Lead)</Label>
-              <Input
-                type="text"
-                placeholder="e.g. Arjun Mehta (Structural)"
+              <Combobox
                 value={wwwByWho}
-                onChange={(e) => setWwwByWho(e.target.value)}
+                onChange={setWwwByWho}
+                options={ownerOptions}
+                allowCreate
+                placeholder="e.g. Arjun Mehta (Structural)"
+                aria-label="Owner or lead"
               />
             </div>
 
