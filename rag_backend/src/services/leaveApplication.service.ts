@@ -4,6 +4,7 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
 import { createApprovalRequest, decideApprovalStep } from "./approvalWorkflow.service";
 import { NotificationService } from "./notification.service";
+import { registerQuickDecider } from "./notificationActions";
 
 /** Leave types that draw down a pooled LeaveBalance row. Comp-off uses
  * CompOffCredit instead; maternity/paternity/miscarriage are statutory
@@ -340,6 +341,16 @@ export async function decideLeaveApplication(params: {
 export async function getLeaveBalances(employeeId: string) {
     return prisma.leaveBalance.findMany({ where: { employeeId } });
 }
+
+// Inline decide from the notification panel (registry in notificationActions.ts).
+registerQuickDecider("leave_approval_pending", async (leaveApplicationId, ctx) => {
+    await decideLeaveApplication({
+        leaveApplicationId,
+        decidingEmpno: ctx.empno,
+        decidingRole: ctx.role,
+        decision: ctx.decision,
+    });
+});
 
 /**
  * Org-wide leave overview for HR/Admin (HRMS spec 5.7.6): every active

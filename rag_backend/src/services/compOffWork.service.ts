@@ -4,6 +4,7 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
 import { createApprovalRequest, decideApprovalStep } from "./approvalWorkflow.service";
 import { NotificationService } from "./notification.service";
+import { registerQuickDecider } from "./notificationActions";
 
 export class CompOffValidationError extends Error {
     constructor(message: string) {
@@ -127,3 +128,13 @@ export async function decideCompOffWorkRequest(params: {
 export async function listCompOffCredits(employeeId: string) {
     return prisma.compOffCredit.findMany({ where: { employeeId }, orderBy: { earnedDate: "desc" } });
 }
+
+// Inline decide from the notification panel (registry in notificationActions.ts).
+registerQuickDecider("comp_off_work_pending", async (creditId, ctx) => {
+    await decideCompOffWorkRequest({
+        creditId,
+        decidingEmpno: ctx.empno,
+        decidingRole: ctx.role,
+        decision: ctx.decision,
+    });
+});

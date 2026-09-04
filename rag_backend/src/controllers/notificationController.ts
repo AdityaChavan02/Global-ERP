@@ -2,8 +2,7 @@ import { Response } from "express";
 import { Role } from "@prisma/client";
 import { HrmsRequest } from "../middleware/rbac";
 import { NotificationService, NOTIFICATION_CATEGORIES, NotificationCategory, categoryForType } from "../services/notification.service";
-import { decideLeaveApplication } from "../services/leaveApplication.service";
-import { decideCompOffWorkRequest } from "../services/compOffWork.service";
+import { getQuickDecider } from "../services/notificationActions";
 import { AlreadyDecidedError } from "../services/approvalWorkflow.service";
 import prisma from "../prisma/client";
 
@@ -84,9 +83,10 @@ function approverRole(req: HrmsRequest): "EMPLOYEE" | "HR" | "ADMIN" {
     return "EMPLOYEE";
 }
 
-/** Inline approve / reject straight from the notification panel. Only the
- * approval types whose decision path is a single call are supported; anything
- * multi-step still routes the user to the owning screen. */
+/** Inline approve / reject straight from the notification panel. Dispatches to
+ * the decider the owning feature module registered for this notification type
+ * (see notificationActions.ts); anything without one routes the user to the
+ * owning screen. */
 export const quickDecideNotification = async (req: HrmsRequest, res: Response) => {
     const empno = requireOwnEmployee(req, res);
     if (!empno) return;
@@ -106,15 +106,13 @@ export const quickDecideNotification = async (req: HrmsRequest, res: Response) =
         return res.status(400).json({ success: false, message: "This notification has no linked request." });
     }
 
-    const role = approverRole(req);
+    const decide = getQuickDecider(n.type);
+    if (!decide) {
+        return res.status(422).json({ success: false, message: "Open this request in its own screen to decide it." });
+    }
+
     try {
-        if (n.type === "leave_approval_pending") {
-            await decideLeaveApplication({ leaveApplicationId: n.relatedEntityId, decidingEmpno: empno, decidingRole: role, decision });
-        } else if (n.type === "comp_off_work_pending") {
-            await decideCompOffWorkRequest({ creditId: n.relatedEntityId, decidingEmpno: empno, decidingRole: role, decision });
-        } else {
-            return res.status(422).json({ success: false, message: "Open this request in its own screen to decide it." });
-        }
+        await decide(n.relatedEntityId, { empno, role: approverRole(req), decision });
     } catch (error) {
         const message = error instanceof Error ? error.message : "Could not record the decision.";
         const status = error instanceof AlreadyDecidedError ? 409 : 400;
