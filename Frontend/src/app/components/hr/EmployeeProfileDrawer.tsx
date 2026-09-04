@@ -14,22 +14,21 @@ export function EmployeeProfileDrawer({
 }) {
   const [employee, setEmployee] = useState<HrmsEmployee | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!empNo) return;
-    setLoading(true);
+    let alive = true;
     Promise.all([
       hrmsApi.getEmployee(empNo).catch(() => null),
-      tasksApi.list().catch(() => ({ success: false, tasks: [] }))
+      tasksApi.list().catch(() => ({ success: false, tasks: [] as Task[] })),
     ]).then(([empRes, tasksRes]) => {
+      if (!alive) return;
       setEmployee(empRes);
-      if (tasksRes?.tasks) {
-        setTasks(tasksRes.tasks.filter((t: Task) => t.assignees.some((a) => a.employeeId === empNo)));
-      }
-    }).finally(() => {
+      setTasks((tasksRes?.tasks ?? []).filter((t: Task) => t.assignees.some((a) => a.employeeId === empNo)));
       setLoading(false);
     });
+    return () => { alive = false; };
   }, [empNo]);
 
   if (!empNo) return null;
@@ -130,20 +129,6 @@ export function EmployeeProfileDrawer({
             ) : (
               <p className="text-body text-muted-foreground">No tasks assigned.</p>
             )}
-          </div>
-          
-          {/* Efficiency Chart Mock */}
-          <div>
-            <h3 className="text-label font-semibold mb-3">Efficiency</h3>
-            <div className="h-32 border border-border rounded-card bg-muted/30 flex items-end px-4 pt-4 pb-2 gap-2">
-              {/* Mock Bar Chart */}
-              {[40, 70, 45, 90, 60, 85, 100].map((val, i) => (
-                <div key={i} className="flex-1 bg-primary rounded-t-sm transition-all hover:opacity-100" style={{ height: `${val}%`, opacity: 0.5 + (val/200) }} />
-              ))}
-            </div>
-            <div className="flex justify-between text-caption text-muted-foreground mt-1 px-2">
-              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
-            </div>
           </div>
         </div>
       ) : (

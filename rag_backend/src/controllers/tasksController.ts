@@ -1,21 +1,13 @@
+/**
+ * Light, non-destructive normalisation of a task title / description:
+ * trims and collapses runs of whitespace. Deliberately does NOT change
+ * casing or punctuation - "fix API.updateUser" must stay as typed. If the
+ * product later wants true grammar correction, wire it as an explicit,
+ * reviewable step, not a silent rewrite on every write.
+ */
 export function formatTaskText(text: string | null | undefined): string {
   if (!text) return "";
-  
-  // Basic capitalization of first letter of sentence and spacing after period
-  let formatted = text
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/\s+\./g, ".")
-    .replace(/\.([a-zA-Z])/g, ". $1");
-
-  if (formatted.length > 0) {
-    formatted = formatted.charAt(0).toUpperCase() + formatted.slice(1);
-  }
-
-  // Capitalize after periods
-  formatted = formatted.replace(/(?:^|\.\s+)([a-z])/g, (match) => match.toUpperCase());
-
-  return formatted;
+  return text.trim().replace(/\s+/g, " ");
 }
 
 export function determineTaskType(title: string, description: string | null): string {

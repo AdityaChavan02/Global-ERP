@@ -4,15 +4,13 @@ import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
-import { AdvancedDateTimePicker } from "../ui/AdvancedDateTimePicker";
+import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, relativeDue, hashColor } from "./taskMeta";
 import { getCurrentUser } from "../../utils/auth";
 import ReminderButton from "../reminders/ReminderButton";
-import { TagsManagerDialog } from "./TagsManagerDialog";
 import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
-import { Settings2 } from "lucide-react";
 
 const fmtDur = (s: number) => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
@@ -58,32 +56,34 @@ export default function TaskDrawer({
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const [busy, setBusy] = useState(false);
   const [activityWidth, setActivityWidth] = useState(() => {
-    const saved = localStorage.getItem('globalerp-activity-width');
-    return saved ? parseInt(saved, 10) : 320;
+    try {
+      const saved = localStorage.getItem("globalerp-activity-width");
+      return saved ? parseInt(saved, 10) : 320;
+    } catch {
+      return 320;
+    }
   });
   const startResizing = (e: React.MouseEvent) => {
     e.preventDefault();
     const startX = e.pageX;
     const startWidth = activityWidth;
+    let latest = startWidth;
     const onMouseMove = (moveEvent: MouseEvent) => {
-      const delta = startX - moveEvent.pageX;
-      const newWidth = Math.min(Math.max(startWidth + delta, 250), 600);
-      setActivityWidth(newWidth);
+      latest = Math.min(Math.max(startWidth + (startX - moveEvent.pageX), 250), 600);
+      setActivityWidth(latest);
     };
     const onMouseUp = () => {
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-      localStorage.setItem('globalerp-activity-width', activityWidth.toString());
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      try { localStorage.setItem("globalerp-activity-width", String(latest)); } catch { /* ignore */ }
     };
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
   };
   const [newItem, setNewItem] = useState("");
   const [comment, setComment] = useState("");
   const [showAssignPicker, setShowAssignPicker] = useState(false);
-  const [showTagsManager, setShowTagsManager] = useState(false);
   const [assignQuery, setAssignQuery] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [selectedEmpNo, setSelectedEmpNo] = useState<string | null>(null);
@@ -298,9 +298,10 @@ export default function TaskDrawer({
             </Select>
 
             <span className="text-muted-foreground">Dates</span>
-            <div className="flex flex-col gap-2">
-              <AdvancedDateTimePicker value={task.startDate || null} onChange={(v) => patch({ startDate: v ?? null })} size="sm" className="w-56" />
-              <AdvancedDateTimePicker value={task.dueDate || null} onChange={(v) => patch({ dueDate: v ?? null })} size="sm" className="w-56" />
+            <div className="flex items-center gap-2">
+              <DatePicker value={task.startDate || null} onChange={(v) => patch({ startDate: v ?? null })} size="sm" className="w-36" />
+              <span className="text-muted-foreground">to</span>
+              <DatePicker value={task.dueDate || null} onChange={(v) => patch({ dueDate: v ?? null })} size="sm" className="w-36" />
             </div>
 
             <span className="text-muted-foreground self-start pt-1.5">Assignees</span>
@@ -347,12 +348,7 @@ export default function TaskDrawer({
               </>
             )}
 
-              <div className="flex flex-col self-start pt-1.5">
-                <span className="text-muted-foreground">Tags</span>
-                <button onClick={() => setShowTagsManager(true)} className="text-xs text-primary hover:underline flex items-center gap-1 mt-1">
-                  <Settings2 className="w-3 h-3" /> Manage
-                </button>
-              </div>
+            <span className="text-muted-foreground self-start pt-1.5">Tags</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {task.tags.map((t) => (
                 <span key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-caption text-foreground">
@@ -499,7 +495,6 @@ export default function TaskDrawer({
       )}
     </ResizableDrawer>
     <EmployeeProfileDrawer empNo={selectedEmpNo} onClose={() => setSelectedEmpNo(null)} />
-    <TagsManagerDialog open={showTagsManager} onClose={() => setShowTagsManager(false)} />
     </>
   );
 }
