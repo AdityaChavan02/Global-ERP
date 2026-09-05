@@ -1,11 +1,12 @@
 import { Response } from "express";
-import { EmployeeDocumentType } from "@prisma/client";
+import { EmployeeDocumentType, DocumentClassification } from "@prisma/client";
 import { HrmsRequest, canAccessEmployeeResource } from "../middleware/rbac";
 import prisma from "../prisma/client";
 import {
     uploadEmployeeDocument,
     listEmployeeDocuments,
     listAllEmployeeDocuments,
+    setDocumentClassification,
     deleteEmployeeDocument,
     EmployeeDocumentError,
 } from "../services/employeeDocument.service";
@@ -74,6 +75,27 @@ export const uploadDocumentForEmployee = async (req: HrmsRequest, res: Response)
             return res.status(400).json({ success: false, message: error.message });
         }
         console.error("Upload employee document (HR) error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+// F6: the employee tags their own copy Company vs Personal.
+export const classifyMyDocument = async (req: HrmsRequest, res: Response) => {
+    try {
+        if (!req.employee?.EMPNO) {
+            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        }
+        const { classification } = req.body as { classification?: string };
+        if (!classification || !(classification in DocumentClassification)) {
+            return res.status(400).json({ success: false, message: "classification must be COMPANY or PERSONAL." });
+        }
+        const updated = await setDocumentClassification(req.params.id as string, req.employee.EMPNO, classification as DocumentClassification);
+        return res.status(200).json({ success: true, data: updated });
+    } catch (error) {
+        if (error instanceof EmployeeDocumentError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Classify document error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

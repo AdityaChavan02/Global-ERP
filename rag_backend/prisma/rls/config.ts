@@ -292,6 +292,17 @@ export const RULES: TableRule[] = [
     parent: { table: "hr_reimbursements", localKey: "reimbursement_id", parentKey: "id" }, write: "HR" },
   { table: "hr_attendance_records", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, selfUpdate: true, write: "HR" },
   { table: "hr_employee_documents", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", write: "HR" },
+  // F6: the HR-side "every file HR has uploaded" register. Visible to a
+  // targeted employee too (assignedToAll, or their own empno in
+  // assigned_to) so a card's own audience can see it lists them, not just
+  // HR/Admin who manage it.
+  { table: "hr_documents", cluster: 2, category: "EMPLOYEE",
+    raw: {
+      select: "assigned_to_all OR rls.empno() = ANY(assigned_to) OR rls.is_hr() OR rls.is_admin()",
+      insert: "rls.is_hr() OR rls.is_admin()",
+      update: "rls.is_hr() OR rls.is_admin()",
+      delete: "rls.is_hr() OR rls.is_admin()",
+    } },
   { table: "hr_grievances", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, write: "HR" },
   { table: "hr_notifications", cluster: 2, category: "EMPLOYEE", empCol: "recipient_employee_id", write: "HR" },
   { table: "reminders", cluster: 2, category: "EMPLOYEE", empCol: "owner_empno", write: "OWNER",
