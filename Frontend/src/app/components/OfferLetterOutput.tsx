@@ -864,7 +864,13 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   // ══════════════════════════════════════════════════════════════════════════
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-4xl max-h-[92vh] flex flex-col p-0 gap-0">
+      <DialogContent
+        resizable
+        resizeKey="globalerp.offerletter.width"
+        defaultWidth={896}
+        minWidth={640}
+        className="max-h-[92vh] flex flex-col p-0 gap-0"
+      >
         {/* Toolbar */}
         <DialogHeader className="flex-row items-center justify-between px-6 py-3 border-b border-border flex-shrink-0 space-y-0">
           <div className="flex items-center gap-3">

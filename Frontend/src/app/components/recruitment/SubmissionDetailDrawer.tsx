@@ -132,7 +132,7 @@ export default function SubmissionDetailDrawer({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-xl">
+      <DialogContent resizable resizeKey="globalerp.submissionDetail.width" defaultWidth={560} minWidth={420}>
         <DialogHeader>
           <DialogTitle>
             {current

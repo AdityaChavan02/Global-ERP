@@ -75,9 +75,21 @@ always borderless.
 drawer is full viewport height and drag-resizable from its left border;
 all previews / reviews (onboarding forms, offer letter, agreements, exit
 forms, issue detail, leave approval, asset detail) use it.
-- [ ] Drawer variant defaults to `inset-y-0` full height
-- [ ] Every drawer passes `resizable`
-- [ ] Retire `ResizableDrawer` and the bespoke preview modals onto it
+- [x] Drawer variant defaults to `inset-y-0` full height - already true in
+      `DialogContent` for every non-`centered` usage, no change needed
+- [ ] Every drawer passes `resizable` - added to the document-preview
+      drawers that exist today and are not about to be redesigned by a
+      later phase: `OfferLetterOutput`, `RelievingOutput`,
+      `SubmissionDetailDrawer`. The rest (onboarding forms, agreements,
+      exit forms, issue detail, leave approval, asset detail) either don't
+      have a single preview drawer yet or are about to be rebuilt by their
+      own requirement (F3.5, F7, F8, F9, F11, F12) - `resizable` goes on
+      then, not pre-emptively on a shape that is about to change
+- [x] Retire `ResizableDrawer` and the bespoke preview modals onto it -
+      `EmployeeProfileDrawer` migrated. `TaskDrawer` (the other consumer)
+      is deliberately left alone: T1/T2 in `tasks-followups.md` are about
+      to edit that same file for the group-by rework, and migrating the
+      drawer shell first would just mean redoing it under that diff
 
 ### F0.4 Notification panel -> popover; new Inbox page  - State: NONE
 - [ ] Notification panel: `Popover` not drawer, ~50% shorter, ~25%
