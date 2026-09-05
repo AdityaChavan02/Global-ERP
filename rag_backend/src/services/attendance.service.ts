@@ -2,6 +2,7 @@ import { AttendancePenalty } from "@prisma/client";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
+import { NotificationService } from "./notification.service";
 
 export class AttendanceValidationError extends Error {
     constructor(message: string) {
@@ -21,6 +22,46 @@ function parseShiftTimeOn(baseDate: Date, hhmm: string): Date {
     const d = new Date(baseDate);
     d.setHours(h, m, 0, 0);
     return d;
+}
+
+/** Mon-Fri count from monthStart through today, inclusive. */
+function workingDaysSoFar(today: Date): number {
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    let count = 0;
+    for (let d = new Date(monthStart); d <= today; d.setDate(d.getDate() + 1)) {
+        const day = d.getDay();
+        if (day !== 0 && day !== 6) count++;
+    }
+    return count;
+}
+
+/**
+ * F3.7 (HRMS spec): if an employee has been late on more than 5% of the
+ * month's working days so far, notify them right away rather than waiting
+ * for a monthly report. Re-checked on every punch-in but rate-limited to one
+ * notification per calendar month via dedupeKey, since the ratio only ever
+ * climbs back above the threshold once it's crossed.
+ */
+async function checkLatenessNonCompliance(employeeId: string, today: Date): Promise<void> {
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lateDaysThisMonth = await prisma.attendanceRecord.count({
+        where: { employeeId, isLate: true, date: { gte: monthStart, lte: today } },
+    });
+    const workingDays = workingDaysSoFar(today);
+    if (workingDays === 0 || lateDaysThisMonth / workingDays <= 0.05) return;
+
+    const monthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    await NotificationService.send({
+        recipientEmployeeId: employeeId,
+        type: "attendance_lateness_warning",
+        title: "You're arriving late more often than usual",
+        body: `You've been late on ${lateDaysThisMonth} of ${workingDays} working day(s) so far this month - more than 5%. Please try to be on time going forward.`,
+        relatedEntityType: "AttendanceRecord",
+        relatedEntityId: employeeId,
+        severity: "warning",
+        requiresAction: false,
+        dedupeKey: `lateness-warning:${employeeId}:${monthKey}`,
+    });
 }
 
 export async function punchIn(employeeId: string, now: Date = new Date()) {
@@ -48,6 +89,10 @@ export async function punchIn(employeeId: string, now: Date = new Date()) {
         recordId: record.id,
         newValue: { punchIn: now, isLate },
     });
+
+    if (isLate) {
+        await checkLatenessNonCompliance(employeeId, today);
+    }
 
     return record;
 }

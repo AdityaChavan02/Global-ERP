@@ -24,6 +24,10 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // confirmed with HR 2026-08-20: excess at the cap checkpoint is forfeited, not paid out
     "leave.el.overflow_treatment": "LAPSE",
     "leave.probation.monthly_accrual_days": 1.5,
+    // confirmed with user 2026-09-05: probation is 2 months; unused
+    // probation-accrued leave expires the day after probationEndDate
+    // (or dateOfJoining + this many months if probationEndDate isn't set)
+    "leave.probation.duration_months": 2,
     "leave.planned_leave.monthly_cap_days": 7,
     "leave.planned_leave.min_advance_notice_days": 21,
     "leave.pms.monthly_days": 1,

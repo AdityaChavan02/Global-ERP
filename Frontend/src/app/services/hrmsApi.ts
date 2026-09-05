@@ -14,6 +14,7 @@ export interface HrmsEmployee {
   reportingManagerId?: string | null;
   aadhaar?: string | null;
   panNo?: string | null;
+  gender?: "MALE" | "FEMALE" | "OTHER" | null;
 }
 
 export interface SalaryStructure {
@@ -459,6 +460,9 @@ export const hrmsApi = {
 
   decideLeaveApplication: (id: string, decision: "APPROVED" | "REJECTED", reason?: string) =>
     request<ApiResponse>(`/leave/${encodeURIComponent(id)}/decide`, { method: "PATCH", body: JSON.stringify({ decision, reason }) }),
+
+  remindLeaveApprover: (id: string, message?: string) =>
+    request<ApiResponse>(`/leave/${encodeURIComponent(id)}/remind`, { method: "POST", body: JSON.stringify({ message }) }),
 
   // ── Comp-off (HRMS spec 5.7.4) ───────────────────────────────────
   listMyCompOffCredits: () => request<ApiResponse<CompOffCredit[]>>(`/comp-off/my-credits`),
