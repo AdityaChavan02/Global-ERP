@@ -3,6 +3,7 @@ import { sweepExpiredVendorRegistrations } from "./controllers/procurementContro
 import { startDailyScheduler } from "./services/scheduler";
 import { registerStatutoryDataCheckJob } from "./jobs/statutoryDataCheck.job";
 import { registerCompOffExpiryJob } from "./jobs/compOffExpiry.job";
+import { registerProbationLeaveExpiryJob } from "./jobs/probationLeaveExpiry.job";
 import { registerLeaveYearEndJob } from "./jobs/leaveYearEnd.job";
 import { registerCredentialDeliveryJob } from "./jobs/credentialDelivery.job";
 import { startReminderWorker } from "./jobs/reminderWorker";
@@ -42,6 +43,7 @@ app.listen(PORT, "0.0.0.0", () => {
     setInterval(runVrfExpirySweep, VRF_EXPIRY_SWEEP_INTERVAL_MS);
     registerStatutoryDataCheckJob();
     registerCompOffExpiryJob();
+    registerProbationLeaveExpiryJob();
     registerLeaveYearEndJob();
     registerCredentialDeliveryJob();
     initAutoTasksJob();

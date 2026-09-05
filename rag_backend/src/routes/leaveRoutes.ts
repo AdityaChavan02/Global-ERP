@@ -9,6 +9,7 @@ import {
     listPendingApprovalsForMe,
     listPendingApprovalQueue,
     getOrgLeaveOverviewController,
+    remindApprover,
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -22,6 +23,8 @@ const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 router.get("/leave/my-balance", ...globalMiddlewares, getMyLeaveBalances);
 router.get("/leave/my-applications", ...globalMiddlewares, listMyLeaveApplications);
 router.post("/leave/apply", ...globalMiddlewares, applyForLeave);
+// F3.4: nudge the current-stage approver about a pending application.
+router.post("/leave/:id/remind", ...globalMiddlewares, remindApprover);
 
 // Manager/HR approval queue and decision (spec 5.7.6 / 7).
 router.get("/leave/pending-approvals", ...globalMiddlewares, listPendingApprovalsForMe);

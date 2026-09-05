@@ -184,44 +184,55 @@ parties digitally sign, company-format PDF after approval.
 
 ---
 
-## F3. Leave and Comp-Off - employee (My HR)  - State: PARTIAL (`LeaveHrms`, `leaveRoutes`, 2-stage approval config, comp-off model)
+## F3. Leave and Comp-Off - employee (My HR)  - State: DONE except F3.6 (separate PR)
 
 ### F3.1 Layout
-- [ ] Leave Balance card = **same width** as the Apply-for-Leave card,
-      and **vertically taller**
-- [ ] Balances read **"used or left / total"** (decide: show `left / total`)
-- [ ] Show **comp-off credits** inside the same balance container
+- [x] Leave Balance card = **same width** as the Apply-for-Leave card,
+      and **vertically taller** (rows stack vertically instead of a grid)
+- [x] Balances read **"used or left / total"** (decide: show `left / total`)
+- [x] Show **comp-off credits** inside the same balance container
 
 ### F3.2 Merge comp-off into leave
-- [ ] Remove the separate **Comp-Off** tab; comp-off becomes a leave-type
-      option in the single Apply form (it is already an application that
-      links `compOffCreditId`)
-- [ ] Remove the **Approvals** tab from the employee view (approvals are
-      HR-only, on the HR screen)
+- [x] Remove the separate **Comp-Off** tab; comp-off is a leave-type
+      option in the single Apply form, and the work-permission request +
+      credits list are inline sections on the same page
+- [x] Remove the **Approvals** tab from the employee view. A manager who
+      is stage-1 approver still needs a way to act (stage 1 is the
+      reporting manager, not HR - see F3.5), so a lightweight
+      "Approvals Awaiting You" section (not a tab) plus the existing
+      notification-inbox quick-decide cover that instead of a persistent
+      tab.
 
 ### F3.3 Apply form
-- [ ] Leave Type select + Half-day / Full-day + start/end date (shared
+- [x] Leave Type select + Half-day / Full-day + start/end date (shared
       date picker) + reason
-- [ ] **Gender-specific leave types**: males see General + male-specific;
-      females see General + female-specific (need the definitive list of
-      types per gender - user to confirm or point to the list)
-- [ ] Females get one extra balance card at the top: **1 / 1 per month**,
-      resets monthly, never carried forward (do not label the reason)
+- [x] **Gender-specific leave types** (confirmed with user 2026-09-05):
+      CL / SL / EL / PROBATION / COMP_OFF are universal; PMS / MATERNITY /
+      MISCARRIAGE are female-only; PATERNITY is male-only. Probation is a
+      2-month window (`leave.probation.duration_months`); unused
+      probation-accrued leave expires the day after the window ends
+      (`probationLeaveExpiry.job.ts`).
+- [x] Females get one extra balance card at the top: **1 / 1 per month**,
+      resets monthly, never carried forward, labeled "Monthly Wellness Day"
+      (does not name the reason)
 
 ### F3.4 Reminder
-- [ ] On a pending application: a **Reminder** button -> sends a reminder
-      to the current approver using a preconfigured template, or the
-      employee writes a custom message. Rate-limit (e.g. once / 12h).
+- [x] On a pending application: a **Remind approver** button -> sends a
+      reminder to the current-stage approver (manager or all of HR) using
+      a default message, or the employee writes a custom message.
+      Rate-limited server-side to once / 12h per application.
 
 ### F3.5 Two-level approval (approver side)
-- [ ] Approval opens in the **right drawer** for the approver
-- [ ] Stage 1 = **reporting manager**, Stage 2 = **HR**. HR only sees /
-      can action it once the manager has approved.
-- [ ] Reject requires a **remark chosen from a dropdown** (define the
-      list) + optional free text; the same remark control is available on
-      approve
-- [ ] On final HR approval: employee gets a "leave approved" notification;
-      balances decrement
+- [x] Approval opens in the **right drawer** for the approver
+- [x] Stage 1 = **reporting manager**, Stage 2 = **HR** (pre-existing
+      engine, unchanged). HR only sees / can action it once the manager
+      has approved.
+- [ ] Reject requires a **remark chosen from a dropdown** (dropdown option
+      list still unanswered) - shipped as a **required free-text remark**
+      instead; the drawer is structured so a dropdown can be dropped in
+      once the list is confirmed.
+- [x] On final HR approval: employee gets a "leave approved" notification;
+      balances decrement (pre-existing)
 
 ### F3.6 Holiday calendar (in the container)
 - [ ] Small month calendar view inside the leave container, holidays
@@ -230,10 +241,12 @@ parties digitally sign, company-format PDF after approval.
 - [ ] Source: a holiday list HR maintains in Policy Configuration (F10);
       one edit updates every employee's calendar
 
+(F3.6 ships together with F10 on its own branch/PR, not this one.)
+
 ### F3.7 Lateness non-compliance
-- [ ] If an employee is late on more than **5%** of the month's working
-      days, notify them of non-compliance immediately (a scheduled check
-      or on punch-in)
+- [x] If an employee is late on more than **5%** of the month's working
+      days so far, notify them of non-compliance immediately on punch-in
+      (rate-limited to one notification per calendar month)
 
 ---
 
