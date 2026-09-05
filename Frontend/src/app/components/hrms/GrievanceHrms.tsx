@@ -8,8 +8,9 @@ import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Search } from "lucide-react";
-import { hrmsApi, Grievance, GrievanceStatus } from "../../services/hrmsApi";
+import { hrmsApi, Grievance, GrievanceStatus, HrmsEmployee } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 
 function getMyEmpno(): string | null {
@@ -22,17 +23,30 @@ function getMyEmpno(): string | null {
   }
 }
 
-const STATUS_VARIANTS: Record<GrievanceStatus, "default" | "secondary" | "success" | "warning"> = {
+type StatusVariant = "secondary" | "warning" | "success" | "critical" | "outline";
+const STATUS_VARIANTS: Record<GrievanceStatus, StatusVariant> = {
   OPEN: "warning",
-  IN_PROGRESS: "default",
+  ASSIGNED: "outline",
+  IN_PROGRESS: "secondary",
   RESOLVED: "success",
   CLOSED: "secondary",
 };
 
-const NEXT_STATUSES: Record<GrievanceStatus, GrievanceStatus[]> = {
+const HR_NEXT_STATUSES: Record<GrievanceStatus, GrievanceStatus[]> = {
   OPEN: ["IN_PROGRESS", "RESOLVED", "CLOSED"],
+  ASSIGNED: ["IN_PROGRESS", "RESOLVED", "CLOSED"],
   IN_PROGRESS: ["RESOLVED", "CLOSED"],
   RESOLVED: ["CLOSED", "IN_PROGRESS"],
+  CLOSED: [],
+};
+
+// F7: the assignee works the issue but doesn't close it - that stays HR's
+// final call once it "flows back to HR".
+const ASSIGNEE_NEXT_STATUSES: Record<GrievanceStatus, GrievanceStatus[]> = {
+  OPEN: [],
+  ASSIGNED: ["IN_PROGRESS", "RESOLVED"],
+  IN_PROGRESS: ["RESOLVED"],
+  RESOLVED: [],
   CLOSED: [],
 };
 
@@ -41,7 +55,174 @@ function fmt(iso: string): string {
 }
 
 function isOverdue(g: Grievance): boolean {
-  return (g.status === "OPEN" || g.status === "IN_PROGRESS") && new Date(g.slaDeadline) < new Date();
+  return (g.status === "OPEN" || g.status === "ASSIGNED" || g.status === "IN_PROGRESS") && new Date(g.slaDeadline) < new Date();
+}
+
+/** Shared right-drawer for both HR's queue and an assignee's own "Assigned
+ * to Me" view - mode controls which actions are offered. */
+function GrievanceDrawer({
+  item,
+  mode,
+  onClose,
+  onChanged,
+}: {
+  item: Grievance | null;
+  mode: "HR" | "ASSIGNEE";
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [resolution, setResolution] = useState("");
+  const [updating, setUpdating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [assigneeQuery, setAssigneeQuery] = useState("");
+  const [assigneeResults, setAssigneeResults] = useState<HrmsEmployee[]>([]);
+  const [assigning, setAssigning] = useState(false);
+
+  useEffect(() => {
+    setResolution("");
+    setError(null);
+    setAssigneeQuery("");
+  }, [item?.id]);
+
+  useEffect(() => {
+    if (mode !== "HR") return;
+    const q = assigneeQuery.trim();
+    if (q.length < 2) {
+      setAssigneeResults([]);
+      return;
+    }
+    const timeout = setTimeout(async () => {
+      try {
+        const res = await hrmsApi.listEmployees({ search: q, limit: 8 });
+        setAssigneeResults(res.data ?? []);
+      } catch {
+        setAssigneeResults([]);
+      }
+    }, 250);
+    return () => clearTimeout(timeout);
+  }, [assigneeQuery, mode]);
+
+  if (!item) return null;
+  const nextOptions = mode === "HR" ? HR_NEXT_STATUSES[item.status] : ASSIGNEE_NEXT_STATUSES[item.status];
+
+  async function handleTransition(status: GrievanceStatus) {
+    if ((status === "RESOLVED" || status === "CLOSED") && !resolution.trim() && !item!.resolution) {
+      setError("Add a resolution note before resolving or closing this issue.");
+      return;
+    }
+    setUpdating(true);
+    setError(null);
+    try {
+      await hrmsApi.updateGrievanceStatus(item!.id, status, resolution.trim() || undefined);
+      onChanged();
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to update status.");
+    } finally {
+      setUpdating(false);
+    }
+  }
+
+  async function handleAssign(emp: HrmsEmployee) {
+    setAssigning(true);
+    setError(null);
+    try {
+      await hrmsApi.assignGrievance(item!.id, emp.EMPNO);
+      onChanged();
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to assign issue.");
+    } finally {
+      setAssigning(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent resizable resizeKey="globalerp.grievance.width" defaultWidth={460} minWidth={380}>
+        <DialogHeader><DialogTitle>{item.subject}</DialogTitle></DialogHeader>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Badge variant={STATUS_VARIANTS[item.status]}>{item.status.replace("_", " ")}</Badge>
+            {isOverdue(item) && <Badge variant="critical">Overdue</Badge>}
+          </div>
+          <div>
+            <div className="text-caption text-muted-foreground">Raised By</div>
+            <div className="text-body font-medium text-foreground">{item.employee?.name ?? item.employeeId}</div>
+          </div>
+          <div>
+            <div className="text-caption text-muted-foreground">Description</div>
+            <div className="text-body text-foreground whitespace-pre-line">{item.description}</div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <div className="text-caption text-muted-foreground">Deadline</div>
+              <div className="text-body text-foreground">{fmt(item.slaDeadline)}</div>
+            </div>
+            <div>
+              <div className="text-caption text-muted-foreground">Assignee</div>
+              <div className="text-body text-foreground">{item.assignee?.name ?? "Unassigned"}</div>
+            </div>
+          </div>
+          {item.resolution && (
+            <div>
+              <div className="text-caption text-muted-foreground">Resolution</div>
+              <div className="text-body text-foreground">{item.resolution}</div>
+            </div>
+          )}
+
+          {mode === "HR" && item.status !== "RESOLVED" && item.status !== "CLOSED" && (
+            <div>
+              <Label className="mb-1.5">Assign To</Label>
+              <div className="relative">
+                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search name or EMPNO..."
+                  value={assigneeQuery}
+                  onChange={(e) => setAssigneeQuery(e.target.value)}
+                  className="pl-8"
+                  disabled={assigning}
+                />
+                {assigneeResults.length > 0 && (
+                  <div className="absolute z-20 mt-1 w-full bg-popover border border-border rounded-field shadow-md max-h-48 overflow-y-auto">
+                    {assigneeResults.map((emp) => (
+                      <button key={emp.EMPNO} onClick={() => handleAssign(emp)} className="w-full text-left px-3 py-2 text-body hover:bg-muted transition-colors flex items-center justify-between gap-2">
+                        <span className="text-foreground truncate">{emp.name}</span>
+                        <span className="text-caption text-muted-foreground font-mono shrink-0">{emp.EMPNO}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {nextOptions.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-border">
+              <Textarea
+                placeholder="Resolution note (required to resolve or close)..."
+                value={resolution}
+                onChange={(e) => setResolution(e.target.value)}
+                rows={3}
+              />
+              <div className="flex gap-2">
+                {nextOptions.map((next) => (
+                  <Button key={next} size="sm" variant={next === "RESOLVED" ? "default" : "outline"} disabled={updating} onClick={() => handleTransition(next)}>
+                    {updating ? "..." : `Move to ${next.replace("_", " ")}`}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{error}</div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export default function GrievanceHrms() {
@@ -57,12 +238,15 @@ export default function GrievanceHrms() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 
+  const [assignedToMe, setAssignedToMe] = useState<Grievance[]>([]);
+  const [loadingAssigned, setLoadingAssigned] = useState(true);
+
   const [queue, setQueue] = useState<Grievance[]>([]);
   const [loadingQueue, setLoadingQueue] = useState(true);
   const [statusFilter, setStatusFilter] = useState<GrievanceStatus | "ALL">("ALL");
-  const [resolutionDrafts, setResolutionDrafts] = useState<Record<string, string>>({});
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [queueError, setQueueError] = useState<string | null>(null);
+
+  const [drawerItem, setDrawerItem] = useState<Grievance | null>(null);
+  const [drawerMode, setDrawerMode] = useState<"HR" | "ASSIGNEE">("ASSIGNEE");
 
   async function loadMine() {
     setLoadingMine(true);
@@ -76,15 +260,26 @@ export default function GrievanceHrms() {
     }
   }
 
+  async function loadAssignedToMe() {
+    setLoadingAssigned(true);
+    try {
+      const res = await hrmsApi.listGrievancesAssignedToMe();
+      setAssignedToMe(res.data ?? []);
+    } catch {
+      setAssignedToMe([]);
+    } finally {
+      setLoadingAssigned(false);
+    }
+  }
+
   async function loadQueue() {
     if (!isHrUser) return;
     setLoadingQueue(true);
-    setQueueError(null);
     try {
       const res = await hrmsApi.listAllGrievances(statusFilter === "ALL" ? undefined : statusFilter);
       setQueue(res.data ?? []);
-    } catch (e: any) {
-      setQueueError(e?.message ?? "Failed to load the issue queue.");
+    } catch {
+      setQueue([]);
     } finally {
       setLoadingQueue(false);
     }
@@ -92,13 +287,19 @@ export default function GrievanceHrms() {
 
   useEffect(() => {
     loadMine();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    loadAssignedToMe();
   }, []);
 
   useEffect(() => {
     loadQueue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter]);
+
+  function handleDrawerChanged() {
+    loadMine();
+    loadAssignedToMe();
+    loadQueue();
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -115,28 +316,10 @@ export default function GrievanceHrms() {
       setSubject("");
       setDescription("");
       loadMine();
-    } catch (e: any) {
-      setSubmitError(e?.message ?? "Failed to submit issue.");
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : "Failed to submit issue.");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleUpdateStatus(g: Grievance, status: GrievanceStatus) {
-    const needsResolution = (status === "RESOLVED" || status === "CLOSED") && !g.resolution && !resolutionDrafts[g.id]?.trim();
-    if (needsResolution) {
-      setQueueError("Add a resolution note before resolving or closing this issue.");
-      return;
-    }
-    setUpdatingId(g.id);
-    setQueueError(null);
-    try {
-      await hrmsApi.updateGrievanceStatus(g.id, status, resolutionDrafts[g.id]?.trim() || undefined);
-      loadQueue();
-    } catch (e: any) {
-      setQueueError(e?.message ?? "Failed to update status.");
-    } finally {
-      setUpdatingId(null);
     }
   }
 
@@ -166,16 +349,15 @@ export default function GrievanceHrms() {
       <Tabs defaultValue="mine" className="w-full">
         <TabsList>
           <TabsTrigger value="mine">Raise an Issue</TabsTrigger>
-          {isHrUser && (
-            <TabsTrigger value="queue">
-              Issue Queue
-              {queue.filter((g) => g.status === "OPEN").length > 0 && (
-                <Badge variant="destructive" className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption">
-                  {queue.filter((g) => g.status === "OPEN").length}
-                </Badge>
-              )}
-            </TabsTrigger>
-          )}
+          <TabsTrigger value="assigned">
+            Assigned to Me
+            {assignedToMe.filter((g) => g.status !== "RESOLVED" && g.status !== "CLOSED").length > 0 && (
+              <Badge variant="destructive" className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption">
+                {assignedToMe.filter((g) => g.status !== "RESOLVED" && g.status !== "CLOSED").length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          {isHrUser && <TabsTrigger value="queue">Issue Queue</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="mine" className="space-y-6 mt-4">
@@ -257,6 +439,51 @@ export default function GrievanceHrms() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="assigned" className="mt-4">
+          <Card className="border-border">
+            <CardContent className="pt-6">
+              <div className="text-overline text-muted-foreground mb-3">Issues Assigned To Me</div>
+              <div className="overflow-x-auto min-w-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Subject</TableHead>
+                      <TableHead>Raised By</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Deadline</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loadingAssigned && (
+                      <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                    )}
+                    {!loadingAssigned && assignedToMe.length === 0 && (
+                      <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nothing assigned to you.</TableCell></TableRow>
+                    )}
+                    {!loadingAssigned && assignedToMe.map((g) => (
+                      <TableRow key={g.id} className="hover:bg-muted">
+                        <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
+                        <TableCell className="text-muted-foreground">{g.employee?.name ?? g.employeeId}</TableCell>
+                        <TableCell><Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge></TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {fmt(g.slaDeadline)}
+                          {isOverdue(g) && <span className="text-destructive font-medium"> (Overdue)</span>}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="outline" onClick={() => { setDrawerItem(g); setDrawerMode("ASSIGNEE"); }}>
+                            Review
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {isHrUser && (
           <TabsContent value="queue" className="mt-4">
             <Card className="border-border">
@@ -264,7 +491,7 @@ export default function GrievanceHrms() {
                 <div className="flex items-center justify-between mb-4">
                   <div className="text-overline text-muted-foreground">Issue Queue</div>
                   <div className="flex gap-1">
-                    {(["ALL", "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s) => (
+                    {(["ALL", "OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s) => (
                       <button
                         key={s}
                         onClick={() => setStatusFilter(s)}
@@ -277,64 +504,46 @@ export default function GrievanceHrms() {
                     ))}
                   </div>
                 </div>
-                {queueError && (
-                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{queueError}</div>
-                )}
-                <div className="space-y-3">
-                  {loadingQueue && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
-                  {!loadingQueue && queue.length === 0 && (
-                    <div className="text-body text-muted-foreground py-8 text-center">No issues in this view.</div>
-                  )}
-                  {!loadingQueue &&
-                    queue.map((g) => {
-                      const overdue = isOverdue(g);
-                      const nextOptions = NEXT_STATUSES[g.status];
-                      return (
-                        <div key={g.id} className="rounded-field border border-border p-4">
-                          <div className="flex items-start justify-between gap-4">
-                            <div>
-                              <div className="font-medium text-foreground">{g.subject}</div>
-                              <div className="text-caption text-muted-foreground mt-0.5">
-                                {g.employee?.name ?? g.employeeId} · Raised {fmt(g.createdAt)} · SLA {fmt(g.slaDeadline)}
-                                {overdue && <span className="text-destructive font-medium"> · Overdue</span>}
-                              </div>
-                              <p className="text-body text-muted-foreground mt-2">{g.description}</p>
-                              {g.resolution && <p className="text-body text-foreground mt-2"><span className="font-medium">Resolution:</span> {g.resolution}</p>}
-                            </div>
-                            <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
-                          </div>
-                          {nextOptions.length > 0 && (
-                            <div className="mt-3 space-y-2">
-                              <Textarea
-                                placeholder="Resolution note (required to resolve or close)..."
-                                value={resolutionDrafts[g.id] ?? ""}
-                                onChange={(e) => setResolutionDrafts((p) => ({ ...p, [g.id]: e.target.value }))}
-                                rows={2}
-                              />
-                              <div className="flex gap-2">
-                                {nextOptions.map((next) => (
-                                  <Button
-                                    key={next}
-                                    size="sm"
-                                    variant={next === "RESOLVED" ? "default" : "outline"}
-                                    disabled={updatingId === g.id}
-                                    onClick={() => handleUpdateStatus(g, next)}
-                                  >
-                                    {updatingId === g.id ? "..." : `Move to ${next.replace("_", " ")}`}
-                                  </Button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                <div className="overflow-x-auto min-w-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Subject</TableHead>
+                        <TableHead>Raised By</TableHead>
+                        <TableHead>Assignee</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Deadline</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loadingQueue && (
+                        <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                      )}
+                      {!loadingQueue && queue.length === 0 && (
+                        <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No issues in this view.</TableCell></TableRow>
+                      )}
+                      {!loadingQueue && queue.map((g) => (
+                        <TableRow key={g.id} className="hover:bg-muted cursor-pointer" onClick={() => { setDrawerItem(g); setDrawerMode("HR"); }}>
+                          <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
+                          <TableCell className="text-muted-foreground">{g.employee?.name ?? g.employeeId}</TableCell>
+                          <TableCell className="text-muted-foreground">{g.assignee?.name ?? "-"}</TableCell>
+                          <TableCell><Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge></TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {fmt(g.slaDeadline)}
+                            {isOverdue(g) && <span className="text-destructive font-medium"> (Overdue)</span>}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
         )}
       </Tabs>
+
+      <GrievanceDrawer item={drawerItem} mode={drawerMode} onClose={() => setDrawerItem(null)} onChanged={handleDrawerChanged} />
     </PageContainer>
   );
 }

@@ -1,7 +1,15 @@
 import { Response } from "express";
 import { GrievanceStatus } from "@prisma/client";
-import { HrmsRequest } from "../middleware/rbac";
-import { submitGrievance, listMyGrievances, listAllGrievances, updateGrievanceStatus, GrievanceValidationError } from "../services/grievance.service";
+import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
+import {
+    submitGrievance,
+    listMyGrievances,
+    listAllGrievances,
+    listGrievancesAssignedToMe,
+    assignGrievance,
+    updateGrievanceStatus,
+    GrievanceValidationError,
+} from "../services/grievance.service";
 
 export const submitMyGrievance = async (req: HrmsRequest, res: Response) => {
     try {
@@ -43,6 +51,38 @@ export const listAllGrievancesController = async (req: HrmsRequest, res: Respons
     return res.status(200).json({ success: true, data: grievances });
 };
 
+// F7: HR assigns/reassigns the issue to whoever owns fixing it.
+export const assignGrievanceController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { assigneeEmpno } = req.body as { assigneeEmpno?: string };
+        if (!assigneeEmpno) {
+            return res.status(400).json({ success: false, message: "assigneeEmpno is required." });
+        }
+        const updated = await assignGrievance({ grievanceId: id as string, assigneeEmpno });
+        return res.status(200).json({ success: true, data: updated });
+    } catch (error: any) {
+        if (error instanceof GrievanceValidationError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Assign grievance error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+// F7: issues assigned to the current employee, regardless of department.
+export const listAssignedToMeController = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(200).json({ success: true, data: [] });
+    }
+    const grievances = await listGrievancesAssignedToMe(req.employee.EMPNO);
+    return res.status(200).json({ success: true, data: grievances });
+};
+
+// HR gets unrestricted transitions; the assignee gets a narrower set
+// (IN_PROGRESS/RESOLVED only - see ASSIGNEE_ALLOWED_TRANSITIONS) enforced
+// by the service layer, not this route - both HR and a non-HR assignee
+// hit this one endpoint.
 export const updateGrievanceStatusController = async (req: HrmsRequest, res: Response) => {
     try {
         const { id } = req.params;
@@ -50,7 +90,8 @@ export const updateGrievanceStatusController = async (req: HrmsRequest, res: Res
         if (!isValidStatus(status)) {
             return res.status(400).json({ success: false, message: "A valid status is required." });
         }
-        const updated = await updateGrievanceStatus({ grievanceId: id as string, status, resolution });
+        const actingAsAssigneeEmpno = isHrDepartmentUser(req) ? undefined : req.employee?.EMPNO;
+        const updated = await updateGrievanceStatus({ grievanceId: id as string, status, resolution, actingAsAssigneeEmpno });
         return res.status(200).json({ success: true, data: updated });
     } catch (error: any) {
         if (error instanceof GrievanceValidationError) {

@@ -12,11 +12,17 @@ export class GrievanceValidationError extends Error {
 }
 
 const VALID_TRANSITIONS: Record<GrievanceStatus, GrievanceStatus[]> = {
-    OPEN: ["IN_PROGRESS", "RESOLVED", "CLOSED"],
+    OPEN: ["ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"],
+    ASSIGNED: ["IN_PROGRESS", "RESOLVED", "CLOSED"],
     IN_PROGRESS: ["RESOLVED", "CLOSED"],
     RESOLVED: ["CLOSED", "IN_PROGRESS"],
     CLOSED: [],
 };
+
+/** F7: the assignee works the issue, but only HR makes it final - closing
+ * (or reopening a RESOLVED one) stays HR's call, matching "status flows
+ * back to HR" once the assignee marks their part complete. */
+const ASSIGNEE_ALLOWED_TRANSITIONS: GrievanceStatus[] = ["IN_PROGRESS", "RESOLVED"];
 
 export async function submitGrievance(params: { employeeId: string; subject: string; description: string }) {
     const employee = await prisma.employee.findUnique({ where: { EMPNO: params.employeeId } });
@@ -72,22 +78,94 @@ export async function listMyGrievances(employeeId: string) {
     return prisma.grievance.findMany({ where: { employeeId }, orderBy: { createdAt: "desc" } });
 }
 
+/** HR's org-level list: every issue, optionally filtered by status - the
+ * shared table (F7 spec) shows status/deadline/description/raised-by/
+ * assignee, completion state only, not a re-implementation of the
+ * assignee's own working detail. */
 export async function listAllGrievances(status?: GrievanceStatus) {
     return prisma.grievance.findMany({
         where: status ? { status } : undefined,
         orderBy: { createdAt: "desc" },
+        include: {
+            employee: { select: { name: true, EMPNO: true } },
+            assignee: { select: { name: true, EMPNO: true } },
+        },
+    });
+}
+
+export async function listGrievancesAssignedToMe(assigneeEmpno: string) {
+    return prisma.grievance.findMany({
+        where: { assigneeEmpno },
+        orderBy: { createdAt: "desc" },
         include: { employee: { select: { name: true, EMPNO: true } } },
     });
+}
+
+/** HR-only: assign (or reassign) an issue to whoever owns fixing it.
+ * Allowed any time before the issue is finalized (RESOLVED/CLOSED) - a
+ * stalled assignee can be handed off to someone else. */
+export async function assignGrievance(params: { grievanceId: string; assigneeEmpno: string }) {
+    const grievance = await prisma.grievance.findUnique({ where: { id: params.grievanceId } });
+    if (!grievance) {
+        throw new GrievanceValidationError("Grievance not found.");
+    }
+    if (grievance.status === "RESOLVED" || grievance.status === "CLOSED") {
+        throw new GrievanceValidationError(`Cannot reassign a ${grievance.status} issue.`);
+    }
+    const assignee = await prisma.employee.findUnique({ where: { EMPNO: params.assigneeEmpno } });
+    if (!assignee) {
+        throw new GrievanceValidationError("Assignee not found.");
+    }
+
+    const updated = await prisma.grievance.update({
+        where: { id: params.grievanceId },
+        data: { assigneeEmpno: params.assigneeEmpno, status: grievance.status === "OPEN" ? "ASSIGNED" : grievance.status },
+    });
+
+    await AuditService.logAction({
+        action: "Assigned Grievance",
+        moduleName: "HRMS.Grievance",
+        recordId: grievance.id,
+        previousValue: { assigneeEmpno: grievance.assigneeEmpno },
+        newValue: { assigneeEmpno: params.assigneeEmpno },
+    });
+
+    await NotificationService.send({
+        recipientEmployeeId: params.assigneeEmpno,
+        type: "grievance_assigned",
+        title: `You were assigned an issue: ${grievance.subject}`,
+        body: grievance.description.slice(0, 200),
+        relatedEntityType: "Grievance",
+        relatedEntityId: grievance.id,
+        severity: "info",
+        requiresAction: true,
+        dedupeKey: `grievance-assigned:${grievance.id}:${params.assigneeEmpno}`,
+    });
+
+    return updated;
 }
 
 export async function updateGrievanceStatus(params: {
     grievanceId: string;
     status: GrievanceStatus;
     resolution?: string;
+    /** Omit for an HR actor (unrestricted, any valid transition). Set to
+     * the caller's own empno for an assignee acting on their own issue -
+     * restricted to IN_PROGRESS/RESOLVED, never CLOSED (that's HR's final
+     * call - "status flows back to HR"). */
+    actingAsAssigneeEmpno?: string;
 }) {
     const grievance = await prisma.grievance.findUnique({ where: { id: params.grievanceId } });
     if (!grievance) {
         throw new GrievanceValidationError("Grievance not found.");
+    }
+    if (params.actingAsAssigneeEmpno) {
+        if (grievance.assigneeEmpno !== params.actingAsAssigneeEmpno) {
+            throw new GrievanceValidationError("You are not the assignee for this issue.");
+        }
+        if (!ASSIGNEE_ALLOWED_TRANSITIONS.includes(params.status)) {
+            throw new GrievanceValidationError("As the assignee, you can only mark an issue In Progress or Resolved.");
+        }
     }
     if (!VALID_TRANSITIONS[grievance.status].includes(params.status)) {
         throw new GrievanceValidationError(`Cannot move a ${grievance.status} grievance to ${params.status}.`);

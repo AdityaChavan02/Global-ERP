@@ -498,17 +498,22 @@ Req: strip the HR attendance screen to a compliance register.
 
 ---
 
-## F7. Issue Management - HR  - State: PARTIAL (`GrievanceHrms`, `grievanceRoutes`, `Grievance`)
+## F7. Issue Management - HR  - State: DONE (`GrievanceHrms`, `grievanceRoutes`, `Grievance`)
 
-- [ ] All issues in a table (shared): status, deadline, description,
-      raised-by, assignee
-- [ ] Click -> right drawer, full detail in the standard format; HR marks
-      **resolved / unresolved**
-- [ ] HR can **assign** an issue to other people -> they are notified; the
-      assignee can mark it complete -> status flows back to HR
-- [ ] HR view is **organisation-level list + completion state only**
-- [ ] Schema: `Grievance` gets `assigneeEmpno`, `deadline`, a status that
-      supports Open / Assigned / In progress / Resolved / Closed
+- [x] All issues in a table: status, deadline, description, raised-by,
+      assignee
+- [x] Click -> right drawer, full detail in the standard format; HR marks
+      **resolved / unresolved** (and can reopen a Resolved issue back to
+      In Progress)
+- [x] HR can **assign** an issue to other people -> they are notified; the
+      assignee can mark it In Progress / complete (Resolved), but not
+      Close it - closing is HR's final call once it "flows back to HR"
+      (enforced server-side, not just hidden in the UI)
+- [x] HR view is **organisation-level list + completion state only**
+- [x] Schema: `Grievance` gets `assigneeEmpno`; `slaDeadline` (pre-existing)
+      already covers "deadline"; `GrievanceStatus` gained `ASSIGNED`
+      (Open / Assigned / In progress / Resolved / Closed). Migration
+      `20260905091603_grievance_assignment`, additive only, applied to prod.
 
 ---
 
