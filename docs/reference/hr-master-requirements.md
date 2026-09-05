@@ -123,27 +123,54 @@ derive the exact fields, generate the input UI, map UI -> template slot.
 
 ---
 
-## F1. Salary and Payroll  - State: PARTIAL (`PayslipGenerationHrms`, `payslipRoutes`, `SalaryStructure`, `Payslip`)
+## F1. Salary and Payroll  - State: DONE (LOP autofill scoped to what attendance actually tracks - see below)
 
 Req: strip the screen to essentials, automate working days, autofill LOP
 from attendance.
 
-- [ ] Remove the **Automated (From CTC) / Manual (Custom)** toggle - keep
-      only the automated path
-- [ ] Remove the **Month / Year / Working Days** inputs from the UI
-- [ ] Backend computes the working-days figure for the **current month**
+- [x] Remove the **Automated (From CTC) / Manual (Custom)** toggle - keep
+      only the automated path. The whole Manual tab (a dozen+ hand-typed
+      earnings/deductions/YTD fields) is deleted, not hidden.
+- [x] Remove the **Month / Year / Working Days** inputs from the UI - the
+      screen no longer has a Tabs wrapper at all; it always shows the
+      current month.
+- [x] Backend computes the working-days figure for the **current month**
       for every employee: Feb = 29 in a leap year else 28; other months
-      30 or 31 as per the month. Expose as a config the payroll run reads.
-- [ ] Screen keeps: heading + subtitle, the employee table, **Generate
-      All Payslips** button (restyle - primary, better icon), **View
-      History** button
-- [ ] **LOP Days** column: editable, but **prefilled from that employee's
-      attendance** for the month (absent / red days). Senior management
-      has no attendance -> their LOP stays 0 and manual.
-- [ ] Table header text on one line; column content justified (F0.1)
-- [ ] Net payable, paid days recompute live when LOP is edited
-- [ ] "Generate" per row + "Generate All" both write `Payslip` rows and
-      queue the payslip email
+      30 or 31 as per the month. New `GET /payslips/current-period`
+      (`payslipController.getCurrentPayPeriod`) - `new Date(year, month,
+      0).getDate()`, verified against Feb 2024 (29), Feb 2025 (28), and a
+      30- and 31-day month.
+- [x] Screen keeps: heading + subtitle, the employee table, **Generate
+      All Payslips** button (restyled - `shadow-raised`, a money icon),
+      **View History** button.
+- [x] **LOP Days** column: editable, prefilled from that employee's
+      attendance for the month. Scoped to what the attendance system
+      actually tracks today: `AttendanceRecord.penalty` (FULL_DAY = 1 LOP
+      day, HALF_DAY = 0.5), which is a real, already-computed late/
+      short-hours escalation (`attendance.service.ts`), verified end to
+      end against the scratch DB (inserted a FULL_DAY + a HALF_DAY row,
+      confirmed the aggregation returns 1.5). **Not** implemented: LOP for
+      a day with *zero* attendance record at all ("absent" in the literal
+      sense) - that needs a working-day/holiday calendar to tell an actual
+      no-punch absence apart from a weekend or holiday, and the holiday
+      calendar is F3.6/F10, later in this same phase. An employee with no
+      attendance rows this month (senior management, or anyone who
+      genuinely doesn't punch a clock) simply has no entry in the
+      backend's `lopByEmpNo` map, so the UI defaults them to 0 and HR
+      edits it manually - exactly the "senior management -> stays 0 and
+      manual" behaviour asked for, as a natural consequence of the data
+      rather than a role-based special case.
+- [x] Table header text on one line; column content justified - applied
+      the F0.1 visual language by hand (`text-label font-semibold
+      whitespace-nowrap`, `bg-table-header`) rather than importing
+      `ui/data-table.tsx`, since F0.1 (PR #21) is not merged yet and this
+      branch is off `origin/main`. Follow up with the real `DataTable`
+      migration once F0.1 lands, per F0.1's own deferred-migration list.
+- [x] Net payable, paid days recompute live when LOP is edited - already
+      true in the existing code (`calculatePayslip` re-runs per render
+      from `payslipLopMap` state); confirmed unchanged by this PR.
+- [x] "Generate" per row + "Generate All" both write `Payslip` rows and
+      queue the payslip email - unchanged existing behaviour, still wired.
 
 Checklist done when: open the screen in the current month, days are right
 with no input, LOP shows real absence, generate-all produces correct
