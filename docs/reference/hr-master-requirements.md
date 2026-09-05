@@ -122,7 +122,7 @@ After N hours of no interaction, warn (toast + Web Notification) with
 "Stay signed in"; on first login ask preferred active window (1h or 3h
 only). `useIdleTimeout` hook + `AppShell` provider.
 
-### F0.7 Company-format document generator  - State: PARTIAL (offer letter only)
+### F0.7 Company-format document generator  - State: PARTIAL (engine shipped, no templates yet - per the implementation order, templates land with F2/F9/F12)
 One engine that takes structured data + a template id and renders the
 exact company-format document (logo, address block, COMPANY blue, aligned
 tables) for **preview + download**, HR side and employee/candidate side.
@@ -130,12 +130,27 @@ Templates needed: reimbursement expense sheet, ESI form 1, EPF form 11,
 nomination form 2, exit checklist, exit interview, handover, no-dues,
 full-and-final. Study each source doc in `docs/reference/hr-forms/`,
 derive the exact fields, generate the input UI, map UI -> template slot.
-- [ ] `Frontend/src/app/lib/docTemplates/` - one module per template
-      (field list + layout), plus a shared `renderCompanyDoc(templateId,
-      data)` -> HTML -> PDF
-- [ ] Signature areas: filled when signed digitally, blank when the copy
-      is meant for a wet signature
-- [ ] Store the generated PDF (Supabase storage) and link it to the record
+- [x] `Frontend/src/app/lib/docTemplates/` - `registry.ts` (`DOC_TEMPLATES`,
+      empty, one entry per template to be added by F2/F9/F12),
+      `companyInfo.ts` (name/GSTIN/address, sourced from the address block
+      already drawn into the real offer-letter PDF - the one place this
+      data existed before; CIN still unknown, left blank rather than
+      guessed), `companyDocLayout.tsx` (`CompanyDocPage` letterhead +
+      `SignatureRow`), `render.tsx` (`renderCompanyDoc(templateId, data)`
+      -> the document's JSX), `pdf.ts` (`exportPagesToPdf` -> paginated PDF
+      blob/base64, `downloadBlob`, `uploadCompanyDoc`)
+- [x] Signature areas: `SignatureRow` renders a filled line (typed name +
+      timestamp) when a signature has `signedName`, a blank wet-signature
+      line otherwise
+- [x] Store the generated PDF: `uploadCompanyDoc()` posts to the existing
+      `POST /api/storage/upload` (Supabase, already unauthenticated for the
+      candidate-facing flows) and returns the public URL; linking that URL
+      to the owning record is each template's own job when it lands
+- [x] Proven against a real flow, not a stub: `OfferLetterOutput`'s
+      email-attachment path (`handleSendEmail`) used to inline this exact
+      capture -> A4-slice -> base64 pipeline; it now calls the shared
+      `exportPagesToPdf`, so the engine is doing real work today, not
+      waiting for a first template
 
 ### F0.8 Supabase storage - asset bucket  - State: NONE
 - [ ] New bucket / folder `assets/` for asset photos + serial-plate

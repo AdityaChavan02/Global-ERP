@@ -6,7 +6,7 @@ import { Badge } from "./ui/badge";
 import logo from "../../imports/image-1.png";
 import signatureImage from "../../imports/image-18.png";
 import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { exportPagesToPdf } from "../lib/docTemplates";
 import { sendOfferLetterEmail, updateOfferLetterStatus } from "../services/adminApi";
 
 interface OfferLetterOutputProps {
@@ -290,88 +290,12 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       const printArea = document.getElementById("printable-area");
       if (!printArea) throw new Error("Could not find offer letter content");
 
-      // Wait for all images to finish loading
-      await Promise.all(
-        Array.from(printArea.querySelectorAll("img")).map(
-          (img) =>
-            img.complete
-              ? Promise.resolve()
-              : new Promise<void>((res) => {
-                  img.onload = () => res();
-                  img.onerror = () => res();
-                })
-        )
-      );
-
       // Capture every direct child <div> page individually so we never
-      // fight the scroll container's overflow clipping
+      // fight the scroll container's overflow clipping. The shared F0.7
+      // engine (Frontend/src/app/lib/docTemplates) owns the capture -> A4
+      // slice -> base64 pipeline; this used to be inlined here.
       const pageDivs = Array.from(printArea.querySelectorAll<HTMLElement>(":scope > div"));
-
-      const a4Mm = { w: 210, h: 297 };
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      let firstPage = true;
-
-      for (const pageDiv of pageDivs) {
-        // Temporarily make page visible/unstyled for capture
-        const originalPosition = pageDiv.style.position;
-        const originalPageBreak = pageDiv.style.pageBreakAfter;
-
-        const canvas = await html2canvas(pageDiv, {
-          scale: 2,
-          useCORS: false,       // images are same-origin (Vite local server)
-          allowTaint: true,     // same-origin images don't taint canvas
-          logging: false,
-          backgroundColor: "#ffffff",
-          imageTimeout: 0,      // no timeout - wait as long as needed
-          removeContainer: true,
-          width: pageDiv.scrollWidth,
-          height: pageDiv.scrollHeight,
-          windowWidth: pageDiv.scrollWidth,
-        });
-
-        // Restore
-        pageDiv.style.position = originalPosition;
-        pageDiv.style.pageBreakAfter = originalPageBreak;
-
-        if (!firstPage) pdf.addPage();
-        firstPage = false;
-
-        const canvasW = canvas.width;
-        const canvasH = canvas.height;
-
-        // Fit image to A4 width; if taller than A4 split into rows
-        const pxPerMm = canvasW / a4Mm.w;
-        const pageHeightPx = a4Mm.h * pxPerMm;
-        const totalSlices = Math.ceil(canvasH / pageHeightPx);
-
-        for (let slice = 0; slice < totalSlices; slice++) {
-          if (slice > 0) pdf.addPage();
-
-          const srcY = slice * pageHeightPx;
-          const sliceH = Math.min(pageHeightPx, canvasH - srcY);
-
-          const sliceCanvas = document.createElement("canvas");
-          sliceCanvas.width = canvasW;
-          sliceCanvas.height = sliceH;
-          const ctx = sliceCanvas.getContext("2d")!;
-          ctx.drawImage(canvas, 0, srcY, canvasW, sliceH, 0, 0, canvasW, sliceH);
-
-          const imgData = sliceCanvas.toDataURL("image/jpeg", 0.92);
-          const imgHeightMm = sliceH / pxPerMm;
-          pdf.addImage(imgData, "JPEG", 0, 0, a4Mm.w, imgHeightMm);
-        }
-      }
-
-      // Convert to clean base64 via arraybuffer (avoids btoa corruption with datauristring)
-      const arrayBuffer = pdf.output("arraybuffer");
-      const bytes = new Uint8Array(arrayBuffer);
-      let binary = "";
-      // Process in chunks to avoid call-stack overflow on large PDFs
-      const CHUNK = 8192;
-      for (let i = 0; i < bytes.length; i += CHUNK) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
-      }
-      const pdfBase64 = "data:application/pdf;base64," + btoa(binary);
+      const { dataUri: pdfBase64 } = await exportPagesToPdf(pageDivs);
 
       const res = await sendOfferLetterEmail({
         email: data.email,
