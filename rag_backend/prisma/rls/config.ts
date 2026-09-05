@@ -277,6 +277,19 @@ export const RULES: TableRule[] = [
   { table: "hr_leave_applications", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, write: "HR" },
   { table: "hr_leave_accrual_logs", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", write: "HR", immutable: true },
   { table: "hr_comp_off_credits", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", write: "HR" },
+  // F2: visibility spans two owning columns (the filer AND the specific
+  // chosen approver), plus HR/Admin/Finance read-everything - no single
+  // empCol shorthand covers that, hence raw.
+  { table: "hr_reimbursements", cluster: 2, category: "EMPLOYEE",
+    raw: {
+      select: "employee_id = rls.empno() OR approver_empno = rls.empno() OR rls.is_hr() OR rls.is_admin() OR rls.is_finance()",
+      insert: "employee_id = rls.empno()",
+      update: "employee_id = rls.empno() OR approver_empno = rls.empno() OR rls.is_hr() OR rls.is_admin()",
+      delete: "rls.is_hr() OR rls.is_admin()",
+    },
+    note: "self files it; the chosen approver decides it; HR/Admin/Finance read every row read-only" },
+  { table: "hr_reimbursement_files", cluster: 2, category: "EMPLOYEE",
+    parent: { table: "hr_reimbursements", localKey: "reimbursement_id", parentKey: "id" }, write: "HR" },
   { table: "hr_attendance_records", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, selfUpdate: true, write: "HR" },
   { table: "hr_employee_documents", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", write: "HR" },
   { table: "hr_grievances", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, write: "HR" },

@@ -161,6 +161,7 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-salary", label: "My Salary Structure", path: "/hrms/my-salary", icon: Wallet, visible: always },
   { id: "my-payslips", label: "My Payslips", path: "/hrms/my-payslips", icon: FileText, visible: always },
   { id: "my-leave", label: "My Leave", path: "/hrms/leave", icon: CalendarDays, visible: always },
+  { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: always },
   { id: "my-attendance", label: "Punch In/Out", path: "/hrms/attendance", icon: Clock, visible: always },
   { id: "my-documents", label: "My Documents", path: "/hrms/documents", icon: FileText, visible: always },
   { id: "my-grievance", label: "Raise an Issue", path: "/hrms/grievance", icon: MessageSquareWarning, visible: always },

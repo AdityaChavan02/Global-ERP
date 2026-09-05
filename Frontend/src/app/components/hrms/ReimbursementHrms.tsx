@@ -1,211 +1,639 @@
-import React, { useState, useEffect } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import PageContainer from "../shell/PageContainer";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { DatePicker } from "../ui/date-picker";
-import { getTravelClaims, createTravelClaim, TravelClaimRecord } from "../../services/financeApi";
+import { Combobox } from "../ui/combobox";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import {
+  hrmsApi,
+  Reimbursement,
+  ReimbursementBillTo,
+  ReimbursementExpenseCategory,
+  ReimbursementStatus,
+  REIMBURSEMENT_EXPENSE_CATEGORY_LABELS,
+  SeniorManagementApprover,
+} from "../../services/hrmsApi";
+import { renderCompanyDoc, exportPagesToPdf, uploadCompanyDoc, downloadBlob } from "../../lib/docTemplates";
+import type { ReimbursementSheetData } from "../../lib/docTemplates/reimbursementExpenseSheet";
+import { getCurrentUser, isHr, isAdmin } from "../../utils/auth";
 
-export default function ReimbursementHrms() {
-  const [claims, setClaims] = useState<TravelClaimRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState<Partial<TravelClaimRecord>>({
-    clientBillable: "No",
-    status: "Pending",
-  });
+const BILL_TO_LABELS: Record<ReimbursementBillTo, string> = { PROJECT: "Project", OFFICE: "Office", MISC: "Miscellaneous" };
 
-  const fetchClaims = async () => {
-    setLoading(true);
-    try {
-      const res = await getTravelClaims();
-      if (res.success) {
-        setClaims(res.claims);
-      }
-    } catch (error) {
-      console.error("Error fetching travel claims:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+type StatusVariant = "secondary" | "warning" | "success" | "critical";
+const STATUS_VARIANTS: Record<ReimbursementStatus, StatusVariant> = {
+  PENDING_APPROVAL: "warning",
+  APPROVED: "success",
+  REJECTED: "critical",
+};
+
+const fmt = (d: string) => new Date(d).toLocaleDateString();
+const fmtRupee = (n: number) => `Rs. ${n.toLocaleString("en-IN")}`;
+
+function isFinanceUser(user: ReturnType<typeof getCurrentUser>): boolean {
+  return user?.department_id === "dept-finance" || user?.department_id === "dept-fin";
+}
+
+/** Renders a reimbursement's Monthly Expense Sheet off-screen, captures it
+ * to a PDF once painted, and hands the result back - unmounts itself
+ * either way so nothing lingers in the DOM. */
+function PdfGenerator({ reimbursement, onDone }: { reimbursement: Reimbursement; onDone: (result: { blob: Blob } | null) => void }) {
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchClaims();
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const container = containerRef.current;
+        if (!container) throw new Error("PDF container not mounted.");
+        const pageDivs = Array.from(container.querySelectorAll<HTMLElement>(":scope > div"));
+        const { blob } = await exportPagesToPdf(pageDivs);
+        if (!cancelled) onDone({ blob });
+      } catch {
+        if (!cancelled) onDone(null);
+      }
+    }, 50);
+    return () => { cancelled = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const payload: Omit<TravelClaimRecord, "id"> = {
-        employeeCode: formData.employeeCode || "",
-        employeeName: formData.employeeName || "",
-        projectCode: formData.projectCode || "",
-        projectName: formData.projectName || "",
-        department: formData.department || "",
-        expenseDate: formData.expenseDate || "",
-        expenseType: formData.expenseType || "",
-        fromLocation: formData.fromLocation || "",
-        toLocation: formData.toLocation || "",
-        purpose: formData.purpose || "",
-        expenseAmount: Number(formData.expenseAmount) || 0,
-        clientBillable: (formData.clientBillable as "Yes" | "No") || "No",
-        status: formData.status as any || "Pending",
-        addedByRole: "HR/Admin", // Important: hardcoded as requested
-      };
-
-      const res = await createTravelClaim(payload);
-      if (res.success) {
-        alert("Claim created successfully!");
-        setShowForm(false);
-        setFormData({ clientBillable: "No", status: "Pending" });
-        fetchClaims();
-      }
-    } catch (error: any) {
-      alert("Error creating claim: " + (error.message || "Unknown error"));
-    }
+  const data: ReimbursementSheetData = {
+    employeeName: reimbursement.employee?.name ?? reimbursement.employeeId,
+    employeeEmpno: reimbursement.employeeId,
+    designation: reimbursement.employee?.designation,
+    department: reimbursement.employee?.department,
+    billToLabel: BILL_TO_LABELS[reimbursement.billTo],
+    projectLabel: reimbursement.projectId,
+    expenseCategory: reimbursement.expenseCategory,
+    description: reimbursement.description,
+    amount: reimbursement.amount,
+    createdAt: reimbursement.createdAt,
+    approverName: reimbursement.approver?.name ?? reimbursement.approverEmpno,
+    approverDesignation: reimbursement.approver?.designation,
+    employeeSignedAt: reimbursement.employeeSignedAt,
+    approverSignedAt: reimbursement.approverSignedAt,
   };
 
   return (
-    <PageContainer title="Reimbursements (Travel Claims)">
-      <div className="flex justify-between items-center mb-6">
-        <p className="text-muted-foreground">Manage and track travel claims for all employees.</p>
-        <Button onClick={() => setShowForm(!showForm)}>
-          {showForm ? "Cancel" : "Add New Claim"}
-        </Button>
-      </div>
+    <div ref={containerRef} style={{ position: "fixed", left: "-9999px", top: 0 }} aria-hidden>
+      {renderCompanyDoc("reimbursement-expense-sheet", data as unknown as Record<string, unknown>)}
+    </div>
+  );
+}
 
-      {showForm && (
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Create New Claim</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-1">
-                <Label className="text-label">Employee Code</Label>
-                <Input name="employeeCode" value={formData.employeeCode || ""} onChange={handleChange} required />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Employee Name</Label>
-                <Input name="employeeName" value={formData.employeeName || ""} onChange={handleChange} required />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Department</Label>
-                <Input name="department" value={formData.department || ""} onChange={handleChange} required />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Expense Date</Label>
-                <DatePicker
-                  value={formData.expenseDate || null}
-                  onChange={(v) => setFormData({ ...formData, expenseDate: v ?? "" })}
-                  className="w-full"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Expense Type</Label>
-                <Input name="expenseType" placeholder="e.g. Flights, Hotel" value={formData.expenseType || ""} onChange={handleChange} required />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Expense Amount</Label>
-                <Input type="number" name="expenseAmount" value={formData.expenseAmount || ""} onChange={handleChange} required />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">From Location</Label>
-                <Input name="fromLocation" value={formData.fromLocation || ""} onChange={handleChange} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">To Location</Label>
-                <Input name="toLocation" value={formData.toLocation || ""} onChange={handleChange} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Purpose</Label>
-                <Input name="purpose" value={formData.purpose || ""} onChange={handleChange} required />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Project Code</Label>
-                <Input name="projectCode" value={formData.projectCode || ""} onChange={handleChange} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Project Name</Label>
-                <Input name="projectName" value={formData.projectName || ""} onChange={handleChange} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">Client Billable</Label>
-                <Select
-                  value={formData.clientBillable}
-                  onValueChange={(v) => setFormData({ ...formData, clientBillable: v as "Yes" | "No" })}
-                >
+export default function ReimbursementHrms() {
+  const user = getCurrentUser();
+  const empno = user?.employee_id ?? null;
+  const hrOrAdmin = isHr(user) || isAdmin(user);
+  const canBrowseAll = hrOrAdmin || isFinanceUser(user);
+
+  const [approvers, setApprovers] = useState<SeniorManagementApprover[]>([]);
+  const [projects, setProjects] = useState<{ projectId: string; projectName: string }[]>([]);
+
+  const [mine, setMine] = useState<Reimbursement[]>([]);
+  const [loadingMine, setLoadingMine] = useState(true);
+  const [pendingForMe, setPendingForMe] = useState<Reimbursement[]>([]);
+  const [loadingPending, setLoadingPending] = useState(true);
+  const [allReimbursements, setAllReimbursements] = useState<Reimbursement[]>([]);
+  const [loadingAll, setLoadingAll] = useState(true);
+  const [allStatusFilter, setAllStatusFilter] = useState<"ALL" | ReimbursementStatus>("ALL");
+
+  // Apply form state
+  const [billTo, setBillTo] = useState<ReimbursementBillTo>("OFFICE");
+  const [projectId, setProjectId] = useState("");
+  const [expenseCategory, setExpenseCategory] = useState<ReimbursementExpenseCategory>("OTHER");
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState("");
+  const [approverEmpno, setApproverEmpno] = useState("");
+  const [files, setFiles] = useState<{ name: string; url: string }[]>([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [applySubmitting, setApplySubmitting] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const [applySuccess, setApplySuccess] = useState<string | null>(null);
+
+  // Review drawer state
+  const [reviewItem, setReviewItem] = useState<Reimbursement | null>(null);
+  const [reviewDeciding, setReviewDeciding] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [rejectRemark, setRejectRemark] = useState("");
+  const [showRejectRemark, setShowRejectRemark] = useState(false);
+
+  // PDF generation state
+  const [pdfGeneratingFor, setPdfGeneratingFor] = useState<Reimbursement | null>(null);
+
+  async function loadMine() {
+    setLoadingMine(true);
+    try {
+      const res = await hrmsApi.listMyReimbursements();
+      setMine(res.data ?? []);
+    } catch {
+      setMine([]);
+    } finally {
+      setLoadingMine(false);
+    }
+  }
+
+  async function loadPendingForMe() {
+    setLoadingPending(true);
+    try {
+      const res = await hrmsApi.listReimbursementsPendingForMe();
+      setPendingForMe(res.data ?? []);
+    } catch {
+      setPendingForMe([]);
+    } finally {
+      setLoadingPending(false);
+    }
+  }
+
+  async function loadAll() {
+    if (!canBrowseAll) return;
+    setLoadingAll(true);
+    try {
+      const res = await hrmsApi.listAllReimbursements(allStatusFilter === "ALL" ? undefined : allStatusFilter);
+      setAllReimbursements(res.data ?? []);
+    } catch {
+      setAllReimbursements([]);
+    } finally {
+      setLoadingAll(false);
+    }
+  }
+
+  useEffect(() => {
+    loadMine();
+    loadPendingForMe();
+    hrmsApi.getReimbursementApprovers().then((res) => setApprovers(res.data ?? [])).catch(() => setApprovers([]));
+    hrmsApi.listProjectsForBillTo().then((res) => setProjects(res.projects ?? [])).catch(() => setProjects([]));
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allStatusFilter]);
+
+  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingFile(true);
+    try {
+      const { storagePath } = await hrmsApi.uploadReimbursementReceipt(file);
+      setFiles((prev) => [...prev, { name: file.name, url: storagePath }]);
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : "File upload failed.");
+    } finally {
+      setUploadingFile(false);
+    }
+  }
+
+  async function handleApply(e: FormEvent) {
+    e.preventDefault();
+    if (!description.trim() || !amount || !approverEmpno) {
+      setApplyError("Description, amount, and approver are required.");
+      return;
+    }
+    if (billTo === "PROJECT" && !projectId) {
+      setApplyError("Select which project to bill this to.");
+      return;
+    }
+    setApplySubmitting(true);
+    setApplyError(null);
+    setApplySuccess(null);
+    try {
+      await hrmsApi.applyForReimbursement({
+        billTo,
+        projectId: billTo === "PROJECT" ? projectId : undefined,
+        expenseCategory,
+        description: description.trim(),
+        amount: Number(amount),
+        approverEmpno,
+        files,
+      });
+      setApplySuccess("Reimbursement submitted and digitally signed.");
+      setBillTo("OFFICE");
+      setProjectId("");
+      setExpenseCategory("OTHER");
+      setDescription("");
+      setAmount("");
+      setApproverEmpno("");
+      setFiles([]);
+      loadMine();
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : "Failed to submit reimbursement.");
+    } finally {
+      setApplySubmitting(false);
+    }
+  }
+
+  function openReview(item: Reimbursement) {
+    setReviewItem(item);
+    setReviewError(null);
+    setRejectRemark("");
+    setShowRejectRemark(false);
+  }
+
+  function closeReview() {
+    setReviewItem(null);
+    setReviewError(null);
+    setRejectRemark("");
+    setShowRejectRemark(false);
+  }
+
+  async function submitReview(decision: "APPROVED" | "REJECTED") {
+    if (!reviewItem) return;
+    if (decision === "REJECTED" && !rejectRemark.trim()) {
+      setShowRejectRemark(true);
+      setReviewError("A remark is required to reject.");
+      return;
+    }
+    setReviewDeciding(true);
+    setReviewError(null);
+    try {
+      await hrmsApi.decideReimbursement(reviewItem.id, decision, decision === "REJECTED" ? rejectRemark.trim() : undefined);
+      closeReview();
+      loadPendingForMe();
+      loadAll();
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : "Failed to record decision.");
+    } finally {
+      setReviewDeciding(false);
+    }
+  }
+
+  async function handleGeneratePdf(reimbursement: Reimbursement) {
+    setPdfGeneratingFor(reimbursement);
+  }
+
+  async function handlePdfReady(reimbursement: Reimbursement, result: { blob: Blob } | null) {
+    setPdfGeneratingFor(null);
+    if (!result) return;
+    const filename = `Expense-Sheet-${reimbursement.employeeId}-${reimbursement.createdAt.slice(0, 10)}.pdf`;
+    downloadBlob(result.blob, filename);
+    try {
+      const { downloadURL } = await uploadCompanyDoc(result.blob, filename, "reimbursements");
+      await hrmsApi.attachReimbursementPdf(reimbursement.id, downloadURL);
+      loadMine();
+      loadAll();
+    } catch {
+      // Local download already happened; storing the URL is best-effort.
+    }
+  }
+
+  const approverOptions = approvers.map((a) => ({ value: a.empNo, label: a.name, hint: a.designation ?? undefined }));
+  const projectOptions = projects.map((p) => ({ value: p.projectId, label: p.projectName }));
+
+  if (!empno) {
+    return (
+      <PageContainer title="Reimbursements">
+        <Card className="border-border max-w-2xl">
+          <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
+            No employee record is linked to this account.
+          </CardContent>
+        </Card>
+      </PageContainer>
+    );
+  }
+
+  const myContent = (
+    <div className="space-y-6">
+      <Card className="border-border max-w-2xl">
+        <CardContent className="pt-6">
+          <div className="text-overline text-muted-foreground mb-4">Submit a Reimbursement</div>
+          <form onSubmit={handleApply} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="mb-1.5">Bill To</Label>
+                <Select value={billTo} onValueChange={(v) => setBillTo(v as ReimbursementBillTo)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Yes">Yes</SelectItem>
-                    <SelectItem value="No">No</SelectItem>
+                    <SelectItem value="PROJECT">Project</SelectItem>
+                    <SelectItem value="OFFICE">Office</SelectItem>
+                    <SelectItem value="MISC">Miscellaneous</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="col-span-full mt-4 flex justify-end">
-                <Button type="submit">Submit Claim</Button>
+              <div>
+                <Label className="mb-1.5">Expense Category</Label>
+                <Select value={expenseCategory} onValueChange={(v) => setExpenseCategory(v as ReimbursementExpenseCategory)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(REIMBURSEMENT_EXPENSE_CATEGORY_LABELS) as ReimbursementExpenseCategory[]).map((c) => (
+                      <SelectItem key={c} value={c}>{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[c]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+            </div>
 
-      <Card>
+            {billTo === "PROJECT" && (
+              <div>
+                <Label className="mb-1.5">Project</Label>
+                <Combobox value={projectId} onChange={setProjectId} options={projectOptions} placeholder="Select a project..." />
+              </div>
+            )}
+
+            <div>
+              <Label className="mb-1.5">Description (bullet lines allowed)</Label>
+              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="- Cab fare to client site&#10;- Toll charges" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="mb-1.5">Amount</Label>
+                <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              </div>
+              <div>
+                <Label className="mb-1.5">Approver (senior management)</Label>
+                <Combobox value={approverEmpno} onChange={setApproverEmpno} options={approverOptions} placeholder="Select an approver..." />
+              </div>
+            </div>
+
+            <div>
+              <Label className="mb-1.5">Receipts / Files</Label>
+              <Input type="file" onChange={handleFileSelected} disabled={uploadingFile} />
+              {uploadingFile && <div className="text-caption text-muted-foreground mt-1">Uploading...</div>}
+              {files.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {files.map((f, i) => (
+                    <li key={i} className="text-caption text-muted-foreground flex items-center justify-between">
+                      <span>{f.name}</span>
+                      <button type="button" className="text-destructive hover:underline" onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}>
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {applyError && (
+              <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{applyError}</div>
+            )}
+            {applySuccess && (
+              <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{applySuccess}</div>
+            )}
+
+            <Button type="submit" disabled={applySubmitting}>
+              {applySubmitting ? "Submitting..." : "Submit & Sign"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border">
         <CardContent className="pt-6">
+          <div className="text-overline text-muted-foreground mb-3">My Reimbursements</div>
           <div className="overflow-x-auto min-w-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>EMP Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Type</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Bill To</TableHead>
                   <TableHead>Amount</TableHead>
+                  <TableHead>Approver</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Added By Role</TableHead>
+                  <TableHead>Submitted</TableHead>
+                  <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-4 text-muted-foreground">Loading...</TableCell>
-                  </TableRow>
-                ) : claims.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-4 text-muted-foreground">No claims found.</TableCell>
-                  </TableRow>
-                ) : (
-                  claims.map((c) => (
-                    <TableRow key={c.id}>
-                      <TableCell className="font-medium">{c.employeeCode}</TableCell>
-                      <TableCell>{c.employeeName}</TableCell>
-                      <TableCell>{new Date(c.expenseDate).toLocaleDateString()}</TableCell>
-                      <TableCell>{c.expenseType}</TableCell>
-                      <TableCell>₹{c.expenseAmount.toLocaleString()}</TableCell>
-                      <TableCell>
-                        <Badge variant={c.status === 'Approved' ? 'success' : c.status === 'Pending' ? 'warning' : 'critical'}>
-                          {c.status || "Pending"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{c.addedByRole || "Unknown"}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                {loadingMine && (
+                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
                 )}
+                {!loadingMine && mine.length === 0 && (
+                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No reimbursements yet.</TableCell></TableRow>
+                )}
+                {!loadingMine && mine.map((r) => (
+                  <TableRow key={r.id} className="hover:bg-muted">
+                    <TableCell className="text-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</TableCell>
+                    <TableCell className="text-muted-foreground">{BILL_TO_LABELS[r.billTo]}</TableCell>
+                    <TableCell className="font-medium text-foreground">{fmtRupee(r.amount)}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.approverEmpno}</TableCell>
+                    <TableCell><Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge></TableCell>
+                    <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
+                    <TableCell className="text-right">
+                      {r.status === "APPROVED" && (
+                        r.pdfUrl ? (
+                          <a href={r.pdfUrl} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline font-medium">
+                            Download PDF
+                          </a>
+                        ) : (
+                          <Button size="sm" variant="outline" disabled={!!pdfGeneratingFor} onClick={() => handleGeneratePdf(r)}>
+                            Generate PDF
+                          </Button>
+                        )
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </div>
         </CardContent>
       </Card>
+
+      <Card className="border-border">
+        <CardContent className="pt-6">
+          <div className="text-overline text-muted-foreground mb-3">Approvals Awaiting You</div>
+          <div className="overflow-x-auto min-w-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Submitted</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loadingPending && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                )}
+                {!loadingPending && pendingForMe.length === 0 && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nothing pending your approval.</TableCell></TableRow>
+                )}
+                {!loadingPending && pendingForMe.map((r) => (
+                  <TableRow key={r.id} className="hover:bg-muted">
+                    <TableCell className="font-medium text-foreground">{r.employee?.name ?? r.employeeId}</TableCell>
+                    <TableCell className="text-muted-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</TableCell>
+                    <TableCell className="text-foreground">{fmtRupee(r.amount)}</TableCell>
+                    <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button size="sm" variant="outline" onClick={() => openReview(r)}>Review</Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const allContent = (
+    <Card className="border-border">
+      <CardContent className="pt-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="text-overline text-muted-foreground">Every Reimbursement</div>
+          <Select value={allStatusFilter} onValueChange={(v) => setAllStatusFilter(v as typeof allStatusFilter)}>
+            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Statuses</SelectItem>
+              <SelectItem value="PENDING_APPROVAL">Pending Approval</SelectItem>
+              <SelectItem value="APPROVED">Approved</SelectItem>
+              <SelectItem value="REJECTED">Rejected</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="overflow-x-auto min-w-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employee</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Approver</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Submitted</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loadingAll && (
+                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+              )}
+              {!loadingAll && allReimbursements.length === 0 && (
+                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No reimbursements found.</TableCell></TableRow>
+              )}
+              {!loadingAll && allReimbursements.map((r) => (
+                <TableRow key={r.id} className="hover:bg-muted">
+                  <TableCell>
+                    <div className="font-medium text-foreground">{r.employee?.name ?? r.employeeId}</div>
+                    <div className="text-caption text-muted-foreground font-mono">{r.employeeId}</div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{r.employee?.department ?? "-"}</TableCell>
+                  <TableCell className="text-muted-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory]}</TableCell>
+                  <TableCell className="font-medium text-foreground">{fmtRupee(r.amount)}</TableCell>
+                  <TableCell className="text-muted-foreground">{r.approverEmpno}</TableCell>
+                  <TableCell><Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge></TableCell>
+                  <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <PageContainer title="Reimbursements">
+      {canBrowseAll ? (
+        <Tabs defaultValue="mine" className="w-full">
+          <TabsList>
+            <TabsTrigger value="mine">My Reimbursements</TabsTrigger>
+            <TabsTrigger value="all">All Reimbursements</TabsTrigger>
+          </TabsList>
+          <TabsContent value="mine" className="mt-4">{myContent}</TabsContent>
+          <TabsContent value="all" className="mt-4">{allContent}</TabsContent>
+        </Tabs>
+      ) : (
+        myContent
+      )}
+
+      <Dialog open={!!reviewItem} onOpenChange={(open) => !open && closeReview()}>
+        <DialogContent resizable resizeKey="globalerp.reimbursement.review.width" defaultWidth={460} minWidth={380}>
+          {reviewItem && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Review Reimbursement</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <div className="text-caption text-muted-foreground">Employee</div>
+                  <div className="text-body font-medium text-foreground">{reviewItem.employee?.name ?? reviewItem.employeeId}</div>
+                </div>
+                <div>
+                  <div className="text-caption text-muted-foreground">Category / Bill To</div>
+                  <div className="text-body text-foreground">{REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[reviewItem.expenseCategory]} - {BILL_TO_LABELS[reviewItem.billTo]}</div>
+                </div>
+                <div>
+                  <div className="text-caption text-muted-foreground">Description</div>
+                  <div className="text-body text-foreground whitespace-pre-line">{reviewItem.description}</div>
+                </div>
+                <div>
+                  <div className="text-caption text-muted-foreground">Amount</div>
+                  <div className="text-page-title font-medium text-foreground">{fmtRupee(reviewItem.amount)}</div>
+                </div>
+                {reviewItem.files.length > 0 && (
+                  <div>
+                    <div className="text-caption text-muted-foreground mb-1">Files</div>
+                    <ReceiptLinks files={reviewItem.files} />
+                  </div>
+                )}
+
+                {showRejectRemark && (
+                  <div>
+                    <Label className="mb-1.5">Reason for rejection (required)</Label>
+                    <Textarea value={rejectRemark} onChange={(e) => setRejectRemark(e.target.value)} rows={3} />
+                  </div>
+                )}
+
+                {reviewError && (
+                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{reviewError}</div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" disabled={reviewDeciding} onClick={() => (showRejectRemark ? submitReview("REJECTED") : setShowRejectRemark(true))}>
+                  Reject
+                </Button>
+                <Button disabled={reviewDeciding} onClick={() => submitReview("APPROVED")}>
+                  Approve
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {pdfGeneratingFor && (
+        <PdfGenerator reimbursement={pdfGeneratingFor} onDone={(result) => handlePdfReady(pdfGeneratingFor, result)} />
+      )}
     </PageContainer>
+  );
+}
+
+function ReceiptLinks({ files }: { files: { id: string; name: string; url: string }[] }) {
+  const [urls, setUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    files.forEach((f) => {
+      hrmsApi.getReimbursementReceiptUrl(f.url)
+        .then((res) => { if (!cancelled && res.signedUrl) setUrls((prev) => ({ ...prev, [f.id]: res.signedUrl })); })
+        .catch(() => {});
+    });
+    return () => { cancelled = true; };
+  }, [files]);
+
+  return (
+    <ul className="space-y-1">
+      {files.map((f) => (
+        <li key={f.id}>
+          {urls[f.id] ? (
+            <a href={urls[f.id]} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline">{f.name}</a>
+          ) : (
+            <span className="text-caption text-muted-foreground">{f.name} (loading...)</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
