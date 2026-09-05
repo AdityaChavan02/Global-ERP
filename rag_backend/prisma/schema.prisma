@@ -975,6 +975,29 @@ model PolicyConfig {
   @@map("hr_policy_config")
 }
 
+enum HolidayType {
+  GOVT
+  OPTIONAL
+  COMPANY
+}
+
+// F10/F3.6: the company holiday calendar HR maintains in Policy
+// Configuration. One edit here is the single source every employee's
+// leave-container calendar reads from - no per-employee copies.
+model Holiday {
+  id        String      @id @default(uuid())
+  date      DateTime
+  name      String
+  type      HolidayType
+  createdBy String?     @map("created_by")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  @@unique([date, name])
+  @@index([date])
+  @@map("hr_holidays")
+}
+
 // Single-run guard for the daily job batch. If the API runs on more than one
 // instance, all instances fire the 06:00 cron; the first to claim a stale /
 // absent row runs the batch, the rest skip. Internal - bypass client only,

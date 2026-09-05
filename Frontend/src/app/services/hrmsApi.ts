@@ -162,6 +162,18 @@ export interface PolicyConfigRow {
   updatedAt: string;
 }
 
+export type HolidayType = "GOVT" | "OPTIONAL" | "COMPANY";
+
+export interface Holiday {
+  id: string;
+  date: string;
+  name: string;
+  type: HolidayType;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AttendanceRecord {
   id: string;
   employeeId: string;
@@ -388,6 +400,16 @@ export const hrmsApi = {
 
   updatePolicyConfig: (key: string, value: unknown) =>
     request<ApiResponse>(`/policy-config/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) }),
+
+  // ── Holiday calendar (F10/F3.6) ──────────────────────────────────
+  listHolidays: (year?: number) =>
+    request<ApiResponse<Holiday[]>>(`/holidays${year ? `?year=${year}` : ""}`),
+
+  createHoliday: (data: { date: string; name: string; type: HolidayType }) =>
+    request<ApiResponse<Holiday>>(`/holidays`, { method: "POST", body: JSON.stringify(data) }),
+
+  deleteHoliday: (id: string) =>
+    request<ApiResponse>(`/holidays/${id}`, { method: "DELETE" }),
 
   listEmployees: (params: { search?: string; limit?: number; offset?: number; status?: string } = {}) => {
     const qs = new URLSearchParams();

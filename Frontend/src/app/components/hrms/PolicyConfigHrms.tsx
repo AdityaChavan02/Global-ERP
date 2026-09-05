@@ -1,13 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
+import { Trash2 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Combobox } from "../ui/combobox";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
-import { hrmsApi, PolicyConfigRow } from "../../services/hrmsApi";
+import { hrmsApi, PolicyConfigRow, Holiday, HolidayType } from "../../services/hrmsApi";
 import { fieldMeta } from "../../config/policyFieldMeta";
+import { INDIAN_HOLIDAY_SUGGESTIONS, suggestedDateForYear } from "../../config/indianHolidaySuggestions";
+
+const HOLIDAY_TYPE_BADGE: Record<HolidayType, "default" | "secondary" | "success"> = {
+  GOVT: "default",
+  OPTIONAL: "secondary",
+  COMPANY: "success",
+};
 
 const CATEGORY_LABELS: Record<string, string> = {
   leave: "Leave",
@@ -41,6 +50,73 @@ export default function PolicyConfigHrms() {
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
+
+  // F10: holiday calendar
+  const holidayYear = new Date().getFullYear();
+  const [holidays, setHolidays] = useState<Holiday[]>([]);
+  const [holidaysLoading, setHolidaysLoading] = useState(true);
+  const [holidayName, setHolidayName] = useState("");
+  const [holidayDate, setHolidayDate] = useState("");
+  const [holidayType, setHolidayType] = useState<HolidayType>("GOVT");
+  const [addingHoliday, setAddingHoliday] = useState(false);
+  const [holidayError, setHolidayError] = useState<string | null>(null);
+
+  async function loadHolidays() {
+    setHolidaysLoading(true);
+    try {
+      const res = await hrmsApi.listHolidays(holidayYear);
+      setHolidays((res.data ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)));
+    } catch (e) {
+      console.error("Failed to load holidays", e);
+    } finally {
+      setHolidaysLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadHolidays();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function pickHolidaySuggestion(name: string) {
+    setHolidayName(name);
+    const suggestion = INDIAN_HOLIDAY_SUGGESTIONS.find((s) => s.name === name);
+    if (suggestion) {
+      setHolidayType(suggestion.type);
+      const suggestedDate = suggestedDateForYear(suggestion, holidayYear);
+      if (suggestedDate) setHolidayDate(suggestedDate);
+    }
+  }
+
+  async function addHoliday() {
+    if (!holidayName.trim() || !holidayDate) {
+      setHolidayError("Name and date are required.");
+      return;
+    }
+    setAddingHoliday(true);
+    setHolidayError(null);
+    try {
+      await hrmsApi.createHoliday({ date: holidayDate, name: holidayName.trim(), type: holidayType });
+      setHolidayName("");
+      setHolidayDate("");
+      setHolidayType("GOVT");
+      await loadHolidays();
+    } catch (e) {
+      setHolidayError(e instanceof Error ? e.message : "Failed to add holiday.");
+    } finally {
+      setAddingHoliday(false);
+    }
+  }
+
+  async function removeHoliday(id: string) {
+    setHolidays((prev) => prev.filter((h) => h.id !== id));
+    try {
+      await hrmsApi.deleteHoliday(id);
+    } catch (e) {
+      console.error("Failed to delete holiday", e);
+      await loadHolidays();
+    }
+  }
 
   async function load(silent = false) {
     if (!silent) setLoading(true);
@@ -137,6 +213,88 @@ export default function PolicyConfigHrms() {
       {error && (
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
+
+      <Card className="border-border mb-6">
+        <CardContent className="pt-6 space-y-4">
+          <div>
+            <div className="text-section font-bold text-foreground">Holiday Calendar - {holidayYear}</div>
+            <p className="text-caption text-muted-foreground mt-1">
+              One edit here updates every employee's leave-container calendar and the events feed.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3 bg-muted rounded-card p-4 border border-border">
+            <div className="min-w-[14rem]">
+              <label className="block text-caption font-bold text-muted-foreground mb-1">Festival / holiday name</label>
+              <Combobox
+                value={holidayName}
+                onChange={pickHolidaySuggestion}
+                options={INDIAN_HOLIDAY_SUGGESTIONS.map((s) => ({ value: s.name, hint: s.type }))}
+                placeholder="Select or type a name..."
+                searchPlaceholder="Search Indian festivals..."
+                allowCreate
+              />
+            </div>
+            <div>
+              <label className="block text-caption font-bold text-muted-foreground mb-1">Date</label>
+              <Input
+                type="date"
+                value={holidayDate}
+                onChange={(e) => setHolidayDate(e.target.value)}
+                className="w-40"
+              />
+            </div>
+            <div>
+              <label className="block text-caption font-bold text-muted-foreground mb-1">Type</label>
+              <Select value={holidayType} onValueChange={(v) => setHolidayType(v as HolidayType)}>
+                <SelectTrigger className="w-36 h-9"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="GOVT">Govt holiday</SelectItem>
+                  <SelectItem value="OPTIONAL">Optional</SelectItem>
+                  <SelectItem value="COMPANY">Company</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button disabled={addingHoliday} onClick={addHoliday}>
+              {addingHoliday ? "Adding..." : "Add holiday"}
+            </Button>
+            {holidayError && <span className="text-caption text-destructive">{holidayError}</span>}
+          </div>
+
+          {holidaysLoading ? (
+            <div className="text-body text-muted-foreground py-6 text-center">Loading holidays...</div>
+          ) : holidays.length === 0 ? (
+            <div className="text-body text-muted-foreground py-6 text-center">No holidays added for {holidayYear} yet.</div>
+          ) : (
+            <div className="divide-y divide-border border border-border rounded-card overflow-hidden">
+              {holidays.map((h) => (
+                <div key={h.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40 transition-colors">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-caption font-mono text-muted-foreground whitespace-nowrap">
+                      {new Date(h.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+                    </span>
+                    <span className="text-body font-medium text-foreground truncate">{h.name}</span>
+                    <Badge variant={HOLIDAY_TYPE_BADGE[h.type]}>{h.type}</Badge>
+                  </div>
+                  <button
+                    onClick={() => removeHoliday(h.id)}
+                    className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-crit hover:bg-crit-soft transition-colors"
+                    aria-label={`Remove ${h.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="text-caption text-muted-foreground border-t border-border pt-3">
+            Payroll working days (F1): computed automatically as the real calendar-day count for the
+            current month (28-31) - not a setting, nothing to configure here.
+          </div>
+        </CardContent>
+      </Card>
+
       {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
       {!loading && (
         <div className="space-y-6">
