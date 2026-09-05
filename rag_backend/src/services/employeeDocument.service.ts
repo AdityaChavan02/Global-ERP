@@ -1,4 +1,4 @@
-import { EmployeeDocumentType } from "@prisma/client";
+import { EmployeeDocumentType, DocumentClassification } from "@prisma/client";
 import prisma from "../prisma/client";
 import { uploadToStorage, deleteFromStorage } from "../config/supabase-storage";
 import { AuditService } from "./audit.service";
@@ -63,6 +63,16 @@ export async function listAllEmployeeDocuments() {
         orderBy: { createdAt: "desc" },
         include: { employee: { select: { name: true, department: true } } },
     });
+}
+
+/** F6: the employee's own Company/Personal tag - their call, even on a
+ * document HR assigned to them, ownership-checked against employeeId. */
+export async function setDocumentClassification(documentId: string, employeeId: string, classification: DocumentClassification) {
+    const doc = await prisma.employeeDocument.findUnique({ where: { id: documentId } });
+    if (!doc || doc.employeeId !== employeeId) {
+        throw new EmployeeDocumentError("Document not found.");
+    }
+    return prisma.employeeDocument.update({ where: { id: documentId }, data: { classification } });
 }
 
 export async function deleteEmployeeDocument(documentId: string, actor?: string) {

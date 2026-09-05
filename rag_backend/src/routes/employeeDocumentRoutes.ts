@@ -4,6 +4,7 @@ import {
     listMyDocuments,
     listDocumentsForEmployee,
     uploadDocumentForEmployee,
+    classifyMyDocument,
     deleteDocument,
     listAllDocuments,
 } from "../controllers/employeeDocumentController";
@@ -18,6 +19,8 @@ const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 // Employee self-service (spec 6.5): my own documents only.
 router.post("/documents/upload", ...globalMiddlewares, uploadDocumentMiddleware, uploadMyDocument);
 router.get("/documents/my-documents", ...globalMiddlewares, listMyDocuments);
+// F6: the employee's own Company/Personal tag on a document.
+router.patch("/documents/:id/classify", ...globalMiddlewares, classifyMyDocument);
 
 // Self or HR (ownership checked inside the controller against the
 // document's own employeeId, since the URL only carries the document id).

@@ -477,16 +477,24 @@ Req: strip the HR attendance screen to a compliance register.
 
 ---
 
-## F6. Document Center - HR  - State: SCAFFOLD (`DocumentsHrms`, `policyDocumentRoutes`, `Document`)
+## F6. Document Center - HR  - State: DONE (`DocumentsHrms`, `employeeDocumentRoutes`, `hrDocumentRoutes`, `HrDocument` + `EmployeeDocument`)
 
-- [ ] HR screen lists **every file HR has uploaded** as small cards;
+- [x] HR screen lists **every file HR has uploaded** as small cards;
       click -> preview (F0.3 drawer)
-- [ ] When HR **assigns** a document to the team / a person, it appears in
-      that employee's **My Documents** automatically
-- [ ] Employee side: classify each doc **Company** vs **Personal**;
+- [x] When HR **assigns** a document to the team / a person, it appears in
+      that employee's **My Documents** automatically (one `HrDocument`
+      upload fans out one `EmployeeDocument` copy per target employee, so
+      an employee's own list stays a simple query by their own empno -
+      see the code comment on `hrDocument.service.ts` for why it isn't
+      one shared row instead)
+- [x] Employee side: classify each doc **Company** vs **Personal**;
       search + filter
-- [ ] Backend: `Document` gets `assignedTo` (empno[] or "ALL"),
-      `classification` (COMPANY|PERSONAL, employee-set), `uploadedBy`
+- [x] Backend: new `HrDocument` model carries `assignedTo` (empno[]) /
+      `assignedToAll` (the "ALL" case) and `uploadedBy`; the existing
+      `EmployeeDocument` gains `classification` (COMPANY|PERSONAL,
+      employee-set) and `sourceHrDocumentId` linking a copy back to the
+      HR upload it came from. Migration `20260905085925_document_center`,
+      additive only, applied to prod.
 
 ---
 

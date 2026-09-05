@@ -151,6 +151,12 @@ enum EmployeeDocumentType {
   OTHER
 }
 
+// F6: the employee's own tag on a document in their My Documents list.
+enum DocumentClassification {
+  COMPANY
+  PERSONAL
+}
+
 // --- Attendance system (HRMS spec 5.9-5.11) ---
 enum AttendancePenalty {
   NONE
@@ -1317,9 +1323,42 @@ model EmployeeDocument {
   mimeType     String               @map("mime_type")
   uploadedBy   String?              @map("uploaded_by")
   createdAt    DateTime             @default(now()) @map("created_at")
+  // F6: employee's own Company/Personal tag on this copy - null until the
+  // employee classifies it (their choice, not HR's, even for an HR-assigned
+  // copy). NULL for a row this employee hasn't classified yet.
+  classification     DocumentClassification? @map("classification")
+  // F6: set only on a copy fanned out from an HR broadcast (see HrDocument);
+  // null for an employee's own personal self-service upload.
+  sourceHrDocumentId String?                 @map("source_hr_document_id")
+  sourceHrDocument   HrDocument?             @relation(fields: [sourceHrDocumentId], references: [id], onDelete: SetNull)
 
   @@index([employeeId])
   @@map("hr_employee_documents")
+}
+
+// F6 Document Center - HR: one row per HR upload/assignment event. HR sees
+// this table directly as "every file HR has uploaded" (one card per row,
+// regardless of how many people it was assigned to). Assigning it fans out
+// one EmployeeDocument copy per target employee (assignedToAll = every
+// ACTIVE employee at fan-out time, not a live-updating group), so each
+// employee's own "My Documents" list stays a simple query by their own
+// employeeId - no special-casing broadcasts at read time.
+model HrDocument {
+  id            String               @id @default(uuid())
+  filename      String
+  storagePath   String               @map("storage_path")
+  downloadURL   String               @map("download_url")
+  size          Int
+  mimeType      String               @map("mime_type")
+  documentType  EmployeeDocumentType @default(OTHER) @map("document_type")
+  assignedToAll Boolean              @default(false) @map("assigned_to_all")
+  assignedTo    String[]             @default([]) @map("assigned_to")
+  uploadedBy    String?              @map("uploaded_by")
+  createdAt     DateTime             @default(now()) @map("created_at")
+
+  copies EmployeeDocument[]
+
+  @@map("hr_documents")
 }
 
 // Company policy documents, versioned. Each upload is its own row rather

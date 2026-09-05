@@ -356,6 +356,8 @@ export const DOCUMENT_TYPE_LABELS: Record<EmployeeDocumentType, string> = {
   OTHER: "Other",
 };
 
+export type DocumentClassification = "COMPANY" | "PERSONAL";
+
 export interface EmployeeDocument {
   id: string;
   employeeId: string;
@@ -366,7 +368,27 @@ export interface EmployeeDocument {
   mimeType: string;
   uploadedBy: string | null;
   createdAt: string;
+  classification: DocumentClassification | null;
+  sourceHrDocumentId: string | null;
   employee?: { name: string; department: string | null };
+}
+
+export interface HrDocument {
+  id: string;
+  filename: string;
+  downloadURL: string;
+  size: number;
+  mimeType: string;
+  documentType: EmployeeDocumentType;
+  assignedToAll: boolean;
+  assignedTo: string[];
+  uploadedBy: string | null;
+  createdAt: string;
+}
+
+export interface HrDocumentDetail extends HrDocument {
+  assignedEmployees: { EMPNO: string; name: string }[] | null;
+  assignedCount: number;
 }
 
 async function uploadDocumentRequest(url: string, file: File, documentType: EmployeeDocumentType): Promise<ApiResponse<EmployeeDocument>> {
@@ -424,6 +446,28 @@ export const hrmsApi = {
   deleteDocument: (id: string) => request<ApiResponse>(`/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   listAllDocuments: () => request<ApiResponse<EmployeeDocument[]>>(`/documents/all`),
+
+  classifyDocument: (id: string, classification: DocumentClassification) =>
+    request<ApiResponse<EmployeeDocument>>(`/documents/${encodeURIComponent(id)}/classify`, { method: "PATCH", body: JSON.stringify({ classification }) }),
+
+  // F6: HR uploads once, assigns to specific empnos or everyone.
+  uploadHrDocument: async (params: { file: File; documentType: EmployeeDocumentType; assignedToAll: boolean; assignedTo: string[] }): Promise<ApiResponse<HrDocument>> => {
+    const form = new FormData();
+    form.append("file", params.file);
+    form.append("documentType", params.documentType);
+    form.append("assignedToAll", String(params.assignedToAll));
+    if (!params.assignedToAll) form.append("assignedTo", JSON.stringify(params.assignedTo));
+    const res = await fetch(`${API_BASE}/hr-documents/upload`, { method: "POST", body: form, credentials: "same-origin" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message ?? `Upload failed (${res.status})`);
+    return data as ApiResponse<HrDocument>;
+  },
+
+  listHrDocuments: () => request<ApiResponse<HrDocument[]>>(`/hr-documents`),
+
+  getHrDocumentDetail: (id: string) => request<ApiResponse<HrDocumentDetail>>(`/hr-documents/${encodeURIComponent(id)}`),
+
+  deleteHrDocument: (id: string) => request<ApiResponse>(`/hr-documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // ── Attendance (HRMS spec 5.9-5.11 / 6.4) ────────────────────────
   punchIn: () => request<ApiResponse<AttendanceRecord>>(`/attendance/punch-in`, { method: "POST" }),

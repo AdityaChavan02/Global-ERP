@@ -19,6 +19,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     agreement_signature: "approvals",
     reimbursement_pending: "approvals",
     reimbursement_decided: "system",
+    hr_document_assigned: "system",
     reminder_due: "reminders",
     reminder_snoozed: "reminders",
     leave_reminder: "reminders",
