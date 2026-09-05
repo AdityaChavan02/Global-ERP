@@ -130,8 +130,24 @@ export interface OrgLeaveOverviewRow {
   department: string | null;
   designation: string | null;
   balances: Record<string, number>;
+  totalLeft: number;
   onLeaveToday: boolean;
   pendingApplications: number;
+}
+
+export interface OrgLeaveApplicationRow {
+  id: string;
+  empNo: string;
+  employeeName: string;
+  department: string | null;
+  leaveType: LeaveType;
+  startDate: string;
+  endDate: string;
+  halfDay: boolean;
+  reason: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | null;
+  appliedAt: string;
 }
 
 export type PendingApprovalItem =
@@ -478,4 +494,6 @@ export const hrmsApi = {
 
   // ── Org-wide leave report (HR/Admin only) ────────────────────────
   getOrgLeaveOverview: () => request<ApiResponse<OrgLeaveOverviewRow[]>>(`/leave/org-overview`),
+
+  getAllLeaveApplications: () => request<ApiResponse<OrgLeaveApplicationRow[]>>(`/leave/all-applications`),
 };

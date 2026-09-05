@@ -22,6 +22,7 @@ import {
   CompOffCredit,
   PendingApprovalItem,
   OrgLeaveOverviewRow,
+  OrgLeaveApplicationRow,
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 
@@ -73,6 +74,11 @@ export default function LeaveHrms() {
   const [orgOverview, setOrgOverview] = useState<OrgLeaveOverviewRow[]>([]);
   const [loadingOrgOverview, setLoadingOrgOverview] = useState(true);
   const [orgSearch, setOrgSearch] = useState("");
+
+  const [orgApplications, setOrgApplications] = useState<OrgLeaveApplicationRow[]>([]);
+  const [loadingOrgApplications, setLoadingOrgApplications] = useState(true);
+  const [orgAppSearch, setOrgAppSearch] = useState("");
+  const [orgAppStatusFilter, setOrgAppStatusFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED">("ALL");
 
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [applications, setApplications] = useState<LeaveApplication[]>([]);
@@ -170,6 +176,19 @@ export default function LeaveHrms() {
     }
   }
 
+  async function loadOrgApplications() {
+    if (!hrOrAdmin) return;
+    setLoadingOrgApplications(true);
+    try {
+      const res = await hrmsApi.getAllLeaveApplications();
+      setOrgApplications(res.data ?? []);
+    } catch {
+      setOrgApplications([]);
+    } finally {
+      setLoadingOrgApplications(false);
+    }
+  }
+
   async function loadMyGender() {
     if (!empno) return;
     try {
@@ -185,6 +204,7 @@ export default function LeaveHrms() {
     loadCredits();
     loadQueue();
     loadOrgOverview();
+    loadOrgApplications();
     loadMyGender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -195,6 +215,18 @@ export default function LeaveHrms() {
     const q = orgSearch.trim().toLowerCase();
     if (!q) return true;
     return row.name.toLowerCase().includes(q) || row.empNo.toLowerCase().includes(q) || (row.department ?? "").toLowerCase().includes(q);
+  });
+
+  const filteredOrgApplications = orgApplications.filter((a) => {
+    if (orgAppStatusFilter !== "ALL" && a.status !== orgAppStatusFilter) return false;
+    const q = orgAppSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      a.employeeName.toLowerCase().includes(q) ||
+      a.empNo.toLowerCase().includes(q) ||
+      (a.department ?? "").toLowerCase().includes(q) ||
+      LEAVE_TYPE_LABELS[a.leaveType].toLowerCase().includes(q)
+    );
   });
 
   const availableCredits = credits.filter((c) => c.status === "CREDITED");
@@ -700,6 +732,7 @@ export default function LeaveHrms() {
                 <TableHead>CL</TableHead>
                 <TableHead>SL</TableHead>
                 <TableHead>EL</TableHead>
+                <TableHead>Total Left</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Pending</TableHead>
               </TableRow>
@@ -707,12 +740,12 @@ export default function LeaveHrms() {
             <TableBody>
               {loadingOrgOverview && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                 </TableRow>
               )}
               {!loadingOrgOverview && filteredOrgOverview.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No employees found.</TableCell>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No employees found.</TableCell>
                 </TableRow>
               )}
               {!loadingOrgOverview &&
@@ -726,6 +759,7 @@ export default function LeaveHrms() {
                     <TableCell className="text-foreground">{row.balances.CL ?? 0}</TableCell>
                     <TableCell className="text-foreground">{row.balances.SL ?? 0}</TableCell>
                     <TableCell className="text-foreground">{row.balances.EL ?? 0}</TableCell>
+                    <TableCell className="font-medium text-foreground">{row.totalLeft}</TableCell>
                     <TableCell>
                       {row.onLeaveToday ? (
                         <Badge variant="warning">On Leave Today</Badge>
@@ -743,6 +777,88 @@ export default function LeaveHrms() {
     </Card>
   );
 
+  const orgApplicationsContent = (
+    <Card className="border-border">
+      <CardContent className="pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="text-overline text-muted-foreground">Every Leave Application</div>
+          <div className="flex items-center gap-3">
+            <Select value={orgAppStatusFilter} onValueChange={(v) => setOrgAppStatusFilter(v as typeof orgAppStatusFilter)}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="PENDING">Pending</SelectItem>
+                <SelectItem value="APPROVED">Approved</SelectItem>
+                <SelectItem value="REJECTED">Rejected</SelectItem>
+                <SelectItem value="CANCELLED">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="relative w-72">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, EMPNO, department, or type..."
+                value={orgAppSearch}
+                onChange={(e) => setOrgAppSearch(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="overflow-x-auto min-w-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employee</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Dates</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Stage</TableHead>
+                <TableHead>Applied</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loadingOrgApplications && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                </TableRow>
+              )}
+              {!loadingOrgApplications && filteredOrgApplications.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No applications found.</TableCell>
+                </TableRow>
+              )}
+              {!loadingOrgApplications &&
+                filteredOrgApplications.map((a) => (
+                  <TableRow key={a.id} className="hover:bg-muted">
+                    <TableCell>
+                      <div className="font-medium text-foreground">{a.employeeName}</div>
+                      <div className="text-caption text-muted-foreground font-mono">{a.empNo}</div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{a.department ?? "-"}</TableCell>
+                    <TableCell className="text-foreground">
+                      {LEAVE_TYPE_LABELS[a.leaveType]}
+                      {a.halfDay && <span className="text-caption text-muted-foreground"> (half day)</span>}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {fmt(a.startDate)}{a.startDate !== a.endDate ? ` - ${fmt(a.endDate)}` : ""}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={LEAVE_STATUS_VARIANTS[a.status]}>{a.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{a.stage ?? "-"}</TableCell>
+                    <TableCell className="text-muted-foreground">{fmt(a.appliedAt)}</TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <PageContainer title="Leave & Comp-Off">
       {hrOrAdmin ? (
@@ -750,12 +866,16 @@ export default function LeaveHrms() {
           <TabsList>
             <TabsTrigger value="apply">My Leave</TabsTrigger>
             <TabsTrigger value="org">Org Overview</TabsTrigger>
+            <TabsTrigger value="applications">Applications</TabsTrigger>
           </TabsList>
           <TabsContent value="apply" className="mt-4">
             {myLeaveContent}
           </TabsContent>
           <TabsContent value="org" className="mt-4">
             {orgOverviewContent}
+          </TabsContent>
+          <TabsContent value="applications" className="mt-4">
+            {orgApplicationsContent}
           </TabsContent>
         </Tabs>
       ) : (

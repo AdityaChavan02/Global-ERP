@@ -9,6 +9,7 @@ import {
     listPendingApprovalsForMe,
     listPendingApprovalQueue,
     getOrgLeaveOverviewController,
+    getAllLeaveApplications,
     remindApprover,
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
@@ -48,5 +49,8 @@ router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireHr
 // HR only: org-wide leave report (browse/report view, not the
 // action-oriented approval queue above).
 router.get("/leave/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgLeaveOverviewController);
+// HR only: every leave application org-wide, for the searchable/filterable
+// Applications table (F4).
+router.get("/leave/all-applications", ...globalMiddlewares, requireHrDepartment, getAllLeaveApplications);
 
 export default router;
