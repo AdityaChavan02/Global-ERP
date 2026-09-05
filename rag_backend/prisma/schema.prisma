@@ -132,6 +132,7 @@ enum ReimbursementStatus {
 // --- Grievance / Issue Management (HRMS spec 5.14 / 6.6) ---
 enum GrievanceStatus {
   OPEN
+  ASSIGNED
   IN_PROGRESS
   RESOLVED
   CLOSED
@@ -368,7 +369,8 @@ model Employee {
   reimbursementsToApprove Reimbursement[]      @relation("ReimbursementApprover")
   attendanceRecords     AttendanceRecord[]
   employeeDocuments     EmployeeDocument[]
-  grievances            Grievance[]
+  grievances            Grievance[]            @relation("GrievanceRaisedBy")
+  grievancesAssigned    Grievance[]            @relation("GrievanceAssignee")
   pmgProjectAssignments PmgProjectAssignment[]
   policyAcknowledgments PolicyAcknowledgment[]
 
@@ -1413,7 +1415,7 @@ model PolicyAcknowledgment {
 model Grievance {
   id          String          @id @default(uuid())
   employeeId  String          @map("employee_id")
-  employee    Employee        @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  employee    Employee        @relation("GrievanceRaisedBy", fields: [employeeId], references: [EMPNO], onDelete: Cascade)
   subject     String
   description String
   status      GrievanceStatus @default(OPEN)
@@ -1422,9 +1424,14 @@ model Grievance {
   createdAt   DateTime        @default(now()) @map("created_at")
   updatedAt   DateTime        @updatedAt @map("updated_at")
   resolvedAt  DateTime?       @map("resolved_at")
+  // F7: HR assigns the issue to whoever owns fixing it - not necessarily
+  // HR itself. NULL until assigned.
+  assigneeEmpno String?       @map("assignee_empno")
+  assignee      Employee?     @relation("GrievanceAssignee", fields: [assigneeEmpno], references: [EMPNO], onDelete: SetNull)
 
   @@index([employeeId])
   @@index([status])
+  @@index([assigneeEmpno])
   @@map("hr_grievances")
 }
 

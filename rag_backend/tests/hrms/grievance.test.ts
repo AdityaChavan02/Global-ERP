@@ -4,6 +4,8 @@ import {
     submitGrievance,
     listMyGrievances,
     listAllGrievances,
+    listGrievancesAssignedToMe,
+    assignGrievance,
     updateGrievanceStatus,
     GrievanceValidationError,
 } from "../../src/services/grievance.service";
@@ -104,5 +106,59 @@ describe("Grievance / Issue Management (HRMS spec 5.14 / 6.6)", () => {
         expect(openOnly.some((g) => g.id === g1.id)).toBe(true);
         expect(openOnly.some((g) => g.id === g2.id)).toBe(false);
         expect((openOnly[0] as any).employee.name).toBe(emp.name);
+    });
+
+    it("assigning an OPEN issue moves it to ASSIGNED and notifies the assignee", async () => {
+        const emp = await makeEmployee();
+        const assignee = await makeEmployee();
+        const grievance = await submitGrievance({ employeeId: emp.EMPNO, subject: "Broken chair", description: "Armrest snapped." });
+
+        const assigned = await assignGrievance({ grievanceId: grievance.id, assigneeEmpno: assignee.EMPNO });
+        expect(assigned.status).toBe("ASSIGNED");
+        expect(assigned.assigneeEmpno).toBe(assignee.EMPNO);
+
+        const notification = await testPrisma.notification.findFirst({ where: { recipientEmployeeId: assignee.EMPNO, type: "grievance_assigned", relatedEntityId: grievance.id } });
+        expect(notification).not.toBeNull();
+
+        const mine = await listGrievancesAssignedToMe(assignee.EMPNO);
+        expect(mine.some((g) => g.id === grievance.id)).toBe(true);
+    });
+
+    it("rejects assigning an already-resolved or closed issue", async () => {
+        const emp = await makeEmployee();
+        const assignee = await makeEmployee();
+        const grievance = await submitGrievance({ employeeId: emp.EMPNO, subject: "Done deal", description: "Already fixed." });
+        await updateGrievanceStatus({ grievanceId: grievance.id, status: "CLOSED", resolution: "Fixed." });
+
+        await expect(assignGrievance({ grievanceId: grievance.id, assigneeEmpno: assignee.EMPNO })).rejects.toThrow(GrievanceValidationError);
+    });
+
+    it("the assignee can move ASSIGNED -> IN_PROGRESS -> RESOLVED but not CLOSE it", async () => {
+        const emp = await makeEmployee();
+        const assignee = await makeEmployee();
+        const grievance = await submitGrievance({ employeeId: emp.EMPNO, subject: "Leaky faucet", description: "Kitchen tap drips." });
+        await assignGrievance({ grievanceId: grievance.id, assigneeEmpno: assignee.EMPNO });
+
+        const inProgress = await updateGrievanceStatus({ grievanceId: grievance.id, status: "IN_PROGRESS", actingAsAssigneeEmpno: assignee.EMPNO });
+        expect(inProgress.status).toBe("IN_PROGRESS");
+
+        const resolved = await updateGrievanceStatus({ grievanceId: grievance.id, status: "RESOLVED", resolution: "Replaced the washer.", actingAsAssigneeEmpno: assignee.EMPNO });
+        expect(resolved.status).toBe("RESOLVED");
+
+        await expect(
+            updateGrievanceStatus({ grievanceId: grievance.id, status: "CLOSED", actingAsAssigneeEmpno: assignee.EMPNO })
+        ).rejects.toThrow(/only mark an issue In Progress or Resolved/i);
+    });
+
+    it("rejects a non-assignee acting on someone else's assigned issue", async () => {
+        const emp = await makeEmployee();
+        const assignee = await makeEmployee();
+        const stranger = await makeEmployee();
+        const grievance = await submitGrievance({ employeeId: emp.EMPNO, subject: "Slow wifi", description: "Conference room B." });
+        await assignGrievance({ grievanceId: grievance.id, assigneeEmpno: assignee.EMPNO });
+
+        await expect(
+            updateGrievanceStatus({ grievanceId: grievance.id, status: "IN_PROGRESS", actingAsAssigneeEmpno: stranger.EMPNO })
+        ).rejects.toThrow(/not the assignee/i);
     });
 });

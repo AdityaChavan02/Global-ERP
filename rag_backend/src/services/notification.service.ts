@@ -12,6 +12,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     leave_approval_pending: "approvals",
     comp_off_work_pending: "approvals",
     grievance_submitted: "approvals",
+    grievance_assigned: "approvals",
     onboarding_approval: "approvals",
     exit_clearance: "approvals",
     offer_approval: "approvals",

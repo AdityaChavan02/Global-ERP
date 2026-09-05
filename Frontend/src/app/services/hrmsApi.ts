@@ -403,7 +403,7 @@ async function uploadDocumentRequest(url: string, file: File, documentType: Empl
   return data as ApiResponse<EmployeeDocument>;
 }
 
-export type GrievanceStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+export type GrievanceStatus = "OPEN" | "ASSIGNED" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
 
 export interface Grievance {
   id: string;
@@ -415,7 +415,9 @@ export interface Grievance {
   slaDeadline: string;
   createdAt: string;
   resolvedAt: string | null;
+  assigneeEmpno: string | null;
   employee?: { name: string; EMPNO: string };
+  assignee?: { name: string; EMPNO: string } | null;
 }
 
 export const hrmsApi = {
@@ -427,6 +429,11 @@ export const hrmsApi = {
 
   listAllGrievances: (status?: GrievanceStatus) =>
     request<ApiResponse<Grievance[]>>(`/grievances${status ? `?status=${status}` : ""}`),
+
+  listGrievancesAssignedToMe: () => request<ApiResponse<Grievance[]>>(`/grievances/assigned-to-me`),
+
+  assignGrievance: (id: string, assigneeEmpno: string) =>
+    request<ApiResponse<Grievance>>(`/grievances/${encodeURIComponent(id)}/assign`, { method: "PATCH", body: JSON.stringify({ assigneeEmpno }) }),
 
   updateGrievanceStatus: (id: string, status: GrievanceStatus, resolution?: string) =>
     request<ApiResponse<Grievance>>(`/grievances/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status, resolution }) }),

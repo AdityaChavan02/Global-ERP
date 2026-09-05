@@ -134,13 +134,13 @@ CREATE POLICY "hr_documents_delete" ON "hr_documents" FOR DELETE USING (rls.is_h
 -- hr_grievances  [EMPLOYEE]
 ALTER TABLE "hr_grievances" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "hr_grievances_select" ON "hr_grievances";
-CREATE POLICY "hr_grievances_select" ON "hr_grievances" FOR SELECT USING (employee_id = rls.empno() OR rls.is_hr());
+CREATE POLICY "hr_grievances_select" ON "hr_grievances" FOR SELECT USING (employee_id = rls.empno() OR assignee_empno = rls.empno() OR rls.is_hr() OR rls.is_admin());
 DROP POLICY IF EXISTS "hr_grievances_insert" ON "hr_grievances";
-CREATE POLICY "hr_grievances_insert" ON "hr_grievances" FOR INSERT WITH CHECK (rls.is_hr() OR employee_id = rls.empno());
+CREATE POLICY "hr_grievances_insert" ON "hr_grievances" FOR INSERT WITH CHECK (employee_id = rls.empno() OR rls.is_hr());
 DROP POLICY IF EXISTS "hr_grievances_update" ON "hr_grievances";
-CREATE POLICY "hr_grievances_update" ON "hr_grievances" FOR UPDATE USING (rls.is_hr()) WITH CHECK (rls.is_hr());
+CREATE POLICY "hr_grievances_update" ON "hr_grievances" FOR UPDATE USING (assignee_empno = rls.empno() OR rls.is_hr() OR rls.is_admin()) WITH CHECK (assignee_empno = rls.empno() OR rls.is_hr() OR rls.is_admin());
 DROP POLICY IF EXISTS "hr_grievances_delete" ON "hr_grievances";
-CREATE POLICY "hr_grievances_delete" ON "hr_grievances" FOR DELETE USING (rls.is_hr());
+CREATE POLICY "hr_grievances_delete" ON "hr_grievances" FOR DELETE USING (rls.is_hr() OR rls.is_admin());
 
 -- hr_notifications  [EMPLOYEE]
 ALTER TABLE "hr_notifications" ENABLE ROW LEVEL SECURITY;

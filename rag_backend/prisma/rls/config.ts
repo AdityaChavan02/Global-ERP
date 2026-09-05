@@ -303,7 +303,16 @@ export const RULES: TableRule[] = [
       update: "rls.is_hr() OR rls.is_admin()",
       delete: "rls.is_hr() OR rls.is_admin()",
     } },
-  { table: "hr_grievances", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, write: "HR" },
+  // F7: visibility spans two owning columns (the raiser AND the HR-chosen
+  // assignee), so a single empCol shorthand doesn't cover it - raw, same
+  // reasoning as F2's hr_reimbursements.
+  { table: "hr_grievances", cluster: 2, category: "EMPLOYEE",
+    raw: {
+      select: "employee_id = rls.empno() OR assignee_empno = rls.empno() OR rls.is_hr() OR rls.is_admin()",
+      insert: "employee_id = rls.empno() OR rls.is_hr()",
+      update: "assignee_empno = rls.empno() OR rls.is_hr() OR rls.is_admin()",
+      delete: "rls.is_hr() OR rls.is_admin()",
+    } },
   { table: "hr_notifications", cluster: 2, category: "EMPLOYEE", empCol: "recipient_employee_id", write: "HR" },
   { table: "reminders", cluster: 2, category: "EMPLOYEE", empCol: "owner_empno", write: "OWNER",
     raw: { select: "owner_empno = rls.empno()" },
