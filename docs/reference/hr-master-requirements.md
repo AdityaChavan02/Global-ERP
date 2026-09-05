@@ -269,22 +269,32 @@ parties digitally sign, company-format PDF after approval.
 
 ---
 
-## F5. Attendance - HR view  - State: PARTIAL (`AttendanceHrms`, `attendanceRoutes`, `AttendanceRecord`)
+## F5. Attendance - HR view  - State: DONE (`AttendanceHrms`, `AttendanceComplianceHrms`, `attendanceRoutes`, `AttendanceRecord`)
 
 Req: strip the HR attendance screen to a compliance register.
 
-- [ ] Remove everything else from the HR "Attendance" screen (punch
-      card, personal records) - HR view is org-only
-- [ ] **Top card**: Best compliance - top 3, Worst compliance - top 3,
+- [x] Remove everything else from the HR "Attendance" screen (punch
+      card, personal records) - HR view is org-only. Split into two
+      screens: `/hrms/attendance` (`AttendanceHrms`, personal punch card
+      + my records, everyone incl. HR staff for their own attendance) and
+      `/hrms/attendance/compliance` (`AttendanceComplianceHrms`, org-only,
+      the HR nav item now points here instead).
+- [x] **Top card**: Best compliance - top 3, Worst compliance - top 3,
       each with the percentage
-- [ ] **Search** box, then a **table**: every employee, live attendance
+- [x] **Search** box, then a **table**: every employee, live attendance
       state, **compliance score %**
-- [ ] Click an employee -> right drawer: full attendance record +
+- [x] Click an employee -> right drawer: full attendance record +
       analytics - absent days, late count, red days, half-days, trend.
-      Charts: a monthly calendar heat strip + a bar of present / late /
-      absent + a compliance-trend line. (confirm chart choices)
-- [ ] Compliance score formula: define (e.g. `100 - late_penalty -
-      absence_penalty`), documented
+      Charts: a monthly calendar heat strip (hand-rolled grid) + a bar of
+      present / late / absent + a compliance-trend line (recharts, same
+      library already used elsewhere in the app).
+- [x] Compliance score formula (confirmed with user 2026-09-05, simple
+      default): `100 - 2*lateDays - 5*absentDays`, clamped to 0-100.
+      Absences weigh more than lateness. A day covered by an APPROVED
+      leave application is excused, not counted absent. Both weights are
+      PolicyConfig keys (`attendance.compliance.late_penalty_points` /
+      `absent_penalty_points`), editable from Policy Configuration like
+      every other business-rule constant in this app.
 
 ---
 

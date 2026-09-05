@@ -243,6 +243,23 @@ export interface OrgAttendanceOverviewRow {
   isRedDayToday: boolean;
   redDaysThisMonth: number;
   penaltiesThisMonth: number;
+  lateDaysThisMonth: number;
+  absentDaysThisMonth: number;
+  complianceScore: number;
+}
+
+export interface ComplianceDetail {
+  month: string;
+  complianceScore: number;
+  presentDays: number;
+  lateDays: number;
+  absentDays: number;
+  redDays: number;
+  halfDayPenalties: number;
+  fullDayPenalties: number;
+  heatStrip: { date: string; status: "FUTURE" | "WEEKEND" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT" }[];
+  barCounts: { present: number; late: number; absent: number };
+  trend: { month: string; score: number }[];
 }
 
 export interface OrgDashboardStats {
@@ -379,6 +396,9 @@ export const hrmsApi = {
 
   getOrgAttendanceOverview: () => request<ApiResponse<OrgAttendanceOverviewRow[]>>(`/attendance/org-overview`),
   getOrgDashboardStats: () => request<ApiResponse<OrgDashboardStats>>(`/attendance/org-dashboard`),
+
+  getEmployeeComplianceDetail: (empNo: string, month?: string) =>
+    request<ApiResponse<ComplianceDetail>>(`/employee/${encodeURIComponent(empNo)}/attendance-compliance${month ? `?month=${encodeURIComponent(month)}` : ""}`),
 
   // ── Company Policies (tamper-evident acknowledgment) ─────────────
   listPolicyDocuments: () => request<ApiResponse<PolicyDocument[]>>(`/policy-documents`),
