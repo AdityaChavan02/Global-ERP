@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll } from "vitest";
-import { punchIn, punchOut, AttendanceValidationError, listAttendance, getAttendanceSummary } from "../../src/services/attendance.service";
+import { punchIn, punchOut, AttendanceValidationError, listAttendance, getAttendanceSummary, getComplianceDetail } from "../../src/services/attendance.service";
 import { testPrisma, testEmpno, cleanupTestEmployees } from "../helpers/testDb";
 
 async function makeEmployee() {
@@ -17,6 +17,7 @@ function onDay(day: number, hh: number, mm: number): Date {
 describe("Attendance (HRMS spec 5.9-5.11)", () => {
     afterAll(async () => {
         await testPrisma.attendanceRecord.deleteMany({ where: { employeeId: { startsWith: "TEST-" } } });
+        await testPrisma.leaveApplication.deleteMany({ where: { employeeId: { startsWith: "TEST-" } } });
         await cleanupTestEmployees("TEST-ATT");
         await testPrisma.$disconnect();
     });
@@ -88,5 +89,61 @@ describe("Attendance (HRMS spec 5.9-5.11)", () => {
         const summary = await getAttendanceSummary(emp.EMPNO, "2026-09");
         expect(summary.totalDaysRecorded).toBe(2);
         expect(summary.redDays).toBe(1);
+    });
+
+    // F5 compliance score: 100 - 2*lateDays - 5*absentDays (policy defaults),
+    // clamped to 0-100. Uses August 2026 (a month fully in the past relative
+    // to any real run of this suite) so effectiveEnd == the whole month
+    // regardless of when the tests actually execute.
+    describe("F5 compliance score (getComplianceDetail)", () => {
+        it("scores a week correctly: on-time + late count present, an approved leave day is excused, an unrecorded day is absent", async () => {
+            const emp = await makeEmployee();
+            // Mon 3, Tue 4: on time. Wed 5: late. Thu 6: covered by an
+            // approved leave application (excused, not absent). Fri 7: no
+            // record at all (genuine absence).
+            await punchIn(emp.EMPNO, new Date(2026, 7, 3, 9, 30));
+            await punchOut(emp.EMPNO, new Date(2026, 7, 3, 18, 30));
+            await punchIn(emp.EMPNO, new Date(2026, 7, 4, 9, 30));
+            await punchOut(emp.EMPNO, new Date(2026, 7, 4, 18, 30));
+            await punchIn(emp.EMPNO, new Date(2026, 7, 5, 10, 0)); // late
+            await punchOut(emp.EMPNO, new Date(2026, 7, 5, 19, 0));
+            await testPrisma.leaveApplication.create({
+                data: {
+                    employeeId: emp.EMPNO,
+                    leaveType: "CL",
+                    startDate: new Date(2026, 7, 6),
+                    endDate: new Date(2026, 7, 6),
+                    halfDay: false,
+                    status: "APPROVED",
+                },
+            });
+
+            const detail = await getComplianceDetail(emp.EMPNO, "2026-08");
+
+            expect(detail.heatStrip.find((h) => h.date === "2026-08-01")?.status).toBe("WEEKEND");
+            expect(detail.heatStrip.find((h) => h.date === "2026-08-03")?.status).toBe("PRESENT");
+            expect(detail.heatStrip.find((h) => h.date === "2026-08-05")?.status).toBe("LATE");
+            expect(detail.heatStrip.find((h) => h.date === "2026-08-06")?.status).toBe("ON_LEAVE");
+            expect(detail.heatStrip.find((h) => h.date === "2026-08-07")?.status).toBe("ABSENT");
+
+            // August 2026 has 21 weekdays; 3 present (Aug 3/4/5), 1 excused
+            // by leave (Aug 6), so the other 17 weekdays are absent.
+            expect(detail.presentDays).toBe(3);
+            expect(detail.lateDays).toBe(1);
+            expect(detail.absentDays).toBe(17);
+            expect(detail.complianceScore).toBe(Math.max(0, 100 - 1 * 2 - 17 * 5));
+            expect(detail.barCounts).toEqual({ present: 3, late: 1, absent: 17 });
+            expect(detail.trend.length).toBe(6);
+            expect(detail.trend[detail.trend.length - 1]).toEqual({ month: "2026-08", score: detail.complianceScore });
+        });
+
+        it("clamps the score at 0 rather than going negative", async () => {
+            const emp = await makeEmployee();
+            // No records and no leave at all in August 2026 -> every one of
+            // its 21 weekdays is absent -> 21*5 = 105 penalty, past 100.
+            const detail = await getComplianceDetail(emp.EMPNO, "2026-08");
+            expect(detail.absentDays).toBe(21);
+            expect(detail.complianceScore).toBe(0);
+        });
     });
 });
