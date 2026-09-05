@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
-  Bell, AtSign, CheckSquare, Clock, ListTodo, Info, MoreVertical, ExternalLink,
+  Bell, MoreVertical, ExternalLink,
   MailOpen, Mail, Trash2, MessageSquare, CalendarClock, Check, X
 } from "lucide-react";
-import { Dialog, DialogContent } from "../ui/dialog";
+import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from "../ui/dropdown-menu";
@@ -12,18 +12,7 @@ import ReminderDialog from "../reminders/ReminderDialog";
 import { notify } from "../ui/notify";
 import { hrmsApi, HrmsNotification, NotificationCategory } from "../../services/hrmsApi";
 import { notificationHref } from "../../utils/notificationLink";
-
-const CATEGORIES: { key: NotificationCategory; label: string; icon: typeof Bell }[] = [
-  { key: "mentions", label: "Mentions", icon: AtSign },
-  { key: "approvals", label: "Approvals", icon: CheckSquare },
-  { key: "reminders", label: "Reminders", icon: Clock },
-  { key: "tasks", label: "Tasks", icon: ListTodo },
-  { key: "system", label: "System", icon: Info },
-];
-const ICON_FOR: Record<NotificationCategory, typeof Bell> = {
-  mentions: AtSign, approvals: CheckSquare, reminders: Clock, tasks: ListTodo, system: Info,
-};
-const EMPTY_COUNTS: Record<NotificationCategory, number> = { mentions: 0, approvals: 0, reminders: 0, tasks: 0, system: 0 };
+import { CATEGORIES, ICON_FOR, CATEGORY_ACCENT, EMPTY_COUNTS } from "../../utils/notificationCategoryMeta";
 
 function relTime(iso: string): string {
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
@@ -142,26 +131,25 @@ export default function NotificationBell() {
 
   return (
     <>
-      <button
-        onClick={() => onOpenChange(true)}
-        className="relative w-9 h-9 flex items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-        aria-label="Notifications"
-      >
-        <Bell className="w-[18px] h-[18px]" />
-        {total > 0 && (
-          <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-crit text-primary-foreground text-overline leading-4 text-center tabular tracking-normal">
-            {total > 9 ? "9+" : total}
-          </span>
-        )}
-      </button>
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
+          <button
+            className="relative w-9 h-9 flex items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            aria-label="Notifications"
+          >
+            <Bell className="w-[18px] h-[18px]" />
+            {total > 0 && (
+              <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-crit text-primary-foreground text-overline leading-4 text-center tabular tracking-normal">
+                {total > 9 ? "9+" : total}
+              </span>
+            )}
+          </button>
+        </PopoverTrigger>
 
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent
-          resizable
-          resizeKey="globalerp.notif.width"
-          defaultWidth={420}
-          minWidth={360}
-          className="p-0 gap-0 flex flex-col"
+        <PopoverContent
+          align="end"
+          sideOffset={8}
+          className="w-80 p-0 gap-0 flex flex-col rounded-card shadow-overlay"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h2 className="text-section text-foreground">Notifications</h2>
@@ -192,7 +180,7 @@ export default function NotificationBell() {
             })}
           </div>
 
-          <div className="flex-1 overflow-y-auto max-h-[70vh]">
+          <div className="flex-1 overflow-y-auto max-h-[35vh]">
             {loading && <p className="px-4 py-8 text-caption text-muted-foreground text-center">Loading.</p>}
             {!loading && shown.length === 0 && (
               <p className="px-4 py-10 text-caption text-muted-foreground text-center">
@@ -224,8 +212,8 @@ export default function NotificationBell() {
               </div>
             ))}
           </div>
-        </DialogContent>
-      </Dialog>
+        </PopoverContent>
+      </Popover>
 
       {reminderFor && (
         <ReminderDialog
@@ -256,14 +244,15 @@ function NotificationRow({
 }) {
   const Icon = ICON_FOR[n.category];
   const href = notificationHref(n);
+  const accent = CATEGORY_ACCENT[n.category];
   return (
-    <div className={`group flex items-start gap-2.5 px-4 py-2.5 border-b border-border/60 hover:bg-muted/40 transition-colors ${n.readAt ? "opacity-60" : ""}`}>
-      <span className={`mt-0.5 shrink-0 ${n.severity === "critical" ? "text-crit" : n.severity === "warning" ? "text-warn" : "text-muted-foreground"}`}>
+    <div className={`group flex items-start gap-2.5 border-l-2 ${accent.rule} px-3.5 py-2.5 border-b border-b-border/60 hover:bg-muted/40 transition-colors ${n.readAt ? "opacity-60" : ""}`}>
+      <span className={`mt-0.5 shrink-0 ${n.severity === "critical" ? "text-crit" : n.severity === "warning" ? "text-warn" : accent.text}`}>
         <Icon className="w-4 h-4" />
       </span>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <div className="flex items-center gap-1.5">
-          {!n.readAt && <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
+          {!n.readAt && <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${accent.dot}`} />}
           <span className="text-label text-foreground truncate">{n.title}</span>
         </div>
         <p className="text-caption text-muted-foreground line-clamp-2">{n.body}</p>

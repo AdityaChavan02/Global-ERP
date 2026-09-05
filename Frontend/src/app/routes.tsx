@@ -54,6 +54,7 @@ import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
 import TasksPage from "./components/tasks/TasksPage";
 import ChannelsPage from "./components/channels/ChannelsPage";
+import InboxPage from "./components/InboxPage";
 import AuditPage from "./components/AuditPage";
 import ReimbursementHrms from "./components/hrms/ReimbursementHrms";
 
@@ -81,6 +82,7 @@ export const router = createBrowserRouter([
     Component: AppShell,
     children: [
       { path: "/dashboard", Component: DashboardHome },
+      { path: "/inbox", Component: InboxPage },
       { path: "/audit", Component: AuditPage },
       { path: "/tasks", Component: TasksPage },
       { path: "/chat", Component: Chat },

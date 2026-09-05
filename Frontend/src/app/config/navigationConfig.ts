@@ -28,6 +28,7 @@ import {
   BarChart3,
   FileSpreadsheet,
   ListTodo,
+  Inbox as InboxIcon,
   History,
   type LucideIcon,
 } from "lucide-react";
@@ -53,6 +54,7 @@ const always = () => true;
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, visible: always },
+  { id: "inbox", label: "Inbox", path: "/inbox", icon: InboxIcon, visible: always },
   { id: "audit", label: "Audit Log", path: "/audit", icon: History, visible: always },
   { id: "ai-chat", label: "AI Chat", path: "/chat", icon: MessageSquare, visible: always },
   { id: "tasks", label: "Tasks", path: "/tasks", icon: ListTodo, visible: always },
