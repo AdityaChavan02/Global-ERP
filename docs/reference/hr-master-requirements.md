@@ -29,7 +29,7 @@ exist, behaviour missing) / **PARTIAL** (works, gaps listed) / **DONE**.
 
 Most of the per-screen UI asks disappear once these land.
 
-### F0.1 One table / list design system  - State: NONE
+### F0.1 One table / list design system  - State: PARTIAL (component shipped; per-screen migrations happen inside each screen's own phase)
 The req: every table across the product looks and behaves the same;
 white card body, header row and group-divider rows the only tinted parts;
 borders unchanged; header text on **one line**, column content justified so
@@ -38,37 +38,58 @@ place where it makes sense; one action-icon vocabulary (trash red, tick
 green, eye = preview, download, three-dot = more, paper-plane = send),
 always borderless.
 
-- [ ] `ui/data-table.tsx` - columns (key, header, width, align, render,
+- [x] `ui/data-table.tsx` - columns (key, header, width, align, render,
       editable), rows, `onCellCommit`, `groupBy`, `getRowActions`
-- [ ] `ui/row-actions.tsx` - the icon set, one component
-- [ ] Header: `white-space: nowrap`, auto/again-fit width, `text-label`
+- [x] `ui/row-actions.tsx` - the icon set, one component
+- [x] Header: `white-space: nowrap`, auto/again-fit width, `text-label`
       weight per the reference; content justified to the header
-- [ ] Inline edit: bare field, empty shows a muted `-`; commit -> PATCH ->
-      optimistic -> audit-log row (F0.5) -> propagates everywhere the field
-      shows
-- [ ] Migrate, one PR each: Payroll, Reimbursements, Leave (HR),
-      Attendance (HR), Documents, Issues, IT Assets, Onboarding records,
-      Exit, plus the already-shipped task list / board
+- [x] Inline edit: bare field, empty shows a muted `-`; commit -> PATCH ->
+      optimistic (reverts on rejection) -> audit-log row -> propagates.
+      Proven end to end on `EmployeeMasterList` (Designation is editable,
+      commits through `updateEmployee` -> `AuditService.logAction`, which
+      already writes the audit row; F0.5 widens that schema later, no
+      change needed here). Row actions (Salary / Edit / Delete) also
+      migrated to `RowActions`.
+- [ ] Migrate the rest, one PR each, done alongside that screen's own
+      feature work rather than pre-emptively: Payroll (F1), Reimbursements
+      (F2), Leave HR (F4), Attendance HR (F5), Documents (F6), Issues (F7),
+      IT Assets (F8), Onboarding records (F9), Exit (F12), plus the
+      already-shipped task list / board (T1/T2 touch it first)
 
-### F0.2 Theme: white surfaces + white shadow  - State: NONE
-- [ ] `--card` and the navbar surface -> pure white (`#ffffff`); sidebar
-      already near-white, align them
-- [ ] Replace the grey `--shadow-*` with a light "extended white" lift
+### F0.2 Theme: white surfaces + white shadow  - State: PARTIAL (tokens shipped; route walk pending on preview)
+- [x] `--card` and the navbar surface -> pure white (`#ffffff`); sidebar
+      already near-white, align them (`--sidebar` -> `#ffffff`, navbar
+      follows `bg-card`)
+- [x] Replace the grey `--shadow-*` with a light "extended white" lift
       (soft, wide, low-opacity light shadow + hairline ring) so white cards
-      still separate from the white canvas
-- [ ] Keep `--border` as-is
-- [ ] Table header + group-divider rows keep a faint tint (`--table-header`)
+      still separate from the white canvas (`--shadow-flat` / `-raised` /
+      `-glass` in `aesthetic.css`)
+- [x] Keep `--border` as-is
+- [x] Table header + group-divider rows keep a faint tint (`--table-header`
+      unchanged)
 - [ ] QA both themes, all dashboards (this is the risky one - do a full
-      route walk)
+      route walk) - do this on the Pages preview before merge
 
 ### F0.3 Right drawers - shared, full height, resizable  - State: PARTIAL
 `ui/dialog.tsx` drawer mode + `resizable` exists. The req: every right
 drawer is full viewport height and drag-resizable from its left border;
 all previews / reviews (onboarding forms, offer letter, agreements, exit
 forms, issue detail, leave approval, asset detail) use it.
-- [ ] Drawer variant defaults to `inset-y-0` full height
-- [ ] Every drawer passes `resizable`
-- [ ] Retire `ResizableDrawer` and the bespoke preview modals onto it
+- [x] Drawer variant defaults to `inset-y-0` full height - already true in
+      `DialogContent` for every non-`centered` usage, no change needed
+- [ ] Every drawer passes `resizable` - added to the document-preview
+      drawers that exist today and are not about to be redesigned by a
+      later phase: `OfferLetterOutput`, `RelievingOutput`,
+      `SubmissionDetailDrawer`. The rest (onboarding forms, agreements,
+      exit forms, issue detail, leave approval, asset detail) either don't
+      have a single preview drawer yet or are about to be rebuilt by their
+      own requirement (F3.5, F7, F8, F9, F11, F12) - `resizable` goes on
+      then, not pre-emptively on a shape that is about to change
+- [x] Retire `ResizableDrawer` and the bespoke preview modals onto it -
+      `EmployeeProfileDrawer` migrated. `TaskDrawer` (the other consumer)
+      is deliberately left alone: T1/T2 in `tasks-followups.md` are about
+      to edit that same file for the group-by rework, and migrating the
+      drawer shell first would just mean redoing it under that diff
 
 ### F0.4 Notification panel -> popover; new Inbox page  - State: DONE
 - [x] Notification panel: `Popover` not drawer, ~50% shorter, ~25%
@@ -107,26 +128,64 @@ forms, issue detail, leave approval, asset detail) use it.
       much larger, open-ended change and isn't what's blocking the Outlook
       split from working today.
 
-### F0.5 Comprehensive audit log  - State: PARTIAL (`AuditLog` + service exist)
+### F0.5 Comprehensive audit log  - State: PARTIAL (schema/RLS/screen shipped; capture is wired for the one flow F0.1 proved, not swept product-wide yet)
 Every field change on any employee-linked entity is logged; visibility is
 bottom-to-top (employee sees own, manager sees reports, senior manager /
 dept head sees the sub-tree, CEO sees all); dedicated search screen with
 every filter + CSV/XLSX export. Full spec in
 `docs/reference/hr-flow-ux-batch-plan.md` section E - carry it here.
-- [ ] Schema: `targetEmpno`, `entityType`, `entityId`, `fieldName`,
-      `ipAddress` on `AuditLog`; index `(targetEmpno, createdAt)`
-- [ ] Capture: the F0.1 inline-edit path + the service mutations that do
-      not log yet
-- [ ] Visibility: RLS on `audit_log` off the reporting tree
-- [ ] `/audit` screen: filters (employee, actor, department, module,
-      entity, field, action, date, value text), pagination, export
+- [x] Schema: `targetEmpno`, `entityType`, `entityId`, `fieldName` added to
+      `AuditLog` (`ipAddress` already existed); index `(targetEmpno,
+      createdAt)`. Prod migration `20260904175550_audit_log_scope_columns`
+      applied by hand (RUNBOOK section 5); backup
+      `globalerp_public_20260904_181030.dump`.
+- [x] Visibility: implemented as **RLS**, not a controller-side query - the
+      `audit_logs` table already had a live `audit_logs_select` policy
+      (`is_admin() OR is_hr()`, cluster 4 in `prisma/rls/config.ts`), so
+      widening that policy is the correct place, matching how this table's
+      access control already works today. New `rls.audit_visible(target_empno)`
+      helper (`prisma/rls/helpers.sql`): self, or a recursive walk up
+      `Employee.reportingManagerId` (any depth - a manager and a senior
+      manager/dept head both resolve to "is caller an ancestor of the
+      target", the spec's two tiers collapse into one rule), or
+      HR/ADMIN/CEO. `SECURITY DEFINER` so the `Employee` walk is not
+      itself RLS-filtered, matching the existing helper convention
+      (`rls.design_sub()` etc). Verified against the scratch DB: the
+      function returns the right boolean for self/manager/unrelated/admin/
+      null-target, and a real `SELECT ... FROM audit_logs` as the
+      non-superuser `erp_app` role with a manager's claims returns only
+      that manager's own + their reports' rows. `generate.ts --check`
+      green (95 rules == 95 tables), applied to prod via `RLS_apply.sql`
+      in the same migration.
+- [x] `/audit` screen: `AuditLogsViewer.tsx` rebuilt (also used embedded,
+      narrowed to one department, inside `ExportDashboard`) + new
+      `AuditPage.tsx` at nav item "Audit Log" / route `/audit` (placed
+      under Dashboard - F0.4's Inbox will join it there later). Filters:
+      free-text `q`, actor, employee (`targetEmpno`), department, module,
+      entity type, field, action, date range. Pagination (50/page,
+      prev/next). CSV export (`GET /api/audit-logs/export.csv`, same
+      filters, up to 5000 rows) - XLSX not built, CSV opens in Excel fine
+      and every other export in the app is CSV-only too. The free-text
+      filter searches the row's own metadata (action/module/field/entity/
+      record/actor), not deep JSON diff content - full previousValue/
+      newValue text search needs raw SQL against the RLS-wrapped client,
+      deferred rather than shipped half-verified.
+- [ ] Capture: `employeeController.updateEmployee` now passes
+      `targetEmpno`/`entityType`/`entityId`/`fieldName` (proving the F0.1
+      inline-edit path end to end - Designation edits on Employee Master
+      show up in `/audit` with the right employee and field). Sweeping
+      every other service-layer mutation to populate these same fields is
+      a large, open-ended change across the whole backend; left for each
+      area's own feature work (F1-F12) to do as it touches that
+      controller, same pattern as F0.1's table migration and F0.3's
+      drawer migration.
 
 ### F0.6 Idle timeout  - State: NONE
 After N hours of no interaction, warn (toast + Web Notification) with
 "Stay signed in"; on first login ask preferred active window (1h or 3h
 only). `useIdleTimeout` hook + `AppShell` provider.
 
-### F0.7 Company-format document generator  - State: PARTIAL (offer letter only)
+### F0.7 Company-format document generator  - State: PARTIAL (engine shipped, no templates yet - per the implementation order, templates land with F2/F9/F12)
 One engine that takes structured data + a template id and renders the
 exact company-format document (logo, address block, COMPANY blue, aligned
 tables) for **preview + download**, HR side and employee/candidate side.
@@ -134,12 +193,27 @@ Templates needed: reimbursement expense sheet, ESI form 1, EPF form 11,
 nomination form 2, exit checklist, exit interview, handover, no-dues,
 full-and-final. Study each source doc in `docs/reference/hr-forms/`,
 derive the exact fields, generate the input UI, map UI -> template slot.
-- [ ] `Frontend/src/app/lib/docTemplates/` - one module per template
-      (field list + layout), plus a shared `renderCompanyDoc(templateId,
-      data)` -> HTML -> PDF
-- [ ] Signature areas: filled when signed digitally, blank when the copy
-      is meant for a wet signature
-- [ ] Store the generated PDF (Supabase storage) and link it to the record
+- [x] `Frontend/src/app/lib/docTemplates/` - `registry.ts` (`DOC_TEMPLATES`,
+      empty, one entry per template to be added by F2/F9/F12),
+      `companyInfo.ts` (name/GSTIN/address, sourced from the address block
+      already drawn into the real offer-letter PDF - the one place this
+      data existed before; CIN still unknown, left blank rather than
+      guessed), `companyDocLayout.tsx` (`CompanyDocPage` letterhead +
+      `SignatureRow`), `render.tsx` (`renderCompanyDoc(templateId, data)`
+      -> the document's JSX), `pdf.ts` (`exportPagesToPdf` -> paginated PDF
+      blob/base64, `downloadBlob`, `uploadCompanyDoc`)
+- [x] Signature areas: `SignatureRow` renders a filled line (typed name +
+      timestamp) when a signature has `signedName`, a blank wet-signature
+      line otherwise
+- [x] Store the generated PDF: `uploadCompanyDoc()` posts to the existing
+      `POST /api/storage/upload` (Supabase, already unauthenticated for the
+      candidate-facing flows) and returns the public URL; linking that URL
+      to the owning record is each template's own job when it lands
+- [x] Proven against a real flow, not a stub: `OfferLetterOutput`'s
+      email-attachment path (`handleSendEmail`) used to inline this exact
+      capture -> A4-slice -> base64 pipeline; it now calls the shared
+      `exportPagesToPdf`, so the engine is doing real work today, not
+      waiting for a first template
 
 ### F0.8 Supabase storage - asset bucket  - State: NONE
 - [ ] New bucket / folder `assets/` for asset photos + serial-plate
@@ -209,44 +283,55 @@ parties digitally sign, company-format PDF after approval.
 
 ---
 
-## F3. Leave and Comp-Off - employee (My HR)  - State: PARTIAL (`LeaveHrms`, `leaveRoutes`, 2-stage approval config, comp-off model)
+## F3. Leave and Comp-Off - employee (My HR)  - State: DONE except F3.6 (separate PR)
 
 ### F3.1 Layout
-- [ ] Leave Balance card = **same width** as the Apply-for-Leave card,
-      and **vertically taller**
-- [ ] Balances read **"used or left / total"** (decide: show `left / total`)
-- [ ] Show **comp-off credits** inside the same balance container
+- [x] Leave Balance card = **same width** as the Apply-for-Leave card,
+      and **vertically taller** (rows stack vertically instead of a grid)
+- [x] Balances read **"used or left / total"** (decide: show `left / total`)
+- [x] Show **comp-off credits** inside the same balance container
 
 ### F3.2 Merge comp-off into leave
-- [ ] Remove the separate **Comp-Off** tab; comp-off becomes a leave-type
-      option in the single Apply form (it is already an application that
-      links `compOffCreditId`)
-- [ ] Remove the **Approvals** tab from the employee view (approvals are
-      HR-only, on the HR screen)
+- [x] Remove the separate **Comp-Off** tab; comp-off is a leave-type
+      option in the single Apply form, and the work-permission request +
+      credits list are inline sections on the same page
+- [x] Remove the **Approvals** tab from the employee view. A manager who
+      is stage-1 approver still needs a way to act (stage 1 is the
+      reporting manager, not HR - see F3.5), so a lightweight
+      "Approvals Awaiting You" section (not a tab) plus the existing
+      notification-inbox quick-decide cover that instead of a persistent
+      tab.
 
 ### F3.3 Apply form
-- [ ] Leave Type select + Half-day / Full-day + start/end date (shared
+- [x] Leave Type select + Half-day / Full-day + start/end date (shared
       date picker) + reason
-- [ ] **Gender-specific leave types**: males see General + male-specific;
-      females see General + female-specific (need the definitive list of
-      types per gender - user to confirm or point to the list)
-- [ ] Females get one extra balance card at the top: **1 / 1 per month**,
-      resets monthly, never carried forward (do not label the reason)
+- [x] **Gender-specific leave types** (confirmed with user 2026-09-05):
+      CL / SL / EL / PROBATION / COMP_OFF are universal; PMS / MATERNITY /
+      MISCARRIAGE are female-only; PATERNITY is male-only. Probation is a
+      2-month window (`leave.probation.duration_months`); unused
+      probation-accrued leave expires the day after the window ends
+      (`probationLeaveExpiry.job.ts`).
+- [x] Females get one extra balance card at the top: **1 / 1 per month**,
+      resets monthly, never carried forward, labeled "Monthly Wellness Day"
+      (does not name the reason)
 
 ### F3.4 Reminder
-- [ ] On a pending application: a **Reminder** button -> sends a reminder
-      to the current approver using a preconfigured template, or the
-      employee writes a custom message. Rate-limit (e.g. once / 12h).
+- [x] On a pending application: a **Remind approver** button -> sends a
+      reminder to the current-stage approver (manager or all of HR) using
+      a default message, or the employee writes a custom message.
+      Rate-limited server-side to once / 12h per application.
 
 ### F3.5 Two-level approval (approver side)
-- [ ] Approval opens in the **right drawer** for the approver
-- [ ] Stage 1 = **reporting manager**, Stage 2 = **HR**. HR only sees /
-      can action it once the manager has approved.
-- [ ] Reject requires a **remark chosen from a dropdown** (define the
-      list) + optional free text; the same remark control is available on
-      approve
-- [ ] On final HR approval: employee gets a "leave approved" notification;
-      balances decrement
+- [x] Approval opens in the **right drawer** for the approver
+- [x] Stage 1 = **reporting manager**, Stage 2 = **HR** (pre-existing
+      engine, unchanged). HR only sees / can action it once the manager
+      has approved.
+- [ ] Reject requires a **remark chosen from a dropdown** (dropdown option
+      list still unanswered) - shipped as a **required free-text remark**
+      instead; the drawer is structured so a dropdown can be dropped in
+      once the list is confirmed.
+- [x] On final HR approval: employee gets a "leave approved" notification;
+      balances decrement (pre-existing)
 
 ### F3.6 Holiday calendar (in the container)
 - [ ] Small month calendar view inside the leave container, holidays
@@ -255,41 +340,60 @@ parties digitally sign, company-format PDF after approval.
 - [ ] Source: a holiday list HR maintains in Policy Configuration (F10);
       one edit updates every employee's calendar
 
+(F3.6 ships together with F10 on its own branch/PR, not this one.)
+
 ### F3.7 Lateness non-compliance
-- [ ] If an employee is late on more than **5%** of the month's working
-      days, notify them of non-compliance immediately (a scheduled check
-      or on punch-in)
+- [x] If an employee is late on more than **5%** of the month's working
+      days so far, notify them of non-compliance immediately on punch-in
+      (rate-limited to one notification per calendar month)
 
 ---
 
-## F4. Leave - HR view  - State: PARTIAL
+## F4. Leave - HR view  - State: DONE
 
-- [ ] Applications table with **search + filter** at the top and the
-      approval **status** column
-- [ ] Per person: **total leaves left**, and the remaining count **per
-      category**, and the total
-- [ ] HR approval is the second stage (F3.5); HR cannot approve before the
-      manager
-- [ ] Uses the shared table (F0.1)
+- [x] Applications table with **search + filter** at the top and the
+      approval **status** column (new "Applications" tab, org-wide,
+      status dropdown + free-text search, plus a **Stage** column so HR
+      can see whether an application is still with the manager)
+- [x] Per person: **total leaves left**, and the remaining count **per
+      category**, and the total (Org Overview tab: CL/SL/EL columns plus
+      a **Total Left** column)
+- [x] HR approval is the second stage (F3.5); HR cannot approve before
+      the manager (pre-existing two-stage `ApprovalRequest` engine,
+      unchanged; the new Applications table's Stage column surfaces this
+      rather than re-implementing it)
+- [ ] Uses the shared table (F0.1) - F0.1 (`ui/data-table.tsx`) is not
+      merged yet, so this ships hand-styled to match its conventions;
+      migrate once F0.1 lands, same as F1/F5 and the rest of this phase.
 
 ---
 
-## F5. Attendance - HR view  - State: PARTIAL (`AttendanceHrms`, `attendanceRoutes`, `AttendanceRecord`)
+## F5. Attendance - HR view  - State: DONE (`AttendanceHrms`, `AttendanceComplianceHrms`, `attendanceRoutes`, `AttendanceRecord`)
 
 Req: strip the HR attendance screen to a compliance register.
 
-- [ ] Remove everything else from the HR "Attendance" screen (punch
-      card, personal records) - HR view is org-only
-- [ ] **Top card**: Best compliance - top 3, Worst compliance - top 3,
+- [x] Remove everything else from the HR "Attendance" screen (punch
+      card, personal records) - HR view is org-only. Split into two
+      screens: `/hrms/attendance` (`AttendanceHrms`, personal punch card
+      + my records, everyone incl. HR staff for their own attendance) and
+      `/hrms/attendance/compliance` (`AttendanceComplianceHrms`, org-only,
+      the HR nav item now points here instead).
+- [x] **Top card**: Best compliance - top 3, Worst compliance - top 3,
       each with the percentage
-- [ ] **Search** box, then a **table**: every employee, live attendance
+- [x] **Search** box, then a **table**: every employee, live attendance
       state, **compliance score %**
-- [ ] Click an employee -> right drawer: full attendance record +
+- [x] Click an employee -> right drawer: full attendance record +
       analytics - absent days, late count, red days, half-days, trend.
-      Charts: a monthly calendar heat strip + a bar of present / late /
-      absent + a compliance-trend line. (confirm chart choices)
-- [ ] Compliance score formula: define (e.g. `100 - late_penalty -
-      absence_penalty`), documented
+      Charts: a monthly calendar heat strip (hand-rolled grid) + a bar of
+      present / late / absent + a compliance-trend line (recharts, same
+      library already used elsewhere in the app).
+- [x] Compliance score formula (confirmed with user 2026-09-05, simple
+      default): `100 - 2*lateDays - 5*absentDays`, clamped to 0-100.
+      Absences weigh more than lateness. A day covered by an APPROVED
+      leave application is excused, not counted absent. Both weights are
+      PolicyConfig keys (`attendance.compliance.late_penalty_points` /
+      `absent_penalty_points`), editable from Policy Configuration like
+      every other business-rule constant in this app.
 
 ---
 

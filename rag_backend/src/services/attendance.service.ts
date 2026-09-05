@@ -2,6 +2,7 @@ import { AttendancePenalty } from "@prisma/client";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
+import { NotificationService } from "./notification.service";
 
 export class AttendanceValidationError extends Error {
     constructor(message: string) {
@@ -16,11 +17,71 @@ function startOfDay(d: Date): Date {
     return copy;
 }
 
+function toISODateKey(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function eachDateInclusive(start: Date, end: Date): Date[] {
+    const dates: Date[] = [];
+    const cursor = startOfDay(new Date(start));
+    const last = startOfDay(new Date(end));
+    while (cursor <= last) {
+        dates.push(new Date(cursor));
+        cursor.setDate(cursor.getDate() + 1);
+    }
+    return dates;
+}
+
+/** Mon-Fri dates in the range, inclusive. */
+function weekdayDatesInRange(start: Date, end: Date): Date[] {
+    return eachDateInclusive(start, end).filter((d) => d.getDay() !== 0 && d.getDay() !== 6);
+}
+
 function parseShiftTimeOn(baseDate: Date, hhmm: string): Date {
     const [h, m] = hhmm.split(":").map(Number);
     const d = new Date(baseDate);
     d.setHours(h, m, 0, 0);
     return d;
+}
+
+/** Mon-Fri count from monthStart through today, inclusive. */
+function workingDaysSoFar(today: Date): number {
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    let count = 0;
+    for (let d = new Date(monthStart); d <= today; d.setDate(d.getDate() + 1)) {
+        const day = d.getDay();
+        if (day !== 0 && day !== 6) count++;
+    }
+    return count;
+}
+
+/**
+ * F3.7 (HRMS spec): if an employee has been late on more than 5% of the
+ * month's working days so far, notify them right away rather than waiting
+ * for a monthly report. Re-checked on every punch-in but rate-limited to one
+ * notification per calendar month via dedupeKey, since the ratio only ever
+ * climbs back above the threshold once it's crossed.
+ */
+async function checkLatenessNonCompliance(employeeId: string, today: Date): Promise<void> {
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lateDaysThisMonth = await prisma.attendanceRecord.count({
+        where: { employeeId, isLate: true, date: { gte: monthStart, lte: today } },
+    });
+    const workingDays = workingDaysSoFar(today);
+    if (workingDays === 0 || lateDaysThisMonth / workingDays <= 0.05) return;
+
+    const monthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    await NotificationService.send({
+        recipientEmployeeId: employeeId,
+        type: "attendance_lateness_warning",
+        title: "You're arriving late more often than usual",
+        body: `You've been late on ${lateDaysThisMonth} of ${workingDays} working day(s) so far this month - more than 5%. Please try to be on time going forward.`,
+        relatedEntityType: "AttendanceRecord",
+        relatedEntityId: employeeId,
+        severity: "warning",
+        requiresAction: false,
+        dedupeKey: `lateness-warning:${employeeId}:${monthKey}`,
+    });
 }
 
 export async function punchIn(employeeId: string, now: Date = new Date()) {
@@ -48,6 +109,10 @@ export async function punchIn(employeeId: string, now: Date = new Date()) {
         recordId: record.id,
         newValue: { punchIn: now, isLate },
     });
+
+    if (isLate) {
+        await checkLatenessNonCompliance(employeeId, today);
+    }
 
     return record;
 }
@@ -153,14 +218,20 @@ export async function getAttendanceSummary(employeeId: string, month: string) {
 
 /**
  * Org-wide attendance overview for HR/Admin: every active employee's
- * today's punch status plus this month's red-day/penalty count so far. A
- * browse/report view, deliberately with no punch in/out control here -
- * that's the individual employee's own action on their own page.
+ * today's punch status, this month's red-day/penalty count so far, and a
+ * F5 compliance score (100 minus a per-late-day penalty minus a
+ * per-absent-day penalty - see policyConfig.service.ts). A browse/report
+ * view, deliberately with no punch in/out control here - that's the
+ * individual employee's own action on their own page. Batched across every
+ * employee in a handful of queries rather than looping per-employee (see
+ * computeEmployeeComplianceForMonth below for the single-employee version
+ * used by the drawer detail/trend, where the query count doesn't matter).
  */
 export async function getOrgAttendanceOverview() {
     const today = startOfDay(new Date());
     const monthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
     const monthDateRange = monthRange(monthStr)!;
+    const effectiveEnd = monthDateRange.lte < today ? monthDateRange.lte : today;
 
     const employees = await prisma.employee.findMany({
         where: { status: "ACTIVE" },
@@ -170,9 +241,15 @@ export async function getOrgAttendanceOverview() {
     if (employees.length === 0) return [];
 
     const empnos = employees.map((e) => e.EMPNO);
-    const [todayRecords, monthRecords] = await Promise.all([
+    const [todayRecords, monthRecords, approvedLeaves, latePenaltyPoints, absentPenaltyPoints] = await Promise.all([
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: monthDateRange } }),
+        prisma.leaveApplication.findMany({
+            where: { employeeId: { in: empnos }, status: "APPROVED", startDate: { lte: effectiveEnd }, endDate: { gte: monthDateRange.gte } },
+            select: { employeeId: true, startDate: true, endDate: true },
+        }),
+        PolicyConfigService.get<number>("attendance.compliance.late_penalty_points"),
+        PolicyConfigService.get<number>("attendance.compliance.absent_penalty_points"),
     ]);
 
     const todayByEmployee = new Map(todayRecords.map((r) => [r.employeeId, r]));
@@ -182,9 +259,31 @@ export async function getOrgAttendanceOverview() {
         monthByEmployee.get(r.employeeId)!.push(r);
     }
 
+    const leaveDatesByEmployee = new Map<string, Set<string>>();
+    for (const l of approvedLeaves) {
+        const set = leaveDatesByEmployee.get(l.employeeId) ?? new Set<string>();
+        for (const d of eachDateInclusive(l.startDate, l.endDate)) set.add(toISODateKey(d));
+        leaveDatesByEmployee.set(l.employeeId, set);
+    }
+
+    const workingDates = weekdayDatesInRange(monthDateRange.gte, effectiveEnd);
+
     return employees.map((emp) => {
         const todayRecord = todayByEmployee.get(emp.EMPNO);
         const monthForEmp = monthByEmployee.get(emp.EMPNO) ?? [];
+        const presentDatesThisMonth = new Set(monthForEmp.map((r) => toISODateKey(r.date)));
+        const leaveDatesThisMonth = leaveDatesByEmployee.get(emp.EMPNO) ?? new Set<string>();
+        const lateDaysThisMonth = monthForEmp.filter((r) => r.isLate).length;
+
+        let absentDaysThisMonth = 0;
+        for (const d of workingDates) {
+            const iso = toISODateKey(d);
+            if (presentDatesThisMonth.has(iso) || leaveDatesThisMonth.has(iso)) continue;
+            absentDaysThisMonth++;
+        }
+        const rawScore = 100 - lateDaysThisMonth * latePenaltyPoints - absentDaysThisMonth * absentPenaltyPoints;
+        const complianceScore = Math.max(0, Math.min(100, rawScore));
+
         return {
             empNo: emp.EMPNO,
             name: emp.name,
@@ -195,8 +294,129 @@ export async function getOrgAttendanceOverview() {
             isRedDayToday: todayRecord?.isRedDay ?? false,
             redDaysThisMonth: monthForEmp.filter((r) => r.isRedDay).length,
             penaltiesThisMonth: monthForEmp.filter((r) => r.penalty !== "NONE").length,
+            lateDaysThisMonth,
+            absentDaysThisMonth,
+            complianceScore,
         };
     });
+}
+
+/**
+ * Single-employee compliance computation for one month, used by the F5
+ * drawer's detail view and its 6-month trend (looping this per month is
+ * fine here - it's bounded to one employee at a time on click, unlike the
+ * batched org table above which must avoid an N+1 query per employee).
+ * Returns the raw records/leave-date set too so getComplianceDetail can
+ * build the calendar heat strip without a second query round-trip.
+ */
+async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: string) {
+    const today = startOfDay(new Date());
+    const range = monthRange(monthISO)!;
+    const effectiveEnd = range.lte < today ? range.lte : today;
+
+    const [records, approvedLeaves, latePenaltyPoints, absentPenaltyPoints] = await Promise.all([
+        prisma.attendanceRecord.findMany({ where: { employeeId, date: { gte: range.gte, lte: effectiveEnd } } }),
+        prisma.leaveApplication.findMany({
+            where: { employeeId, status: "APPROVED", startDate: { lte: effectiveEnd }, endDate: { gte: range.gte } },
+            select: { startDate: true, endDate: true },
+        }),
+        PolicyConfigService.get<number>("attendance.compliance.late_penalty_points"),
+        PolicyConfigService.get<number>("attendance.compliance.absent_penalty_points"),
+    ]);
+
+    const leaveDates = new Set<string>();
+    for (const l of approvedLeaves) {
+        for (const d of eachDateInclusive(l.startDate, l.endDate)) leaveDates.add(toISODateKey(d));
+    }
+    const recordsByDate = new Map(records.map((r) => [toISODateKey(r.date), r]));
+    const workingDates = effectiveEnd < range.gte ? [] : weekdayDatesInRange(range.gte, effectiveEnd);
+
+    let presentDays = 0;
+    let lateDays = 0;
+    let absentDays = 0;
+    for (const d of workingDates) {
+        const iso = toISODateKey(d);
+        const rec = recordsByDate.get(iso);
+        if (rec) {
+            presentDays++;
+            if (rec.isLate) lateDays++;
+        } else if (!leaveDates.has(iso)) {
+            absentDays++;
+        }
+    }
+    const redDays = records.filter((r) => r.isRedDay).length;
+    const halfDayPenalties = records.filter((r) => r.penalty === "HALF_DAY").length;
+    const fullDayPenalties = records.filter((r) => r.penalty === "FULL_DAY").length;
+    const rawScore = 100 - lateDays * latePenaltyPoints - absentDays * absentPenaltyPoints;
+    const complianceScore = Math.max(0, Math.min(100, rawScore));
+
+    return {
+        month: monthISO,
+        rangeStart: range.gte,
+        rangeEnd: effectiveEnd,
+        complianceScore,
+        presentDays,
+        lateDays,
+        absentDays,
+        redDays,
+        halfDayPenalties,
+        fullDayPenalties,
+        recordsByDate,
+        leaveDates,
+    };
+}
+
+/**
+ * F5 drawer detail: one employee's full compliance picture for a given
+ * month (defaults to the current month) - summary counts, a day-by-day
+ * calendar heat strip (every calendar day, not just working days, so the
+ * chart reads as a real month grid), a present/late/absent bar-chart
+ * dataset, and a 6-month score trend.
+ */
+export async function getComplianceDetail(employeeId: string, monthISO?: string) {
+    const today = startOfDay(new Date());
+    const month = monthISO ?? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    const current = await computeEmployeeComplianceForMonth(employeeId, month);
+
+    const [y, m] = month.split("-").map(Number);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const heatStrip: { date: string; status: string }[] = [];
+    for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(y, m - 1, day);
+        const iso = toISODateKey(d);
+        const dow = d.getDay();
+        let status: string;
+        if (d > today) status = "FUTURE";
+        else if (dow === 0 || dow === 6) status = "WEEKEND";
+        else if (current.leaveDates.has(iso)) status = "ON_LEAVE";
+        else {
+            const rec = current.recordsByDate.get(iso);
+            status = !rec ? "ABSENT" : rec.isLate ? "LATE" : "PRESENT";
+        }
+        heatStrip.push({ date: iso, status });
+    }
+
+    const trend: { month: string; score: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(y, m - 1 - i, 1);
+        const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const c = mStr === month ? current : await computeEmployeeComplianceForMonth(employeeId, mStr);
+        trend.push({ month: mStr, score: c.complianceScore });
+    }
+
+    return {
+        month,
+        complianceScore: current.complianceScore,
+        presentDays: current.presentDays,
+        lateDays: current.lateDays,
+        absentDays: current.absentDays,
+        redDays: current.redDays,
+        halfDayPenalties: current.halfDayPenalties,
+        fullDayPenalties: current.fullDayPenalties,
+        heatStrip,
+        barCounts: { present: current.presentDays, late: current.lateDays, absent: current.absentDays },
+        trend,
+    };
 }
 
 /**

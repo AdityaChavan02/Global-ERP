@@ -9,6 +9,8 @@ import {
     listPendingApprovalsForMe,
     listPendingApprovalQueue,
     getOrgLeaveOverviewController,
+    getAllLeaveApplications,
+    remindApprover,
 } from "../controllers/leaveController";
 import { requestMyCompOffWork, decideCompOffWorkController, listMyCompOffCredits } from "../controllers/compOffController";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -22,6 +24,8 @@ const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 router.get("/leave/my-balance", ...globalMiddlewares, getMyLeaveBalances);
 router.get("/leave/my-applications", ...globalMiddlewares, listMyLeaveApplications);
 router.post("/leave/apply", ...globalMiddlewares, applyForLeave);
+// F3.4: nudge the current-stage approver about a pending application.
+router.post("/leave/:id/remind", ...globalMiddlewares, remindApprover);
 
 // Manager/HR approval queue and decision (spec 5.7.6 / 7).
 router.get("/leave/pending-approvals", ...globalMiddlewares, listPendingApprovalsForMe);
@@ -45,5 +49,8 @@ router.post("/employee/:empNo/leave/regularize", ...globalMiddlewares, requireHr
 // HR only: org-wide leave report (browse/report view, not the
 // action-oriented approval queue above).
 router.get("/leave/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgLeaveOverviewController);
+// HR only: every leave application org-wide, for the searchable/filterable
+// Applications table (F4).
+router.get("/leave/all-applications", ...globalMiddlewares, requireHrDepartment, getAllLeaveApplications);
 
 export default router;

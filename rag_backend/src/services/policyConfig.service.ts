@@ -24,6 +24,10 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // confirmed with HR 2026-08-20: excess at the cap checkpoint is forfeited, not paid out
     "leave.el.overflow_treatment": "LAPSE",
     "leave.probation.monthly_accrual_days": 1.5,
+    // confirmed with user 2026-09-05: probation is 2 months; unused
+    // probation-accrued leave expires the day after probationEndDate
+    // (or dateOfJoining + this many months if probationEndDate isn't set)
+    "leave.probation.duration_months": 2,
     "leave.planned_leave.monthly_cap_days": 7,
     "leave.planned_leave.min_advance_notice_days": 21,
     "leave.pms.monthly_days": 1,
@@ -47,6 +51,13 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.late_escalation.day6_plus_penalty": "HALF_DAY",
     // confirmed with HR 2026-08-20: every red day counts, no late-vs-short-hours split
     "attendance.late_escalation.counts_all_red_days": true,
+    // F5 compliance score (confirmed with user 2026-09-05: simple default -
+    // 100 minus a per-late-day penalty minus a per-absent-day penalty,
+    // clamped to 0-100). Absences weigh more than lateness since missing a
+    // day entirely is worse than arriving late; a day covered by an
+    // APPROVED leave application is excused, not counted as absent.
+    "attendance.compliance.late_penalty_points": 2,
+    "attendance.compliance.absent_penalty_points": 5,
     "statutory.esi_wage_ceiling_monthly": 21000,
     // CTC breakup formula (HRMS spec 5.3) - ported from the existing
     // frontend ctcCalculator.ts so the new backend Salary Structure agrees

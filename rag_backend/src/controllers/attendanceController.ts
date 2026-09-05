@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { HrmsRequest } from "../middleware/rbac";
-import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, AttendanceValidationError } from "../services/attendance.service";
+import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, getComplianceDetail, AttendanceValidationError } from "../services/attendance.service";
 
 export const punchInController = async (req: HrmsRequest, res: Response) => {
     try {
@@ -96,4 +96,14 @@ export const getOrgAttendanceOverviewController = async (_req: HrmsRequest, res:
 export const getOrgDashboardStatsController = async (_req: HrmsRequest, res: Response) => {
     const stats = await getOrgDashboardStats();
     return res.status(200).json({ success: true, data: stats });
+};
+
+// F5: HR/Admin-only compliance drawer detail for one employee - summary
+// counts, calendar heat strip, present/late/absent bar data, and a
+// 6-month score trend.
+export const getComplianceDetailController = async (req: HrmsRequest, res: Response) => {
+    const { empNo } = req.params;
+    const { month } = req.query as { month?: string };
+    const detail = await getComplianceDetail(empNo as string, month);
+    return res.status(200).json({ success: true, data: detail });
 };

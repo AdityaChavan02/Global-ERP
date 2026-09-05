@@ -14,6 +14,7 @@ export interface HrmsEmployee {
   reportingManagerId?: string | null;
   aadhaar?: string | null;
   panNo?: string | null;
+  gender?: "MALE" | "FEMALE" | "OTHER" | null;
 }
 
 export interface SalaryStructure {
@@ -129,8 +130,24 @@ export interface OrgLeaveOverviewRow {
   department: string | null;
   designation: string | null;
   balances: Record<string, number>;
+  totalLeft: number;
   onLeaveToday: boolean;
   pendingApplications: number;
+}
+
+export interface OrgLeaveApplicationRow {
+  id: string;
+  empNo: string;
+  employeeName: string;
+  department: string | null;
+  leaveType: LeaveType;
+  startDate: string;
+  endDate: string;
+  halfDay: boolean;
+  reason: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  stage: "MANAGER" | "HR" | "MANAGEMENT_OVERRIDE" | null;
+  appliedAt: string;
 }
 
 export type PendingApprovalItem =
@@ -226,6 +243,23 @@ export interface OrgAttendanceOverviewRow {
   isRedDayToday: boolean;
   redDaysThisMonth: number;
   penaltiesThisMonth: number;
+  lateDaysThisMonth: number;
+  absentDaysThisMonth: number;
+  complianceScore: number;
+}
+
+export interface ComplianceDetail {
+  month: string;
+  complianceScore: number;
+  presentDays: number;
+  lateDays: number;
+  absentDays: number;
+  redDays: number;
+  halfDayPenalties: number;
+  fullDayPenalties: number;
+  heatStrip: { date: string; status: "FUTURE" | "WEEKEND" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT" }[];
+  barCounts: { present: number; late: number; absent: number };
+  trend: { month: string; score: number }[];
 }
 
 export interface OrgDashboardStats {
@@ -363,6 +397,9 @@ export const hrmsApi = {
   getOrgAttendanceOverview: () => request<ApiResponse<OrgAttendanceOverviewRow[]>>(`/attendance/org-overview`),
   getOrgDashboardStats: () => request<ApiResponse<OrgDashboardStats>>(`/attendance/org-dashboard`),
 
+  getEmployeeComplianceDetail: (empNo: string, month?: string) =>
+    request<ApiResponse<ComplianceDetail>>(`/employee/${encodeURIComponent(empNo)}/attendance-compliance${month ? `?month=${encodeURIComponent(month)}` : ""}`),
+
   // ── Company Policies (tamper-evident acknowledgment) ─────────────
   listPolicyDocuments: () => request<ApiResponse<PolicyDocument[]>>(`/policy-documents`),
 
@@ -461,6 +498,9 @@ export const hrmsApi = {
   decideLeaveApplication: (id: string, decision: "APPROVED" | "REJECTED", reason?: string) =>
     request<ApiResponse>(`/leave/${encodeURIComponent(id)}/decide`, { method: "PATCH", body: JSON.stringify({ decision, reason }) }),
 
+  remindLeaveApprover: (id: string, message?: string) =>
+    request<ApiResponse>(`/leave/${encodeURIComponent(id)}/remind`, { method: "POST", body: JSON.stringify({ message }) }),
+
   // ── Comp-off (HRMS spec 5.7.4) ───────────────────────────────────
   listMyCompOffCredits: () => request<ApiResponse<CompOffCredit[]>>(`/comp-off/my-credits`),
 
@@ -475,4 +515,6 @@ export const hrmsApi = {
 
   // ── Org-wide leave report (HR/Admin only) ────────────────────────
   getOrgLeaveOverview: () => request<ApiResponse<OrgLeaveOverviewRow[]>>(`/leave/org-overview`),
+
+  getAllLeaveApplications: () => request<ApiResponse<OrgLeaveApplicationRow[]>>(`/leave/all-applications`),
 };

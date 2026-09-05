@@ -2,7 +2,7 @@ import { LeaveType, LeaveApplicationStatus, ApprovalEntityType, ApprovalStage, E
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
-import { createApprovalRequest, decideApprovalStep } from "./approvalWorkflow.service";
+import { createApprovalRequest, decideApprovalStep, resolveApproverCandidates } from "./approvalWorkflow.service";
 import { NotificationService } from "./notification.service";
 import { registerQuickDecider } from "./notificationActions";
 
@@ -403,8 +403,120 @@ export async function getOrgLeaveOverview() {
             department: emp.department,
             designation: emp.designation,
             balances: balanceByType,
+            totalLeft: Object.values(balanceByType).reduce((sum, v) => sum + v, 0),
             onLeaveToday: onLeaveSet.has(emp.EMPNO),
             pendingApplications: pendingByEmployee.get(emp.EMPNO) ?? 0,
         };
     });
+}
+
+/**
+ * F4: every leave application org-wide, for HR's search/filter table -
+ * distinct from getOrgLeaveOverview above (per-employee balance summary)
+ * and from the action-oriented approval queue (only items awaiting a
+ * decision). Carries the current approval stage for still-pending
+ * applications so the table can show whether it's sitting with the
+ * manager or with HR (F4: "HR cannot approve before the manager").
+ */
+export async function getAllLeaveApplicationsForHr() {
+    const applications = await prisma.leaveApplication.findMany({
+        include: { employee: { select: { name: true, department: true } } },
+        orderBy: { appliedAt: "desc" },
+    });
+
+    const pendingRequestIds = applications
+        .filter((a) => a.status === LeaveApplicationStatus.PENDING && a.approvalRequestId)
+        .map((a) => a.approvalRequestId as string);
+    const requests = pendingRequestIds.length
+        ? await prisma.approvalRequest.findMany({
+              where: { id: { in: pendingRequestIds } },
+              select: { id: true, stages: true, currentStageIndex: true },
+          })
+        : [];
+    const stageByRequestId = new Map(requests.map((r) => [r.id, r.stages[r.currentStageIndex]] as const));
+
+    return applications.map((a) => ({
+        id: a.id,
+        empNo: a.employeeId,
+        employeeName: a.employee.name,
+        department: a.employee.department,
+        leaveType: a.leaveType,
+        startDate: a.startDate,
+        endDate: a.endDate,
+        halfDay: a.halfDay,
+        reason: a.reason,
+        status: a.status,
+        stage: a.approvalRequestId ? stageByRequestId.get(a.approvalRequestId) ?? null : null,
+        appliedAt: a.appliedAt,
+    }));
+}
+
+const REMINDER_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * F3.4: the applicant nudges whoever currently holds their pending
+ * application - the reporting manager at stage 1, every HR user at stage
+ * 2 - with a preconfigured template or their own message. Rate-limited to
+ * once per 12h per application by checking the most recent "leave_reminder"
+ * notification for it, not a dedupeKey (that suppresses exact repeats
+ * forever; this needs a rolling window).
+ */
+export async function remindCurrentApprover(
+    applicationId: string,
+    empno: string,
+    customMessage?: string
+): Promise<void> {
+    const application = await prisma.leaveApplication.findUnique({ where: { id: applicationId } });
+    if (!application || application.employeeId !== empno) {
+        throw new LeaveValidationError("Leave application not found.");
+    }
+    if (application.status !== LeaveApplicationStatus.PENDING || !application.approvalRequestId) {
+        throw new LeaveValidationError("This application is not pending approval.");
+    }
+
+    const recent = await prisma.notification.findFirst({
+        where: { type: "leave_reminder", relatedEntityId: applicationId },
+        orderBy: { createdAt: "desc" },
+    });
+    if (recent && Date.now() - recent.createdAt.getTime() < REMINDER_COOLDOWN_MS) {
+        throw new LeaveValidationError("A reminder was already sent for this application recently - please wait before sending another.");
+    }
+
+    const request = await prisma.approvalRequest.findUnique({ where: { id: application.approvalRequestId } });
+    if (!request) throw new LeaveValidationError("Approval request not found.");
+
+    const currentStage = request.stages[request.currentStageIndex];
+    let approverEmpnos: string[];
+    if (currentStage === ApprovalStage.MANAGER) {
+        approverEmpnos = await resolveApproverCandidates(request.applicantId, ApprovalStage.MANAGER);
+    } else {
+        const hrUsers = await prisma.user.findMany({ where: { role: "HR", department_id: "dept-hr" }, select: { employee_id: true } });
+        approverEmpnos = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter((x): x is string => !!x);
+    }
+    if (approverEmpnos.length === 0) return;
+
+    const applicant = await prisma.employee.findUnique({ where: { EMPNO: empno }, select: { name: true } });
+    const applicantName = applicant?.name ?? empno;
+    const trimmedMessage = customMessage?.trim();
+    const body = trimmedMessage
+        ? trimmedMessage
+        : `${applicantName}'s leave application has been waiting for your decision - please review when you can.`;
+
+    await Promise.all(
+        approverEmpnos.map((recipientEmployeeId) =>
+            NotificationService.send({
+                recipientEmployeeId,
+                type: "leave_reminder",
+                title: `Reminder: ${applicantName}'s leave is awaiting your approval`,
+                body,
+                relatedEntityType: "LeaveApplication",
+                relatedEntityId: applicationId,
+                severity: "info",
+                requiresAction: true,
+                // Unique per send - the 12h throttle above is the real
+                // dedupe; this field is just required on NotificationInput.
+                dedupeKey: `leave-reminder:${applicationId}:${recipientEmployeeId}:${Date.now()}`,
+            })
+        )
+    );
 }

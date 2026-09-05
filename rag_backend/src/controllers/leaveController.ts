@@ -6,6 +6,8 @@ import {
     decideLeaveApplication,
     getLeaveBalances,
     getOrgLeaveOverview,
+    getAllLeaveApplicationsForHr,
+    remindCurrentApprover,
     LeaveValidationError,
 } from "../services/leaveApplication.service";
 import prisma from "../prisma/client";
@@ -22,6 +24,25 @@ export const getLeaveBalancesForEmployee = async (req: HrmsRequest, res: Respons
     const { empNo } = req.params;
     const balances = await getLeaveBalances(empNo as string);
     return res.status(200).json({ success: true, data: balances });
+};
+
+// F3.4: the applicant reminds whoever currently holds their pending
+// application.
+export const remindApprover = async (req: HrmsRequest, res: Response) => {
+    try {
+        if (!req.employee?.EMPNO) {
+            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        }
+        const { message } = req.body as { message?: string };
+        await remindCurrentApprover(req.params.id as string, req.employee.EMPNO, message);
+        return res.status(200).json({ success: true });
+    } catch (error) {
+        if (error instanceof LeaveValidationError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Error sending leave reminder:", error);
+        return res.status(500).json({ success: false, message: "Failed to send reminder." });
+    }
 };
 
 export const applyForLeave = async (req: HrmsRequest, res: Response) => {
@@ -152,6 +173,14 @@ export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response)
 export const getOrgLeaveOverviewController = async (_req: HrmsRequest, res: Response) => {
     const overview = await getOrgLeaveOverview();
     return res.status(200).json({ success: true, data: overview });
+};
+
+// F4: HR-only searchable/filterable table of every leave application
+// org-wide (see getAllLeaveApplicationsForHr for why this differs from
+// the overview and the approval queue above).
+export const getAllLeaveApplications = async (_req: HrmsRequest, res: Response) => {
+    const applications = await getAllLeaveApplicationsForHr();
+    return res.status(200).json({ success: true, data: applications });
 };
 
 // Unified queue across every approval-engine-driven entity type (leave AND

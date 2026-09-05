@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React, { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { Download } from "lucide-react";
+import { request, API_BASE } from "../services/apiClient";
 
 const formatVal = (val: any) => {
   if (val === null || val === undefined) return <span className="text-muted-foreground/70 italic">null</span>;
@@ -69,28 +70,73 @@ const DiffViewer = ({ prev, curr }: { prev: any, curr: any }) => {
   );
 };
 
+interface AuditLogRow {
+  id: string;
+  createdAt: string;
+  employeeName: string | null;
+  designation: string | null;
+  department: string | null;
+  action: string;
+  moduleName: string;
+  entityType: string | null;
+  fieldName: string | null;
+  targetEmpno: string | null;
+  recordId: string | null;
+  previousValue: unknown;
+  newValue: unknown;
+}
+
+const PAGE_SIZE = 50;
+
+/**
+ * F0.5 - the shared audit-log viewer. Used as the dedicated `/audit` page
+ * and embedded (narrowed to one department) inside ExportDashboard.
+ * Visibility (who sees which rows) is enforced server-side by the
+ * `audit_logs_select` RLS policy - the filters here only narrow further.
+ */
 export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?: string }) {
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<AuditLogRow[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [selectedLog, setSelectedLog] = useState<any | null>(null);
+  const [selectedLog, setSelectedLog] = useState<AuditLogRow | null>(null);
 
   // Filters
-  const [employee, setEmployee] = useState("");
+  const [q, setQ] = useState("");
+  const [actor, setActor] = useState("");
+  const [targetEmpno, setTargetEmpno] = useState("");
   const [department, setDepartment] = useState(fixedDepartment || "");
   const [module, setModule] = useState("");
-  const [actionType, setActionType] = useState("");
+  const [entityType, setEntityType] = useState("");
+  const [field, setField] = useState("");
+  const [action, setAction] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [offset, setOffset] = useState(0);
+
+  const buildParams = () => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (actor) params.set("actor", actor);
+    if (targetEmpno) params.set("targetEmpno", targetEmpno);
+    if (department) params.set("department", department);
+    if (module) params.set("module", module);
+    if (entityType) params.set("entityType", entityType);
+    if (field) params.set("field", field);
+    if (action) params.set("action", action);
+    if (startDate) params.set("startDate", startDate);
+    if (endDate) params.set("endDate", endDate);
+    return params;
+  };
 
   const fetchLogs = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (employee) params.append("employee", employee);
-      if (department) params.append("department", department);
-      if (module) params.append("module", module);
-      if (actionType) params.append("actionType", actionType);
-
-      const res = await axios.get(`/api/audit-logs?${params.toString()}`);
-      setLogs(res.data);
+      const params = buildParams();
+      params.set("limit", String(PAGE_SIZE));
+      params.set("offset", String(offset));
+      const res = await request<{ logs: AuditLogRow[]; total: number }>(`/audit-logs?${params.toString()}`);
+      setLogs(res.logs ?? []);
+      setTotal(res.total ?? 0);
     } catch (error) {
       console.error("Error fetching audit logs", error);
     } finally {
@@ -100,27 +146,45 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
 
   useEffect(() => {
     fetchLogs();
-  }, [employee, department, module, actionType]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, actor, targetEmpno, department, module, entityType, field, action, startDate, endDate, offset]);
+
+  // Any filter change resets to the first page.
+  const setFilter = (setter: (v: string) => void) => (v: string) => {
+    setter(v);
+    setOffset(0);
+  };
+
+  const exportHref = `${API_BASE}/audit-logs/export.csv?${buildParams().toString()}`;
+  const rangeStart = total === 0 ? 0 : offset + 1;
+  const rangeEnd = Math.min(offset + logs.length, total);
 
   return (
     <div className="bg-card rounded-card shadow-raised border border-border overflow-hidden mt-6">
-      <div className="p-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-section text-foreground">System Audit Logs</h2>
-          <p className="text-body text-muted-foreground mt-1">Track activity and changes across the system</p>
+      <div className="p-6 border-b border-border flex flex-col gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-section text-foreground">Audit Log</h2>
+            <p className="text-body text-muted-foreground mt-1">Every tracked change, scoped to what you're allowed to see</p>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={fetchLogs} variant="secondary">Refresh</Button>
+            <a
+              href={exportHref}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-label font-medium rounded-field shadow-raised hover:opacity-90 transition-opacity"
+            >
+              <Download size={14} />
+              Export CSV
+            </a>
+          </div>
         </div>
 
-        {/* Filters */}
         <div className="flex flex-wrap gap-3">
-          <Input
-            type="text"
-            placeholder="Search User..."
-            className="w-48"
-            value={employee}
-            onChange={(e) => setEmployee(e.target.value)}
-          />
-          <Select value={department || "All"} onValueChange={(v) => setDepartment(v === "All" ? "" : v)} disabled={!!fixedDepartment}>
-            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+          <Input type="text" placeholder="Search..." className="w-48" value={q} onChange={(e) => setFilter(setQ)(e.target.value)} />
+          <Input type="text" placeholder="Actor..." className="w-40" value={actor} onChange={(e) => setFilter(setActor)(e.target.value)} />
+          <Input type="text" placeholder="Employee EMPNO..." className="w-40" value={targetEmpno} onChange={(e) => setFilter(setTargetEmpno)(e.target.value)} />
+          <Select value={department || "All"} onValueChange={(v) => setFilter(setDepartment)(v === "All" ? "" : v)} disabled={!!fixedDepartment}>
+            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="All">All Departments</SelectItem>
               <SelectItem value="HR/ADMIN">HR/ADMIN</SelectItem>
@@ -133,7 +197,12 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
               <SelectItem value="EXPORT">EXPORT</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={fetchLogs}>Refresh</Button>
+          <Input type="text" placeholder="Module..." className="w-36" value={module} onChange={(e) => setFilter(setModule)(e.target.value)} />
+          <Input type="text" placeholder="Entity type..." className="w-36" value={entityType} onChange={(e) => setFilter(setEntityType)(e.target.value)} />
+          <Input type="text" placeholder="Field..." className="w-32" value={field} onChange={(e) => setFilter(setField)(e.target.value)} />
+          <Input type="text" placeholder="Action..." className="w-36" value={action} onChange={(e) => setFilter(setAction)(e.target.value)} />
+          <Input type="date" className="w-40" value={startDate} onChange={(e) => setFilter(setStartDate)(e.target.value)} />
+          <Input type="date" className="w-40" value={endDate} onChange={(e) => setFilter(setEndDate)(e.target.value)} />
         </div>
       </div>
 
@@ -142,22 +211,23 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
           <TableHeader>
             <TableRow className="bg-muted text-muted-foreground">
               <TableHead className="text-overline whitespace-nowrap">Date & Time</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">User</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Actor</TableHead>
               <TableHead className="text-overline whitespace-nowrap">Department</TableHead>
               <TableHead className="text-overline whitespace-nowrap">Action</TableHead>
               <TableHead className="text-overline whitespace-nowrap">Module</TableHead>
-              <TableHead className="text-overline whitespace-nowrap">Record ID</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Field</TableHead>
+              <TableHead className="text-overline whitespace-nowrap">Employee</TableHead>
               <TableHead className="text-overline whitespace-nowrap">Details</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={7} className="p-8 text-center text-muted-foreground">Loading audit logs...</TableCell>
+                <TableCell colSpan={8} className="p-8 text-center text-muted-foreground">Loading audit logs...</TableCell>
               </TableRow>
             ) : logs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="p-8 text-center text-muted-foreground">No logs found matching criteria.</TableCell>
+                <TableCell colSpan={8} className="p-8 text-center text-muted-foreground">No logs found matching criteria.</TableCell>
               </TableRow>
             ) : (
               logs.map((log) => (
@@ -187,7 +257,8 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
                     </Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{log.moduleName}</TableCell>
-                  <TableCell className="font-mono text-caption text-muted-foreground">{log.recordId || "-"}</TableCell>
+                  <TableCell className="text-muted-foreground">{log.fieldName || <span className="text-muted-foreground">-</span>}</TableCell>
+                  <TableCell className="font-mono text-caption text-muted-foreground">{log.targetEmpno || log.recordId || "-"}</TableCell>
                   <TableCell className="text-muted-foreground">
                     {log.newValue ? (
                       <button
@@ -205,26 +276,34 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
         </Table>
       </div>
 
+      <div className="flex items-center justify-between px-6 py-3 border-t border-border text-caption text-muted-foreground">
+        <span>{total === 0 ? "No records" : `Showing ${rangeStart}-${rangeEnd} of ${total}`}</span>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Previous</Button>
+          <Button variant="secondary" size="sm" disabled={rangeEnd >= total} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</Button>
+        </div>
+      </div>
+
       <Dialog open={!!selectedLog} onOpenChange={(o) => { if (!o) setSelectedLog(null); }}>
         <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
           {selectedLog && (
             <>
               <DialogHeader>
                 <DialogTitle className="text-section">Audit Log Details</DialogTitle>
-                <p className="text-body text-muted-foreground mt-1">{selectedLog.action} - {selectedLog.moduleName} ({selectedLog.recordId})</p>
+                <p className="text-body text-muted-foreground mt-1">{selectedLog.action} - {selectedLog.moduleName} ({selectedLog.targetEmpno || selectedLog.recordId})</p>
               </DialogHeader>
               <div className="overflow-hidden flex-1 flex flex-col">
                 {(selectedLog.previousValue && selectedLog.newValue) ? (
                   <DiffViewer prev={selectedLog.previousValue} curr={selectedLog.newValue} />
                 ) : (
                   <div className="flex flex-col md:flex-row gap-6 h-full">
-                    {selectedLog.previousValue && (
+                    {!!selectedLog.previousValue && (
                       <div className="flex-1 overflow-hidden flex flex-col">
                         <h4 className="text-label text-muted-foreground mb-2">Previous Value</h4>
                         <ObjectViewer data={selectedLog.previousValue} />
                       </div>
                     )}
-                    {selectedLog.newValue && (
+                    {!!selectedLog.newValue && (
                       <div className="flex-1 overflow-hidden flex flex-col">
                         <h4 className="text-label text-muted-foreground mb-2">New Value</h4>
                         <ObjectViewer data={selectedLog.newValue} />

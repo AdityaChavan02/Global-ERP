@@ -19,6 +19,8 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     agreement_signature: "approvals",
     reminder_due: "reminders",
     reminder_snoozed: "reminders",
+    leave_reminder: "reminders",
+    attendance_lateness_warning: "system",
     task: "tasks",
     task_assigned: "tasks",
     task_referenced: "tasks",
