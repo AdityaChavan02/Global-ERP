@@ -274,6 +274,50 @@ export const getPayslip = async (req: Request, res: Response) => {
   }
 };
 
+// GET /api/payslips/current-period (F1) - the config the payroll screen
+// reads instead of asking HR to type month/year/working-days: the current
+// calendar month/year, the real day count for that month (Feb 28/29,
+// else 30/31 - no hardcoded "26 standard days"), and a per-employee LOP
+// default derived from that employee's own attendance this month.
+export const getCurrentPayPeriod = async (req: Request, res: Response) => {
+  try {
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+    const totalDays = new Date(year, month, 0).getDate();
+
+    const activeEmployees = await prisma.employee.findMany({
+      where: { status: "ACTIVE" },
+      select: { EMPNO: true },
+    });
+    const empnos = activeEmployees.map((e) => e.EMPNO);
+
+    const monthStart = new Date(year, month - 1, 1);
+    const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
+    const records = await prisma.attendanceRecord.findMany({
+      where: { employeeId: { in: empnos }, date: { gte: monthStart, lte: monthEnd } },
+      select: { employeeId: true, penalty: true },
+    });
+
+    // Senior management (and anyone else who never punches in/out) simply
+    // has no rows here, so they are absent from lopByEmpNo entirely - the
+    // screen defaults their LOP to 0 and leaves it manual, per spec,
+    // without needing a role-based special case.
+    const lopByEmpNo: Record<string, number> = {};
+    for (const r of records) {
+      const weight = r.penalty === "FULL_DAY" ? 1 : r.penalty === "HALF_DAY" ? 0.5 : 0;
+      if (weight > 0) {
+        lopByEmpNo[r.employeeId] = (lopByEmpNo[r.employeeId] ?? 0) + weight;
+      }
+    }
+
+    return res.status(200).json({ success: true, month, year, totalDays, lopByEmpNo });
+  } catch (error: any) {
+    console.error("Failed to compute current pay period:", error);
+    return res.status(500).json({ success: false, message: error.message || "Failed to compute current pay period" });
+  }
+};
+
 // DELETE /api/payslip/:empNo/:month/:year - Delete specific payslip
 export const deletePayslip = async (req: Request, res: Response) => {
   try {
