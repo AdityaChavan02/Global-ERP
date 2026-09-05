@@ -14,6 +14,13 @@ export class AuditService {
         newValue?: any;
         ipAddress?: string;
         userAgent?: string;
+        /** F0.5: the employee this row concerns - drives audit-log
+         * visibility (see rls.audit_visible). Omit for rows not linked to
+         * one specific employee. */
+        targetEmpno?: string;
+        entityType?: string;
+        entityId?: string;
+        fieldName?: string;
     }) {
         try {
             let employeeName = "System";
@@ -61,6 +68,10 @@ export class AuditService {
                     newValue: params.newValue ? JSON.parse(JSON.stringify(params.newValue)) : null,
                     ipAddress: params.ipAddress,
                     userAgent: params.userAgent,
+                    targetEmpno: params.targetEmpno,
+                    entityType: params.entityType,
+                    entityId: params.entityId,
+                    fieldName: params.fieldName,
                 },
             });
         } catch (error) {

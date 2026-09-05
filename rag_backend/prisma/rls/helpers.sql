@@ -360,6 +360,31 @@ $$ SELECT rls.is_admin() OR EXISTS (
      SELECT 1 FROM public.channel_members m WHERE m.channel_id = p_id AND m.employee_id = rls.empno() AND m.role = 'owner'
    ) $$;
 
+-- F0.5 audit log visibility: can the caller see a row targeting this
+-- employee? Bottom-to-top - the employee themself, anyone above them in
+-- the reporting chain (recursively, any depth), or HR/ADMIN/CEO. A NULL
+-- target (a row not linked to one employee) is HR/ADMIN/CEO only.
+-- SECURITY DEFINER so the Employee walk is not itself RLS-filtered -
+-- Employee's own policy never calls this, so it cannot recurse.
+CREATE OR REPLACE FUNCTION rls.audit_visible(target_empno text) RETURNS boolean
+  LANGUAGE sql STABLE
+  SECURITY DEFINER SET search_path = pg_catalog, public AS
+$$
+  WITH RECURSIVE chain AS (
+    SELECT "EMPNO", "reportingManagerId" FROM public."Employee" WHERE "EMPNO" = target_empno
+    UNION ALL
+    SELECT e."EMPNO", e."reportingManagerId"
+    FROM public."Employee" e
+    JOIN chain c ON e."EMPNO" = c."reportingManagerId"
+  )
+  SELECT
+    rls.is_admin() OR rls.is_hr() OR rls.is_ceo()
+    OR (target_empno IS NOT NULL AND (
+      target_empno = rls.empno()
+      OR EXISTS (SELECT 1 FROM chain WHERE "EMPNO" = rls.empno())
+    ))
+$$;
+
 -- Grant EXECUTE to the app role (functions default to PUBLIC EXECUTE, this
 -- is explicit belt-and-braces and harmless to re-run).
 GRANT USAGE ON SCHEMA rls TO erp_app;

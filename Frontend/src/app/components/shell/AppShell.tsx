@@ -5,6 +5,7 @@ import TopNavbar from "./TopNavbar";
 import LeftSidebar from "./LeftSidebar";
 import CopilotPanel from "./CopilotPanel";
 import NotificationToaster from "./NotificationToaster";
+import IdleTimeoutProvider from "./IdleTimeoutProvider";
 
 export default function AppShell() {
   const [copilotOpen, setCopilotOpen] = useState(false);
@@ -30,6 +31,7 @@ export default function AppShell() {
         </div>
       </div>
       <NotificationToaster />
+      <IdleTimeoutProvider />
     </SidebarProvider>
   );
 }

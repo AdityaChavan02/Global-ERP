@@ -154,7 +154,7 @@ CREATE POLICY "Message_delete" ON "Message" FOR DELETE USING (EXISTS (SELECT 1 F
 -- audit_logs  [SYSTEM]
 ALTER TABLE "audit_logs" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "audit_logs_select" ON "audit_logs";
-CREATE POLICY "audit_logs_select" ON "audit_logs" FOR SELECT USING (rls.is_admin() OR rls.is_hr());
+CREATE POLICY "audit_logs_select" ON "audit_logs" FOR SELECT USING (rls.audit_visible("targetEmpno"));
 DROP POLICY IF EXISTS "audit_logs_insert" ON "audit_logs";
 CREATE POLICY "audit_logs_insert" ON "audit_logs" FOR INSERT WITH CHECK (rls.is_authenticated());
 

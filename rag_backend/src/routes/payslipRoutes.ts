@@ -5,6 +5,7 @@ import {
   getPayslipsByMonth,
   getPayslipsByEmployee,
   getPayslip,
+  getCurrentPayPeriod,
   deletePayslip,
 } from "../controllers/payslipController";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -19,6 +20,9 @@ const globalMiddlewares = [authMiddleware, requireAuth, loadEmployeeContext];
 router.post("/payslips/generate", ...globalMiddlewares, requireHrDepartment, generatePayslip);
 router.post("/payslips/generate-bulk", ...globalMiddlewares, requireHrDepartment, generateBulkPayslips);
 router.get("/payslips", ...globalMiddlewares, requireHrDepartment, getPayslipsByMonth);
+// Must be registered before the /payslips/:empNo param route below, or
+// Express would match "current-period" as an :empNo value.
+router.get("/payslips/current-period", ...globalMiddlewares, requireHrDepartment, getCurrentPayPeriod);
 router.delete("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireHrDepartment, deletePayslip);
 
 // Self, reporting manager, or HR may view a specific employee's payslips.

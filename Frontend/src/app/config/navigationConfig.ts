@@ -28,6 +28,8 @@ import {
   BarChart3,
   FileSpreadsheet,
   ListTodo,
+  Inbox as InboxIcon,
+  History,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -52,6 +54,8 @@ const always = () => true;
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, visible: always },
+  { id: "inbox", label: "Inbox", path: "/inbox", icon: InboxIcon, visible: always },
+  { id: "audit", label: "Audit Log", path: "/audit", icon: History, visible: always },
   { id: "ai-chat", label: "AI Chat", path: "/chat", icon: MessageSquare, visible: always },
   { id: "tasks", label: "Tasks", path: "/tasks", icon: ListTodo, visible: always },
   { id: "channels", label: "Channels", path: "/channels", icon: Hash, visible: always },
@@ -128,7 +132,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: Wallet, visible: isHr },
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: isHr },
       { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHr },
-      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance", icon: Clock, visible: isHr },
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: Clock, visible: isHr },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHr },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHr },
       { id: "hr-it-asset", label: "IT Asset Issuance", path: "/hrms/it-assets", icon: Laptop, visible: isHr },

@@ -8,6 +8,7 @@ import {
     getAttendanceSummaryForEmployee,
     getOrgAttendanceOverviewController,
     getOrgDashboardStatsController,
+    getComplianceDetailController,
 } from "../controllers/attendanceController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
@@ -29,5 +30,7 @@ router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireE
 // HR only: org-wide today's-status report.
 router.get("/attendance/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgAttendanceOverviewController);
 router.get("/attendance/org-dashboard", ...globalMiddlewares, requireHrDepartment, getOrgDashboardStatsController);
+// HR only: F5 compliance drawer detail for one employee.
+router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, requireHrDepartment, getComplianceDetailController);
 
 export default router;

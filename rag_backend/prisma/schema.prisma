@@ -948,12 +948,20 @@ model AuditLog {
   ipAddress     String?
   userAgent     String?
   createdAt     DateTime @default(now())
+  // F0.5: the employee this row concerns (drives bottom-to-top visibility -
+  // an employee's own logs, their manager chain, HR/Admin/CEO always).
+  // NULL for legacy rows and for entities not linked to one employee.
+  targetEmpno   String?
+  entityType    String?
+  entityId      String?
+  fieldName     String?
 
   @@index([userId])
   @@index([action])
   @@index([moduleName])
   @@index([recordId])
   @@index([createdAt])
+  @@index([targetEmpno, createdAt])
   @@map("audit_logs")
 }
 

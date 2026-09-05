@@ -377,6 +377,9 @@ export const RULES: TableRule[] = [
     raw: { select: "EXISTS (SELECT 1 FROM \"User\" u WHERE u.id = \"ChatSession\".user_id AND (u.employee_id = rls.empno() OR u.email = rls.email())) OR rls.is_admin()" } },
   { table: "Message", cluster: 4, category: "SYSTEM",
     parent: { table: "ChatSession", localKey: "session_id", parentKey: "id" }, write: "OWNER" },
+  // F0.5: bottom-to-top visibility - an employee sees their own targeted
+  // rows, anyone above them in the reporting chain sees the same rows too,
+  // HR/ADMIN/CEO see everything. See rls.audit_visible() in helpers.sql.
   { table: "audit_logs", cluster: 4, category: "SYSTEM", immutable: true,
-    raw: { select: "rls.is_admin() OR rls.is_hr()", insert: "rls.is_authenticated()" } },
+    raw: { select: "rls.audit_visible(\"targetEmpno\")", insert: "rls.is_authenticated()" } },
 ];

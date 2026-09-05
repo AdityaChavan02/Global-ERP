@@ -1,25 +1,18 @@
 import { useState, useEffect, useMemo } from "react";
-import { FileText, Save, Eye, DollarSign, Check, Coins } from "lucide-react";
+import { Banknote, Eye, DollarSign, Check, FileText } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { buildPayslipHtml } from "../../utils/hrDocumentBuilders";
-import { payslipApi } from "../../services/payslipApi";
 import { formatPayMonth, calculatePayslip } from "../../utils/payslipCalculator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import {
   getEmployeesPaged,
   getPayslipsByMonth,
+  getCurrentPayPeriod,
   generateBulkPayslips,
   generatePayslip as apiGeneratePayslip,
   PayslipData
 } from "../../services/adminApi";
 import { notify } from "../ui/notify";
-
 import { downloadHtmlAsPdf } from "../../utils/pdfUtils";
-
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-// removed openPrintableWindow
-
 
 interface MasterRecord {
   id: string;
@@ -32,66 +25,25 @@ interface MasterRecord {
   [key: string]: any;
 }
 
+/**
+ * F1 - stripped to the automated path only. Month, year and working days
+ * are no longer inputs: the backend (GET /payslips/current-period) always
+ * runs on the real current month, with the real calendar-day count for it,
+ * and a per-employee LOP default derived from that employee's own
+ * attendance this month. HR only edits LOP when the derived number is
+ * wrong; net payable / paid days recompute live from that edit.
+ */
 export default function PayslipGenerationHrms() {
-  const now = new Date();
-  
-  // -- AUTO TAB STATE --
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
-  const [payslipMonth, setPayslipMonth] = useState(now.getMonth() + 1);
-  const [payslipYear, setPayslipYear] = useState(now.getFullYear());
-  const [payslipTotalDays, setPayslipTotalDays] = useState(26);
+  const [payslipMonth, setPayslipMonth] = useState<number | null>(null);
+  const [payslipYear, setPayslipYear] = useState<number | null>(null);
+  const [payslipTotalDays, setPayslipTotalDays] = useState<number | null>(null);
   const [payslipLopMap, setPayslipLopMap] = useState<Record<string, number>>({});
+  const [periodLoading, setPeriodLoading] = useState(true);
   const [payslipGenerating, setPayslipGenerating] = useState<string | null>(null);
   const [payslipHistory, setPayslipHistory] = useState<PayslipData[]>([]);
   const [payslipShowHistory, setPayslipShowHistory] = useState(false);
   const [payslipHistoryLoading, setPayslipHistoryLoading] = useState(false);
-
-  // -- MANUAL TAB STATE --
-  const [payslipEmployeeCode, setPayslipEmployeeCode] = useState("");
-  const [payslipEmployeeName, setPayslipEmployeeName] = useState("");
-  const [payslipDateOfJoining, setPayslipDateOfJoining] = useState("");
-  const [payslipDesignation, setPayslipDesignation] = useState("");
-  const [payslipDepartment, setPayslipDepartment] = useState("");
-  const [payslipWorkingDays, setPayslipWorkingDays] = useState(26);
-  const [payslipLopDays, setPayslipLopDays] = useState(0);
-  const [payslipBankName, setPayslipBankName] = useState("");
-  const [payslipBankAccount, setPayslipBankAccount] = useState("");
-  const [payslipUan, setPayslipUan] = useState("");
-  const [payslipPan, setPayslipPan] = useState("");
-
-  const [manualMonth, setManualMonth] = useState(now.getMonth() + 1);
-  const [manualYear, setManualYear] = useState(now.getFullYear());
-
-  const [payslipAnnualCtc, setPayslipAnnualCtc] = useState(0);
-  const [payslipBasic, setPayslipBasic] = useState(0);
-  const [payslipBasicYtd, setPayslipBasicYtd] = useState(0);
-  const [payslipHra, setPayslipHra] = useState(0);
-  const [payslipHraYtd, setPayslipHraYtd] = useState(0);
-  const [payslipBonus, setPayslipBonus] = useState(0);
-  const [payslipBonusYtd, setPayslipBonusYtd] = useState(0);
-  const [payslipFlexi, setPayslipFlexi] = useState(0);
-  const [payslipFlexiYtd, setPayslipFlexiYtd] = useState(0);
-  const [payslipMedical, setPayslipMedical] = useState(0);
-  const [payslipMedicalYtd, setPayslipMedicalYtd] = useState(0);
-
-  const [payslipEsi, setPayslipEsi] = useState(0);
-  const [payslipEsiYtd, setPayslipEsiYtd] = useState(0);
-  const [payslipPt, setPayslipPt] = useState(0);
-  const [payslipPtYtd, setPayslipPtYtd] = useState(0);
-  const [payslipEpf, setPayslipEpf] = useState(0);
-  const [payslipEpfYtd, setPayslipEpfYtd] = useState(0);
-  const [payslipTds, setPayslipTds] = useState(0);
-  const [payslipGratuity, setPayslipGratuity] = useState(0);
-  const [payslipGratuityYtd, setPayslipGratuityYtd] = useState(0);
-
-  const [payslipEmployerEpf, setPayslipEmployerEpf] = useState(0);
-  const [payslipEmployerEpfYtd, setPayslipEmployerEpfYtd] = useState(0);
-  const [payslipEmployerEsi, setPayslipEmployerEsi] = useState(0);
-  const [payslipEmployerEsiYtd, setPayslipEmployerEsiYtd] = useState(0);
-
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     getEmployeesPaged({ limit: 1000 }).then((res: any) => {
@@ -113,15 +65,31 @@ export default function PayslipGenerationHrms() {
     });
   }, []);
 
+  useEffect(() => {
+    getCurrentPayPeriod()
+      .then((res) => {
+        if (res.success) {
+          setPayslipMonth(res.month);
+          setPayslipYear(res.year);
+          setPayslipTotalDays(res.totalDays);
+          // Attendance-derived defaults (FULL_DAY penalty = 1, HALF_DAY = 0.5).
+          // HR can still override any row before generating.
+          setPayslipLopMap(res.lopByEmpNo ?? {});
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load current pay period", err);
+        notify.error("Could not load the current pay period from the server.");
+      })
+      .finally(() => setPeriodLoading(false));
+  }, []);
+
   const loadPayslipHistory = async (month: number, year: number) => {
     setPayslipHistoryLoading(true);
     try {
       const res = await getPayslipsByMonth(month, year);
       if (res.success) {
         setPayslipHistory(res.data);
-        const lopMap: Record<string, number> = {};
-        res.data.forEach((p: PayslipData) => { lopMap[p.empNo] = p.lopDays; });
-        setPayslipLopMap(prev => ({ ...prev, ...lopMap }));
       }
     } catch (e) {
       console.error("Failed to load payslip history:", e);
@@ -138,6 +106,7 @@ export default function PayslipGenerationHrms() {
   }, [masterData]);
 
   const handleGeneratePayslipNew = async (record: MasterRecord) => {
+    if (!payslipMonth || !payslipYear || !payslipTotalDays) return;
     const ctcVal = Number(record.ctcPA || 0);
     if (ctcVal <= 0) {
       notify.error("CTC not set for this employee. Please set CTC first.");
@@ -206,6 +175,7 @@ export default function PayslipGenerationHrms() {
   };
 
   const handleBulkGeneratePayslips = async () => {
+    if (!payslipMonth || !payslipYear || !payslipTotalDays) return;
     if (payslipEligibleEmployees.length === 0) {
       notify.error("No employees with CTC set.");
       return;
@@ -277,610 +247,226 @@ export default function PayslipGenerationHrms() {
     downloadHtmlAsPdf(buildPayslipHtml(payslipData), "Payslip.pdf");
   };
 
-  const handlePayslipBasicChange = (val: number) => {
-    setPayslipBasic(val);
-    setPayslipHra(Math.round(val * 0.5));
-    setPayslipEpf(Math.round(val * 0.12));
-    setPayslipEmployerEpf(Math.round(val * 0.12));
-    setPayslipGratuity(Math.round(val * 0.0481));
-    setPayslipEsi(val > 21000 ? Math.round(val * 0.0075) : 0);
-    setPayslipEmployerEsi(val > 21000 ? Math.round(val * 0.0325) : 0);
-  };
-
   return (
     <PageContainer title="Salary & Payroll">
-      <Tabs defaultValue="auto" className="space-y-6">
-        <TabsList className="h-auto w-full sm:w-fit bg-muted dark:bg-card/80 p-1.5 rounded-card border border-border dark:border-border grid grid-cols-2 sm:flex">
-          <TabsTrigger 
-            value="auto" 
-            className="rounded-field px-6 py-2.5 text-body font-medium data-[state=active]:bg-card dark:data-[state=active]:bg-primary data-[state=active]:text-primary dark:data-[state=active]:text-primary-foreground transition-all"
-          >
-            Automated (From CTC)
-          </TabsTrigger>
-          <TabsTrigger 
-            value="manual" 
-            className="rounded-field px-6 py-2.5 text-body font-medium data-[state=active]:bg-card dark:data-[state=active]:bg-primary data-[state=active]:text-primary dark:data-[state=active]:text-primary-foreground transition-all"
-          >
-            Manual (Custom)
-          </TabsTrigger>
-        </TabsList>
+      <div className="bg-card rounded-card border border-border p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-section font-bold text-foreground">
+              Monthly Pay Slip Generation{payslipMonth && payslipYear ? ` - ${formatPayMonth(payslipMonth, payslipYear)}` : ""}
+            </h3>
+            <p className="text-caption text-muted-foreground">
+              Working days and LOP are computed for you from this month's attendance - edit LOP only where it's wrong, then generate.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => { setPayslipShowHistory(!payslipShowHistory); if (!payslipShowHistory && payslipMonth && payslipYear) loadPayslipHistory(payslipMonth, payslipYear); }}
+              className={`px-3 py-2 rounded-field text-caption font-medium border transition-colors ${payslipShowHistory ? "bg-primary/10 text-primary border-primary/30" : "bg-card text-foreground border-border hover:border-primary"}`}
+            >
+              <Eye className="w-3.5 h-3.5 inline mr-1" /> {payslipShowHistory ? "Hide" : "View"} History
+            </button>
+            <button
+              onClick={handleBulkGeneratePayslips}
+              disabled={periodLoading || payslipGenerating === "bulk" || payslipEligibleEmployees.length === 0}
+              className="px-5 py-2.5 bg-primary hover:opacity-90 text-primary-foreground text-caption font-bold rounded-field shadow-raised transition-all flex items-center gap-2 disabled:opacity-50"
+            >
+              {payslipGenerating === "bulk" ? "Generating..." : (<><Banknote className="w-4 h-4" /> Generate All Payslips</>)}
+            </button>
+          </div>
+        </div>
 
-        <TabsContent value="auto" className="space-y-6 mt-0">
-          <div className="bg-card rounded-card border border-border p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-section font-bold text-foreground">Monthly Pay Slip Generation</h3>
-                <p className="text-caption text-muted-foreground">Select month, enter absent (LOP) days per employee, and generate payslips automatically from CTC.</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => { setPayslipShowHistory(!payslipShowHistory); if (!payslipShowHistory) loadPayslipHistory(payslipMonth, payslipYear); }}
-                  className={`px-3 py-2 rounded-field text-caption font-medium border transition-colors ${payslipShowHistory ? "bg-primary/10 text-primary border-primary/30" : "bg-card text-foreground border-border hover:border-primary"}`}
-                >
-                  <Eye className="w-3.5 h-3.5 inline mr-1" /> {payslipShowHistory ? "Hide" : "View"} History
-                </button>
-              </div>
-            </div>
+        <div className="bg-card rounded-card border border-border overflow-hidden">
+          <div className="overflow-x-auto min-w-0">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-table-header border-b border-border">
+                  <th className="px-4 py-3 text-left text-label font-semibold text-muted-foreground whitespace-nowrap">EMPNO</th>
+                  <th className="px-4 py-3 text-left text-label font-semibold text-muted-foreground whitespace-nowrap">Employee Name</th>
+                  <th className="px-4 py-3 text-left text-label font-semibold text-muted-foreground whitespace-nowrap">Designation</th>
+                  <th className="px-4 py-3 text-right text-label font-semibold text-muted-foreground whitespace-nowrap">Annual CTC</th>
+                  <th className="px-4 py-3 text-right text-label font-semibold text-muted-foreground whitespace-nowrap">Monthly Gross</th>
+                  <th className="px-4 py-3 text-center text-label font-semibold text-destructive whitespace-nowrap">LOP Days</th>
+                  <th className="px-4 py-3 text-center text-label font-semibold text-muted-foreground whitespace-nowrap">Paid Days</th>
+                  <th className="px-4 py-3 text-right text-label font-semibold text-good whitespace-nowrap">Net Payable</th>
+                  <th className="px-4 py-3 text-center text-label font-semibold text-muted-foreground whitespace-nowrap">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {periodLoading ? (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">Loading current pay period...</td>
+                  </tr>
+                ) : payslipEligibleEmployees.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">
+                      <div className="flex flex-col items-center gap-2">
+                        <DollarSign className="w-8 h-8 text-muted" />
+                        <p className="font-medium text-body">No employees with CTC set</p>
+                        <p className="text-caption">You need to set annual salary for employees first.</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  payslipEligibleEmployees.map((record) => {
+                    const ctcVal = Number(record.ctcPA || 0);
+                    const lopDays = payslipLopMap[record.id] || 0;
+                    const totalDays = payslipTotalDays ?? 30;
+                    const result = calculatePayslip(
+                      ctcVal,
+                      totalDays,
+                      lopDays,
+                      {
+                        empNo: record.id,
+                        employeeName: record.form.name || "Employee",
+                        designation: record.form.designation || "N/A",
+                        department: record.form.department || "N/A",
+                        employmentType: record.form.employmentType,
+                      },
+                      payslipMonth ?? 1,
+                      payslipYear ?? new Date().getFullYear()
+                    );
+                    const existingPayslip = payslipHistory.find(p => p.empNo === record.id);
+                    const hasLop = lopDays > 0;
 
-            <div className="flex flex-wrap items-end gap-4 bg-muted rounded-card p-4 border border-border">
-              <div>
-                <label className="block text-caption font-bold text-muted-foreground mb-1">Month</label>
-                <select
-                  value={payslipMonth}
-                  onChange={(e) => { setPayslipMonth(Number(e.target.value)); setPayslipLopMap({}); }}
-                  className="bg-card border border-border rounded-field px-3 py-2 text-body font-medium focus:ring-2 focus:ring-primary focus:outline-none"
-                >
-                  {Array.from({ length: 12 }, (_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                      {new Date(2026, i, 1).toLocaleString("default", { month: "long" })}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-caption font-bold text-muted-foreground mb-1">Year</label>
-                <select
-                  value={payslipYear}
-                  onChange={(e) => { setPayslipYear(Number(e.target.value)); setPayslipLopMap({}); }}
-                  className="bg-card border border-border rounded-field px-3 py-2 text-body font-medium focus:ring-2 focus:ring-primary focus:outline-none"
-                >
-                  {[2024, 2025, 2026, 2027, 2028].map(y => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-caption font-bold text-muted-foreground mb-1">Working Days</label>
-                <input
-                  type="number"
-                  value={payslipTotalDays}
-                  onChange={(e) => setPayslipTotalDays(Math.max(1, Number(e.target.value)))}
-                  min={1}
-                  max={31}
-                  className="bg-card border border-border rounded-field px-3 py-2 text-body font-medium w-20 focus:ring-2 focus:ring-primary focus:outline-none"
-                />
-              </div>
-              <div className="flex-grow" />
-              <div className="flex items-center gap-3">
-                <div className="text-caption text-muted-foreground">
-                  <span className="font-bold text-primary">{payslipEligibleEmployees.length}</span> employees with CTC
-                </div>
-                <button
-                  onClick={handleBulkGeneratePayslips}
-                  disabled={payslipGenerating === "bulk" || payslipEligibleEmployees.length === 0}
-                  className="px-4 py-2 bg-primary hover:opacity-90 text-primary-foreground text-caption font-bold rounded-field transition-all flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  {payslipGenerating === "bulk" ? (
-                    <>Generating...</>
-                  ) : (
-                    <><Coins className="w-4 h-4" /> Generate All Payslips</>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-card rounded-card border border-border overflow-hidden">
-              <div className="overflow-x-auto min-w-0">
-                <table className="w-full">
-                  <thead>
-                    <tr className="bg-muted border-b border-border">
-                      <th className="px-4 py-3 text-left text-caption font-medium text-muted-foreground">EMPNO</th>
-                      <th className="px-4 py-3 text-left text-caption font-medium text-muted-foreground">Employee Name</th>
-                      <th className="px-4 py-3 text-left text-caption font-medium text-muted-foreground">Designation</th>
-                      <th className="px-4 py-3 text-right text-caption font-medium text-muted-foreground">Annual CTC</th>
-                      <th className="px-4 py-3 text-right text-caption font-medium text-muted-foreground">Monthly Gross</th>
-                      <th className="px-4 py-3 text-center text-caption font-medium text-destructive">LOP Days</th>
-                      <th className="px-4 py-3 text-center text-caption font-medium text-muted-foreground">Paid Days</th>
-                      <th className="px-4 py-3 text-right text-caption font-medium text-good">Net Payable</th>
-                      <th className="px-4 py-3 text-center text-caption font-medium text-muted-foreground">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {payslipEligibleEmployees.length === 0 ? (
-                      <tr>
-                        <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">
-                          <div className="flex flex-col items-center gap-2">
-                            <DollarSign className="w-8 h-8 text-muted" />
-                            <p className="font-medium text-body">No employees with CTC set</p>
-                            <p className="text-caption">You need to set annual salary for employees first.</p>
+                    return (
+                      <tr key={record.id} className={`hover:bg-muted/50 transition-colors ${hasLop ? "bg-destructive/10" : ""}`}>
+                        <td className="px-4 py-3 text-caption font-bold text-primary">{record.id}</td>
+                        <td className="px-4 py-3">
+                          <div className="text-body font-medium text-foreground">{record.form.name || "-"}</div>
+                          <div className="text-caption text-muted-foreground">{record.form.department || ""}</div>
+                        </td>
+                        <td className="px-4 py-3 text-caption text-muted-foreground">{record.form.designation || "-"}</td>
+                        <td className="px-4 py-3 text-caption text-right font-medium text-foreground">
+                          ₹{ctcVal.toLocaleString("en-IN")}
+                        </td>
+                        <td className="px-4 py-3 text-caption text-right font-medium text-foreground">
+                          ₹{result.fullMonthly.grossEarnings.toLocaleString("en-IN")}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <input
+                            type="number"
+                            min={0}
+                            max={totalDays}
+                            step={0.5}
+                            value={lopDays}
+                            onChange={(e) => {
+                              const val = Math.max(0, Math.min(totalDays, Number(e.target.value) || 0));
+                              setPayslipLopMap(prev => ({ ...prev, [record.id]: val }));
+                            }}
+                            className={`w-16 text-center text-caption font-bold border rounded-field px-2 py-1.5 focus:ring-2 focus:ring-primary focus:outline-none ${hasLop ? "border-destructive bg-destructive/10 text-destructive" : "border-border bg-card text-foreground"}`}
+                          />
+                        </td>
+                        <td className="px-4 py-3 text-center text-caption font-bold text-foreground">
+                          {result.paidDays}/{totalDays}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <span className={`text-body font-bold ${hasLop ? "text-orange-600" : "text-good"}`}>
+                            ₹{result.netPayable.toLocaleString("en-IN")}
+                          </span>
+                          {hasLop && (
+                            <div className="text-caption text-destructive font-medium">
+                              -₹{(result.fullMonthly.netPayable - result.netPayable).toLocaleString("en-IN")} deducted
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              onClick={() => handleGeneratePayslipNew(record)}
+                              disabled={payslipGenerating === record.id}
+                              className="px-2.5 py-1.5 bg-primary text-primary-foreground rounded-field text-caption font-bold hover:opacity-90 transition-colors disabled:opacity-50 flex items-center gap-1"
+                              title="Generate & Print Payslip"
+                            >
+                              <FileText className="w-3 h-3" />
+                              {payslipGenerating === record.id ? "..." : "Generate"}
+                            </button>
+                            {existingPayslip && (
+                              <span className="text-caption text-good font-medium" title={`Generated on ${new Date(existingPayslip.generatedAt || "").toLocaleDateString("en-GB")}`}>
+                                <Check className="w-3.5 h-3.5 inline" />
+                              </span>
+                            )}
                           </div>
                         </td>
                       </tr>
-                    ) : (
-                      payslipEligibleEmployees.map((record) => {
-                        const ctcVal = Number(record.ctcPA || 0);
-                        const lopDays = payslipLopMap[record.id] || 0;
-                        const result = calculatePayslip(
-                          ctcVal,
-                          payslipTotalDays,
-                          lopDays,
-                          {
-                            empNo: record.id,
-                            employeeName: record.form.name || "Employee",
-                            designation: record.form.designation || "N/A",
-                            department: record.form.department || "N/A",
-                            employmentType: record.form.employmentType,
-                          },
-                          payslipMonth,
-                          payslipYear
-                        );
-                        const existingPayslip = payslipHistory.find(p => p.empNo === record.id);
-                        const hasLop = lopDays > 0;
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-                        return (
-                          <tr key={record.id} className={`hover:bg-muted/50 transition-colors ${hasLop ? "bg-destructive/10" : ""}`}>
-                            <td className="px-4 py-3 text-caption font-bold text-primary">{record.id}</td>
-                            <td className="px-4 py-3">
-                              <div className="text-body font-medium text-foreground">{record.form.name || "-"}</div>
-                              <div className="text-caption text-muted-foreground">{record.form.department || ""}</div>
-                            </td>
-                            <td className="px-4 py-3 text-caption text-muted-foreground">{record.form.designation || "-"}</td>
-                            <td className="px-4 py-3 text-caption text-right font-medium text-foreground">
-                              ₹{ctcVal.toLocaleString("en-IN")}
-                            </td>
-                            <td className="px-4 py-3 text-caption text-right font-medium text-foreground">
-                              ₹{result.fullMonthly.grossEarnings.toLocaleString("en-IN")}
-                            </td>
-                            <td className="px-4 py-3 text-center">
-                              <input
-                                type="number"
-                                min={0}
-                                max={payslipTotalDays}
-                                value={lopDays}
-                                onChange={(e) => {
-                                  const val = Math.max(0, Math.min(payslipTotalDays, Number(e.target.value) || 0));
-                                  setPayslipLopMap(prev => ({ ...prev, [record.id]: val }));
-                                }}
-                                className={`w-16 text-center text-caption font-bold border rounded-field px-2 py-1.5 focus:ring-2 focus:ring-primary focus:outline-none ${hasLop ? "border-destructive bg-destructive/10 text-destructive" : "border-border bg-card text-foreground"}`}
-                              />
-                            </td>
-                            <td className="px-4 py-3 text-center text-caption font-bold text-foreground">
-                              {result.paidDays}/{payslipTotalDays}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <span className={`text-body font-bold ${hasLop ? "text-orange-600" : "text-good"}`}>
-                                ₹{result.netPayable.toLocaleString("en-IN")}
-                              </span>
-                              {hasLop && (
-                                <div className="text-caption text-destructive font-medium">
-                                  -₹{(result.fullMonthly.netPayable - result.netPayable).toLocaleString("en-IN")} deducted
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <button
-                                  onClick={() => handleGeneratePayslipNew(record)}
-                                  disabled={payslipGenerating === record.id}
-                                  className="px-2.5 py-1.5 bg-primary text-primary-foreground rounded-field text-caption font-bold hover:opacity-90 transition-colors disabled:opacity-50 flex items-center gap-1"
-                                  title="Generate & Print Payslip"
-                                >
-                                  <FileText className="w-3 h-3" />
-                                  {payslipGenerating === record.id ? "..." : "Generate"}
-                                </button>
-                                {existingPayslip && (
-                                  <span className="text-caption text-good font-medium" title={`Generated on ${new Date(existingPayslip.generatedAt || "").toLocaleDateString("en-GB")}`}>
-                                    <Check className="w-3.5 h-3.5 inline" />
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
+        {payslipShowHistory && payslipMonth && payslipYear && (
+          <div className="bg-card rounded-card border border-border p-6 mt-6">
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-body font-bold text-foreground">
+                Generated Payslips - {formatPayMonth(payslipMonth, payslipYear)}
+              </h4>
+              <button
+                onClick={() => loadPayslipHistory(payslipMonth, payslipYear)}
+                className="text-caption text-primary font-medium hover:underline"
+              >
+                Refresh
+              </button>
+            </div>
+
+            {payslipHistoryLoading ? (
+              <div className="text-center py-8 text-muted-foreground text-body">Loading...</div>
+            ) : payslipHistory.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground text-body">
+                No payslips generated for {formatPayMonth(payslipMonth, payslipYear)} yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto min-w-0">
+                <table className="w-full text-caption">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="px-3 py-2 text-left font-bold">EMPNO</th>
+                      <th className="px-3 py-2 text-left font-bold">Name</th>
+                      <th className="px-3 py-2 text-center font-bold">LOP</th>
+                      <th className="px-3 py-2 text-right font-bold">Gross</th>
+                      <th className="px-3 py-2 text-right font-bold">Deductions</th>
+                      <th className="px-3 py-2 text-right font-bold">Net Payable</th>
+                      <th className="px-3 py-2 text-center font-bold">Generated</th>
+                      <th className="px-3 py-2 text-center font-bold">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {payslipHistory.map((p) => (
+                      <tr key={p.id} className="hover:bg-muted/50">
+                        <td className="px-3 py-2 font-bold text-primary">{p.empNo}</td>
+                        <td className="px-3 py-2 font-medium text-foreground">{p.employeeName}</td>
+                        <td className="px-3 py-2 text-center">
+                          {p.lopDays > 0 ? (
+                            <span className="text-destructive font-bold">{p.lopDays}</span>
+                          ) : (
+                            <span className="text-muted-foreground">0</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-right font-medium">₹{Math.round(p.grossEarnings).toLocaleString("en-IN")}</td>
+                        <td className="px-3 py-2 text-right font-medium text-destructive">₹{Math.round(p.totalDeductions).toLocaleString("en-IN")}</td>
+                        <td className="px-3 py-2 text-right font-bold text-good">₹{Math.round(p.netPayable).toLocaleString("en-IN")}</td>
+                        <td className="px-3 py-2 text-center text-muted-foreground">
+                          {p.generatedAt ? new Date(p.generatedAt).toLocaleDateString("en-GB") : "-"}
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          <button
+                            onClick={() => handleViewSavedPayslip(p)}
+                            className="px-2 py-1 bg-primary/10 text-primary rounded text-caption font-bold hover:bg-primary/20 transition-colors"
+                          >
+                            <Eye className="w-3 h-3 inline mr-0.5" /> View
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
-            </div>
-
-            {payslipShowHistory && (
-              <div className="bg-card rounded-card border border-border p-6 mt-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h4 className="text-body font-bold text-foreground">
-                    Generated Payslips - {formatPayMonth(payslipMonth, payslipYear)}
-                  </h4>
-                  <button
-                    onClick={() => loadPayslipHistory(payslipMonth, payslipYear)}
-                    className="text-caption text-primary font-medium hover:underline"
-                  >
-                    Refresh
-                  </button>
-                </div>
-
-                {payslipHistoryLoading ? (
-                  <div className="text-center py-8 text-muted-foreground text-body">Loading...</div>
-                ) : payslipHistory.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground text-body">
-                    No payslips generated for {formatPayMonth(payslipMonth, payslipYear)} yet.
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto min-w-0">
-                    <table className="w-full text-caption">
-                      <thead>
-                        <tr className="border-b border-border text-muted-foreground">
-                          <th className="px-3 py-2 text-left font-bold">EMPNO</th>
-                          <th className="px-3 py-2 text-left font-bold">Name</th>
-                          <th className="px-3 py-2 text-center font-bold">LOP</th>
-                          <th className="px-3 py-2 text-right font-bold">Gross</th>
-                          <th className="px-3 py-2 text-right font-bold">Deductions</th>
-                          <th className="px-3 py-2 text-right font-bold">Net Payable</th>
-                          <th className="px-3 py-2 text-center font-bold">Generated</th>
-                          <th className="px-3 py-2 text-center font-bold">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/50">
-                        {payslipHistory.map((p) => (
-                          <tr key={p.id} className="hover:bg-muted/50">
-                            <td className="px-3 py-2 font-bold text-primary">{p.empNo}</td>
-                            <td className="px-3 py-2 font-medium text-foreground">{p.employeeName}</td>
-                            <td className="px-3 py-2 text-center">
-                              {p.lopDays > 0 ? (
-                                <span className="text-destructive font-bold">{p.lopDays}</span>
-                              ) : (
-                                <span className="text-muted-foreground">0</span>
-                              )}
-                            </td>
-                            <td className="px-3 py-2 text-right font-medium">₹{Math.round(p.grossEarnings).toLocaleString("en-IN")}</td>
-                            <td className="px-3 py-2 text-right font-medium text-destructive">₹{Math.round(p.totalDeductions).toLocaleString("en-IN")}</td>
-                            <td className="px-3 py-2 text-right font-bold text-good">₹{Math.round(p.netPayable).toLocaleString("en-IN")}</td>
-                            <td className="px-3 py-2 text-center text-muted-foreground">
-                              {p.generatedAt ? new Date(p.generatedAt).toLocaleDateString("en-GB") : "-"}
-                            </td>
-                            <td className="px-3 py-2 text-center">
-                              <button
-                                onClick={() => handleViewSavedPayslip(p)}
-                                className="px-2 py-1 bg-primary/10 text-primary rounded text-caption font-bold hover:bg-primary/20 transition-colors"
-                              >
-                                <Eye className="w-3 h-3 inline mr-0.5" /> View
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
             )}
           </div>
-        </TabsContent>
-
-        <TabsContent value="manual" className="space-y-6 mt-0">
-          <div className="bg-card rounded-card border border-border p-6 space-y-6">
-            <div className="border-b border-border pb-4">
-              <h3 className="text-section font-bold text-foreground">Manual Pay Slip Generation</h3>
-              <p className="text-caption text-muted-foreground">Enter custom salary details to generate and save a payslip manually.</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-muted p-4 rounded-card border border-border space-y-4">
-                <span className="text-label text-foreground block">1. Employee Summary</span>
-                <div className="space-y-3 text-caption">
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employee Code</label>
-                    <input type="text" value={payslipEmployeeCode} onChange={(e) => setPayslipEmployeeCode(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employee Name</label>
-                    <input type="text" value={payslipEmployeeName} onChange={(e) => setPayslipEmployeeName(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Designation</label>
-                    <input type="text" value={payslipDesignation} onChange={(e) => setPayslipDesignation(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Department</label>
-                    <input type="text" value={payslipDepartment} onChange={(e) => setPayslipDepartment(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Working Days</label>
-                      <input type="number" value={payslipWorkingDays} onChange={(e) => setPayslipWorkingDays(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">LOP Days</label>
-                      <input type="number" value={payslipLopDays} onChange={(e) => setPayslipLopDays(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Pay Month</label>
-                      <select value={manualMonth} onChange={(e) => setManualMonth(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2">
-                        {MONTH_NAMES.map((m, i) => (
-                          <option key={m} value={i + 1}>{m}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Pay Year</label>
-                      <input type="number" value={manualYear} onChange={(e) => setManualYear(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Annual CTC</label>
-                    <input type="number" value={payslipAnnualCtc} onChange={(e) => setPayslipAnnualCtc(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-muted p-4 rounded-card border border-border space-y-4">
-                <span className="text-label text-foreground block">2. Identity & Bank Details</span>
-                <div className="space-y-3 text-caption">
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Date of Joining</label>
-                    <input type="text" value={payslipDateOfJoining} onChange={(e) => setPayslipDateOfJoining(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Bank Name</label>
-                    <input type="text" value={payslipBankName} onChange={(e) => setPayslipBankName(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Bank Account Number</label>
-                    <input type="text" value={payslipBankAccount} onChange={(e) => setPayslipBankAccount(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">UAN</label>
-                    <input type="text" value={payslipUan} onChange={(e) => setPayslipUan(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">PAN</label>
-                    <input type="text" value={payslipPan} onChange={(e) => setPayslipPan(e.target.value)} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-muted p-4 rounded-card border border-border space-y-4">
-                <span className="text-label text-foreground block">3. Earnings & YTD Figures</span>
-                <div className="space-y-3 text-caption">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Basic Monthly</label>
-                      <input type="number" value={payslipBasic} onChange={(e) => handlePayslipBasicChange(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2 font-bold" />
-                    </div>
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Basic YTD</label>
-                      <input type="number" value={payslipBasicYtd} onChange={(e) => setPayslipBasicYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">HRA Monthly</label>
-                      <input type="number" value={payslipHra} onChange={(e) => setPayslipHra(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">HRA YTD</label>
-                      <input type="number" value={payslipHraYtd} onChange={(e) => setPayslipHraYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Bonus Monthly</label>
-                      <input type="number" value={payslipBonus} onChange={(e) => setPayslipBonus(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Bonus YTD</label>
-                      <input type="number" value={payslipBonusYtd} onChange={(e) => setPayslipBonusYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Flexi Monthly</label>
-                      <input type="number" value={payslipFlexi} onChange={(e) => setPayslipFlexi(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Flexi YTD</label>
-                      <input type="number" value={payslipFlexiYtd} onChange={(e) => setPayslipFlexiYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Medical Monthly</label>
-                      <input type="number" value={payslipMedical} onChange={(e) => setPayslipMedical(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                    <div>
-                      <label className="block text-muted-foreground font-medium mb-1">Medical YTD</label>
-                      <input type="number" value={payslipMedicalYtd} onChange={(e) => setPayslipMedicalYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-muted p-4 rounded-card border border-border space-y-4">
-                <span className="text-label text-foreground block">4. Deductions</span>
-                <div className="grid grid-cols-2 gap-4 text-caption">
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employee ESI</label>
-                    <input type="number" value={payslipEsi} onChange={(e) => setPayslipEsi(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employee ESI YTD</label>
-                    <input type="number" value={payslipEsiYtd} onChange={(e) => setPayslipEsiYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">PT Monthly</label>
-                    <input type="number" value={payslipPt} onChange={(e) => setPayslipPt(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">PT YTD</label>
-                    <input type="number" value={payslipPtYtd} onChange={(e) => setPayslipPtYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employee EPF</label>
-                    <input type="number" value={payslipEpf} onChange={(e) => setPayslipEpf(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employee EPF YTD</label>
-                    <input type="number" value={payslipEpfYtd} onChange={(e) => setPayslipEpfYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Gratuity Monthly</label>
-                    <input type="number" value={payslipGratuity} onChange={(e) => setPayslipGratuity(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Gratuity YTD</label>
-                    <input type="number" value={payslipGratuityYtd} onChange={(e) => setPayslipGratuityYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">TDS</label>
-                    <input type="number" value={payslipTds} onChange={(e) => setPayslipTds(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-muted p-4 rounded-card border border-border space-y-4">
-                <span className="text-label text-foreground block">5. Employer Contributions</span>
-                <div className="grid grid-cols-2 gap-4 text-caption">
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employer EPF</label>
-                    <input type="number" value={payslipEmployerEpf} onChange={(e) => setPayslipEmployerEpf(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employer EPF YTD</label>
-                    <input type="number" value={payslipEmployerEpfYtd} onChange={(e) => setPayslipEmployerEpfYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employer ESI</label>
-                    <input type="number" value={payslipEmployerEsi} onChange={(e) => setPayslipEmployerEsi(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                  <div>
-                    <label className="block text-muted-foreground font-medium mb-1">Employer ESI YTD</label>
-                    <input type="number" value={payslipEmployerEsiYtd} onChange={(e) => setPayslipEmployerEsiYtd(Number(e.target.value))} className="w-full bg-card border border-border rounded-field px-3 py-2" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {saveError && (
-              <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{saveError}</div>
-            )}
-            {saveSuccess && (
-              <div className="text-body text-green-700 dark:text-green-400 bg-green-100/60 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-field px-4 py-3">{saveSuccess}</div>
-            )}
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-border">
-              <button
-                disabled={saving}
-                onClick={async () => {
-                  if (!payslipEmployeeCode.trim() || !payslipEmployeeName.trim()) {
-                    setSaveError("Employee Code and Employee Name are required.");
-                    return;
-                  }
-                  setSaving(true);
-                  setSaveError(null);
-                  setSaveSuccess(null);
-
-                  const grossEarnings = payslipBasic + payslipHra + payslipBonus + payslipFlexi + payslipMedical;
-                  const totalDeductions = payslipEsi + payslipPt + payslipEpf + payslipTds;
-                  const netPayable = grossEarnings - totalDeductions;
-
-                  try {
-                    await payslipApi.generate({
-                      empNo: payslipEmployeeCode.trim(),
-                      employeeName: payslipEmployeeName.trim(),
-                      designation: payslipDesignation || null,
-                      department: payslipDepartment || null,
-                      payMonth: manualMonth,
-                      payYear: manualYear,
-                      totalDays: payslipWorkingDays,
-                      lopDays: payslipLopDays,
-                      paidDays: payslipWorkingDays - payslipLopDays,
-                      annualCtc: payslipAnnualCtc,
-                      basicSalary: payslipBasic,
-                      hra: payslipHra,
-                      conveyance: 0,
-                      medicalAllowance: payslipMedical,
-                      flexiAllowance: payslipFlexi + payslipBonus,
-                      grossEarnings,
-                      epf: payslipEpf,
-                      pt: payslipPt,
-                      esi: payslipEsi,
-                      tds: payslipTds,
-                      totalDeductions,
-                      employerEpf: payslipEmployerEpf,
-                      employerEsi: payslipEmployerEsi,
-                      netPayable,
-                    });
-                    setSaveSuccess(`Saved to ${payslipEmployeeName}'s payslip history for ${formatPayMonth(manualMonth, manualYear)}.`);
-
-                    const data = {
-                      employeeCode: payslipEmployeeCode,
-                      employeeName: payslipEmployeeName,
-                      dateOfJoining: payslipDateOfJoining,
-                      designation: payslipDesignation,
-                      workingDays: Number(payslipWorkingDays) || 26,
-                      lopDays: Number(payslipLopDays) || 0,
-                      bankName: payslipBankName,
-                      bankAccount: payslipBankAccount,
-                      uan: payslipUan,
-                      pan: payslipPan,
-                      payMonth: formatPayMonth(manualMonth, manualYear),
-                      earnings: [
-                        { name: "Basic", amount: Number(payslipBasic), ytd: Number(payslipBasicYtd) },
-                        { name: "House Rent Allowance", amount: Number(payslipHra), ytd: Number(payslipHraYtd) },
-                        { name: "Statutory Bonus", amount: Number(payslipBonus), ytd: Number(payslipBonusYtd) },
-                        { name: "Flexi Allowance", amount: Number(payslipFlexi), ytd: Number(payslipFlexiYtd) },
-                        { name: "Medical Allowance", amount: Number(payslipMedical), ytd: Number(payslipMedicalYtd) },
-                      ],
-                      deductions: [
-                        { name: "Employee ESI", amount: Number(payslipEsi), ytd: Number(payslipEsiYtd) },
-                        { name: "PT", amount: Number(payslipPt), ytd: Number(payslipPtYtd) },
-                        { name: "Employee EPF", amount: Number(payslipEpf), ytd: Number(payslipEpfYtd) },
-                        { name: "Gratuity", amount: Number(payslipGratuity), ytd: Number(payslipGratuityYtd) },
-                      ],
-                      employerContributes: [
-                        { name: "Employer EPF", amount: Number(payslipEmployerEpf), ytd: Number(payslipEmployerEpfYtd) },
-                        { name: "Employer ESI", amount: Number(payslipEmployerEsi), ytd: Number(payslipEmployerEsiYtd) },
-                      ]
-                    };
-                    downloadHtmlAsPdf(buildPayslipHtml(data), "Payslip.pdf");
-                  } catch (e: any) {
-                    setSaveError(e?.message ?? "Failed to save payslip.");
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-                className="px-6 py-2.5 bg-primary hover:opacity-90 text-primary-foreground text-caption font-bold rounded-card transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {saving ? <FileText className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-                {saving ? "Saving..." : "Save & Print Pay Slip"}
-              </button>
-            </div>
-          </div>
-        </TabsContent>
-      </Tabs>
+        )}
+      </div>
     </PageContainer>
   );
 }
-
-
-
-
-
-
