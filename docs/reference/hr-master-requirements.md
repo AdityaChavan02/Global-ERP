@@ -50,16 +50,19 @@ always borderless.
       Attendance (HR), Documents, Issues, IT Assets, Onboarding records,
       Exit, plus the already-shipped task list / board
 
-### F0.2 Theme: white surfaces + white shadow  - State: NONE
-- [ ] `--card` and the navbar surface -> pure white (`#ffffff`); sidebar
-      already near-white, align them
-- [ ] Replace the grey `--shadow-*` with a light "extended white" lift
+### F0.2 Theme: white surfaces + white shadow  - State: PARTIAL (tokens shipped; route walk pending on preview)
+- [x] `--card` and the navbar surface -> pure white (`#ffffff`); sidebar
+      already near-white, align them (`--sidebar` -> `#ffffff`, navbar
+      follows `bg-card`)
+- [x] Replace the grey `--shadow-*` with a light "extended white" lift
       (soft, wide, low-opacity light shadow + hairline ring) so white cards
-      still separate from the white canvas
-- [ ] Keep `--border` as-is
-- [ ] Table header + group-divider rows keep a faint tint (`--table-header`)
+      still separate from the white canvas (`--shadow-flat` / `-raised` /
+      `-glass` in `aesthetic.css`)
+- [x] Keep `--border` as-is
+- [x] Table header + group-divider rows keep a faint tint (`--table-header`
+      unchanged)
 - [ ] QA both themes, all dashboards (this is the risky one - do a full
-      route walk)
+      route walk) - do this on the Pages preview before merge
 
 ### F0.3 Right drawers - shared, full height, resizable  - State: PARTIAL
 `ui/dialog.tsx` drawer mode + `resizable` exists. The req: every right
