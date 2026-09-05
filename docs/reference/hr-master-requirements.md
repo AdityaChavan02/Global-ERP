@@ -180,10 +180,30 @@ every filter + CSV/XLSX export. Full spec in
       controller, same pattern as F0.1's table migration and F0.3's
       drawer migration.
 
-### F0.6 Idle timeout  - State: NONE
+### F0.6 Idle timeout  - State: DONE
 After N hours of no interaction, warn (toast + Web Notification) with
 "Stay signed in"; on first login ask preferred active window (1h or 3h
 only). `useIdleTimeout` hook + `AppShell` provider.
+- [x] `Frontend/src/app/hooks/useIdleTimeout.ts` - tracks last activity
+      (mouse/key/wheel/touch listeners), flips a `warning` flag once the
+      configured window elapses with none, calls `onExpire` after a 60s
+      grace period if not dismissed
+- [x] First run (no window saved on this device): a non-dismissible
+      centered dialog asking 1h or 3h, stored in `localStorage` - a
+      per-device UI preference, not an account setting, so no schema
+      column was added for it
+- [x] Warning: a fixed-position card (bottom-right, `shadow-overlay`) with
+      "Stay signed in", plus a Web Notification (`Notification.permission
+      === "granted"`, reusing the same permission-prompt pattern
+      `NotificationBell` already had for desktop alerts)
+- [x] "Stay signed in" resets the idle timer and pings `POST /refresh`
+      (the same endpoint the API client already uses to rotate the access
+      token) to actually extend the session, not just the client-side
+      clock
+- [x] Expiry: `POST /logout` (best-effort - a failed call never blocks
+      the redirect) then the existing client-side `logout()` helper, same
+      as the manual sign-out path
+- [x] `IdleTimeoutProvider` mounted once in `AppShell`
 
 ### F0.7 Company-format document generator  - State: PARTIAL (engine shipped, no templates yet - per the implementation order, templates land with F2/F9/F12)
 One engine that takes structured data + a template id and renders the
