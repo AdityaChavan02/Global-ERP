@@ -572,6 +572,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       data: updateData,
     });
 
+    const changedKeys = Object.keys(updateData).filter((k) => k !== "updatedBy");
     await AuditService.logAction({
       userId: req.user?.id,
       action: managerChanged ? "Updated Employee Details (Reporting Manager Changed)" : "Updated Employee Details",
@@ -581,6 +582,13 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       newValue: updatedEmployee,
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
+      targetEmpno: empNo as string,
+      entityType: "Employee",
+      entityId: empNo as string,
+      // A single-field commit (the common F0.1 inline-edit case) names its
+      // field; a bulk save from the full edit form leaves it unset rather
+      // than guessing which of several changed fields mattered most.
+      fieldName: changedKeys.length === 1 ? changedKeys[0] : undefined,
     });
 
     return res.status(200).json({

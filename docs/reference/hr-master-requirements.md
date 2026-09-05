@@ -103,19 +103,57 @@ forms, issue detail, leave approval, asset detail) use it.
 - [ ] Backend: the notification list already exists; add a "thread/detail"
       shape per type so the right pane can render + act
 
-### F0.5 Comprehensive audit log  - State: PARTIAL (`AuditLog` + service exist)
+### F0.5 Comprehensive audit log  - State: PARTIAL (schema/RLS/screen shipped; capture is wired for the one flow F0.1 proved, not swept product-wide yet)
 Every field change on any employee-linked entity is logged; visibility is
 bottom-to-top (employee sees own, manager sees reports, senior manager /
 dept head sees the sub-tree, CEO sees all); dedicated search screen with
 every filter + CSV/XLSX export. Full spec in
 `docs/reference/hr-flow-ux-batch-plan.md` section E - carry it here.
-- [ ] Schema: `targetEmpno`, `entityType`, `entityId`, `fieldName`,
-      `ipAddress` on `AuditLog`; index `(targetEmpno, createdAt)`
-- [ ] Capture: the F0.1 inline-edit path + the service mutations that do
-      not log yet
-- [ ] Visibility: RLS on `audit_log` off the reporting tree
-- [ ] `/audit` screen: filters (employee, actor, department, module,
-      entity, field, action, date, value text), pagination, export
+- [x] Schema: `targetEmpno`, `entityType`, `entityId`, `fieldName` added to
+      `AuditLog` (`ipAddress` already existed); index `(targetEmpno,
+      createdAt)`. Prod migration `20260904175550_audit_log_scope_columns`
+      applied by hand (RUNBOOK section 5); backup
+      `globalerp_public_20260904_181030.dump`.
+- [x] Visibility: implemented as **RLS**, not a controller-side query - the
+      `audit_logs` table already had a live `audit_logs_select` policy
+      (`is_admin() OR is_hr()`, cluster 4 in `prisma/rls/config.ts`), so
+      widening that policy is the correct place, matching how this table's
+      access control already works today. New `rls.audit_visible(target_empno)`
+      helper (`prisma/rls/helpers.sql`): self, or a recursive walk up
+      `Employee.reportingManagerId` (any depth - a manager and a senior
+      manager/dept head both resolve to "is caller an ancestor of the
+      target", the spec's two tiers collapse into one rule), or
+      HR/ADMIN/CEO. `SECURITY DEFINER` so the `Employee` walk is not
+      itself RLS-filtered, matching the existing helper convention
+      (`rls.design_sub()` etc). Verified against the scratch DB: the
+      function returns the right boolean for self/manager/unrelated/admin/
+      null-target, and a real `SELECT ... FROM audit_logs` as the
+      non-superuser `erp_app` role with a manager's claims returns only
+      that manager's own + their reports' rows. `generate.ts --check`
+      green (95 rules == 95 tables), applied to prod via `RLS_apply.sql`
+      in the same migration.
+- [x] `/audit` screen: `AuditLogsViewer.tsx` rebuilt (also used embedded,
+      narrowed to one department, inside `ExportDashboard`) + new
+      `AuditPage.tsx` at nav item "Audit Log" / route `/audit` (placed
+      under Dashboard - F0.4's Inbox will join it there later). Filters:
+      free-text `q`, actor, employee (`targetEmpno`), department, module,
+      entity type, field, action, date range. Pagination (50/page,
+      prev/next). CSV export (`GET /api/audit-logs/export.csv`, same
+      filters, up to 5000 rows) - XLSX not built, CSV opens in Excel fine
+      and every other export in the app is CSV-only too. The free-text
+      filter searches the row's own metadata (action/module/field/entity/
+      record/actor), not deep JSON diff content - full previousValue/
+      newValue text search needs raw SQL against the RLS-wrapped client,
+      deferred rather than shipped half-verified.
+- [ ] Capture: `employeeController.updateEmployee` now passes
+      `targetEmpno`/`entityType`/`entityId`/`fieldName` (proving the F0.1
+      inline-edit path end to end - Designation edits on Employee Master
+      show up in `/audit` with the right employee and field). Sweeping
+      every other service-layer mutation to populate these same fields is
+      a large, open-ended change across the whole backend; left for each
+      area's own feature work (F1-F12) to do as it touches that
+      controller, same pattern as F0.1's table migration and F0.3's
+      drawer migration.
 
 ### F0.6 Idle timeout  - State: NONE
 After N hours of no interaction, warn (toast + Web Notification) with
