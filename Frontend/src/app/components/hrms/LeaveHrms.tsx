@@ -25,6 +25,7 @@ import {
   OrgLeaveApplicationRow,
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
+import HolidayCalendarWidget from "./HolidayCalendarWidget";
 
 function getMyEmpno(): string | null {
   try {
@@ -493,6 +494,8 @@ export default function LeaveHrms() {
           </CardContent>
         </Card>
       </div>
+
+      <HolidayCalendarWidget />
 
       <Card className="border-border">
         <CardContent className="pt-6">

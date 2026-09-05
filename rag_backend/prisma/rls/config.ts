@@ -357,6 +357,8 @@ export const RULES: TableRule[] = [
   { table: "rag_ingestion_jobs", cluster: 4, category: "REFERENCE", write: "ADMIN", raw: { select: "rls.is_admin()" } },
   { table: "hr_policy_config", cluster: 4, category: "REFERENCE", readAllAuth: true, write: "HR" },
   { table: "hr_policy_documents", cluster: 4, category: "REFERENCE", readAllAuth: true, write: "HR" },
+  // F10/F3.6: every employee reads the holiday calendar; only HR writes it.
+  { table: "hr_holidays", cluster: 4, category: "REFERENCE", readAllAuth: true, write: "HR" },
   { table: "Department", cluster: 4, category: "REFERENCE", readAllAuth: true, write: "ADMIN" },
   { table: "design_sub_departments", cluster: 4, category: "REFERENCE", readAllAuth: true, write: "ADMIN",
     raw: { insert: "rls.is_admin() OR rls.is_pmg()", update: "rls.is_admin() OR rls.is_pmg()", delete: "rls.is_admin()" },

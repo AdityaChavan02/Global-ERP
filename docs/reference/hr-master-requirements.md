@@ -400,12 +400,15 @@ parties digitally sign, company-format PDF after approval.
 - [x] On final HR approval: employee gets a "leave approved" notification;
       balances decrement (pre-existing)
 
-### F3.6 Holiday calendar (in the container)
-- [ ] Small month calendar view inside the leave container, holidays
-      marked
-- [ ] A row below: **"Next holiday"** with date + name
-- [ ] Source: a holiday list HR maintains in Policy Configuration (F10);
-      one edit updates every employee's calendar
+### F3.6 Holiday calendar (in the container)  - State: DONE
+- [x] Small month calendar view inside the leave container, holidays
+      marked. `HolidayCalendarWidget.tsx`, hand-rolled month grid (no new
+      dependency - `ui/calendar.tsx` depends on `react-day-picker`, which
+      isn't an installed package; that component is dead code today).
+- [x] A row below: **"Next holiday"** with date + name
+- [x] Source: a holiday list HR maintains in Policy Configuration (F10);
+      one edit updates every employee's calendar - both read from the
+      same `GET /api/holidays`.
 
 (F3.6 ships together with F10 on its own branch/PR, not this one.)
 
@@ -530,19 +533,44 @@ Repeated data is entered once.
 
 ---
 
-## F10. Policy Configuration  - State: PARTIAL (`PolicyConfigHrms`, `policyConfigRoutes`, `PolicyConfig` key-value)
+## F10. Policy Configuration  - State: PARTIAL (holiday calendar editor shipped; birthday/anniversary events feed deferred - see below)
 
-- [ ] **Holiday calendar editor**: pick dates, mark **festival name** and
+- [x] **Holiday calendar editor**: pick dates, mark **festival name** and
       **Govt / Non-govt**; a searchable master list of Indian festivals
-      (govt + optional) to select from
-- [ ] Working-days rule (F1) surfaced here as read-only or configurable
+      (govt + optional) to select from. New card at the top of Policy
+      Configuration - `Combobox` (searchable, `allowCreate` for a custom
+      name) over `config/indianHolidaySuggestions.ts`, a name+suggested-type
+      list only. Deliberately carries **no dates** for lunar-calendar
+      festivals (Diwali, Holi, Eid, Raksha Bandhan, ...) - their Gregorian
+      date shifts every year and guessing it risked putting a wrong
+      statutory holiday on the calendar; HR always picks the actual date.
+      The handful with a genuinely fixed date (Republic Day, Independence
+      Day, Gandhi Jayanti, Christmas, New Year's Day, Maharashtra Day) get
+      one pre-filled, still editable.
+- [x] Working-days rule (F1) surfaced here as **read-only** (a one-line
+      note: "computed automatically ... not a setting") - it's a pure
+      calendar-day formula, not a policy number, so there's nothing to
+      make "configurable" without adding a fake control that does nothing.
 - [ ] The calendar also shows **birthdays, work anniversaries, marriage
       anniversaries, years-completed milestones** - everyone gets a
-      notification on the day
-- [ ] Schema: `Holiday` (date, name, type GOVT|OPTIONAL|COMPANY,
-      createdBy); events are derived from `Employee` dates, not stored
-- [ ] One HR edit propagates to every employee's leave-container calendar
-      (F3.6) and the events feed
+      notification on the day. **Deferred** - this needs a new daily
+      notification job (following the existing `jobs/*.job.ts` +
+      `registerDailyJob` pattern - `scheduler.ts` is a registry, nothing
+      birthday-related is registered on it yet, despite RUNBOOK's
+      scheduled-jobs table describing one) and its own policy decision
+      (which anniversaries trigger a notification - every year? every 5?
+      - is not specified anywhere and would be guessing). Real scope
+      distinct from the holiday calendar itself; better as its own
+      follow-up than shipped half-built here.
+- [x] Schema: `Holiday` (date, name, type GOVT|OPTIONAL|COMPANY,
+      createdBy) - prod migration `20260905023813_holiday_calendar`
+      applied by hand (RUNBOOK section 5). Events (birthdays/anniversaries)
+      are still derived from `Employee` dates, not stored - moot until the
+      deferred piece above is built.
+- [x] One HR edit propagates to every employee's leave-container calendar
+      (F3.6) and the events feed - both F10's editor and F3.6's widget
+      read the same `GET /api/holidays`, so a write from one is
+      immediately visible to the other with no caching or duplication.
 
 ---
 
