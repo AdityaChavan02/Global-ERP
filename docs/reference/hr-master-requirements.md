@@ -290,7 +290,7 @@ payslips, history lists them.
 
 ---
 
-## F2. Reimbursements  - State: NONE (only an `ApprovalEntityType.REIMBURSEMENT` enum value; the current "Travel Claims" screen is a separate Finance thing)
+## F2. Reimbursements  - State: NONE (only an `ApprovalEntityType.REIMBURSEMENT` enum value; Finance's "Travel Claims" screen is a fully separate, untouched flow - confirmed, not a merge candidate)
 
 Req: a real employee reimbursement flow, senior-management approval, both
 parties digitally sign, company-format PDF after approval.
@@ -592,12 +592,22 @@ batch across groups.
 ## Open questions for the user
 
 - The definitive **gender-specific leave-type list** (which types are
-  general, male-only, female-only, and their annual quotas)
+  general, male-only, female-only, and their annual quotas) - still open
 - The **rejection-remark dropdown** options for leave (and reimbursement)
-- Confirm balances display as **`left / total`** (not `used / total`)
-- Compliance-score **formula** (attendance) and the **late** definition
-  (grace minutes)
-- Attendance analytics **chart set** (proposed: calendar heat strip +
-  present/late/absent bar + compliance-trend line)
-- Whether Finance keeps its existing **Travel Claims** screen or that is
-  fully replaced by F2
+  - still open
+- ~~Confirm balances display~~ - **resolved 2026-09-05: `left / total`**
+- ~~Compliance-score formula~~ - **resolved 2026-09-05: simple default**
+  (100 minus a per-late-day penalty minus a per-absent-day penalty, with a
+  small grace period - 10-15 min - before a punch-in counts as late;
+  Claude picks reasonable weights and documents them when F5 is built)
+- ~~Attendance analytics chart set~~ - **resolved 2026-09-05: use the
+  proposed set** (calendar heat strip + present/late/absent bar +
+  compliance-trend line)
+- ~~Whether Finance keeps Travel Claims~~ - **resolved 2026-09-05: Travel
+  Expense and Reimbursements are different things - keep them fully
+  separate.** Finance's existing Travel Claims screen is untouched; F2
+  Reimbursements is its own independent flow, not a replacement or a
+  merge. (F2's Monthly Expense Sheet template can still have its own
+  Travel/Conveyance line-item table per the source image - that is a
+  layout detail of F2's document, not a claim on Finance's Travel Claims
+  system.)
