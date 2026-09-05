@@ -250,15 +250,22 @@ parties digitally sign, company-format PDF after approval.
 
 ---
 
-## F4. Leave - HR view  - State: PARTIAL
+## F4. Leave - HR view  - State: DONE
 
-- [ ] Applications table with **search + filter** at the top and the
-      approval **status** column
-- [ ] Per person: **total leaves left**, and the remaining count **per
-      category**, and the total
-- [ ] HR approval is the second stage (F3.5); HR cannot approve before the
-      manager
-- [ ] Uses the shared table (F0.1)
+- [x] Applications table with **search + filter** at the top and the
+      approval **status** column (new "Applications" tab, org-wide,
+      status dropdown + free-text search, plus a **Stage** column so HR
+      can see whether an application is still with the manager)
+- [x] Per person: **total leaves left**, and the remaining count **per
+      category**, and the total (Org Overview tab: CL/SL/EL columns plus
+      a **Total Left** column)
+- [x] HR approval is the second stage (F3.5); HR cannot approve before
+      the manager (pre-existing two-stage `ApprovalRequest` engine,
+      unchanged; the new Applications table's Stage column surfaces this
+      rather than re-implementing it)
+- [ ] Uses the shared table (F0.1) - F0.1 (`ui/data-table.tsx`) is not
+      merged yet, so this ships hand-styled to match its conventions;
+      migrate once F0.1 lands, same as F1/F5 and the rest of this phase.
 
 ---
 

@@ -6,6 +6,7 @@ import {
     decideLeaveApplication,
     getLeaveBalances,
     getOrgLeaveOverview,
+    getAllLeaveApplicationsForHr,
     remindCurrentApprover,
     LeaveValidationError,
 } from "../services/leaveApplication.service";
@@ -172,6 +173,14 @@ export const listPendingApprovalsForMe = async (req: HrmsRequest, res: Response)
 export const getOrgLeaveOverviewController = async (_req: HrmsRequest, res: Response) => {
     const overview = await getOrgLeaveOverview();
     return res.status(200).json({ success: true, data: overview });
+};
+
+// F4: HR-only searchable/filterable table of every leave application
+// org-wide (see getAllLeaveApplicationsForHr for why this differs from
+// the overview and the approval queue above).
+export const getAllLeaveApplications = async (_req: HrmsRequest, res: Response) => {
+    const applications = await getAllLeaveApplicationsForHr();
+    return res.status(200).json({ success: true, data: applications });
 };
 
 // Unified queue across every approval-engine-driven entity type (leave AND

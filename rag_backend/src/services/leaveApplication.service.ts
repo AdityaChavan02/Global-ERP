@@ -403,10 +403,52 @@ export async function getOrgLeaveOverview() {
             department: emp.department,
             designation: emp.designation,
             balances: balanceByType,
+            totalLeft: Object.values(balanceByType).reduce((sum, v) => sum + v, 0),
             onLeaveToday: onLeaveSet.has(emp.EMPNO),
             pendingApplications: pendingByEmployee.get(emp.EMPNO) ?? 0,
         };
     });
+}
+
+/**
+ * F4: every leave application org-wide, for HR's search/filter table -
+ * distinct from getOrgLeaveOverview above (per-employee balance summary)
+ * and from the action-oriented approval queue (only items awaiting a
+ * decision). Carries the current approval stage for still-pending
+ * applications so the table can show whether it's sitting with the
+ * manager or with HR (F4: "HR cannot approve before the manager").
+ */
+export async function getAllLeaveApplicationsForHr() {
+    const applications = await prisma.leaveApplication.findMany({
+        include: { employee: { select: { name: true, department: true } } },
+        orderBy: { appliedAt: "desc" },
+    });
+
+    const pendingRequestIds = applications
+        .filter((a) => a.status === LeaveApplicationStatus.PENDING && a.approvalRequestId)
+        .map((a) => a.approvalRequestId as string);
+    const requests = pendingRequestIds.length
+        ? await prisma.approvalRequest.findMany({
+              where: { id: { in: pendingRequestIds } },
+              select: { id: true, stages: true, currentStageIndex: true },
+          })
+        : [];
+    const stageByRequestId = new Map(requests.map((r) => [r.id, r.stages[r.currentStageIndex]] as const));
+
+    return applications.map((a) => ({
+        id: a.id,
+        empNo: a.employeeId,
+        employeeName: a.employee.name,
+        department: a.employee.department,
+        leaveType: a.leaveType,
+        startDate: a.startDate,
+        endDate: a.endDate,
+        halfDay: a.halfDay,
+        reason: a.reason,
+        status: a.status,
+        stage: a.approvalRequestId ? stageByRequestId.get(a.approvalRequestId) ?? null : null,
+        appliedAt: a.appliedAt,
+    }));
 }
 
 const REMINDER_COOLDOWN_MS = 12 * 60 * 60 * 1000;
