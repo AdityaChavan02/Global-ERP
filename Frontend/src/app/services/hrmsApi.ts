@@ -260,6 +260,51 @@ export interface OrgAttendanceOverviewRow {
   complianceScore: number;
 }
 
+export type ReimbursementBillTo = "PROJECT" | "OFFICE" | "MISC";
+export type ReimbursementExpenseCategory = "TRAVEL_CONVEYANCE" | "ACCOMMODATION_REFRESHMENT" | "OTHER";
+export type ReimbursementStatus = "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+
+export const REIMBURSEMENT_EXPENSE_CATEGORY_LABELS: Record<ReimbursementExpenseCategory, string> = {
+  TRAVEL_CONVEYANCE: "Travel / Conveyance",
+  ACCOMMODATION_REFRESHMENT: "Accommodation / Refreshment",
+  OTHER: "Other",
+};
+
+export interface ReimbursementFile {
+  id: string;
+  name: string;
+  url: string;
+  kind: string;
+}
+
+export interface Reimbursement {
+  id: string;
+  employeeId: string;
+  submittedByRole: string;
+  billTo: ReimbursementBillTo;
+  projectId: string | null;
+  expenseCategory: ReimbursementExpenseCategory;
+  description: string;
+  amount: number;
+  status: ReimbursementStatus;
+  approverEmpno: string;
+  employeeSignedAt: string | null;
+  approverSignedAt: string | null;
+  rejectReason: string | null;
+  pdfUrl: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  files: ReimbursementFile[];
+  employee?: { name: string; department: string | null; designation?: string | null };
+  approver?: { name: string; designation: string | null };
+}
+
+export interface SeniorManagementApprover {
+  empNo: string;
+  name: string;
+  designation: string | null;
+}
+
 export interface ComplianceDetail {
   month: string;
   complianceScore: number;
@@ -539,4 +584,49 @@ export const hrmsApi = {
   getOrgLeaveOverview: () => request<ApiResponse<OrgLeaveOverviewRow[]>>(`/leave/org-overview`),
 
   getAllLeaveApplications: () => request<ApiResponse<OrgLeaveApplicationRow[]>>(`/leave/all-applications`),
+
+  // -- Reimbursements (F2) --------------------------------------------
+  getReimbursementApprovers: () => request<ApiResponse<SeniorManagementApprover[]>>(`/reimbursements/approvers`),
+
+  // Reuses the existing PMG project list (F2's "bill to a project" picker),
+  // rather than building a second project-listing endpoint.
+  listProjectsForBillTo: () => request<{ success: boolean; projects: { projectId: string; projectName: string }[] }>(`/pmg/projects`),
+
+  applyForReimbursement: (params: {
+    billTo: ReimbursementBillTo;
+    projectId?: string;
+    expenseCategory: ReimbursementExpenseCategory;
+    description: string;
+    amount: number;
+    approverEmpno: string;
+    files: { name: string; url: string; kind?: string }[];
+  }) => request<ApiResponse<Reimbursement>>(`/reimbursements`, { method: "POST", body: JSON.stringify(params) }),
+
+  listMyReimbursements: () => request<ApiResponse<Reimbursement[]>>(`/reimbursements/my`),
+
+  listReimbursementsPendingForMe: () => request<ApiResponse<Reimbursement[]>>(`/reimbursements/pending-for-me`),
+
+  decideReimbursement: (id: string, decision: "APPROVED" | "REJECTED", rejectReason?: string) =>
+    request<ApiResponse<Reimbursement>>(`/reimbursements/${encodeURIComponent(id)}/decide`, { method: "PATCH", body: JSON.stringify({ decision, rejectReason }) }),
+
+  attachReimbursementPdf: (id: string, pdfUrl: string) =>
+    request<ApiResponse<Reimbursement>>(`/reimbursements/${encodeURIComponent(id)}/pdf`, { method: "PATCH", body: JSON.stringify({ pdfUrl }) }),
+
+  listAllReimbursements: (status?: ReimbursementStatus) =>
+    request<ApiResponse<Reimbursement[]>>(`/reimbursements/all${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+
+  getReimbursementDetail: (id: string) => request<ApiResponse<Reimbursement>>(`/reimbursements/${encodeURIComponent(id)}`),
+
+  uploadReimbursementReceipt: async (file: File): Promise<{ storagePath: string; filename: string }> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("folder", "reimbursements");
+    const res = await fetch(`${API_BASE}/assets/storage/upload`, { method: "POST", credentials: "same-origin", body: form });
+    const json = await res.json();
+    if (!res.ok || !json.success) throw new Error(json?.error || "File upload failed.");
+    return { storagePath: json.storagePath, filename: json.filename };
+  },
+
+  getReimbursementReceiptUrl: (storagePath: string) =>
+    request<{ success: boolean; signedUrl: string }>(`/assets/storage/signed-url?path=${encodeURIComponent(storagePath)}`),
 };

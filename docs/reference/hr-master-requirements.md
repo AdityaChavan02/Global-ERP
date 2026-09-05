@@ -317,40 +317,50 @@ payslips, history lists them.
 
 ---
 
-## F2. Reimbursements  - State: NONE (only an `ApprovalEntityType.REIMBURSEMENT` enum value; Finance's "Travel Claims" screen is a fully separate, untouched flow - confirmed, not a merge candidate)
+## F2. Reimbursements  - State: DONE
 
 Req: a real employee reimbursement flow, senior-management approval, both
 parties digitally sign, company-format PDF after approval.
 
-- [ ] Schema: `Reimbursement` (empno, submittedByRole, billTo:
+- [x] Schema: `Reimbursement` (empno, submittedByRole, billTo:
       PROJECT|OFFICE|MISC, projectId?, description [required, may contain
       bullet lines], amount, status, approverEmpno [chosen senior-mgmt
       member], employeeSignedAt, approverSignedAt, pdfUrl, createdAt) +
-      `ReimbursementFile` (reimbursementId, name, url, kind)
-- [ ] Migration (RUNBOOK section 5)
-- [ ] Employee form (My HR): bill-to selector, **description required**
+      `ReimbursementFile` (reimbursementId, name, url, kind). Deliberately
+      NOT routed through the shared `ApprovalRequest` engine (leave/comp-off)
+      - the approver is one specific chosen person, not a role-resolved
+      MANAGER/HR stage chain, so a direct status + approverEmpno is the
+      whole story, matching this exact field list.
+- [x] Migration (RUNBOOK section 5) - additive only, two new tables,
+      applied to prod (`20260905082913_reimbursements`)
+- [x] Employee form (My HR): bill-to selector, **description required**
       (textarea, bullet lines allowed), amount, **file upload** (receipts
-      / any files), pick the senior-management approver
-- [ ] On submit: employee **digitally signs** (accept), status
-      `PENDING_APPROVAL`, notification + task to the chosen approver; row
-      appears in the Reimbursements table for HR / Finance / Admin with
-      status
-- [ ] Approver view (right drawer): see description + files, Approve /
-      Reject (reject needs a remark); on Approve the approver **digitally
-      signs**, status `APPROVED`
-- [ ] CEO is in the senior-management pool and can be the approver
-- [ ] After approval: generate the **Monthly Expense Sheet** PDF (F0.7,
-      company logo + address + COMPANY blue, Travel/Conveyance +
-      Accommodation/Refreshment tables, subtotals + grand total, signature
-      row). Preview + download for employee and HR. If printed for a wet
-      signature, the sign boxes are blank.
-- [ ] Remove the "Travel Claims" wording from the Reimbursements screen;
+      / any files, via the F0.8 private assets bucket), pick the
+      senior-management approver (searchable combobox)
+- [x] On submit: employee **digitally signs** (accept - `employeeSignedAt`
+      set immediately), status `PENDING_APPROVAL`, notification to the
+      chosen approver; row appears in the Reimbursements table for
+      HR / Finance / Admin with status
+- [x] Approver view (right drawer): see description + files (signed
+      receipt links), Approve / Reject (reject requires a remark); on
+      Approve the approver **digitally signs** (`approverSignedAt` set),
+      status `APPROVED`
+- [x] CEO is in the senior-management pool and can be the approver
+      (pool = Users with role SENIOR_MANAGER/MANAGEMENT, or `is_ceo`)
+- [x] After approval: generate the **Monthly Expense Sheet** PDF (F0.7
+      engine, company logo + address + COMPANY blue, Travel/Conveyance +
+      Accommodation/Refreshment tables - the one populated matches the
+      request's own expense category - subtotals + grand total, signature
+      row). Preview + download for employee and HR; blank sign box until
+      that party has actually signed.
+- [x] Old "Travel Claims"-labeled screen fully replaced; the Reimbursements
+      screen no longer touches `financeApi`'s travel-claims data at all -
       it lists every reimbursement, filterable by status
-- [ ] Finance / Admin see the same list read-only where their flows need it
+- [x] Finance / Admin see the same list read-only (`/reimbursements/all`)
 
 ---
 
-## F3. Leave and Comp-Off - employee (My HR)  - State: DONE except F3.6 (separate PR)
+## F3. Leave and Comp-Off - employee (My HR)  - State: DONE
 
 ### F3.1 Layout
 - [x] Leave Balance card = **same width** as the Apply-for-Leave card,

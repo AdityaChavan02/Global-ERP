@@ -104,6 +104,31 @@ enum CompOffCreditStatus {
   EXPIRED
 }
 
+// --- Reimbursements (HRMS spec F2) ---
+// Deliberately NOT routed through the generic ApprovalRequest engine above:
+// the approver is one specific senior-management employee the applicant
+// picks at submission time, not a role-resolved candidate pool (MANAGER /
+// HR), so there is no multi-stage chain to model - a direct status +
+// approverEmpno on the row itself is the whole story.
+enum ReimbursementBillTo {
+  PROJECT
+  OFFICE
+  MISC
+}
+
+// Which table of the Monthly Expense Sheet PDF a line falls into.
+enum ReimbursementExpenseCategory {
+  TRAVEL_CONVEYANCE
+  ACCOMMODATION_REFRESHMENT
+  OTHER
+}
+
+enum ReimbursementStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
 // --- Grievance / Issue Management (HRMS spec 5.14 / 6.6) ---
 enum GrievanceStatus {
   OPEN
@@ -333,6 +358,8 @@ model Employee {
   leaveAccrualLogs      LeaveAccrualLog[]
   leaveApplications     LeaveApplication[]
   compOffCredits        CompOffCredit[]
+  reimbursementsFiled   Reimbursement[]        @relation("ReimbursementSubmitter")
+  reimbursementsToApprove Reimbursement[]      @relation("ReimbursementApprover")
   attendanceRecords     AttendanceRecord[]
   employeeDocuments     EmployeeDocument[]
   grievances            Grievance[]
@@ -1194,6 +1221,52 @@ model CompOffCredit {
 
   @@index([employeeId, status])
   @@map("hr_comp_off_credits")
+}
+
+model Reimbursement {
+  id               String                        @id @default(uuid())
+  employeeId       String                        @map("employee_id")
+  employee         Employee                      @relation("ReimbursementSubmitter", fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  // The employee's own Role at submission time, snapshotted - not derived
+  // live, so a later role change doesn't rewrite reporting history.
+  submittedByRole  String                        @map("submitted_by_role")
+  billTo           ReimbursementBillTo           @map("bill_to")
+  projectId        String?                       @map("project_id")
+  expenseCategory  ReimbursementExpenseCategory  @default(OTHER) @map("expense_category")
+  description      String
+  amount           Float
+  status           ReimbursementStatus           @default(PENDING_APPROVAL)
+  approverEmpno    String                        @map("approver_empno")
+  approver         Employee                      @relation("ReimbursementApprover", fields: [approverEmpno], references: [EMPNO])
+  employeeSignedAt DateTime?                     @map("employee_signed_at")
+  approverSignedAt DateTime?                     @map("approver_signed_at")
+  rejectReason     String?                       @map("reject_reason")
+  pdfUrl           String?                       @map("pdf_url")
+  createdAt        DateTime                      @default(now()) @map("created_at")
+  decidedAt        DateTime?                     @map("decided_at")
+
+  files ReimbursementFile[]
+
+  @@index([employeeId])
+  @@index([approverEmpno])
+  @@index([status])
+  @@map("hr_reimbursements")
+}
+
+// Receipt / supporting files, stored in the F0.8 private assets bucket
+// (url holds the storage path, not a public URL - reads go through a
+// signed URL, same pattern as asset photos).
+model ReimbursementFile {
+  id              String        @id @default(uuid())
+  reimbursementId String        @map("reimbursement_id")
+  reimbursement   Reimbursement @relation(fields: [reimbursementId], references: [id], onDelete: Cascade)
+  name            String
+  url             String
+  kind            String        @default("RECEIPT")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  @@index([reimbursementId])
+  @@map("hr_reimbursement_files")
 }
 
 // One row per employee per calendar day. punchOut fields and derived
