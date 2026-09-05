@@ -235,10 +235,30 @@ derive the exact fields, generate the input UI, map UI -> template slot.
       `exportPagesToPdf`, so the engine is doing real work today, not
       waiting for a first template
 
-### F0.8 Supabase storage - asset bucket  - State: NONE
-- [ ] New bucket / folder `assets/` for asset photos + serial-plate
-      images; link each file to the `AssetAssignment` / `ITAssetDetail`
-      row; signed-URL read
+### F0.8 Supabase storage - asset bucket  - State: PARTIAL (storage infra shipped and verified against prod; the upload UI + schema link are F8's job)
+- [x] New private bucket `assets` (separate from the public
+      `documents-received-via-form` bucket the department-forms flow
+      uses) - `rag_backend/src/config/assetStorage.ts`:
+      `uploadAssetImage`, `getSignedAssetUrl`, `deleteAssetImage`, an
+      idempotent `ensureBucket()`. Routes `POST /api/assets/storage/upload`
+      + `GET /api/assets/storage/signed-url` (any authenticated employee,
+      not HR-only - F8 lets an employee attach a photo when raising an
+      asset issue, not just HR at issuance time).
+- [x] Signed-URL read: verified end to end against the real prod Supabase
+      project (not a mock) - created the bucket, uploaded a test object,
+      fetched it via a signed URL (content matched), confirmed the same
+      object returns 400 over the *unsigned* public-object URL (the
+      bucket is genuinely private), then deleted the test object. Prod
+      now has an empty `assets` bucket ready for F8.
+- [ ] Link each file to the `AssetAssignment` / `ITAssetDetail` row: no
+      UI exists yet to attach a photo to an asset (checked
+      `AssetManagementForm.tsx` / `ITAssetFormHrms.tsx` / `AssetProfile.tsx`
+      - none has a photo control today), and the `photoUrl` /
+      `serialPlateUrl` columns are explicitly F8's own migration
+      (`docs/reference/onboarding-asset-flow-plan.md` section 4). Adding
+      those columns now, with nothing writing to them, would be dead
+      schema - F8 adds them alongside the upload form that actually uses
+      this bucket.
 
 ---
 
