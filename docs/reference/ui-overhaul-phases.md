@@ -1,0 +1,41 @@
+# UI overhaul - phased plan (2026-09-07)
+
+User request batch: layout container, table unification, tasks polish,
+chart theming, PMG cards/drill-in/notifications, employee master, internal
+dashboard theme. Each phase = one PR merged straight to `main`.
+
+Decisions: D1 keep recharts + fix theming; D2 white container universal
+in AppShell, full-bleed pages fill it, 3px gap; D3 single-select inline
+assignee (multi in drawer); D4 drop manual PMG org code, show auto ID;
+D5 employee master = resizable drawer, keep full page by URL.
+
+| Phase | Items | Status |
+|---|---|---|
+| 1 Shell foundation | 1.1 white container `#fdfdfd`+inner card, 3px gap · 1.2 soften `--table-header` · 1.3 notif panel large again + Inbox unclip | **DONE PR #44** |
+| 2 Table primitive | 2.1 unify table.tsx/DataTable header+border+row · 2.2 cell-level edit highlight + click any editable col · 2.3 `combobox` editable type (search box) | TODO |
+| 3 Task list rebuild | 3.1 retheme taskMeta.ts onto tokens · 3.2 TaskListView -> DataTable, every cell editable + bounded name width · 3.3 configurable group-by (T1) + checklist fields in expanded rows (T2) | TODO |
+| 4 Task board + drawer | 4.1 board column tints for TO DO/PLANNING/IN PROGRESS · 4.2 status circles: drop grey fill, centre icon · 4.3 TaskDrawer transparent name+checklist inputs + redesigned comment composer | TODO |
+| 5 Tasks page + calendar | 5.1 remove "Add task" btn, move Search/Filter under view tabs · 5.2 comprehensive task filters · 5.3 calendar unscheduled 3-dot menu (reminder/assign/due/open) | TODO |
+| 6 Charts | 6.1 shared chart theme in ui/chart.tsx · 6.2 fix invisible text HR+Finance+MyWork · 6.3 fix invisible text dept dashboards+rest | TODO |
+| 7 PMG project cards | 7.1 PmgProjectsView 2 cards/row + smaller badges/text · 7.2 per-dept progress bar colours · 7.3 New Project dialog: drop org code, show auto ID, scope checkboxes | TODO |
+| 8 PMG notif + drill-in | 8.1 PMG notification fan-out (drawing overdue/blocker/deliverable/project created) · 8.2 Project Overview metric tiles -> related-record sidebar · 8.3 Needs-PMG-attention + Activity rows -> sidebar | TODO |
+| 9 PMG scrum + tables | 9.1 Weekly Scrum -> tasks TaskBoardView, remove reminder fn · 9.2 Billing & Collection table -> shared Table · 9.3 Vendor Master Data table -> shared Table | TODO |
+| 10 Employee master | 10.1 EmployeeMasterList -> theme + DataTable · 10.2 EmployeeProfile -> resizable right drawer (keep full page by URL) · 10.3 field->dropdown conversions (dept/designation/manager/status) | TODO |
+| 11 Internal dashboards A | 11.1 dept dashboards (Mech/Elec/Plumb/Struct/Arch) · 11.2 DeliveryHead+HR+MyDashboard · 11.3 AdminDashboard | TODO |
+| 12 Internal dashboards B | 12.1 ExportDashboard · 12.2 VendorManagementDashboard · 12.3 chat.tsx internal surfaces | TODO |
+| 13 Approvals + reminders backlog | 13.1 inline Quick Approve/Reject for all approval types · 13.2 reminder bell on leave + invoice rows · 13.3 F0.5 audit-capture product-wide sweep | TODO |
+| 14 Design department | 14.1 C14 QA-QC Inspections log · 14.2 C15 Materials procurement pipeline · 14.3 C16 remove orphaned demo code in StructuralDashboard | TODO |
+| 15 Remaining backlog | 15.1 F10 birthday/anniversary notification job · 15.2 T3 Copilot checklist visibility · 15.3 PMG IA restructure (tab-strip + sidebar sub-items + project search) | TODO |
+
+Blocked (not scheduled): Finance Invoice OCR (provider+budget), calendar
+INSERT 500 on prod (needs `diag_calendar.sql` run), delete `theme.css`
+`!important` dark block (after phase 12).
+
+## Key file map
+- Shell: `shell/AppShell.tsx`, `shell/PageContainer.tsx`, `shell/TopNavbar.tsx`, `shell/LeftSidebar.tsx`, `shell/NotificationBell.tsx`, `InboxPage.tsx`
+- Tables: `ui/table.tsx`, `ui/data-table.tsx`, `ui/combobox.tsx`, `ui/row-actions.tsx`
+- Tasks: `tasks/TasksPage.tsx`, `tasks/TaskListView.tsx`, `tasks/TaskBoardView.tsx`, `tasks/TaskCalendarView.tsx`, `tasks/TaskDrawer.tsx`, `tasks/taskMeta.ts`
+- Charts: `ui/chart.tsx` + 13 dashboards; lib = recharts
+- PMG: `pmg/PmgProjectsView.tsx`, `PMGDashboard.tsx`, `pmg/usePmgData.ts`, backend `rag_backend/src/routes/pmg.routes.ts` (project create already auto-generates id + accepts `scope`)
+- Employee master: `hrms/EmployeeMasterList.tsx`, `EmployeeProfile.tsx`
+- Tokens: `styles/theme.css`, `styles/aesthetic.css` (`table thead th` default at aesthetic.css:245)

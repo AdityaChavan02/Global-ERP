@@ -26,6 +26,8 @@ export function Combobox({
   contentClassName,
   id,
   name,
+  defaultOpen = false,
+  onClose,
   "aria-label": ariaLabel,
 }: {
   value: string;
@@ -40,9 +42,14 @@ export function Combobox({
   contentClassName?: string;
   id?: string;
   name?: string;
+  /** Open the dropdown immediately on mount (inline table-cell editing). */
+  defaultOpen?: boolean;
+  /** Called when the dropdown closes without a pick (Escape / click-away) -
+   * lets an inline editor exit edit mode. */
+  onClose?: () => void;
   "aria-label"?: string;
 }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
   const [query, setQuery] = React.useState("");
 
   const opts = React.useMemo<ComboboxOption[]>(
@@ -62,7 +69,7 @@ export function Combobox({
   };
 
   return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }}>
+    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setQuery(""); onClose?.(); } }}>
       <PopoverTrigger asChild>
         <button
           type="button"

@@ -240,11 +240,17 @@
   }
 
   /* Column-header row, product-wide. A low-specificity default (0,0,3) so any
-     table that sets its own header colour / weight via a class still wins;
-     bare <thead><th> tables (there are many) pick this up automatically. */
+     table that sets its own header treatment via a class still wins; bare
+     <thead><th> tables (there are many) pick up the shared look automatically:
+     small, uppercase, muted, on the soft --table-header tint - matching the
+     ui/table.tsx <TableHead> primitive. */
   table thead th {
     background-color: var(--table-header);
-    font-weight: var(--fw-bold);
+    color: var(--muted-foreground);
+    font-size: var(--fs-overline);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 }
 

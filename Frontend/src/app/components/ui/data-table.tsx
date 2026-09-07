@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "./utils";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "./table";
 import { RowActions, type RowAction } from "./row-actions";
+import { Combobox } from "./combobox";
 
 /**
  * F0.1 shared table / list.
@@ -20,10 +21,15 @@ import { RowActions, type RowAction } from "./row-actions";
 export type ColumnAlign = "left" | "right" | "center";
 
 export interface EditableConfig<T> {
-  type: "text" | "number" | "date" | "select";
+  /** "select" is a bare native dropdown; "combobox" is a searchable
+   * dropdown (search box at the top) - use it for anything backed by a
+   * known list (projects, employees, departments, ...). */
+  type: "text" | "number" | "date" | "select" | "combobox";
   /** Reads the raw value this cell edits. Defaults to `row[column.key]`. */
   getValue?: (row: T) => string | number | null | undefined;
   options?: { value: string; label: string }[] | ((row: T) => { value: string; label: string }[]);
+  /** combobox only: let the user type a value that is not in the list. */
+  allowCreate?: boolean;
   /** Raw input string -> the value handed to onCellCommit. Default: identity, Number() for "number". */
   parse?: (raw: string) => unknown;
   /** Value -> display string when not editing. Default: String(value), or the matching option label for "select". */
@@ -90,7 +96,7 @@ function displayValue<T>(column: DataTableColumn<T>, row: T, raw: unknown): Reac
     return <span className="text-muted-foreground">-</span>;
   }
   if (column.editable?.format) return column.editable.format(raw);
-  if (column.editable?.type === "select") {
+  if (column.editable?.type === "select" || column.editable?.type === "combobox") {
     const opts = typeof column.editable.options === "function" ? column.editable.options(row) : column.editable.options;
     return opts?.find((o) => o.value === String(raw))?.label ?? String(raw);
   }
@@ -121,6 +127,25 @@ function EditableField<T>({ column, row, draft, onDraftChange, onCommit, onCance
   }, []);
 
   const shared = "w-full min-w-0 bg-transparent border-none outline-none p-0 text-body focus:ring-0 focus-visible:ring-0";
+
+  if (editable.type === "combobox") {
+    const opts = typeof editable.options === "function" ? editable.options(row) : (editable.options ?? []);
+    return (
+      <Combobox
+        value={draft}
+        onChange={(v) => {
+          onDraftChange(v);
+          onCommit(v);
+        }}
+        options={opts.map((o) => ({ value: o.value, label: o.label }))}
+        allowCreate={editable.allowCreate}
+        defaultOpen
+        onClose={onCancel}
+        className="h-7 border-0 bg-transparent px-0 shadow-none"
+        placeholder={editable.placeholder ?? "-"}
+      />
+    );
+  }
 
   if (editable.type === "select") {
     const opts = typeof editable.options === "function" ? editable.options(row) : (editable.options ?? []);
@@ -252,7 +277,15 @@ export function DataTable<T>({
           const isErrored = errored?.row === rk && errored.col === column.key;
           const raw = effectiveRaw(column, row, rk, overrides);
           return (
-            <TableCell key={column.key} className={cn(alignClass(column.align), column.cellClassName)}>
+            <TableCell
+              key={column.key}
+              className={cn(
+                alignClass(column.align),
+                column.cellClassName,
+                // The active cell - not the row - is what lights up.
+                isEditing && "bg-primary/5 ring-1 ring-inset ring-primary/40",
+              )}
+            >
               {isEditing && column.editable ? (
                 <EditableField
                   column={column}
@@ -266,10 +299,12 @@ export function DataTable<T>({
                 <button
                   type="button"
                   className={cn(
-                    "w-full min-w-0 border-none bg-transparent p-0 text-left",
+                    "-mx-1.5 -my-1 w-[calc(100%+0.75rem)] min-w-0 rounded-sm border-none bg-transparent px-1.5 py-1 text-left",
+                    "hover:bg-primary/[0.05] focus-visible:bg-primary/[0.05] focus-visible:outline-none transition-colors cursor-text",
                     isSaving && "opacity-60",
-                    isErrored && "text-crit",
+                    isErrored && "text-crit ring-1 ring-crit/40",
                   )}
+                  title="Click to edit"
                   onClick={(e) => {
                     e.stopPropagation();
                     setDraft(raw === null || raw === undefined ? "" : String(raw));
@@ -310,7 +345,7 @@ export function DataTable<T>({
             <TableHead
               key={column.key}
               style={column.width ? { width: column.width } : undefined}
-              className={cn("text-label font-semibold whitespace-nowrap", alignClass(column.align), column.headerClassName)}
+              className={cn("whitespace-nowrap", alignClass(column.align), column.headerClassName)}
             >
               {column.header}
             </TableHead>
