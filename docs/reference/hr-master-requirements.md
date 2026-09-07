@@ -673,23 +673,49 @@ Req: a nav item **above Policy Configuration**; HR-only manage.
 
 ---
 
-## F12. Exit process  - State: SCAFFOLD (`ExitProcessPage`, `exitRoutes`, `ExitCase` with JSON checklist/handover/noDues/settlement/interview + `interviewToken`)
+## F12. Exit process  - State: DONE (overview timeline + F&F autofill + handoff notifications on top of the scaffold)
 
 Req: mirror onboarding - streamline and speed the exit, automate fields,
 employee-filled forms in the product UI, company-format PDFs.
 
-- [ ] Design the exit flow: Initiate (HR, from an employee) -> Checklist
-      (owners tick activities) -> Handover (departing employee fills, in
-      the product UI) -> No-dues (departments clear) -> Exit interview
-      (public token page, already scaffolded) -> Full-and-final (HR, most
-      figures auto from salary + attendance + leave balance) -> Relieving
-      letter -> Closed
-- [ ] Each of the 5 documents (`docs/reference/hr-forms/`) gets a
-      `renderCompanyDoc` template + a product-UI form; autofill everything
-      derivable (name, EMPNO, designation, department, DOJ, LWD, F&F
-      numbers)
-- [ ] HR + employee both get the filled PDFs to download
-- [ ] Status timeline visible to HR; notifications at each handoff
+- [x] Exit flow: the five slices (checklist / handover / no-dues /
+      settlement / exit interview) each have a product-UI form and open
+      the shared `ExitCase` on first save. New **Exit Overview** page
+      (`/hrms/exit`, nav item at the top of Separation) - one row per
+      case with a per-slice filled/empty timeline, status badge, LWD, and
+      a jump into each slice. Exit interview uses the existing public
+      token page the departing employee fills.
+- [x] Autofill: the header prefills name / designation / department / DOJ
+      from the employee record. **F&F figures** now autofill from records
+      via `GET /exit/case/:empNo/settlement-suggestion`
+      (`exitSettlement.service`): salary payable (annual gross / 365 x
+      days to LWD), leave encashment (unused EL x annual basic / 365),
+      gratuity (>= 5 completed years, last basic monthly x 15 / 26 x
+      years). An "Auto-fill from records" button on the settlement form
+      fills the line items and shows the basis; everything stays editable.
+- [x] HR downloads the filled company-format PDF per slice
+      (`DownloadPdfButton` + the `buildXDoc` builders). The departing
+      employee fills + downloads their exit interview via the public
+      token page.
+- [x] Status timeline visible to HR (the Overview page). Notifications at
+      the two handoffs that need someone else to act: **case opened**
+      (HR + reporting manager, `exit_clearance`, requiresAction) and
+      **F&F settlement recorded** (HR + reporting manager).
+
+Scoping notes:
+- The 5 exit docs keep their `buildXDoc` HTML-string builders rather than
+  moving to `renderCompanyDoc` - same call as F9 (the builders already
+  produce the company format; a template rewrite is risk with no
+  functional gain), and `DownloadPdfButton` already renders them to PDF.
+- No new schema: `ExitCase` already carries every slice as JSON plus
+  status + interview token. F12 is purely additive service/UI code, so
+  no prod migration.
+- No formal status state-machine beyond the existing
+  Open/InProgress/Cleared/Settled/Closed field - transitions stay a
+  manual HR call; the Overview timeline makes progress visible without
+  forcing a rigid workflow.
+- Relieving letter stays in its existing `RelievingOutput` flow, not
+  duplicated into F12.
 
 ---
 

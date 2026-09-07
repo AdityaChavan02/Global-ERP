@@ -1,8 +1,22 @@
 import crypto from "crypto";
 import { Request, Response } from "express";
+import { Role } from "@prisma/client";
 import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { sendEmail } from "../services/mailService";
+import { NotificationService } from "../services/notification.service";
+import { getSettlementSuggestion, ExitSettlementError } from "../services/exitSettlement.service";
+
+/** HR-department users + the departing employee's reporting manager. */
+async function exitHandoffRecipients(empNo: string): Promise<string[]> {
+  const [hrUsers, employee] = await Promise.all([
+    prisma.user.findMany({ where: { role: Role.HR, department_id: "dept-hr" }, select: { employee_id: true } }),
+    prisma.employee.findUnique({ where: { EMPNO: empNo }, select: { reportingManagerId: true } }),
+  ]);
+  const ids = hrUsers.map((u) => u.employee_id).filter(Boolean) as string[];
+  if (employee?.reportingManagerId) ids.push(employee.reportingManagerId);
+  return Array.from(new Set(ids));
+}
 
 // ─────────────────────────────────────────────────────────────────
 // EXIT CLEARANCE
@@ -274,7 +288,8 @@ export const upsertExitCase = async (req: AuthRequest, res: Response) => {
   try {
     const empNo = String(req.params.empNo);
     const b = req.body ?? {};
-    if (!b.employeeName && !(await db.exitCase.findUnique({ where: { employeeId: empNo } }))) {
+    const existing = await db.exitCase.findUnique({ where: { employeeId: empNo } });
+    if (!b.employeeName && !existing) {
       return res.status(400).json({ success: false, message: "employeeName is required to open an exit case." });
     }
     const data: Record<string, unknown> = {};
@@ -301,10 +316,64 @@ export const upsertExitCase = async (req: AuthRequest, res: Response) => {
         createdBy: req.user?.email ?? null,
       },
     });
+
+    // Notify HR + the reporting manager on the two handoffs that need
+    // someone else to act: the case being opened, and the F&F settlement
+    // being recorded. Best-effort - never fail the save on a notify error.
+    try {
+      if (!existing) {
+        const recipients = await exitHandoffRecipients(empNo);
+        await Promise.all(recipients.map((recipientEmployeeId) =>
+          NotificationService.send({
+            recipientEmployeeId,
+            type: "exit_clearance",
+            title: `Exit process started: ${record.employeeName}`,
+            body: `Last working day ${record.lastWorkingDay || "to be set"}. Checklist, handover, no-dues and settlement are now open.`,
+            relatedEntityType: "ExitCase",
+            relatedEntityId: empNo,
+            severity: "info",
+            requiresAction: true,
+            dedupeKey: `exit-case-opened:${empNo}`,
+          })
+        ));
+      } else if ("settlement" in b && b.settlement && typeof b.settlement === "object" && (b.settlement as Record<string, unknown>).netPayable) {
+        const recipients = await exitHandoffRecipients(empNo);
+        await Promise.all(recipients.map((recipientEmployeeId) =>
+          NotificationService.send({
+            recipientEmployeeId,
+            type: "exit_clearance",
+            title: `Full & final settlement recorded: ${record.employeeName}`,
+            body: `Net payable Rs. ${(b.settlement as Record<string, unknown>).netPayable}. Ready for approval and payment.`,
+            relatedEntityType: "ExitCase",
+            relatedEntityId: empNo,
+            severity: "info",
+            requiresAction: true,
+            dedupeKey: `exit-settlement-recorded:${empNo}:${(b.settlement as Record<string, unknown>).netPayable}`,
+          })
+        ));
+      }
+    } catch (notifyError) {
+      console.error("Exit case notification failed:", notifyError);
+    }
+
     return res.status(200).json({ success: true, data: record });
   } catch (error) {
     console.error("Error saving exit case:", error);
     return res.status(500).json({ success: false, message: "Failed to save exit case" });
+  }
+};
+
+/** GET /api/exit/case/:empNo/settlement-suggestion - F&F figures from records. */
+export const getSettlementSuggestionController = async (req: AuthRequest, res: Response) => {
+  try {
+    const suggestion = await getSettlementSuggestion(String(req.params.empNo));
+    return res.status(200).json({ success: true, data: suggestion });
+  } catch (error) {
+    if (error instanceof ExitSettlementError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    console.error("Error computing settlement suggestion:", error);
+    return res.status(500).json({ success: false, message: "Failed to compute the settlement suggestion" });
   }
 };
 
