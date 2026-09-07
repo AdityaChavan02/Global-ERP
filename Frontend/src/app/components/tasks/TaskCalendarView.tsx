@@ -1,9 +1,68 @@
 import { useState, useMemo } from "react";
-import { ChevronLeft, ChevronRight, Plus, CalendarPlus, CheckSquare, User, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, CalendarPlus, CheckSquare, User, Check, MoreHorizontal, PanelRightOpen, BellPlus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Button } from "../ui/button";
-import { Task, CalendarEvent } from "../../services/tasksApi";
+import { Combobox } from "../ui/combobox";
+import ReminderDialog from "../reminders/ReminderDialog";
+import { Task, CalendarEvent, tasksApi } from "../../services/tasksApi";
 import { STATUS_META, isOverdue } from "./taskMeta";
+
+/** The 3-dot quick actions on an unscheduled / overdue task. */
+function UnscheduledActions({
+  task, directory, onOpen, onReload,
+}: {
+  task: Task;
+  directory: { EMPNO: string; name: string }[];
+  onOpen: (id: string) => void;
+  onReload: () => void;
+}) {
+  const [reminder, setReminder] = useState(false);
+  return (
+    <>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="shrink-0 p-1 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-muted opacity-0 group-hover/u:opacity-100 transition-opacity"
+            title="Actions"
+          >
+            <MoreHorizontal className="w-3.5 h-3.5" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-56 p-2 space-y-2" onClick={(e) => e.stopPropagation()}>
+          <div>
+            <div className="text-overline text-muted-foreground mb-1">Schedule</div>
+            <input
+              type="date"
+              defaultValue={task.dueDate ?? ""}
+              onChange={(e) => { tasksApi.update(task.id, { dueDate: e.target.value || null }).then(onReload); }}
+              className="w-full h-8 rounded-field border border-input bg-input-background px-2 text-caption"
+            />
+          </div>
+          <div>
+            <div className="text-overline text-muted-foreground mb-1">Assign</div>
+            <Combobox
+              value={task.assignees[0]?.employeeId ?? ""}
+              onChange={async (v) => { await tasksApi.setAssignees(task.id, v ? [v] : []); onReload(); }}
+              options={[{ value: "", label: "Unassigned" }, ...directory.map((d) => ({ value: d.EMPNO, label: d.name }))]}
+              className="h-8 w-full" searchPlaceholder="Search people..."
+            />
+          </div>
+          <button onClick={() => setReminder(true)} className="w-full flex items-center gap-2 px-1.5 py-1.5 rounded-field hover:bg-muted text-caption text-left">
+            <BellPlus className="w-3.5 h-3.5" /> Set a reminder
+          </button>
+          <button onClick={() => onOpen(task.id)} className="w-full flex items-center gap-2 px-1.5 py-1.5 rounded-field hover:bg-muted text-caption text-left">
+            <PanelRightOpen className="w-3.5 h-3.5" /> Open task
+          </button>
+        </PopoverContent>
+      </Popover>
+      {reminder && (
+        <ReminderDialog open onClose={() => setReminder(false)} entityType="Task" entityId={task.id} defaultTitle={task.title} />
+      )}
+    </>
+  );
+}
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -18,6 +77,7 @@ export default function TaskCalendarView({
   onCreateTask,
   onCreateEvent,
   onOpenEvent,
+  onReload,
 }: {
   tasks: Task[];
   events: CalendarEvent[];
@@ -28,6 +88,7 @@ export default function TaskCalendarView({
   onCreateTask: (date: string) => void;
   onCreateEvent: (date: string) => void;
   onOpenEvent: (e: CalendarEvent) => void;
+  onReload?: () => void;
 }) {
   const [cursor, setCursor] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [menuDay, setMenuDay] = useState<string | null>(null);
@@ -118,15 +179,16 @@ export default function TaskCalendarView({
                <h3 className="text-label text-foreground mb-4">Unscheduled &amp; overdue</h3>
                <div className="space-y-2">
                  {tasks.filter((t) => !t.dueDate || isOverdue(t)).map((t) => (
-                   <button type="button" key={t.id} onClick={(e) => { e.stopPropagation(); onOpen(t.id); }} className="w-full text-left p-2 border border-border rounded-field bg-card hover:bg-muted cursor-pointer text-caption">
+                   <div key={t.id} className="group/u w-full p-2 border border-border rounded-field bg-card hover:bg-muted text-caption">
                      <div className="flex items-center gap-2">
                        <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${isOverdue(t) ? "bg-crit" : STATUS_META[t.status].dot}`} />
-                       <span className="truncate text-label text-foreground">{t.title}</span>
+                       <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(t.id); }} className="truncate text-label text-foreground text-left flex-1 min-w-0 hover:text-primary">{t.title}</button>
+                       <UnscheduledActions task={t} directory={directory} onOpen={onOpen} onReload={onReload ?? (() => {})} />
                      </div>
                      <div className="text-caption text-muted-foreground mt-1 ml-4">
                        {t.dueDate ? "Overdue" : "Unscheduled"}
                      </div>
-                   </button>
+                   </div>
                  ))}
                  {tasks.filter((t) => !t.dueDate || isOverdue(t)).length === 0 && (
                    <div className="text-caption text-muted-foreground text-center mt-8">Nothing here.</div>
