@@ -12,11 +12,11 @@ D5 employee master = resizable drawer, keep full page by URL.
 | Phase | Items | Status |
 |---|---|---|
 | 1 Shell foundation | 1.1 white container `#fdfdfd`+inner card, 3px gap · 1.2 soften `--table-header` · 1.3 notif panel large again + Inbox unclip | **DONE PR #44** |
-| 2 Table primitive | 2.1 unify table.tsx/DataTable header+border+row · 2.2 cell-level edit highlight + click any editable col · 2.3 `combobox` editable type (search box) | TODO |
-| 3 Task list rebuild | 3.1 retheme taskMeta.ts onto tokens · 3.2 TaskListView -> DataTable, every cell editable + bounded name width · 3.3 configurable group-by (T1) + checklist fields in expanded rows (T2) | TODO |
-| 4 Task board + drawer | 4.1 board column tints for TO DO/PLANNING/IN PROGRESS · 4.2 status circles: drop grey fill, centre icon · 4.3 TaskDrawer transparent name+checklist inputs + redesigned comment composer | TODO |
-| 5 Tasks page + calendar | 5.1 remove "Add task" btn, move Search/Filter under view tabs · 5.2 comprehensive task filters · 5.3 calendar unscheduled 3-dot menu (reminder/assign/due/open) | TODO |
-| 6 Charts | 6.1 shared chart theme in ui/chart.tsx · 6.2 fix invisible text HR+Finance+MyWork · 6.3 fix invisible text dept dashboards+rest | TODO |
+| 2 Table primitive (DONE #45) | 2.1 unify table.tsx/DataTable header+border+row · 2.2 cell-level edit highlight + click any editable col · 2.3 `combobox` editable type (search box) | TODO |
+| 3 Task list rebuild (DONE #46) | 3.1 retheme taskMeta.ts onto tokens · 3.2 TaskListView -> DataTable, every cell editable + bounded name width · 3.3 configurable group-by (T1) + checklist fields in expanded rows (T2) | TODO |
+| 4 Task board + drawer (DONE #47) | 4.1 board column tints for TO DO/PLANNING/IN PROGRESS · 4.2 status circles: drop grey fill, centre icon · 4.3 TaskDrawer transparent name+checklist inputs + redesigned comment composer | TODO |
+| 5 Tasks page + calendar (DONE #48) | 5.1 remove "Add task" btn, move Search/Filter under view tabs · 5.2 comprehensive task filters · 5.3 calendar unscheduled 3-dot menu (reminder/assign/due/open) | TODO |
+| 6 Charts (IN PROGRESS) | 6.1 shared chart theme in ui/chart.tsx · 6.2 fix invisible text HR+Finance+MyWork · 6.3 fix invisible text dept dashboards+rest | TODO |
 | 7 PMG project cards | 7.1 PmgProjectsView 2 cards/row + smaller badges/text · 7.2 per-dept progress bar colours · 7.3 New Project dialog: drop org code, show auto ID, scope checkboxes | TODO |
 | 8 PMG notif + drill-in | 8.1 PMG notification fan-out (drawing overdue/blocker/deliverable/project created) · 8.2 Project Overview metric tiles -> related-record sidebar · 8.3 Needs-PMG-attention + Activity rows -> sidebar | TODO |
 | 9 PMG scrum + tables | 9.1 Weekly Scrum -> tasks TaskBoardView, remove reminder fn · 9.2 Billing & Collection table -> shared Table · 9.3 Vendor Master Data table -> shared Table | TODO |

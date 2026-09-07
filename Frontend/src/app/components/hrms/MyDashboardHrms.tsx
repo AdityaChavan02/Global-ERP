@@ -108,7 +108,7 @@ export default function MyDashboardHrms() {
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
-              <ChartContainer config={{ available: { color: "#3b82f6" }, used: { color: "#ef4444" } }}>
+              <ChartContainer config={{ available: { label: "Available", color: "var(--chart-2)" }, used: { label: "Used", color: "var(--chart-4)" } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={leaveData}>
                     <CartesianGrid strokeDasharray="3 3" />
@@ -132,7 +132,7 @@ export default function MyDashboardHrms() {
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
-              <ChartContainer config={{ gross: { color: "#10b981" }, net: { color: "#8b5cf6" } }}>
+              <ChartContainer config={{ gross: { label: "Gross", color: "var(--chart-3)" }, net: { label: "Net", color: "var(--chart-5)" } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={salaryData}>
                     <CartesianGrid strokeDasharray="3 3" />
@@ -157,8 +157,8 @@ export default function MyDashboardHrms() {
           <CardContent>
             <div className="h-[300px]">
               <ChartContainer config={{
-                acknowledged: { color: "#10b981" },
-                pending: { color: "#f59e0b" }
+                acknowledged: { label: "Acknowledged", color: "var(--chart-3)" },
+                pending: { label: "Pending", color: "var(--chart-4)" }
               }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -191,7 +191,7 @@ export default function MyDashboardHrms() {
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
-              <ChartContainer config={{ hours: { color: "#6366f1" } }}>
+              <ChartContainer config={{ hours: { label: "Hours", color: "var(--chart-2)" } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={attendanceData}>
                     <CartesianGrid strokeDasharray="3 3" />
