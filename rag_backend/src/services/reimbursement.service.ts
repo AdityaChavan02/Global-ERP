@@ -2,6 +2,7 @@ import { ReimbursementBillTo, ReimbursementExpenseCategory, ReimbursementStatus,
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
+import { registerQuickDecider } from "./notificationActions";
 
 export class ReimbursementValidationError extends Error {
     constructor(message: string) {
@@ -205,3 +206,15 @@ export async function getReimbursementDetail(id: string) {
         include: { files: true, employee: { select: { name: true, designation: true } }, approver: { select: { name: true, designation: true } } },
     });
 }
+
+// Inline decide from the notification panel. Approve works in one click;
+// a reject still needs a remark, so it is recorded with a standard note
+// (the approver can add detail from the full screen if they want to).
+registerQuickDecider("reimbursement_pending", async (reimbursementId, ctx) => {
+    await decideReimbursement({
+        reimbursementId,
+        decidingEmpno: ctx.empno,
+        decision: ctx.decision,
+        rejectReason: ctx.decision === "REJECTED" ? "Rejected from the notification inbox." : undefined,
+    });
+});
