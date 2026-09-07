@@ -2886,8 +2886,8 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                     {portalName}
                                   </h4>
                                   {loginRequired.includes("Yes") && (
-                                    <span className="text-xs bg-primary bg-opacity-10 text-primary px-2 py-0.5 rounded-full whitespace-nowrap ml-2">
-                                      🔐 Login
+                                    <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full whitespace-nowrap ml-2 font-medium">
+                                      Login
                                     </span>
                                   )}
                                 </div>

@@ -352,7 +352,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
     if (error && !inquiryData) return (
         <div className="flex items-center justify-center min-h-screen bg-muted">
             <div className="bg-card rounded-lg shadow-lg p-8 text-center max-w-md">
-                <div className="text-red-500 text-5xl mb-4">⚠</div>
+                <div className="text-crit text-5xl mb-4 font-bold">!</div>
                 <h1 className="text-xl font-bold text-foreground mb-2">Error</h1>
                 <p className="text-muted-foreground">{error}</p>
             </div>
@@ -391,26 +391,26 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
 
                 {/* ── Status banners ─────────────────────────────────────────────── */}
                 {!isView && !submitted && inquiryData?.expiresAt && (
-                    <div className="bg-orange-50 border-l-4 border-orange-500 p-4">
-                        <p className="text-orange-800 font-semibold text-sm">
-                            ⚠ This form will expire on {new Date(inquiryData.expiresAt).toLocaleString("en-GB")}. Please submit your response before this deadline.
+                    <div className="bg-warn-soft border-l-4 border-warn p-4">
+                        <p className="text-warn font-semibold text-sm">
+                            This form will expire on {new Date(inquiryData.expiresAt).toLocaleString("en-GB")}. Please submit your response before this deadline.
                         </p>
                     </div>
                 )}
                 {(isView || submitted) && (
-                    <div className="bg-green-50 border-l-4 border-green-500 p-4">
-                        <p className="text-green-800 font-semibold">✓ Form submitted successfully. You can view your response below but cannot make further changes.</p>
+                    <div className="bg-good-soft border-l-4 border-good p-4">
+                        <p className="text-good font-semibold">Form submitted successfully. You can view your response below but cannot make further changes.</p>
                     </div>
                 )}
                 {rejectionRemarks && (
-                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4">
-                        <p className="text-yellow-900 font-semibold mb-1">Revision Required:</p>
-                        <p className="text-yellow-800">{rejectionRemarks}</p>
+                    <div className="bg-warn-soft border-l-4 border-warn p-4">
+                        <p className="text-warn font-semibold mb-1">Revision Required:</p>
+                        <p className="text-warn">{rejectionRemarks}</p>
                     </div>
                 )}
                 {error && (
-                    <div className="bg-red-50 border-l-4 border-red-500 p-4">
-                        <p className="text-red-800">{error}</p>
+                    <div className="bg-crit-soft border-l-4 border-crit p-4">
+                        <p className="text-crit">{error}</p>
                     </div>
                 )}
 
@@ -490,7 +490,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                 <span className="font-normal text-xs opacity-80">(TO BE FILLED BY AIRLINE / AGENT / FORWARDER)</span>
                             </h2>
                         </div>
-                        <div className="px-6 py-2 bg-blue-50 border-b border-blue-100 text-xs text-blue-800">
+                        <div className="px-6 py-2 bg-primary/5 border-b border-primary/15 text-xs text-primary">
                             <strong>Note:</strong> Rates are based on Chargeable Weight = max(Gross Weight, CBM × 167 KG).
                             DG shipments require DGD. Rates subject to space confirmation.
                         </div>
@@ -521,7 +521,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                 </thead>
                                 <tbody>
                                     {AIR_CHARGE_HEADS.map((ch, idx) => (
-                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-blue-50/20"}>
+                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-primary/5"}>
                                             <td className="px-3 py-1.5 border border-border text-xs text-muted-foreground text-center">{ch.sno}</td>
                                             <td className="px-3 py-1.5 border border-border text-xs font-medium">{ch.name}</td>
                                             {/* Basis - dropdown */}
@@ -594,7 +594,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                                                 <input {...register(`sectionD.charges.${ch.sno}.amount` as any)}
                                                     value={calculateAmount(ch.sno)}
                                                     readOnly
-                                                    placeholder="0.00" className={tblInput + " bg-blue-50 text-blue-800 font-semibold cursor-default"} />
+                                                    placeholder="0.00" className={tblInput + " bg-primary/8 text-primary font-semibold cursor-default"} />
                                             </td>
                                             <td className="px-1 py-1 border border-border">
                                                 <input {...register(`sectionD.charges.${ch.sno}.remarks` as any)} disabled={isView} className={tblInput} />
@@ -877,7 +877,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                     {/* ══ SUBMIT ════════════════════════════════════════════════ */}
                     {!isView && (
                         <div className="bg-card shadow rounded-b-lg p-5 flex items-center justify-between">
-                            {error && <p className="text-red-600 text-sm">{error}</p>}
+                            {error && <p className="text-crit text-sm">{error}</p>}
                             <div className="ml-auto">
                                 <button type="submit" disabled={submitting}
                                     className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold px-8 py-2.5 rounded-lg text-sm">
