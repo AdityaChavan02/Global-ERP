@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware';
 import { requireAuth, loadEmployeeContext, HrmsRequest } from '../middleware/rbac';
 import { attachRlsDb } from '../middleware/rlsContext';
+import { NotificationService } from '../services/notification.service';
 
 const router = Router();
 
@@ -34,6 +35,43 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null): boolean => {
 };
 
 const bypassPrisma = new PrismaClient();
+
+/**
+ * Fan a PMG event out to every PMG-department user (and skip the actor).
+ * Best-effort - a notification failure must never fail the PMG write.
+ */
+async function notifyPmg(params: {
+  type: string;
+  title: string;
+  body: string;
+  relatedEntityType: string;
+  relatedEntityId: string;
+  dedupeKey: string;
+  actorEmpno?: string | null;
+  requiresAction?: boolean;
+  severity?: 'info' | 'warning' | 'critical';
+}) {
+  try {
+    const users = await bypassPrisma.user.findMany({ where: { department_id: 'dept-pmg' }, select: { employee_id: true } });
+    const recipients = Array.from(new Set(users.map((u) => u.employee_id).filter(Boolean)))
+      .filter((e) => e && e !== params.actorEmpno) as string[];
+    await Promise.all(recipients.map((recipientEmployeeId) =>
+      NotificationService.send({
+        recipientEmployeeId,
+        type: params.type,
+        title: params.title,
+        body: params.body,
+        relatedEntityType: params.relatedEntityType,
+        relatedEntityId: params.relatedEntityId,
+        severity: params.severity ?? 'info',
+        requiresAction: params.requiresAction ?? false,
+        dedupeKey: params.dedupeKey,
+      }),
+    ));
+  } catch (err) {
+    console.error('[PMG Routes] notifyPmg failed:', err);
+  }
+}
 
 // The five design drawing-register departments (values match
 // pmg_deliverables.department) and Mechanical's sub-discipline bands.
@@ -197,6 +235,17 @@ router.post('/projects', async (req: Request, res: Response) => {
     const created = await req.db!.pmgProject.findUnique({
       where: { projectId: newProjectId },
       include: { departmentScopes: { select: { department: true, subDisciplines: true } } },
+    });
+
+    await notifyPmg({
+      type: 'pmg_project_created',
+      title: `New PMG project: ${newProjectId} ${projectName.trim()}`,
+      body: `Created by ${createdBy}. Set the drawing register scope and deadlines.`,
+      relatedEntityType: 'PmgProject',
+      relatedEntityId: newProjectId,
+      dedupeKey: `pmg-project-created:${newProjectId}`,
+      actorEmpno: createdBy,
+      requiresAction: true,
     });
 
     return res.status(201).json({ success: true, project: created ?? newProject });
@@ -558,6 +607,18 @@ router.post('/premortems', async (req: Request, res: Response) => {
         owner: owner || 'PMG Lead',
         targetDate: targetDate || '',
       }
+    });
+
+    await notifyPmg({
+      type: 'pmg_risk_added',
+      title: `Premortem risk: ${newPremortem.projectName}`,
+      body: `${newPremortem.severity} - ${newPremortem.riskDescription.slice(0, 180)}`,
+      relatedEntityType: 'PmgPremortem',
+      relatedEntityId: newPremortem.id,
+      dedupeKey: `pmg-risk-added:${newPremortem.id}`,
+      actorEmpno: (req as AuthRequest).user?.employee_id ?? null,
+      requiresAction: true,
+      severity: newPremortem.severity === 'High' ? 'critical' : 'warning',
     });
 
     return res.status(201).json({ success: true, premortem: newPremortem });
