@@ -279,7 +279,7 @@ export default function TaskDrawer({
                     <Flag className="w-3.5 h-3.5" fill="currentColor" /> {PRIORITY_META[task.priority].label}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-gray-300">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground/50">
                     <Flag className="w-3.5 h-3.5" /> None
                   </span>
                 )}
@@ -292,7 +292,7 @@ export default function TaskDrawer({
                         <Flag className="w-3.5 h-3.5" fill="currentColor" /> {PRIORITY_META[p].label}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-gray-300">
+                      <span className="inline-flex items-center gap-1 text-muted-foreground/50">
                         <Flag className="w-3.5 h-3.5" /> None
                       </span>
                     )}
