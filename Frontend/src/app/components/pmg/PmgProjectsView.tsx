@@ -3,7 +3,6 @@ import { Plus, Search, FolderKanban, Activity, AlertTriangle } from "lucide-reac
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Badge } from "../ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Label } from "../ui/label";
@@ -68,7 +67,7 @@ export default function PmgProjectsView() {
         ) : shown.length === 0 ? (
           <div className="text-body text-muted-foreground py-12 text-center">No projects match.</div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-2">
             {shown.map((r) => (
               <ProjectCard
                 key={r.projectId}
@@ -82,8 +81,36 @@ export default function PmgProjectsView() {
       </div>
 
       <PmgProjectDrawer projectId={openId} onClose={() => setOpenId(null)} />
-      <NewProjectDialog open={newOpen} onOpenChange={setNewOpen} onCreated={reload} />
+      <NewProjectDialog
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        onCreated={reload}
+        nextCode={String(Math.max(1000, ...board.map((r) => parseInt(r.projectId, 10)).filter((n) => !Number.isNaN(n))) + 1)}
+      />
     </PageContainer>
+  );
+}
+
+// Distinct, on-theme colour per design discipline for the progress bars.
+const DISCIPLINE_BAR: Record<string, string> = {
+  Architecture: "bg-chart-2",
+  Structural: "bg-chart-1",
+  Mechanical: "bg-chart-3",
+  Electrical: "bg-chart-4",
+  "PHE&FF": "bg-chart-5",
+};
+
+function HealthDot({ health }: { health: PmgBoardRow["health"] }) {
+  const map = {
+    delayed: { c: "bg-crit text-crit", t: "Delayed" },
+    risk: { c: "bg-warn text-warn", t: "At risk" },
+    ok: { c: "bg-good text-good", t: "On track" },
+  } as const;
+  const m = map[health] ?? map.ok;
+  return (
+    <span className={`inline-flex items-center gap-1 text-overline font-semibold ${m.c.split(" ")[1]}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${m.c.split(" ")[0]}`} /> {m.t}
+    </span>
   );
 }
 
@@ -100,15 +127,13 @@ function ProjectCard({
 
   return (
     <div className="rounded-card border border-border bg-card overflow-hidden flex flex-col">
-      <button onClick={onOpen} className="text-left px-4 pt-4 pb-3 hover:bg-muted/30 transition-colors">
+      <button onClick={onOpen} className="text-left px-4 pt-3.5 pb-3 hover:bg-muted/30 transition-colors">
         <div className="flex items-center gap-2">
           <FolderKanban className="w-4 h-4 text-primary shrink-0" />
           <span className="font-mono text-caption text-primary bg-primary/10 rounded-field px-1.5 py-0.5">{row.projectId}</span>
           <span className="text-section text-foreground truncate">{row.projectName}</span>
           <span className="flex-1" />
-          {row.health === "delayed" ? <Badge variant="critical">Delayed</Badge>
-            : row.health === "risk" ? <Badge variant="warning">At risk</Badge>
-              : <Badge variant="success">On track</Badge>}
+          <HealthDot health={row.health} />
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2 text-caption text-muted-foreground">
           <span><span className="text-foreground font-semibold tabular">{row.issuedTotal}</span> / {row.plannedTotal} issued</span>
@@ -128,12 +153,12 @@ function ProjectCard({
                 <td className="py-1 w-full">
                   <div className="h-2 rounded-full bg-muted overflow-hidden">
                     <div
-                      className={d.overdue > 0 ? "h-full bg-crit" : "h-full bg-primary"}
+                      className={`h-full ${DISCIPLINE_BAR[d.key] ?? "bg-primary"}`}
                       style={{ width: `${Math.round((d.issued / Math.max(1, d.planned)) * 100)}%` }}
                     />
                   </div>
                 </td>
-                <td className="py-1 pl-3 text-right tabular text-foreground whitespace-nowrap w-[56px]">
+                <td className={`py-1 pl-3 text-right tabular whitespace-nowrap w-[56px] ${d.overdue > 0 ? "text-crit font-semibold" : "text-foreground"}`}>
                   {d.issued}/{d.planned}
                 </td>
               </tr>
@@ -168,17 +193,21 @@ function ProjectCard({
   );
 }
 
+const SCOPE_DEPTS = ["Architecture", "Structural", "Mechanical", "Electrical", "PHE&FF"] as const;
+
 function NewProjectDialog({
   open,
   onOpenChange,
   onCreated,
+  nextCode,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onCreated: () => void;
+  nextCode: string;
 }) {
   const [name, setName] = useState("");
-  const [orgCode, setOrgCode] = useState("");
+  const [scope, setScope] = useState<Record<string, boolean>>(() => Object.fromEntries(SCOPE_DEPTS.map((d) => [d, true])));
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -194,15 +223,20 @@ function NewProjectDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectName: name.trim(),
-          orgCode: orgCode.trim() || undefined,
-          scope: { Architecture: true, Structural: true, Mechanical: { enabled: true, bands: [] }, Electrical: true, "PHE&FF": true },
+          scope: {
+            Architecture: scope.Architecture,
+            Structural: scope.Structural,
+            Mechanical: { enabled: scope.Mechanical, bands: [] },
+            Electrical: scope.Electrical,
+            "PHE&FF": scope["PHE&FF"],
+          },
         }),
       });
       const data = await res.json();
       if (data.success) {
-        notify.success("Project created.");
+        notify.success(`Project ${data.project?.projectId ?? ""} created.`);
         setName("");
-        setOrgCode("");
+        setScope(Object.fromEntries(SCOPE_DEPTS.map((d) => [d, true])));
         onOpenChange(false);
         onCreated();
       } else {
@@ -219,22 +253,30 @@ function NewProjectDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent centered className="max-w-md">
         <DialogHeader><DialogTitle>New project</DialogTitle></DialogHeader>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="space-y-1">
             <Label>Project name</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. CEAT Nagpur" autoFocus />
           </div>
-          <div className="space-y-1">
-            <Label>Org code (optional)</Label>
-            <Input value={orgCode} onChange={(e) => setOrgCode(e.target.value)} placeholder="Client / internal code" />
+          <div className="rounded-field bg-muted/60 border border-border px-3 py-2 text-caption text-muted-foreground">
+            Project code is assigned automatically - this project will be <span className="font-mono font-semibold text-foreground">{nextCode}</span>.
           </div>
-          <p className="text-caption text-muted-foreground">
-            All five design departments start in scope. Adjust the scope from the project drawer once it is created.
-          </p>
+          <div className="space-y-1.5">
+            <Label>Scope of application</Label>
+            <p className="text-caption text-muted-foreground">Which design departments this project covers. You can change this later from the project drawer.</p>
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              {SCOPE_DEPTS.map((d) => (
+                <label key={d} className="flex items-center gap-2 text-caption text-foreground">
+                  <input type="checkbox" checked={scope[d]} onChange={(e) => setScope((s) => ({ ...s, [d]: e.target.checked }))} />
+                  {d === "PHE&FF" ? "PHE & FF" : d}
+                </label>
+              ))}
+            </div>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? "Creating." : "Create project"}</Button>
+          <Button onClick={submit} disabled={busy || !name.trim()}>{busy ? "Creating..." : "Create project"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
