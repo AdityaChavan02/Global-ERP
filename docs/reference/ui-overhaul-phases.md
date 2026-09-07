@@ -23,8 +23,8 @@ D5 employee master = resizable drawer, keep full page by URL.
 | 10 Employee master | 10.1 EmployeeMasterList -> theme + DataTable · 10.2 EmployeeProfile -> resizable right drawer (keep full page by URL) · 10.3 field->dropdown conversions (dept/designation/manager/status) | TODO |
 | 11 Internal dashboards A | 11.1 dept dashboards (Mech/Elec/Plumb/Struct/Arch) · 11.2 DeliveryHead+HR+MyDashboard · 11.3 AdminDashboard | TODO |
 | 12 Internal dashboards B | 12.1 ExportDashboard · 12.2 VendorManagementDashboard · 12.3 chat.tsx internal surfaces | TODO |
-| 13 Approvals + reminders backlog | 13.1 inline Quick Approve/Reject for all approval types · 13.2 reminder bell on leave + invoice rows · 13.3 F0.5 audit-capture product-wide sweep | TODO |
-| 14 Design department | 14.1 C14 QA-QC Inspections log · 14.2 C15 Materials procurement pipeline · 14.3 C16 remove orphaned demo code in StructuralDashboard | TODO |
+| 13 Approvals + reminders backlog (DONE #58) | 13.1 `reimbursement_pending` quick decider · 13.2 reminder bell on Leave "Approvals Awaiting You" rows · 13.3 PMG project create/scope audit logging | TODO |
+| 14 Design department (DONE #59) | 14.1 C14 QA-QC Inspections log (real `/pmg/design/inspections` CRUD + Structural tab) · 14.2 C15 Materials pipeline (`/pmg/design/materials` CRUD + Structural tab) · 14.3 C16 strip demoProjects/Drawings/Inspections/Materials from StructuralDashboard, KPIs off real data | TODO |
 | 15 Remaining backlog | 15.1 F10 birthday/anniversary notification job · 15.2 T3 Copilot checklist visibility · 15.3 PMG IA restructure (tab-strip + sidebar sub-items + project search) | TODO |
 
 Blocked (not scheduled): Finance Invoice OCR (provider+budget), calendar
