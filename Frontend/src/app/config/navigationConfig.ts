@@ -138,6 +138,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: Clock, visible: isHr },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHr },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHr },
+      { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: ShieldCheck, visible: isHr },
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHr },
     ]
   },

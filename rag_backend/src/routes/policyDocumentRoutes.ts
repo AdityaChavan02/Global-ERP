@@ -2,6 +2,8 @@ import { Router } from "express";
 import {
     uploadDocument,
     listDocuments,
+    listAllDocuments,
+    setActive,
     getMyStatus,
     acknowledge,
     getAuditLog,
@@ -19,8 +21,11 @@ router.get("/policy-documents", ...globalMiddlewares, listDocuments);
 router.get("/policy-documents/my-status", ...globalMiddlewares, getMyStatus);
 router.post("/policy-documents/:id/acknowledge", ...globalMiddlewares, acknowledge);
 
-// HR only: publish a new/updated policy, and the full audit trail.
+// HR only: publish a new/updated policy, retire/reactivate, manage list,
+// and the full audit trail.
 router.post("/policy-documents/upload", ...globalMiddlewares, requireHrDepartment, uploadDocumentMiddleware, uploadDocument);
+router.get("/policy-documents/all", ...globalMiddlewares, requireHrDepartment, listAllDocuments);
 router.get("/policy-documents/audit", ...globalMiddlewares, requireHrDepartment, getAuditLog);
+router.patch("/policy-documents/:id/active", ...globalMiddlewares, requireHrDepartment, setActive);
 
 export default router;

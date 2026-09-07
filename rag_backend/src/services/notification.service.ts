@@ -21,6 +21,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     reimbursement_pending: "approvals",
     reimbursement_decided: "system",
     hr_document_assigned: "system",
+    policy_published: "approvals",
     asset_health_reported: "approvals",
     reminder_due: "reminders",
     reminder_snoozed: "reminders",

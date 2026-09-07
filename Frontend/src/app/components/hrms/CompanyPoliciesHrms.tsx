@@ -7,12 +7,17 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { ShieldCheck, FileText, CheckCircle2 } from "lucide-react";
-import { hrmsApi, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
+import { hrmsApi, PolicyDocument, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 
 function fmt(iso: string): string {
   return new Date(iso).toLocaleString();
+}
+
+function fmtDate(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleDateString() : "-";
 }
 
 export default function CompanyPoliciesHrms() {
@@ -21,14 +26,22 @@ export default function CompanyPoliciesHrms() {
 
   const [docs, setDocs] = useState<PolicyDocumentWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
-  const [acknowledgingId, setAcknowledgingId] = useState<string | null>(null);
   const [ackError, setAckError] = useState<string | null>(null);
 
+  // Typed-signature dialog
+  const [signDoc, setSignDoc] = useState<PolicyDocumentWithStatus | null>(null);
+  const [signName, setSignName] = useState("");
+  const [signing, setSigning] = useState(false);
+
   const [uploadTitle, setUploadTitle] = useState("");
+  const [uploadEffectiveDate, setUploadEffectiveDate] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [allDocs, setAllDocs] = useState<PolicyDocument[]>([]);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const [audit, setAudit] = useState<PolicyAcknowledgmentAuditRow[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(true);
@@ -45,36 +58,63 @@ export default function CompanyPoliciesHrms() {
     }
   }
 
-  async function loadAudit() {
+  async function loadManage() {
     if (!hrOrAdmin) return;
     setLoadingAudit(true);
     try {
-      const res = await hrmsApi.getPolicyAcknowledgmentAudit();
-      setAudit(res.data ?? []);
+      const [auditRes, allRes] = await Promise.all([
+        hrmsApi.getPolicyAcknowledgmentAudit(),
+        hrmsApi.listAllPolicyDocuments(),
+      ]);
+      setAudit(auditRes.data ?? []);
+      setAllDocs(allRes.data ?? []);
     } catch {
       setAudit([]);
+      setAllDocs([]);
     } finally {
       setLoadingAudit(false);
     }
   }
 
   useEffect(() => {
-    load();
-    loadAudit();
+    void load();
+    void loadManage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleAcknowledge(id: string) {
-    setAcknowledgingId(id);
+  function openSign(doc: PolicyDocumentWithStatus) {
+    setSignDoc(doc);
+    setSignName(user?.name ?? "");
+    setAckError(null);
+  }
+
+  async function confirmSign() {
+    if (!signDoc || !signName.trim()) return;
+    setSigning(true);
     setAckError(null);
     try {
-      await hrmsApi.acknowledgePolicyDocument(id);
+      await hrmsApi.acknowledgePolicyDocument(signDoc.id, signName.trim());
+      setSignDoc(null);
+      setSignName("");
       await load(true);
-      await loadAudit();
-    } catch (e: any) {
-      setAckError(e?.message ?? "Failed to record acknowledgment.");
+      await loadManage();
+    } catch (e) {
+      setAckError(e instanceof Error ? e.message : "Failed to record acknowledgment.");
     } finally {
-      setAcknowledgingId(null);
+      setSigning(false);
+    }
+  }
+
+  async function handleToggleActive(doc: PolicyDocument) {
+    setTogglingId(doc.id);
+    try {
+      await hrmsApi.setPolicyDocumentActive(doc.id, !doc.isActive);
+      await load(true);
+      await loadManage();
+    } catch {
+      // surfaced by the row staying as-is; keep it quiet
+    } finally {
+      setTogglingId(null);
     }
   }
 
@@ -87,13 +127,14 @@ export default function CompanyPoliciesHrms() {
     setUploadError(null);
     setUploadSuccess(null);
     try {
-      await hrmsApi.uploadPolicyDocument(uploadTitle.trim(), file);
-      setUploadSuccess(`Published "${uploadTitle.trim()}". Employees will see it as a new version to acknowledge.`);
+      await hrmsApi.uploadPolicyDocument(uploadTitle.trim(), file, uploadEffectiveDate || undefined);
+      setUploadSuccess(`Published "${uploadTitle.trim()}". Everyone active has been notified to read and sign it.`);
       setUploadTitle("");
+      setUploadEffectiveDate("");
       await load(true);
-      await loadAudit();
-    } catch (e: any) {
-      setUploadError(e?.message ?? "Failed to upload policy document.");
+      await loadManage();
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "Failed to upload policy document.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -120,9 +161,9 @@ export default function CompanyPoliciesHrms() {
 
         <TabsContent value="policies" className="mt-4 space-y-4">
           <p className="text-body text-muted-foreground max-w-2xl">
-            Every policy below must be read and acknowledged. Acknowledging records a tamper-evident digital signature, tied to the exact document content, timestamp, and your account. This applies to everyone in the organization.
+            Every policy below must be read and acknowledged. Acknowledging records a tamper-evident digital signature, tied to the exact document content, timestamp, your typed name, and your account. This applies to everyone in the organization.
           </p>
-          {ackError && (
+          {ackError && !signDoc && (
             <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{ackError}</div>
           )}
           {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
@@ -139,7 +180,10 @@ export default function CompanyPoliciesHrms() {
                     <FileText size={18} className="text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <div className="font-medium text-foreground">{doc.title}</div>
-                      <div className="text-caption text-muted-foreground mt-0.5">Version {doc.version}</div>
+                      <div className="text-caption text-muted-foreground mt-0.5">
+                        Version {doc.version}
+                        {doc.effectiveDate && ` - effective ${fmtDate(doc.effectiveDate)}`}
+                      </div>
                       {doc.acknowledged && (
                         <div className="text-caption text-good mt-1 flex items-center gap-1">
                           <CheckCircle2 size={12} /> Signed {doc.acknowledgedAt ? fmt(doc.acknowledgedAt) : ""}
@@ -156,8 +200,8 @@ export default function CompanyPoliciesHrms() {
                         Acknowledged
                       </Badge>
                     ) : (
-                      <Button size="sm" disabled={acknowledgingId === doc.id} onClick={() => handleAcknowledge(doc.id)}>
-                        {acknowledgingId === doc.id ? "..." : "I Have Read & Accept"}
+                      <Button size="sm" onClick={() => openSign(doc)}>
+                        Read &amp; Sign
                       </Button>
                     )}
                   </div>
@@ -167,7 +211,7 @@ export default function CompanyPoliciesHrms() {
         </TabsContent>
 
         {hrOrAdmin && (
-          <TabsContent value="manage" className="mt-4">
+          <TabsContent value="manage" className="mt-4 space-y-6">
             <Card className="border-border max-w-2xl">
               <CardContent className="pt-6">
                 <div className="text-overline text-muted-foreground mb-4">Publish a Policy Document</div>
@@ -180,6 +224,10 @@ export default function CompanyPoliciesHrms() {
                     </p>
                   </div>
                   <div>
+                    <Label className="mb-1.5">Effective date (optional)</Label>
+                    <Input type="date" value={uploadEffectiveDate} onChange={(e) => setUploadEffectiveDate(e.target.value)} />
+                  </div>
+                  <div>
                     <Label className="mb-1.5">Document</Label>
                     <Input ref={fileInputRef} type="file" disabled={uploading} onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
                   </div>
@@ -190,6 +238,60 @@ export default function CompanyPoliciesHrms() {
                     <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{uploadSuccess}</div>
                   )}
                   {uploading && <div className="text-body text-muted-foreground">Uploading...</div>}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border">
+              <CardContent className="pt-6">
+                <div className="text-overline text-muted-foreground mb-4">All Policy Documents</div>
+                <div className="overflow-x-auto min-w-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Title</TableHead>
+                        <TableHead>Version</TableHead>
+                        <TableHead>Effective</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Published</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {allDocs.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No policy documents published yet.</TableCell>
+                        </TableRow>
+                      )}
+                      {allDocs.map((d) => (
+                        <TableRow key={d.id} className="hover:bg-muted">
+                          <TableCell className="text-foreground font-medium">
+                            <a href={d.downloadURL} target="_blank" rel="noreferrer" className="hover:underline">{d.title}</a>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">v{d.version}</TableCell>
+                          <TableCell className="text-muted-foreground">{fmtDate(d.effectiveDate)}</TableCell>
+                          <TableCell>
+                            {d.isActive ? (
+                              <Badge variant="outline" className="bg-good-soft text-good border-good/20">Active</Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-muted-foreground">Retired</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{fmtDate(d.createdAt)}</TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={togglingId === d.id}
+                              onClick={() => handleToggleActive(d)}
+                            >
+                              {togglingId === d.id ? "..." : d.isActive ? "Retire" : "Reactivate"}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               </CardContent>
             </Card>
@@ -212,6 +314,7 @@ export default function CompanyPoliciesHrms() {
                         <TableHead>Employee</TableHead>
                         <TableHead>Document</TableHead>
                         <TableHead>Version</TableHead>
+                        <TableHead>Signed As</TableHead>
                         <TableHead>Signed At</TableHead>
                         <TableHead>IP Address</TableHead>
                         <TableHead>Content Hash</TableHead>
@@ -220,12 +323,12 @@ export default function CompanyPoliciesHrms() {
                     <TableBody>
                       {loadingAudit && (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                         </TableRow>
                       )}
                       {!loadingAudit && audit.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No acknowledgments recorded yet.</TableCell>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No acknowledgments recorded yet.</TableCell>
                         </TableRow>
                       )}
                       {!loadingAudit &&
@@ -237,6 +340,7 @@ export default function CompanyPoliciesHrms() {
                             </TableCell>
                             <TableCell className="text-foreground">{a.policyDocument.title}</TableCell>
                             <TableCell className="text-muted-foreground">v{a.policyDocument.version}</TableCell>
+                            <TableCell className="text-muted-foreground">{a.signatureName ?? "-"}</TableCell>
                             <TableCell className="text-muted-foreground">{fmt(a.acknowledgedAt)}</TableCell>
                             <TableCell className="text-muted-foreground font-mono text-caption">{a.ipAddress ?? "-"}</TableCell>
                             <TableCell className="text-muted-foreground font-mono text-caption">{a.contentHashAtAcceptance.slice(0, 12)}...</TableCell>
@@ -250,6 +354,37 @@ export default function CompanyPoliciesHrms() {
           </TabsContent>
         )}
       </Tabs>
+
+      <Dialog open={!!signDoc} onOpenChange={(o) => { if (!o) { setSignDoc(null); setSignName(""); } }}>
+        <DialogContent centered>
+          <DialogHeader>
+            <DialogTitle>Sign: {signDoc?.title}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-body text-muted-foreground">
+              Confirm that you have read version {signDoc?.version} of this policy. Type your full name below to sign. Your name, the exact document content, the time, and your IP address are recorded permanently.
+            </p>
+            {signDoc && (
+              <a href={signDoc.downloadURL} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline font-medium inline-block">
+                Open the document
+              </a>
+            )}
+            <div>
+              <Label className="mb-1.5">Full name</Label>
+              <Input value={signName} onChange={(e) => setSignName(e.target.value)} placeholder="Your full name" autoFocus />
+            </div>
+            {ackError && signDoc && (
+              <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-3 py-2">{ackError}</div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setSignDoc(null); setSignName(""); }} disabled={signing}>Cancel</Button>
+            <Button onClick={confirmSign} disabled={signing || !signName.trim()}>
+              {signing ? "Signing..." : "I have read and I accept"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }
