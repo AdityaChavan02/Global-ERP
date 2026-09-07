@@ -328,7 +328,7 @@ export default function FinanceTravelClaims() {
   const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
   return (
-    <div className="text-foreground min-h-screen flex flex-col">
+    <div className="text-foreground min-h-full flex flex-col">
       <header className="bg-card border-b border-border px-6 py-4 flex items-center justify-between">
         <h1 className="text-page-title text-foreground">Travel Claims Data Entry</h1>
         <div className="flex items-center gap-3">
