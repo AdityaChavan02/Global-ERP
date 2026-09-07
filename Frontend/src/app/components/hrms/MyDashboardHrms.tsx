@@ -54,7 +54,6 @@ const attendanceData = [
   { day: "Fri", hours: 8.2 },
 ];
 
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
 
 export default function MyDashboardHrms() {
   return (

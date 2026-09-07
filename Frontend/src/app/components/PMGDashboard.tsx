@@ -1415,7 +1415,7 @@ const generatePresentation = async () => {
   }, [scrumTasks, selectedScrumProject]);
 
   return (
-    <div className="min-h-screen bg-muted flex flex-col font-sans selection:bg-primary selection:text-primary-foreground">
+    <div className="min-h-full flex flex-col font-sans selection:bg-primary selection:text-primary-foreground">
       {/* ── PMG PROJECT WAR ROOM HEADER ── */}
       <header className="sticky top-0 z-40 bg-card border-b border-border px-6 py-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">

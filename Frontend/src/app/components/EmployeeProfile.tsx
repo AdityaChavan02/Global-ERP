@@ -170,7 +170,7 @@ export default function EmployeeProfile() {
     const canManageEmployee = isHr(getCurrentUser());
     if (loading) {
         return (
-            <div className="min-h-screen bg-muted flex items-center justify-center p-4">
+            <div className="min-h-full flex items-center justify-center p-8">
                 <div className="bg-card rounded-card shadow-raised p-8 max-w-md w-full text-center">
                     <h2 className="text-2xl font-semibold mb-4" style={{ color: "#010073" }}>Loading employee profile</h2>
                     <p className="text-muted-foreground">Fetching master employee data from the backend.</p>
@@ -181,7 +181,7 @@ export default function EmployeeProfile() {
 
     if (error || !employee) {
         return (
-            <div className="min-h-screen bg-muted flex items-center justify-center p-4">
+            <div className="min-h-full flex items-center justify-center p-8">
                 <div className="bg-card rounded-card shadow-raised p-8 max-w-md w-full text-center">
                     <h2 className="text-2xl font-semibold mb-4" style={{ color: "#010073" }}>Employee Not Found</h2>
                     <p className="text-muted-foreground mb-6">{error || "The employee profile you're looking for doesn't exist."}</p>
@@ -200,7 +200,7 @@ export default function EmployeeProfile() {
     }
 
     return (
-        <div className="min-h-screen bg-muted">
+        <div className="min-h-full">
             <div className="shadow-sm" style={{ backgroundColor: "#010073" }}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                     <div className="flex items-center justify-between gap-4">

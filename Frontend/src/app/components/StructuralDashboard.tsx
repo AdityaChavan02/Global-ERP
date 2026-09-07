@@ -563,9 +563,9 @@ export default function StructuralDashboard() {
               <div className="overflow-x-auto min-w-0">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-primary hover:bg-primary">
+                    <TableRow>
                       {["Project ID", "Project Name", "Type", "Location", "Progress", "Priority", "Lead Engineer", "Dates", "Budget"].map((col) => (
-                        <TableHead key={col} className="text-overline text-primary-foreground/70 whitespace-nowrap">{col}</TableHead>
+                        <TableHead key={col} className="whitespace-nowrap">{col}</TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>

@@ -141,7 +141,7 @@ export default function FinanceProjectBilling() {
   const totalNMBudget = filteredEntries.reduce((acc, p) => acc + (p.months?.find(m => m.metric === 'Billing' && m.month === nextMonthStr && !m.isActual)?.amount || 0), 0);
 
   return (
-    <div className="bg-background text-foreground min-h-screen flex flex-col">
+    <div className="text-foreground min-h-full flex flex-col">
       <header className="bg-card border-b border-border px-gutter py-4 flex items-center justify-between">
         <h1 className="text-page-title text-foreground">Project Billing</h1>
         <div className="flex items-center gap-3">
