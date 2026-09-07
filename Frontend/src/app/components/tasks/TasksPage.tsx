@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { List, LayoutGrid, CalendarDays, GanttChartSquare, Plus, Search, SlidersHorizontal, Flag } from "lucide-react";
+import { List, LayoutGrid, CalendarDays, GanttChartSquare, Plus, Search, SlidersHorizontal, Flag, Layers } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Combobox } from "../ui/combobox";
@@ -8,7 +8,16 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { PRIORITY_META, PRIORITY_ORDER } from "./taskMeta";
 import { tasksApi, calendarApi, Task, DirectoryEmployee, CalendarEvent } from "../../services/tasksApi";
 import { projectApi } from "../../services/projectApi";
-import TaskListView from "./TaskListView";
+import TaskListView, { TaskGroupBy } from "./TaskListView";
+
+const GROUP_OPTIONS: { value: TaskGroupBy; label: string }[] = [
+  { value: "status", label: "Status" },
+  { value: "assignee", label: "Assignee" },
+  { value: "priority", label: "Priority" },
+  { value: "project", label: "Project" },
+  { value: "due", label: "Due date" },
+  { value: "none", label: "None" },
+];
 import TaskBoardView from "./TaskBoardView";
 import TaskCalendarView from "./TaskCalendarView";
 import TaskGanttView from "./TaskGanttView";
@@ -28,6 +37,7 @@ export default function TasksPage() {
   const projectId = params.get("project") || undefined;
   const view = (params.get("view") as View) || "list";
   const scope = (params.get("scope") as "mine" | "all") || "all";
+  const groupBy = (params.get("group") as TaskGroupBy) || "status";
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -184,27 +194,52 @@ export default function TasksPage() {
         </div>
       </div>
 
-      {/* view tabs */}
-      <div className="flex items-center gap-1 border-b border-border">
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            onClick={() => setParam("view", v.id)}
-            className={`flex items-center gap-2 px-3 py-2 text-label border-b-2 transition-colors ${
-              view === v.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <v.icon className={`w-4 h-4 ${view === v.id ? "text-primary" : "text-muted-foreground/70"}`} />
-            {v.label}
-          </button>
-        ))}
+      {/* view tabs + list controls */}
+      <div className="flex items-center justify-between gap-2 border-b border-border">
+        <div className="flex items-center gap-1">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              onClick={() => setParam("view", v.id)}
+              className={`flex items-center gap-2 px-3 py-2 text-label border-b-2 transition-colors ${
+                view === v.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <v.icon className={`w-4 h-4 ${view === v.id ? "text-primary" : "text-muted-foreground/70"}`} />
+              {v.label}
+            </button>
+          ))}
+        </div>
+        {view === "list" && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="flex items-center gap-1.5 px-2.5 py-1 mb-1 rounded-field text-caption text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+                <Layers className="w-3.5 h-3.5" />
+                Group: {GROUP_OPTIONS.find((g) => g.value === groupBy)?.label}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-44 p-1">
+              {GROUP_OPTIONS.map((g) => (
+                <button
+                  key={g.value}
+                  onClick={() => setParam("group", g.value === "status" ? null : g.value)}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-field text-caption transition-colors ${
+                    groupBy === g.value ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted text-foreground"
+                  }`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+        )}
       </div>
 
       <div className="mt-5">
         {loading && tasks.length === 0 ? (
           <div className="text-body text-muted-foreground py-12 text-center">Loading tasks...</div>
         ) : view === "list" ? (
-          <TaskListView tasks={shownTasks} directory={directory} projectId={projectId} projects={projects} onOpen={setOpenId} onReload={() => load(true)} />
+          <TaskListView tasks={shownTasks} directory={directory} projectId={projectId} projects={projects} groupBy={groupBy} onOpen={setOpenId} onReload={() => load(true)} />
         ) : view === "board" ? (
           <TaskBoardView tasks={shownTasks} directory={directory} projectId={projectId} onOpen={setOpenId} onReload={() => load(true)} />
         ) : view === "calendar" ? (
