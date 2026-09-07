@@ -18,7 +18,7 @@ D5 employee master = resizable drawer, keep full page by URL.
 | 5 Tasks page + calendar (DONE #48) | 5.1 remove "Add task" btn, move Search/Filter under view tabs · 5.2 comprehensive task filters · 5.3 calendar unscheduled 3-dot menu (reminder/assign/due/open) | TODO |
 | 6 Charts (DONE #49) | 6.1 shared chart theme in ui/chart.tsx · 6.2 fix invisible text HR+Finance+MyWork · 6.3 fix invisible text dept dashboards+rest | TODO |
 | 7 PMG project cards (DONE #50) | 7.1 PmgProjectsView 2 cards/row + smaller badges/text · 7.2 per-dept progress bar colours · 7.3 New Project dialog: drop org code, show auto ID, scope checkboxes | TODO |
-| 8 PMG notif + drill-in (IN PROGRESS) | 8.1 PMG notification fan-out (drawing overdue/blocker/deliverable/project created) · 8.2 Project Overview metric tiles -> related-record sidebar · 8.3 Needs-PMG-attention + Activity rows -> sidebar | TODO |
+| 8 PMG notif + drill-in (DONE #51) | 8.1 PMG notification fan-out (drawing overdue/blocker/deliverable/project created) · 8.2 Project Overview metric tiles -> related-record sidebar · 8.3 Needs-PMG-attention + Activity rows -> sidebar | TODO |
 | 9 PMG scrum + tables | 9.1 Weekly Scrum -> tasks TaskBoardView, remove reminder fn · 9.2 Billing & Collection table -> shared Table · 9.3 Vendor Master Data table -> shared Table | TODO |
 | 10 Employee master | 10.1 EmployeeMasterList -> theme + DataTable · 10.2 EmployeeProfile -> resizable right drawer (keep full page by URL) · 10.3 field->dropdown conversions (dept/designation/manager/status) | TODO |
 | 11 Internal dashboards A | 11.1 dept dashboards (Mech/Elec/Plumb/Struct/Arch) · 11.2 DeliveryHead+HR+MyDashboard · 11.3 AdminDashboard | TODO |
