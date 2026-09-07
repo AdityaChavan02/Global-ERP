@@ -116,8 +116,8 @@ export default function CandidatePortal() {
   if (!candidate) {
     return (
       <div className="min-h-screen bg-muted flex flex-col items-center justify-center p-4">
-        <div className="bg-card border border-border rounded-2xl shadow-xl p-8 max-w-md w-full text-center">
-          <p className="text-red-500 font-semibold mb-2">Invalid Access Link</p>
+        <div className="bg-card border border-border rounded-card shadow-raised p-8 max-w-md w-full text-center">
+          <p className="text-crit font-semibold mb-2">Invalid Access Link</p>
           <p className="text-muted-foreground text-sm">Please make sure the link you followed is correct or contact your HR department.</p>
         </div>
       </div>
@@ -186,12 +186,12 @@ export default function CandidatePortal() {
   const progressPercent = Math.round((completedCount / forms.length) * 100);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-muted to-muted py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-muted py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="bg-card rounded-2xl shadow-sm border border-border p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="bg-card rounded-card shadow-flat border border-border p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full border-2 border-border flex items-center justify-center shrink-0 bg-blue-50/50">
+            <div className="w-16 h-16 rounded-full border-2 border-border flex items-center justify-center shrink-0 bg-primary/5">
               <img src={logo} alt="COMPANY Logo" className="max-w-full max-h-full object-contain p-2" />
             </div>
             <div>
@@ -207,7 +207,7 @@ export default function CandidatePortal() {
         </div>
 
         {/* Progress Card */}
-        <div className="bg-card rounded-2xl shadow-sm border border-border p-6 mb-8">
+        <div className="bg-card rounded-card shadow-flat border border-border p-6 mb-8">
           <div className="flex justify-between items-center mb-4">
             <div>
               <h2 className="text-base font-semibold text-foreground">Your Onboarding Checklist</h2>
@@ -233,20 +233,20 @@ export default function CandidatePortal() {
           {forms.map((form) => (
             <div
               key={form.id}
-              className={`bg-card rounded-2xl shadow-sm border p-6 flex flex-col justify-between transition-all hover:shadow-md ${form.submitted ? "border-green-100 bg-green-50/10" : "border-border"}`}
+              className={`bg-card rounded-card shadow-flat border p-6 flex flex-col justify-between transition-all hover:shadow-raised ${form.submitted ? "border-good/25 bg-good-soft/30" : "border-border"}`}
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="p-3 bg-muted rounded-xl">
+                  <div className="p-3 bg-muted rounded-card">
                     {form.icon}
                   </div>
                   {form.submitted ? (
-                    <span className="flex items-center gap-1 text-xs font-semibold text-green-600 bg-green-50 px-2.5 py-1 rounded-full">
+                    <span className="flex items-center gap-1 text-xs font-semibold text-good bg-good-soft px-2.5 py-1 rounded-pill">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Submitted
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground/70 bg-muted px-2.5 py-1 rounded-full">
+                    <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground/70 bg-muted px-2.5 py-1 rounded-pill">
                       <Circle className="w-3.5 h-3.5" />
                       Pending
                     </span>
@@ -260,7 +260,7 @@ export default function CandidatePortal() {
               {form.isDisabled ? (
                 <button
                   disabled
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors bg-muted text-muted-foreground cursor-not-allowed border border-border"
+                  className="w-full py-2.5 px-4 rounded-button text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors bg-muted text-muted-foreground cursor-not-allowed border border-border"
                 >
                   Approved (Locked)
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -268,8 +268,8 @@ export default function CandidatePortal() {
               ) : form.isModal ? (
                 <button
                   onClick={form.action}
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${form.submitted
-                    ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200"
+                  className={`w-full py-2.5 px-4 rounded-button text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${form.submitted
+                    ? "bg-good-soft hover:bg-good-soft text-good border border-good/25"
                     : "bg-primary hover:bg-primary/90 text-primary-foreground"
                     }`}
                 >
@@ -280,7 +280,7 @@ export default function CandidatePortal() {
                 <Link
                   to={form.link!}
                   target="_blank"
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors text-center ${form.submitted ? "bg-green-50 hover:bg-green-100 text-green-700 border border-green-200" : "bg-primary hover:bg-primary/90 text-primary-foreground"}`}
+                  className={`w-full py-2.5 px-4 rounded-button text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors text-center ${form.submitted ? "bg-good-soft hover:bg-good-soft text-good border border-good/25" : "bg-primary hover:bg-primary/90 text-primary-foreground"}`}
                 >
                   {form.submitted ? "Edit Submission" : "Start Form"}
                   <ArrowRight className="w-3.5 h-3.5" />

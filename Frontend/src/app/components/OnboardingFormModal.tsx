@@ -243,12 +243,12 @@ const buildStoredForm = async (form: FormState): Promise<StoredOnboardingForm> =
 // ─── Shared styles ────────────────────────────────────────────────────────────
 
 const inputClass =
-  'w-full px-3.5 py-2.5 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-sm bg-muted/50 hover:bg-card focus:bg-card text-foreground shadow-sm transition-all duration-200 placeholder:text-muted-foreground';
+  'w-full px-3.5 py-2.5 border border-border rounded-field focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/90 text-sm bg-muted/50 hover:bg-card focus:bg-card text-foreground shadow-sm transition-all duration-200 placeholder:text-muted-foreground';
 const labelClass = 'block text-sm font-medium text-foreground mb-1.5';
 const sectionHeadClass =
-  'text-sm font-semibold text-white px-4 py-2.5 rounded-xl mb-5 tracking-wide shadow-md bg-gradient-to-r from-primary to-primary/80';
+  'text-sm font-semibold text-primary-foreground px-4 py-2.5 rounded-field mb-5 tracking-wide shadow-md bg-primary';
 const tableInputClass =
-  'w-full px-3 py-2 border border-transparent hover:border-border focus:border-primary/90 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm bg-transparent focus:bg-card transition-all duration-200 placeholder:text-muted-foreground';
+  'w-full px-3 py-2 border border-transparent hover:border-border focus:border-primary/90 rounded-field focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm bg-transparent focus:bg-card transition-all duration-200 placeholder:text-muted-foreground';
 
 // ─── Field wrapper ────────────────────────────────────────────────────────────
 
@@ -352,7 +352,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nationality"><input type="text" className={inputClass} value={form.nationality} onChange={(e) => setForm((prev) => ({ ...prev, nationality: e.target.value }))} placeholder="e.g. Indian" /></Field>
             {showEmployeeNumber && (
-              <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-primary bg-blue-50/50'} value={form.employeeNumber} onChange={(e) => setForm((prev) => ({ ...prev, employeeNumber: e.target.value }))} placeholder="EMP-XXXX" /></Field>
+              <Field label="Employee Number (Admin Only)"><input type="text" className={inputClass + ' border-primary bg-primary/5'} value={form.employeeNumber} onChange={(e) => setForm((prev) => ({ ...prev, employeeNumber: e.target.value }))} placeholder="EMP-XXXX" /></Field>
             )}
             <Field label="Reporting Manager"><input type="text" className={inputClass} value={form.reportingManager} onChange={(e) => setForm((prev) => ({ ...prev, reportingManager: e.target.value }))} /></Field>
             <Field label="Department"><input type="text" className={inputClass} value={form.department} onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value }))} /></Field>
@@ -414,7 +414,7 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
       {/* Family Particulars */}
       <div>
         <div className={sectionHeadClass}>Family Particulars</div>
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-field border border-border">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-muted border-b border-border">
@@ -466,7 +466,7 @@ function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
         <div className={sectionHeadClass}>
           Educational Qualifications <span className="font-normal normal-case">(most recent first)</span>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-field border border-border">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-muted border-b border-border">
@@ -493,7 +493,7 @@ function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
       {/* Training */}
       <div>
         <div className={sectionHeadClass}>Relevant Training</div>
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-field border border-border">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-muted border-b border-border">
@@ -520,7 +520,7 @@ function Page2({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
       {/* Employment */}
       <div>
         <div className={sectionHeadClass}>Employment History</div>
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-field border border-border">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-muted border-b border-border">
@@ -572,7 +572,7 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
       {/* Languages */}
       <div>
         <div className={sectionHeadClass}>Languages Known</div>
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-field border border-border">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted border-b border-border">
@@ -660,7 +660,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
           <Field label="Hobbies & Interests">
             <textarea className={inputClass + ' resize-none'} rows={2} value={form.hobbies} onChange={(e) => setForm({ ...form, hobbies: e.target.value })} />
           </Field>
-          <div className="border border-border rounded-xl p-4 space-y-4">
+          <div className="border border-border rounded-field p-4 space-y-4">
             <RadioGroup label="Are you convicted for any crime?" field="crimeConvicted" />
             {form.crimeConvicted === 'Yes' && (
               <Field label="If yes, please give details"><textarea className={inputClass + ' resize-none'} rows={2} value={form.crimeDetails} onChange={(e) => setForm({ ...form, crimeDetails: e.target.value })} /></Field>
@@ -686,7 +686,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
         <div className={sectionHeadClass}>
           References <span className="font-normal normal-case">(other than relatives)</span>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-field border border-border">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-muted border-b border-border">
@@ -711,7 +711,7 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
       </div>
 
       {/* Declaration */}
-      <div className="border border-border rounded-xl p-4 bg-muted">
+      <div className="border border-border rounded-field p-4 bg-muted">
         <p className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide">Declaration</p>
         <p className="text-xs text-muted-foreground leading-relaxed mb-4">
           I hereby solemnly declare that the information furnished above is true and if found incorrect, even after appointment, my services may be terminated without prior notice, as breach of trust.
@@ -828,7 +828,7 @@ export default function OnboardingFormModal({
       onClick={handleClose}
     >
       <div
-        className="bg-card shadow-2xl w-full h-full flex flex-col"
+        className="bg-card shadow-overlay w-full h-full flex flex-col"
         style={{ maxWidth: '1200px', maxHeight: '100vh' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -840,7 +840,7 @@ export default function OnboardingFormModal({
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">Employee Information Form</p>
           </div>
-          <button onClick={handleClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors">
+          <button onClick={handleClose} className="w-8 h-8 flex items-center justify-center rounded-button hover:bg-muted text-muted-foreground transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -885,12 +885,12 @@ export default function OnboardingFormModal({
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 py-6">
           {submitted ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: '#0dc74b' }}>
+              <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4 bg-brand-2">
                 <Check className="w-8 h-8 text-primary-foreground" />
               </div>
               <h3 className="text-xl font-semibold text-foreground mb-2">{successTitle}</h3>
               <p className="text-sm text-muted-foreground max-w-sm">{successDescription}</p>
-              <button onClick={handleClose} className="mt-6 px-6 py-2.5 rounded-lg text-sm font-medium text-primary-foreground" style={{ backgroundColor: '#010073' }}>
+              <button onClick={handleClose} className="mt-6 px-6 py-2.5 rounded-button text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
                 Close
               </button>
             </div>
@@ -907,16 +907,16 @@ export default function OnboardingFormModal({
         {/* Footer */}
         {!submitted && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-border flex-shrink-0">
-            <button type="button" onClick={goPrev} disabled={step === 0} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+            <button type="button" onClick={goPrev} disabled={step === 0} className="flex items-center gap-2 px-4 py-2 rounded-button text-sm font-medium border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
               <ChevronLeft className="w-4 h-4" /> Previous
             </button>
             <span className="text-xs text-muted-foreground/70">Page {step + 1} of {STEPS.length}</span>
             {step < STEPS.length - 1 ? (
-              <button type="button" onClick={goNext} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-primary-foreground hover:opacity-90" style={{ backgroundColor: '#010073' }}>
+              <button type="button" onClick={goNext} className="flex items-center gap-2 px-4 py-2 rounded-button text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 transition-colors">
                 Next <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
-              <button type="button" onClick={handleSubmit} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium text-primary-foreground hover:opacity-90" style={{ backgroundColor: isEditing ? "#010073" : "#0dc74b" }}>
+              <button type="button" onClick={handleSubmit} className={`flex items-center gap-2 px-5 py-2 rounded-button text-sm font-medium text-primary-foreground transition-colors ${isEditing ? "bg-primary hover:bg-primary/90" : "bg-brand-2 hover:bg-brand-2/90"}`}>
                 <Check className="w-4 h-4" /> {submitLabel}
               </button>
             )}

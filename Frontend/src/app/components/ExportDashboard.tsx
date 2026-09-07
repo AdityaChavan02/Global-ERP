@@ -1545,8 +1545,8 @@ function CreateInquiryModal({
                     </div>
 
                     <div className="flex gap-4 pt-4 pb-2">
-                        <button type="submit" className="flex-1 rounded bg-primary px-4 py-2 font-bold text-primary-foreground hover:bg-primary/90">Create {"&"} Send Inquiry</button>
-                        <button type="button" onClick={onClose} className="flex-1 rounded bg-muted-foreground px-4 py-2 font-bold text-foreground hover:bg-secondary">Cancel</button>
+                        <button type="submit" className="flex-1 rounded-button bg-primary px-4 py-2 font-bold text-primary-foreground hover:bg-primary/90 transition-colors">Create {"&"} Send Inquiry</button>
+                        <button type="button" onClick={onClose} className="flex-1 rounded-button bg-muted border border-border px-4 py-2 font-bold text-foreground hover:bg-secondary transition-colors">Cancel</button>
                     </div>
                 </form>
             </div>
