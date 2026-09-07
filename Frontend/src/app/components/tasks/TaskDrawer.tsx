@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X, Flag, Paperclip } from "lucide-react";
+import { Plus, Trash2, Check, MessageSquare, Play, Square, Clock, X, Flag, Paperclip, Send } from "lucide-react";
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -226,7 +226,7 @@ export default function TaskDrawer({
             onChange={(e) => setTitle(e.target.value)}
             onBlur={commitTitle}
             onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-            className="text-page-title font-bold border-transparent px-0 focus-visible:border-border h-auto py-1"
+            className="text-page-title font-bold border-transparent bg-transparent px-0 focus-visible:border-border h-auto py-1"
           />
 
           {/* property grid */}
@@ -460,7 +460,7 @@ export default function TaskDrawer({
                   onChange={(e) => setNewItem(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addChecklist()}
                   placeholder="Add checklist item..."
-                  className="h-7 border-transparent px-0 focus-visible:border-border text-body"
+                  className="h-7 border-transparent bg-transparent px-0 focus-visible:border-border text-body"
                 />
               </div>
             </div>
@@ -521,15 +521,26 @@ export default function TaskDrawer({
               </div>
             ))}
           </div>
-          <div className="p-3 border-t border-border flex items-start gap-2 shrink-0">
-            <div className="flex-1 relative">
-              <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a comment..." rows={2} className="text-body pr-10" />
-              <button className="absolute bottom-2 right-2 p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground rounded-md transition-colors" title="Attach file">
-                <Paperclip className="w-4 h-4" />
-                <input type="file" multiple hidden />
-              </button>
+          <div className="p-3 border-t border-border shrink-0">
+            <div className="rounded-field border border-border bg-input-background overflow-hidden transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
+              <Textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") postComment(); }}
+                placeholder="Write a comment..."
+                rows={2}
+                className="border-0 bg-transparent shadow-none resize-none text-body focus-visible:ring-0"
+              />
+              <div className="flex items-center justify-between px-2 py-1.5 border-t border-border/60">
+                <label className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer" title="Attach file">
+                  <Paperclip className="w-4 h-4" />
+                  <input type="file" multiple hidden />
+                </label>
+                <Button size="sm" onClick={postComment} disabled={!comment.trim()}>
+                  <Send className="w-3.5 h-3.5" /> Send
+                </Button>
+              </div>
             </div>
-            <Button size="sm" onClick={postComment} disabled={!comment.trim()}>Send</Button>
           </div>
         </aside>
       )}
