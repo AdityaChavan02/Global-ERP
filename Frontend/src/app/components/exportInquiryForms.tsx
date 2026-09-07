@@ -60,7 +60,7 @@ export const ExportInquiryForms: React.FC = () => {
     return (
       <div className="flex items-center justify-center min-h-screen bg-muted">
         <div className="bg-card rounded-lg shadow-lg p-8 text-center max-w-md">
-          <div className="text-red-500 text-5xl mb-4">⚠</div>
+          <div className="text-crit text-5xl mb-4">⚠</div>
           <h1 className="text-2xl font-bold text-foreground mb-2">Error</h1>
           <p className="text-muted-foreground mb-6">{error}</p>
           <button

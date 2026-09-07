@@ -51,6 +51,9 @@
   --radius-card: var(--radius);                   /* 12px  */
   --radius-lg: calc(var(--radius) + 0.25rem);     /* 16px  */
   --radius-pill: 999px;
+  /* Buttons sit a step tighter than inputs/cards - a crisper, less
+     pill-like CTA. Used by ui/button.tsx and the bespoke form buttons. */
+  --radius-button: 0.375rem;                      /* 6px */
 
   /* --- Elevation: quantised. flat | raised | overlay | inset.
      Surfaces are all pure white now, so a card separates from the near-white
@@ -154,6 +157,7 @@
   --radius-field: var(--radius-field);
   --radius-card: var(--radius-card);
   --radius-pill: var(--radius-pill);
+  --radius-button: var(--radius-button);
 
   --shadow-glass: var(--shadow-glass);
   --shadow-flat: var(--shadow-flat);

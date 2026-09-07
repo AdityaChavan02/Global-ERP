@@ -46,11 +46,11 @@ export const ExportInquiryForm: React.FC = () => {
     return (
       <div className="flex items-center justify-center min-h-screen bg-muted">
         <div className="bg-card rounded-lg shadow p-8 text-center max-w-md">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Error</h1>
+          <h1 className="text-2xl font-bold text-crit mb-4">Error</h1>
           <p className="text-foreground mb-6">{error}</p>
           <button
             onClick={() => navigate("/")}
-            className="bg-blue-900 hover:bg-blue-800 text-primary-foreground font-bold py-2 px-6 rounded"
+            className="bg-primary hover:bg-primary text-primary-foreground font-bold py-2 px-6 rounded"
           >
             Go Home
           </button>

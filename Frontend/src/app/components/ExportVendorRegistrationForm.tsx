@@ -17,15 +17,15 @@ interface VendorRegistrationFormProps {
 }
 
 const inputCls =
-    "w-full rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/70 focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15";
+    "w-full rounded-field border border-border bg-card px-3.5 py-2.5 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/70 focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15";
 const labelCls = "block text-caption font-bold text-muted-foreground mb-1.5 uppercase tracking-wide";
-const sectionCls = "overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_18px_45px_rgba(15,23,42,0.06)]";
+const sectionCls = "overflow-hidden rounded-card border border-border/80 bg-card shadow-[0_18px_45px_rgba(15,23,42,0.06)]";
 const tableInputCls = "w-full rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground shadow-sm focus:border-primary/90 focus:outline-none focus:ring-1 focus:ring-primary/25";
 
 const SectionHeader = ({ letter, title }: { letter: string; title: string }) => (
-    <div className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-border bg-muted px-5 py-4">
+    <div className="mb-5 flex items-center justify-between gap-4 rounded-card border border-border bg-muted px-5 py-4">
         <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-sm">
+            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-field bg-primary text-xs font-bold text-primary-foreground shadow-sm">
                 {letter}
             </span>
             <span className="text-sm font-bold uppercase tracking-widest text-foreground">{title}</span>
@@ -399,9 +399,9 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
     if (submitted) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-muted px-6 py-10">
-                <div className="w-full max-w-2xl rounded-2xl border border-emerald-100 bg-card p-8 shadow-[0_20px_60px_rgba(15,23,42,0.10)]">
+                <div className="w-full max-w-2xl rounded-card border border-good/20 bg-card p-8 shadow-[0_20px_60px_rgba(15,23,42,0.10)]">
                     <div className="flex items-start gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-good-soft text-good">
                             <CheckCircle2 className="h-6 w-6" />
                         </div>
                         <div>
@@ -427,9 +427,9 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         />
                         <h1 className="text-base font-bold tracking-wide text-primary-foreground">Vendor Onboarding Portal</h1>
                     </div>
-                    <div className="hidden md:flex items-center gap-2 text-xs text-blue-200">
+                    <div className="hidden md:flex items-center gap-2 text-xs text-primary-foreground/70">
                         <span className="rounded-full border border-card/15 bg-card/10 px-3 py-1.5 font-semibold">Vendor Registration Form</span>
-                        <span className="text-blue-400">·</span>
+                        <span className="text-primary-foreground/50">·</span>
                         <span>Export Module</span>
                     </div>
                 </div>
@@ -454,8 +454,8 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     onClick={() => scrollToSection(sectionId)}
                                     className={`flex-shrink-0 rounded-full border px-3 py-1 text-caption font-semibold tracking-wide transition-colors ${
                                         isActive 
-                                            ? "border-emerald-500 bg-emerald-600 text-primary-foreground shadow-sm" 
-                                            : "border-card/10 bg-card/5 text-blue-200 hover:bg-card/10"
+                                            ? "border-good bg-brand-2 text-primary-foreground shadow-sm" 
+                                            : "border-card/10 bg-card/5 text-primary-foreground/70 hover:bg-card/10"
                                     }`}
                                 >
                                     {s}
@@ -471,17 +471,17 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                 <form id="vendor-registration-form" onSubmit={handleSubmit} className="mx-auto max-w-[1120px] space-y-8 px-6 py-8">
                     
                     {adminRemarks && (
-                        <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4 shadow-sm mb-6 flex items-start gap-3">
-                            <AlertCircle className="w-6 h-6 text-yellow-600 flex-shrink-0 mt-0.5" />
+                        <div className="rounded-card border border-warn/40 bg-warn-soft p-4 shadow-sm mb-6 flex items-start gap-3">
+                            <AlertCircle className="w-6 h-6 text-warn flex-shrink-0 mt-0.5" />
                             <div>
-                                <h3 className="font-bold text-yellow-800 text-sm mb-1">Revision Requested</h3>
-                                <p className="text-sm text-yellow-700">{adminRemarks}</p>
+                                <h3 className="font-bold text-warn text-sm mb-1">Revision Requested</h3>
+                                <p className="text-sm text-warn">{adminRemarks}</p>
                             </div>
                         </div>
                     )}
 
                     {/* ══════ A - COMPANY PROFILE ══════ */}
-                    <section id="section-A" className={`${sectionCls} ${highlightedSections.includes("A") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
+                    <section id="section-A" className={`${sectionCls} ${highlightedSections.includes("A") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="A" title="Company Profile" />
                         </div>
@@ -513,7 +513,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                     <select
                                         value={companyProfile.mobileCountryCode}
                                         onChange={(e) => setCP("mobileCountryCode", e.target.value)}
-                                        className="rounded-lg border border-border bg-card px-2 py-2.5 text-sm text-foreground shadow-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15 min-w-[110px]"
+                                        className="rounded-field border border-border bg-card px-2 py-2.5 text-sm text-foreground shadow-sm focus:border-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/15 min-w-[110px]"
                                     >
                                         {countryCodes.map(({ code, flag, label }) => (
                                             <option key={code} value={code}>{flag} {code} ({label})</option>
@@ -585,15 +585,15 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             <div className="md:col-span-2 border-t border-border pt-5 mt-2">
                                 <div className="flex items-center justify-between mb-3">
                                     <label className={labelCls} style={{ marginBottom: 0 }}>GST Details (State-wise)</label>
-                                    <button type="button" onClick={() => setCP("gstDetails", [...(companyProfile.gstDetails || []), { state: "", gstin: "" }])} className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-caption font-bold text-primary-foreground shadow-sm transition-colors hover:bg-emerald-700">
+                                    <button type="button" onClick={() => setCP("gstDetails", [...(companyProfile.gstDetails || []), { state: "", gstin: "" }])} className="flex items-center gap-1.5 rounded-field bg-brand-2 px-3 py-1.5 text-caption font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand-2/90">
                                         <Plus className="w-3.5 h-3.5" /> Add GSTIN
                                     </button>
                                 </div>
                                 <div className="space-y-3">
                                     {(companyProfile.gstDetails || [{ state: "", gstin: "" }]).map((gst: any, idx: number) => (
-                                        <div key={idx} className="relative grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-border bg-muted p-4">
+                                        <div key={idx} className="relative grid grid-cols-1 md:grid-cols-2 gap-4 rounded-card border border-border bg-muted p-4">
                                             {(companyProfile.gstDetails?.length > 1) && (
-                                                <button type="button" onClick={() => { const newGst = [...companyProfile.gstDetails]; newGst.splice(idx, 1); setCP("gstDetails", newGst); }} className="absolute right-2 top-2 text-red-400 hover:text-red-500 bg-card p-1 rounded-md shadow-sm border border-border">
+                                                <button type="button" onClick={() => { const newGst = [...companyProfile.gstDetails]; newGst.splice(idx, 1); setCP("gstDetails", newGst); }} className="absolute right-2 top-2 text-crit hover:text-crit bg-card p-1 rounded-md shadow-sm border border-border">
                                                     <Trash2 className="w-3.5 h-3.5" />
                                                 </button>
                                             )}
@@ -613,7 +613,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ B - BANK DETAILS ══════ */}
-                    <section id="section-B" className={`${sectionCls} ${highlightedSections.includes("B") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
+                    <section id="section-B" className={`${sectionCls} ${highlightedSections.includes("B") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="B" title="Bank Details" />
                         </div>
@@ -641,7 +641,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ C - SERVICE CAPABILITIES ══════ */}
-                    <section id="section-C" className={`${sectionCls} ${highlightedSections.includes("C") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
+                    <section id="section-C" className={`${sectionCls} ${highlightedSections.includes("C") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-0">
                             <SectionHeader letter="C" title="Service Capabilities" />
                         </div>
@@ -650,7 +650,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                 <label className={labelCls}>Mode of Export / Logistics</label>
                                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                                     {logisticsModes.map((mode) => (
-                                        <label key={mode} className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/90/30 hover:bg-card">
+                                        <label key={mode} className="flex items-center gap-2 rounded-field border border-border bg-muted px-3 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/30 hover:bg-card">
                                             <input
                                                 type="checkbox"
                                                 checked={serviceCapabilities.logisticsModes.includes(mode)}
@@ -692,12 +692,12 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ D - EXPERIENCE DETAILS ══════ */}
-                    <section id="section-D" className={`${sectionCls} ${highlightedSections.includes("D") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
+                    <section id="section-D" className={`${sectionCls} ${highlightedSections.includes("D") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="D" title="Experience Details (if you have any experience in project)" />
                         </div>
                         <div className="px-6 pb-6 overflow-x-auto">
-                            <table className="w-full overflow-hidden rounded-xl border border-border text-sm">
+                            <table className="w-full overflow-hidden rounded-card border border-border text-sm">
                                 <thead>
                                     <tr className="bg-primary">
                                         <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-xs whitespace-nowrap" style={{ minWidth: "170px" }}>Field</th>
@@ -741,12 +741,12 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ E - FINANCIAL DETAILS ══════ */}
-                    <section id="section-E" className={`${sectionCls} ${highlightedSections.includes("E") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
+                    <section id="section-E" className={`${sectionCls} ${highlightedSections.includes("E") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="E" title="Financial Details" />
                         </div>
                         <div className="px-6 pb-6 overflow-x-auto">
-                            <table className="w-full overflow-hidden rounded-xl border border-border text-sm">
+                            <table className="w-full overflow-hidden rounded-card border border-border text-sm">
                                 <thead>
                                     <tr className="bg-primary">
                                         <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-xs" style={{ minWidth: "200px" }}>Field</th>
@@ -799,13 +799,13 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                                 {fin.caCertified === "Yes" && (
                                                     <div className="mt-2 text-caption">
                                                         {fin.caProof ? (
-                                                            <div className="flex items-center justify-between bg-emerald-50 text-emerald-700 px-2 py-1 rounded border border-emerald-100">
+                                                            <div className="flex items-center justify-between bg-good-soft text-good px-2 py-1 rounded border border-good/20">
                                                                 <span className="truncate max-w-[80px]" title={fin.caProof as string}>{fin.caProof}</span>
-                                                                <button type="button" onClick={() => { const u = [...financial]; u[fi].caProof = ""; setFinancial(u); }} className="text-red-500 hover:text-red-600"><Trash2 className="w-3 h-3" /></button>
+                                                                <button type="button" onClick={() => { const u = [...financial]; u[fi].caProof = ""; setFinancial(u); }} className="text-crit hover:text-crit"><Trash2 className="w-3 h-3" /></button>
                                                             </div>
                                                         ) : (
                                                             <div>
-                                                                <label className="flex items-center justify-center gap-1 w-full bg-blue-50 text-blue-700 px-2 py-1 rounded border border-blue-100 cursor-pointer hover:bg-blue-100 transition-colors">
+                                                                <label className="flex items-center justify-center gap-1 w-full bg-primary/5 text-primary px-2 py-1 rounded border border-primary/15 cursor-pointer hover:bg-primary/10 transition-colors">
                                                                     {uploadingFinancialProof[fi] ? "Uploading..." : <><Upload className="w-3 h-3"/> Upload Proof</>}
                                                                     <input 
                                                                         type="file" 
@@ -842,7 +842,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ F - KEY PERSONNEL ══════ */}
-                    <section id="section-F" className={`${sectionCls} ${highlightedSections.includes("F") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
+                    <section id="section-F" className={`${sectionCls} ${highlightedSections.includes("F") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="F" title="Key Personnel" />
                         </div>
@@ -851,13 +851,13 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                 {personnel.map((p, idx) => (
                                     <div
                                         key={idx}
-                                        className="relative grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted p-4 shadow-sm md:grid-cols-4"
+                                        className="relative grid grid-cols-1 gap-3 rounded-card border border-border bg-muted p-4 shadow-sm md:grid-cols-4"
                                     >
                                         {personnel.length > 1 && (
                                             <button
                                                 type="button"
                                                 onClick={() => setPersonnel(personnel.filter((_, i) => i !== idx))}
-                                                className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg text-red-400 transition-colors hover:bg-red-50"
+                                                className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-field text-crit transition-colors hover:bg-crit-soft"
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </button>
@@ -894,7 +894,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                             { designation: "", qualification: "", experience: "" },
                                         ])
                                     }
-                                    className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm transition-colors hover:bg-emerald-700"
+                                    className="flex items-center gap-1.5 rounded-field bg-brand-2 px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand-2/90"
                                 >
                                     <Plus className="w-3.5 h-3.5" /> Add Personnel
                                 </button>
@@ -903,7 +903,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     </section>
 
                     {/* ══════ G - COMPLIANCE & DECLARATION ══════ */}
-                    <section id="section-G" className={`${sectionCls} ${highlightedSections.includes("G") ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`} style={{ scrollMarginTop: '180px' }}>
+                    <section id="section-G" className={`${sectionCls} ${highlightedSections.includes("G") ? "ring-2 ring-warn border-warn" : ""}`} style={{ scrollMarginTop: '180px' }}>
                         <div className="p-6 pb-4">
                             <SectionHeader letter="G" title="Compliance & Declaration" />
                             <p className="text-xs text-muted-foreground -mt-2 mb-4">
@@ -911,7 +911,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             </p>
                         </div>
                         <div className="px-6 pb-6">
-                            <div className="overflow-hidden rounded-xl border border-border shadow-sm">
+                            <div className="overflow-hidden rounded-card border border-border shadow-sm">
                                 {/* Table header */}
                                 <div
                                     className="grid bg-primary px-4 py-3 text-caption font-bold uppercase tracking-widest text-primary-foreground"
@@ -952,7 +952,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                                             type="button"
                                                             onClick={() => triggerFileInput(item)}
                                                             disabled={uploadingFiles[item]}
-                                                            className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-caption font-bold text-muted-foreground transition-colors hover:border-border disabled:opacity-50"
+                                                            className="flex items-center gap-1.5 rounded-field border border-border bg-card px-3 py-1.5 text-caption font-bold text-muted-foreground transition-colors hover:border-border disabled:opacity-50"
                                                         >
                                                             {uploadingFiles[item] ? (
                                                                 <RefreshCw className="w-3 h-3 animate-spin" />
@@ -970,7 +970,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                                                         type="button"
                                                         onClick={() => triggerFileInput(item)}
                                                         disabled={uploadingFiles[item]}
-                                                        className="flex items-center gap-1.5 rounded-lg border border-primary bg-card px-4 py-1.5 text-caption font-bold text-primary transition-colors hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-50"
+                                                        className="flex items-center gap-1.5 rounded-field border border-primary bg-card px-4 py-1.5 text-caption font-bold text-primary transition-colors hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-50"
                                                     >
                                                         {uploadingFiles[item] ? (
                                                             <RefreshCw className="w-3 h-3 animate-spin" />
@@ -1009,13 +1009,13 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
             <footer className="sticky bottom-0 z-40 border-t border-border bg-card/95 shadow-[0_-12px_35px_rgba(15,23,42,0.10)] backdrop-blur">
                 <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-6 py-4">
                     <p className="hidden text-xs font-medium text-muted-foreground md:block">
-                        All fields marked <span className="text-red-500 font-semibold">*</span> are mandatory. Uploaded documents must be in PDF, JPG, or PNG format.
+                        All fields marked <span className="text-crit font-semibold">*</span> are mandatory. Uploaded documents must be in PDF, JPG, or PNG format.
                     </p>
                     <div className="flex items-center gap-3 ml-auto">
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="rounded-lg border border-border px-6 py-2.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/90 hover:text-primary/90"
+                            className="rounded-field border border-border px-6 py-2.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/90 hover:text-primary/90"
                         >
                             Cancel
                         </button>
@@ -1023,7 +1023,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             type="submit"
                             form="vendor-registration-form"
                             disabled={submitting || Object.values(uploadingFiles).some(Boolean) || Object.values(uploadingFinancialProof).some(Boolean)}
-                            className="rounded-lg bg-primary px-8 py-2.5 text-sm font-bold text-primary-foreground shadow-[0_10px_25px_rgba(1,0,115,0.20)] transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-field bg-primary px-8 py-2.5 text-sm font-bold text-primary-foreground shadow-[0_10px_25px_rgba(1,0,115,0.20)] transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {submitting ? "Submitting..." : "Submit Registration"}
                         </button>
