@@ -168,12 +168,12 @@ export default function MasterVendorsTable({
         <div className="overflow-x-auto min-w-0">
           <Table className="text-caption">
             <TableHeader>
-              <TableRow className="bg-primary hover:bg-primary">
+              <TableRow>
                 {["Vendor ID", "Vendor Name", "Vendor Category", "GST Number", "Contact Person", "Contact Details"].map((col) => (
-                  <TableHead key={col} className="text-overline text-primary-foreground/70 whitespace-nowrap">{col}</TableHead>
+                  <TableHead key={col} className="whitespace-nowrap">{col}</TableHead>
                 ))}
                 {renderActions && (
-                  <TableHead className="text-overline text-primary-foreground/70 whitespace-nowrap text-right">Actions</TableHead>
+                  <TableHead className="whitespace-nowrap text-right">Actions</TableHead>
                 )}
               </TableRow>
             </TableHeader>
