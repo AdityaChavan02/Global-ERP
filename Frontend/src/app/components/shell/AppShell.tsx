@@ -18,11 +18,15 @@ export default function AppShell() {
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <TopNavbar copilotOpen={copilotOpen} onToggleCopilot={() => setCopilotOpen((v) => !v)} />
           <div className="flex-1 min-h-0 flex overflow-hidden bg-background">
-            <main
-              style={{ boxShadow: "var(--shadow-inset)" }}
-              className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-background"
-            >
-              <div key={location.pathname} className="route-enter h-full min-w-0 w-full">
+            {/* The main area is the #fdfdfd ground; the page renders inside a
+                single white, bordered container held 3px off the navbar and
+                sidebar. Everything a page draws (cards, tables, panels) sits
+                inside this container. */}
+            <main className="flex-1 min-w-0 overflow-hidden bg-background p-[3px]">
+              <div
+                key={location.pathname}
+                className="route-enter h-full min-w-0 w-full overflow-y-auto overflow-x-hidden bg-card border border-border rounded-lg"
+              >
                 <Outlet />
               </div>
             </main>
