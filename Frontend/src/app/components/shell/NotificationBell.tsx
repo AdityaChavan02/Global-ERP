@@ -149,7 +149,7 @@ export default function NotificationBell() {
         <PopoverContent
           align="end"
           sideOffset={8}
-          className="w-80 p-0 gap-0 flex flex-col rounded-card shadow-overlay"
+          className="w-[420px] max-w-[calc(100vw-1.5rem)] p-0 gap-0 flex flex-col rounded-card shadow-overlay"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h2 className="text-section text-foreground">Notifications</h2>
@@ -180,7 +180,7 @@ export default function NotificationBell() {
             })}
           </div>
 
-          <div className="flex-1 overflow-y-auto max-h-[35vh]">
+          <div className="flex-1 overflow-y-auto max-h-[68vh]">
             {loading && <p className="px-4 py-8 text-caption text-muted-foreground text-center">Loading.</p>}
             {!loading && shown.length === 0 && (
               <p className="px-4 py-10 text-caption text-muted-foreground text-center">

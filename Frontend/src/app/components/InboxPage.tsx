@@ -127,9 +127,9 @@ export default function InboxPage() {
 
   return (
     <PageContainer title="Inbox">
-      <div className="grid grid-cols-[300px_1fr] rounded-card border border-border shadow-flat bg-card overflow-hidden h-[75vh] min-h-[520px]">
+      <div className="grid grid-cols-[280px_1fr] rounded-card border border-border bg-card overflow-hidden h-[70vh] min-h-[520px] min-w-0 max-w-full">
         {/* Left: categorised list */}
-        <div className="flex flex-col min-h-0 border-r border-border">
+        <div className="flex flex-col min-h-0 min-w-0 border-r border-border">
           <div className="flex gap-1 px-3 py-2.5 border-b border-border overflow-x-auto shrink-0">
             {TABS.map((t) => {
               const n = t.key === "all" ? Object.values(counts).reduce((a, b) => a + (b ?? 0), 0) : (counts[t.key as InboxCategory] ?? 0);
@@ -183,7 +183,7 @@ export default function InboxPage() {
         </div>
 
         {/* Right: detail + inline actions */}
-        <div className="flex flex-col min-h-0">
+        <div className="flex flex-col min-h-0 min-w-0">
           {!selected ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <InboxIcon className="w-8 h-8" />
@@ -191,19 +191,19 @@ export default function InboxPage() {
             </div>
           ) : (
             <>
-              <div className="px-6 py-4 border-b border-border shrink-0">
-                <div className="flex items-center gap-2">
+              <div className="px-6 py-4 border-b border-border shrink-0 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant={inboxCategoryOf(selected) === "issues" ? "critical" : "secondary"}>
                     {TABS.find((t) => t.key === inboxCategoryOf(selected))?.label ?? selected.category}
                   </Badge>
                   <span className="text-caption text-muted-foreground">{fmtDateTime(selected.createdAt)}</span>
                 </div>
-                <h2 className="text-page-title text-foreground mt-2">{selected.title}</h2>
+                <h2 className="text-page-title text-foreground mt-2 break-words">{selected.title}</h2>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
-                <p className="text-body text-foreground whitespace-pre-wrap">{selected.body}</p>
+                <p className="text-body text-foreground whitespace-pre-wrap break-words">{selected.body}</p>
               </div>
-              <div className="flex items-center gap-2 px-6 py-3.5 border-t border-border shrink-0">
+              <div className="flex flex-wrap items-center gap-2 px-6 py-3.5 border-t border-border shrink-0">
                 {selected.quickDecidable && (
                   <>
                     <button
