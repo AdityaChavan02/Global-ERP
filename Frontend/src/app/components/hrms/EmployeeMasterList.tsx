@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Download, Wallet, Edit } from "lucide-react";
 import { Input } from "../ui/input";
@@ -7,6 +7,7 @@ import { Card, CardContent } from "../ui/card";
 import { DataTable, type DataTableColumn } from "../ui/data-table";
 import type { RowAction } from "../ui/row-actions";
 import PageContainer from "../shell/PageContainer";
+import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 import { deleteEmployee, updateEmployee, type EmployeeData } from "../../services/adminApi";
 
@@ -16,6 +17,18 @@ const STATUS_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
   EXITED: "secondary",
 };
 
+const STATUS_OPTS = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "ON_LEAVE", label: "On leave" },
+  { value: "EXITED", label: "Exited" },
+];
+const EMP_TYPE_OPTS = [
+  { value: "PERMANENT", label: "Permanent" },
+  { value: "PROBATION", label: "Probation" },
+  { value: "INTERN", label: "Intern" },
+  { value: "CONTRACT", label: "Contract" },
+];
+
 export default function EmployeeMasterList() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<HrmsEmployee[]>([]);
@@ -24,6 +37,20 @@ export default function EmployeeMasterList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [openEmpNo, setOpenEmpNo] = useState<string | null>(null);
+
+  const directory = useMemo(
+    () => Object.fromEntries(employees.map((e) => [e.EMPNO, e.name])),
+    [employees],
+  );
+  const deptOptions = useMemo(
+    () => [...new Set(employees.map((e) => e.department).filter(Boolean))].sort().map((d) => ({ value: d as string, label: d as string })),
+    [employees],
+  );
+  const managerOptions = useMemo(
+    () => employees.map((e) => ({ value: e.EMPNO, label: `${e.name} (${e.EMPNO})` })),
+    [employees],
+  );
 
   useEffect(() => {
     const timeout = setTimeout(async () => {
@@ -75,14 +102,32 @@ export default function EmployeeMasterList() {
       cellClassName: "text-muted-foreground",
       editable: { type: "text", placeholder: "Designation" },
     },
-    { key: "department", header: "Department", cellClassName: "text-muted-foreground" },
-    { key: "employmentType", header: "Employment Type", cellClassName: "text-muted-foreground" },
+    {
+      key: "department",
+      header: "Department",
+      cellClassName: "text-muted-foreground",
+      editable: { type: "combobox", options: deptOptions, allowCreate: true },
+    },
+    {
+      key: "reportingManagerId",
+      header: "Reporting Manager",
+      cellClassName: "text-muted-foreground",
+      render: (emp) => (emp.reportingManagerId ? (directory[emp.reportingManagerId] ?? emp.reportingManagerId) : <span className="text-muted-foreground/50">-</span>),
+      editable: { type: "combobox", options: managerOptions },
+    },
+    {
+      key: "employmentType",
+      header: "Employment Type",
+      cellClassName: "text-muted-foreground",
+      editable: { type: "combobox", options: EMP_TYPE_OPTS },
+    },
     {
       key: "status",
       header: "Status",
       render: (emp) => (
         <Badge variant={STATUS_VARIANT[emp.status || "ACTIVE"] ?? "secondary"}>{emp.status || "ACTIVE"}</Badge>
       ),
+      editable: { type: "combobox", options: STATUS_OPTS },
     },
     {
       key: "dateOfJoining",
@@ -144,6 +189,7 @@ export default function EmployeeMasterList() {
             loading={loading}
             emptyMessage="No employees found."
             onCellCommit={handleCellCommit}
+            onRowClick={(emp) => setOpenEmpNo(emp.EMPNO)}
             getRowActions={getRowActions}
           />
 
@@ -154,6 +200,7 @@ export default function EmployeeMasterList() {
           )}
         </CardContent>
       </Card>
+      <EmployeeProfileDrawer empNo={openEmpNo} onClose={() => setOpenEmpNo(null)} directory={directory} />
     </PageContainer>
   );
 }
