@@ -4,6 +4,7 @@ import { authMiddleware, AuthRequest } from '../middleware/authMiddleware';
 import { requireAuth, loadEmployeeContext, HrmsRequest } from '../middleware/rbac';
 import { attachRlsDb } from '../middleware/rlsContext';
 import { NotificationService } from '../services/notification.service';
+import { AuditService } from '../services/audit.service';
 
 const router = Router();
 
@@ -237,6 +238,13 @@ router.post('/projects', async (req: Request, res: Response) => {
       include: { departmentScopes: { select: { department: true, subDisciplines: true } } },
     });
 
+    await AuditService.logAction({
+      action: 'Created PMG Project',
+      moduleName: 'PMG.Projects',
+      recordId: newProjectId,
+      newValue: { projectId: newProjectId, projectName: projectName.trim(), createdBy },
+    });
+
     await notifyPmg({
       type: 'pmg_project_created',
       title: `New PMG project: ${newProjectId} ${projectName.trim()}`,
@@ -382,6 +390,15 @@ router.patch('/projects/:projectId/scope', async (req: Request, res: Response) =
       where: { projectId },
       select: { department: true, subDisciplines: true },
     });
+
+    await AuditService.logAction({
+      action: 'Updated PMG Project Scope',
+      moduleName: 'PMG.Projects',
+      recordId: projectId,
+      previousValue: { scope: existing.map((r) => r.department) },
+      newValue: { scope: scope.map((r) => r.department) },
+    });
+
     return res.json({ success: true, scope });
   } catch (error: any) {
     console.error('[PMG Routes] Error updating project scope:', error);

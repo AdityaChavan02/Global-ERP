@@ -26,6 +26,7 @@ import {
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 import HolidayCalendarWidget from "./HolidayCalendarWidget";
+import ReminderButton from "../reminders/ReminderButton";
 
 function getMyEmpno(): string | null {
   try {
@@ -636,9 +637,16 @@ export default function LeaveHrms() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">{item.stage}</TableCell>
                       <TableCell className="text-right">
-                        <Button size="sm" variant="outline" onClick={() => openReview(item)}>
-                          Review
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <ReminderButton
+                            entityType={item.entityType === "LEAVE_APPLICATION" ? "LeaveApplication" : "CompOffCredit"}
+                            entityId={item.entityType === "LEAVE_APPLICATION" ? item.leaveApplication.id : item.compOffCredit.id}
+                            title={`Decide: ${item.applicantName}`}
+                          />
+                          <Button size="sm" variant="outline" onClick={() => openReview(item)}>
+                            Review
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
