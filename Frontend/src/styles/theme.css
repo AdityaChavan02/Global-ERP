@@ -6,7 +6,7 @@
   /* Light palette, tuned for legibility: a soft grey canvas so white cards
      and inputs separate cleanly, borders that are actually visible, and a
      secondary text colour that clears WCAG AA on every surface. */
-  --background: #fdfdfd;
+  --background: #eef0f3;
   --foreground: #0f1521;
   --card: #ffffff;
   --card-foreground: #0f1521;

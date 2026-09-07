@@ -22,7 +22,7 @@ export default function AppShell() {
                 single white, bordered container held 3px off the navbar and
                 sidebar. Everything a page draws (cards, tables, panels) sits
                 inside this container. */}
-            <main className="flex-1 min-w-0 overflow-hidden bg-background p-[3px]">
+            <main className="flex-1 min-w-0 overflow-hidden bg-background p-[5px]">
               <div
                 key={location.pathname}
                 className="route-enter h-full min-w-0 w-full overflow-y-auto overflow-x-hidden bg-card border border-border rounded-lg"
