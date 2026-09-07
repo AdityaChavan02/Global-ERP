@@ -1625,6 +1625,172 @@ router.delete('/deliverables/:id/revisions/:revId', async (req: Request, res: Re
   }
 });
 
+// ─────────────────────────────────────────────────────────────────────────
+// Design Department - QA/QC inspection log + materials procurement pipeline
+// (pmg_design_inspections / pmg_design_materials). RLS already scopes every
+// read and write to the caller's design department (and Mechanical band);
+// PMG / admin / delivery read across any project they can see, and
+// Procurement may additionally read materials. These were the June-era
+// StructuralDashboard "Inspections" and "Materials" tabs, restored onto real
+// tables so the routes stay thin and run on req.db like the rest of the file.
+// ─────────────────────────────────────────────────────────────────────────
+
+const INSPECTION_RESULTS = ['Pass', 'Fail', 'Conditional'];
+const MATERIAL_STATUSES = ['Delivered', 'In Transit', 'Ordered', 'Pending'];
+
+/** GET /api/pmg/design/inspections?projectId=1007&department=Structural */
+router.get('/design/inspections', async (req: Request, res: Response) => {
+  try {
+    const { projectId, department } = req.query as Record<string, string | undefined>;
+    const where: any = {};
+    if (projectId) where.projectId = projectId;
+    if (department) where.department = department;
+    const rows = await req.db!.pmgDesignInspection.findMany({ where, orderBy: { inspectedOn: 'desc' } });
+    return res.json({ success: true, inspections: rows });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching design inspections:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** POST /api/pmg/design/inspections */
+router.post('/design/inspections', async (req: Request, res: Response) => {
+  try {
+    const { projectId, department, subDiscipline, drawingId, inspectionType, result, inspector, inspectedOn, notes } = req.body;
+    if (!projectId || !department || !inspectionType || !result || !inspector || !inspectedOn) {
+      return res.status(400).json({ success: false, error: 'projectId, department, inspectionType, result, inspector and inspectedOn are required' });
+    }
+    if (!INSPECTION_RESULTS.includes(result)) {
+      return res.status(400).json({ success: false, error: `result must be one of ${INSPECTION_RESULTS.join(', ')}` });
+    }
+    const createdBy = (req as AuthRequest).user?.employee_id ?? null;
+    const row = await req.db!.pmgDesignInspection.create({
+      data: {
+        projectId, department,
+        subDiscipline: subDiscipline ?? null,
+        drawingId: drawingId ?? null,
+        inspectionType, result, inspector, inspectedOn,
+        notes: notes ?? null,
+        createdBy,
+      },
+    });
+    return res.status(201).json({ success: true, inspection: row });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating design inspection:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** PATCH /api/pmg/design/inspections/:id */
+router.patch('/design/inspections/:id', async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const data: any = {};
+    for (const f of ['subDiscipline', 'drawingId', 'inspectionType', 'result', 'inspector', 'inspectedOn', 'notes'] as const) {
+      if (f in req.body) data[f] = req.body[f];
+    }
+    if (data.result !== undefined && !INSPECTION_RESULTS.includes(data.result)) {
+      return res.status(400).json({ success: false, error: `result must be one of ${INSPECTION_RESULTS.join(', ')}` });
+    }
+    const row = await req.db!.pmgDesignInspection.update({ where: { id }, data });
+    return res.json({ success: true, inspection: row });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating design inspection:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** DELETE /api/pmg/design/inspections/:id */
+router.delete('/design/inspections/:id', async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await req.db!.pmgDesignInspection.delete({ where: { id } });
+    return res.json({ success: true, message: `Inspection ${id} deleted` });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting design inspection:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** GET /api/pmg/design/materials?projectId=1007&department=Structural */
+router.get('/design/materials', async (req: Request, res: Response) => {
+  try {
+    const { projectId, department } = req.query as Record<string, string | undefined>;
+    const where: any = {};
+    if (projectId) where.projectId = projectId;
+    if (department) where.department = department;
+    const rows = await req.db!.pmgDesignMaterial.findMany({ where, orderBy: { created_at: 'desc' } });
+    return res.json({ success: true, materials: rows });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error fetching design materials:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** POST /api/pmg/design/materials */
+router.post('/design/materials', async (req: Request, res: Response) => {
+  try {
+    const { projectId, department, subDiscipline, materialName, grade, quantity, unit, supplier, vendorId, deliveryDate, status } = req.body;
+    if (!projectId || !department || !materialName) {
+      return res.status(400).json({ success: false, error: 'projectId, department and materialName are required' });
+    }
+    if (status !== undefined && !MATERIAL_STATUSES.includes(status)) {
+      return res.status(400).json({ success: false, error: `status must be one of ${MATERIAL_STATUSES.join(', ')}` });
+    }
+    const createdBy = (req as AuthRequest).user?.employee_id ?? null;
+    const row = await req.db!.pmgDesignMaterial.create({
+      data: {
+        projectId, department,
+        subDiscipline: subDiscipline ?? null,
+        materialName,
+        grade: grade ?? null,
+        quantity: quantity ?? null,
+        unit: unit ?? null,
+        supplier: supplier ?? null,
+        vendorId: vendorId ?? null,
+        deliveryDate: deliveryDate ?? null,
+        status: status ?? 'Pending',
+        createdBy,
+      },
+    });
+    return res.status(201).json({ success: true, material: row });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error creating design material:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** PATCH /api/pmg/design/materials/:id */
+router.patch('/design/materials/:id', async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const data: any = {};
+    for (const f of ['subDiscipline', 'materialName', 'grade', 'quantity', 'unit', 'supplier', 'vendorId', 'deliveryDate', 'status'] as const) {
+      if (f in req.body) data[f] = req.body[f];
+    }
+    if (data.status !== undefined && !MATERIAL_STATUSES.includes(data.status)) {
+      return res.status(400).json({ success: false, error: `status must be one of ${MATERIAL_STATUSES.join(', ')}` });
+    }
+    const row = await req.db!.pmgDesignMaterial.update({ where: { id }, data });
+    return res.json({ success: true, material: row });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error updating design material:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/** DELETE /api/pmg/design/materials/:id */
+router.delete('/design/materials/:id', async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await req.db!.pmgDesignMaterial.delete({ where: { id } });
+    return res.json({ success: true, message: `Material ${id} deleted` });
+  } catch (error: any) {
+    console.error('[PMG Routes] Error deleting design material:', error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 export default router;
 
 

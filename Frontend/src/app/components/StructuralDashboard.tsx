@@ -2,6 +2,8 @@ import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useEffect, useMemo } from "react";
 import DepartmentDeliverablesSchedule from "./DepartmentDeliverablesSchedule";
 import DepartmentScrumBoard from "./DepartmentScrumBoard";
+import { DesignInspectionsPanel, DesignMaterialsPanel } from "./design/DesignQaPanels";
+import { useDesignQaCounts } from "./design/useDesignQaCounts";
 import {
   Building2,
   Search,
@@ -34,86 +36,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLe
 import { ResponsiveContainer, BarChart, Bar, PieChart, Pie, AreaChart, Area, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-interface StructuralProject {
-  id: string;
-  projectName: string;
-  location: string;
-  type: string;
-  status: "Active" | "On Hold" | "Completed" | "Review";
-  progress: number;
-  startDate: string;
-  endDate: string;
-  engineer: string;
-  budget: string;
-  priority: "High" | "Medium" | "Low";
-}
-
-interface DrawingRecord {
-  id: string;
-  drawingNo: string;
-  title: string;
-  revision: string;
-  type: string;
-  status: "Approved" | "Under Review" | "Superseded" | "Draft";
-  uploadedBy: string;
-  date: string;
-}
-
-interface InspectionLog {
-  id: string;
-  projectName: string;
-  inspectionType: string;
-  result: "Pass" | "Fail" | "Conditional";
-  inspector: string;
-  date: string;
-  notes: string;
-}
-
-interface MaterialItem {
-  id: string;
-  materialName: string;
-  grade: string;
-  quantity: string;
-  unit: string;
-  supplier: string;
-  deliveryDate: string;
-  status: "Delivered" | "In Transit" | "Ordered" | "Pending";
-}
-
-// ─── Demo Data ────────────────────────────────────────────────────────────────
-const demoProjects: StructuralProject[] = [
-  { id: "SP001", projectName: "Global-ERP Tower Block-A Foundation", location: "Mumbai", type: "Foundation", status: "Active", progress: 72, startDate: "2025-11-01", endDate: "2026-09-30", engineer: "Arjun Mehta", budget: "₹4.2 Cr", priority: "High" },
-  { id: "SP002", projectName: "Industrial Warehouse Steel Frame", location: "Pune", type: "Steel Frame", status: "Active", progress: 48, startDate: "2026-01-15", endDate: "2026-12-31", engineer: "Priya Sharma", budget: "₹2.8 Cr", priority: "High" },
-  { id: "SP003", projectName: "Flyover Deck Widening - NH48", location: "Bengaluru", type: "Bridge", status: "Review", progress: 91, startDate: "2025-06-01", endDate: "2026-07-15", engineer: "Suresh Nair", budget: "₹7.1 Cr", priority: "High" },
-  { id: "SP004", projectName: "Residential Complex RCC Frame", location: "Hyderabad", type: "RCC Frame", status: "Active", progress: 33, startDate: "2026-03-01", endDate: "2027-02-28", engineer: "Kavita Rao", budget: "₹3.5 Cr", priority: "Medium" },
-  { id: "SP005", projectName: "Retaining Wall & Slope Stability", location: "Chennai", type: "Geotechnical", status: "Completed", progress: 100, startDate: "2025-04-01", endDate: "2026-01-31", engineer: "Deepak Singh", budget: "₹1.2 Cr", priority: "Low" },
-  { id: "SP006", projectName: "Metro Station Roof Truss", location: "Delhi", type: "Roof Truss", status: "On Hold", progress: 20, startDate: "2026-05-01", endDate: "2027-01-31", engineer: "Rahul Verma", budget: "₹5.6 Cr", priority: "Medium" },
-];
-
-const demoDrawings: DrawingRecord[] = [
-  { id: "DWG001", drawingNo: "STR-FDN-001-R3", title: "Foundation Plan - Block A", revision: "R3", type: "Foundation", status: "Approved", uploadedBy: "Arjun Mehta", date: "2026-05-12" },
-  { id: "DWG002", drawingNo: "STR-FRM-002-R1", title: "Steel Frame Elevation - Warehouse", revision: "R1", type: "Frame", status: "Under Review", uploadedBy: "Priya Sharma", date: "2026-06-01" },
-  { id: "DWG003", drawingNo: "STR-BRG-003-R2", title: "Flyover Deck Section Details", revision: "R2", type: "Bridge", status: "Approved", uploadedBy: "Suresh Nair", date: "2026-04-22" },
-  { id: "DWG004", drawingNo: "STR-RCC-004-R0", title: "RCC Beam Layout - Floor 3", revision: "R0", type: "RCC", status: "Draft", uploadedBy: "Kavita Rao", date: "2026-06-17" },
-  { id: "DWG005", drawingNo: "STR-RET-005-R4", title: "Retaining Wall Section A-A", revision: "R4", type: "Retaining", status: "Approved", uploadedBy: "Deepak Singh", date: "2026-01-10" },
-  { id: "DWG006", drawingNo: "STR-TRS-006-R0", title: "Metro Roof Truss Isometric", revision: "R0", type: "Truss", status: "Draft", uploadedBy: "Rahul Verma", date: "2026-06-18" },
-];
-
-const demoInspections: InspectionLog[] = [
-  { id: "INS001", projectName: "Global-ERP Tower Block-A Foundation", inspectionType: "Concrete Pour", result: "Pass", inspector: "QC Team Alpha", date: "2026-06-10", notes: "M40 concrete, cube strength 48 MPa - satisfactory." },
-  { id: "INS002", projectName: "Industrial Warehouse Steel Frame", inspectionType: "Weld Quality", result: "Conditional", inspector: "QC Team Beta", date: "2026-06-14", notes: "Minor undercut on column flange - rectification required within 7 days." },
-  { id: "INS003", projectName: "Flyover Deck Widening", inspectionType: "Pre-stress Check", result: "Pass", inspector: "Third Party Agency", date: "2026-06-08", notes: "All tendons tensioned to 80% UTS - compliant." },
-  { id: "INS004", projectName: "Residential Complex RCC Frame", inspectionType: "Reinforcement Check", result: "Fail", inspector: "QC Team Alpha", date: "2026-06-16", notes: "Cover to main bars non-conforming - rework ordered." },
-  { id: "INS005", projectName: "Metro Station Roof Truss", inspectionType: "Shop Drawing Review", result: "Pass", inspector: "Senior Engineer", date: "2026-06-05", notes: "Drawings approved with minor comments addressed." },
-];
-
-const demoMaterials: MaterialItem[] = [
-  { id: "MAT001", materialName: "TMT Fe500D Bars", grade: "Fe500D", quantity: "120", unit: "MT", supplier: "SAIL Steel", deliveryDate: "2026-06-22", status: "In Transit" },
-  { id: "MAT002", materialName: "Structural Steel IS 2062", grade: "E350", quantity: "85", unit: "MT", supplier: "Tata Steel", deliveryDate: "2026-06-25", status: "Ordered" },
-  { id: "MAT003", materialName: "Ready Mix Concrete M40", grade: "M40", quantity: "450", unit: "cum", supplier: "ACC RMC", deliveryDate: "2026-06-20", status: "Delivered" },
-  { id: "MAT004", materialName: "Anchor Bolts M24×600", grade: "Gr 8.8", quantity: "320", unit: "Nos", supplier: "Fasteners India", deliveryDate: "2026-07-01", status: "Pending" },
-  { id: "MAT005", materialName: "H-Beam 250×250×9×14", grade: "IS 12778", quantity: "42", unit: "MT", supplier: "JSPL", deliveryDate: "2026-06-28", status: "Ordered" },
-];
+// Real projects/deliverables come from the PMG API; QA/QC inspections and the
+// materials pipeline come from /api/pmg/design/* (see DesignQaPanels).
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 type BadgeVariant = "success" | "warning" | "critical" | "secondary" | "default";
@@ -185,8 +109,8 @@ const getMonThuWeekRange = (d = new Date()) => {
 };
 
 export default function StructuralDashboard() {
-  const [activeMainTab, setActiveMainTab] = useState<'overview' | 'deliverables' | 'scrum'>('overview');
-  const [activeTab, setActiveTab] = useState<Tab>("projects");
+  const [activeMainTab, setActiveMainTab] = useState<'overview' | 'deliverables' | 'scrum' | 'inspections' | 'materials'>('overview');
+  const qaCounts = useDesignQaCounts("Structural");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [structDeliverables, setStructDeliverables] = useState<any[]>([]);
@@ -323,9 +247,11 @@ export default function StructuralDashboard() {
 
   // Derived counts
   const activeProjects = realProjects.filter((p) => p.status === "Active").length;
-  const pendingInspections = demoInspections.filter((i) => i.result === "Conditional" || i.result === "Fail").length;
-  const approvedDrawings = demoDrawings.filter((d) => d.status === "Approved").length;
-  const inTransitMaterials = demoMaterials.filter((m) => m.status === "In Transit" || m.status === "Ordered").length;
+  const approvedDrawings = structDeliverables.filter((d) => d.status === "Approved").length;
+  const projectRefs = useMemo(
+    () => pmgProjects.map((p) => ({ projectId: p.projectId, projectName: p.projectName })),
+    [pmgProjects],
+  );
 
   // ── Filtered projects ──
   const filteredProjects = useMemo(() => {
@@ -336,50 +262,6 @@ export default function StructuralDashboard() {
       return matchSearch && matchStatus;
     });
   }, [realProjects, search, statusFilter]);
-
-  // ── Filtered drawings ──
-  const filteredDrawings = useMemo(() => {
-    const q = search.toLowerCase();
-    return demoDrawings.filter((d) => {
-      const matchSearch = !q || d.drawingNo.toLowerCase().includes(q) || d.title.toLowerCase().includes(q);
-      const matchStatus = statusFilter === "All" || d.status === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [search, statusFilter]);
-
-  // ── Filtered inspections ──
-  const filteredInspections = useMemo(() => {
-    const q = search.toLowerCase();
-    return demoInspections.filter((i) => {
-      const matchSearch = !q || i.projectName.toLowerCase().includes(q) || i.inspectionType.toLowerCase().includes(q);
-      const matchStatus = statusFilter === "All" || i.result === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [search, statusFilter]);
-
-  // ── Filtered materials ──
-  const filteredMaterials = useMemo(() => {
-    const q = search.toLowerCase();
-    return demoMaterials.filter((m) => {
-      const matchSearch = !q || m.materialName.toLowerCase().includes(q) || m.supplier.toLowerCase().includes(q);
-      const matchStatus = statusFilter === "All" || m.status === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [search, statusFilter]);
-
-  const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
-    { key: "projects", label: "Projects", icon: <Layers className="w-3.5 h-3.5" /> },
-    { key: "drawings", label: "Drawing Register", icon: <FileText className="w-3.5 h-3.5" /> },
-    { key: "inspections", label: "Inspections", icon: <ClipboardList className="w-3.5 h-3.5" /> },
-    { key: "materials", label: "Materials", icon: <Wrench className="w-3.5 h-3.5" /> },
-  ];
-
-  const statusOptions: Record<Tab, string[]> = {
-    projects: ["Active", "On Hold", "Completed", "Review"],
-    drawings: ["Approved", "Under Review", "Draft", "Superseded"],
-    inspections: ["Pass", "Fail", "Conditional"],
-    materials: ["Delivered", "In Transit", "Ordered", "Pending"],
-  };
 
   return (
     <div className="selection:bg-primary selection:text-primary-foreground">
@@ -403,20 +285,20 @@ export default function StructuralDashboard() {
               icon={<CheckCircle2 className="w-5 h-5 text-good" />}
               label="Approved Drawings"
               value={approvedDrawings}
-              sub={`of ${demoDrawings.length} total drawings`}
+              sub={`of ${structDeliverables.length} total deliverables`}
               color="bg-good-soft"
             />
             <StatCard
               icon={<AlertTriangle className="w-5 h-5 text-warn" />}
               label="Pending Actions"
-              value={pendingInspections}
-              sub="Inspection follow-ups required"
+              value={qaCounts.pendingInspections}
+              sub="Failed or conditional inspections"
               color="bg-warn-soft"
             />
             <StatCard
               icon={<Activity className="w-5 h-5 text-primary" />}
               label="Materials in Pipeline"
-              value={inTransitMaterials}
+              value={qaCounts.pipelineMaterials}
               sub="Orders & transit combined"
               color="bg-primary/10"
             />
@@ -428,6 +310,8 @@ export default function StructuralDashboard() {
               { key: 'overview', label: 'Overview', icon: <Building2 className="w-4 h-4" /> },
               { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
               { key: 'scrum', label: 'Weekly Scrum', icon: <Kanban className="w-4 h-4" /> },
+              { key: 'inspections', label: 'Inspections', icon: <ClipboardList className="w-4 h-4" /> },
+              { key: 'materials', label: 'Materials', icon: <Wrench className="w-4 h-4" /> },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -772,6 +656,14 @@ export default function StructuralDashboard() {
 
           {activeMainTab === 'scrum' && (
             <DepartmentScrumBoard department="Structural" themeColor="blue" />
+          )}
+
+          {activeMainTab === 'inspections' && (
+            <DesignInspectionsPanel department="Structural" projects={projectRefs} />
+          )}
+
+          {activeMainTab === 'materials' && (
+            <DesignMaterialsPanel department="Structural" projects={projectRefs} />
           )}
 
           {/* ── Bottom Row: Site Activity + Team ── */}
