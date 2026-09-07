@@ -275,7 +275,7 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
               {slice === "checklist" && <ChecklistForm value={sliceData} onChange={setSliceData} />}
               {slice === "handover" && <HandoverForm value={sliceData} onChange={setSliceData} />}
               {slice === "noDues" && <NoDuesForm value={sliceData} onChange={setSliceData} />}
-              {slice === "settlement" && <SettlementForm value={sliceData} onChange={setSliceData} />}
+              {slice === "settlement" && <SettlementForm value={sliceData} onChange={setSliceData} empNo={loaded.empNo} />}
               {slice === "exitInterview" && <ExitInterviewForm value={sliceData} onChange={setSliceData} />}
             </div>
 
@@ -547,14 +547,34 @@ function NoDuesForm({ value, onChange }: { value: unknown; onChange: (v: unknown
 }
 
 /* ── settlement ───────────────────────────────────────────────────────────── */
-function SettlementForm({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
+function SettlementForm({ value, onChange, empNo }: { value: unknown; onChange: (v: unknown) => void; empNo: string }) {
   const data = asObj(value);
   const lines = (data.lines ?? {}) as Record<string, Row>;
   const clearance = (data.deptClearance ?? {}) as Record<string, Row>;
+  const [suggesting, setSuggesting] = useState(false);
   const setLine = (k: string, amount: string) => onChange({ ...data, lines: { ...lines, [k]: { amount } } });
   const setField = (k: string, v: string) => onChange({ ...data, [k]: v });
   const setClearance = (d: string, p: Partial<Row>) =>
     onChange({ ...data, deptClearance: { ...clearance, [d]: { ...(clearance[d] ?? {}), ...p } } });
+
+  const autoFill = async () => {
+    setSuggesting(true);
+    try {
+      const r = await exitApi.settlementSuggestion(empNo);
+      if (!r.success || !r.data) {
+        notify.error(r.message || "Could not compute the figures.");
+        return;
+      }
+      const merged = { ...lines };
+      for (const [k, v] of Object.entries(r.data.lines)) merged[k] = { amount: String(v) };
+      onChange({ ...data, lines: merged, suggestionBasis: r.data.basis });
+      notify.success("Filled from salary, attendance and leave records. Review before saving.");
+    } catch {
+      notify.error("Could not reach the server.");
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   const totalA = SETTLEMENT_EARNINGS.reduce((n, l) => n + toNum(lines[l]?.amount), 0);
   const totalB = SETTLEMENT_DEDUCTIONS.reduce((n, l) => n + toNum(lines[l]?.amount), 0);
@@ -573,8 +593,22 @@ function SettlementForm({ value, onChange }: { value: unknown; onChange: (v: unk
     </div>
   );
 
+  const basis = Array.isArray(data.suggestionBasis) ? (data.suggestionBasis as string[]) : [];
+
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" variant="secondary" onClick={autoFill} disabled={suggesting}>
+          {suggesting ? "Computing." : "Auto-fill from records"}
+        </Button>
+        <span className="text-caption text-muted-foreground">Pulls salary payable, leave encashment and gratuity from the salary structure, attendance and leave balance.</span>
+      </div>
+      {basis.length > 0 && (
+        <ul className="text-caption text-muted-foreground list-disc pl-5 space-y-0.5">
+          {basis.map((b, i) => <li key={i}>{b}</li>)}
+        </ul>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label className="text-caption">Date of resignation</Label>

@@ -37,4 +37,8 @@ export const exitApi = {
       `/exit/case/${encodeURIComponent(empNo)}/interview-token`,
       { method: "POST", body: JSON.stringify(email ? { email } : {}) },
     ),
+  settlementSuggestion: (empNo: string) =>
+    request<{ success: boolean; data?: { lines: Record<string, number>; basis: string[] }; message?: string }>(
+      `/exit/case/${encodeURIComponent(empNo)}/settlement-suggestion`,
+    ),
 };

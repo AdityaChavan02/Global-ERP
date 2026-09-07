@@ -61,6 +61,7 @@ import ReimbursementHrms from "./components/hrms/ReimbursementHrms";
 import EmployeeEditPage from "./components/hrms/EmployeeEditPage";
 import MyDashboardHrms from "./components/hrms/MyDashboardHrms";
 import ExitProcessPage from "./components/hrms/ExitProcessPage";
+import ExitOverviewPage from "./components/hrms/ExitOverviewPage";
 import AgreementsHrms from "./components/hrms/AgreementsHrms";
 import OfferAcceptPage from "./components/hiring/OfferAcceptPage";
 import AgreementSignPage from "./components/hiring/AgreementSignPage";
@@ -101,6 +102,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/my-salary", Component: MySalaryStructure },
       { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
+      { path: "/hrms/exit", Component: ExitOverviewPage },
       { path: "/hrms/exit/checklist", element: <ExitProcessPage slice="checklist" /> },
       { path: "/hrms/exit/handover", element: <ExitProcessPage slice="handover" /> },
       { path: "/hrms/exit/no-dues", element: <ExitProcessPage slice="noDues" /> },

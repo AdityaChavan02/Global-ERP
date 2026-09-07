@@ -13,6 +13,7 @@ import {
     getExitCase,
     upsertExitCase,
     createExitInterviewToken,
+    getSettlementSuggestionController,
 } from "../controllers/exitController";
 
 const router = express.Router();
@@ -30,6 +31,7 @@ router.get("/exit/feedback/:empNo", authMiddleware, requireAuth, requireHrDepart
 // Exit Case (umbrella: checklist / handover / no-dues / settlement / interview)
 router.get("/exit/cases", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getAllExitCases);
 router.get("/exit/case/:empNo", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getExitCase);
+router.get("/exit/case/:empNo/settlement-suggestion", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, getSettlementSuggestionController);
 router.put("/exit/case/:empNo", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, upsertExitCase);
 router.post("/exit/case/:empNo/interview-token", authMiddleware, requireAuth, requireHrDepartment, attachRlsDb, createExitInterviewToken);
 

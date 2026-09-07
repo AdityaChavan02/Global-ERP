@@ -146,6 +146,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-exit-group",
     label: "Separation",
     items: [
+      { id: "hr-exit-overview", label: "Exit Overview", path: "/hrms/exit", icon: LayoutDashboard, visible: isHr },
       { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: ClipboardList, visible: isHr },
       { id: "hr-exit-interview", label: "Exit Interview", path: "/hrms/exit/interview", icon: MessageSquare, visible: isHr },
       { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: FileText, visible: isHr },
