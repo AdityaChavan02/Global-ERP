@@ -131,11 +131,11 @@ function StatusIconPicker({ value, onChange }: { value: TaskStatus; onChange: (s
   return (
     <Select value={value} onValueChange={(v) => onChange(v as TaskStatus)}>
       <SelectTrigger
-        className="h-6 w-6 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none hover:bg-muted [&>svg]:hidden flex items-center justify-center"
+        className="h-5 w-5 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none [&>svg]:hidden flex items-center justify-center"
         title={STATUS_META[value].label}
       >
-        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${STATUS_META[value].bg}`}>
-          <Icon className={`w-3 h-3 ${STATUS_META[value].text}`} />
+        <span className="grid h-5 w-5 place-items-center rounded-full ring-1 ring-inset ring-border hover:ring-primary/50 transition-colors">
+          <Icon className={`h-3 w-3 ${STATUS_META[value].iconColor}`} />
         </span>
       </SelectTrigger>
       <SelectContent>
@@ -144,8 +144,8 @@ function StatusIconPicker({ value, onChange }: { value: TaskStatus; onChange: (s
           return (
             <SelectItem key={s} value={s}>
               <span className="inline-flex items-center gap-2 text-caption">
-                <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full ${STATUS_META[s].bg}`}>
-                  <SIcon className={`w-2.5 h-2.5 ${STATUS_META[s].text}`} />
+                <span className="grid h-4 w-4 place-items-center rounded-full ring-1 ring-inset ring-border">
+                  <SIcon className={`h-2.5 w-2.5 ${STATUS_META[s].iconColor}`} />
                 </span>
                 {STATUS_META[s].label}
               </span>

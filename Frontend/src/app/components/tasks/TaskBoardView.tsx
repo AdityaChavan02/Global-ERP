@@ -4,6 +4,10 @@ import { Input } from "../ui/input";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue } from "./taskMeta";
 
+// Every column carries a faint wash of its status colour (TO DO / PLANNING /
+// IN PROGRESS included), from the single source in taskMeta.
+const colTint = (s: TaskStatus) => STATUS_META[s].tint;
+
 function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onOpen: (id: string) => void }) {
   const r = relativeDue(task.dueDate);
   const sub = task._count?.subtasks ?? 0;
@@ -27,22 +31,22 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
       </div>
       <div className="flex items-center gap-1.5 mt-3">
         {task.assignees.length > 0 && (
-          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={task.assignees.map(a => dir.get(a.employeeId) ?? a.employeeId).join(', ')}>
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-muted-foreground" title={task.assignees.map(a => dir.get(a.employeeId) ?? a.employeeId).join(', ')}>
             <User className="w-3 h-3" />
           </div>
         )}
         {r && (
-          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={r.label}>
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-muted-foreground" title={r.label}>
             <Calendar className="w-3 h-3" />
           </div>
         )}
         {task.priority !== "NONE" && (
-          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={PRIORITY_META[task.priority].label}>
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-muted-foreground" title={PRIORITY_META[task.priority].label}>
             <Flag className={`w-3 h-3 ${PRIORITY_META[task.priority].className}`} />
           </div>
         )}
         {(task.tags?.length ?? 0) > 0 && (
-          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center bg-muted/20 text-muted-foreground" title={task.tags?.join(", ")}>
+          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-muted-foreground" title={task.tags?.join(", ")}>
             <Tag className="w-3 h-3" />
           </div>
         )}
@@ -50,16 +54,6 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
     </button>
   );
 }
-
-// Column background by status. Darker than the page so cards read as
-// raised; semantic tint on the columns that carry meaning.
-const COL_TINT: Record<string, string> = {
-  AT_RISK: "bg-crit-soft",
-  UPDATE_REQUIRED: "bg-warn-soft",
-  ON_HOLD: "bg-warn-soft/80",
-  COMPLETE: "bg-good-soft",
-};
-const colTint = (s: string) => COL_TINT[s] ?? "bg-muted/70";
 
 export default function TaskBoardView({
   tasks,
@@ -113,10 +107,11 @@ export default function TaskBoardView({
           onDragOver={(e) => { e.preventDefault(); setDragOver(s); }}
           onDragLeave={() => setDragOver((d) => (d === s ? null : d))}
           onDrop={(e) => drop(s, e)}
-          className={`w-72 shrink-0 rounded-card p-1.5 flex flex-col gap-1.5 border ${dragOver === s ? "border-primary/50 bg-primary/5" : `border-transparent ${colTint(s)}`}`}
+          className={`w-72 shrink-0 rounded-card p-1.5 flex flex-col gap-1.5 border ${dragOver === s ? "border-primary/50 bg-primary/5" : `border-border/60 ${colTint(s)}`}`}
         >
           <div className="flex items-center gap-2 px-1 py-1">
-            <span className={`px-2.5 py-0.5 rounded-full text-primary-foreground text-overline flex items-center ${STATUS_META[s].dot}`}>
+            <span className={`px-2.5 py-0.5 rounded-full text-overline flex items-center gap-1.5 ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${STATUS_META[s].dot}`} />
               {STATUS_META[s].label}
             </span>
             <span className="text-caption text-muted-foreground">{cols[s].length}</span>
