@@ -316,6 +316,18 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
    `recruitment_candidates.role_id` FK; backfills one role per distinct
    (positionTitle, department) among existing candidates (`RLS_apply.sql`).
 
+### Prod migrations - APPLIED 2026-09-07 (RUNBOOK section 5)
+
+8. `20260907160000_lock_project_financials` - `rls.project_visible(_, 'Financials')`
+   and `rls.project_financial_editable()` narrowed: project billing / collections
+   / contract values are now visible only to the PMG + Finance departments, the
+   CEO, and senior management (SENIOR_MANAGER / MANAGEMENT). Delivery, department
+   heads, staffed members, ADMIN and per-person `Financials` grants lost it.
+   `Basic`/`Full` tiers byte-for-byte unchanged (persona matrix verified on prod).
+   Idempotent `CREATE OR REPLACE`; backups + rollback script under
+   `globalerp-backups/globalerp_full_20260907_222212.dump` /
+   `rollback_project_financials_20260907_222212.sql`. PR #61.
+
 ---
 
 ## Recommended execution order
