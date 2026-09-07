@@ -608,8 +608,18 @@ export default function OnboardingHrms() {
                                 rel="noreferrer"
                                 className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5"
                               >
-                                <Eye className="w-3 h-3" /> Review &amp; PDF
+                                <Eye className="w-3 h-3" /> Review
                               </a>
+                              {row.esiForm?.pdfUrl && (
+                                <a
+                                  href={row.esiForm.pdfUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5"
+                                >
+                                  <FileText className="w-3 h-3" /> PDF
+                                </a>
+                              )}
                               {row.esiForm?.status !== "Approved" && (
                                 <button
                                   onClick={async () => {
@@ -620,9 +630,12 @@ export default function OnboardingHrms() {
                                       if (!empNo) {
                                         throw new Error("Employee record not found in Master Data. Please click 'Save to Master' on the Onboarding Form first.");
                                       }
-                                      const html = buildESIFormHtml(row.esiForm.formData);
-                                      const file = await generatePdfFromHtml(html, 'esi-form.pdf');
-                                      const { downloadURL } = await uploadFileToR2(file, 'pdfs');
+                                      let downloadURL: string = row.esiForm.pdfUrl || "";
+                                      if (!downloadURL) {
+                                        const html = buildESIFormHtml(row.esiForm.formData);
+                                        const file = await generatePdfFromHtml(html, 'esi-form.pdf');
+                                        ({ downloadURL } = await uploadFileToR2(file, 'pdfs'));
+                                      }
                                       const emp = await getEmployeeByEmpNo(empNo);
                                       const docs = emp.documents || {};
                                       await updateEmployee(empNo, { documents: { ...docs, esiPdfUrl: downloadURL } });
@@ -656,8 +669,18 @@ export default function OnboardingHrms() {
                                 rel="noreferrer"
                                 className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5"
                               >
-                                <Eye className="w-3 h-3" /> Review &amp; PDF
+                                <Eye className="w-3 h-3" /> Review
                               </a>
+                              {row.epfForm?.pdfUrl && (
+                                <a
+                                  href={row.epfForm.pdfUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5"
+                                >
+                                  <FileText className="w-3 h-3" /> PDF
+                                </a>
+                              )}
                               {row.epfForm?.status !== "Approved" && (
                                 <button
                                   onClick={async () => {
@@ -668,9 +691,12 @@ export default function OnboardingHrms() {
                                       if (!empNo) {
                                         throw new Error("Employee record not found in Master Data. Please click 'Save to Master' on the Onboarding Form first.");
                                       }
-                                      const html = buildEPFFormHtml(row.epfForm.formData);
-                                      const file = await generatePdfFromHtml(html, 'epf-form.pdf');
-                                      const { downloadURL } = await uploadFileToR2(file, 'pdfs');
+                                      let downloadURL: string = row.epfForm.pdfUrl || "";
+                                      if (!downloadURL) {
+                                        const html = buildEPFFormHtml(row.epfForm.formData);
+                                        const file = await generatePdfFromHtml(html, 'epf-form.pdf');
+                                        ({ downloadURL } = await uploadFileToR2(file, 'pdfs'));
+                                      }
                                       const emp = await getEmployeeByEmpNo(empNo);
                                       const docs = emp.documents || {};
                                       await updateEmployee(empNo, { documents: { ...docs, epfPdfUrl: downloadURL } });
@@ -704,8 +730,18 @@ export default function OnboardingHrms() {
                                 rel="noreferrer"
                                 className="text-caption text-primary hover:text-primary font-medium flex items-center gap-0.5"
                               >
-                                <Eye className="w-3 h-3" /> Review &amp; PDF
+                                <Eye className="w-3 h-3" /> Review
                               </a>
+                              {row.nomForm?.pdfUrl && (
+                                <a
+                                  href={row.nomForm.pdfUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-caption text-good hover:text-good font-medium flex items-center gap-0.5"
+                                >
+                                  <FileText className="w-3 h-3" /> PDF
+                                </a>
+                              )}
                               {row.nomForm?.status !== "Approved" && (
                                 <button
                                   onClick={async () => {
@@ -716,9 +752,12 @@ export default function OnboardingHrms() {
                                       if (!empNo) {
                                         throw new Error("Employee record not found in Master Data. Please click 'Save to Master' on the Onboarding Form first.");
                                       }
-                                      const html = buildNominationFormHtml(row.nomForm.formData);
-                                      const file = await generatePdfFromHtml(html, 'nomination-form.pdf');
-                                      const { downloadURL } = await uploadFileToR2(file, 'pdfs');
+                                      let downloadURL: string = row.nomForm.pdfUrl || "";
+                                      if (!downloadURL) {
+                                        const html = buildNominationFormHtml(row.nomForm.formData);
+                                        const file = await generatePdfFromHtml(html, 'nomination-form.pdf');
+                                        ({ downloadURL } = await uploadFileToR2(file, 'pdfs'));
+                                      }
                                       const emp = await getEmployeeByEmpNo(empNo);
                                       const docs = emp.documents || {};
                                       await updateEmployee(empNo, { documents: { ...docs, nominationPdfUrl: downloadURL } });

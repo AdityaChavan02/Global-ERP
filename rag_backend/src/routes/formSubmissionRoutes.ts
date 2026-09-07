@@ -23,6 +23,8 @@ import {
     updateNominationSubmissionStatus,
     // All submissions
     getCandidateAllSubmissions,
+    // PDF
+    setFormPdfUrl,
 } from "../controllers/formSubmissionController";
 
 const router = express.Router();
@@ -68,5 +70,10 @@ router.patch("/forms/nomination/:submissionId/status", updateNominationSubmissio
 // GET ALL CANDIDATE SUBMISSIONS
 // ─────────────────────────────────────────────────────────────────
 router.get("/forms/candidate/:candidateId/all", getCandidateAllSubmissions);
+
+// -----------------------------------------------------------------
+// STORE COMPANY-FORMAT PDF ON A SUBMISSION (F9)
+// -----------------------------------------------------------------
+router.patch("/forms/:formType/:candidateId/pdf", setFormPdfUrl);
 
 export default router;

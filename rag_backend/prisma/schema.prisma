@@ -406,6 +406,7 @@ model ESISubmission {
   email       String
   formData    Json // Complete ESI form data
   status      String   @default("Pending") // Pending, Approved, Rejected
+  pdfUrl      String? // Company-format PDF captured from the rendered form (F9)
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
@@ -418,6 +419,7 @@ model EPFSubmission {
   email       String
   formData    Json // Complete EPF form data
   status      String   @default("Pending") // Pending, Approved, Rejected
+  pdfUrl      String? // Company-format PDF captured from the rendered form (F9)
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
@@ -430,6 +432,7 @@ model NominationSubmission {
   email       String
   formData    Json // Complete Nomination form data
   status      String   @default("Pending") // Pending, Approved, Rejected
+  pdfUrl      String? // Company-format PDF captured from the rendered form (F9)
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())

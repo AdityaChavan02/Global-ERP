@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { SharedLogo } from "./SharedLogo";
 import { FormSubmitHeader } from "./FormSubmitHeader";
 import { getNominationSubmission } from "../services/formSubmissionApi";
+import { downloadFormPdf } from "../lib/formPdf";
 import "./NominationandDeclarationForm.css";
 import { useFormNavigation } from "../hooks/useFormNavigation";
 
@@ -179,7 +180,7 @@ export default function EPFForm2() {
     setForm((f) => ({ ...f, familyMembers: updated }));
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => downloadFormPdf(".nomination-page", "nomination-and-declaration.pdf");
 
   return (
     <div ref={containerRef} className="min-h-screen bg-muted flex flex-col items-center pb-6 gap-5">
@@ -189,6 +190,7 @@ export default function EPFForm2() {
         formType="nomination"
         candidateName={form.name || "Candidate"}
         candidateEmail="not-applicable" // No email field on this form
+        pdfPageSelector=".nomination-page"
         getCurrentData={() => form}
       />
 
@@ -199,7 +201,7 @@ export default function EPFForm2() {
             onClick={handlePrint}
             className="bg-crit hover:bg-crit text-primary-foreground font-bold px-6 py-2.5 rounded text-sm tracking-wide transition-colors"
           >
-            🖨 Print / Save as PDF
+            Download PDF
           </button>
         </div>
       )}
