@@ -3041,7 +3041,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 })}
               </div>
             )}
-            <div className="flex items-end border border-border rounded-full bg-card shadow-sm focus-within:border-border transition-colors pl-2 pr-3 py-1.5 relative">
+            <div className="flex items-end gap-1 border border-border rounded-card bg-card shadow-flat transition-colors pl-2 pr-2 py-1.5 relative focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/30">
               <div className="flex items-center flex-shrink-0 self-end mb-0.5 relative">
                 <input ref={fileInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" />
                 <input ref={pdfInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".pdf" />
@@ -3094,10 +3094,15 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 placeholder="Ask anything..."
                 rows={1}
                 className="flex-1 px-3 py-1.5 resize-none outline-none bg-transparent text-body text-foreground placeholder:text-muted-foreground self-center leading-relaxed"
-                style={{ maxHeight: "150px", fontFamily: "Montserrat, sans-serif" }}
+                style={{ maxHeight: "150px" }}
               />
               <div className="flex items-center pl-1 flex-shrink-0 self-end mb-0.5">
-                <button type="submit" disabled={!inputValue.trim() && attachedFiles.length === 0} className="w-9 h-9 flex items-center justify-center rounded-full text-primary-foreground transition-all disabled:opacity-25" style={{ backgroundColor: inputValue.trim() || attachedFiles.length > 0 ? "#010073" : "#e5e7eb" }} title="Send">
+                <button
+                  type="submit"
+                  disabled={!inputValue.trim() && attachedFiles.length === 0}
+                  className="w-9 h-9 flex items-center justify-center rounded-button transition-colors bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground/60"
+                  title="Send"
+                >
                   <ArrowUp className="w-5 h-5" />
                 </button>
               </div>
