@@ -97,26 +97,44 @@ CREATE OR REPLACE FUNCTION rls.project_visible(pid text, min_level text DEFAULT 
   RETURNS boolean LANGUAGE sql STABLE
   SECURITY DEFINER SET search_path = pg_catalog, public AS
 $$
-  SELECT
-    rls.is_pmg()
-    OR rls.is_admin()
-    OR rls.is_delivery()
-    OR (rls.is_finance() AND min_level IN ('Basic', 'Financials'))
-    -- Every department except HR: a head sees all projects, a junior sees
-    -- the projects they are staffed on. 'Full' still needs an explicit grant.
-    OR (min_level IN ('Basic', 'Financials') AND (rls.is_head() OR rls.project_assigned(pid)))
-    OR EXISTS (
-      SELECT 1 FROM public.pmg_project_access a
-      WHERE a.project_id = pid
-        AND a.employee_id = rls.empno()
-        AND a.is_active
-        AND CASE min_level
-              WHEN 'Basic'      THEN true
-              WHEN 'Financials' THEN a.visibility_level IN ('Financials', 'Full')
-              WHEN 'Full'       THEN a.visibility_level = 'Full'
-              ELSE false
-            END
-    )
+  SELECT CASE min_level
+    -- Project financials (billing, collections, contract values, finance
+    -- records): locked to the PMG and Finance departments, the CEO, and
+    -- senior management (SENIOR_MANAGER / MANAGEMENT). Delivery, department
+    -- heads, staffed project members, ADMIN, and per-person 'Financials'
+    -- grants no longer inherit financial visibility.
+    WHEN 'Financials' THEN
+      rls.is_pmg()
+      OR rls.is_finance()
+      OR rls.is_ceo()
+      OR rls.claim('role') IN ('SENIOR_MANAGER', 'MANAGEMENT')
+
+    -- Full project visibility: PMG / ADMIN / Delivery, or an explicit Full
+    -- grant. Unchanged.
+    WHEN 'Full' THEN
+      rls.is_pmg()
+      OR rls.is_admin()
+      OR rls.is_delivery()
+      OR EXISTS (
+        SELECT 1 FROM public.pmg_project_access a
+        WHERE a.project_id = pid AND a.employee_id = rls.empno()
+          AND a.is_active AND a.visibility_level = 'Full'
+      )
+
+    -- Basic (non-financial) project data: PMG / ADMIN / Delivery / Finance,
+    -- any head, any staffed member, or any active grant. Unchanged.
+    ELSE
+      rls.is_pmg()
+      OR rls.is_admin()
+      OR rls.is_delivery()
+      OR rls.is_finance()
+      OR rls.is_head()
+      OR rls.project_assigned(pid)
+      OR EXISTS (
+        SELECT 1 FROM public.pmg_project_access a
+        WHERE a.project_id = pid AND a.employee_id = rls.empno() AND a.is_active
+      )
+  END
 $$;
 
 -- General project-content edits (scrum tasks, deliverables, premortems,
@@ -138,12 +156,13 @@ $$
     )
 $$;
 
--- Billing / collections / finance-record writes: project_editable OR the
--- Finance department.
+-- Billing / collections / finance-record writes: the Finance and PMG
+-- departments only. (ADMIN and per-project can_edit grant-holders can no
+-- longer write financial rows - matches the 'Financials' read lockdown.)
 CREATE OR REPLACE FUNCTION rls.project_financial_editable(pid text)
   RETURNS boolean LANGUAGE sql STABLE
   SECURITY DEFINER SET search_path = pg_catalog, public AS
-$$ SELECT rls.is_finance() OR rls.project_editable(pid) $$;
+$$ SELECT rls.is_finance() OR rls.is_pmg() $$;
 
 -- Can the caller see this approval request? applicant, any approver in the
 -- chain, or HR. SECURITY DEFINER so the hr_approval_requests /
