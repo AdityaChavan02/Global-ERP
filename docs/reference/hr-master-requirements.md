@@ -205,7 +205,7 @@ only). `useIdleTimeout` hook + `AppShell` provider.
       as the manual sign-out path
 - [x] `IdleTimeoutProvider` mounted once in `AppShell`
 
-### F0.7 Company-format document generator  - State: PARTIAL (engine shipped, no templates yet - per the implementation order, templates land with F2/F9/F12)
+### F0.7 Company-format document generator  - State: DONE (engine shipped; consumed by F2's Monthly Expense Sheet template and F9's `formPdf.ts` capture path; exit docs deliberately kept on their `buildXDoc` builders - see F12)
 One engine that takes structured data + a template id and renders the
 exact company-format document (logo, address block, COMPANY blue, aligned
 tables) for **preview + download**, HR side and employee/candidate side.
@@ -214,7 +214,8 @@ nomination form 2, exit checklist, exit interview, handover, no-dues,
 full-and-final. Study each source doc in `docs/reference/hr-forms/`,
 derive the exact fields, generate the input UI, map UI -> template slot.
 - [x] `Frontend/src/app/lib/docTemplates/` - `registry.ts` (`DOC_TEMPLATES`,
-      empty, one entry per template to be added by F2/F9/F12),
+      now carrying F2's reimbursement expense sheet; F9 uses the capture
+      engine directly, not a letterhead template),
       `companyInfo.ts` (name/GSTIN/address, sourced from the address block
       already drawn into the real offer-letter PDF - the one place this
       data existed before; CIN still unknown, left blank rather than
@@ -235,7 +236,7 @@ derive the exact fields, generate the input UI, map UI -> template slot.
       `exportPagesToPdf`, so the engine is doing real work today, not
       waiting for a first template
 
-### F0.8 Supabase storage - asset bucket  - State: PARTIAL (storage infra shipped and verified against prod; the upload UI + schema link are F8's job)
+### F0.8 Supabase storage - asset bucket  - State: DONE (F8 shipped the upload UI + `photoUrl`/`serialPlateUrl` columns that consume this bucket)
 - [x] New private bucket `assets` (separate from the public
       `documents-received-via-form` bucket the department-forms flow
       uses) - `rag_backend/src/config/assetStorage.ts`:
@@ -250,15 +251,11 @@ derive the exact fields, generate the input UI, map UI -> template slot.
       object returns 400 over the *unsigned* public-object URL (the
       bucket is genuinely private), then deleted the test object. Prod
       now has an empty `assets` bucket ready for F8.
-- [ ] Link each file to the `AssetAssignment` / `ITAssetDetail` row: no
-      UI exists yet to attach a photo to an asset (checked
-      `AssetManagementForm.tsx` / `ITAssetFormHrms.tsx` / `AssetProfile.tsx`
-      - none has a photo control today), and the `photoUrl` /
-      `serialPlateUrl` columns are explicitly F8's own migration
-      (`docs/reference/onboarding-asset-flow-plan.md` section 4). Adding
-      those columns now, with nothing writing to them, would be dead
-      schema - F8 adds them alongside the upload form that actually uses
-      this bucket.
+- [x] Link each file to the `ITAssetDetail` row: F8 added `photoUrl` /
+      `serialPlateUrl` (migration `20260905093113_asset_health`) plus the
+      photo-upload controls in `ITAssetsHrms` (My IT Assets self-service
+      and the HR asset register drawer), which write to this bucket via
+      `POST /api/assets/detail/:id/photo`.
 
 ---
 
