@@ -608,7 +608,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className="overflow-x-auto min-w-0">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
-                                    <tr className="bg-primary text-primary-foreground">
+                                    <tr className="bg-primary text-primary-foreground [&_th]:bg-primary [&_th]:text-primary-foreground [&_th]:normal-case [&_th]:tracking-normal">
                                         <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-primary">S.No.</th>
                                         <th className="px-3 py-2 text-left text-xs font-semibold border border-primary">Charge Head</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-primary">Unit</th>
@@ -701,7 +701,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                         <div className="overflow-x-auto min-w-0">
                             <table className="w-full text-sm border-collapse">
                                 <thead>
-                                    <tr className="bg-primary text-primary-foreground">
+                                    <tr className="bg-primary text-primary-foreground [&_th]:bg-primary [&_th]:text-primary-foreground [&_th]:normal-case [&_th]:tracking-normal">
                                         <th className="px-3 py-2 text-left text-xs font-semibold w-12 border border-primary">S.No.</th>
                                         <th className="px-3 py-2 text-left text-xs font-semibold border border-primary">Charge Head</th>
                                         <th className="px-3 py-2 text-center text-xs font-semibold w-36 border border-primary">Unit</th>

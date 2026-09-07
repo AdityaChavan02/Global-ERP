@@ -9,6 +9,11 @@ import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from "./task
 import { tasksApi, calendarApi, Task, DirectoryEmployee, CalendarEvent } from "../../services/tasksApi";
 import { projectApi } from "../../services/projectApi";
 import TaskListView, { TaskGroupBy } from "./TaskListView";
+import TaskBoardView from "./TaskBoardView";
+import TaskCalendarView from "./TaskCalendarView";
+import TaskGanttView from "./TaskGanttView";
+import TaskDrawer from "./TaskDrawer";
+import EventDialog from "./EventDialog";
 
 const GROUP_OPTIONS: { value: TaskGroupBy; label: string }[] = [
   { value: "status", label: "Status" },
@@ -18,11 +23,6 @@ const GROUP_OPTIONS: { value: TaskGroupBy; label: string }[] = [
   { value: "due", label: "Due date" },
   { value: "none", label: "None" },
 ];
-import TaskBoardView from "./TaskBoardView";
-import TaskCalendarView from "./TaskCalendarView";
-import TaskGanttView from "./TaskGanttView";
-import TaskDrawer from "./TaskDrawer";
-import EventDialog from "./EventDialog";
 
 type View = "list" | "board" | "calendar" | "gantt";
 const VIEWS: { id: View; label: string; icon: typeof List }[] = [
