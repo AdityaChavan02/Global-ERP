@@ -366,7 +366,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
         return (
             <div className="flex items-center justify-center min-h-screen bg-muted">
                 <div className="bg-card rounded-lg shadow-lg p-8 text-center max-w-md">
-                    <div className="text-red-500 text-5xl mb-4">⚠</div>
+                    <div className="text-crit text-5xl mb-4 font-bold">!</div>
                     <h1 className="text-xl font-bold text-foreground mb-2">Error</h1>
                     <p className="text-muted-foreground">{error}</p>
                 </div>
@@ -414,26 +414,26 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
 
                 {/* Status banners */}
                 {!isView && !submitted && inquiryData?.expiresAt && (
-                    <div className="bg-orange-50 border-l-4 border-orange-500 p-4">
-                        <p className="text-orange-800 font-semibold text-sm">
-                            ⚠ This form will expire on {new Date(inquiryData.expiresAt).toLocaleString("en-GB")}. Please submit your response before this deadline.
+                    <div className="bg-warn-soft border-l-4 border-warn p-4">
+                        <p className="text-warn font-semibold text-sm">
+                            This form will expire on {new Date(inquiryData.expiresAt).toLocaleString("en-GB")}. Please submit your response before this deadline.
                         </p>
                     </div>
                 )}
                 {(isView || submitted) && (
-                    <div className="bg-green-50 border-l-4 border-green-500 p-4">
-                        <p className="text-green-800 font-semibold">✓ Form submitted successfully. You can view your response below but cannot make changes.</p>
+                    <div className="bg-good-soft border-l-4 border-good p-4">
+                        <p className="text-good font-semibold">Form submitted successfully. You can view your response below but cannot make changes.</p>
                     </div>
                 )}
                 {rejectionRemarks && (
-                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4">
-                        <p className="text-yellow-900 font-semibold mb-1">Revision Required:</p>
-                        <p className="text-yellow-800">{rejectionRemarks}</p>
+                    <div className="bg-warn-soft border-l-4 border-warn p-4">
+                        <p className="text-warn font-semibold mb-1">Revision Required:</p>
+                        <p className="text-warn">{rejectionRemarks}</p>
                     </div>
                 )}
                 {error && (
-                    <div className="bg-red-50 border-l-4 border-red-500 p-4">
-                        <p className="text-red-800">{error}</p>
+                    <div className="bg-crit-soft border-l-4 border-crit p-4">
+                        <p className="text-crit">{error}</p>
                     </div>
                 )}
 
@@ -620,7 +620,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 </thead>
                                 <tbody>
                                     {PACKING_LABELLING_CHARGES.map((ch, idx) => (
-                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-blue-50/30"}>
+                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-primary/5"}>
                                             <td className="px-3 py-1.5 border border-border text-xs text-muted-foreground">{ch.sno}</td>
                                             <td className="px-3 py-1.5 border border-border text-xs font-medium">{ch.name}</td>
                                             <td className="px-1 py-1 border border-border">
@@ -672,7 +672,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                                 <input {...register(`sectionF1.charges.${ch.sno}.amount`)}
                                                     value={calculateF1Amount(ch.sno)}
                                                     readOnly
-                                                    placeholder="0.00" className={tableCellInputClass + " bg-blue-50 text-blue-800 font-semibold cursor-default"} />
+                                                    placeholder="0.00" className={tableCellInputClass + " bg-primary/8 text-primary font-semibold cursor-default"} />
                                             </td>
                                         </tr>
                                     ))}
@@ -713,7 +713,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                 </thead>
                                 <tbody>
                                     {WAREHOUSE_CHARGES.map((ch, idx) => (
-                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-amber-50/30"}>
+                                        <tr key={ch.sno} className={idx % 2 === 0 ? "bg-card" : "bg-warn/5"}>
                                             <td className="px-3 py-1.5 border border-border text-xs text-muted-foreground">{ch.sno}</td>
                                             <td className="px-3 py-1.5 border border-border text-xs font-medium">{ch.name}</td>
                                             <td className="px-1 py-1 border border-border">
@@ -765,7 +765,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                                                 <input {...register(`sectionF2.charges.${ch.sno}.amount`)}
                                                     value={calculateF2Amount(ch.sno)}
                                                     readOnly
-                                                    placeholder="0.00" className={tableCellInputClass + " bg-blue-50 text-blue-800 font-semibold cursor-default"} />
+                                                    placeholder="0.00" className={tableCellInputClass + " bg-primary/8 text-primary font-semibold cursor-default"} />
                                             </td>
                                         </tr>
                                     ))}
@@ -880,7 +880,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                     {/* ═══ SUBMIT ═════════════════════════════════════════════════════ */}
                     {!isView && (
                         <div className="bg-card shadow rounded-b-lg p-5 flex items-center justify-between">
-                            {error && <p className="text-red-600 text-sm">{error}</p>}
+                            {error && <p className="text-crit text-sm">{error}</p>}
                             <div className="ml-auto">
                                 <button
                                     type="submit"
