@@ -27,12 +27,22 @@ D5 employee master = resizable drawer, keep full page by URL.
 | 14 Design department (DONE #59) | 14.1 C14 QA-QC Inspections log (real `/pmg/design/inspections` CRUD + Structural tab) · 14.2 C15 Materials pipeline (`/pmg/design/materials` CRUD + Structural tab) · 14.3 C16 strip demoProjects/Drawings/Inspections/Materials from StructuralDashboard, KPIs off real data | TODO |
 | 15 Remaining backlog (DONE #60) | 15.1 F10 birthday/anniversary daily notification job (`celebrations.job.ts`) · 15.2 chat composer redesign (token send button, `rounded-card` field, real focus ring) — T3 copilot-checklist deferred, no copilot task surface to hang it on · 15.3 drop Vendor Master Data war-room tab + `?tab=` URL sync + PMG project quick-search; sidebar sub-items deferred (needs NavItem children + LeftSidebar support) | TODO |
 
-All 15 phases merged (PRs #44-60). Deferred / not scheduled: Finance Invoice
-OCR (provider+budget), calendar INSERT 500 on prod (needs `diag_calendar.sql`
-run), delete `theme.css` `!important` dark block, T3 copilot checklist
-visibility (needs a copilot task-render surface first), PMG sidebar sub-items
-(needs `NavItem.children` + LeftSidebar nesting), Architecture C6 BIM/spec
-demo data (`demoBimModels`/`demoSpecs` in ArchitectureDashboard).
+All 15 phases merged (PRs #44-60).
+
+**Post-batch regression audit (2026-09-07):** Phase 2's global `table thead th`
+rule was still white-ing out `<thead className="bg-primary...">` headers on the
+export / freight forms (ExportDashboard x3, Air/Ocean freight, Packing RFQ,
+Vendor Registration) - fixed with `[&_th]:` overrides in PR #63. Everything else
+(shell container, combobox, chart legend, PMG scrum rewrite, PmgProjectOverview
+drill-in, EmployeeProfileDrawer) reviewed clean. TasksPage stray `const` between
+imports moved (PR #63).
+
+Deferred / not scheduled: Finance Invoice OCR (provider+budget), calendar INSERT
+500 on prod (needs `diag_calendar.sql` run), delete `theme.css` `!important` dark
+block, T3 copilot checklist visibility (needs a copilot task-render surface
+first), PMG sidebar sub-items (needs `NavItem.children` + LeftSidebar nesting),
+Architecture C6 BIM/spec demo data (`demoBimModels`/`demoSpecs` in
+ArchitectureDashboard).
 
 ## Key file map
 - Shell: `shell/AppShell.tsx`, `shell/PageContainer.tsx`, `shell/TopNavbar.tsx`, `shell/LeftSidebar.tsx`, `shell/NotificationBell.tsx`, `InboxPage.tsx`
