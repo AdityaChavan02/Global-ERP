@@ -6,6 +6,7 @@ import { registerCompOffExpiryJob } from "./jobs/compOffExpiry.job";
 import { registerProbationLeaveExpiryJob } from "./jobs/probationLeaveExpiry.job";
 import { registerLeaveYearEndJob } from "./jobs/leaveYearEnd.job";
 import { registerCredentialDeliveryJob } from "./jobs/credentialDelivery.job";
+import { registerCelebrationsJob } from "./jobs/celebrations.job";
 import { startReminderWorker } from "./jobs/reminderWorker";
 import { initAutoTasksJob } from "./jobs/autoTasks.job";
 
@@ -46,6 +47,7 @@ app.listen(PORT, "0.0.0.0", () => {
     registerProbationLeaveExpiryJob();
     registerLeaveYearEndJob();
     registerCredentialDeliveryJob();
+    registerCelebrationsJob();
     initAutoTasksJob();
     startDailyScheduler();
     startReminderWorker();

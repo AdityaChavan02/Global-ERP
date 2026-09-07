@@ -25,11 +25,14 @@ D5 employee master = resizable drawer, keep full page by URL.
 | 12 Internal dashboards B | 12.1 ExportDashboard · 12.2 VendorManagementDashboard · 12.3 chat.tsx internal surfaces | TODO |
 | 13 Approvals + reminders backlog (DONE #58) | 13.1 `reimbursement_pending` quick decider · 13.2 reminder bell on Leave "Approvals Awaiting You" rows · 13.3 PMG project create/scope audit logging | TODO |
 | 14 Design department (DONE #59) | 14.1 C14 QA-QC Inspections log (real `/pmg/design/inspections` CRUD + Structural tab) · 14.2 C15 Materials pipeline (`/pmg/design/materials` CRUD + Structural tab) · 14.3 C16 strip demoProjects/Drawings/Inspections/Materials from StructuralDashboard, KPIs off real data | TODO |
-| 15 Remaining backlog | 15.1 F10 birthday/anniversary notification job · 15.2 T3 Copilot checklist visibility · 15.3 PMG IA restructure (tab-strip + sidebar sub-items + project search) | TODO |
+| 15 Remaining backlog (DONE #60) | 15.1 F10 birthday/anniversary daily notification job (`celebrations.job.ts`) · 15.2 chat composer redesign (token send button, `rounded-card` field, real focus ring) — T3 copilot-checklist deferred, no copilot task surface to hang it on · 15.3 drop Vendor Master Data war-room tab + `?tab=` URL sync + PMG project quick-search; sidebar sub-items deferred (needs NavItem children + LeftSidebar support) | TODO |
 
-Blocked (not scheduled): Finance Invoice OCR (provider+budget), calendar
-INSERT 500 on prod (needs `diag_calendar.sql` run), delete `theme.css`
-`!important` dark block (after phase 12).
+All 15 phases merged (PRs #44-60). Deferred / not scheduled: Finance Invoice
+OCR (provider+budget), calendar INSERT 500 on prod (needs `diag_calendar.sql`
+run), delete `theme.css` `!important` dark block, T3 copilot checklist
+visibility (needs a copilot task-render surface first), PMG sidebar sub-items
+(needs `NavItem.children` + LeftSidebar nesting), Architecture C6 BIM/spec
+demo data (`demoBimModels`/`demoSpecs` in ArchitectureDashboard).
 
 ## Key file map
 - Shell: `shell/AppShell.tsx`, `shell/PageContainer.tsx`, `shell/TopNavbar.tsx`, `shell/LeftSidebar.tsx`, `shell/NotificationBell.tsx`, `InboxPage.tsx`

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router";
 import PmgProjectOverview from "./pmg/PmgProjectOverview";
 import PmgProjectDrawer from "./pmg/PmgProjectDrawer";
 import {
@@ -11,7 +12,6 @@ import {
   Kanban,
   FileCheck,
   AlertTriangle,
-  UserCheck,
   Plus,
   Filter,
   CheckCircle2,
@@ -46,8 +46,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import coverSlideImage from "../../imports/image-19.png";
 import companyLogoImage from "../../imports/image-1.png";
-import MasterVendorsTable, { MasterVendor } from "./MasterVendorsTable";
-import { MasterVendorDetailScreen } from "./VendorManagementDashboard";
 
 // ─── Data Types ───────────────────────────────────────────────────────────────
 
@@ -232,8 +230,7 @@ type WarRoomTab = "overview"
   | "scrum"
   | "www"
   | "billing-collection"
-  | "premortem"
-  | "vendor-master";
+  | "premortem";
 
 const isWithinDays = (dateStr: string | undefined | null, days: number) => {
   if (!dateStr) return false;
@@ -269,15 +266,88 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
   return date >= monday && date <= sunday;
 };
 
+const WAR_ROOM_TABS: WarRoomTab[] = ["overview", "planning", "scrum", "www", "billing-collection", "premortem"];
+
+/** Jump straight to a project's drawer from the war-room sub-bar. */
+function PmgProjectQuickSearch({
+  projects,
+  onOpen,
+}: {
+  projects: { projectId: string; projectName: string }[];
+  onOpen: (projectId: string) => void;
+}) {
+  const [q, setQ] = useState("");
+  const matches = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    if (!term) return [];
+    return projects
+      .filter((p) => p.projectId.toLowerCase().includes(term) || (p.projectName ?? "").toLowerCase().includes(term))
+      .slice(0, 8);
+  }, [q, projects]);
+
+  return (
+    <div className="relative shrink-0 hidden md:block">
+      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/70" />
+      <Input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Find a project..."
+        className="h-8 w-48 pl-8 text-caption"
+      />
+      {q.trim() && (
+        <button
+          type="button"
+          onClick={() => setQ("")}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground"
+          aria-label="Clear"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
+      {matches.length > 0 && (
+        <div className="absolute right-0 top-full mt-1 w-72 max-h-72 overflow-y-auto bg-popover border border-border rounded-card shadow-overlay z-50">
+          {matches.map((p) => (
+            <button
+              key={p.projectId}
+              type="button"
+              onClick={() => {
+                onOpen(p.projectId);
+                setQ("");
+              }}
+              className="w-full text-left px-3 py-2 hover:bg-muted transition-colors flex items-baseline gap-2"
+            >
+              <span className="font-mono text-caption font-semibold text-primary">{p.projectId}</span>
+              <span className="text-caption text-foreground truncate">{p.projectName}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PMGDashboard() {
-  const [activeTab, setActiveTab] = useState<WarRoomTab>("overview");
+  // War-room tab lives in the URL (?tab=), so the sidebar and any deep link
+  // can land straight on Delivery Plan, Weekly Scrum, etc.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab") as WarRoomTab | null;
+  const activeTab: WarRoomTab = tabParam && WAR_ROOM_TABS.includes(tabParam) ? tabParam : "overview";
+  const setActiveTab = (tab: WarRoomTab) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === "overview") next.delete("tab");
+        else next.set("tab", tab);
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const [drawerProjectId, setDrawerProjectId] = useState<string | null>(null);
 
   // Delivery Plan tab: one matrix, horizon chosen here (was 3 separate tabs).
   const [planHorizon, setPlanHorizon] = useState<"90day" | "30day" | "weekly">("90day");
   const [searchQuery, setSearchQuery] = useState("");
-  const [masterDetailVendor, setMasterDetailVendor] = useState<any | null>(null);
-  const [masterDetailMeta, setMasterDetailMeta] = useState<MasterVendor | null>(null);
 
   // Projects State
   const [projects, setProjects] = useState<ProjectOverviewItem[]>(() => {
@@ -919,30 +989,6 @@ export default function PMGDashboard() {
     setWwwItems((prev) => prev.filter((w) => w.id !== id));
   };
 
-  const openMasterVendorView = (master: MasterVendor) => {
-    setMasterDetailVendor(master.rawRegistration);
-    setMasterDetailMeta(master);
-  };
-
-  const closeMasterVendorView = () => {
-    setMasterDetailVendor(null);
-    setMasterDetailMeta(null);
-  };
-
-  const renderActions = (vendor: MasterVendor) => (
-    <div className="flex justify-end gap-2">
-      {vendor.rawRegistration && (
-        <button
-          onClick={() => openMasterVendorView(vendor)}
-          className="p-1.5 text-primary hover:bg-muted rounded transition-colors"
-          title="View Form"
-        >
-          <Eye className="w-4 h-4" />
-        </button>
-      )}
-    </div>
-  );
-
   // ── GENERATE DYNAMIC WEEKLY REPORT PPT ──
   const getMonThuWeekRange = (d = new Date()) => {
   const mon = new Date(d);
@@ -1439,7 +1485,6 @@ const generatePresentation = async () => {
             { id: "www", label: "WWW Sheet", icon: FileCheck },
             { id: "billing-collection", label: "Billing & Collection", icon: BarChart3 },
             { id: "premortem", label: "Backlog & Premortem", icon: AlertTriangle },
-            { id: "vendor-master", label: "Vendor Master Data", icon: UserCheck },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1459,6 +1504,7 @@ const generatePresentation = async () => {
             );
           })}
           <span className="flex-1" />
+          <PmgProjectQuickSearch projects={projects} onOpen={setDrawerProjectId} />
           <Button
             variant="ghost"
             size="sm"
@@ -1898,13 +1944,6 @@ const generatePresentation = async () => {
             </div>
           )}
 
-          {/* 7. VENDOR MASTER DATA */}
-          {activeTab === "vendor-master" && (
-            <div className="bg-card rounded-card border border-border p-6">
-              <MasterVendorsTable renderActions={renderActions} />
-            </div>
-          )}
-
         </div>
       </main>
 
@@ -2274,15 +2313,6 @@ const generatePresentation = async () => {
           </form>
         </DialogContent>
       </Dialog>
-
-      {/* Master Vendor Detail View Modal */}
-      {masterDetailVendor && masterDetailMeta && (
-        <MasterVendorDetailScreen
-          vendor={masterDetailVendor}
-          masterVendor={masterDetailMeta as any}
-          onClose={closeMasterVendorView}
-        />
-      )}
 
       {/* ── VIEW DELIVERABLES MODAL ── */}
       <Dialog open={!!viewingDeliverables} onOpenChange={(o) => { if (!o) setViewingDeliverables(null); }}>
