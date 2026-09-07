@@ -46,7 +46,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import coverSlideImage from "../../imports/image-19.png";
 import companyLogoImage from "../../imports/image-1.png";
-import ReminderButton from "./reminders/ReminderButton";
 import MasterVendorsTable, { MasterVendor } from "./MasterVendorsTable";
 import { MasterVendorDetailScreen } from "./VendorManagementDashboard";
 
@@ -1534,12 +1533,9 @@ const generatePresentation = async () => {
                             <TableCell className="py-3 px-4 font-bold text-muted-foreground">{idx + 1}</TableCell>
                             <TableCell className="py-3 px-4 font-mono font-bold text-primary">{row.projectId}</TableCell>
                             <TableCell className="py-3 px-4 font-bold text-foreground">
-                              <div className="flex items-center gap-2">
-                                <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
-                                  {row.projectName}
-                                </button>
-                                <ReminderButton entityType="Project" entityId={row.projectId} title={`Project: ${row.projectName}`} />
-                              </div>
+                              <button type="button" onClick={() => setDrawerProjectId(row.projectId)} className="hover:text-primary hover:underline text-left">
+                                {row.projectName}
+                              </button>
                             </TableCell>
                             {DEPTS.map((dep) => {
                               const n = deliverables.filter((d) => d.projectId === row.projectId && d.department === dep && within(d.deadline)).length;
@@ -1617,84 +1613,48 @@ const generatePresentation = async () => {
                 </div>
               </div>
 
-              {/* Interactive Kanban Columns */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* TO DO */}
-                <div className="bg-muted/80 border border-border rounded-card p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="text-overline text-muted-foreground flex items-center gap-2">
-                      <ListTodo className="w-4 h-4 text-muted-foreground" /> TO DO
-                    </span>
-                    <span className="bg-secondary text-foreground text-caption font-bold px-2.5 py-0.5 rounded-full">
-                      {filteredScrumTasks.filter((t) => t.status === "TO DO" && (scrumDeptFilter === "All" || t.department === scrumDeptFilter)).length}
-                    </span>
-                  </div>
-
-                  {filteredScrumTasks.filter((t) => t.status === "TO DO" && (scrumDeptFilter === "All" || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-card border border-border transition-colors space-y-2.5">
-                      <div className="flex items-center justify-between text-caption">
-                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
-                        <span className="px-2 py-0.5 bg-muted text-foreground font-semibold rounded">{t.department}</span>
+              {/* Interactive Kanban - matches the tasks Board view */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {([
+                  { key: "TO DO",  tint: "bg-muted/40",         pill: "bg-muted text-muted-foreground" },
+                  { key: "DOING",  tint: "bg-primary/[0.055]",  pill: "bg-primary text-primary-foreground" },
+                  { key: "DONE",   tint: "bg-good-soft",        pill: "bg-good text-primary-foreground" },
+                ] as const).map((col) => {
+                  const items = filteredScrumTasks.filter((t) => t.status === col.key && (scrumDeptFilter === "All" || t.department === scrumDeptFilter));
+                  return (
+                    <div
+                      key={col.key}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => { const id = e.dataTransfer.getData("text/scrum"); if (id) moveTaskStatus(id, col.key); }}
+                      className={`rounded-card border border-border/60 p-1.5 flex flex-col gap-1.5 min-h-[120px] ${col.tint}`}
+                    >
+                      <div className="flex items-center gap-2 px-1 py-1">
+                        <span className={`px-2.5 py-0.5 rounded-full text-overline ${col.pill}`}>{col.key}</span>
+                        <span className="text-caption text-muted-foreground">{items.length}</span>
                       </div>
-                      <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
-
-                      <div className="flex items-center justify-between text-caption text-muted-foreground pt-2 border-t border-border">
-                        <span>👤 {t.assignedTo}</span>
-                        <span className="text-caption text-muted-foreground/70 font-semibold italic">Read-only</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* DOING */}
-                <div className="bg-primary/5 border border-primary/20 rounded-card p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-primary/20">
-                    <span className="text-overline text-primary flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-primary" /> DOING
-                    </span>
-                    <span className="bg-primary/20 text-primary text-caption font-bold px-2.5 py-0.5 rounded-full">
-                      {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).length}
-                    </span>
-                  </div>
-                  {filteredScrumTasks.filter(t => t.status === 'DOING' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-card border border-primary/20 space-y-2.5">
-                      <div className="flex items-center justify-between text-caption">
-                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
-                        <span className="px-2 py-0.5 bg-primary/10 text-primary font-semibold rounded">{t.department}</span>
-                      </div>
-                      <p className="text-xs font-semibold text-foreground leading-snug">{t.task}</p>
-                      <div className="flex items-center justify-between text-caption text-muted-foreground pt-2 border-t border-border">
-                        <span>👤 {t.assignedTo}</span>
-                        <span className="text-caption text-primary font-semibold">Started by: {(t as any).movedBy || t.department + ' HOD'}</span>
+                      <div className="flex flex-col gap-1.5">
+                        {items.map((t) => (
+                          <div
+                            key={t.id}
+                            draggable
+                            onDragStart={(e) => e.dataTransfer.setData("text/scrum", t.id)}
+                            className="bg-card rounded-field border border-border p-2.5 shadow-flat hover:shadow-raised transition-shadow space-y-1.5 cursor-grab active:cursor-grabbing"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-overline">
+                              <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-semibold text-primary hover:underline truncate">{t.projectName} ({t.projectId})</button>
+                              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">{t.department}</span>
+                            </div>
+                            <p className={`text-caption leading-snug ${col.key === "DONE" ? "line-through text-muted-foreground" : "text-foreground"}`}>{t.task}</p>
+                            <div className="flex items-center gap-1.5 text-overline text-muted-foreground pt-1.5 border-t border-border">
+                              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-muted text-[9px] font-semibold">{(t.assignedTo || "?").charAt(0)}</span>
+                              <span className="truncate">{t.assignedTo}</span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
-                </div>
-
-                {/* DONE */}
-                <div className="bg-good-soft border border-good/20 rounded-card p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-good/20">
-                    <span className="text-overline text-good flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-good" /> DONE
-                    </span>
-                    <span className="bg-good/20 text-good text-caption font-bold px-2.5 py-0.5 rounded-full">
-                      {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).length}
-                    </span>
-                  </div>
-                  {filteredScrumTasks.filter(t => t.status === 'DONE' && (scrumDeptFilter === 'All' || t.department === scrumDeptFilter)).map((t) => (
-                    <div key={t.id} className="bg-card p-4 rounded-card border border-good/20 space-y-2.5 opacity-90">
-                      <div className="flex items-center justify-between text-caption">
-                        <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-bold text-primary hover:underline">{t.projectName} ({t.projectId})</button>
-                        <span className="px-2 py-0.5 bg-good-soft text-good font-semibold rounded">{t.department}</span>
-                      </div>
-                      <p className="text-xs font-semibold line-through text-muted-foreground leading-snug">{t.task}</p>
-                      <div className="flex items-center justify-between text-caption text-good pt-2 border-t border-border font-medium">
-                        <span>👤 {t.assignedTo}</span>
-                        <span className="flex items-center gap-1 font-bold text-caption"><CheckCircle2 className="w-3 h-3 text-good" /> Completed by: {(t as any).movedBy || t.department + ' HOD'}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             </div>
           )}

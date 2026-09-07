@@ -319,26 +319,26 @@ export default function PMGFinancialTracker() {
         </div>
         <div className="overflow-x-auto min-w-0">
           <table className="min-w-[1500px] w-full border-collapse text-left text-caption">
-            <thead className="bg-primary text-primary-foreground">
+            <thead>
               <tr className="uppercase tracking-wider">
-                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3">Project</th>
-                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3">Location</th>
-                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3 text-right">Opening Order</th>
-                <th colSpan={MONTHS.length} className="border-r border-primary-foreground/20 px-3 py-2 text-center">Billing</th>
-                <th colSpan={MONTHS.length} className="border-r border-primary-foreground/20 px-3 py-2 text-center">Collection</th>
-                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3 text-right">Current Open Order</th>
-                <th rowSpan={2} className="border-r border-primary-foreground/20 px-3 py-3">Status</th>
+                <th rowSpan={2} className="border-r border-border px-3 py-3">Project</th>
+                <th rowSpan={2} className="border-r border-border px-3 py-3">Location</th>
+                <th rowSpan={2} className="border-r border-border px-3 py-3 text-right">Opening Order</th>
+                <th colSpan={MONTHS.length} className="border-r border-border px-3 py-2 text-center">Billing</th>
+                <th colSpan={MONTHS.length} className="border-r border-border px-3 py-2 text-center">Collection</th>
+                <th rowSpan={2} className="border-r border-border px-3 py-3 text-right">Current Open Order</th>
+                <th rowSpan={2} className="border-r border-border px-3 py-3">Status</th>
                 <th rowSpan={2} className="px-3 py-3 text-right">Actions</th>
               </tr>
-              <tr className="border-t border-primary-foreground/20">
+              <tr className="border-t border-border">
                 {MONTHS.map((month) => (
-                  <th key={`billing-${month.key}`} className="min-w-24 border-r border-primary-foreground/20 px-2 py-2 text-center">
-                    {month.label}{month.isActual && <span className="ml-1 text-caption text-good-soft">ACTUAL</span>}
+                  <th key={`billing-${month.key}`} className="min-w-24 border-r border-border px-2 py-2 text-center">
+                    {month.label}{month.isActual && <span className="ml-1 text-caption text-good">ACTUAL</span>}
                   </th>
                 ))}
                 {MONTHS.map((month) => (
-                  <th key={`collection-${month.key}`} className="min-w-24 border-r border-primary-foreground/20 px-2 py-2 text-center">
-                    {month.label}{month.isActual && <span className="ml-1 text-caption text-good-soft">ACTUAL</span>}
+                  <th key={`collection-${month.key}`} className="min-w-24 border-r border-border px-2 py-2 text-center">
+                    {month.label}{month.isActual && <span className="ml-1 text-caption text-good">ACTUAL</span>}
                   </th>
                 ))}
               </tr>
