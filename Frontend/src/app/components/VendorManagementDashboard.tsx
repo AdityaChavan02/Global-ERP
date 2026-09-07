@@ -2964,7 +2964,7 @@ export default function ProcurementDashboard() {
                                       className="h-full rounded-full transition-all duration-500"
                                       style={{
                                         width: `${formPct}%`,
-                                        backgroundColor: isNearComplete ? "#0dc74b" : isMid ? "#60a5fa" : "#9ca3af",
+                                        backgroundColor: isNearComplete ? "var(--brand-2)" : isMid ? "var(--chart-2)" : "var(--muted-foreground)",
                                       }}
                                     />
                                   </div>
@@ -3216,7 +3216,7 @@ export default function ProcurementDashboard() {
                       className="h-full rounded-full transition-all duration-500"
                       style={{
                         width: `${detailPct}%`,
-                        backgroundColor: detailPct >= 75 ? "#0dc74b" : detailPct >= 40 ? "#60a5fa" : "#010073",
+                        backgroundColor: detailPct >= 75 ? "var(--brand-2)" : detailPct >= 40 ? "var(--chart-2)" : "var(--primary)",
                       }}
                     />
                   </div>
