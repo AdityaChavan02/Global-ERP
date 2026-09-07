@@ -164,6 +164,7 @@ const EPFDeclarationForm: React.FC = () => {
         formType="epf"
         candidateName={formData.memberName || "Candidate"}
         candidateEmail={formData.email || ""}
+        pdfPageSelector=".page"
         getCurrentData={() => formData}
       />
       <div className="page" style={{ marginTop: candidateId ? '20px' : '0px' }}>

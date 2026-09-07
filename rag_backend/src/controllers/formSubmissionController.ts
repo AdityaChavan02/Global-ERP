@@ -298,6 +298,43 @@ export const updateNominationSubmissionStatus = async (req: Request, res: Respon
     }
 };
 
+// STORE THE COMPANY-FORMAT PDF ON A SUBMISSION (F9)
+// The rendered form is captured client-side and uploaded through the generic
+// storage endpoint; this just links the resulting URL to the submission so HR
+// and the candidate can download the exact filed copy later.
+export const setFormPdfUrl = async (req: Request, res: Response) => {
+    try {
+        const { formType, candidateId } = req.params as { formType: string; candidateId: string };
+        const { pdfUrl } = req.body as { pdfUrl?: string };
+
+        if (!pdfUrl || typeof pdfUrl !== "string" || pdfUrl.trim() === "") {
+            return res.status(400).json({ success: false, message: "pdfUrl is required" });
+        }
+
+        let updated;
+        if (formType === "esi") {
+            const existing = await prisma.eSISubmission.findFirst({ where: { candidateId } });
+            if (!existing) return res.status(404).json({ success: false, message: "Submission not found" });
+            updated = await prisma.eSISubmission.update({ where: { id: existing.id }, data: { pdfUrl } });
+        } else if (formType === "epf") {
+            const existing = await prisma.ePFSubmission.findFirst({ where: { candidateId } });
+            if (!existing) return res.status(404).json({ success: false, message: "Submission not found" });
+            updated = await prisma.ePFSubmission.update({ where: { id: existing.id }, data: { pdfUrl } });
+        } else if (formType === "nomination") {
+            const existing = await prisma.nominationSubmission.findFirst({ where: { candidateId } });
+            if (!existing) return res.status(404).json({ success: false, message: "Submission not found" });
+            updated = await prisma.nominationSubmission.update({ where: { id: existing.id }, data: { pdfUrl } });
+        } else {
+            return res.status(400).json({ success: false, message: "Unknown form type" });
+        }
+
+        return res.status(200).json({ success: true, data: updated });
+    } catch (error) {
+        console.error("Error storing form PDF url:", error);
+        return res.status(500).json({ success: false });
+    }
+};
+
 // GET ALL FOR CANDIDATE
 export const getCandidateAllSubmissions = async (req: Request, res: Response) => {
     try {

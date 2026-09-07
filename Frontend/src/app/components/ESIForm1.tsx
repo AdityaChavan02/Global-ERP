@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { FormSubmitHeader } from "./FormSubmitHeader";
 import { getESISubmission } from "../services/formSubmissionApi";
+import { downloadFormPdf } from "../lib/formPdf";
 import esicLogo from "../../imports/image-17.jpg";
 import "./ESIForm1.css";
 import { useFormNavigation } from "../hooks/useFormNavigation";
@@ -256,17 +257,18 @@ export default function ESIForm1() {
         formType="esi"
         candidateName={form.name || "Candidate"}
         candidateEmail={form.presentEmail || ""}
+        pdfPageSelector=".esic-page"
         getCurrentData={() => form}
       />
 
-      {/* Print button */}
+      {/* Download button */}
       {!candidateId && (
         <div className="flex justify-end no-print mt-5" style={{ width: 820 }}>
           <button
-            onClick={() => window.print()}
+            onClick={() => downloadFormPdf(".esic-page", "esi-form-1.pdf")}
             className="bg-primary hover:bg-primary text-primary-foreground font-bold px-6 py-2 rounded text-sm"
           >
-            🖨 Print / Save as PDF
+            Download PDF
           </button>
         </div>
       )}

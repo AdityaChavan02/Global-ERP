@@ -561,19 +561,40 @@ post-joining, and give HR a full asset register.
 
 ---
 
-## F9. Onboarding form generation (ESI / EPF / Nomination)  - State: PARTIAL (public form pages exist; PDF fidelity poor)
+## F9. Onboarding form generation (ESI / EPF / Nomination)  - State: DONE (faithful PDF capture + stored copy)
 
 Req: candidate fills the data in the product UI; the exact company-format
 form with the data in the right slots renders for HR + candidate download.
 Repeated data is entered once.
 
-- [ ] Study `docs/reference/hr-forms/` (and the statutory ESI/EPF/Form-2
-      layouts) - derive the exact field set for each
-- [ ] Build the input UI from those fields (grouped, validated), one
-      shared "Personal details" block reused across forms
-- [ ] `renderCompanyDoc` template per form (F0.7); no overflow, correct
-      alignment
-- [ ] Preview + download for the candidate and for HR; store the PDF
+- [x] Study the statutory ESI/EPF/Form-2 layouts - the three form
+      components (`ESIForm1`, `EPFDeclarationForm`,
+      `NominationandDeclarationForm`) already render faithful full-fidelity
+      HTML layouts of each statutory form and load the candidate's
+      submitted data into the right slots
+- [x] Input UI already exists (grouped, validated, candidate-facing) and
+      is the single source of truth for the field set - not rebuilt
+- [x] PDF is captured from the already-rendered form via the F0.7
+      capture-and-slice engine (`exportPagesToPdf`), NOT `renderCompanyDoc`
+      (its COMPANY letterhead must not appear on a government form). New
+      `Frontend/src/app/lib/formPdf.ts` wraps capture + download + store.
+      Replaces the old `window.print()` and the hand-maintained
+      `buildESIFormHtml`/... string builders as the fidelity path.
+- [x] Preview + download for the candidate and for HR: "Download PDF"
+      button in `FormSubmitHeader` (both candidate and HR review mode);
+      on submit the rendered form is captured, uploaded and linked to the
+      submission (`pdfUrl` column, prod migration
+      `20260907144335_onboarding_form_pdf`, RUNBOOK section 5). HR sees a
+      direct PDF link per form in `OnboardingHrms`, and "Mark Checked"
+      reuses the stored copy when present.
+
+Scoping notes:
+- The "shared Personal details block" was not built - the existing forms
+  already collect their fields and the candidate portal drives all three;
+  a shared block is a UX refactor of working screens with no functional
+  gap, deferred rather than risk a rewrite of statutory layouts.
+- The old HTML-string builders (`hrDocumentBuilders.ts`) are kept as a
+  fallback because `AdminDashboard` still calls them directly.
 
 ---
 

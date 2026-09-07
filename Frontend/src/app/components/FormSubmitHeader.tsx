@@ -10,6 +10,7 @@ import {
   getNominationSubmission
 } from "../services/formSubmissionApi";
 import { notify } from "./ui/notify";
+import { downloadFormPdf, storeFormPdf } from "../lib/formPdf";
 
 interface FormSubmitHeaderProps {
   formTitle: string;
@@ -17,6 +18,8 @@ interface FormSubmitHeaderProps {
   formType?: "esi" | "epf" | "nomination" | "onboarding"; // Form type for backend
   candidateName?: string;
   candidateEmail?: string;
+  /** CSS selector for the rendered A4 page div(s), e.g. ".esic-page" (F9). */
+  pdfPageSelector?: string;
   getCurrentData: () => any;
   onSubmitted?: () => void;
 }
@@ -26,6 +29,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   formType,
   candidateName = "",
   candidateEmail = "",
+  pdfPageSelector,
   getCurrentData,
   onSubmitted,
 }) => {
@@ -34,6 +38,27 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   const isReview = searchParams.get("review") === "true";
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const canStorePdf =
+    formType === "esi" || formType === "epf" || formType === "nomination";
+
+  const handleDownloadPdf = async () => {
+    if (!pdfPageSelector) {
+      window.print();
+      return;
+    }
+    setDownloadingPdf(true);
+    try {
+      const safeName = (candidateName || "candidate").replace(/[^A-Za-z0-9_-]+/g, "_");
+      await downloadFormPdf(pdfPageSelector, `${formType || "form"}-${safeName}.pdf`);
+    } catch (err) {
+      console.error(err);
+      notify.error("Could not generate the PDF. Please try again.");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     if (!candidateId || !formType) return;
@@ -74,6 +99,16 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
       setSubmitted(true);
       if (onSubmitted) onSubmitted();
       notify.success(`${formTitle} submitted successfully! Your data has been saved.`);
+
+      // Capture the rendered company-format form and file it against the
+      // submission (F9). Best-effort - a failure here must not block submit.
+      if (canStorePdf && pdfPageSelector) {
+        try {
+          await storeFormPdf(formType as "esi" | "epf" | "nomination", candidateId, pdfPageSelector, `${formType}-${candidateId}.pdf`);
+        } catch (pdfErr) {
+          console.error("Could not store form PDF:", pdfErr);
+        }
+      }
     } catch (err) {
       console.error(err);
       notify.error("Error submitting form. Please try again.");
@@ -107,10 +142,11 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
 
       <div className="flex items-center gap-2">
         <button
-          onClick={() => window.print()}
-          className="flex items-center gap-1.5 px-4 py-2 border border-border rounded-lg text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+          onClick={handleDownloadPdf}
+          disabled={downloadingPdf}
+          className="flex items-center gap-1.5 px-4 py-2 border border-border rounded-lg text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
         >
-          <Printer className="w-3.5 h-3.5" /> Print / PDF
+          <Printer className="w-3.5 h-3.5" /> {downloadingPdf ? "Preparing..." : "Download PDF"}
         </button>
 
         {!isReview && (
