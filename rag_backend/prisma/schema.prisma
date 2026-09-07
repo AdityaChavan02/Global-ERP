@@ -158,6 +158,15 @@ enum DocumentClassification {
   PERSONAL
 }
 
+// F8: an IT asset's self-reported health, raised by whoever holds it.
+enum AssetHealthStatus {
+  WORKING_FINE
+  NEEDS_SERVICE
+  NEEDS_REPLACEMENT
+  DAMAGED
+  LOST
+}
+
 // --- Attendance system (HRMS spec 5.9-5.11) ---
 enum AttendancePenalty {
   NONE
@@ -458,6 +467,16 @@ model ITAssetDetail {
   warrantyDate      String?
   description       String?
   software          Json?
+  // F8: an asset-health query the employee holding this asset raises
+  // themselves - HR doesn't set this, the asset holder does, from their
+  // own My IT Assets view.
+  healthStatus      AssetHealthStatus @default(WORKING_FINE) @map("health_status")
+  healthReason      String?           @map("health_reason")
+  healthNote        String?           @map("health_note")
+  // F0.8 private assets bucket storage paths (not public URLs) - read via
+  // a signed URL, same pattern as reimbursement receipts.
+  photoUrl          String?           @map("photo_url")
+  serialPlateUrl    String?           @map("serial_plate_url")
 }
 
 model VendorAssetRecord {

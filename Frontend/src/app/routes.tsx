@@ -65,7 +65,7 @@ import AgreementsHrms from "./components/hrms/AgreementsHrms";
 import OfferAcceptPage from "./components/hiring/OfferAcceptPage";
 import AgreementSignPage from "./components/hiring/AgreementSignPage";
 import ExitInterviewPublicPage from "./components/hiring/ExitInterviewPublicPage";
-import ITAssetFormHrms from "./components/hrms/ITAssetFormHrms";
+import ITAssetsHrms from "./components/hrms/ITAssetsHrms";
 import { getCurrentUser, isHr } from "./utils/auth";
 
 function HrmsEmployeeMaster() {
@@ -106,7 +106,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/exit/no-dues", element: <ExitProcessPage slice="noDues" /> },
       { path: "/hrms/exit/settlement", element: <ExitProcessPage slice="settlement" /> },
       { path: "/hrms/exit/interview", element: <ExitProcessPage slice="exitInterview" /> },
-      { path: "/hrms/it-assets", Component: ITAssetFormHrms },
+      { path: "/hrms/it-assets", Component: ITAssetsHrms },
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
       { path: "/hrms/leave", Component: LeaveHrms },
       { path: "/hrms/policy", Component: PolicyConfigHrms },

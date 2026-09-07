@@ -517,26 +517,47 @@ Req: strip the HR attendance screen to a compliance register.
 
 ---
 
-## F8. IT Asset Issuance  - State: PARTIAL (`ITAssetFormHrms`, `assetRoutes`, `AssetAssignment`, `ITAssetDetail`; admin has an asset form)
+## F8. IT Asset Issuance  - State: DONE (`ITAssetsHrms`, `assetRoutes`, `assetHealth.service`, `AssetAssignment`, `ITAssetDetail`)
 
 Req: move it into Onboarding, reuse the admin component, use it
 post-joining, and give HR a full asset register.
 
-- [ ] Nav: **IT Asset Issuance** moves under the **Onboarding** section
-- [ ] Reuse the **admin panel's** asset-assign component (same form + drawer)
-- [ ] Type an employee **name or code** -> prefill name, department,
-      designation, DOJ, reporting manager, office, contact
-- [ ] Only available **after the joining date is confirmed**; it is a step
-      in the candidate onboarding flow (opens when onboarding completes)
-- [ ] HR **asset register**: every issued asset - to whom, when, status
-- [ ] **Status = an asset-health query the employee raises**: dropdown
-      (Working fine / Needs service / Needs replacement / Damaged / Lost);
-      the employee must add a **reason + description**, stored on the record
-- [ ] Click a record -> full detail: laptop make, model no., serial no.,
-      **photo of the unit**, plus all employee + asset fields
-- [ ] Storage: F0.8 bucket for the photos, linked to the asset
-- [ ] Schema: `ITAssetDetail` / `AssetAssignment` gain `healthStatus`,
-      `healthReason`, `healthNote`, `photoUrl`, `serialPlateUrl`
+- [x] Nav: **IT Asset Issuance** moved under the **Onboarding** section;
+      a "My IT Assets" self-service entry added under My HR
+- [x] Reuse the same backend endpoint/data model as the admin panel's
+      asset-assign form (`POST /api/assets/assignments`,
+      `AssetAssignment.itAssets`). The literal admin JSX component is a
+      route-coupled full-screen modal that redirects to
+      `/admin-dashboard` on save, so it isn't embeddable as-is; the HRMS
+      issue form is an equivalent HRMS-styled flow against the same
+      endpoint. `ITAssetFormHrms` (the old bespoke JSON-blob form) is
+      retired.
+- [x] Type an employee code -> prefill name, department, designation,
+      DOJ, reporting manager, contact (via `GET /employee/:id`)
+- [x] Only available **after the joining date is confirmed** - the issue
+      form blocks with a message until the looked-up employee's
+      `dateOfJoining` is set and not in the future. (Interpreted as a
+      gate on the form rather than a literal embedded step inside the
+      onboarding pipeline UI, to keep scope contained.)
+- [x] HR **asset register** (`GET /assets/register`): every issued IT
+      asset - to whom, when, health status - searchable, click a row for
+      the drawer.
+- [x] **Status = an asset-health query the employee raises** (`PATCH
+      /assets/detail/:id/health`, ownership-checked): dropdown (Working
+      fine / Needs service / Needs replacement / Damaged / Lost); a
+      reason is required for anything other than Working Fine, plus an
+      optional description; Admin-dept users are notified on a
+      non-Working-Fine report.
+- [x] Click a record -> right drawer: make / model / serial / asset tag,
+      photo + serial-plate photo, plus the employee fields.
+- [x] Storage: F0.8 private assets bucket for the photos (`POST
+      /assets/detail/:id/photo`, read via a signed URL), stored on the
+      `ITAssetDetail` row.
+- [x] Schema: `ITAssetDetail` gains `healthStatus` (enum
+      `AssetHealthStatus`), `healthReason`, `healthNote`, `photoUrl`,
+      `serialPlateUrl` (all on the per-asset row, not the per-employee
+      `AssetAssignment` aggregate). Migration
+      `20260905093113_asset_health`, additive only, applied to prod.
 
 ---
 

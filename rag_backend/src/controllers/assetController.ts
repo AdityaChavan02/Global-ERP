@@ -1,12 +1,21 @@
 
 
 import { Request, Response } from "express";
-import { PrismaClient, Prisma } from "@prisma/client";
+import { PrismaClient, Prisma, AssetHealthStatus } from "@prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
+import { HrmsRequest, isHrDepartmentUser, isAdminDepartmentUser } from "../middleware/rbac";
 import {
   uploadAssetImage as uploadAssetImageToStorage,
   getSignedAssetUrl as getSignedAssetImageUrl,
 } from "../config/assetStorage";
+import {
+  listMyAssets,
+  reportAssetHealth,
+  setAssetPhoto,
+  getAssetRegister,
+  getAssetDetail,
+  AssetHealthError,
+} from "../services/assetHealth.service";
 
 const prisma = new PrismaClient();
 const db = (req: AuthRequest): typeof prisma => (req.db as typeof prisma | undefined) ?? prisma;
@@ -386,4 +395,96 @@ export const getAssetImageUrl = async (req: AuthRequest, res: Response) => {
     console.error("Error signing asset image URL:", error);
     return res.status(500).json({ success: false, error: error.message });
   }
+};
+
+// -----------------------------------------------------------------
+// F8: IT Asset Issuance - self-service health reporting + HR register
+// -----------------------------------------------------------------
+
+function isValidHealthStatus(value: unknown): value is AssetHealthStatus {
+  return typeof value === "string" && value in AssetHealthStatus;
+}
+
+/** GET /api/assets/my-assets - the employee's own assigned assets. */
+export const listMyAssetsController = async (req: HrmsRequest, res: Response) => {
+  if (!req.employee?.EMPNO) {
+    return res.status(200).json({ success: true, data: [] });
+  }
+  const assets = await listMyAssets(req.employee.EMPNO);
+  return res.status(200).json({ success: true, data: assets });
+};
+
+/** PATCH /api/assets/detail/:id/health - the asset's holder reports its
+ * health themselves, not HR. */
+export const reportAssetHealthController = async (req: HrmsRequest, res: Response) => {
+  try {
+    if (!req.employee?.EMPNO) {
+      return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    }
+    const { healthStatus, healthReason, healthNote } = req.body as { healthStatus?: string; healthReason?: string; healthNote?: string };
+    if (!isValidHealthStatus(healthStatus)) {
+      return res.status(400).json({ success: false, message: "A valid healthStatus is required." });
+    }
+    const updated = await reportAssetHealth({
+      assetDetailId: req.params.id as string,
+      employeeId: req.employee.EMPNO,
+      healthStatus,
+      healthReason,
+      healthNote,
+    });
+    return res.status(200).json({ success: true, data: updated });
+  } catch (error) {
+    if (error instanceof AssetHealthError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    console.error("Report asset health error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error." });
+  }
+};
+
+/** POST /api/assets/detail/:id/photo - photo of the unit or its serial
+ * plate, stored in the F0.8 private assets bucket (folder param picks
+ * which). */
+export const uploadAssetDetailPhoto = async (req: HrmsRequest, res: Response) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: "No file uploaded." });
+    }
+    const existing = await getAssetDetail(req.params.id as string);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Asset not found." });
+    }
+    const isOwner = existing.assetAssignment.employeeId === req.employee?.EMPNO;
+    if (!isOwner && !isHrDepartmentUser(req) && !isAdminDepartmentUser(req)) {
+      return res.status(403).json({ success: false, message: "You do not have access to this asset." });
+    }
+    const field = req.body.field === "serialPlateUrl" ? "serialPlateUrl" : "photoUrl";
+    const result = await uploadAssetImageToStorage(req.file.buffer, req.file.originalname, req.file.mimetype, "hrms/it-assets");
+    const updated = await setAssetPhoto(req.params.id as string, field, result.storagePath);
+    return res.status(200).json({ success: true, data: updated, storagePath: result.storagePath });
+  } catch (error: any) {
+    console.error("Upload asset detail photo error:", error);
+    return res.status(500).json({ success: false, message: error.message ?? "Internal server error." });
+  }
+};
+
+/** GET /api/assets/register - HR only: every issued asset, to whom, when,
+ * status. */
+export const getAssetRegisterController = async (_req: HrmsRequest, res: Response) => {
+  const register = await getAssetRegister();
+  return res.status(200).json({ success: true, data: register });
+};
+
+/** GET /api/assets/detail/:id - full detail for the register's drawer:
+ * make/model/serial/photo plus the employee + asset fields. */
+export const getAssetDetailController = async (req: HrmsRequest, res: Response) => {
+  const detail = await getAssetDetail(req.params.id as string);
+  if (!detail) {
+    return res.status(404).json({ success: false, message: "Asset not found." });
+  }
+  const isOwner = detail.assetAssignment.employeeId === req.employee?.EMPNO;
+  if (!isOwner && !isHrDepartmentUser(req) && !isAdminDepartmentUser(req)) {
+    return res.status(403).json({ success: false, message: "You do not have access to this asset." });
+  }
+  return res.status(200).json({ success: true, data: detail });
 };

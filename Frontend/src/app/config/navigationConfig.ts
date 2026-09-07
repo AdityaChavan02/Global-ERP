@@ -123,6 +123,9 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: UserPlus, visible: isHr },
       { id: "hr-agreements", label: "Agreements", path: "/hrms/agreements", icon: FileText, visible: (u) => isHr(u) || !!u?.is_ceo },
       { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: Mail, visible: isHr },
+      // F8: IT Asset Issuance is a step at the end of onboarding, once the
+      // joining date is confirmed - not a freestanding Employment tool.
+      { id: "hr-it-asset", label: "IT Asset Issuance", path: "/hrms/it-assets", icon: Laptop, visible: isHr },
     ]
   },
   {
@@ -135,7 +138,6 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: Clock, visible: isHr },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHr },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHr },
-      { id: "hr-it-asset", label: "IT Asset Issuance", path: "/hrms/it-assets", icon: Laptop, visible: isHr },
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: Settings, visible: isHr },
     ]
   },
@@ -164,6 +166,7 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: always },
   { id: "my-attendance", label: "Punch In/Out", path: "/hrms/attendance", icon: Clock, visible: always },
   { id: "my-documents", label: "My Documents", path: "/hrms/documents", icon: FileText, visible: always },
+  { id: "my-it-assets", label: "My IT Assets", path: "/hrms/it-assets", icon: Laptop, visible: always },
   { id: "my-grievance", label: "Raise an Issue", path: "/hrms/grievance", icon: MessageSquareWarning, visible: always },
   { id: "company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: ShieldCheck, visible: always },
 ];
