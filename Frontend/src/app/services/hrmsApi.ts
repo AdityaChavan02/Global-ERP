@@ -221,6 +221,7 @@ export interface PolicyDocument {
   downloadURL: string;
   contentHash: string;
   isActive: boolean;
+  effectiveDate: string | null;
   uploadedBy: string | null;
   createdAt: string;
 }
@@ -235,6 +236,7 @@ export interface PolicyAcknowledgment {
   policyDocumentId: string;
   employeeId: string;
   contentHashAtAcceptance: string;
+  signatureName: string | null;
   acknowledgedAt: string;
   ipAddress: string | null;
   userAgent: string | null;
@@ -511,15 +513,27 @@ export const hrmsApi = {
   // ── Company Policies (tamper-evident acknowledgment) ─────────────
   listPolicyDocuments: () => request<ApiResponse<PolicyDocument[]>>(`/policy-documents`),
 
+  listAllPolicyDocuments: () => request<ApiResponse<PolicyDocument[]>>(`/policy-documents/all`),
+
   getMyPolicyStatus: () => request<ApiResponse<PolicyDocumentWithStatus[]>>(`/policy-documents/my-status`),
 
-  acknowledgePolicyDocument: (id: string) =>
-    request<ApiResponse<PolicyAcknowledgment>>(`/policy-documents/${encodeURIComponent(id)}/acknowledge`, { method: "POST" }),
+  acknowledgePolicyDocument: (id: string, signatureName: string) =>
+    request<ApiResponse<PolicyAcknowledgment>>(`/policy-documents/${encodeURIComponent(id)}/acknowledge`, {
+      method: "POST",
+      body: JSON.stringify({ signatureName }),
+    }),
 
-  uploadPolicyDocument: async (title: string, file: File): Promise<ApiResponse<PolicyDocument>> => {
+  setPolicyDocumentActive: (id: string, isActive: boolean) =>
+    request<ApiResponse<PolicyDocument>>(`/policy-documents/${encodeURIComponent(id)}/active`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    }),
+
+  uploadPolicyDocument: async (title: string, file: File, effectiveDate?: string): Promise<ApiResponse<PolicyDocument>> => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("title", title);
+    if (effectiveDate) formData.append("effectiveDate", effectiveDate);
     const response = await fetch(`${API_BASE}/policy-documents/upload`, { method: "POST", body: formData, credentials: "same-origin" });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data?.message ?? `Upload failed (${response.status})`);

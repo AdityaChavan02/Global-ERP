@@ -1398,9 +1398,10 @@ model PolicyDocument {
   storagePath String   @map("storage_path")
   downloadURL String   @map("download_url")
   contentHash String   @map("content_hash")
-  isActive    Boolean  @default(true) @map("is_active")
-  uploadedBy  String?  @map("uploaded_by")
-  createdAt   DateTime @default(now()) @map("created_at")
+  isActive      Boolean   @default(true) @map("is_active")
+  effectiveDate DateTime? @map("effective_date") // when the policy takes effect (F11)
+  uploadedBy    String?   @map("uploaded_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
 
   acknowledgments PolicyAcknowledgment[]
 
@@ -1423,6 +1424,7 @@ model PolicyAcknowledgment {
   acknowledgedAt          DateTime       @default(now()) @map("acknowledged_at")
   ipAddress               String?        @map("ip_address")
   userAgent               String?        @map("user_agent")
+  signatureName           String?        @map("signature_name") // typed full name at signing (F11)
 
   @@unique([policyDocumentId, employeeId])
   @@index([employeeId])

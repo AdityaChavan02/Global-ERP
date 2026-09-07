@@ -639,18 +639,37 @@ Scoping notes:
 
 ---
 
-## F11. Company Policies  - State: SCAFFOLD (`CompanyPoliciesHrms`, `policyDocumentRoutes`, `PolicyDocument`, `PolicyAcknowledgment`)
+## F11. Company Policies  - State: DONE
 
 Req: a nav item **above Policy Configuration**; HR-only manage.
 
-- [ ] HR adds / edits / versions company policies (title, body / file,
-      effective date, active)
-- [ ] Each policy must be **read, agreed and digitally signed** by every
-      employee; unsigned = a standing to-do for the employee
-- [ ] Every acknowledgment stored (`PolicyAcknowledgment` - already has
-      content hash, timestamp, IP; add typed signature name)
-- [ ] New joiners auto-assigned all active policies (ties into F0.7 /
-      onboarding)
+- [x] HR nav item "Company Policies" added directly above "Policy
+      Configuration" in the Employment group (`navigationConfig.ts`); the
+      Manage / Audit tabs are already HR-only in `CompanyPoliciesHrms`.
+- [x] HR publishes / versions policies (title, file, **effective date**,
+      **active**). Each upload is still its own immutable row
+      (version = prev + 1, previous version auto-retired). New:
+      `effectiveDate` column + input; retire / reactivate a policy in
+      place without a new version (`PATCH /policy-documents/:id/active`,
+      `setPolicyDocumentActive`, audited). A "Manage" table lists every
+      policy incl. retired. (Rich-text "body" policies not added - file
+      upload is the shipped mechanism and covers the requirement.)
+- [x] Read, agreed and **digitally signed** by every employee. Signing
+      now opens a dialog that requires the employee to type their full
+      name; a blank name is rejected server-side. Publishing a policy
+      fan-outs a `policy_published` notification (requiresAction) to
+      every active employee so an unsigned policy is a standing to-do.
+- [x] Every acknowledgment stored with **typed signature name**
+      (`PolicyAcknowledgment.signatureName`, prod migration
+      `20260907150302_policy_effective_date_signature`) alongside the
+      existing content hash / timestamp / IP / user agent. Surfaced as a
+      "Signed As" column in the audit log. A retired policy can no longer
+      be acknowledged.
+- [x] New joiners auto-assigned: `getMyAcknowledgmentStatus` always
+      computes the pending list from every active policy, so a new
+      employee sees all active policies as unsigned to-dos with no
+      per-joiner assignment step. The publish-time notification covers
+      everyone active at publish time.
 
 ---
 

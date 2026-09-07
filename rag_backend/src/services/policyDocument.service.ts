@@ -2,6 +2,7 @@ import crypto from "crypto";
 import prisma from "../prisma/client";
 import { uploadToStorage } from "../config/supabase-storage";
 import { AuditService } from "./audit.service";
+import { NotificationService } from "./notification.service";
 
 export class PolicyDocumentError extends Error {
     constructor(message: string) {
@@ -22,11 +23,22 @@ export class PolicyDocumentError extends Error {
 export async function uploadPolicyDocument(params: {
     title: string;
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number };
+    effectiveDate?: string | Date | null;
     uploadedBy?: string;
 }) {
     if (!params.title.trim()) {
         throw new PolicyDocumentError("Title is required.");
     }
+
+    let effectiveDate: Date | null = null;
+    if (params.effectiveDate) {
+        const parsed = new Date(params.effectiveDate);
+        if (Number.isNaN(parsed.getTime())) {
+            throw new PolicyDocumentError("Effective date is not a valid date.");
+        }
+        effectiveDate = parsed;
+    }
+
     const contentHash = crypto.createHash("sha256").update(params.file.buffer).digest("hex");
 
     const previous = await prisma.policyDocument.findFirst({
@@ -53,6 +65,7 @@ export async function uploadPolicyDocument(params: {
                 storagePath: uploaded.storagePath,
                 downloadURL: uploaded.downloadURL,
                 contentHash,
+                effectiveDate,
                 uploadedBy: params.uploadedBy,
             },
         });
@@ -62,8 +75,29 @@ export async function uploadPolicyDocument(params: {
         action: "Uploaded Policy Document",
         moduleName: "HRMS.CompanyPolicies",
         recordId: result.id,
-        newValue: { title: result.title, version: result.version, contentHash: result.contentHash },
+        newValue: { title: result.title, version: result.version, contentHash: result.contentHash, effectiveDate },
     });
+
+    // Every active employee must read and sign it - notify them so an
+    // unsigned policy is a standing to-do, not something they have to go
+    // looking for. New joiners after this point pick it up from the
+    // always-computed my-status list instead.
+    const employees = await prisma.employee.findMany({ where: { status: "ACTIVE" }, select: { EMPNO: true } });
+    await Promise.all(
+        employees.map((e) =>
+            NotificationService.send({
+                recipientEmployeeId: e.EMPNO,
+                type: "policy_published",
+                title: `New company policy to sign: ${result.title}`,
+                body: `Version ${result.version}. Please read and acknowledge it.`,
+                relatedEntityType: "PolicyDocument",
+                relatedEntityId: result.id,
+                severity: "info",
+                requiresAction: true,
+                dedupeKey: `policy-published:${result.id}:${e.EMPNO}`,
+            })
+        )
+    );
 
     return result;
 }
@@ -71,6 +105,34 @@ export async function uploadPolicyDocument(params: {
 /** Every currently-active policy document, newest title first. */
 export async function listActivePolicyDocuments() {
     return prisma.policyDocument.findMany({ where: { isActive: true }, orderBy: { title: "asc" } });
+}
+
+/** HR manage view: every policy document, active and retired, newest first. */
+export async function listAllPolicyDocuments() {
+    return prisma.policyDocument.findMany({ orderBy: [{ title: "asc" }, { version: "desc" }] });
+}
+
+/**
+ * Retire (or reactivate) a policy without publishing a new version. A
+ * retired policy stays in the audit trail and keeps every acknowledgment,
+ * it just drops out of the "must sign" list shown to employees.
+ */
+export async function setPolicyDocumentActive(params: { id: string; isActive: boolean; actor?: string }) {
+    const doc = await prisma.policyDocument.findUnique({ where: { id: params.id } });
+    if (!doc) {
+        throw new PolicyDocumentError("Policy document not found.");
+    }
+    const updated = await prisma.policyDocument.update({ where: { id: params.id }, data: { isActive: params.isActive } });
+
+    await AuditService.logAction({
+        action: params.isActive ? "Reactivated Policy Document" : "Retired Policy Document",
+        moduleName: "HRMS.CompanyPolicies",
+        recordId: updated.id,
+        previousValue: { isActive: doc.isActive },
+        newValue: { isActive: updated.isActive },
+    });
+
+    return updated;
 }
 
 /**
@@ -83,12 +145,19 @@ export async function listActivePolicyDocuments() {
 export async function acknowledgePolicyDocument(params: {
     policyDocumentId: string;
     employeeId: string;
+    signatureName: string;
     ipAddress?: string;
     userAgent?: string;
 }) {
+    if (!params.signatureName?.trim()) {
+        throw new PolicyDocumentError("Type your full name to sign.");
+    }
     const doc = await prisma.policyDocument.findUnique({ where: { id: params.policyDocumentId } });
     if (!doc) {
         throw new PolicyDocumentError("Policy document not found.");
+    }
+    if (!doc.isActive) {
+        throw new PolicyDocumentError("This policy is no longer active.");
     }
     const existing = await prisma.policyAcknowledgment.findUnique({
         where: { policyDocumentId_employeeId: { policyDocumentId: params.policyDocumentId, employeeId: params.employeeId } },
@@ -102,6 +171,7 @@ export async function acknowledgePolicyDocument(params: {
             policyDocumentId: params.policyDocumentId,
             employeeId: params.employeeId,
             contentHashAtAcceptance: doc.contentHash,
+            signatureName: params.signatureName.trim(),
             ipAddress: params.ipAddress,
             userAgent: params.userAgent,
         },
@@ -111,7 +181,7 @@ export async function acknowledgePolicyDocument(params: {
         action: "Acknowledged Policy Document",
         moduleName: "HRMS.CompanyPolicies",
         recordId: ack.id,
-        newValue: { policyDocumentId: doc.id, title: doc.title, version: doc.version, employeeId: params.employeeId, contentHash: doc.contentHash },
+        newValue: { policyDocumentId: doc.id, title: doc.title, version: doc.version, employeeId: params.employeeId, contentHash: doc.contentHash, signatureName: params.signatureName.trim() },
     });
 
     return ack;
