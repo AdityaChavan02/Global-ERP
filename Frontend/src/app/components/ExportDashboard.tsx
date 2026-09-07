@@ -1025,7 +1025,7 @@ function CreateInquiryModal({
                             <div className="overflow-x-auto border border-border rounded">
                                 <table className="w-full text-xs">
                                     <thead>
-                                        <tr className="bg-primary text-primary-foreground">
+                                        <tr className="bg-primary text-primary-foreground [&_th]:bg-primary [&_th]:text-primary-foreground [&_th]:normal-case [&_th]:tracking-normal">
                                             {['S.No.', 'No. of Packages', 'Length', 'Width', 'Height', 'Unit', 'CBM', ''].map((h) => (
                                                 <th key={h} className="px-2 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
                                             ))}
@@ -1068,7 +1068,7 @@ function CreateInquiryModal({
                             <div className="overflow-x-auto border border-border rounded">
                                 <table className="w-full text-xs">
                                     <thead>
-                                        <tr className="bg-primary text-primary-foreground">
+                                        <tr className="bg-primary text-primary-foreground [&_th]:bg-primary [&_th]:text-primary-foreground [&_th]:normal-case [&_th]:tracking-normal">
                                             {['S.No.', 'Container Type', 'Qty', 'Container Tare Wt (kg)', 'Cargo Wt (kg)', 'Commodity', 'Temperature', 'Special Req.', ''].map((h) => (
                                                 <th key={h} className="px-2 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
                                             ))}
@@ -2501,7 +2501,7 @@ function InquiryDashboardSection() {
                                 {/* Submissions Table */}
                                 <div className="overflow-x-auto rounded-field border border-border">
                                     <table className="w-full text-sm">
-                                        <thead className="bg-primary text-primary-foreground">
+                                        <thead className="bg-primary text-primary-foreground [&_th]:bg-primary [&_th]:text-primary-foreground [&_th]:normal-case [&_th]:tracking-normal">
                                             <tr>
                                                 <th className="px-4 py-3 text-left font-semibold">Ref No.</th>
                                                 <th className="px-4 py-3 text-left font-semibold">Vendor</th>

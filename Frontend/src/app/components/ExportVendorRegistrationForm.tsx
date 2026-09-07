@@ -699,7 +699,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <div className="px-6 pb-6 overflow-x-auto">
                             <table className="w-full overflow-hidden rounded-card border border-border text-sm">
                                 <thead>
-                                    <tr className="bg-primary">
+                                    <tr className="bg-primary [&_th]:bg-primary [&_th]:normal-case [&_th]:tracking-normal">
                                         <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-xs whitespace-nowrap" style={{ minWidth: "170px" }}>Field</th>
                                         {["Client 1", "Client 2", "Client 3", "Client 4"].map((c) => (
                                             <th key={c} className="px-4 py-3 text-center text-primary-foreground font-semibold text-xs whitespace-nowrap" style={{ minWidth: "170px" }}>{c}</th>
@@ -748,7 +748,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                         <div className="px-6 pb-6 overflow-x-auto">
                             <table className="w-full overflow-hidden rounded-card border border-border text-sm">
                                 <thead>
-                                    <tr className="bg-primary">
+                                    <tr className="bg-primary [&_th]:bg-primary [&_th]:normal-case [&_th]:tracking-normal">
                                         <th className="px-4 py-3 text-left text-primary-foreground font-semibold text-xs" style={{ minWidth: "200px" }}>Field</th>
                                         {financialYears.map((fy) => (
                                             <th key={fy} className="px-4 py-3 text-center text-primary-foreground font-semibold whitespace-nowrap text-xs" style={{ minWidth: "150px" }}>{fy}</th>
