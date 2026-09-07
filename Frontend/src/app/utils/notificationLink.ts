@@ -28,6 +28,10 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return "/hrms/it-assets";
     case "Reminder":
       return null;
+    case "PmgProject":
+      return `/pmg-projects`;
+    case "PmgPremortem":
+      return `/pmg-dashboard`;
     default:
       return null;
   }
