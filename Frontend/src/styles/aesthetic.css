@@ -14,8 +14,8 @@
   --fs-caption:    clamp(0.72rem, 0.70rem + 0.08vw, 0.775rem); /* ~11.5-12.5 */
   --fs-label:      clamp(0.735rem, 0.71rem + 0.08vw, 0.79rem); /* a hair above caption */
   --fs-body:       clamp(0.86rem, 0.84rem + 0.1vw, 0.92rem);   /* ~13.75-14.75 */
-  --fs-section:    clamp(0.98rem, 0.94rem + 0.18vw, 1.075rem); /* ~15.5-17 card titles */
-  --fs-page-title: clamp(1.15rem, 1.08rem + 0.3vw, 1.35rem);   /* ~18.5-21.5 page titles */
+  --fs-section:    clamp(1.05rem, 1.0rem + 0.22vw, 1.2rem);    /* ~16.8-19.2 card titles */
+  --fs-page-title: clamp(1.375rem, 1.25rem + 0.45vw, 1.6rem);  /* ~22-25.6 page titles */
   --fs-metric:     clamp(1.2rem, 1.08rem + 0.5vw, 1.5rem);
   --fs-display:    clamp(1.45rem, 1.25rem + 0.9vw, 2rem);
 
@@ -85,6 +85,20 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
+  /* --- Accent glow. ONE hue (the dark-mode --primary, #3b82f6), quantised.
+     Glow is state feedback - focus, active, live data, the one primary action
+     per view - never decoration. Reference via the shadow-glow-* utilities so
+     the hue is swappable from this single token. --- */
+  --glow-accent: 59 130 246;
+  --glow-sm:     0 0 14px -3px rgb(var(--glow-accent) / 0.30);
+  --glow-md:     0 0 22px -4px rgb(var(--glow-accent) / 0.38);
+  --glow-inset:  inset 0 0 12px -6px rgb(var(--glow-accent) / 0.22);
+  --glow-ring:   0 0 0 1px rgb(var(--glow-accent) / 0.14);
+
+  /* Surface top-highlight. Light mode gets no glow (reads cheap on white) - a
+     1px inner highlight on raised surfaces does the finesse instead. --- */
+  --edge-light: inset 0 1px 0 rgb(255 255 255 / 0.6);
+
   /* --- Chart / data palette (referenced by chart.tsx, was undefined) --- */
   /* --- Secondary brand accent (the product's confirm / positive green) --- */
   --brand-2: #0dc74b;
@@ -122,16 +136,19 @@
   --warn-soft: #2b2413;
   --crit-soft: #2e1618;
 
+  /* Dark surfaces take a barely-there top highlight, not the light-mode 0.6. */
+  --edge-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
+
   --shadow-glass:
-    0 1px 2px rgba(17, 17, 34, 0.04),
-    0 8px 24px -16px rgba(17, 17, 34, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 0 0 1px rgba(17, 17, 34, 0.035);
-  --shadow-flat: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px -14px rgba(0, 0, 0, 0.55);
-  --shadow-overlay: 0 2px 10px rgba(0, 0, 0, 0.5), 0 24px 48px -20px rgba(0, 0, 0, 0.65);
-  --shadow-inset: inset 0 6px 14px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.02);
-  --shadow-drawer-left: -14px 0 36px -22px rgba(0, 0, 0, 0.6), -1px 0 0 0 var(--border);
+    0 1px 2px rgba(10, 12, 30, 0.06),
+    0 8px 24px -16px rgba(10, 12, 30, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 0 0 1px rgba(59, 130, 246, 0.06);
+  --shadow-flat: 0 1px 2px rgba(0, 0, 10, 0.3);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 10, 0.4), 0 10px 26px -14px rgba(10, 12, 40, 0.55), 0 0 0 1px rgba(59, 130, 246, 0.1);
+  --shadow-overlay: 0 2px 10px rgba(0, 0, 10, 0.5), 0 24px 48px -20px rgba(5, 8, 30, 0.65);
+  --shadow-inset: inset 0 6px 14px -10px rgba(0, 0, 10, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
+  --shadow-drawer-left: -14px 0 36px -22px rgba(0, 0, 10, 0.6), -1px 0 0 0 var(--border);
 
   --chart-1: #7c8cff;
   --chart-2: #5b8bff;
@@ -145,6 +162,71 @@
   --chart-seq-4: #8f9cff;
   --chart-seq-5: #c7cdff;
   --chart-seq-6: #eef0ff;
+}
+
+/* ===========================================================================
+   Dark-mode visual finesse layer
+   ---------------------------------------------------------------------------
+   Adds the subtle colour, glow, and depth cues that make dark mode feel
+   premium and alive. Every rule is .dark-scoped; light mode is untouched.
+   =========================================================================== */
+
+/* --- Blue page titles: h1 headings in dark mode become the brand blue --- */
+.dark .text-page-title {
+  color: var(--primary);
+}
+
+/* --- Section headings: a brighter blue-white so card titles pop --- */
+.dark .text-section {
+  color: #eef2ff;
+}
+
+/* --- Overline labels (TASK PIPELINE, EFFICIENCY RATE, etc.): a light
+   periwinkle blue. The old rgba(59,130,246,0.7) sat at ~3.2:1 on the card
+   surface - below AA for 10px uppercase text. --chart-1 in dark = #7c8cff
+   clears ~6.5:1. --- */
+.dark .text-overline {
+  color: var(--chart-1);
+}
+
+/* --- Metric values: faint luminous glow behind numbers --- */
+.dark .text-metric {
+  text-shadow: 0 0 10px rgb(var(--glow-accent) / 0.18);
+}
+
+/* --- Reusable glow utility: soft blue halo for any element --- */
+.dark .glow-primary {
+  box-shadow: var(--glow-sm);
+}
+.dark .glow-primary:hover {
+  box-shadow: var(--glow-md);
+}
+
+/* --- Navbar bottom accent: a gradient blue line under the top bar --- */
+.dark [data-shell-navbar]::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgb(var(--glow-accent) / 0.30) 30%,
+    rgb(var(--glow-accent) / 0.40) 50%,
+    rgb(var(--glow-accent) / 0.30) 70%,
+    transparent 100%);
+  pointer-events: none;
+}
+
+/* --- Sidebar active indicator glow: the left-edge bar emits light --- */
+.dark [data-active="true"]::before {
+  filter: drop-shadow(0 0 3px rgb(var(--glow-accent) / 0.5));
+}
+
+/* --- Copilot button active glow --- */
+.dark [data-copilot-active="true"] {
+  box-shadow: var(--glow-md);
 }
 
 /* --- Expose to Tailwind v4 as utilities (rounded-*, shadow-*, colours, etc.).
@@ -165,6 +247,13 @@
   --shadow-overlay: var(--shadow-overlay);
   --shadow-inset: var(--shadow-inset);
   --shadow-drawer-left: var(--shadow-drawer-left);
+
+  /* shadow-glow-sm / -md / -inset / -ring + shadow-edge utilities */
+  --shadow-glow-sm: var(--glow-sm);
+  --shadow-glow-md: var(--glow-md);
+  --shadow-glow-inset: var(--glow-inset);
+  --shadow-glow-ring: var(--glow-ring);
+  --shadow-edge: var(--edge-light);
 
   --color-chart-6: var(--chart-6);
   --color-brand-2: var(--brand-2);
@@ -193,9 +282,9 @@
   }
   .text-page-title {
     font-size: var(--fs-page-title);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-bold);
     line-height: var(--lh-tight);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
   .text-section {
