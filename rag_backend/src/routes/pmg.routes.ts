@@ -1413,7 +1413,11 @@ async function syncDrawingDeadline(db: NonNullable<Request['db']>, drawingId: st
 
 /**
  * GET /api/pmg/design/projects?department=Mechanical
- * Projects the caller's design sub-department has drawings on (RLS-scoped).
+ * Every project the caller's design department can work on (RLS-scoped):
+ * projects it already has drawings on, PLUS projects PMG has put the
+ * department in scope for but that have no register started yet - otherwise
+ * a freshly-created project is invisible to the department and nobody can
+ * add the first drawing.
  */
 router.get('/design/projects', async (req: Request, res: Response) => {
   try {
@@ -1421,13 +1425,22 @@ router.get('/design/projects', async (req: Request, res: Response) => {
     const where: any = {};
     if (department) where.department = department;
 
-    const rows = await req.db!.pmgDeliverable.findMany({
-      where,
-      select: { projectId: true, projectName: true },
-      distinct: ['projectId'],
-      orderBy: { projectId: 'asc' },
-    });
-    const projectIds = rows.map((r) => r.projectId);
+    const [drawingRows, scopeRows] = await Promise.all([
+      req.db!.pmgDeliverable.findMany({
+        where,
+        select: { projectId: true },
+        distinct: ['projectId'],
+      }),
+      // RLS on pmg_project_department_scope already limits a design caller to
+      // rows for their own department (rls.design_dept_name() = department).
+      department
+        ? req.db!.pmgProjectDepartmentScope.findMany({ where: { department }, select: { projectId: true } })
+        : Promise.resolve([] as { projectId: string }[]),
+    ]);
+
+    const projectIds = Array.from(
+      new Set([...drawingRows.map((r) => r.projectId), ...scopeRows.map((r) => r.projectId)]),
+    );
     const projects = projectIds.length
       ? await req.db!.pmgProject.findMany({ where: { projectId: { in: projectIds } }, orderBy: { projectId: 'asc' } })
       : [];

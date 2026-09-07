@@ -114,7 +114,7 @@ export default function DesignProjects() {
         )}
 
         <p className="text-caption text-muted-foreground">
-          Projects your sub-department has drawings on. Open one to see its Drawing Register.
+          Projects your sub-department is assigned to. Open one to see its Drawing Register.
         </p>
 
         {loading ? (
@@ -122,7 +122,7 @@ export default function DesignProjects() {
         ) : projects.length === 0 ? (
           <Card className="max-w-xl">
             <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
-              No projects with {dept.label} drawings yet.
+              {dept.label} is not assigned to any project yet. Ask PMG to add {dept.label} to a project's scope.
             </CardContent>
           </Card>
         ) : (
