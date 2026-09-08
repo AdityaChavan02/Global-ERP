@@ -114,10 +114,32 @@ Safe to re-run; it only recomputes from the stored raw punches.
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET/POST | `/iclock/cdata` | device serial | ADMS handshake + ATTLOG push |
-| GET | `/iclock/getrequest` | device serial | device command poll (always `OK`) |
+| GET | `/iclock/getrequest` | device serial | command poll — issues `DATA QUERY USERINFO` once per device, else `OK` |
 | POST | `/iclock/devicecmd` | device serial | command ACK |
 | GET/POST/PATCH | `/api/attendance/biometric/devices` | HR | device registry |
-| GET/POST/DELETE | `/api/attendance/biometric/enrollments` | HR | enroll-no → EMPNO map |
+| POST | `/api/attendance/biometric/devices/:id/repull-roster` | HR | force a fresh `DATA QUERY USERINFO` |
+| GET | `/api/attendance/biometric/device-users` | HR | device roster, classified (matched / unmatched / …) |
+| GET | `/api/attendance/biometric/unenrolled-employees` | HR | active employees not on any device |
+| GET/POST/DELETE | `/api/attendance/biometric/enrollments` | HR | enroll-no → EMPNO override |
 | GET | `/api/attendance/biometric/unmapped` | HR | unresolved punch queue |
+| POST | `/api/attendance/biometric/remap` | HR | point a device code at an EMPNO |
 | POST | `/api/attendance/biometric/reconcile` | HR | re-resolve + re-fold |
 | POST | `/api/attendance/device-events` | HR | idempotent batch ingest (LAN bridge / re-import) |
+| POST | `/api/employees/import` | HR | bulk employee upsert (DigiSME roster) |
+
+## Go-live checklist (per employee)
+
+1. **Onboard in Global-ERP** — the employee gets an `EMPNO` (e.g. `AS2124`).
+2. **Enrol on the device** under that **exact** `EMPNO` as the enroll id.
+3. Verify: `GET /api/attendance/biometric/device-users` shows the row as
+   `matched`. If `unmatched`, the code on the device does not equal the
+   EMPNO — fix it on the device, or `POST .../remap`.
+4. Punches now fold automatically. `GET .../unmapped` should stay empty;
+   `GET .../unenrolled-employees` lists anyone still missing from a device.
+
+Bulk onboarding: `POST /api/employees/import` with the roster, then enrol
+everyone on the device. The import runs `reconcile()` so any punches that
+already arrived resolve immediately.
+
+See `biometric-data-format.md` for the wire format and the full
+failure-scenario table.

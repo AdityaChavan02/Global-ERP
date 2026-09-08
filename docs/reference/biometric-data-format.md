@@ -124,8 +124,25 @@ flags which rows already match an `Employee` by code.
 
 ## 4. Enroll number → employee
 
-`hr_biometric_device_users` and `hr_biometric_punches` carry the **device**
-code (`AS2124`). Linking it to a real person needs a row in
+**The contract: the device enroll id IS the `Employee.EMPNO`.** HR onboards
+a person in Global-ERP, then enrols them on the device under that exact EMPNO.
+`resolveEmployee()` (biometricAttendance.service.ts) then links a punch:
+
+1. an explicit `hr_biometric_enrollments` **override** (device-specific
+   wins over an `""`-any-device row) - used only for exceptions;
+2. otherwise a **direct match** `Employee.EMPNO == normalizeCode(code)` on
+   an ACTIVE / ON_LEAVE employee.
+
+`normalizeCode()` trims, drops inner whitespace and uppercases, so `as 2124`
+/ ` AS2124 ` all resolve to `AS2124`; the stored `device_user_id` is the
+canonical form.
+
+Punches that don't resolve are **stored anyway** with `employee_id = NULL`
+and surface in `GET /api/attendance/biometric/unmapped`. They resolve
+automatically the moment the employee is created (`approveOnboarding` /
+`POST /employees/import` / a return-to-ACTIVE all run `reconcile()`), or
+via `POST /api/attendance/biometric/remap { fromCode, toEmpno }`.
+
 `hr_biometric_enrollments`:
 
 | Column | Meaning |
@@ -134,12 +151,50 @@ code (`AS2124`). Linking it to a real person needs a row in
 | `device_user_id` | the device code, e.g. `AS2124` |
 | `employee_id` | `Employee.EMPNO` |
 
-Adding an enrollment runs `reconcile()`, which retro-resolves every
-previously unmapped punch for that code and re-folds the affected days.
+### Device-user classification (`GET /api/attendance/biometric/device-users`)
 
-The device codes are already in `AS####` form (the same shape as
-`Employee.EMPNO`), so once the real employee master is imported with
-matching `EMPNO`s the mapping is a straight 1:1.
+| status | meaning |
+|--------|---------|
+| `matched` | resolves to an active employee |
+| `matched-inactive` | EMPNO exists but the employee has EXITED - punches stored, not folded |
+| `device-admin` | privilege > 0, no matching employee (e.g. code `1`) - ignore |
+| `unmatched` | real-looking code, no employee - typo on the device or not onboarded |
+
+`nameMismatch` flags where the device name and `Employee.name` diverge
+("Jyotialve" vs "Jyoti Salve"). `Employee.name` is always the source of
+truth for display; the device name is only a hint during mapping.
+
+---
+
+## 4a. Failure scenarios and how they're handled
+
+| # | situation | behaviour |
+|---|-----------|-----------|
+| 1 | code ≠ any EMPNO | stored, `employee_id` NULL, unmapped queue - never folded, never lost |
+| 2 | code case / whitespace | `normalizeCode()` on ingest + resolve; canonical form stored |
+| 3 | code matches an EXITED employee | stored, not folded (`matched-inactive`) |
+| 4 | employee onboarded *after* the punches | `reconcile()` on create resolves + folds them |
+| 5 | enrolled on device, never onboarded | unmapped queue + `unmatched` in device-users |
+| 6 | onboarded, never enrolled on device | `GET /attendance/biometric/unenrolled-employees` |
+| 7 | EMPNO changed after enrolment | `updateEmployee` blocks EMPNO edits; `remap` for legacy rows |
+| 8 | one code reused for two people over time | `nameMismatch` warning in the device-users view |
+| 9 | device admin code (`1`) | auto-tagged `device-admin`, never folded |
+| 10 | override disagrees with direct match | override wins (explicit HR action) |
+| 13 | server not on India time | `assertServerZoneIsIST()` warns loudly at startup |
+| 14 | device clock drift | `clock_skew_seconds` / `clock_checked_at` on the device row; warn > 5 min |
+| 15 | future-dated punch | kept raw, excluded from `punch_out`, day flagged `needs_review` |
+| 18 | overnight punch-out 02:00-03:00 | 05:00 attendance-day cutoff keeps it on the start day |
+| 22 | device pushes before HR activates it | raw punches **stored** (not dropped), just not folded |
+| 25 | malformed ATTLOG line | skipped + counted, the rest of the batch ingests |
+| 26 | huge backlog body | request limit is 25 MB |
+| 28 | attendance policy unseeded | fold falls back to documented defaults, never 500s the device |
+| 29 | fold throws mid-batch | raw rows already committed; `200 OK`; `reconcile` retries the fold |
+| 34 | forgot to punch out (single scan) | `punch_out` NULL, `needs_review` = "missing punch-out" / "single scan" |
+| 36 | passer-by after hours (>16 h span) | `needs_review` = "implausible span" - not auto-corrected |
+| 37 | historical import / backlog (> 14 days old) | folds `backfilled`, `penalty = NONE`, no retro escalation |
+| 41 | punch after the employee's exit date | not folded, `needs_review` = "punch after employee exit" |
+| 43 | device re-enrolled from scratch | `POST /attendance/biometric/devices/:id/repull-roster` re-dumps the roster |
+| 48 | `/iclock` has only serial auth | set `ESSL_ADMS_KEY` (Render env) + the device "comm key" → `?pushcommkey=` |
 
 ---
 
@@ -152,6 +207,11 @@ matching `EMPNO`s the mapping is a straight 1:1.
 | `/iclock/getrequest` | GET | Device polls for server commands; we only ever issue `DATA QUERY USERINFO` once |
 | `/iclock/devicecmd` | POST | Command-result ack |
 
-The device authenticates only by its `SN`, checked against
-`hr_biometric_devices` (`is_active = true`). An unknown or inactive serial
-gets `OK` with the data dropped.
+The device authenticates only by its `SN` (plus the optional
+`ESSL_ADMS_KEY` shared secret via `?pushcommkey=`), checked against
+`hr_biometric_devices`:
+
+- **unknown serial** (and `ESSL_ADMS_AUTOREGISTER` off) → `OK`, data dropped;
+- **known but `is_active = false`** → raw punches **stored**, not folded
+  into attendance until HR activates the device;
+- **known and active** → stored and folded.
