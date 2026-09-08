@@ -382,6 +382,8 @@ model Employee {
   grievancesAssigned    Grievance[]            @relation("GrievanceAssignee")
   pmgProjectAssignments PmgProjectAssignment[]
   policyAcknowledgments PolicyAcknowledgment[]
+  biometricEnrollments  BiometricEnrollment[]
+  biometricPunches      BiometricPunch[]
 
   @@index([reportingManagerId])
   @@index([status])
@@ -1320,12 +1322,83 @@ model AttendanceRecord {
   isShortHours Boolean           @default(false) @map("is_short_hours")
   isRedDay     Boolean           @default(false) @map("is_red_day")
   penalty      AttendancePenalty @default(NONE)
+  // Where the punch times came from: "manual" (self-service punch in/out),
+  // "device" (folded from biometric punches), or "mixed" (one of each).
+  source       String            @default("manual")
+  // Last time a biometric device event updated this row (null = never).
+  deviceSyncedAt DateTime?        @map("device_synced_at")
   createdAt    DateTime          @default(now()) @map("created_at")
   updatedAt    DateTime          @updatedAt @map("updated_at")
 
   @@unique([employeeId, date])
   @@index([employeeId, date])
   @@map("hr_attendance_records")
+}
+
+// ── Biometric attendance (eSSL / ZKTeco ADMS push) ───────────────────────
+// The office eSSL device pushes punch events to /iclock/cdata (ADMS
+// protocol). Each device is registered here so an unknown serial number is
+// rejected rather than silently trusted.
+model BiometricDevice {
+  id           String    @id @default(uuid())
+  serialNumber String    @unique @map("serial_number")
+  name         String
+  location     String?
+  // Bumped every time the device successfully pushes; lets HR see a device
+  // that has gone quiet.
+  lastSeenAt   DateTime? @map("last_seen_at")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdBy    String?   @map("created_by")
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  @@map("hr_biometric_devices")
+}
+
+// Maps a device enroll number (the "PIN" / user id stored on the eSSL
+// device) to an Employee. deviceSerial is "" for a mapping that applies to
+// every device (the common single-device case).
+model BiometricEnrollment {
+  id           String   @id @default(uuid())
+  deviceSerial String   @default("") @map("device_serial")
+  deviceUserId String   @map("device_user_id")
+  employeeId   String   @map("employee_id")
+  employee     Employee @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdBy    String?  @map("created_by")
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  @@unique([deviceSerial, deviceUserId])
+  @@index([employeeId])
+  @@map("hr_biometric_enrollments")
+}
+
+// One raw punch event from a device. Append-only; the daily fold
+// (biometricAttendance.service.ts) collapses each employee-day's punches
+// into first = punch-in / last = punch-out on hr_attendance_records.
+// employeeId is resolved at ingest time via BiometricEnrollment; null when
+// the enroll number is not mapped yet (surfaced to HR to fix).
+model BiometricPunch {
+  id           String    @id @default(uuid())
+  deviceSerial String    @map("device_serial")
+  deviceUserId String    @map("device_user_id")
+  punchAt      DateTime  @map("punch_at")
+  // Raw device columns, kept for audit / reconciliation. status is the
+  // device's own check-in/out code (0-5); it is notoriously unreliable so
+  // the fold uses first/last time, not this.
+  deviceStatus String?   @map("device_status")
+  verifyMode   String?   @map("verify_mode")
+  employeeId   String?   @map("employee_id")
+  employee     Employee? @relation(fields: [employeeId], references: [EMPNO], onDelete: SetNull)
+  rawLine      String    @map("raw_line")
+  processedAt  DateTime? @map("processed_at")
+  created_at   DateTime  @default(now())
+
+  @@unique([deviceSerial, deviceUserId, punchAt])
+  @@index([employeeId, punchAt])
+  @@index([processedAt])
+  @@map("hr_biometric_punches")
 }
 
 // Metadata layer over the existing Supabase Storage helpers

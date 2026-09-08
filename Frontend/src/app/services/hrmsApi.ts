@@ -254,6 +254,8 @@ export interface OrgAttendanceOverviewRow {
   designation: string | null;
   punchInToday: string | null;
   punchOutToday: string | null;
+  /** "manual" | "device" | "mixed" | null - how today's punch was recorded. */
+  attendanceSourceToday: "manual" | "device" | "mixed" | null;
   isRedDayToday: boolean;
   redDaysThisMonth: number;
   penaltiesThisMonth: number;

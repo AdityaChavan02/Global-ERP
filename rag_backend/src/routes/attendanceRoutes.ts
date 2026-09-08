@@ -10,6 +10,11 @@ import {
     getOrgDashboardStatsController,
     getComplianceDetailController,
 } from "../controllers/attendanceController";
+import {
+    listDevices, createDevice, updateDevice,
+    listEnrollments, createEnrollment, deleteEnrollment,
+    ingestDeviceEvents, listUnmappedPunches, reconcileNow,
+} from "../controllers/biometricAttendanceController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
 
@@ -26,6 +31,19 @@ router.get("/attendance/my-summary", ...globalMiddlewares, getMyAttendanceSummar
 // Manager/HR view of a direct report or, for HR, any employee.
 router.get("/employee/:empNo/attendance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), listAttendanceForEmployee);
 router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getAttendanceSummaryForEmployee);
+
+// HR only: biometric (eSSL) device registry, enroll-number map, batch
+// ingest (LAN bridge / re-import), unmapped-punch queue and reconcile.
+// The device itself pushes to /iclock/* with no auth (iclock.routes.ts).
+router.get("/attendance/biometric/devices", ...globalMiddlewares, requireHrDepartment, listDevices);
+router.post("/attendance/biometric/devices", ...globalMiddlewares, requireHrDepartment, createDevice);
+router.patch("/attendance/biometric/devices/:id", ...globalMiddlewares, requireHrDepartment, updateDevice);
+router.get("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrDepartment, listEnrollments);
+router.post("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrDepartment, createEnrollment);
+router.delete("/attendance/biometric/enrollments/:id", ...globalMiddlewares, requireHrDepartment, deleteEnrollment);
+router.get("/attendance/biometric/unmapped", ...globalMiddlewares, requireHrDepartment, listUnmappedPunches);
+router.post("/attendance/biometric/reconcile", ...globalMiddlewares, requireHrDepartment, reconcileNow);
+router.post("/attendance/device-events", ...globalMiddlewares, requireHrDepartment, ingestDeviceEvents);
 
 // HR only: org-wide today's-status report.
 router.get("/attendance/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgAttendanceOverviewController);

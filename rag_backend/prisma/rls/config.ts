@@ -291,6 +291,21 @@ export const RULES: TableRule[] = [
   { table: "hr_reimbursement_files", cluster: 2, category: "EMPLOYEE",
     parent: { table: "hr_reimbursements", localKey: "reimbursement_id", parentKey: "id" }, write: "HR" },
   { table: "hr_attendance_records", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, selfUpdate: true, write: "HR" },
+  // Biometric (eSSL ADMS) attendance. The device pushes to /iclock on the
+  // bypass client (it cannot authenticate), so the punch table takes no
+  // write policy - only HR/Admin read it (reconciliation UI). Enrollments
+  // are an employee-owned mapping HR manages; devices are HR/Admin config.
+  { table: "hr_biometric_devices", cluster: 2, category: "SYSTEM", write: "HR",
+    raw: {
+      select: "rls.is_hr() OR rls.is_admin()",
+      insert: "rls.is_hr() OR rls.is_admin()",
+      update: "rls.is_hr() OR rls.is_admin()",
+      delete: "rls.is_hr() OR rls.is_admin()",
+    } },
+  { table: "hr_biometric_enrollments", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", write: "HR" },
+  { table: "hr_biometric_punches", cluster: 2, category: "SYSTEM", write: "NONE",
+    raw: { select: "rls.is_hr() OR rls.is_admin()" },
+    note: "device writes via the bypass client only; HR/Admin read for reconciliation" },
   { table: "hr_employee_documents", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", write: "HR" },
   // F6: the HR-side "every file HR has uploaded" register. Visible to a
   // targeted employee too (assignedToAll, or their own empno in
