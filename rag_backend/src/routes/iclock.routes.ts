@@ -1,7 +1,12 @@
 import { Router, Request, Response } from "express";
 import express from "express";
 import prisma from "../prisma/client";
-import { parseAttlogBody, ingestPunches } from "../services/biometricAttendance.service";
+import {
+    parseAttlogBody,
+    ingestPunches,
+    parseUserinfoBody,
+    ingestDeviceUsers,
+} from "../services/biometricAttendance.service";
 
 /**
  * eSSL / ZKTeco ADMS ("push SDK") receiver.
@@ -98,8 +103,10 @@ router.get(p("/iclock/cdata"), async (req: Request, res: Response) => {
 });
 
 /**
- * POST /iclock/cdata?table=ATTLOG - the actual punch batch. Other tables
- * (OPERLOG, ATTPHOTO) are acknowledged and ignored.
+ * POST /iclock/cdata?table=ATTLOG - the actual punch batch.
+ *   table=USERINFO (or USER lines inside an OPERLOG batch) -> the device's
+ *   user roster, captured for HR to map to employees.
+ *   table=ATTPHOTO / other -> acknowledged and ignored.
  */
 router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
     const serial = getSerial(req);
@@ -107,7 +114,19 @@ router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
     if (!keyOk(req)) return ok(res);
 
     if (table !== "ATTLOG") {
-        return ok(res); // OPERLOG / ATTPHOTO / etc - acknowledged, not stored
+        const body = typeof req.body === "string" ? req.body : "";
+        if (serial && (table === "USERINFO" || /^USER\b/im.test(body))) {
+            const users = parseUserinfoBody(body);
+            if (users.length) {
+                try {
+                    const r = await ingestDeviceUsers({ deviceSerial: serial, users });
+                    console.log(`[iclock] ${serial} USERINFO: ${JSON.stringify(r)}`);
+                } catch (err) {
+                    console.error(`[iclock] userinfo ingest failed for ${serial}:`, err);
+                }
+            }
+        }
+        return ok(res); // OPERLOG / ATTPHOTO / etc - acknowledged
     }
 
     const device = await resolveDevice(serial);
@@ -131,10 +150,27 @@ router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
     }
 });
 
-/** GET /iclock/getrequest - device polls for server-issued commands. We
- * issue none, so always OK. */
-router.get(p("/iclock/getrequest"), (req: Request, res: Response) => {
+// Serials we have already asked to dump their roster this process. Once
+// hr_biometric_device_users has rows for a device we stop asking, so a
+// restart re-asks only devices we still know nothing about.
+const rosterRequested = new Set<string>();
+
+/** GET /iclock/getrequest - device polls for server-issued commands. The
+ * only command we ever issue is a one-off "dump your user roster" for a
+ * device whose users we have not captured yet. */
+router.get(p("/iclock/getrequest"), async (req: Request, res: Response) => {
     if (!keyOk(req)) return ok(res);
+    const serial = getSerial(req);
+    if (serial && !rosterRequested.has(serial)) {
+        const known = await prisma.biometricDeviceUser.count({ where: { deviceSerial: serial } });
+        if (known === 0) {
+            rosterRequested.add(serial);
+            const cmdId = Date.now();
+            console.log(`[iclock] ${serial} issuing DATA QUERY USERINFO (cmd ${cmdId})`);
+            return ok(res, `C:${cmdId}:DATA QUERY USERINFO`);
+        }
+        rosterRequested.add(serial);
+    }
     return ok(res);
 });
 

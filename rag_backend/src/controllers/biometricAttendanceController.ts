@@ -112,6 +112,34 @@ export const ingestDeviceEvents = async (req: HrmsRequest, res: Response) => {
     return res.json({ success: true, data: result });
 };
 
+// ── Device user roster (captured from the ADMS USERINFO push) ────────────
+export const listDeviceUsers = async (_req: HrmsRequest, res: Response) => {
+    const users = await prisma.biometricDeviceUser.findMany({ orderBy: { deviceUserId: "asc" } });
+    const enrollments = await prisma.biometricEnrollment.findMany({ where: { isActive: true } });
+    const empByNo = new Map(
+        (await prisma.employee.findMany({ where: { deletedAt: null }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name]),
+    );
+    const data = users.map((u) => {
+        const enr = enrollments.find(
+            (e) => e.deviceUserId === u.deviceUserId && (e.deviceSerial === u.deviceSerial || e.deviceSerial === ""),
+        );
+        const mappedEmpno = enr?.employeeId ?? (empByNo.has(u.deviceUserId) ? u.deviceUserId : null);
+        return {
+            deviceSerial: u.deviceSerial,
+            deviceUserId: u.deviceUserId,
+            deviceName: u.name,
+            privilege: u.privilege,
+            isAdmin: !!u.privilege && u.privilege !== "0",
+            cardNo: u.cardNo,
+            lastSeenAt: u.lastSeenAt,
+            mappedEmpno,
+            mappedEmployeeName: mappedEmpno ? empByNo.get(mappedEmpno) ?? null : null,
+            matchesEmployeeByCode: empByNo.has(u.deviceUserId),
+        };
+    });
+    return res.json({ success: true, data });
+};
+
 // ── Reconciliation ──────────────────────────────────────────────────────
 export const listUnmappedPunches = async (_req: HrmsRequest, res: Response) => {
     const rows = await prisma.biometricPunch.findMany({
