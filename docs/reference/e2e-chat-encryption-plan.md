@@ -1,10 +1,30 @@
-# End-to-end encrypted chat - design plan
+# Encrypted chat - design plan
 
 Status: PLANNED, not started. Queued from the 2026-09-04 PMG request
 ("all this chat is encrypted end to end, for the outside world, to be safe
 like WhatsApp and Signal or Telegram"). Deliberately kept out of the
 `feat/pmg-portal` branch - this is a security workstream that has to be
 built carefully, not folded into a UI batch.
+
+## DECISION (user, 2026-09-08)
+
+**Build Option A: encrypted in transit and at rest, server holds the key.**
+Not true end-to-end. The user chose "encrypted in transit/at rest
+(option A/B)" over full E2E, so the server (and the AI copilot, search,
+moderation, compliance) keeps working.
+
+- TLS in transit is already in place.
+- Add at-rest encryption of `chat_messages.body` (and any other plaintext
+  message columns) with an app-held / KMS-held key - see "Interim" at the
+  bottom of this doc, which is now the actual plan, not a stopgap.
+- **The UI must say "encrypted", never "end-to-end"** - the server can read
+  plaintext, so the stronger claim would be false (standing rule from the
+  exec prompt).
+- Options B and C (per-conversation or full Double-Ratchet E2E) are out of
+  scope unless the user revisits the decision. The reference build for C is
+  kept below for the record only.
+
+Phase I in the execution plan is now: implement Option A per this decision.
 
 ## What "end to end" has to mean here
 
