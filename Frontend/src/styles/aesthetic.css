@@ -395,18 +395,21 @@ html:not(.dark) [data-shell-navbar]::after {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Column-header row, product-wide. A low-specificity default (0,0,3) so any
-     table that sets its own header treatment via a class still wins; bare
-     <thead><th> tables (there are many) pick up the shared look automatically:
-     small, uppercase, muted, on the soft --table-header tint - matching the
-     ui/table.tsx <TableHead> primitive. */
+  /* Table text, product-wide. One size for every data cell (matches the
+     recruitment / interview-applications table), and column headers just
+     bold and ~2px larger - no shouty uppercase overline. Low specificity
+     (0,0,3 / 0,0,4) so a table that sets its own treatment via a class
+     still wins. */
+  table:not(.table-plain) tbody td {
+    font-size: var(--fs-caption);
+  }
   table thead th {
     background-color: var(--table-header);
     color: var(--muted-foreground);
-    font-size: var(--fs-overline);
-    font-weight: var(--fw-semibold);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: calc(var(--fs-caption) + 2px);
+    font-weight: var(--fw-bold);
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   /* Every data table fills its column, and no cell text ever butts against
