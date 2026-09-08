@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Clock, ShieldAlert, Radio, AlertTriangle, ListTodo, ExternalLink } from "lucide-react";
+import { Clock, ShieldAlert, Radio, AlertTriangle, ListTodo, ExternalLink, BarChart3 } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { usePmgData, PmgAttentionItem, PmgBoardRow } from "./usePmgData";
@@ -13,6 +13,15 @@ import type { Task } from "../../services/tasksApi";
  * Every metric tile, attention row and activity row opens a right sidebar
  * with the records behind that number.
  */
+
+// Per-discipline progress-bar colour (matches the design dashboards).
+const DEPT_BAR: Record<string, string> = {
+  Architecture: "bg-chart-2",
+  Structural: "bg-chart-1",
+  Mechanical: "bg-chart-3",
+  Electrical: "bg-chart-4",
+  "PHE&FF": "bg-chart-5",
+};
 
 type Drill =
   | { kind: "tasks"; title: string; rows: Task[] }
@@ -121,6 +130,40 @@ export default function PmgProjectOverview({
           </div>
         ))}
       </div>
+
+      {projectId && scoped && (
+        <div className="rounded-card border border-border bg-card overflow-hidden">
+          <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-primary" />
+            <span className="text-label text-foreground">Department progress</span>
+          </div>
+          <div className="px-4 py-3">
+            <table className="w-full text-caption table-plain">
+              <tbody>
+                {scoped.disciplines.filter((d) => d.inScope).map((d) => {
+                  const dp = Math.round((d.issued / Math.max(1, d.planned)) * 100);
+                  return (
+                    <tr key={d.key}>
+                      <td className="py-1.5 pr-3 text-muted-foreground whitespace-nowrap w-[110px]">{d.label}</td>
+                      <td className="py-1.5 w-full">
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div className={`h-full rounded-full ${DEPT_BAR[d.key] ?? "bg-primary"}`} style={{ width: `${dp}%` }} />
+                        </div>
+                      </td>
+                      <td className={`py-1.5 pl-3 text-right tabular whitespace-nowrap w-[64px] ${d.overdue > 0 ? "text-crit font-semibold" : "text-foreground"}`}>
+                        {d.issued}/{d.planned}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {scoped.disciplines.filter((d) => d.inScope).length === 0 && (
+                  <tr><td className="py-2 text-muted-foreground">No departments in scope.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {projectId && (
         <div className="rounded-card border border-border bg-card overflow-hidden">
