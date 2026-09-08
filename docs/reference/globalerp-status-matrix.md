@@ -269,7 +269,7 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 | Status | Count (approx) |
 |--------|----------------|
 | DONE | ~64 (hiring pipeline 11.1-11.4/11.6/11.7, feedback HR block 3.4, exit interview page 3.18 folded in on the 2026-09-08 reconcile) |
-| PARTIAL | ~3 (11.8 stray heading fixed in #103, 3.22 IT-asset PDF, F0.5 audit sweep) |
+| PARTIAL | ~2 (3.22 IT-asset PDF needs the form rebuilt; F0.1 table migrations per-screen) |
 | TODO | ~9 (Design C14/C15/C16, PMG IA restructure, HR form PDFs, icon+type enforcement, the Track A giants) |
 | BLOCKED on the user | 4 (calendar RLS diag, Invoice OCR provider, Cloudflare/Render, pca_model decision) + biometric go-live waits on the DigiSME export |
 
@@ -298,10 +298,10 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
     block + `hr_review` store; public Exit Interview token page.
   - DONE later: interview application/feedback PDF - candidate side
     (PR #107); shared `useEmployeePrefill` hook + `AssetAssignment` shell
-    on approve (PR #109, C4).
-  - STILL OPEN: IT Asset Issuance PDF (needs the full `issuanceForm`
-    capture rebuilt first - see 3.20); F0.5 audit-log capture swept
-    product-wide (C5).
+    on approve (PR #109, C4); F0.5 audit-log capture swept across the
+    employee-linked mutations (PR #115, C5).
+  - STILL OPEN: IT Asset Issuance PDF - needs the full `issuanceForm`
+    capture rebuilt first (see 3.20). This is the last Phase C item.
 - **Hiring pipeline epic - built** (`6eee96f`, `02c3c14`, `5d7cbdb`,
   `b6b1a8a`; migration `20260904150000` on prod): offer send + preview ->
   public accept + e-sign + audit -> onboarding pipeline strip -> route to

@@ -128,7 +128,7 @@ forms, issue detail, leave approval, asset detail) use it.
       much larger, open-ended change and isn't what's blocking the Outlook
       split from working today.
 
-### F0.5 Comprehensive audit log  - State: PARTIAL (schema/RLS/screen shipped; capture is wired for the one flow F0.1 proved, not swept product-wide yet)
+### F0.5 Comprehensive audit log  - State: DONE (schema/RLS/screen shipped; capture swept across the employee-linked mutations in PR #115)
 Every field change on any employee-linked entity is logged; visibility is
 bottom-to-top (employee sees own, manager sees reports, senior manager /
 dept head sees the sub-tree, CEO sees all); dedicated search screen with
@@ -170,15 +170,17 @@ every filter + CSV/XLSX export. Full spec in
       record/actor), not deep JSON diff content - full previousValue/
       newValue text search needs raw SQL against the RLS-wrapped client,
       deferred rather than shipped half-verified.
-- [ ] Capture: `employeeController.updateEmployee` now passes
-      `targetEmpno`/`entityType`/`entityId`/`fieldName` (proving the F0.1
-      inline-edit path end to end - Designation edits on Employee Master
-      show up in `/audit` with the right employee and field). Sweeping
-      every other service-layer mutation to populate these same fields is
-      a large, open-ended change across the whole backend; left for each
-      area's own feature work (F1-F12) to do as it touches that
-      controller, same pattern as F0.1's table migration and F0.3's
-      drawer migration.
+- [x] Capture: `updateEmployee` proved the path; PR #115 (C5) then swept
+      the rest of the employee-linked mutations -
+      `targetEmpno`/`entityType`/`entityId` (and `fieldName` where it
+      applies) on: leave apply + probation-expiry, comp-off request,
+      grievance submit/assign/status, employee-document upload/delete,
+      salary-structure create, attendance punch in/out, approval-workflow
+      approve/reject (-> the applicant + the underlying entity), policy
+      acknowledgment, employee approve/exit/reveal-PII, biometric remap,
+      login. Left out by design (not single-employee entities): biometric
+      device/reconcile, HR-document fan-out, hiring-pipeline candidate
+      steps, org-wide CSV export, PMG project rows.
 
 ### F0.6 Idle timeout  - State: DONE
 After N hours of no interaction, warn (toast + Web Notification) with
