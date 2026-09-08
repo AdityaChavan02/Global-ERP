@@ -66,7 +66,7 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | 3.1 | HR Dashboard (`/hrms/dashboard`) - headcount + charts | DONE + prod | - |
 | 3.2 | Interview Tracker - now **role-centric** (`1dbf0a9`): HR opens a role (title/dept/headcount/status), adds candidates to it; each candidate's title/dept inherit from the role. Candidates keep the 3 gated rounds + stage transitions. | DONE + prod | Kanban / board view per role; role-level notes timeline. |
 | 3.3 | Interview Application Form (public token page) | DONE (`6210cc2`, `8ff641e`) | Structured Education + Employment History rows, Reason for change added. Submissions now readable via SubmissionDetailDrawer. Declaration checkbox + PDF still open. |
-| 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | HR can now read the ratings/recommendation (SubmissionDetailDrawer). Still open: the "HR Use Only" block (interview status / salary discussion / reference check / final approval / HR remarks) - needs an `hrReview` store, Phase 2b. Candidate-context card for the interviewer; PDF. |
+| 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | HR reads the ratings/recommendation and now fills the "HR Use Only" block (`hr_review` JSONB, migration `20260904150000`, `PATCH /api/recruitment/submissions/:id/hr-review`, `HrReviewBlock` in `SubmissionDetailDrawer`). Still open: candidate-context card for the interviewer; PDF (Phase C C1). |
 | 3.5 | Forms-log with submission read view | DONE (`8ff641e`) | Rows open a drawer showing the filled formData. `GET /api/recruitment/submissions/:id`. |
 | 3.6 | Offer Letter create + output + send email | DONE + prod | - |
 | 3.7 | "Extend offer" deep-link from the tracker | DONE (`467abfd`) | Carries name / email / position / department / CTC to the offer form via router state; `OfferLetterForm` takes an `initial` prop. Flow-test of the full offer -> portal -> approve hops still worth adding. |
@@ -90,7 +90,7 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | 3.15 | Handover form (slice) | DONE (`954813c`) | + Location & Remarks on projects, pending-notes, declaration / acceptance / dept-head approval. PDF open. |
 | 3.16 | No Dues Clearance (slice) | DONE (`954813c`) | + authorised signatory per dept, N/A + remarks per asset, Office Use Only block, declaration / HR confirmation / 3-head approval. PDF open. |
 | 3.17 | Full & Final Settlement (slice) | DONE (`954813c`) | + Total (A) / Deductions (B) / Net (A-B) maths, resignation date, department clearance, prepared/approved-by. Printable statement open (3.22). |
-| 3.18 | Exit Interview form | DONE - HR side (`251a7e1`) | Render branch + route `/hrms/exit/interview` + nav item shipped. Public token page `/exit-interview?token=` still TODO (needs a token table - Phase 2b migration). |
+| 3.18 | Exit Interview form | DONE (`251a7e1`, `20260904150000`) | HR side + public token page. `exit_cases.interview_token` / `interview_token_expires_at`, `GET/POST /api/public/exit-interview/:token`, `ExitInterviewPublicPage` at `/exit-interview/:token`. PDF still open (3.22). |
 | 3.19 | Legacy exit model cleanup | DONE - UI (`076e83d`) | `ExitFormHrms` / `ExitFeedbackHrms` deleted, nav items dropped, group renamed to Separation. `ExitClearance` / `ExitFeedback` tables + `/api/exit/clearance\|feedback` routes kept pending a check for prod rows to migrate. |
 
 ### 3d. IT Asset Issuance
@@ -202,18 +202,35 @@ notification window pops up on the laptop screen."
 
 ## 11. Hiring pipeline epic (spec: `hiring-pipeline-spec.md`)
 
-Build order: after 2b + Phase 3. Decisions locked with the user.
+Reconciled 2026-09-08 against the code: the epic was built in
+`6eee96f` (schema), `02c3c14` (backend), `5d7cbdb` (frontend), `b6b1a8a`
+(docs + close-the-loop). Prod migration `20260904150000_hiring_pipeline`
+(agreements table, `User.is_ceo`, `OfferLetter` acceptance cols,
+`rls.is_ceo()`, `RLS_apply.sql`) applied 2026-09-04 (see 0.1a). Backend:
+`hiringPipeline.service.ts`, `hiringPipelineController.ts`,
+`publicHiringController.ts`, routes `hiringPipeline.routes.ts` +
+`publicHiring.routes.ts`. Frontend: `AgreementsHrms.tsx`,
+`OnboardingHrms.tsx` `HiringPipelineStrip`, `RecruitmentTracker.tsx`
+`SendOfferDialog`, `hiring/OfferAcceptPage.tsx`,
+`hiring/AgreementSignPage.tsx`. `flow-test-hiring.mjs` covers the chain.
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 11.1 | Send offer letter -> HR preview -> email to candidate | TODO | Preview dialog on the tracker; email with an acceptance link. |
-| 11.2 | Candidate offer-acceptance page + typed-name e-signature + audit log | TODO | Public `/offer/:token`; `OfferLetter` acceptance columns; AuditLog entry. |
-| 11.3 | Accepted candidates flow into the Onboarding tab | TODO | Status filter "offer accepted, not onboarded"; "Start onboarding" per row sends the package. |
-| 11.4 | Onboarding submit -> HR approval -> Agreements tab | TODO | New `Agreement` model + Agreements sidebar item (same table shell). |
-| 11.5 | CEO role (MANAGEMENT + `is_ceo`), `rls.is_ceo()`, CEO dashboard | TODO | `User.is_ceo` (or PolicyConfig); deeper-than-SENIOR_MANAGER access; pending-agreements queue. |
-| 11.6 | Agreement: HR approve -> CEO sign -> candidate sign -> both signed | TODO | COMPANY-format agreement doc; two signing steps; HR sees "signed by both". |
-| 11.7 | Both signed -> register in Master + create login (join-date gated) | TODO | Reuse companyEmail + approve + `credentialDelivery.job.ts`. |
-| 11.8 | Onboarding main-area form restyled to match the other HR tabs | TODO | Drop Montserrat / ad-hoc `text-base font-bold`; tokens + typography classes. |
+| 11.1 | Send offer letter -> HR preview -> email to candidate | DONE | `SendOfferDialog` has a form -> preview step; `POST /api/hiring/candidates/:id/send-offer` -> `HiringPipeline.sendOffer` mints `acceptance_token`, emails `/offer/:token`, moves the candidate to stage Offer, audit row. |
+| 11.2 | Candidate offer-acceptance page + typed-name e-signature + audit log | DONE | Public `/offer/:token` (`OfferAcceptPage`, CTC annexure + offer-letter PDF, typed name + "I accept"); `acceptOffer` records `accepted_at` / `acceptance_name` / `acceptance_ip`, creates the `OnboardingSubmission`, `AuditLog` "Offer Accepted", notifies HR. |
+| 11.3 | Accepted candidates flow into the Onboarding tab | DONE | `GET /api/hiring/pipeline` tags each onboarding row with a stage; `HiringPipelineStrip` in `OnboardingHrms` shows active rows with a "Start onboarding" action (`startOnboarding` emails the portal + ESI/EPF/Nomination links). |
+| 11.4 | Onboarding submit -> HR approval -> Agreements tab | DONE | `Agreement` model + `/hrms/agreements` nav item (visible to HR + CEO); "Approve and route to CEO" (`RouteToCeoDialog` -> `createAgreement`, status `HrApproved`, empNo + role captured into `companyData`). |
+| 11.5 | CEO role (MANAGEMENT + `is_ceo`), `rls.is_ceo()`, CEO dashboard | PARTIAL | Role + `rls.is_ceo()` + `POST /api/hiring/ceo` (ADMIN sets the flag, MANAGEMENT-only) + nav gating done. The CEO acts from the Agreements page (sees + signs `HrApproved` rows). No dedicated CEO dashboard screen (headcount / company-wide project status / pending-signature count in one place) - build if the user still wants it. |
+| 11.6 | Agreement: HR approve -> CEO sign -> candidate sign -> both signed | DONE | `CeoSignDialog` -> `ceoSign` (`is_ceo` re-checked in the service, status `CeoSigned`, mints `candidateToken`, emails `/agreement/:token`); public `AgreementSignPage` -> `candidateSign` (status `CandidateSigned`). `AgreementsHrms` shows "Signed by both"; agreement PDF via `buildAgreementDoc`. |
+| 11.7 | Both signed -> register in Master + create login (join-date gated) | DONE | `AgreementsHrms` `RegisterDialog` on a `CandidateSigned` row calls `approveOnboardingForm` (empNo + systemRole + loginEmail). `approveOnboarding` (`employeeController.ts:340-349`) then flips the agreement to `Completed` + sets `employeeId`, moves the recruitment candidate to `Hired`, creates the login and queues `credentialDelivery.job.ts` (fires on `dateOfJoining`), and runs a biometric reconcile. |
+| 11.8 | Onboarding main-area form restyled to match the other HR tabs | PARTIAL (`a6d51af`) | Onboarding page brought onto the design system. One stray `fontFamily: 'Montserrat'` + `text-base font-bold` heading left in `OnboardingFormModal.tsx:838`. |
+
+Also delivered by the same migration/commits (folded from the old Phase
+2b list): the Interview Feedback "HR Use Only" block (`hr_review` JSONB +
+`PATCH /api/recruitment/submissions/:id/hr-review` + `HrReviewBlock` in
+`SubmissionDetailDrawer`) - see 3.4; and the public Exit Interview token
+page (`exit_cases.interview_token` + `/exit-interview/:token` +
+`ExitInterviewPublicPage`) - see 3.18.
 
 ---
 
@@ -249,10 +266,10 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 
 | Status | Count (approx) |
 |--------|----------------|
-| DONE | ~51 |
-| PARTIAL | ~4 |
-| TODO | ~13 |
-| BLOCKED on the user | 4 (calendar RLS, Invoice OCR provider, Cloudflare/Render, pca_model decision) |
+| DONE | ~64 (hiring pipeline 11.1-11.4/11.6/11.7, feedback HR block 3.4, exit interview page 3.18 folded in on the 2026-09-08 reconcile) |
+| PARTIAL | ~5 (11.5 CEO dashboard, 11.8 stray heading, 3.3/3.4 PDF, F0.5 audit sweep) |
+| TODO | ~9 (Design C14/C15/C16, PMG IA restructure, HR form PDFs, icon+type enforcement, the Track A giants) |
+| BLOCKED on the user | 4 (calendar RLS diag, Invoice OCR provider, Cloudflare/Render, pca_model decision) + biometric go-live waits on the DigiSME export |
 
 ---
 
@@ -274,10 +291,21 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
   C (model, API, dialog, worker, desktop alerts). flow-test-notifications
   17/17. Remaining: reminder bell on the rest of the row types; true
   inline approve/reject.
-- **Phase 2b (queued):** PDF export for the HR forms; the feedback "HR Use
-  Only" block + the `hrReview` store; public Exit Interview token page;
-  `useEmployeePrefill` hook + auto-create the AssetAssignment shell on
-  approve. Migration bundle: `hrReview` column + an exit-form token table.
+- **Phase 2b:** partly delivered.
+  - DONE (`6eee96f`, migration `20260904150000`): feedback "HR Use Only"
+    block + `hr_review` store; public Exit Interview token page.
+  - STILL OPEN (now Phase C in the exec plan): PDF export for the
+    remaining HR forms (interview application/feedback, IT asset issuance);
+    shared `useEmployeePrefill` hook + auto-create the `AssetAssignment`
+    shell on approve; F0.5 audit-log capture swept product-wide.
+- **Hiring pipeline epic - built** (`6eee96f`, `02c3c14`, `5d7cbdb`,
+  `b6b1a8a`; migration `20260904150000` on prod): offer send + preview ->
+  public accept + e-sign + audit -> onboarding pipeline strip -> route to
+  CEO -> CEO sign -> public candidate sign -> HR "register in master"
+  (reuses the approve flow, which closes the loop: agreement -> Completed,
+  candidate -> Hired, login + credential-delivery queued). Section 11
+  reconciled 2026-09-08. Open: 11.5 dedicated CEO dashboard, 11.8 one stray
+  Montserrat heading. `flow-test-hiring.mjs` exists; re-run to confirm the count.
 - **UI polish done** (`a6d51af`): global type scale tightened (page-title
   26->21, section 19->17, display 40->32); Onboarding page brought onto
   the design system. Interview area is already on-system (PublicFormShell
