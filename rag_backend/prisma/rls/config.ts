@@ -73,7 +73,20 @@ export const RULES: TableRule[] = [
     },
     note: "which design departments a project is in scope for; PMG-managed" },
   { table: "pmg_project_assignments", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PMG" },
-  { table: "pmg_scrum_tasks", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
+  // PMG delivery board. PMG side keeps the project-access gate; a design
+  // HOD / member (Mechanical any band) also reads and writes their own
+  // department's rows on every project PMG put that department in scope for,
+  // no pmg_project_access grant needed -- mirrors pmg_deliverables ownership.
+  // Without this a design HOD could not add a manual scrum task (only the
+  // system auto_deadline sync, which runs on the bypass client, worked).
+  { table: "pmg_scrum_tasks", cluster: 1, category: "PROJECT", projectCol: "project_id",
+    raw: {
+      select: "rls.project_visible(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+      insert: "rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+      update: "rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+      delete: "rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+    },
+    note: "PMG delivery board; design HOD/member also owns their in-scope department's rows" },
   { table: "pmg_premortems", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
   { table: "pmg_www_items", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
   { table: "pmg_deliverables", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT",
@@ -135,7 +148,19 @@ export const RULES: TableRule[] = [
       delete: "(rls.is_design_hod(department) AND rls.project_dept_in_scope(project_id, department)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin()))",
     },
     note: "Architecture design-spec tracker" },
-  { table: "pmg_hod_weekly_updates", cluster: 1, category: "PROJECT", projectCol: "project_id", write: "PROJECT_EDIT" },
+  // The "Weekly Status & Planning Update" box in every department dashboard.
+  // Same ownership rule as pmg_scrum_tasks: a design HOD / member writes
+  // their own in-scope department's row without a pmg_project_access grant.
+  // Without this the box silently failed to save for every design HOD
+  // (project_editable() is PMG/admin/grant-only).
+  { table: "pmg_hod_weekly_updates", cluster: 1, category: "PROJECT", projectCol: "project_id",
+    raw: {
+      select: "rls.project_visible(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+      insert: "rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+      update: "rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+      delete: "rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))",
+    },
+    note: "HOD weekly status/plan box; design HOD/member owns their in-scope department's row" },
   { table: "pmg_delivery_head_remarks", cluster: 1, category: "PROJECT", projectCol: "project_id",
     raw: {
       insert: "rls.is_delivery() OR rls.project_editable(project_id)",

@@ -4,6 +4,7 @@ import { Clock, ShieldAlert, Radio, AlertTriangle, ListTodo, ExternalLink, X } f
 import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { usePmgData, PmgAttentionItem, PmgBoardRow } from "./usePmgData";
+import { usePmgProjectComms } from "./usePmgProjectComms";
 import type { Task } from "../../services/tasksApi";
 
 /**
@@ -28,6 +29,7 @@ export default function PmgProjectOverview({
 }) {
   const nav = useNavigate();
   const { board, metrics, attention, tasks, projects, loading } = usePmgData();
+  const { latestWeek, weekUpdates, weekRemark } = usePmgProjectComms(projectId);
   const [drill, setDrill] = useState<Drill | null>(null);
 
   const scoped = projectId ? board.find((r) => r.projectId === projectId) ?? null : null;
@@ -119,6 +121,45 @@ export default function PmgProjectOverview({
           </div>
         ))}
       </div>
+
+      {projectId && (
+        <div className="rounded-card border border-border bg-card overflow-hidden">
+          <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+            <Radio className="w-4 h-4 text-primary" />
+            <span className="text-label text-foreground">HOD weekly status &amp; planning</span>
+            {latestWeek && <span className="text-caption text-muted-foreground truncate">{latestWeek}</span>}
+          </div>
+          {weekUpdates.length === 0 && !weekRemark ? (
+            <div className="px-4 py-8 text-center text-caption text-muted-foreground">
+              No HOD weekly update or delivery-head remark has been filed for this project yet.
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {weekUpdates.map((u) => (
+                <div key={u.id} className="px-4 py-3">
+                  <div className="text-label text-foreground">{u.department === "PHE&FF" ? "PHE & FF" : u.department}</div>
+                  <div className="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-1">
+                    <div>
+                      <div className="text-overline text-muted-foreground">Current status</div>
+                      <div className="text-caption text-foreground whitespace-pre-wrap">{u.currentStatus || "-"}</div>
+                    </div>
+                    <div>
+                      <div className="text-overline text-muted-foreground">Upcoming plan</div>
+                      <div className="text-caption text-foreground whitespace-pre-wrap">{u.upcomingPlan || "-"}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {weekRemark && weekRemark.remark && (
+                <div className="px-4 py-3 bg-muted/30">
+                  <div className="text-overline text-muted-foreground">Delivery head remark</div>
+                  <div className="text-caption text-foreground whitespace-pre-wrap mt-0.5">{weekRemark.remark}</div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col lg:flex-row gap-5 items-stretch">
         <div className="lg:w-[68%] min-w-0">
