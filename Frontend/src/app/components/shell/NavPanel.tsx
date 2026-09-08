@@ -41,7 +41,7 @@ export default function NavPanel({ space }: { space: ShellSpace }) {
   const navigate = useNavigate();
 
   return (
-    <div className="h-full w-[224px] shrink-0 bg-sidebar border-r border-sidebar-border flex flex-col">
+    <div className="h-full w-[224px] shrink-0 bg-sidebar flex flex-col rounded-l-md overflow-hidden">
       <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2.5 flex flex-col divide-y divide-sidebar-border/70">
         {space.sections.map((section, i) => (
           <div key={section.label ?? `sec-${i}`} className={i === 0 ? "pb-1.5" : "py-1.5 first:pt-0 last:pb-0"}>

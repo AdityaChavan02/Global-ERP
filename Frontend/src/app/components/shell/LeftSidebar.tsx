@@ -1,19 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import RailNav from "./RailNav";
 import NavPanel from "./NavPanel";
 import { getCurrentUser } from "../../utils/auth";
 import { shellSpaces, spaceForPath, ShellSpace } from "../../config/shellNav";
 
-const PANEL_KEY = "globalerp.shell.panelOpen";
-
 /**
- * The left shell: the dark icon rail plus one contextual panel that swaps
- * with the active "space". The active space follows the route; clicking a
- * rail space opens its first view, and clicking the already-active space
- * collapses / reopens its panel (there is no separate toggle button).
+ * The left shell: the dark icon rail (its own rounded chip, 3px gap) plus
+ * one contextual panel that butts against the main container so their outer
+ * corners align top and bottom. The active space follows the route; clicking
+ * a rail space opens its first view, clicking the already-active space
+ * toggles the panel. Panel open/closed state is owned by AppShell (it also
+ * rounds the main container's left corners when the panel is closed).
  */
-export default function LeftSidebar() {
+export default function LeftSidebar({
+  panelOpen,
+  onTogglePanel,
+  onOpenPanel,
+}: {
+  panelOpen: boolean;
+  onTogglePanel: () => void;
+  onOpenPanel: () => void;
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const user = getCurrentUser();
@@ -21,32 +29,24 @@ export default function LeftSidebar() {
   const spaces = useMemo(() => shellSpaces(user), [user]);
   const activeSpace = spaceForPath(spaces, location.pathname);
 
-  const [panelOpen, setPanelOpen] = useState(() => {
-    try {
-      return localStorage.getItem(PANEL_KEY) !== "0";
-    } catch {
-      return true;
-    }
-  });
-
-  useEffect(() => {
-    try { localStorage.setItem(PANEL_KEY, panelOpen ? "1" : "0"); } catch { /* private mode */ }
-  }, [panelOpen]);
-
   function pick(space: ShellSpace) {
     if (space.id === activeSpace.id) {
-      setPanelOpen((v) => !v);
+      onTogglePanel();
       return;
     }
-    setPanelOpen(true);
+    onOpenPanel();
     const first = space.sections.flatMap((s) => s.items)[0];
     if (first) navigate(first.path);
   }
 
   return (
     <div className="h-full flex shrink-0">
-      <RailNav spaces={spaces} activeId={activeSpace.id} onPick={pick} />
-      <div className={`h-full overflow-hidden transition-[width] duration-200 ease-out ${panelOpen ? "w-[224px]" : "w-0"}`}>
+      <RailNav spaces={spaces} activeId={activeSpace.id} onPick={pick} panelOpen={panelOpen} onTogglePanel={onTogglePanel} />
+      <div
+        className={`h-full overflow-hidden transition-[width] duration-200 ease-out ${
+          panelOpen ? "w-[224px] border-y border-l border-border rounded-l-md" : "w-0"
+        }`}
+      >
         <NavPanel space={activeSpace} />
       </div>
     </div>

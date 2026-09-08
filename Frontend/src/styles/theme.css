@@ -32,13 +32,13 @@
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. */
-  --sidebar: #ffffff;
+  --sidebar: #f7f6f2;
   --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eceef1;
+  --sidebar-accent: #efece5;
   --sidebar-accent-foreground: #0f1521;
-  --sidebar-border: #e4e6ea;
+  --sidebar-border: #e7e4dd;
   --sidebar-ring: #6366a8;
   /* The far-left icon rail. Always dark, in both themes - it is the app's
      "chrome" edge, like the ClickUp / Linear rail, and reads as one fixed
