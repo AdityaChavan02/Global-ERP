@@ -6,6 +6,7 @@ import {
   DEPARTMENT_TO_DISCIPLINE, deriveOrgCode, composeDocNumber,
 } from "../constants/documentNumberStandard";
 import DepartmentScrumBoard from "./DepartmentScrumBoard";
+import { DesignInspectionsPanel, DesignMaterialsPanel } from './design/DesignQaPanels';
 import {
   Compass,
   Search,
@@ -27,6 +28,8 @@ import {
   Building2,
   Kanban,
   Hash,
+  ClipboardList,
+  Wrench,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
@@ -145,7 +148,7 @@ const getMonThuWeekRange = (d = new Date()) => {
 };
 
 export default function ArchitectureDashboard() {
-  const [activeMainTab, setActiveMainTab] = useState<'overview' | 'deliverables' | 'scrum'>('overview');
+  const [activeMainTab, setActiveMainTab] = useState<'overview' | 'deliverables' | 'scrum' | 'inspections' | 'materials'>('overview');
   
   const [search, setSearch] = useState("");
   const [lastRefresh] = useState(new Date().toLocaleTimeString());
@@ -452,6 +455,8 @@ export default function ArchitectureDashboard() {
               { key: 'overview', label: 'Overview', icon: <Building2 className="w-4 h-4" /> },
               { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
               { key: 'scrum', label: 'Weekly Scrum', icon: <Kanban className="w-4 h-4" /> },
+              { key: 'inspections', label: 'Inspections', icon: <ClipboardList className="w-4 h-4" /> },
+              { key: 'materials', label: 'Materials', icon: <Wrench className="w-4 h-4" /> },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -763,6 +768,14 @@ export default function ArchitectureDashboard() {
 
           {activeMainTab === 'scrum' && (
             <DepartmentScrumBoard department="Architecture" themeColor="purple" />
+          )}
+
+          {activeMainTab === 'inspections' && (
+            <DesignInspectionsPanel department="Architecture" projects={pmgProjects.map((p) => ({ projectId: p.projectId, projectName: p.projectName }))} />
+          )}
+
+          {activeMainTab === 'materials' && (
+            <DesignMaterialsPanel department="Architecture" projects={pmgProjects.map((p) => ({ projectId: p.projectId, projectName: p.projectName }))} />
           )}
         </div>
       </main>

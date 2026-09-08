@@ -16,10 +16,12 @@ import {
   ShieldCheck,
   Building,
   Kanban,
-  X
+  X,
+  ClipboardList,
 } from "lucide-react";
 import DepartmentDeliverablesSchedule from './DepartmentDeliverablesSchedule';
 import DepartmentScrumBoard from './DepartmentScrumBoard';
+import { DesignInspectionsPanel, DesignMaterialsPanel } from './design/DesignQaPanels';
 import { Card, CardHeader, CardTitle, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -191,7 +193,7 @@ export default function MechanicalDashboard() {
     }
   };
   const [lastRefresh] = useState(new Date().toLocaleTimeString());
-  const [activeTab, setActiveTab] = useState<'overview' | 'deliverables' | 'scrum'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'deliverables' | 'scrum' | 'inspections' | 'materials'>('overview');
 
   // PMG Projects Dynamic State
   const [pmgProjects, setPmgProjects] = useState<PMGProject[]>(() => {
@@ -280,6 +282,8 @@ export default function MechanicalDashboard() {
               { key: 'overview', label: 'Overview', icon: <Building className="w-4 h-4" /> },
               { key: 'deliverables', label: 'Deliverables & Deadlines', icon: <FileText className="w-4 h-4" /> },
               { key: 'scrum', label: 'Weekly Scrum', icon: <Kanban className="w-4 h-4" /> },
+              { key: 'inspections', label: 'Inspections', icon: <ClipboardList className="w-4 h-4" /> },
+              { key: 'materials', label: 'Materials', icon: <Wrench className="w-4 h-4" /> },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -588,6 +592,14 @@ export default function MechanicalDashboard() {
 
           {activeTab === 'scrum' && (
             <DepartmentScrumBoard department="Mechanical" themeColor="amber" />
+          )}
+
+          {activeTab === 'inspections' && (
+            <DesignInspectionsPanel department="Mechanical" projects={pmgProjects.map((p) => ({ projectId: p.projectId, projectName: p.projectName }))} />
+          )}
+
+          {activeTab === 'materials' && (
+            <DesignMaterialsPanel department="Mechanical" projects={pmgProjects.map((p) => ({ projectId: p.projectId, projectName: p.projectName }))} />
           )}
         </div>
       </main>

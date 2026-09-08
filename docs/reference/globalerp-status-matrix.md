@@ -51,8 +51,8 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | 2.3 | RLS ownership (design dept owns its rows on every project) | DONE + prod | - |
 | 2.4 | DesignProjects "items pending" panel | DONE | - |
 | 2.5 | C13 DatePicker adoption in remaining `<input type=date>` | PARTIAL | Bundled with each file's Track A pass. |
-| 2.6 | **C14** QA-QC Inspections log per sub-dept | TODO | Table shell `pmg_design_inspections` exists. Backend table + RLS + dashboard tab. |
-| 2.7 | **C15** Materials procurement pipeline per sub-dept | TODO | Table shell `pmg_design_materials` exists. Same treatment. |
+| 2.6 | **C14** QA-QC Inspections log per sub-dept | DONE (PR #122) | `pmg_design_inspections` table + RLS (cluster 1, PROJECT-scoped) + CRUD routes (`/api/pmg/design/inspections`) + `DesignInspectionsPanel` were built; PR #122 wires the "Inspections" tab into the Architecture / Mechanical / Electrical / Plumbing dashboards (Structural already had it). |
+| 2.7 | **C15** Materials procurement pipeline per sub-dept | DONE (PR #122) | Same story - `pmg_design_materials` + RLS + `/api/pmg/design/materials` + `DesignMaterialsPanel`; PR #122 adds the "Materials" tab to the other four dashboards. |
 | 2.8 | **C16** Remove orphaned demo code in `StructuralDashboard` | TODO | After C14/C15. |
 
 ---
