@@ -170,13 +170,15 @@ function ProjectCard({
         </table>
       </div>
 
-      {/* bottom row: latest activity + current blocker */}
+      {/* bottom row: latest activity + current blocker. Both text slots are
+          held at two lines tall so this footer is the same height on every
+          card in the grid. */}
       <div className="grid grid-cols-2 border-t border-border mt-auto">
         <div className="px-4 py-3 border-r border-border">
           <div className="flex items-center gap-1.5 text-overline text-muted-foreground">
             <Activity className="w-3 h-3" /> Latest activity
           </div>
-          <div className="text-caption text-foreground mt-1 line-clamp-2">
+          <div className="text-caption text-foreground mt-1 line-clamp-2 min-h-[2.4em]">
             {row.latestActivity ?? "No recent activity"}
           </div>
         </div>
@@ -184,7 +186,7 @@ function ProjectCard({
           <div className="flex items-center gap-1.5 text-overline text-muted-foreground">
             <AlertTriangle className="w-3 h-3" /> Current blocker
           </div>
-          <div className={`text-caption mt-1 line-clamp-2 ${row.blocker ? "text-crit" : "text-muted-foreground"}`}>
+          <div className={`text-caption mt-1 line-clamp-2 min-h-[2.4em] ${row.blocker ? "text-crit" : "text-muted-foreground"}`}>
             {row.blocker ?? "None"}
           </div>
         </div>

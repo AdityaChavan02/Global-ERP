@@ -13,7 +13,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={handleToggle}
-      className="w-8 h-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors outline-none cursor-pointer"
+      className="w-8 h-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors outline-none cursor-pointer"
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >
       {isDark ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}

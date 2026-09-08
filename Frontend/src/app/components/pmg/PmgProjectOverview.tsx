@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Clock, ShieldAlert, Radio, AlertTriangle, ListTodo, ExternalLink, X } from "lucide-react";
+import { Clock, ShieldAlert, Radio, AlertTriangle, ListTodo, ExternalLink } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { usePmgData, PmgAttentionItem, PmgBoardRow } from "./usePmgData";
@@ -259,10 +259,8 @@ export default function PmgProjectOverview({
       <Dialog open={!!drill} onOpenChange={(o) => { if (!o) setDrill(null); }}>
         <DialogContent resizable resizeKey="globalerp.pmg.overview.drill.width" defaultWidth={440} minWidth={340}>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {drill?.title}
-              <button onClick={() => setDrill(null)} className="ml-auto p-1 rounded-md hover:bg-muted text-muted-foreground"><X className="w-4 h-4" /></button>
-            </DialogTitle>
+            {/* DialogContent renders its own close (X); no second one here. */}
+            <DialogTitle className="pr-6">{drill?.title}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-1.5 overflow-y-auto">
