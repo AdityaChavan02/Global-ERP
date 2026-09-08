@@ -7,7 +7,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "bg-card text-card-foreground flex flex-col gap-5 rounded-card border shadow-glass hover:shadow-raised transition-[box-shadow,border-color] duration-base ease-out min-w-0 dark:border-[rgba(59,130,246,0.08)] dark:hover:border-[rgba(59,130,246,0.18)] dark:shadow-[0_1px_2px_rgba(10,12,30,0.06),0_8px_24px_-16px_rgba(10,12,30,0.12),inset_0_1px_0_rgba(255,255,255,0.04),0_0_0_1px_rgba(59,130,246,0.06)] dark:hover:shadow-[0_0_20px_-4px_rgba(59,130,246,0.15),0_1px_2px_rgba(10,12,30,0.06),inset_0_1px_0_rgba(255,255,255,0.04),0_0_0_1px_rgba(59,130,246,0.12)]",
+        "bg-card text-card-foreground flex flex-col gap-5 rounded-card border shadow-glass hover:shadow-lift transition-[box-shadow,border-color] duration-base ease-out min-w-0 dark:border-primary/10 dark:hover:border-primary/20",
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("text-caption", className)}
+      className={cn("text-subtitle", className)}
       {...props}
     />
   );
