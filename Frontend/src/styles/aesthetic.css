@@ -56,27 +56,29 @@
   --radius-button: 0.375rem;                      /* 6px */
 
   /* --- Elevation: quantised. flat | raised | overlay | inset.
-     Surfaces are all pure white now, so a card separates from the near-white
-     canvas by a hairline ring plus a soft, wide, low-opacity cast - never a
-     grey edge. flat = a resting surface, raised = hover / interactive,
-     overlay = menus / popovers / drawers, inset = the recessed content well. --- */
+     Surfaces are pure white on a near-white canvas, so a card separates by a
+     hairline ring plus a soft, wide, low-opacity cast - never a grey edge.
+     The cast carries a whisper of the brand indigo (rgb 21 22 60) rather than
+     neutral grey: that is what makes a white-card UI read as considered rather
+     than clinical. flat = resting, raised = hover, overlay = menus / drawers,
+     inset = the recessed content well. --- */
   --shadow-glass:
-    0 0 0 1px rgba(15, 21, 33, 0.04),
-    0 1px 2px rgba(15, 21, 33, 0.04),
-    0 12px 32px -14px rgba(15, 21, 33, 0.08);
+    0 0 0 1px rgb(21 22 60 / 0.045),
+    0 1px 2px rgb(21 22 60 / 0.04),
+    0 12px 32px -14px rgb(21 22 60 / 0.09);
   --shadow-flat:
-    0 0 0 1px rgba(15, 21, 33, 0.035),
-    0 1px 2px rgba(15, 21, 33, 0.03),
-    0 8px 24px -14px rgba(15, 21, 33, 0.06);
+    0 0 0 1px rgb(21 22 60 / 0.04),
+    0 1px 2px rgb(21 22 60 / 0.035),
+    0 8px 24px -14px rgb(21 22 60 / 0.07);
   --shadow-raised:
-    0 0 0 1px rgba(15, 21, 33, 0.045),
-    0 2px 6px rgba(15, 21, 33, 0.05),
-    0 16px 40px -16px rgba(15, 21, 33, 0.10);
-  --shadow-overlay: 0 2px 8px rgba(17, 17, 34, 0.07), 0 18px 40px -18px rgba(17, 17, 34, 0.18);
-  --shadow-inset: inset 0 6px 14px -10px rgba(17, 17, 34, 0.14), inset 0 1px 0 0 rgba(17, 17, 34, 0.03);
+    0 0 0 1px rgb(21 22 60 / 0.05),
+    0 2px 6px rgb(21 22 60 / 0.06),
+    0 16px 40px -16px rgb(21 22 60 / 0.12);
+  --shadow-overlay: 0 2px 8px rgb(21 22 60 / 0.08), 0 18px 40px -18px rgb(21 22 60 / 0.20);
+  --shadow-inset: inset 0 6px 14px -10px rgb(21 22 60 / 0.15), inset 0 1px 0 0 rgb(21 22 60 / 0.03);
   /* the left-edge treatment shared by every right-side drawer / panel:
      a soft cast, not the old 24px/45% slab + 2px grey rule */
-  --shadow-drawer-left: -14px 0 36px -22px rgba(15, 21, 33, 0.28), -1px 0 0 0 var(--border);
+  --shadow-drawer-left: -14px 0 36px -22px rgb(21 22 60 / 0.30), -1px 0 0 0 var(--border);
 
   /* --- Motion --- */
   --dur-fast: 120ms;
@@ -98,6 +100,13 @@
   /* Surface top-highlight. Light mode gets no glow (reads cheap on white) - a
      1px inner highlight on raised surfaces does the finesse instead. --- */
   --edge-light: inset 0 1px 0 rgb(255 255 255 / 0.6);
+
+  /* --- The one accent-tinted lift for the primary action and active
+     elements. Light: an indigo-tinted shadow so the CTA reads as branded and
+     physically raised (glow looks cheap on white). Dark: -> the accent glow
+     (overridden in .dark). Reference via shadow-action / -hover. --- */
+  --shadow-action:       0 1px 2px rgb(1 0 90 / 0.14), 0 6px 16px -4px rgb(1 0 90 / 0.28);
+  --shadow-action-hover: 0 1px 2px rgb(1 0 90 / 0.16), 0 10px 24px -4px rgb(1 0 90 / 0.34);
 
   /* --- Chart / data palette (referenced by chart.tsx, was undefined) --- */
   /* --- Secondary brand accent (the product's confirm / positive green) --- */
@@ -139,6 +148,10 @@
   /* Dark surfaces take a barely-there top highlight, not the light-mode 0.6. */
   --edge-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
 
+  /* Primary-action lift: the accent glow in dark, an indigo shadow in light. */
+  --shadow-action:       var(--glow-sm);
+  --shadow-action-hover: var(--glow-md);
+
   --shadow-glass:
     0 1px 2px rgba(10, 12, 30, 0.06),
     0 8px 24px -16px rgba(10, 12, 30, 0.12),
@@ -165,11 +178,47 @@
 }
 
 /* ===========================================================================
-   Dark-mode visual finesse layer
+   Visual finesse layer
    ---------------------------------------------------------------------------
-   Adds the subtle colour, glow, and depth cues that make dark mode feel
-   premium and alive. Every rule is .dark-scoped; light mode is untouched.
+   The subtle colour + depth cues that make the product feel considered. One
+   accent hue per mode (dark: #3b82f6, light: the brand navy #010073), used on
+   headings, the primary action, and state - never as decoration. Dark leans
+   on glow; light leans on a hairline-crisp, indigo-tinted lift.
    =========================================================================== */
+
+/* --- LIGHT MODE ------------------------------------------------------------ */
+
+/* Page titles take the brand navy - one blue heading per screen. */
+html:not(.dark) .text-page-title {
+  color: var(--primary);
+}
+
+/* Overline labels: a desaturated indigo instead of flat grey, tying the
+   accent through the small type. #545b8c clears ~6:1 on white / ~5.6:1 on
+   the canvas. */
+html:not(.dark) .text-overline {
+  color: #545b8c;
+}
+
+/* A whisper of the accent under the top bar, matching the dark accent line
+   at a fraction of the strength. */
+html:not(.dark) [data-shell-navbar]::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgb(1 0 115 / 0.10) 35%,
+    rgb(1 0 115 / 0.14) 50%,
+    rgb(1 0 115 / 0.10) 65%,
+    transparent 100%);
+  pointer-events: none;
+}
+
+/* --- DARK MODE ----------------------------------------------------------- */
 
 /* --- Blue page titles: h1 headings in dark mode become the brand blue --- */
 .dark .text-page-title {
@@ -248,12 +297,15 @@
   --shadow-inset: var(--shadow-inset);
   --shadow-drawer-left: var(--shadow-drawer-left);
 
-  /* shadow-glow-sm / -md / -inset / -ring + shadow-edge utilities */
+  /* shadow-glow-sm / -md / -inset / -ring + shadow-edge + shadow-action(-hover)
+     utilities. shadow-action is mode-aware: indigo lift in light, glow in dark. */
   --shadow-glow-sm: var(--glow-sm);
   --shadow-glow-md: var(--glow-md);
   --shadow-glow-inset: var(--glow-inset);
   --shadow-glow-ring: var(--glow-ring);
   --shadow-edge: var(--edge-light);
+  --shadow-action: var(--shadow-action);
+  --shadow-action-hover: var(--shadow-action-hover);
 
   --color-chart-6: var(--chart-6);
   --color-brand-2: var(--brand-2);
