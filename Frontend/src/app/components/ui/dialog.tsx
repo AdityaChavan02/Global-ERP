@@ -87,14 +87,23 @@ function DialogContent({
         data-slot="dialog-content"
         style={
           asDrawer
-            ? { boxShadow: "var(--shadow-drawer-left)", ...(doResize ? { width } : null) }
+            ? {
+                boxShadow: "var(--shadow-drawer-left)",
+                // clear the 48px navbar, 2px inset on the other three edges
+                // (matches AppShell's card gutter + the Copilot panel)
+                top: 50,
+                bottom: 2,
+                right: 2,
+                maxWidth: "calc(96vw - 2px)",
+                ...(doResize ? { width } : null),
+              }
             : undefined
         }
         className={cn(
           "bg-card z-50 border p-6 duration-200 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           centered
             ? "fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-card shadow-overlay data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg"
-            : "fixed inset-y-0 right-0 flex flex-col gap-4 max-w-[96vw] overflow-y-auto overscroll-contain border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            : "fixed flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-md data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
           !centered && !doResize && "w-[36rem]",
           className,
         )}
@@ -103,7 +112,7 @@ function DialogContent({
         {doResize && (
           <div
             {...dragHandleProps}
-            className="absolute left-0 inset-y-0 z-20 w-1.5 -ml-0.5 cursor-col-resize group"
+            className="absolute left-0 inset-y-0 z-20 w-2 cursor-col-resize group"
           >
             <div className="mx-auto h-full w-px bg-transparent transition-colors group-hover:bg-primary/40" />
           </div>
