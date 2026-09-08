@@ -226,7 +226,7 @@ export default function TaskDrawer({
             onChange={(e) => setTitle(e.target.value)}
             onBlur={commitTitle}
             onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-            className="text-page-title font-bold border-transparent bg-transparent px-0 focus-visible:border-border h-auto py-1"
+            className="text-section font-bold text-foreground border-transparent bg-transparent px-0 focus-visible:border-border h-auto py-1"
           />
 
           {/* property grid */}
