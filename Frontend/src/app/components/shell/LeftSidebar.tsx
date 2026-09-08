@@ -45,7 +45,13 @@ export default function LeftSidebar() {
 
   return (
     <div className="h-full flex shrink-0">
-      <RailNav spaces={spaces} activeId={activeSpace.id} onPick={pick} />
+      <RailNav
+        spaces={spaces}
+        activeId={activeSpace.id}
+        onPick={pick}
+        panelOpen={panelOpen}
+        onTogglePanel={() => setPanelOpen((v) => !v)}
+      />
       <div className={`h-full overflow-hidden transition-[width] duration-200 ease-out ${panelOpen ? "w-[224px]" : "w-0"}`}>
         <NavPanel space={activeSpace} />
       </div>

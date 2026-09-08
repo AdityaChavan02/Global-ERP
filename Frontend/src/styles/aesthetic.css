@@ -485,6 +485,13 @@ html:not(.dark) [data-shell-navbar]::after {
   animation: globalerp-fade var(--dur-base) var(--ease-out) both;
 }
 
+/* The rail's "open sidebar" double-arrow: a gentle rightward nudge so the
+   affordance reads as "there's more this way". */
+@keyframes nudge {
+  0%, 60%, 100% { transform: translateX(0); }
+  30%          { transform: translateX(2px); }
+}
+
 /* Rendering flow: a container whose direct children settle in, in order,
    so a screen assembles top-to-bottom instead of popping whole. Applied to
    the page content wrapper - one shot on mount, capped so a long list does
