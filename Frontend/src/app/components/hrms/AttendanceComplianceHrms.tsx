@@ -281,7 +281,16 @@ export default function AttendanceComplianceHrms() {
                           <div className="text-caption text-muted-foreground font-mono">{row.empNo}</div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">{row.department ?? "-"}</TableCell>
-                        <TableCell className="text-muted-foreground">{fmtTime(row.punchInToday)}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5">
+                            {fmtTime(row.punchInToday)}
+                            {row.attendanceSourceToday && row.attendanceSourceToday !== "manual" && (
+                              <Badge variant="outline" className="text-caption font-normal">
+                                {row.attendanceSourceToday === "device" ? "device" : "manual + device"}
+                              </Badge>
+                            )}
+                          </span>
+                        </TableCell>
                         <TableCell className="text-muted-foreground">{fmtTime(row.punchOutToday)}</TableCell>
                         <TableCell>
                           {row.punchInToday ? (

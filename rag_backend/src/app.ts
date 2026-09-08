@@ -44,6 +44,7 @@ import hiringPipelineRoutes from "./routes/hiringPipeline.routes";
 import publicHiringRoutes from "./routes/publicHiring.routes";
 import flagRoutes from "./routes/flag.routes";
 import pmgUploadRoutes from "./routes/pmgUpload.routes";
+import iclockRoutes from "./routes/iclock.routes";
 
 
 const app = express();
@@ -104,5 +105,10 @@ app.use("/api", hiringPipelineRoutes);
 app.use("/api", publicHiringRoutes);
 app.use("/api", flagRoutes);
 app.use("/api", pmgUploadRoutes);
+
+// eSSL / ZKTeco biometric device push (ADMS). Mounted at the domain root
+// because the device firmware uses fixed /iclock/* paths and cannot send
+// auth; the router validates the device serial itself.
+app.use(iclockRoutes);
 
 export default app;

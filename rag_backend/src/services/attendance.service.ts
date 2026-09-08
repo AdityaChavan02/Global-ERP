@@ -11,7 +11,7 @@ export class AttendanceValidationError extends Error {
     }
 }
 
-function startOfDay(d: Date): Date {
+export function startOfDay(d: Date): Date {
     const copy = new Date(d);
     copy.setHours(0, 0, 0, 0);
     return copy;
@@ -42,6 +42,25 @@ function parseShiftTimeOn(baseDate: Date, hhmm: string): Date {
     const d = new Date(baseDate);
     d.setHours(h, m, 0, 0);
     return d;
+}
+
+/**
+ * Was the arrival at `punchInAt` late? Late = after the shift start time
+ * plus the grace window (policy keys attendance.shift.start_time /
+ * attendance.shift.grace_minutes). Shared by the self-service punch-in path
+ * and the biometric-device fold (biometricAttendance.service.ts).
+ */
+export async function isPunchInLate(punchInAt: Date): Promise<boolean> {
+    const shiftStart = await PolicyConfigService.get<string>("attendance.shift.start_time");
+    const graceMinutes = await PolicyConfigService.get<number>("attendance.shift.grace_minutes");
+    const graceDeadline = new Date(parseShiftTimeOn(punchInAt, shiftStart).getTime() + graceMinutes * 60_000);
+    return punchInAt > graceDeadline;
+}
+
+/** Were the hours worked below the daily minimum (attendance.shift.min_daily_hours)? */
+export async function isShortDay(hoursWorked: number): Promise<boolean> {
+    const minDailyHours = await PolicyConfigService.get<number>("attendance.shift.min_daily_hours");
+    return hoursWorked < minDailyHours;
 }
 
 /** Mon-Fri count from monthStart through today, inclusive. */
@@ -92,10 +111,7 @@ export async function punchIn(employeeId: string, now: Date = new Date()) {
         throw new AttendanceValidationError("Already punched in today.");
     }
 
-    const shiftStart = await PolicyConfigService.get<string>("attendance.shift.start_time");
-    const graceMinutes = await PolicyConfigService.get<number>("attendance.shift.grace_minutes");
-    const graceDeadline = new Date(parseShiftTimeOn(now, shiftStart).getTime() + graceMinutes * 60_000);
-    const isLate = now > graceDeadline;
+    const isLate = await isPunchInLate(now);
 
     const record = await prisma.attendanceRecord.upsert({
         where: { employeeId_date: { employeeId, date: today } },
@@ -126,7 +142,7 @@ export async function punchIn(employeeId: string, now: Date = new Date()) {
  * before today, so it stays correct no matter when in the month punch-out
  * happens.
  */
-async function computePenaltyForRedDay(employeeId: string, today: Date): Promise<AttendancePenalty> {
+export async function computePenaltyForRedDay(employeeId: string, today: Date): Promise<AttendancePenalty> {
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
     const priorRedDaysThisMonth = await prisma.attendanceRecord.count({
         where: { employeeId, isRedDay: true, date: { gte: monthStart, lt: today } },
@@ -156,8 +172,7 @@ export async function punchOut(employeeId: string, now: Date = new Date()) {
     }
 
     const hoursWorked = (now.getTime() - record.punchIn.getTime()) / (1000 * 60 * 60);
-    const minDailyHours = await PolicyConfigService.get<number>("attendance.shift.min_daily_hours");
-    const isShortHours = hoursWorked < minDailyHours;
+    const isShortHours = await isShortDay(hoursWorked);
     // Policy confirmed: attendance.late_escalation.counts_all_red_days is a
     // single combined tally (late OR short hours), not two separate ones.
     const isRedDay = record.isLate || isShortHours;
@@ -291,6 +306,7 @@ export async function getOrgAttendanceOverview() {
             designation: emp.designation,
             punchInToday: todayRecord?.punchIn ?? null,
             punchOutToday: todayRecord?.punchOut ?? null,
+            attendanceSourceToday: todayRecord?.source ?? null,
             isRedDayToday: todayRecord?.isRedDay ?? false,
             redDaysThisMonth: monthForEmp.filter((r) => r.isRedDay).length,
             penaltiesThisMonth: monthForEmp.filter((r) => r.penalty !== "NONE").length,
