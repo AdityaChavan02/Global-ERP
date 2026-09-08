@@ -56,7 +56,7 @@ function AppShellInner() {
           nav panel, the main container, the Copilot panel - is its own
           rounded card, separated by a 2px gutter, all the same height, all
           clearing the viewport edges by 2px. */}
-      <div className="flex-1 min-h-0 flex overflow-hidden bg-background p-[2px]">
+      <div className="app-canvas flex-1 min-h-0 flex overflow-hidden bg-background p-[2px]">
         <LeftSidebar
           panelOpen={panelOpen}
           onTogglePanel={() => setPanelOpen((v) => !v)}

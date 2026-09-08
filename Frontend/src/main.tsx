@@ -1,7 +1,10 @@
 import { createRoot } from "react-dom/client";
 import App from "./app/App.tsx";
 import { ThemeProvider } from "./theme/theme-provider.tsx";
+import { applyBackdrop } from "./theme/backdrop.ts";
 import "./styles/index.css";
+
+applyBackdrop();
 
 import React from "react";
 class ErrorBoundary extends React.Component {

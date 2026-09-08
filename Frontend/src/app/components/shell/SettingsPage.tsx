@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Monitor, Moon, Sun, Bell, User as UserIcon, Palette, Check } from "lucide-react";
 import { useTheme } from "../../../theme/use-theme";
+import { BACKDROPS, getBackdrop, setBackdrop, type Backdrop } from "../../../theme/backdrop";
 import { getCurrentUser } from "../../utils/auth";
 import { departmentLabel } from "../../config/departments";
 
@@ -38,27 +39,47 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 
 function AppearanceSection() {
   const { theme, setTheme } = useTheme();
+  const [backdrop, setBackdropState] = useState<Backdrop>(getBackdrop);
   const opts = [
     { v: "light" as const, label: "Light", Icon: Sun },
     { v: "dark" as const, label: "Dark", Icon: Moon },
     { v: "system" as const, label: "System", Icon: Monitor },
   ];
+  const pickBackdrop = (v: Backdrop) => { setBackdrop(v); setBackdropState(v); };
   return (
-    <Row title="Theme" hint="Light, dark, or follow your operating system.">
-      <div className="flex gap-2">
-        {opts.map(({ v, label, Icon }) => (
-          <button
-            key={v}
-            onClick={() => setTheme(v)}
-            className={`flex items-center gap-2 px-3.5 h-9 rounded-field border text-label transition-colors ${
-              theme === v ? "border-primary bg-primary/10 text-primary font-semibold" : "border-border text-foreground hover:bg-muted"
-            }`}
-          >
-            <Icon className="w-4 h-4" /> {label}
-          </button>
-        ))}
-      </div>
-    </Row>
+    <>
+      <Row title="Theme" hint="Light, dark, or follow your operating system.">
+        <div className="flex gap-2">
+          {opts.map(({ v, label, Icon }) => (
+            <button
+              key={v}
+              onClick={() => setTheme(v)}
+              className={`flex items-center gap-2 px-3.5 h-9 rounded-field border text-label transition-colors ${
+                theme === v ? "border-primary bg-primary/10 text-primary font-semibold" : "border-border text-foreground hover:bg-muted"
+              }`}
+            >
+              <Icon className="w-4 h-4" /> {label}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row title="Backdrop" hint="A deep, colourful ground behind the panels so the cards pop. Trial - tell us which one works.">
+        <div className="flex flex-wrap gap-2">
+          {BACKDROPS.map(({ value, label, hint }) => (
+            <button
+              key={value}
+              onClick={() => pickBackdrop(value)}
+              title={hint}
+              className={`px-3.5 h-9 rounded-field border text-label transition-colors ${
+                backdrop === value ? "border-primary bg-primary/10 text-primary font-semibold" : "border-border text-foreground hover:bg-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Row>
+    </>
   );
 }
 
