@@ -2,22 +2,18 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, Link, useLocation } from "react-router";
 import {
   LogOut,
-  User,
   Plus,
-  Search,
   PenSquare,
   ArrowUp,
   Paperclip,
   X,
   Menu,
-  HelpCircle,
   Sparkles,
   Upload,
   Trash2,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Switch from "@radix-ui/react-switch";
 import OnboardingFormModal from "./OnboardingFormModal";
@@ -833,7 +829,6 @@ export default function Chat({ variant = "page" }: ChatProps) {
   const [uploadingFiles, setUploadingFiles] = useState<Record<string, "uploading" | "done" | "error">>({});
   const [, setIngestedSources] = useState<string[]>([]);
   const [lastCloudinaryUrl, setLastCloudinaryUrl] = useState<string | null>(null);
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; employee_id: string; department_id: string; email: string; name: string } | null>(null);
   const [personalization, setPersonalization] = useState({
     baseStyle: "Default",
@@ -992,9 +987,6 @@ export default function Chat({ variant = "page" }: ChatProps) {
     }
   };
 
-  const getUserInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-  };
 
   const normalizeDepartmentLabel = (value: string) => {
     if (!value) return "Department";
@@ -1564,12 +1556,6 @@ export default function Chat({ variant = "page" }: ChatProps) {
     }, 800);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate("/");
-  };
-
 
   /**
    * handleFileSelect - called when the user picks files from the Plus menu.
@@ -1712,11 +1698,6 @@ export default function Chat({ variant = "page" }: ChatProps) {
             <PenSquare className="w-[18px] h-[18px]" />
           </button>
         </div>
-        <div className="px-2 pb-2">
-          <button className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-muted rounded-lg transition-colors">
-            <Search className="w-4 h-4" /><span>Search chats</span>
-          </button>
-        </div>
         <div className="flex-1 overflow-y-auto px-2 space-y-4">
           {todayChats.length > 0 && (
             <div>
@@ -1740,54 +1721,10 @@ export default function Chat({ variant = "page" }: ChatProps) {
           )}
         </div>
 
-        <div className="px-2 pb-2">
-          <button onClick={() => setUploadModalOpen(true)} className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer hover:opacity-90" style={{ backgroundColor: "#0dc74b", color: "#fff" }}>
-            <Upload className="w-4 h-4" /><span>Upload data</span>
-          </button>
-        </div>
-        <div className="p-2 border-t border-border mt-auto">
-          <Dialog.Root open={personalizationOpen} onOpenChange={setPersonalizationOpen}>
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <button className="w-full flex items-center justify-between px-3 py-2 hover:bg-muted rounded-lg transition-colors outline-none">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-primary-foreground font-medium text-xs" style={{ backgroundColor: "#010073" }}>
-                      {currentUser ? getUserInitials(currentUser.name) : "U"}
-                    </div>
-                    <span className="text-sm text-foreground font-medium truncate">
-                      {currentUser ? currentUser.name : "User"}
-                    </span>
-                  </div>
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content align="start" side="top" className="z-50 w-64 bg-popover rounded-card shadow-[0_4px_24px_rgba(0,0,0,0.1)] border border-border p-2 text-sm font-medium text-popover-foreground" sideOffset={8}>
-                  <DropdownMenu.Item className="px-3 py-2 hover:bg-muted rounded-md cursor-pointer outline-none flex items-center gap-3 text-foreground">
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-primary-foreground font-medium text-xs" style={{ backgroundColor: "#010073" }}>
-                      {currentUser ? getUserInitials(currentUser.name) : "U"}
-                    </div>
-                    <span className="font-medium">{currentUser ? currentUser.name : "User"}</span>
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Separator className="h-px bg-muted my-1.5 mx-2" />
-                  <Dialog.Trigger asChild>
-                    <DropdownMenu.Item className="px-3 py-2.5 hover:bg-muted rounded-md cursor-pointer outline-none flex items-center gap-3">
-                      <Sparkles className="w-4 h-4 text-muted-foreground" /><span>Personalization</span>
-                    </DropdownMenu.Item>
-                  </Dialog.Trigger>
-                  <DropdownMenu.Item onSelect={() => setProfileModalOpen(true)} className="px-3 py-2.5 hover:bg-muted rounded-md cursor-pointer outline-none flex items-center gap-3">
-                    <User className="w-4 h-4 text-muted-foreground" /><span>Profile</span>
-                  </DropdownMenu.Item>
-
-                  <DropdownMenu.Separator className="h-px bg-muted my-1.5 mx-2" />
-                  <DropdownMenu.Item className="px-3 py-2.5 hover:bg-muted rounded-md cursor-pointer outline-none flex items-center gap-3">
-                    <HelpCircle className="w-4 h-4 text-muted-foreground" /><span>Help</span>
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => { localStorage.removeItem('user'); handleLogout(); }} className="px-3 py-2.5 hover:bg-muted rounded-md cursor-pointer outline-none flex items-center gap-3 text-foreground">
-                    <LogOut className="w-4 h-4 text-muted-foreground" /><span>Log out</span>
-                  </DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
+        {/* Personalization dialog - opened from the chat header gear, not a
+            sidebar account menu (Profile / Logout live in the app-shell
+            user menu now). */}
+        <Dialog.Root open={personalizationOpen} onOpenChange={setPersonalizationOpen}>
             <Dialog.Portal>
               <Dialog.Overlay className="fixed inset-0 bg-black/40 z-[100]" />
               <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl max-h-[85vh] bg-card rounded-card shadow-xl z-[101] flex flex-col focus:outline-none" style={{ fontFamily: "sans-serif" }}>
@@ -1881,8 +1818,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 </div>
               </Dialog.Content>
             </Dialog.Portal>
-          </Dialog.Root>
-        </div>
+        </Dialog.Root>
       </aside>
       )}
 
@@ -2593,43 +2529,29 @@ export default function Chat({ variant = "page" }: ChatProps) {
       )}
 
       {/* ════════ PROFILE MODAL ════════ */}
-      {profileModalOpen && (
-        <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center" onClick={() => setProfileModalOpen(false)}>
-          <div className="bg-card rounded-card shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-foreground">Employee Profile</h2>
-              <button onClick={() => setProfileModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="space-y-4">
-              <div className="flex justify-center mb-4">
-                <div className="w-20 h-20 rounded-full flex items-center justify-center text-primary-foreground font-semibold text-2xl" style={{ backgroundColor: "#010073" }}>
-                  {currentUser ? getUserInitials(currentUser.name) : "SK"}
-                </div>
-              </div>
-              {[
-                { label: "Employee No.", value: currentUser?.employee_id ?? "-" },
-                { label: "Name", value: currentUser?.name ?? "-" },
-                { label: "Department", value: currentUser?.department_id ?? selectedDept },
-                { label: "Email ID", value: currentUser?.email ?? "-" }
-              ].map(({ label, value }) => (
-                <div key={label}><label className="block text-sm font-medium text-muted-foreground mb-1">{label}</label><p className="text-sm text-foreground font-medium">{value}</p></div>
-              ))}
-              <div className="pt-4 space-y-3">
-                <button onClick={() => setProfileModalOpen(false)} className="w-full px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors hover:opacity-90" style={{ backgroundColor: "#0dc74b" }}>Close</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
 
 
       {/* ════════ MAIN PANEL ════════ */}
       <div className="flex-1 flex flex-col min-w-0 bg-background">
         {variant === "page" && (
-        <header className="flex items-center justify-between px-4 py-3">
+        <header className="flex items-center justify-between px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} title="Chat history" className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"><Menu className="w-5 h-5" /></button>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setUploadModalOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-caption font-medium text-foreground border border-border hover:bg-muted transition-colors"
+            >
+              <Upload className="w-4 h-4" /><span className="hidden sm:inline">Upload data</span>
+            </button>
+            <button
+              onClick={() => setPersonalizationOpen(true)}
+              title="Personalization"
+              className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
+            >
+              <Sparkles className="w-[18px] h-[18px]" />
+            </button>
           </div>
         </header>
         )}
