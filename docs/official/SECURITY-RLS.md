@@ -258,6 +258,13 @@ The six design tables (`pmg_deliverables`, `pmg_drawing_revisions`,
   sees their own band plus unbanded rows; an unbanded caller (HOD) sees all.
 - **BR-DESIGN.3** — PMG keeps full visibility of every register; other
   non-design departments cannot see design rows.
+- **BR-DESIGN.4** — `pmg_scrum_tasks` and `pmg_hod_weekly_updates` follow
+  the same ownership rule for the design side: a design HOD / member may
+  read and write their own department's rows (the delivery board and the
+  "Weekly Status & Planning Update" box) on any project
+  `project_dept_in_scope` is true for, with no `pmg_project_access` grant.
+  The PMG / Finance / Delivery / head visibility of these two tables via
+  `project_visible` / `project_editable` is unchanged.
 
 ---
 
