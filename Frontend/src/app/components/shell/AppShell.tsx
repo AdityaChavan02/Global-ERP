@@ -5,12 +5,23 @@ import LeftSidebar from "./LeftSidebar";
 import CopilotPanel from "./CopilotPanel";
 import NotificationToaster from "./NotificationToaster";
 import IdleTimeoutProvider from "./IdleTimeoutProvider";
+import { RightPanelProvider } from "./RightPanelProvider";
+import { useRightPanelReservation } from "./rightPanel";
 
 const PANEL_KEY = "globalerp.shell.panelOpen";
 
 export default function AppShell() {
+  return (
+    <RightPanelProvider>
+      <AppShellInner />
+    </RightPanelProvider>
+  );
+}
+
+function AppShellInner() {
   const [copilotOpen, setCopilotOpen] = useState(false);
   const location = useLocation();
+  const rightPanel = useRightPanelReservation();
 
   const [panelOpen, setPanelOpen] = useState(() => {
     try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; }
@@ -28,6 +39,14 @@ export default function AppShell() {
     if (onSettings) setPanelOpen(false);
   }, [onSettings]);
 
+  // A right-side drawer reserves its width here; give it that much room plus
+  // the 2px frame gutter so the route container reflows beside it instead of
+  // being covered - the same push the Copilot panel does. Overlay (0) when
+  // the Copilot panel is open so the two never fight for the same edge.
+  const reserved = rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen
+    ? rightPanel.reservedWidth + 2
+    : 0;
+
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
       {/* Full-width top bar, above everything. */}
@@ -44,7 +63,10 @@ export default function AppShell() {
           onOpenPanel={() => setPanelOpen(true)}
         />
 
-        <main className="flex-1 min-w-0 min-h-0 flex overflow-hidden">
+        <main
+          className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-200 ease-out"
+          style={{ paddingRight: reserved }}
+        >
           <div
             key={location.pathname}
             className="route-enter h-full min-w-0 w-full overflow-y-auto overflow-x-hidden bg-card border border-border rounded-md"

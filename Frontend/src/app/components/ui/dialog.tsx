@@ -6,6 +6,7 @@ import { XIcon } from "lucide-react";
 
 import { cn } from "./utils";
 import { useHorizontalResize } from "./useHorizontalResize";
+import { useReserveRightPanel } from "../shell/rightPanel";
 
 function Dialog({
   ...props
@@ -80,10 +81,29 @@ function DialogContent({
   const asDrawer = !centered;
   const doResize = asDrawer && resizable;
 
+  // Push the main content left (rather than covering it) by reserving this
+  // drawer's width in the shell - same behaviour as the Copilot panel.
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const [measuredWidth, setMeasuredWidth] = React.useState(0);
+  const [closing, setClosing] = React.useState(false);
+  React.useEffect(() => {
+    const el = contentRef.current;
+    if (!el || !asDrawer) return;
+    const sync = () => setMeasuredWidth(el.offsetWidth);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    const mo = new MutationObserver(() => setClosing(el.getAttribute("data-state") === "closed"));
+    mo.observe(el, { attributes: true, attributeFilter: ["data-state"] });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [asDrawer]);
+  useReserveRightPanel(asDrawer && !closing, doResize ? width : measuredWidth);
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay centered={centered} />
       <DialogPrimitive.Content
+        ref={contentRef}
         data-slot="dialog-content"
         style={
           asDrawer

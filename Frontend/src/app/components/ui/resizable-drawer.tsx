@@ -1,6 +1,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "./utils";
+import { useReserveRightPanel } from "../shell/rightPanel";
 
 /**
  * A right-side slide-over panel, drag its left edge to widen. Width is
@@ -116,6 +117,9 @@ export function ResizableDrawer({
     // listeners every render for no benefit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, minWidth, storageKey]);
+
+  // Push the shell's main content left while open, same as the Copilot panel.
+  useReserveRightPanel(open, width);
 
   if (!open) return null;
 
