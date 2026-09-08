@@ -62,12 +62,15 @@ describe("Phase 4 pilot: /api/pmg/billing-collection + /access via req.db", () =
     expect(res.status).toBe(401);
   });
 
-  it("engineer with a Financials grant sees only their project's billing", async () => {
+  it("an engineer with a per-person Financials grant sees no billing (lockdown: PMG/Finance/CEO/senior mgmt only)", async () => {
+    // Migration 20260907160000_lock_project_financials: a per-person
+    // pmg_project_access grant of visibility_level='Financials' no longer
+    // inherits financial visibility.
     const res = await request(app).get("/api/pmg/billing-collection")
       .set("Cookie", cookie({ empno: "PMGRLS-ENG", employee_id: "PMGRLS-ENG", role: "EMPLOYEE", department_id: "dept-structural" }));
     expect(res.status).toBe(200);
     const ours = res.body.entries.filter((e: any) => String(e.projectId).startsWith("PMGRLS-"));
-    expect(ours.map((e: any) => e.projectId)).toEqual([PA]);
+    expect(ours).toHaveLength(0);
   });
 
   it("Finance department sees every project's billing", async () => {

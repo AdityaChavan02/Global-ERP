@@ -67,13 +67,18 @@ describe("Cluster 1 project RLS policies", () => {
     expect(months).toHaveLength(0);
   });
 
-  it("raising the grant to Financials exposes billing for that project only", async () => {
+  it("a per-person Financials grant no longer exposes billing (locked to PMG/Finance/CEO/senior mgmt)", async () => {
+    // Migration 20260907160000_lock_project_financials narrowed
+    // rls.project_visible(_, 'Financials') to the PMG and Finance
+    // departments, the CEO, and SENIOR_MANAGER / MANAGEMENT roles. A
+    // per-person pmg_project_access grant of visibility_level='Financials'
+    // (and ADMIN) no longer inherits financial visibility.
     await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { visibilityLevel: "Financials" } });
     const db = createRlsClient(claims({ role: "EMPLOYEE", empno: EMP }));
     const entries = await db.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
-    expect(entries.map((e) => e.projectId)).toEqual([PA]);
+    expect(entries).toHaveLength(0);
     const months = await db.pmgBillingCollectionMonth.findMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
-    expect(months).toHaveLength(1);
+    expect(months).toHaveLength(0);
     await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { visibilityLevel: "Basic" } });
   });
 
@@ -90,11 +95,14 @@ describe("Cluster 1 project RLS policies", () => {
     await testPrisma.pmgProjectAccess.update({ where: { projectId_employeeId: { projectId: PA, employeeId: EMP } }, data: { canEdit: false } });
   });
 
-  it("PMG department and ADMIN see every project", async () => {
+  it("PMG department sees every project's content and billing; ADMIN sees content but not billing", async () => {
     const pmg = createRlsClient(claims({ role: "EMPLOYEE", department_id: "dept-pmg", empno: "SOMEONE" }));
     const admin = createRlsClient(claims({ role: "ADMIN", empno: "SOMEONE" }));
     expect((await pmg.pmgScrumTask.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
-    expect((await admin.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
+    expect((await admin.pmgScrumTask.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
+    // PMG keeps financial visibility; ADMIN lost it in the financials lockdown.
+    expect((await pmg.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(2);
+    expect((await admin.pmgBillingCollectionEntry.findMany({ where: { projectId: { startsWith: "RLSPOL-" } } })).length).toBe(0);
   });
 
   it("Finance department sees all billing and can edit it, but not project content", async () => {
