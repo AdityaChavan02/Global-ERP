@@ -1,20 +1,30 @@
 /**
- * Shell backdrop (TRIAL) - the deep colourful ground behind the shell cards.
+ * Shell backdrop (TRIAL) - the deep ground behind the shell cards.
  * See styles/canvas.css. Persisted per-device in localStorage; applied as
  * `data-canvas` on <html>.
  */
-export type Backdrop = "off" | "aurora" | "ember" | "deep";
+export type Backdrop =
+  | "off"
+  | "aurora" | "cobalt" | "ember" | "deep"
+  | "ink" | "midnight" | "forest" | "plum";
 
-export const BACKDROPS: { value: Backdrop; label: string; hint: string }[] = [
-  { value: "aurora", label: "Aurora", hint: "Violet, pink and blue on near-black. The ClickUp-style default." },
-  { value: "ember", label: "Ember", hint: "Warm coral and amber. Higher energy." },
-  { value: "deep", label: "Deep", hint: "Cool indigo, blue and teal. Calmer, easiest for long sessions." },
-  { value: "off", label: "Off", hint: "Plain neutral ground." },
+export const BACKDROPS: { value: Backdrop; label: string; hint: string; group: "glow" | "solid" | "off" }[] = [
+  { value: "off", label: "Off", hint: "Plain neutral ground.", group: "off" },
+
+  { value: "aurora", label: "Aurora", hint: "Violet, pink and blue glow on near-black. The ClickUp look.", group: "glow" },
+  { value: "cobalt", label: "Cobalt", hint: "Blue-only glow on black. Calm, focused, no warm tones.", group: "glow" },
+  { value: "ember", label: "Ember", hint: "Warm coral and amber glow. Higher energy.", group: "glow" },
+  { value: "deep", label: "Deep", hint: "Cool indigo, blue and teal glow. Easiest for long sessions.", group: "glow" },
+
+  { value: "ink", label: "Ink", hint: "Flat near-black. Maximum card contrast, no colour.", group: "solid" },
+  { value: "midnight", label: "Midnight", hint: "Flat deep navy blue.", group: "solid" },
+  { value: "forest", label: "Forest", hint: "Flat deep green.", group: "solid" },
+  { value: "plum", label: "Plum", hint: "Flat deep purple.", group: "solid" },
 ];
 
 const KEY = "globalerp.backdrop";
 const DEFAULT: Backdrop = "aurora";
-const VALID = new Set<Backdrop>(["off", "aurora", "ember", "deep"]);
+const VALID = new Set<Backdrop>(BACKDROPS.map((b) => b.value));
 
 export function getBackdrop(): Backdrop {
   try {

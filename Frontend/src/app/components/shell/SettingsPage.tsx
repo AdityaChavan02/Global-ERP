@@ -63,19 +63,24 @@ function AppearanceSection() {
           ))}
         </div>
       </Row>
-      <Row title="Backdrop" hint="A deep, colourful ground behind the panels so the cards pop. Trial - tell us which one works.">
-        <div className="flex flex-wrap gap-2">
-          {BACKDROPS.map(({ value, label, hint }) => (
-            <button
-              key={value}
-              onClick={() => pickBackdrop(value)}
-              title={hint}
-              className={`px-3.5 h-9 rounded-field border text-label transition-colors ${
-                backdrop === value ? "border-primary bg-primary/10 text-primary font-semibold" : "border-border text-foreground hover:bg-muted"
-              }`}
-            >
-              {label}
-            </button>
+      <Row title="Backdrop" hint="A deep ground behind the panels so the cards pop. Trial - tell us which one works. Glow = radial colour wash, Solid = flat colour.">
+        <div className="space-y-2.5">
+          {(["glow", "solid", "off"] as const).map((g) => (
+            <div key={g} className="flex flex-wrap items-center gap-2">
+              <span className="text-caption text-muted-foreground w-12 shrink-0 capitalize">{g === "off" ? "" : g}</span>
+              {BACKDROPS.filter((b) => b.group === g).map(({ value, label, hint }) => (
+                <button
+                  key={value}
+                  onClick={() => pickBackdrop(value)}
+                  title={hint}
+                  className={`px-3.5 h-9 rounded-field border text-label transition-colors ${
+                    backdrop === value ? "border-primary bg-primary/10 text-primary font-semibold" : "border-border text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </Row>

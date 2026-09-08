@@ -3,32 +3,35 @@
 
    The container that holds the rail, nav panel, main area and Copilot panel
    normally paints `--background` (a near-white). Set `data-canvas` on <html>
-   to swap that for a deep, colourful ground so the white/near-white cards
-   pop off it - ClickUp-style. Controlled from Settings -> Appearance ->
-   Backdrop, persisted to localStorage (`globalerp.backdrop`).
+   to swap that for a deep ground so the (near-)white cards pop off it -
+   ClickUp-style. Controlled from Settings -> Appearance -> Backdrop,
+   persisted to localStorage (`globalerp.backdrop`).
 
-   Variants: aurora (violet/pink/blue), ember (coral/amber/magenta),
-   deep (indigo/blue/teal), off (the plain neutral ground).
+   Glow variants:  aurora (violet/pink/blue), cobalt (blue only),
+                   ember (coral/amber/magenta), deep (indigo/blue/teal)
+   Solid variants: ink (near-black), midnight (navy), forest (green),
+                   plum (purple)
+   off = the plain neutral ground.
 
-   Tune a variant by editing its three radial stops below. Each stop is
+   Tune a glow variant by editing its radial stops:
    "<size> at <position>, <rgba colour>, transparent <fade>".
    ───────────────────────────────────────────────────────────────────────── */
 
 .app-canvas {
-  /* off / unset: unchanged - the div also carries `bg-background` in the JSX */
   transition: background-color 240ms ease, background-image 240ms ease;
 }
 
 :root[data-canvas="aurora"] .app-canvas,
+:root[data-canvas="cobalt"] .app-canvas,
 :root[data-canvas="ember"] .app-canvas,
 :root[data-canvas="deep"] .app-canvas {
   background-attachment: fixed;
   background-repeat: no-repeat;
 }
 
-/* Aurora - the ClickUp-ish default: focus-blue + creative-pink over near-black.
-   Blue reads as trust/clarity, magenta as energy; kept low-opacity so it
-   frames rather than shouts. */
+/* ── Glow variants ─────────────────────────────────────────────────────── */
+
+/* Aurora - the ClickUp-ish default: focus-blue + creative-pink over near-black. */
 :root[data-canvas="aurora"] .app-canvas {
   background-color: #0a0a12;
   background-image:
@@ -38,8 +41,16 @@
     linear-gradient(180deg, #0b0b14 0%, #08080e 100%);
 }
 
-/* Ember - warm, high-arousal: coral + amber + magenta. Use when you want the
-   product to feel urgent / lively. */
+/* Cobalt - black + blue only. No warm tones - the calmest of the glows. */
+:root[data-canvas="cobalt"] .app-canvas {
+  background-color: #070a12;
+  background-image:
+    radial-gradient(50rem 36rem at 8% -10%, rgba(37, 99, 235, 0.34), transparent 60%),
+    radial-gradient(56rem 42rem at 98% 114%, rgba(59, 130, 246, 0.22), transparent 62%),
+    linear-gradient(180deg, #080b15 0%, #05070d 100%);
+}
+
+/* Ember - warm, high-arousal: coral + amber + magenta. */
 :root[data-canvas="ember"] .app-canvas {
   background-color: #100a0c;
   background-image:
@@ -49,8 +60,7 @@
     linear-gradient(180deg, #120b0e 0%, #0c0709 100%);
 }
 
-/* Deep - cool, calm-but-rich: indigo + blue + teal. Lower arousal, still
-   colourful; easiest on the eyes for long sessions. */
+/* Deep - cool, calm-but-rich: indigo + blue + teal. */
 :root[data-canvas="deep"] .app-canvas {
   background-color: #070b12;
   background-image:
@@ -60,12 +70,23 @@
     linear-gradient(180deg, #080d15 0%, #05080d 100%);
 }
 
-/* The rail and nav panel are near-white in light mode and read fine on the
-   dark ground. In dark mode they are already dark - lift their border a touch
-   so the card edges stay legible against the coloured ground. */
+/* ── Solid variants ───────────────────────────────────────────────────── */
+
+:root[data-canvas="ink"] .app-canvas { background-color: #0a0a0d; }
+:root[data-canvas="midnight"] .app-canvas { background-color: #0b1526; }
+:root[data-canvas="forest"] .app-canvas { background-color: #0a1a12; }
+:root[data-canvas="plum"] .app-canvas { background-color: #150c1e; }
+
+/* In dark mode the rail / nav panel are already dark - lift their border so
+   the card edges stay legible against the coloured ground. */
 :root.dark[data-canvas="aurora"] .app-canvas,
+:root.dark[data-canvas="cobalt"] .app-canvas,
 :root.dark[data-canvas="ember"] .app-canvas,
-:root.dark[data-canvas="deep"] .app-canvas {
+:root.dark[data-canvas="deep"] .app-canvas,
+:root.dark[data-canvas="ink"] .app-canvas,
+:root.dark[data-canvas="midnight"] .app-canvas,
+:root.dark[data-canvas="forest"] .app-canvas,
+:root.dark[data-canvas="plum"] .app-canvas {
   --border: #34374a;
 }
 
