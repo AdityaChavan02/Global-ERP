@@ -15,6 +15,14 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return "/hrms/leave";
     case "CompOffCredit":
       return "/hrms/leave";
+    case "Reimbursement":
+      return "/hrms/reimbursement";
+    case "TravelClaim":
+      return "/finance/travel-claims";
+    case "ProjectBilling":
+      return "/finance/billing";
+    case "ProjectCollection":
+      return "/finance/collections";
     case "hr_grievances":
     case "Grievance":
       return "/hrms/grievance";

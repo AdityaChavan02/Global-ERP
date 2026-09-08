@@ -551,8 +551,14 @@ export default function LeaveHrms() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">{fmt(a.appliedAt)}</TableCell>
                       <TableCell className="text-right">
-                        {a.status === "PENDING" && (
-                          <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex flex-col items-end gap-1.5">
+                          <ReminderButton
+                            entityType="LeaveApplication"
+                            entityId={a.id}
+                            title={`Leave: ${LEAVE_TYPE_LABELS[a.leaveType]} ${fmt(a.startDate)}`}
+                          />
+                          {a.status === "PENDING" && (
+                            <>
                             {remindMessageFor === a.id ? (
                               <div className="flex items-center gap-1.5">
                                 <Input
@@ -576,8 +582,9 @@ export default function LeaveHrms() {
                             {remindNotice?.id === a.id && (
                               <div className={`text-caption ${remindNotice.isError ? "text-destructive" : "text-good"}`}>{remindNotice.text}</div>
                             )}
-                          </div>
-                        )}
+                            </>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -828,17 +835,18 @@ export default function LeaveHrms() {
                 <TableHead>Status</TableHead>
                 <TableHead>Stage</TableHead>
                 <TableHead>Applied</TableHead>
+                <TableHead></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loadingOrgApplications && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                 </TableRow>
               )}
               {!loadingOrgApplications && filteredOrgApplications.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No applications found.</TableCell>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No applications found.</TableCell>
                 </TableRow>
               )}
               {!loadingOrgApplications &&
@@ -861,6 +869,13 @@ export default function LeaveHrms() {
                     </TableCell>
                     <TableCell className="text-muted-foreground">{a.stage ?? "-"}</TableCell>
                     <TableCell className="text-muted-foreground">{fmt(a.appliedAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <ReminderButton
+                        entityType="LeaveApplication"
+                        entityId={a.id}
+                        title={`Leave: ${a.employeeName} - ${LEAVE_TYPE_LABELS[a.leaveType]} ${fmt(a.startDate)}`}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
             </TableBody>
