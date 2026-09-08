@@ -133,12 +133,12 @@ notification window pops up on the laptop screen."
 | 5.1 | Notification base (model, service, `GET /api/notifications`, bell, 20s toaster) | DONE + prod | - |
 | 5.2 | **B1** Category taxonomy + `?category=` filter | DONE (`ca3aca6`) | `categoryForType()`; every row carries `category`; unread-count returns `byCategory`. |
 | 5.3 | **B2** Categorised panel UI | DONE (`9c551c2`) | Right-side drawer, category chips + counts, grouped sections, global + per-category mark-all-read, empty states. |
-| 5.4 | **B3** Per-item 3-dot menu | DONE (`9c551c2`) | Open (deep-link), mark read/unread, set reminder, mention in chat, delete (soft `deleted_at`). Inline approve/reject is "Open to approve" for now - true inline decide needs a generic decide endpoint with per-type side effects. |
+| 5.4 | **B3** Per-item 3-dot menu | DONE (`9c551c2`, `470415d`) | Open (deep-link), mark read/unread, set reminder, mention in chat, delete (soft `deleted_at`). Generic inline approve/reject shipped: `notificationActions.ts` `registerQuickDecider` registry + `PATCH /notifications/:id/quick-decide`, deciders for leave / comp-off / reimbursement, surfaced as inline Approve/Reject in `/inbox` and the notification popover where `quickDecidable`. New pending types register their own decider. |
 | 5.5 | **B4** Toast deep-links | DONE (`9c551c2`) | Shared `notificationLink.ts` maps every `relatedEntityType` to a route; used by panel + toaster + desktop notification. |
 | 5.6 | **C1** `Reminder` model + migration + owner-only RLS | DONE (`ca3aca6`) | Migrations `20260904130000` + `20260904140000` (+ RLS_apply), RLS check 92==92. **Not applied to prod.** |
 | 5.7 | **C2** CRUD API + snooze + entity filter | DONE (`ca3aca6`) | `/api/reminders` GET/POST/PATCH/DELETE, `/:id/snooze`, `/imminent`. |
 | 5.8 | **C3** Shared `ReminderDialog` | DONE (`9c551c2`) | `components/reminders/ReminderDialog.tsx` + `ReminderButton.tsx`. |
-| 5.9 | **C4** "Set reminder" bell on rows + detail headers | PARTIAL (`02e285f`) | Wired into exit cases + candidates. Tasks / projects / leave / invoices still to add - same `ReminderButton` component. |
+| 5.9 | **C4** "Set reminder" bell on rows + detail headers | DONE (`02e285f`, `470415d`, PR #100) | Exit cases, candidates, tasks, projects, travel claims, approval-queue rows, plus (PR #100) leave "My Applications" rows, leave HR "Applications" tab, and Finance Project Collections rows. `notificationLink` resolves Reimbursement / TravelClaim / ProjectBilling / ProjectCollection so fired reminders deep-link. No dedicated "invoice" list screen exists (Invoice OCR still blocked, 7.4). |
 | 5.10 | **C5** Minute-granularity worker | DONE (`ca3aca6`) | `reminderWorker.ts`, 60s tick, in-app + email 5 min before, rolls recurring forward / closes one-offs. |
 | 5.11 | **C6** Desktop `Notification` API | DONE (`9c551c2`) | Toaster polls `/reminders/imminent`, raises `new Notification()` (click focuses + deep-links) or an in-app toast; "Enable desktop alerts" in the panel header requests permission on demand. |
 
@@ -291,6 +291,11 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
   approval rows, "Mention in chat" pre-address.
 - **HR/finance text sweep done** (`4358de2`): ad-hoc `text-xs/sm + bold`
   swapped for typography role classes, no logic change.
+- **Reminder-bell wiring finished** (PR #100): `ReminderButton` on leave
+  "My Applications" rows, leave HR "Applications" tab, Finance Project
+  Collections rows; `notificationLink` deep-links Reimbursement / TravelClaim
+  / ProjectBilling / ProjectCollection reminders. Closes matrix 5.9. Phase B
+  B1 (calendar 500) still needs the user to run `diag_calendar.sql` on prod.
 
 - **Audit fully closed** (`cb718e0` `81cd08c` `d62d7c2` `52acf7a` `21515bf`
   `b68dddf` `060fbf4` `b70a2ef`): C1 approval-decision race, H1
