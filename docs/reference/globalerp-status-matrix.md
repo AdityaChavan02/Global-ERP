@@ -222,7 +222,7 @@ Reconciled 2026-09-08 against the code: the epic was built in
 | 11.2 | Candidate offer-acceptance page + typed-name e-signature + audit log | DONE | Public `/offer/:token` (`OfferAcceptPage`, CTC annexure + offer-letter PDF, typed name + "I accept"); `acceptOffer` records `accepted_at` / `acceptance_name` / `acceptance_ip`, creates the `OnboardingSubmission`, `AuditLog` "Offer Accepted", notifies HR. |
 | 11.3 | Accepted candidates flow into the Onboarding tab | DONE | `GET /api/hiring/pipeline` tags each onboarding row with a stage; `HiringPipelineStrip` in `OnboardingHrms` shows active rows with a "Start onboarding" action (`startOnboarding` emails the portal + ESI/EPF/Nomination links). |
 | 11.4 | Onboarding submit -> HR approval -> Agreements tab | DONE | `Agreement` model + `/hrms/agreements` nav item (visible to HR + CEO); "Approve and route to CEO" (`RouteToCeoDialog` -> `createAgreement`, status `HrApproved`, empNo + role captured into `companyData`). |
-| 11.5 | CEO role (MANAGEMENT + `is_ceo`), `rls.is_ceo()`, CEO dashboard | PARTIAL | Role + `rls.is_ceo()` + `POST /api/hiring/ceo` (ADMIN sets the flag, MANAGEMENT-only) + nav gating done. The CEO acts from the Agreements page (sees + signs `HrApproved` rows). No dedicated CEO dashboard screen (headcount / company-wide project status / pending-signature count in one place) - build if the user still wants it. |
+| 11.5 | CEO role (MANAGEMENT + `is_ceo`), `rls.is_ceo()`, CEO dashboard | DONE (PR #113) | Role + `rls.is_ceo()` + `POST /api/hiring/ceo` + nav gating were already there. PR #113 adds the dashboard: `/ceo-overview` (nav item shown only when `is_ceo`), `GET /api/ceo/overview` (CEO-or-ADMIN) - agreements awaiting the CEO's signature, company headcount (active / on-leave / joined-30d / by department / by type), project roster + drawing totals, open recruitment roles. Signing still happens on the Agreements page. |
 | 11.6 | Agreement: HR approve -> CEO sign -> candidate sign -> both signed | DONE | `CeoSignDialog` -> `ceoSign` (`is_ceo` re-checked in the service, status `CeoSigned`, mints `candidateToken`, emails `/agreement/:token`); public `AgreementSignPage` -> `candidateSign` (status `CandidateSigned`). `AgreementsHrms` shows "Signed by both"; agreement PDF via `buildAgreementDoc`. |
 | 11.7 | Both signed -> register in Master + create login (join-date gated) | DONE | `AgreementsHrms` `RegisterDialog` on a `CandidateSigned` row calls `approveOnboardingForm` (empNo + systemRole + loginEmail). `approveOnboarding` (`employeeController.ts:340-349`) then flips the agreement to `Completed` + sets `employeeId`, moves the recruitment candidate to `Hired`, creates the login and queues `credentialDelivery.job.ts` (fires on `dateOfJoining`), and runs a biometric reconcile. |
 | 11.8 | Onboarding main-area form restyled to match the other HR tabs | PARTIAL (`a6d51af`) | Onboarding page brought onto the design system. One stray `fontFamily: 'Montserrat'` + `text-base font-bold` heading left in `OnboardingFormModal.tsx:838`. |
@@ -269,7 +269,7 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 | Status | Count (approx) |
 |--------|----------------|
 | DONE | ~64 (hiring pipeline 11.1-11.4/11.6/11.7, feedback HR block 3.4, exit interview page 3.18 folded in on the 2026-09-08 reconcile) |
-| PARTIAL | ~5 (11.5 CEO dashboard, 11.8 stray heading, 3.3/3.4 PDF, F0.5 audit sweep) |
+| PARTIAL | ~3 (11.8 stray heading fixed in #103, 3.22 IT-asset PDF, F0.5 audit sweep) |
 | TODO | ~9 (Design C14/C15/C16, PMG IA restructure, HR form PDFs, icon+type enforcement, the Track A giants) |
 | BLOCKED on the user | 4 (calendar RLS diag, Invoice OCR provider, Cloudflare/Render, pca_model decision) + biometric go-live waits on the DigiSME export |
 
@@ -308,8 +308,9 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
   CEO -> CEO sign -> public candidate sign -> HR "register in master"
   (reuses the approve flow, which closes the loop: agreement -> Completed,
   candidate -> Hired, login + credential-delivery queued). Section 11
-  reconciled 2026-09-08. Open: 11.5 dedicated CEO dashboard, 11.8 one stray
-  Montserrat heading. `flow-test-hiring.mjs` exists; re-run to confirm the count.
+  reconciled 2026-09-08. 11.5 CEO dashboard shipped (PR #113), 11.8 heading
+  fixed (PR #103) - section 11 now fully DONE. `flow-test-hiring.mjs` exists;
+  re-run to confirm the count.
 - **UI polish done** (`a6d51af`): global type scale tightened (page-title
   26->21, section 19->17, display 40->32); Onboarding page brought onto
   the design system. Interview area is already on-system (PublicFormShell
