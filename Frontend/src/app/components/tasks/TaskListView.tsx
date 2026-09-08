@@ -27,7 +27,7 @@ const MIN_W = "min-w-[840px]";
 function EditCell({ display, editor }: { display: React.ReactNode; editor: (close: () => void) => React.ReactNode }) {
   const [editing, setEditing] = useState(false);
   if (editing) {
-    return <div className="rounded-sm bg-primary/5 ring-1 ring-inset ring-primary/40 -mx-1 px-1">{editor(() => setEditing(false))}</div>;
+    return <div className="rounded-sm ring-1 ring-inset ring-primary/40 -mx-1 px-1">{editor(() => setEditing(false))}</div>;
   }
   return (
     <button
@@ -229,7 +229,7 @@ function Row({
               defaultValue={task.title}
               onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== task.title) onPatch(task.id, { title: v }); setRenaming(false); }}
               onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(false); }}
-              className="flex-1 min-w-0 bg-transparent border-none outline-none rounded-sm bg-primary/5 ring-1 ring-inset ring-primary/40 px-1 text-foreground"
+              className="flex-1 min-w-0 bg-transparent border-none outline-none rounded-sm ring-1 ring-inset ring-primary/40 px-1 text-foreground"
             />
           ) : (
             <button
