@@ -17,6 +17,8 @@ import { cn } from "./utils";
  * of the app sidebar. `defaultWidth` overrides it in px.
  */
 const SIDEBAR_PX = 264; // left app sidebar + a little gutter
+const NAVBAR_H = 48;    // shell top bar (h-12); the drawer clears it
+const FRAME_GAP = 2;    // matches AppShell's 2px card gutter
 
 export function ResizableDrawer({
   open,
@@ -29,7 +31,7 @@ export function ResizableDrawer({
   minWidth = 380,
   defaultWidth,
   size = "regular",
-  closeOnClickOutside = false,
+  closeOnClickOutside = true,
   bodyScroll = true,
   className,
 }: {
@@ -66,6 +68,7 @@ export function ResizableDrawer({
     return preset();
   });
   const dragging = React.useRef(false);
+  const panelRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (!open) return;
@@ -73,6 +76,22 @@ export function ResizableDrawer({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  // Close on a click outside the panel - but stay non-modal (no blocking
+  // overlay) and ignore clicks on Radix content portalled out of the panel
+  // (a Select / Popover / dropdown opened from inside it).
+  React.useEffect(() => {
+    if (!open || !closeOnClickOutside) return;
+    const onDown = (e: MouseEvent) => {
+      if (dragging.current) return;
+      const t = e.target as Element | null;
+      if (!t || panelRef.current?.contains(t)) return;
+      if (t.closest("[data-radix-popper-content-wrapper],[data-radix-portal],[role=menu],[role=listbox],[role=dialog]")) return;
+      onClose();
+    };
+    document.addEventListener("mousedown", onDown, true);
+    return () => document.removeEventListener("mousedown", onDown, true);
+  }, [open, closeOnClickOutside, onClose]);
 
   React.useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -101,16 +120,22 @@ export function ResizableDrawer({
   if (!open) return null;
 
   return (
-    <>
-      {closeOnClickOutside && (
-        <div className="fixed inset-0 z-[190]" onClick={onClose} aria-hidden />
-      )}
-      <div
-        role="dialog"
-        aria-modal="false"
-        style={{ width, boxShadow: "var(--shadow-drawer-left)" }}
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-modal="false"
+        style={{
+          width,
+          top: NAVBAR_H + FRAME_GAP,
+          bottom: FRAME_GAP,
+          right: FRAME_GAP,
+          maxWidth: `calc(96vw - ${FRAME_GAP}px)`,
+          boxShadow: "var(--shadow-drawer-left)",
+        }}
         className={cn(
-          "fixed inset-y-0 right-0 z-[200] flex flex-col bg-card border-l border-border max-w-[96vw]",
+          // Sits below the navbar with the same 2px inset + rounded card as
+          // the Copilot panel, not flush to the screen edges.
+          "fixed z-[200] flex flex-col bg-card border border-border rounded-md overflow-hidden",
           "animate-in slide-in-from-right duration-200",
           className,
         )}
@@ -122,7 +147,7 @@ export function ResizableDrawer({
             document.body.style.userSelect = "none";
             document.body.style.cursor = "col-resize";
           }}
-          className="absolute left-0 inset-y-0 w-1.5 -ml-0.5 cursor-col-resize group z-10"
+          className="absolute left-0 inset-y-0 w-2 cursor-col-resize group z-10"
           title="Drag to resize"
         >
           <div className="h-full w-px mx-auto bg-transparent group-hover:bg-primary/40 transition-colors" />
@@ -146,7 +171,6 @@ export function ResizableDrawer({
         </button>
 
         <div className={bodyScroll ? "flex-1 min-h-0 overflow-y-auto overscroll-contain" : "flex-1 min-h-0 flex"}>{children}</div>
-      </div>
-    </>
+    </div>
   );
 }
