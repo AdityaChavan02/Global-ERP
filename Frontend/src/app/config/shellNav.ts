@@ -32,10 +32,22 @@ export interface ShellSection {
   items: NavItem[];
 }
 
+/** Per-space tile colour (white glyph on this, ClickUp-style). Fixed hex,
+ *  not theme-swapped - the rail is always dark and these read as identity. */
+export const SPACE_COLORS: Record<string, string> = {
+  home: "#4b5563",
+  department: "#3b6ef5",
+  design: "#a855f7",
+  finance: "#14b8a6",
+  hr: "#f59e0b",
+  personal: "#6366f1",
+};
+
 export interface ShellSpace {
   id: string;
   label: string;
   Icon: Icon;
+  color: string;
   /** does this route live in this space? drives auto-selection on navigation */
   match: (path: string) => boolean;
   sections: ShellSection[];
@@ -59,6 +71,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     id: "home",
     label: "Home",
     Icon: HouseIcon,
+    color: SPACE_COLORS.home,
     match: (p) => startsWithAny(p, ["/dashboard", "/inbox", "/audit", "/chat", "/tasks", "/channels"]),
     sections: [{ items: overview }],
   });
@@ -68,6 +81,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       id: "department",
       label: "Work",
       Icon: BuildingsIcon,
+      color: SPACE_COLORS.department,
       match: (p) =>
         startsWithAny(p, [
           "/admin-dashboard", "/export-dashboard", "/procurement-dashboard", "/pmg-dashboard",
@@ -83,6 +97,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       id: "design",
       label: "Design",
       Icon: RulerIcon,
+      color: SPACE_COLORS.design,
       match: (p) => p.startsWith("/design/"),
       sections: [{ items: design }],
     });
@@ -93,6 +108,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       id: "finance",
       label: "Finance",
       Icon: BankIcon,
+      color: SPACE_COLORS.finance,
       match: (p) => p.startsWith("/finance/"),
       sections: [{ items: finance }],
     });
@@ -103,6 +119,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       id: "hr",
       label: "HR",
       Icon: UsersThreeIcon,
+      color: SPACE_COLORS.hr,
       match: (p) => p.startsWith("/hrms/") && !p.startsWith("/hrms/my-"),
       sections: hrGroups,
     });
@@ -112,6 +129,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     id: "personal",
     label: "My HR",
     Icon: UserCircleIcon,
+    color: SPACE_COLORS.personal,
     match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/my-dashboard", "/hrms/my-salary", "/hrms/my-payslips"]),
     sections: [{ items: personal }],
   });

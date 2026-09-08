@@ -41,7 +41,7 @@ export default function RailNav({
         <img src={isDark ? logoDark : logo} alt="Global-ERP" className="w-6 h-6 object-contain" />
       </button>
 
-      <div className="flex-1 flex flex-col items-center gap-0.5 w-full overflow-y-auto scrollbar-none">
+      <div className="flex-1 flex flex-col items-center gap-1 w-full overflow-y-auto scrollbar-none">
         {spaces.map((space) => {
           const Icon = space.Icon;
           const active = space.id === activeId;
@@ -51,15 +51,26 @@ export default function RailNav({
               onClick={() => onPick(space)}
               title={space.label}
               aria-current={active ? "page" : undefined}
-              className={`group relative w-full flex flex-col items-center gap-0.5 py-2 rounded-lg transition-colors ${
-                active
-                  ? "bg-rail-active text-rail-active-foreground"
-                  : "text-rail-foreground hover:bg-white/[0.06] hover:text-rail-active-foreground"
+              className={`group relative w-full flex flex-col items-center gap-1 pt-1.5 pb-1 rounded-lg transition-colors ${
+                active ? "bg-white/[0.07]" : "hover:bg-white/[0.05]"
               }`}
             >
-              {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-rail-accent" />}
-              <Icon size={20} weight={active ? "fill" : "regular"} />
-              <span className="text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5">{space.label}</span>
+              {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-white" />}
+              <span
+                className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-[opacity,box-shadow] ${
+                  active ? "opacity-100 shadow-[0_0_0_2px_rgba(255,255,255,0.14)]" : "opacity-80 group-hover:opacity-100"
+                }`}
+                style={{ backgroundColor: space.color }}
+              >
+                <Icon size={16} weight="fill" className="text-white" />
+              </span>
+              <span
+                className={`text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 ${
+                  active ? "text-rail-active-foreground" : "text-rail-foreground group-hover:text-rail-active-foreground"
+                }`}
+              >
+                {space.label}
+              </span>
             </button>
           );
         })}
