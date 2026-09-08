@@ -378,8 +378,10 @@ export default function TaskDrawer({
               <Button size="sm" variant={myRunning ? "destructive" : "outline"} onClick={toggleTimer} className="h-7">
                 {myRunning ? <><Square className="w-3.5 h-3.5" /> Stop</> : <><Play className="w-3.5 h-3.5" /> Start</>}
               </Button>
-              <span className={`text-caption tabular ${myRunning ? "text-crit" : "text-muted-foreground"}`}>
-                <Clock className="w-3.5 h-3.5 inline mr-1" />
+              <span className={`text-caption tabular inline-flex items-center gap-1.5 ${myRunning ? "text-crit" : "text-muted-foreground"}`}>
+                {myRunning
+                  ? <span className="pulse-attention inline-block w-1.5 h-1.5 rounded-full bg-crit shrink-0" aria-hidden />
+                  : <Clock className="w-3.5 h-3.5" />}
                 <LiveDuration
                   baseSeconds={
                     (task.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0) +

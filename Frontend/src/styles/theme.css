@@ -26,9 +26,9 @@
   --border: #e6e8ec;
   --input: #dfe2e7;
   --input-background: #ffffff;
-  /* Keyboard focus must stay visible. A softer indigo than the fill,
-     not transparent. */
-  --ring: #6366a8;
+  /* Keyboard focus must stay visible. A brand indigo - brighter than the
+     navy fill so the ring reads as "focused", not a grey outline. */
+  --ring: #5659c8;
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. */
