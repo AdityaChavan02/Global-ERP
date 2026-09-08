@@ -352,11 +352,11 @@ function DocumentViewerModal({ open, onClose, vendorName, vendor, onViewDocument
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => handleView(itemName)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary bg-primary/5 border border-primary/20 rounded hover:bg-primary/10 transition-colors">
+                  <button onClick={() => handleView(itemName)} className="flex items-center gap-1.5 px-3 py-1.5 text-caption font-semibold text-primary bg-primary/5 border border-primary/20 rounded hover:bg-primary/10 transition-colors">
                     <Eye className="w-3.5 h-3.5" />
                     View
                   </button>
-                  <button onClick={() => handleDownload(itemName)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-muted-foreground bg-card border border-border rounded hover:bg-muted transition-colors">
+                  <button onClick={() => handleDownload(itemName)} className="flex items-center gap-1.5 px-3 py-1.5 text-caption font-semibold text-muted-foreground bg-card border border-border rounded hover:bg-muted transition-colors">
                     <Download className="w-3.5 h-3.5" />
                     Download
                   </button>
@@ -459,7 +459,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {businessCategories.map((item) => (
               <div key={item.label} className="rounded-card border border-border bg-muted px-4 py-3">
-                <p className="text-caption text-muted-foreground/70 font-bold">{item.label}</p>
+                <p className="text-caption text-muted-foreground/70 font-semibold">{item.label}</p>
                 <p className="text-sm text-foreground mt-1 font-semibold">{item.value ? 'Yes' : 'No'}</p>
               </div>
             ))}
@@ -506,7 +506,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
                     <div><span className="font-semibold">Client:</span> {exp.clientName || '-'}</div>
                     <div><span className="font-semibold">Location:</span> {exp.location || '-'}</div>
                     <div><span className="font-semibold">Description:</span> {exp.workDescription || '-'}</div>
-                    <div className="flex flex-wrap gap-4 pt-1 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap gap-4 pt-1 text-caption text-muted-foreground">
                       <span>Contract: {exp.contractValue || '-'}</span>
                       <span>Year: {exp.year || '-'}</span>
                       <span>Status: {exp.completionStatus || '-'}</span>
@@ -556,8 +556,8 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-foreground">{p.designation || '-'}</p>
-                    <p className="text-xs text-muted-foreground">{p.qualification || '-'} · {p.experience || '-'} yrs</p>
-                    <p className="text-xs text-muted-foreground">{p.certification || '-'}</p>
+                    <p className="text-caption text-muted-foreground">{p.qualification || '-'} · {p.experience || '-'} yrs</p>
+                    <p className="text-caption text-muted-foreground">{p.certification || '-'}</p>
                   </div>
                 </div>
               ))}
@@ -576,7 +576,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
               <div key={label} className={`rounded-card border px-4 py-3 flex items-center gap-3 ${val ? 'bg-good-soft border-good/20' : 'bg-crit-soft border-crit/20'}`}>
                 {val ? <CheckCircle className="w-4 h-4 text-good shrink-0" /> : <XCircle className="w-4 h-4 text-crit shrink-0" />}
                 <div className="min-w-0 flex-1">
-                  <p className={`text-xs font-semibold ${val ? 'text-good' : 'text-crit'}`}>{label}</p>
+                  <p className={`text-caption font-semibold ${val ? 'text-good' : 'text-crit'}`}>{label}</p>
                   {canView && (
                     <p className="text-caption text-muted-foreground truncate mt-0.5" title={getVendorUploadedFileName(uploadedFile, label)}>
                       {getVendorUploadedFileName(uploadedFile, label)}
@@ -598,7 +598,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
         </div>
         {!vendor.compliance && (
           <div className="mt-3 p-3 bg-crit-soft border border-crit/20 rounded-card">
-            <p className="text-xs text-crit font-semibold flex items-center gap-1.5">
+            <p className="text-caption text-crit font-semibold flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5" />
               No compliance declaration was submitted by this vendor.
             </p>
@@ -620,7 +620,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
               <tbody>
                 {vendor.escalationMatrix.map((row: any, i: number) => (
                   <tr key={`${row.srNo || i}-${row.department || i}`} className="border-b border-border">
-                    <td className="px-3 py-2.5 text-sm font-bold text-primary">{row.srNo || '-'}</td>
+                    <td className="px-3 py-2.5 text-sm font-semibold text-primary">{row.srNo || '-'}</td>
                     <td className="px-3 py-2.5 text-sm font-semibold text-foreground">{row.department || '-'}</td>
                     <td className="px-3 py-2.5 text-sm text-foreground">{row.nameOfPerson || '-'}</td>
                     <td className="px-3 py-2.5 text-sm text-foreground">{row.designation || '-'}</td>
@@ -644,7 +644,7 @@ function VendorDetailContent({ vendor, bankNote, gstAction, onViewDocument }: { 
             <div className={`rounded-card border px-4 py-3 flex items-center gap-3 ${canView ? 'bg-good-soft border-good/20' : 'bg-muted border-border'}`}>
               {canView ? <CheckCircle className="w-4 h-4 text-good shrink-0" /> : <FileText className="w-4 h-4 text-muted-foreground/70 shrink-0" />}
               <div className="min-w-0 flex-1">
-                <p className={`text-xs font-semibold ${canView ? 'text-good' : 'text-muted-foreground'}`}>Signed NDA Document</p>
+                <p className={`text-caption font-semibold ${canView ? 'text-good' : 'text-muted-foreground'}`}>Signed NDA Document</p>
                 {canView ? (
                   <p className="text-caption text-muted-foreground truncate mt-0.5" title={getVendorUploadedFileName(ndaFile, "NDA")}>
                     {getVendorUploadedFileName(ndaFile, "NDA")}
@@ -698,9 +698,9 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
       <div className="col-span-2 sm:col-span-1">
         <div className="flex items-center gap-2 mb-1">
           <p className="text-caption text-muted-foreground/70 font-semibold">{label}</p>
-          {matchType === 'match' && <span className="text-caption text-good font-bold flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Match</span>}
-          {matchType === 'partial' && <span className="text-caption text-warn font-bold flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Partial Match</span>}
-          {matchType === 'mismatch' && <span className="text-caption text-crit font-bold flex items-center gap-1"><XCircle className="w-3 h-3"/> Mismatch</span>}
+          {matchType === 'match' && <span className="text-caption text-good font-semibold flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Match</span>}
+          {matchType === 'partial' && <span className="text-caption text-warn font-semibold flex items-center gap-1"><CheckCircle className="w-3 h-3"/> Partial Match</span>}
+          {matchType === 'mismatch' && <span className="text-caption text-crit font-semibold flex items-center gap-1"><XCircle className="w-3 h-3"/> Mismatch</span>}
         </div>
         <p className="text-sm text-foreground font-medium">{gstValue || '-'}</p>
       </div>
@@ -756,7 +756,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
     <>
       <button 
         onClick={fetchCaptcha}
-        className="flex items-center gap-1.5 px-2 py-1 bg-primary/5 text-primary border border-primary/20 rounded text-xs font-semibold hover:bg-primary/10 transition-colors"
+        className="flex items-center gap-1.5 px-2 py-1 bg-primary/5 text-primary border border-primary/20 rounded text-caption font-semibold hover:bg-primary/10 transition-colors"
       >
         <Shield className="w-3 h-3" />
         Verify GSTIN
@@ -779,7 +779,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
                 <img src={captchaImg} alt="CAPTCHA" className="border border-border rounded mb-4 max-w-full" />
               ) : null}
 
-              {errorMsg && <p className="text-xs text-crit mb-3 bg-crit-soft p-2 rounded w-full text-center">{errorMsg}</p>}
+              {errorMsg && <p className="text-caption text-crit mb-3 bg-crit-soft p-2 rounded w-full text-center">{errorMsg}</p>}
 
               <input 
                 type="text" 
@@ -847,7 +847,7 @@ function GstVerificationFlow({ vendor }: { vendor?: any }) {
                     {gstData.filing_frequency.map((f: any, i: number) => (
                       <div key={i} className="bg-muted p-2 rounded border border-border text-center">
                         <p className="text-caption text-muted-foreground">{f.quarter}</p>
-                        <p className="text-xs font-semibold text-primary">{f.frequency}</p>
+                        <p className="text-caption font-semibold text-primary">{f.frequency}</p>
                       </div>
                     ))}
                   </div>
@@ -930,14 +930,14 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
               </button>
               <div className="w-px h-5 bg-secondary" />
               <div>
-                <h1 className="text-sm font-bold text-foreground">Vendor Registration Form: Review</h1>
+                <h1 className="text-sm font-semibold text-foreground">Vendor Registration Form: Review</h1>
                 <p className="text-caption text-muted-foreground mt-0.5">VRF-{vendor.id.toUpperCase()} · Read-Only Audit View</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => { setShowDocViewer((v) => !v); if (!showDocViewer) { setPreviewUrl(null); setPreviewDocName(""); } }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-field text-xs font-semibold transition-colors ${showDocViewer ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-muted border-border text-foreground hover:bg-muted"}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-field text-caption font-semibold transition-colors ${showDocViewer ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-muted border-border text-foreground hover:bg-muted"}`}
               >
                 <FileText className="w-3.5 h-3.5" />
                 {showDocViewer ? "Hide Docs" : "Docs"}
@@ -950,7 +950,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
         </div>
 
         <div className="bg-muted border-b border-border shrink-0">
-          <div className="px-5 py-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="px-5 py-2 flex items-center gap-2 text-caption text-muted-foreground">
             <span>Procurement</span>
             <ChevronRight className="w-3 h-3" />
             <span>Rejected Vendor History</span>
@@ -1019,16 +1019,16 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
 
         <div className="bg-card border-t border-border shrink-0">
           <div className="px-5 py-3 flex items-center justify-between">
-            <p className="text-xs text-muted-foreground/70 truncate mr-3">VRF-{vendor.id.toUpperCase()} · Read-only</p>
+            <p className="text-caption text-muted-foreground/70 truncate mr-3">VRF-{vendor.id.toUpperCase()} · Read-only</p>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => { setShowDocViewer((v) => !v); if (!showDocViewer) { setPreviewUrl(null); setPreviewDocName(""); } }}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-primary border border-primary/30 rounded-field hover:bg-primary/90/5 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-caption font-semibold text-primary border border-primary/30 rounded-field hover:bg-primary/90/5 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
               </button>
-              <button onClick={onClose} className="px-4 py-2 bg-primary text-primary-foreground rounded-field text-xs font-semibold hover:bg-primary/90 transition-colors">
+              <button onClick={onClose} className="px-4 py-2 bg-primary text-primary-foreground rounded-field text-caption font-semibold hover:bg-primary/90 transition-colors">
                 Close
               </button>
             </div>
@@ -1045,7 +1045,7 @@ function VRFReviewScreen({ vendor, onClose }: { vendor: VendorRegistration; onCl
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-foreground">{previewDocName}</h3>
-                <p className="text-xs text-muted-foreground">Document Preview</p>
+                <p className="text-caption text-muted-foreground">Document Preview</p>
               </div>
             </div>
             <button onClick={() => { setPreviewUrl(null); setPreviewDocName(""); }} className="p-2 hover:bg-muted rounded-full text-muted-foreground transition-colors">
@@ -1240,7 +1240,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               </button>
               <div className="w-px h-5 bg-secondary" />
               <div>
-                <h1 className="text-sm font-bold text-foreground">
+                <h1 className="text-sm font-semibold text-foreground">
                   Vendor Master Record: {isEditMode ? "Editing" : "View"}
                 </h1>
                 <p className="text-caption text-muted-foreground mt-0.5">{masterVendor.vendorId} · Approved Master Vendor</p>
@@ -1261,7 +1261,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               )}
               <button
                 onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-primary border border-primary text-primary-foreground rounded-field text-xs font-semibold hover:bg-primary/90 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-primary border border-primary text-primary-foreground rounded-field text-caption font-semibold hover:bg-primary/90 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
@@ -1275,7 +1275,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
 
         {/* Sub-header breadcrumb bar */}
         <div className="bg-muted border-b border-border shrink-0">
-          <div className="max-w-[1400px] mx-auto px-6 py-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="max-w-[1400px] mx-auto px-6 py-2 flex items-center gap-2 text-caption text-muted-foreground">
             <span>Procurement</span>
             <ChevronRight className="w-3 h-3" />
             <span>Vendor Master Data</span>
@@ -1322,7 +1322,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                     </div>
                   </div>
                   {isEditMode && (
-                    <p className="text-xs text-warn mt-3 font-medium">Fields are now editable. Make your changes and click Save Changes to persist them.</p>
+                    <p className="text-caption text-warn mt-3 font-medium">Fields are now editable. Make your changes and click Save Changes to persist them.</p>
                   )}
                 </div>
               </div>
@@ -1372,7 +1372,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                           </div>
                         ))}
                         {isEditMode && (
-                          <button onClick={() => setCp((p: any) => ({ ...p, gstDetails: [...(p.gstDetails || []), { state: "", gstin: "" }] }))} className="text-xs text-primary font-semibold">+ Add GSTIN</button>
+                          <button onClick={() => setCp((p: any) => ({ ...p, gstDetails: [...(p.gstDetails || []), { state: "", gstin: "" }] }))} className="text-caption text-primary font-semibold">+ Add GSTIN</button>
                         )}
                       </div>
                     </div>
@@ -1468,9 +1468,9 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                         <>
                           <p className="text-sm font-semibold text-foreground">{exp.projectName}</p>
                           <div className="flex items-center gap-4 mt-1">
-                            <span className="text-xs text-muted-foreground">{exp.clientName}</span>
-                            <span className="text-xs text-muted-foreground">Value: <strong className="text-foreground">{exp.value || exp.contractValue}</strong></span>
-                            <span className="text-xs text-muted-foreground">Year: <strong className="text-foreground">{exp.year}</strong></span>
+                            <span className="text-caption text-muted-foreground">{exp.clientName}</span>
+                            <span className="text-caption text-muted-foreground">Value: <strong className="text-foreground">{exp.value || exp.contractValue}</strong></span>
+                            <span className="text-caption text-muted-foreground">Year: <strong className="text-foreground">{exp.year}</strong></span>
                           </div>
                         </>
                       )}
@@ -1534,7 +1534,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                       ) : (
                         <div>
                           <p className="text-sm font-semibold text-foreground">{p.name || p.designation}</p>
-                          <p className="text-xs text-muted-foreground">{p.role || p.qualification} {p.experience ? `· ${p.experience} yrs` : ""}</p>
+                          <p className="text-caption text-muted-foreground">{p.role || p.qualification} {p.experience ? `· ${p.experience} yrs` : ""}</p>
                         </div>
                       )}
                     </div>
@@ -1558,7 +1558,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                         val ? <CheckCircle className="w-4 h-4 text-good shrink-0" /> : <XCircle className="w-4 h-4 text-crit shrink-0" />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className={`text-xs font-semibold ${val ? "text-good" : "text-crit"}`}>{label}</p>
+                        <p className={`text-caption font-semibold ${val ? "text-good" : "text-crit"}`}>{label}</p>
                         {canView && (
                           <p className="text-caption text-muted-foreground truncate mt-0.5" title={getVendorUploadedFileName(uploadedFile, label)}>
                             {getVendorUploadedFileName(uploadedFile, label)}
@@ -1593,7 +1593,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <tbody>
                     {escalationMatrix.map((row: any, i: number) => (
                       <tr key={`${row.srNo || i}-${row.department || i}`} className="border-b border-border">
-                        <td className="px-3 py-2.5 text-sm font-bold text-primary">{row.srNo}</td>
+                        <td className="px-3 py-2.5 text-sm font-semibold text-primary">{row.srNo}</td>
                         <td className="px-3 py-2.5 text-sm font-semibold text-foreground">{row.department}</td>
                         {["nameOfPerson", "designation", "emailId", "mobileNo"].map((key) => (
                           <td key={key} className="px-2 py-2">
@@ -1628,7 +1628,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                   <div className={`rounded-card border px-4 py-3 flex items-center gap-3 ${canView ? 'bg-good-soft border-good/20' : 'bg-muted border-border'}`}>
                     {canView ? <CheckCircle className="w-4 h-4 text-good shrink-0" /> : <FileText className="w-4 h-4 text-muted-foreground/70 shrink-0" />}
                     <div className="min-w-0 flex-1">
-                      <p className={`text-xs font-semibold ${canView ? 'text-good' : 'text-muted-foreground'}`}>Signed NDA Document</p>
+                      <p className={`text-caption font-semibold ${canView ? 'text-good' : 'text-muted-foreground'}`}>Signed NDA Document</p>
                       {canView ? (
                         <p className="text-caption text-muted-foreground truncate mt-0.5" title={getVendorUploadedFileName(ndaFile, "NDA")}>
                           {getVendorUploadedFileName(ndaFile, "NDA")}
@@ -1659,13 +1659,13 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
         {/* Sticky Footer Action Bar */}
         <div className="bg-card border-t border-border shrink-0 shadow-[0_-2px_12px_rgba(0,0,0,0.06)]">
           <div className="max-w-[1400px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
-            <p className="text-xs text-muted-foreground/70">
+            <p className="text-caption text-muted-foreground/70">
               {masterVendor.vendorId} · {isEditMode ? "Unsaved changes - click Save Changes to persist" : "Read-only master record"}
             </p>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setShowDocViewer(true)}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-primary border border-primary/30 rounded-field hover:bg-primary/90/5 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-caption font-semibold text-primary border border-primary/30 rounded-field hover:bg-primary/90/5 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Documents
@@ -1675,7 +1675,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               {!isEditMode && (
                 <button
                   onClick={handleEdit}
-                  className="flex items-center gap-2 px-5 py-2 bg-primary text-primary-foreground rounded-field text-xs font-semibold hover:bg-primary/90 transition-colors"
+                  className="flex items-center gap-2 px-5 py-2 bg-primary text-primary-foreground rounded-field text-caption font-semibold hover:bg-primary/90 transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   Edit
@@ -1687,14 +1687,14 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
                 <>
                   <button
                     onClick={() => setShowCancelConfirm(true)}
-                    className="px-5 py-2 border border-border rounded-field text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors"
+                    className="px-5 py-2 border border-border rounded-field text-caption font-semibold text-muted-foreground hover:bg-muted transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSaveChanges}
                     disabled={isSaving}
-                    className={`flex items-center gap-2 px-5 py-2 rounded-field text-xs font-bold text-primary-foreground transition-colors ${isSaving ? "bg-brand-2/60 cursor-wait" : "bg-brand-2 hover:bg-brand-2/90"}`}
+                    className={`flex items-center gap-2 px-5 py-2 rounded-field text-caption font-semibold text-primary-foreground transition-colors ${isSaving ? "bg-brand-2/60 cursor-wait" : "bg-brand-2 hover:bg-brand-2/90"}`}
                   >
                     <Save className="w-3.5 h-3.5" />
                     {isSaving ? "Saving..." : "Save Changes"}
@@ -1703,7 +1703,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               )}
 
               {!isEditMode && (
-                <button onClick={onClose} className="px-5 py-2 border border-border rounded-field text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors">
+                <button onClick={onClose} className="px-5 py-2 border border-border rounded-field text-caption font-semibold text-muted-foreground hover:bg-muted transition-colors">
                   Close
                 </button>
               )}
@@ -1729,7 +1729,7 @@ export function MasterVendorDetailScreen({ vendor, masterVendor, onClose, onSave
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-foreground">{previewDocName}</h3>
-                <p className="text-xs text-muted-foreground">Document Preview</p>
+                <p className="text-caption text-muted-foreground">Document Preview</p>
               </div>
             </div>
             <button onClick={() => { setPreviewUrl(null); setPreviewDocName(""); }} className="p-2 hover:bg-muted rounded-full text-muted-foreground transition-colors">
@@ -1827,12 +1827,12 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
             </button>
             <div className="w-px h-5 bg-secondary" />
             <div>
-              <h1 className="text-sm font-bold tracking-wide text-foreground">Rejected Vendor History</h1>
+              <h1 className="text-sm font-semibold tracking-wide text-foreground">Rejected Vendor History</h1>
               <p className="text-caption text-muted-foreground mt-0.5">Procurement Governance · Vendor Compliance Audit Log</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 text-caption text-muted-foreground">
               <span className="w-2 h-2 rounded-full bg-crit inline-block" />
               {vendors.length} total rejection{vendors.length !== 1 ? "s" : ""} on record
             </div>
@@ -1882,14 +1882,14 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
             {hasFilters && (
               <button
                 onClick={() => { setSearch(""); setCatFilter("All"); setTypeFilter("All"); setLocationFilter("All"); setPage(1); }}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-muted-foreground border border-border rounded-field hover:bg-muted transition-colors self-end"
+                className="flex items-center gap-1.5 px-3 py-2 text-caption font-semibold text-muted-foreground border border-border rounded-field hover:bg-muted transition-colors self-end"
               >
                 <X className="w-3.5 h-3.5" />
                 Clear
               </button>
             )}
 
-            <div className="self-end ml-auto text-xs text-muted-foreground/70 pb-2">
+            <div className="self-end ml-auto text-caption text-muted-foreground/70 pb-2">
               Showing <strong className="text-muted-foreground">{filtered.length}</strong> of <strong className="text-muted-foreground">{vendors.length}</strong> records
             </div>
           </div>
@@ -1929,7 +1929,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                       <td colSpan={8} className="px-4 py-20 text-center">
                         <Search className="w-10 h-10 text-muted-foreground/50 mx-auto mb-3" />
                         <p className="text-sm text-muted-foreground/70 font-medium">No records match your filters</p>
-                        <p className="text-xs text-muted-foreground/70 mt-1">Adjust filter criteria to find vendor rejections</p>
+                        <p className="text-caption text-muted-foreground/70 mt-1">Adjust filter criteria to find vendor rejections</p>
                       </td>
                     </tr>
                   ) : (
@@ -1980,7 +1980,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                         {/* Rejection Reason */}
                         <td className="px-4 py-4" style={{ maxWidth: "280px" }}>
                           <div className="bg-crit-soft border border-crit/15 rounded-field px-3 py-2">
-                            <p className="text-xs text-crit leading-relaxed line-clamp-2">
+                            <p className="text-caption text-crit leading-relaxed line-clamp-2">
                               {vendor.rejectionReason || "No reason provided."}
                             </p>
                           </div>
@@ -1998,7 +1998,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                         <td className="px-4 py-4 text-center">
                           <button
                             onClick={() => onViewDetails(vendor)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-primary bg-primary/5 border border-primary/20 rounded-field hover:bg-primary/10 transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-caption font-semibold text-primary bg-primary/5 border border-primary/20 rounded-field hover:bg-primary/10 transition-colors whitespace-nowrap"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             View Details
@@ -2014,7 +2014,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
             {/* Table footer */}
             {filtered.length > 0 && (
               <div className="px-5 py-3 bg-muted border-t border-border flex items-center justify-between">
-                <p className="text-xs text-muted-foreground/70">
+                <p className="text-caption text-muted-foreground/70">
                   Showing {(safePage - 1) * PAGE_SIZE + 1}-{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} record{filtered.length !== 1 ? "s" : ""} in rejection log
                   {hasFilters && ` (filtered from ${vendors.length} total)`}
                 </p>
@@ -2022,7 +2022,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={safePage === 1}
-                    className="px-3 py-1 text-xs border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-3 py-1 text-caption border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Previous
                   </button>
@@ -2030,7 +2030,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                     <button
                       key={p}
                       onClick={() => setPage(p)}
-                      className={`px-3 py-1 text-xs rounded font-bold transition-colors ${p === safePage ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}
+                      className={`px-3 py-1 text-caption rounded font-semibold transition-colors ${p === safePage ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}
                     >
                       {p}
                     </button>
@@ -2038,7 +2038,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
                   <button
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={safePage === totalPages}
-                    className="px-3 py-1 text-xs border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-3 py-1 text-caption border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Next
                   </button>
@@ -2070,7 +2070,7 @@ function SlideOver({ open, onClose, title, subtitle, children }: {
         <div className="flex items-center justify-between px-6 py-4 bg-card border-b border-border shrink-0">
           <div>
             <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-            {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-caption text-muted-foreground mt-0.5">{subtitle}</p>}
           </div>
           <button onClick={onClose} className="text-muted-foreground/70 hover:text-foreground hover:bg-muted transition-colors p-1 rounded">
             <X className="w-5 h-5" />
@@ -2105,7 +2105,7 @@ function DeadlineSelector({ value, onChange }: { value: string; onChange: (v: st
         <button
           type="button"
           onClick={handleWeek}
-          className={`flex-1 px-3 py-2 text-xs font-semibold rounded border transition-colors ${
+          className={`flex-1 px-3 py-2 text-caption font-semibold rounded border transition-colors ${
             mode === "week"
               ? "bg-primary text-primary-foreground border-primary"
               : "bg-card text-muted-foreground border-border hover:border-primary/90 hover:text-primary/90"
@@ -2116,7 +2116,7 @@ function DeadlineSelector({ value, onChange }: { value: string; onChange: (v: st
         <button
           type="button"
           onClick={handleCustomMode}
-          className={`flex-1 px-3 py-2 text-xs font-semibold rounded border transition-colors ${
+          className={`flex-1 px-3 py-2 text-caption font-semibold rounded border transition-colors ${
             mode === "custom"
               ? "bg-primary text-primary-foreground border-primary"
               : "bg-card text-muted-foreground border-border hover:border-primary/90 hover:text-primary/90"
@@ -2742,7 +2742,7 @@ export default function ProcurementDashboard() {
             <div className="bg-card rounded-card border border-border">
               <div className="px-6 py-4 border-b border-border">
                 <h2 className="text-label text-foreground">Vendor Registration Link Generator</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Generate secure onboarding links for new vendors. Vendors complete the form and upload required documents online.</p>
+                <p className="text-caption text-muted-foreground mt-0.5">Generate secure onboarding links for new vendors. Vendors complete the form and upload required documents online.</p>
               </div>
               <div className="px-6 py-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -2783,7 +2783,7 @@ export default function ProcurementDashboard() {
                         onChange={(e) => setLinkFormData({ ...linkFormData, includeNda: e.target.checked })}
                         className="w-4 h-4 accent-primary"
                       />
-                      <span className="text-xs font-semibold text-foreground">Include NDA document step</span>
+                      <span className="text-caption font-semibold text-foreground">Include NDA document step</span>
                       <span className="text-caption text-muted-foreground/70">(vendor will see the NDA tab in their form)</span>
                     </label>
                     <label className="flex items-center gap-2.5 cursor-pointer select-none">
@@ -2794,7 +2794,7 @@ export default function ProcurementDashboard() {
                         onChange={(e) => setLinkFormData({ ...linkFormData, includeBuilder: e.target.checked })}
                         className="w-4 h-4 accent-primary"
                       />
-                      <span className="text-xs font-semibold text-foreground">Include builder section</span>
+                      <span className="text-caption font-semibold text-foreground">Include builder section</span>
                       <span className="text-caption text-muted-foreground/70">(vendor will see the Technical Capability tab in their form)</span>
                     </label>
                   </div>
@@ -2820,7 +2820,7 @@ export default function ProcurementDashboard() {
                         href={generatedLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 text-xs text-primary font-mono truncate select-all hover:underline cursor-pointer"
+                        className="flex-1 text-caption text-primary font-mono truncate select-all hover:underline cursor-pointer"
                       >
                         {generatedLink}
                       </a>
@@ -2829,7 +2829,7 @@ export default function ProcurementDashboard() {
                     <div className="flex items-center gap-2.5">
                       <button
                         onClick={handleCopyLink}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-field text-xs font-bold border transition-all ${linkCopied ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-field text-caption font-semibold border transition-all ${linkCopied ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
                       >
                         <Copy className="w-3.5 h-3.5" />
                         {linkCopied ? "Copied!" : "Copy Link"}
@@ -2837,7 +2837,7 @@ export default function ProcurementDashboard() {
                       <button
                         onClick={handleSendLink}
                         disabled={sendingLink}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-field text-xs font-bold transition-colors ${sendingLink ? "bg-primary/60 text-primary-foreground cursor-wait" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-field text-caption font-semibold transition-colors ${sendingLink ? "bg-primary/60 text-primary-foreground cursor-wait" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
                       >
                         <Send className="w-3.5 h-3.5" />
                         {sendingLink ? "Sending..." : "Send Link"}
@@ -2857,7 +2857,7 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className="text-label text-muted-foreground  mb-1">Pending Review</p>
-                    <p className="text-4xl font-bold text-primary leading-none">{pendingVendors.length}</p>
+                    <p className="text-4xl font-semibold text-primary leading-none">{pendingVendors.length}</p>
                   </div>
                   <div className="flex flex-col items-center gap-1.5">
                     <div className="w-11 h-11 rounded-card bg-warn-soft flex items-center justify-center group-hover:bg-warn-soft transition-colors">
@@ -2867,7 +2867,7 @@ export default function ProcurementDashboard() {
                   </div>
                 </div>
                 <div className="h-0.5 w-10 bg-warn rounded-full mb-2" />
-                <p className="text-xs text-muted-foreground/70 group-hover:text-foreground transition-colors">Click to view onboarding queue →</p>
+                <p className="text-caption text-muted-foreground/70 group-hover:text-foreground transition-colors">Click to view onboarding queue →</p>
               </button>
 
               <button
@@ -2877,7 +2877,7 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className="text-label text-muted-foreground  mb-1">Rejected Vendors</p>
-                    <p className="text-4xl font-bold text-primary leading-none">{rejectedVendors.length}</p>
+                    <p className="text-4xl font-semibold text-primary leading-none">{rejectedVendors.length}</p>
                   </div>
                   <div className="flex flex-col items-center gap-1.5">
                     <div className="w-11 h-11 rounded-card bg-crit-soft flex items-center justify-center group-hover:bg-crit-soft transition-colors">
@@ -2887,7 +2887,7 @@ export default function ProcurementDashboard() {
                   </div>
                 </div>
                 <div className="h-0.5 w-10 bg-crit rounded-full mb-2" />
-                <p className="text-xs text-muted-foreground/70 group-hover:text-foreground transition-colors">Click to open rejection audit log →</p>
+                <p className="text-caption text-muted-foreground/70 group-hover:text-foreground transition-colors">Click to open rejection audit log →</p>
               </button>
             </div>
 
@@ -2896,7 +2896,7 @@ export default function ProcurementDashboard() {
               <div className="px-5 py-3.5 border-b border-border bg-muted/70 flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">Active Onboarding Workflow</h3>
-                  <p className="text-xs text-muted-foreground/70 mt-0.5">Live queue - vendors under onboarding (Draft · Submitted · Revise · Expired)</p>
+                  <p className="text-caption text-muted-foreground/70 mt-0.5">Live queue - vendors under onboarding (Draft · Submitted · Revise · Expired)</p>
                 </div>
                 <span className="text-caption font-semibold bg-primary/10 text-primary px-2.5 py-1 rounded-full">
                   {onboardingVendors.length} in queue
@@ -2978,7 +2978,7 @@ export default function ProcurementDashboard() {
                                 {isActivelyEditing(vendor.lastUpdatedAt) && (
                                   <div className="w-1.5 h-1.5 rounded-full bg-brand-2 animate-pulse" title="Currently Editing" />
                                 )}
-                                <span className="text-xs text-muted-foreground">{formatTimeSinceUpdate(vendor.lastUpdatedAt)}</span>
+                                <span className="text-caption text-muted-foreground">{formatTimeSinceUpdate(vendor.lastUpdatedAt)}</span>
                               </div>
                             </td>
                             <td className="px-4 py-3.5">
@@ -3008,8 +3008,8 @@ export default function ProcurementDashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-semibold text-foreground">Vendor Master Data</h2>
-                <p className="text-xs text-muted-foreground/70 mt-0.5">Approved vendor records - permanent ERP master database</p>
+                <h2 className="text-body font-semibold text-foreground">Vendor Master Data</h2>
+                <p className="text-caption text-muted-foreground/70 mt-0.5">Approved vendor records - permanent ERP master database</p>
               </div>
               <div className="flex items-center gap-3">
                 <button
@@ -3017,14 +3017,14 @@ export default function ProcurementDashboard() {
                   className="flex items-center gap-1.5 px-3 py-1.5 border border-good/30 bg-good-soft/40 rounded-field hover:bg-good-soft hover:border-good/40 transition-all text-good"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
-                  <span className="text-xs font-semibold">Export</span>
+                  <span className="text-caption font-semibold">Export</span>
                 </button>
                 <button
                   onClick={() => setShowBlacklistedPanel(true)}
                   className="flex items-center gap-2 px-3 py-1.5 border border-crit/30 bg-crit-soft/40 rounded-field hover:bg-crit-soft hover:border-crit/40 transition-all group"
                 >
                   <Shield className="w-3.5 h-3.5 text-crit group-hover:text-crit" />
-                  <span className="text-xs font-semibold text-crit group-hover:text-crit">Blacklisted Vendors</span>
+                  <span className="text-caption font-semibold text-crit group-hover:text-crit">Blacklisted Vendors</span>
                   <span className="text-caption font-semibold bg-crit-soft text-crit px-1.5 py-0.5 rounded border border-crit/20">
                     {blacklistedVendors.length}
                   </span>
@@ -3057,7 +3057,7 @@ export default function ProcurementDashboard() {
                   </div>
                 ))}
                 {(masterSearch || [masterCategoryFilter, masterTypeFilter, masterCityFilter].some((v) => v !== "All")) && (
-                  <button onClick={() => { setMasterSearch(""); setMasterCategoryFilter("All"); setMasterTypeFilter("All"); setMasterCityFilter("All"); }} className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-muted-foreground border border-border rounded-field hover:bg-muted transition-colors">
+                  <button onClick={() => { setMasterSearch(""); setMasterCategoryFilter("All"); setMasterTypeFilter("All"); setMasterCityFilter("All"); }} className="flex items-center gap-1.5 px-3 py-2 text-caption font-semibold text-muted-foreground border border-border rounded-field hover:bg-muted transition-colors">
                     <X className="w-3.5 h-3.5" />Clear
                   </button>
                 )}
@@ -3079,12 +3079,12 @@ export default function ProcurementDashboard() {
                     ) : (
                       paginatedMasterVendors.map((vendor, index) => (
                         <tr key={vendor.id} className={`transition-colors hover:bg-primary/5/20 ${index % 2 === 0 ? "bg-card" : "bg-muted/40"}`}>
-                          <td className="px-4 py-3.5"><span className="font-mono text-xs font-bold text-primary bg-primary/5 px-2 py-1 rounded border border-primary/20">{vendor.vendorId}</span></td>
+                          <td className="px-4 py-3.5"><span className="font-mono text-caption font-semibold text-primary bg-primary/5 px-2 py-1 rounded border border-primary/20">{vendor.vendorId}</span></td>
                           <td className="px-4 py-3.5"><div className="font-semibold text-foreground">{vendor.vendorName}</div><div className="text-caption text-muted-foreground/70 mt-0.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{vendor.city}</div></td>
-                          <td className="px-4 py-3.5"><span className="text-caption bg-primary/8 text-primary font-bold px-2 py-0.5 rounded">{vendor.vendorCategory}</span><div className="text-caption text-muted-foreground mt-1.5 font-medium">{vendor.vendorType}</div></td>
+                          <td className="px-4 py-3.5"><span className="text-caption bg-primary/8 text-primary font-semibold px-2 py-0.5 rounded">{vendor.vendorCategory}</span><div className="text-caption text-muted-foreground mt-1.5 font-medium">{vendor.vendorType}</div></td>
                           <td className="px-4 py-3.5"><span className="font-mono text-caption text-foreground bg-muted px-2 py-0.5 rounded">{vendor.gstNumber}</span></td>
-                          <td className="px-4 py-3.5"><div className="text-xs font-medium text-foreground">{vendor.contactPerson}</div></td>
-                          <td className="px-4 py-3.5"><div className="text-xs text-foreground">{vendor.contactPhone}</div><div className="text-caption text-muted-foreground/70 mt-0.5">{vendor.contactEmail}</div></td>
+                          <td className="px-4 py-3.5"><div className="text-caption font-medium text-foreground">{vendor.contactPerson}</div></td>
+                          <td className="px-4 py-3.5"><div className="text-caption text-foreground">{vendor.contactPhone}</div><div className="text-caption text-muted-foreground/70 mt-0.5">{vendor.contactEmail}</div></td>
                           <td className="px-4 py-3.5">
                             <div className="flex items-center justify-center gap-1.5">
                               <button onClick={() => openMasterVendorView(vendor)} className="p-1.5 text-primary hover:bg-primary/5 rounded transition-colors" title="View"><Eye className="w-4 h-4" /></button>
@@ -3116,7 +3116,7 @@ export default function ProcurementDashboard() {
                                         alert("Failed to load PDF generator.");
                                       });
                                     }}
-                                    className="cursor-pointer flex items-center gap-2 text-xs"
+                                    className="cursor-pointer flex items-center gap-2 text-caption"
                                   >
                                     <Download className="w-3.5 h-3.5 text-good" /> Download PDF
                                   </DropdownMenuItem>
@@ -3127,7 +3127,7 @@ export default function ProcurementDashboard() {
                                         handleResendUpdate(vendor);
                                       }
                                     }}
-                                    className="cursor-pointer flex items-center gap-2 text-xs border-t border-border mt-1 pt-1"
+                                    className="cursor-pointer flex items-center gap-2 text-caption border-t border-border mt-1 pt-1"
                                   >
                                     <Mail className="w-3.5 h-3.5 text-primary" /> Resend Update Form
                                   </DropdownMenuItem>
@@ -3143,11 +3143,11 @@ export default function ProcurementDashboard() {
               </div>
               {filteredMasterVendors.length > 0 && (
                 <div className="px-5 py-3 border-t border-border bg-muted/60 flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground/70">Showing <strong className="text-muted-foreground">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, filteredMasterVendors.length)}</strong> of <strong className="text-muted-foreground">{filteredMasterVendors.length}</strong> vendors</p>
+                  <p className="text-caption text-muted-foreground/70">Showing <strong className="text-muted-foreground">{(masterPage - 1) * MASTER_ITEMS_PER_PAGE + 1}-{Math.min(masterPage * MASTER_ITEMS_PER_PAGE, filteredMasterVendors.length)}</strong> of <strong className="text-muted-foreground">{filteredMasterVendors.length}</strong> vendors</p>
                   <div className="flex items-center gap-1">
-                    <button onClick={() => setMasterPage(p => Math.max(1, p - 1))} disabled={masterPage === 1} className="px-3 py-1 text-xs border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
-                    <span className="px-3 py-1 text-xs bg-primary text-primary-foreground rounded font-bold">{masterPage} of {totalMasterPages}</span>
-                    <button onClick={() => setMasterPage(p => Math.min(totalMasterPages, p + 1))} disabled={masterPage === totalMasterPages} className="px-3 py-1 text-xs border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+                    <button onClick={() => setMasterPage(p => Math.max(1, p - 1))} disabled={masterPage === 1} className="px-3 py-1 text-caption border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+                    <span className="px-3 py-1 text-caption bg-primary text-primary-foreground rounded font-semibold">{masterPage} of {totalMasterPages}</span>
+                    <button onClick={() => setMasterPage(p => Math.min(totalMasterPages, p + 1))} disabled={masterPage === totalMasterPages} className="px-3 py-1 text-caption border border-border rounded hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
                   </div>
                 </div>
               )}
@@ -3171,7 +3171,7 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <h4 className="text-sm font-semibold text-foreground">{vendor.companyProfile?.legalName || "N/A"}</h4>
-                    <p className="text-xs text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.contactPerson || "-"}</p>
+                    <p className="text-caption text-muted-foreground/70 mt-0.5">{vendor.companyProfile?.contactPerson || "-"}</p>
                   </div>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-semibold border ${
                     vendor.status === "Revise"
@@ -3185,12 +3185,12 @@ export default function ProcurementDashboard() {
                 {/* Info grid */}
                 <div className="grid grid-cols-2 gap-2 mb-3">
                   <div className="bg-muted rounded px-2.5 py-1.5">
-                    <p className="text-caption text-muted-foreground/70 font-bold">Category</p>
-                    <p className="text-xs font-semibold text-foreground mt-0.5">{vendor.category}</p>
+                    <p className="text-caption text-muted-foreground/70 font-semibold">Category</p>
+                    <p className="text-caption font-semibold text-foreground mt-0.5">{vendor.category}</p>
                   </div>
                   <div className="bg-muted rounded px-2.5 py-1.5">
-                    <p className="text-caption text-muted-foreground/70 font-bold">Deadline</p>
-                    <p className="text-xs font-semibold text-foreground mt-0.5">{vendor.deadline ? fmt(vendor.deadline) : "N/A"}</p>
+                    <p className="text-caption text-muted-foreground/70 font-semibold">Deadline</p>
+                    <p className="text-caption font-semibold text-foreground mt-0.5">{vendor.deadline ? fmt(vendor.deadline) : "N/A"}</p>
                   </div>
                 </div>
 
@@ -3208,8 +3208,8 @@ export default function ProcurementDashboard() {
                     });
                     return (<>
                   <div className="flex items-center justify-between mb-1.5">
-                    <p className="text-caption text-muted-foreground/70 font-bold">Form Completion</p>
-                    <span className="text-xs font-bold text-primary">{detailPct}%</span>
+                    <p className="text-caption text-muted-foreground/70 font-semibold">Form Completion</p>
+                    <span className="text-caption font-semibold text-primary">{detailPct}%</span>
                   </div>
                   <div className="h-2 bg-secondary rounded-full overflow-hidden">
                     <div
@@ -3239,14 +3239,14 @@ export default function ProcurementDashboard() {
                 {vendor.status === "Revise" && vendor.rejectionReason && (
                   <div className="mb-3 bg-warn-soft border border-warn/20 rounded-field px-3 py-2">
                     <p className="text-caption font-semibold text-warn mb-0.5">Correction Issue</p>
-                    <p className="text-xs text-warn leading-relaxed line-clamp-2">{vendor.rejectionReason}</p>
+                    <p className="text-caption text-warn leading-relaxed line-clamp-2">{vendor.rejectionReason}</p>
                   </div>
                 )}
 
                 {/* TOP ACTION: View */}
                 <button
                   onClick={() => { setSelectedVendor(vendor); setShowDetailView(true); setShowPendingPanel(false); }}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 mb-2 text-xs font-bold text-primary bg-primary/5 border border-primary/20 rounded hover:bg-primary/90/10 transition-colors"
+                  className="w-full flex items-center justify-center gap-1.5 py-2 mb-2 text-caption font-semibold text-primary bg-primary/5 border border-primary/20 rounded hover:bg-primary/90/10 transition-colors"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   View
@@ -3255,7 +3255,7 @@ export default function ProcurementDashboard() {
                 {/* Divider */}
                 <div className="flex items-center gap-2 mb-2">
                   <div className="flex-1 h-px bg-muted" />
-                  <span className="text-caption text-muted-foreground/70 font-bold">Decision</span>
+                  <span className="text-caption text-muted-foreground/70 font-semibold">Decision</span>
                   <div className="flex-1 h-px bg-muted" />
                 </div>
 
@@ -3264,7 +3264,7 @@ export default function ProcurementDashboard() {
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => { setSelectedVendor(vendor); setShowApproveModal(true); setShowPendingPanel(false); }}
-                    className="flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-good bg-good-soft border border-good/20 rounded hover:bg-good-soft transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1 py-2 text-caption font-semibold text-good bg-good-soft border border-good/20 rounded hover:bg-good-soft transition-colors"
                   >
                     <CheckCircle className="w-3.5 h-3.5" />
                     Accept
@@ -3272,7 +3272,7 @@ export default function ProcurementDashboard() {
 
                   <button
                     onClick={() => { setSelectedVendor(vendor); setShowRejectModal(true); setShowPendingPanel(false); }}
-                    className="flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-crit bg-crit-soft border border-crit/20 rounded hover:bg-crit-soft transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1 py-2 text-caption font-semibold text-crit bg-crit-soft border border-crit/20 rounded hover:bg-crit-soft transition-colors"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     Reject
@@ -3280,7 +3280,7 @@ export default function ProcurementDashboard() {
 
                   <button
                     onClick={() => { openResendModal(vendor); }}
-                    className="flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-primary bg-card border border-border rounded hover:bg-muted transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1 py-2 text-caption font-semibold text-primary bg-card border border-border rounded hover:bg-muted transition-colors"
                     title="Resend registration link"
                   >
                     <RefreshCcw className="w-3.5 h-3.5" />
@@ -3346,12 +3346,12 @@ export default function ProcurementDashboard() {
             <div className="px-5 py-4 border-t border-border bg-muted shrink-0 flex items-center justify-end gap-3">
               <button onClick={() => { setShowDetailView(false); setDashboardPreviewUrl(null); }} className="px-5 py-2 border border-border rounded-field text-sm font-medium text-muted-foreground hover:bg-muted transition-colors">Close</button>
               {(selectedVendor.status === "Submitted" || selectedVendor.status === "Revise") && (
-                <button onClick={() => { setShowDetailView(false); openResendModal(selectedVendor); }} className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-primary bg-card border border-border rounded-field hover:bg-muted transition-colors"><RefreshCcw className="w-3.5 h-3.5" />Resend Form</button>
+                <button onClick={() => { setShowDetailView(false); openResendModal(selectedVendor); }} className="flex items-center gap-1.5 px-4 py-2 text-caption font-semibold text-primary bg-card border border-border rounded-field hover:bg-muted transition-colors"><RefreshCcw className="w-3.5 h-3.5" />Resend Form</button>
               )}
               {selectedVendor.status === "Submitted" && (
                 <>
-                  <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-4 py-2 bg-crit text-primary-foreground rounded-field text-xs font-semibold hover:bg-crit transition-colors">Reject</button>
-                  <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-4 py-2 bg-brand-2 text-primary-foreground rounded-field text-xs font-semibold hover:bg-brand-2/90 transition-colors">Approve Vendor</button>
+                  <button onClick={() => { setShowDetailView(false); setShowRejectModal(true); }} className="px-4 py-2 bg-crit text-primary-foreground rounded-field text-caption font-semibold hover:bg-crit transition-colors">Reject</button>
+                  <button onClick={() => { setShowDetailView(false); setShowApproveModal(true); }} className="px-4 py-2 bg-brand-2 text-primary-foreground rounded-field text-caption font-semibold hover:bg-brand-2/90 transition-colors">Approve Vendor</button>
                 </>
               )}
             </div>
@@ -3366,7 +3366,7 @@ export default function ProcurementDashboard() {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-foreground">{dashboardPreviewDocName}</h3>
-                    <p className="text-xs text-muted-foreground">Document Preview</p>
+                    <p className="text-caption text-muted-foreground">Document Preview</p>
                   </div>
                 </div>
                 <button onClick={() => { setDashboardPreviewUrl(null); setDashboardPreviewDocName(""); }} className="p-2 hover:bg-muted rounded-full text-muted-foreground transition-colors">
@@ -3399,7 +3399,7 @@ export default function ProcurementDashboard() {
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-11 h-11 rounded-full bg-good-soft flex items-center justify-center shrink-0"><CheckCircle className="w-6 h-6 text-good" /></div>
-                <div><p className="text-sm font-semibold text-foreground">{selectedVendor.companyProfile?.legalName}</p><p className="text-xs text-muted-foreground/70">{selectedVendor.category}</p></div>
+                <div><p className="text-sm font-semibold text-foreground">{selectedVendor.companyProfile?.legalName}</p><p className="text-caption text-muted-foreground/70">{selectedVendor.category}</p></div>
               </div>
               <p className="text-sm text-muted-foreground mb-5 leading-relaxed">Approving this vendor will add them to the Vendor Master Data as an active approved record.</p>
               <div className="flex gap-3">
@@ -3422,7 +3422,7 @@ export default function ProcurementDashboard() {
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-11 h-11 rounded-full bg-crit-soft flex items-center justify-center shrink-0"><XCircle className="w-6 h-6 text-crit" /></div>
-                <div><p className="text-sm font-semibold text-foreground">{selectedVendor.companyProfile?.legalName}</p><p className="text-xs text-muted-foreground/70">{selectedVendor.category}</p></div>
+                <div><p className="text-sm font-semibold text-foreground">{selectedVendor.companyProfile?.legalName}</p><p className="text-caption text-muted-foreground/70">{selectedVendor.category}</p></div>
               </div>
               <div className="mb-5">
                 <label className="block text-label text-muted-foreground  mb-2">Rejection Reason <span className="text-crit">*</span></label>
@@ -3453,7 +3453,7 @@ export default function ProcurementDashboard() {
                 <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Send className="w-5 h-5 text-primary" /></div>
                 <div>
                   <p className="text-sm font-semibold text-foreground">{resendFormData.vendorCompany || 'Vendor'}</p>
-                  <p className="text-xs text-muted-foreground/70">{resendFormData.vendorEmail || '-'}</p>
+                  <p className="text-caption text-muted-foreground/70">{resendFormData.vendorEmail || '-'}</p>
                 </div>
               </div>
 
@@ -3496,14 +3496,14 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="w-5 h-5 text-crit shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-xs font-bold text-crit mb-1">Critical Action Warning</p>
-                    <p className="text-xs text-crit leading-relaxed">Blacklisting permanently blocks this vendor from all future procurement processes. This action is irreversible and reserved for fraud, repeated failures, or legal violations.</p>
+                    <p className="text-caption font-semibold text-crit mb-1">Critical Action Warning</p>
+                    <p className="text-caption text-crit leading-relaxed">Blacklisting permanently blocks this vendor from all future procurement processes. This action is irreversible and reserved for fraud, repeated failures, or legal violations.</p>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-11 h-11 rounded-full bg-muted flex items-center justify-center shrink-0 border-2 border-crit/40"><Shield className="w-6 h-6 text-crit" /></div>
-                <div><p className="text-sm font-semibold text-foreground">{selectedVendor.companyProfile?.legalName}</p><p className="text-xs text-muted-foreground/70">{selectedVendor.category}</p></div>
+                <div><p className="text-sm font-semibold text-foreground">{selectedVendor.companyProfile?.legalName}</p><p className="text-caption text-muted-foreground/70">{selectedVendor.category}</p></div>
               </div>
               <div className="mb-5">
                 <label className="block text-label text-muted-foreground  mb-2">Blacklist Reason <span className="text-crit">*</span></label>
@@ -3537,8 +3537,8 @@ export default function ProcurementDashboard() {
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="w-5 h-5 text-crit shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-xs font-bold text-crit mb-1">Governance Warning - Irreversible Action</p>
-                    <p className="text-xs text-crit leading-relaxed">This action removes the vendor from the approved master database and permanently blocks them from all procurement activities. Reserved for fraud, compliance violations, or critical policy breaches.</p>
+                    <p className="text-caption font-semibold text-crit mb-1">Governance Warning - Irreversible Action</p>
+                    <p className="text-caption text-crit leading-relaxed">This action removes the vendor from the approved master database and permanently blocks them from all procurement activities. Reserved for fraud, compliance violations, or critical policy breaches.</p>
                   </div>
                 </div>
               </div>
@@ -3546,7 +3546,7 @@ export default function ProcurementDashboard() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <p className="text-label text-muted-foreground  mb-1">Vendor ID</p>
-                    <p className="text-sm font-mono font-bold text-primary">{selectedMasterVendor.vendorId}</p>
+                    <p className="text-sm font-mono font-semibold text-primary">{selectedMasterVendor.vendorId}</p>
                   </div>
                   <div>
                     <p className="text-label text-muted-foreground  mb-1">Category</p>
@@ -3555,7 +3555,7 @@ export default function ProcurementDashboard() {
                 </div>
                 <div className="mt-3 pt-3 border-t border-border">
                   <p className="text-label text-muted-foreground  mb-1">Vendor Name</p>
-                  <p className="text-sm font-bold text-foreground">{selectedMasterVendor.vendorName}</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedMasterVendor.vendorName}</p>
                 </div>
               </div>
               <div className="mb-5">
@@ -3610,7 +3610,7 @@ export default function ProcurementDashboard() {
           <div className="flex flex-col items-center justify-center h-64 text-center px-6">
             <Shield className="w-10 h-10 text-muted-foreground/50 mb-3" />
             <p className="text-sm text-muted-foreground/70 font-medium">No blacklisted vendors</p>
-            <p className="text-xs text-muted-foreground/70 mt-1">Clean compliance registry</p>
+            <p className="text-caption text-muted-foreground/70 mt-1">Clean compliance registry</p>
           </div>
         ) : (
           <div className="p-5 space-y-3">
@@ -3631,16 +3631,16 @@ export default function ProcurementDashboard() {
                 </div>
                 <div className="bg-crit-soft border border-crit/20 rounded-field px-3 py-2 mb-3">
                   <p className="text-label text-crit mb-1">Blacklist Reason</p>
-                  <p className="text-xs text-crit leading-relaxed">{vendor.blacklistReason || "Policy violation."}</p>
+                  <p className="text-caption text-crit leading-relaxed">{vendor.blacklistReason || "Policy violation."}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="bg-muted rounded px-2.5 py-1.5 border border-border">
-                    <p className="text-caption text-muted-foreground font-bold">Blacklisted Date</p>
-                    <p className="text-xs font-semibold text-foreground mt-0.5">{fmt(vendor.blacklistedAt || vendor.submittedAt)}</p>
+                    <p className="text-caption text-muted-foreground font-semibold">Blacklisted Date</p>
+                    <p className="text-caption font-semibold text-foreground mt-0.5">{fmt(vendor.blacklistedAt || vendor.submittedAt)}</p>
                   </div>
                   <div className="bg-muted rounded px-2.5 py-1.5 border border-border">
-                    <p className="text-caption text-muted-foreground font-bold">Blacklisted By</p>
-                    <p className="text-xs font-semibold text-foreground mt-0.5">{vendor.blacklistedBy || "Procurement"}</p>
+                    <p className="text-caption text-muted-foreground font-semibold">Blacklisted By</p>
+                    <p className="text-caption font-semibold text-foreground mt-0.5">{vendor.blacklistedBy || "Procurement"}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex items-center justify-end">

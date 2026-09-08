@@ -175,10 +175,7 @@ notification window pops up on the laptop screen."
 | 8.4 | Dash / quote / nbsp sweep of product copy | DONE | Watch new copy. |
 | 8.5 | `DialogContent` -> right-side drawer | DONE | Hand-rolled `fixed inset-0` modals in the giants still pending. |
 | 8.5a | Right drawers push the main content left (like the Copilot panel) | DONE (PR #106) | `shell/rightPanel.ts` + `RightPanelProvider`: an open drawer reserves its width, `AppShell` pads `<main>` by `reservedWidth + 2px` (transitioned), route container reflows. `DialogContent` drawer mode + `ResizableDrawer` wired. Only >= 1024px; overlay below that and while Copilot is open. The hand-rolled `fixed inset-0` modals in the giants don't push yet (they bypass the shared components) - fold in during their Track A pass. |
-| 8.6 | `ExportDashboard.tsx` (3018 L) structural pass | TODO | 27 `<select>`, 6 `<table>`, 4 inline modals. |
-| 8.7 | `VendorManagementDashboard.tsx` (3659 L) | TODO | - |
-| 8.8 | `chat.tsx` (3125 L) | TODO | UI Overhaul touched it - re-check. |
-| 8.9 | `AdminDashboard.tsx` (1676 L) | TODO | - |
+| 8.6-8.9 | The four giants - structural passes (Phase G) | PARTIAL | **Typography** swept across all four in PR #125 (`text-xs`->caption, `text-2xl/3xl/xl/lg`->role classes, `font-bold`->`font-semibold`; `text-sm` left - the token layer already maps it to caption size). Raw colour scales were already clean (0 `text-gray-*` etc). **Still open, and QA-gated (needs the app running with real data, not a mechanical pass):** ExportDashboard 27 `<select>` + 6 `<table>` + 4 `fixed inset-0` modals -> Radix `Select`/`Table` + shared drawer; sub-component extraction; the same for Vendor / chat / Admin. |
 | 8.10 | Big forms: `OnboardingFormModal`, `PayslipGenerationHrms`, `AssetManagementForm`, vendor + export + freight + statutory forms | TODO | className/JSX only; PDF facsimiles out of scope. |
 | 8.11 | Delete the `!important` dark-mode block in `theme.css` | TODO | Do last; verify dark mode after. |
 | 8.12 | Polish primitives + recipe components (StatTile / DataTable / FormRow / SectionCard) | TODO | - |

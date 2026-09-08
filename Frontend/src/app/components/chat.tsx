@@ -1652,29 +1652,29 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-foreground">{r.name}</p>
-                    <p className="text-xs text-muted-foreground">{r.dept}</p>
+                    <p className="text-caption text-muted-foreground">{r.dept}</p>
                   </div>
                 </div>
-                <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${statusColor}`}>{r.status}</span>
+                <span className={`text-caption font-medium px-2.5 py-1 rounded-full border ${statusColor}`}>{r.status}</span>
               </div>
               {/* Experience Bar */}
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground w-20 flex-shrink-0">Experience</span>
+                <span className="text-caption text-muted-foreground w-20 flex-shrink-0">Experience</span>
                 <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                   <div className="h-full rounded-full bg-primary" style={{ width: barWidth }} />
                 </div>
-                <span className="text-xs font-medium text-foreground w-24 text-right flex-shrink-0">{r.exp} · {r.level}</span>
+                <span className="text-caption font-medium text-foreground w-24 text-right flex-shrink-0">{r.exp} · {r.level}</span>
               </div>
               {/* Skills */}
               <div className="flex flex-wrap gap-1.5">
                 {r.skills.map((s, si) => (
-                  <span key={si} className="text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-medium">{s}</span>
+                  <span key={si} className="text-caption px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-medium">{s}</span>
                 ))}
               </div>
               {/* Actions */}
               <div className="flex gap-2 pt-1 border-t border-border">
-                <button className="flex-1 py-1.5 rounded-lg text-xs font-medium text-primary border border-primary/20 hover:bg-primary/90/5 transition-colors">View CV</button>
-                <button className="flex-1 py-1.5 rounded-lg text-xs font-medium text-primary-foreground hover:opacity-90 transition-colors" style={{ backgroundColor: "#0dc74b" }}>Shortlist</button>
+                <button className="flex-1 py-1.5 rounded-lg text-caption font-medium text-primary border border-primary/20 hover:bg-primary/90/5 transition-colors">View CV</button>
+                <button className="flex-1 py-1.5 rounded-lg text-caption font-medium text-primary-foreground hover:opacity-90 transition-colors" style={{ backgroundColor: "#0dc74b" }}>Shortlist</button>
               </div>
             </div>
           );
@@ -1693,7 +1693,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
       <aside className={`${sidebarOpen ? "w-64" : "w-0"} flex-shrink-0 bg-sidebar border-r border-border transition-all duration-300 overflow-hidden flex flex-col`}>
         <div className="flex items-center justify-between px-3 pt-4 pb-2">
           <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 logo-vibrant" style={{ background: "linear-gradient(135deg, var(--primary), #0dc74b)" }}>
-            <span className="text-primary-foreground text-xs" style={{ fontFamily: "Squada One, sans-serif" }}>A</span>
+            <span className="text-primary-foreground text-caption" style={{ fontFamily: "Squada One, sans-serif" }}>A</span>
           </div>
           <button onClick={handleNewChat} title="New chat" className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors">
             <PenSquare className="w-[18px] h-[18px]" />
@@ -1702,7 +1702,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
         <div className="flex-1 overflow-y-auto px-2 space-y-4">
           {todayChats.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground/70 px-3 py-1 mt-2">Today</p>
+              <p className="text-caption font-medium text-muted-foreground/70 px-3 py-1 mt-2">Today</p>
               {todayChats.map((chat) => (
                 <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
                   <p className="text-sm truncate">{chat.title}</p>
@@ -1712,7 +1712,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
           )}
           {olderChats.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground/70 px-3 py-1 mt-2">Previous 7 Days</p>
+              <p className="text-caption font-medium text-muted-foreground/70 px-3 py-1 mt-2">Previous 7 Days</p>
               {olderChats.map((chat) => (
                 <button key={chat.id} onClick={() => handleSelectChat(chat.id)} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors ${currentChatId === chat.id ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground"}`}>
                   <p className="text-sm truncate">{chat.title}</p>
@@ -1730,7 +1730,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
               <Dialog.Overlay className="fixed inset-0 bg-black/40 z-[100]" />
               <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl max-h-[85vh] bg-card rounded-card shadow-xl z-[101] flex flex-col focus:outline-none" style={{ fontFamily: "sans-serif" }}>
                 <div className="px-6 py-5 flex items-center justify-between sticky top-0 bg-card rounded-t-2xl z-10">
-                  <Dialog.Title className="text-xl font-semibold text-foreground">Personalization</Dialog.Title>
+                  <Dialog.Title className="text-section font-semibold text-foreground">Personalization</Dialog.Title>
                   <Dialog.Description className="sr-only">Customize your chat personalization settings.</Dialog.Description>
                   <Dialog.Close className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors"><X className="w-5 h-5" /></Dialog.Close>
                 </div>
@@ -1753,7 +1753,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
                   </div>
                   <div className="space-y-6 border-b border-border pb-8">
-                    <h3 className="text-lg font-medium text-foreground">About you</h3>
+                    <h3 className="text-section font-medium text-foreground">About you</h3>
                     <div className="space-y-2">
                       <label className="text-foreground">Nickname</label>
                       <input
@@ -1787,8 +1787,8 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   <div className="space-y-6">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-xl font-medium text-foreground">Memory</h3>
-                        <div className="w-4 h-4 rounded-full border border-border flex items-center justify-center text-muted-foreground/70 text-xs font-serif">?</div>
+                        <h3 className="text-section font-medium text-foreground">Memory</h3>
+                        <div className="w-4 h-4 rounded-full border border-border flex items-center justify-center text-muted-foreground/70 text-caption font-serif">?</div>
                       </div>
                       <button className="px-4 py-1.5 rounded-full border border-border text-sm font-medium hover:bg-muted">Manage</button>
                     </div>
@@ -1828,7 +1828,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
         <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setUploadModalOpen(false)}>
           <div className="bg-card rounded-card shadow-2xl w-full max-w-sm mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-foreground">Upload Data</h2>
+              <h2 className="text-section font-semibold text-foreground">Upload Data</h2>
               <button onClick={() => setUploadModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-3">
@@ -1849,7 +1849,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                   else if (label === "Offer Letter Template" && selectedDept === "Admin") { setUploadModalOpen(false); setOfferLetterFormOpen(true); }                  else if (label === "Upload Company Policy" || label === "Upload Resumes") { setUploadModalOpen(false); setGenericUploadTitle(label); setGenericUploadOpen(true); }
                   else if (label === "Internal Issue Form") { setUploadModalOpen(false); setInternalIssueFormOpen(true); }
                 }} className="w-full flex items-center gap-3 px-4 py-3 rounded-card border border-border hover:border-primary/50 hover:bg-primary/10 transition-colors text-left text-sm font-medium text-foreground">
-                  <span className="text-base">{icon}</span>{label}
+                  <span className="text-body">{icon}</span>{label}
                 </button>
               ))}
             </div>
@@ -1864,7 +1864,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
         <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setGenericUploadOpen(false)}>
           <div className="bg-card rounded-card shadow-2xl w-full max-w-md mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-foreground">{genericUploadTitle}</h2>
+              <h2 className="text-section font-semibold text-foreground">{genericUploadTitle}</h2>
               <button onClick={() => setGenericUploadOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setGenericUploadOpen(false); }} className="space-y-4">
@@ -1872,7 +1872,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 <input type="file" multiple className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                 <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
                 <p className="text-sm font-medium text-foreground mb-1">Click to upload or drag and drop</p>
-                <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX up to 10MB</p>
+                <p className="text-caption text-muted-foreground">PDF, DOCX, XLSX up to 10MB</p>
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => setGenericUploadOpen(false)} className="flex-1 px-4 py-2.5 border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors">Cancel</button>
@@ -1888,7 +1888,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
         <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm" onClick={() => setInternalIssueFormOpen(false)}>
           <div className="bg-card rounded-card shadow-2xl w-full max-w-md mx-4 p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-foreground">Internal Issue Form</h2>
+              <h2 className="text-section font-semibold text-foreground">Internal Issue Form</h2>
               <button onClick={() => setInternalIssueFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setInternalIssueFormOpen(false); }} className="space-y-4">
@@ -1921,7 +1921,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
         <div className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center" onClick={() => setAddPersonFormOpen(false)}>
           <div className="bg-card rounded-card shadow-xl w-full max-w-md mx-4 p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-foreground">Add New Person to Project</h2>
+              <h2 className="text-section font-semibold text-foreground">Add New Person to Project</h2>
               <button onClick={() => setAddPersonFormOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); setAddPersonFormOpen(false); }} className="space-y-4">
@@ -1952,7 +1952,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
         }}>
           <div className="bg-card rounded-card shadow-2xl w-full max-w-2xl my-auto p-6 border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-primary">Asset Management Form</h2>
+              <h2 className="text-section font-semibold text-primary">Asset Management Form</h2>
               <button onClick={() => {
                 setAssetFormOpen(false);
                 setItAssetFormData(initialItAssetData);
@@ -2039,7 +2039,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             assets: [...itAssetFormData.assets, { assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", warrantyDate: "", description: "", software: { msOffice: { selected: false, productKey: "", expiryDate: "" }, zwcad: { selected: false, productKey: "", expiryDate: "" }, msp: { selected: false, productKey: "", expiryDate: "" }, revit: { selected: false, productKey: "", expiryDate: "" } } }]
                           });
                         }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary-foreground transition-colors hover:opacity-90"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-caption font-medium text-primary-foreground transition-colors hover:opacity-90"
                         style={{ backgroundColor: "#0dc74b" }}
                       >
                         <Plus className="w-4 h-4" />
@@ -2051,7 +2051,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                       {itAssetFormData.assets.map((asset, index) => (
                         <div key={index} className="bg-card border-2 border-border rounded-lg p-4 relative">
                           <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">IT Asset {index + 1}</span>
+                            <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">IT Asset {index + 1}</span>
                             {itAssetFormData.assets.length > 1 && (
                               <button
                                 type="button"
@@ -2292,7 +2292,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                             assets: [...generalAssetFormData.assets, { assetType: "", assetName: "", modelName: "", assetId: "", dateAssigned: "", dateExpires: "", warrantyDate: "", maintenanceDate: "", description: "" }]
                           });
                         }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary-foreground transition-colors hover:opacity-90"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-caption font-medium text-primary-foreground transition-colors hover:opacity-90"
                         style={{ backgroundColor: "#0dc74b" }}
                       >
                         <Plus className="w-4 h-4" />
@@ -2304,7 +2304,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                       {generalAssetFormData.assets.map((asset, index) => (
                         <div key={index} className="bg-card border-2 border-border rounded-lg p-4 relative">
                           <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Asset {index + 1}</span>
+                            <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">Asset {index + 1}</span>
                             {generalAssetFormData.assets.length > 1 && (
                               <button
                                 type="button"
@@ -2611,13 +2611,13 @@ export default function Chat({ variant = "page" }: ChatProps) {
                               </div>
                             ),
                             h1: ({ node, ...props }) => (
-                              <h1 className="text-2xl font-bold text-foreground mt-4 mb-2" {...props} />
+                              <h1 className="text-page-title font-semibold text-foreground mt-4 mb-2" {...props} />
                             ),
                             h2: ({ node, ...props }) => (
-                              <h2 className="text-xl font-bold text-foreground mt-4 mb-2" {...props} />
+                              <h2 className="text-section font-semibold text-foreground mt-4 mb-2" {...props} />
                             ),
                             h3: ({ node, ...props }) => (
-                              <h3 className="text-lg font-semibold text-foreground mt-3 mb-1.5" {...props} />
+                              <h3 className="text-section font-semibold text-foreground mt-3 mb-1.5" {...props} />
                             ),
                             hr: ({ node, ...props }) => (
                               <hr className="my-4 border-border/50" {...props} />
@@ -2665,7 +2665,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                               <li className="text-body leading-[1.7]" {...props} />
                             ),
                             strong: ({ node, ...props }) => (
-                              <strong className="font-bold text-foreground" {...props} />
+                              <strong className="font-semibold text-foreground" {...props} />
                             ),
                             em: ({ node, ...props }) => (
                               <em className="italic text-foreground/70" {...props} />
@@ -2693,7 +2693,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                     {...props}
                                   />
                                   {alt && alt !== "Photo" && (
-                                    <span className="text-xs text-muted-foreground mt-1.5 font-medium">{alt}</span>
+                                    <span className="text-caption text-muted-foreground mt-1.5 font-medium">{alt}</span>
                                   )}
                                 </div>
                               ) : (
@@ -2809,16 +2809,16 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                     {portalName}
                                   </h4>
                                   {loginRequired.includes("Yes") && (
-                                    <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full whitespace-nowrap ml-2 font-medium">
+                                    <span className="text-caption bg-primary/10 text-primary px-2 py-0.5 rounded-full whitespace-nowrap ml-2 font-medium">
                                       Login
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
+                                <p className="text-caption text-muted-foreground mb-3 line-clamp-2">
                                   {purpose}
                                 </p>
                                 <div className="flex items-center justify-between">
-                                  <span className="text-xs text-brand-2 font-medium truncate">
+                                  <span className="text-caption text-brand-2 font-medium truncate">
                                     {url}
                                   </span>
                                   <svg
@@ -2926,7 +2926,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                     <div
                       key={index}
                       className={[
-                        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border transition-all",
+                        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-caption border transition-all",
                         status === "uploading"
                           ? "bg-primary/5 border-primary/20 text-primary"
                           : status === "done"
@@ -2979,7 +2979,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                     <div className="absolute bottom-full left-0 mb-2 w-52 bg-card border border-border rounded-card shadow-lg z-50 overflow-hidden" onClick={(e) => e.stopPropagation()}>
                       {/* Header */}
                       <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
-                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Index to AI</span>
+                        <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wider">Index to AI</span>
                         <span
                           title="Python RAG backend status"
                           className={[
@@ -3000,12 +3000,12 @@ export default function Chat({ variant = "page" }: ChatProps) {
                           onClick={() => { ref.current?.click(); setFileOptionsOpen(false); }}
                           className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-muted flex items-center gap-3 transition-colors"
                         >
-                          <span className="text-base">{icon}</span>
+                          <span className="text-body">{icon}</span>
                           <span>{label}</span>
                         </button>
                       ))}
                       <div className="px-4 py-2 border-t border-border">
-                        <p className="text-xs text-muted-foreground/70">Files are chunked &amp; indexed into your AI knowledge base.</p>
+                        <p className="text-caption text-muted-foreground/70">Files are chunked &amp; indexed into your AI knowledge base.</p>
                       </div>
                     </div>
                   )}
@@ -3032,7 +3032,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
               </div>
             </div>
             </GlowField>
-            <p className="text-center text-xs text-muted-foreground/70 mt-2">Company AI can make mistakes. Please verify important information.</p>
+            <p className="text-center text-caption text-muted-foreground/70 mt-2">Company AI can make mistakes. Please verify important information.</p>
           </form>
         </div>
       </div>
