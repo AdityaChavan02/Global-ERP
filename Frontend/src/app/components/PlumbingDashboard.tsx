@@ -95,7 +95,7 @@ export default function PlumbingDashboard() {
       setWeeklyPlan("");
       setIsWeeklyLoading(true);
       const week = getMonThuWeekRange();
-      fetch(`/api/pmg/weekly-updates?projectId=${selectedProjectDetails.id}&department=PHE&FF&weekIdentifier=${encodeURIComponent(week)}`)
+      fetch(`/api/pmg/weekly-updates?projectId=${encodeURIComponent(selectedProjectDetails.id)}&department=${encodeURIComponent("PHE&FF")}&weekIdentifier=${encodeURIComponent(week)}`)
         .then(res => res.json())
         .then(data => {
           if (data.success && data.updates && data.updates.length > 0) {
