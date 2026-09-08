@@ -103,7 +103,7 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 3.21 | Form prefill from the Employee record | PARTIAL | Exit slices and the new IT Asset form both prefill via `getEmployeeByEmpNo` with the same field mapping. A shared `useEmployeePrefill` hook + auto-create the `AssetAssignment` shell on approve are the remaining consolidation. Office location stays manual (no Employee column). |
+| 3.21 | Form prefill from the Employee record | DONE (PR #109) | `hooks/useEmployeePrefill.ts` - `toEmployeePrefill()` pure mapper + `useEmployeePrefill()` imperative lookup. `ITAssetsHrms` `IssueAssetsSection` and `ExitProcessPage` both use it. `approveOnboarding` upserts an empty `AssetAssignment` shell for the new EMPNO. Office location stays manual (no Employee column). |
 | 3.22 | PDF / print for the HR forms | PARTIAL | Done: exit slices (F12), onboarding ESI/EPF/Nomination (F9), offer letter + agreement, payslip, reimbursement expense sheet, interview application/feedback (HR side + PR #107 candidate side). Left: IT Asset Issuance (needs the full COMPANY `issuanceForm` capture first - see 3.20; `buildAssetIssuanceDoc` already written, unused). |
 | 3.25 | Biometric device management (HR screen) | DONE (PR #104) | `/hrms/attendance/biometric`, HR-only. Devices + health + re-pull roster; device-user classification; unmapped-punch queue; unenrolled staff; reconcile; map-code dialog. Frontend for the #90 endpoints. Biometric go-live (roster import + demo purge) still waits on the DigiSME export. |
 | 3.23 | Sidebar IA - forms grouped by lifecycle stage | DONE (`076e83d`, `8ff641e`) | Recruitment: + Interview Applications + Interview Feedback. Separation group with Exit Interview. IT Asset Issuance rebuilt in Employment. Legacy items dropped. |
@@ -296,10 +296,12 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
 - **Phase 2b:** partly delivered.
   - DONE (`6eee96f`, migration `20260904150000`): feedback "HR Use Only"
     block + `hr_review` store; public Exit Interview token page.
-  - STILL OPEN (now Phase C in the exec plan): PDF export for the
-    remaining HR forms (interview application/feedback, IT asset issuance);
-    shared `useEmployeePrefill` hook + auto-create the `AssetAssignment`
-    shell on approve; F0.5 audit-log capture swept product-wide.
+  - DONE later: interview application/feedback PDF - candidate side
+    (PR #107); shared `useEmployeePrefill` hook + `AssetAssignment` shell
+    on approve (PR #109, C4).
+  - STILL OPEN: IT Asset Issuance PDF (needs the full `issuanceForm`
+    capture rebuilt first - see 3.20); F0.5 audit-log capture swept
+    product-wide (C5).
 - **Hiring pipeline epic - built** (`6eee96f`, `02c3c14`, `5d7cbdb`,
   `b6b1a8a`; migration `20260904150000` on prod): offer send + preview ->
   public accept + e-sign + audit -> onboarding pipeline strip -> route to
