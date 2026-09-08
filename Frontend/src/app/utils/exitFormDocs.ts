@@ -325,6 +325,62 @@ export function buildAgreementDoc(a: Obj): string {
   return buildFormDoc("Employment Agreement", sections);
 }
 
+/**
+ * IT Asset Issuance Record - built from what the issuance form / asset
+ * register actually capture today (employee block + one asset's make /
+ * model / serial / tag + current health), not the full COMPANY laptop+mobile
+ * form. Pass a flat object with the keys below; missing ones render "-".
+ */
+export function buildAssetRecordDoc(rec: Obj): string {
+  const t = "IT Asset Issuance Record";
+  return buildFormDoc(t, [
+    {
+      heading: "Employee details",
+      rows: [
+        { label: "Employee name", value: g(rec, "employeeName") },
+        { label: "Employee ID", value: g(rec, "empNo") },
+        { label: "Department", value: g(rec, "department") },
+        { label: "Designation", value: g(rec, "designation") },
+        { label: "Date of joining", value: g(rec, "dateOfJoining") },
+        { label: "Reporting manager", value: g(rec, "reportingManager") },
+        { label: "Contact number", value: g(rec, "contactNumber") },
+      ],
+    },
+    {
+      heading: "Asset issued",
+      rows: [
+        { label: "Asset", value: g(rec, "assetName") },
+        { label: "Make / model", value: g(rec, "modelName") },
+        { label: "Serial number", value: g(rec, "serialNumber") },
+        { label: "Asset tag", value: g(rec, "assetTag") },
+        { label: "Date assigned", value: g(rec, "dateAssigned") },
+        { label: "Notes", value: g(rec, "description") },
+      ],
+    },
+    {
+      heading: "Current status",
+      rows: [
+        { label: "Health", value: g(rec, "healthStatus") },
+        { label: "Reason", value: g(rec, "healthReason") },
+        { label: "Remarks", value: g(rec, "healthNote") },
+      ],
+    },
+    {
+      heading: "Terms and conditions of use",
+      text: "The asset remains the sole property of the Company, issued for official use only. Physical damage or loss arising from the employee's negligence is recoverable from the employee. Genuine software or technical faults are rectified by the Company at its own cost. Any damage, loss or theft must be reported within 24 hours. The asset must be returned in good working condition on separation, termination or request.",
+    },
+    {
+      heading: "Acknowledgement",
+      rows: [
+        { label: "Received by (employee)", value: "" },
+        { label: "Date", value: "" },
+        { label: "Issued by (HR / Admin)", value: "" },
+        { label: "Date", value: "" },
+      ],
+    },
+  ]);
+}
+
 export function buildAssetIssuanceDoc(rec: Obj): string {
   const f = obj(rec.issuanceForm);
   const e = obj(f.employee), l = obj(f.laptop), m = obj(f.mobile), a = obj(f.acknowledgement), r = obj(f.assetReturn);

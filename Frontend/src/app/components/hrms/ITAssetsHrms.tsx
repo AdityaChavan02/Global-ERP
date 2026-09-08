@@ -11,6 +11,8 @@ import { DatePicker } from "../ui/date-picker";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildAssetRecordDoc } from "../../utils/exitFormDocs";
 import { Search, Laptop } from "lucide-react";
 import {
   listMyAssets,
@@ -199,6 +201,7 @@ function IssueAssetsSection() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [lastIssued, setLastIssued] = useState<Record<string, unknown> | null>(null);
 
   function handleLookup(e: FormEvent) {
     e.preventDefault();
@@ -234,6 +237,21 @@ function IssueAssetsSection() {
         }],
       });
       if (!res.success) throw new Error(res.message || "Failed to issue asset.");
+      setLastIssued({
+        employeeName: prefill.employeeName,
+        empNo: prefill.empNo || empNo.trim(),
+        department: prefill.department,
+        designation: prefill.designation,
+        dateOfJoining: prefill.dateOfJoining,
+        reportingManager: prefill.reportingManager,
+        contactNumber: prefill.contactNumber,
+        assetName: assetName.trim(),
+        modelName: modelName.trim(),
+        serialNumber: serialNumber.trim(),
+        assetTag: assetTag.trim(),
+        dateAssigned: dateAssigned || new Date().toISOString().slice(0, 10),
+        description: description.trim(),
+      });
       setSuccess("Asset issued successfully.");
       setAssetName(""); setModelName(""); setSerialNumber(""); setAssetTag(""); setDateAssigned(""); setDescription("");
     } catch (err) {
@@ -289,7 +307,19 @@ function IssueAssetsSection() {
                 </div>
                 <div><Label className="mb-1.5">Description</Label><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} /></div>
                 {error && <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{error}</div>}
-                {success && <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{success}</div>}
+                {success && (
+                  <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3 flex items-center justify-between gap-3">
+                    <span>{success}</span>
+                    {lastIssued && (
+                      <DownloadPdfButton
+                        filename={`it-asset-record-${String(lastIssued.employeeName).replace(/\s+/g, "-")}`}
+                        label="Download record (PDF)"
+                        variant="outline"
+                        html={() => buildAssetRecordDoc(lastIssued)}
+                      />
+                    )}
+                  </div>
+                )}
                 <Button type="submit" disabled={submitting}>{submitting ? "Issuing..." : "Issue Asset"}</Button>
               </form>
             )}
@@ -393,10 +423,35 @@ function AssetRegisterSection() {
 
       <Dialog open={!!detail || loadingDetail} onOpenChange={(open) => !open && setDetail(null)}>
         <DialogContent resizable resizeKey="globalerp.asset.register.width" defaultWidth={440} minWidth={360}>
-          <DialogHeader><DialogTitle>Asset Detail</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>Asset Detail</DialogTitle>
+          </DialogHeader>
           {loadingDetail && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
           {!loadingDetail && detail && (
             <div className="space-y-4">
+              <DownloadPdfButton
+                filename={`it-asset-record-${detail.assetAssignment.employee.name.replace(/\s+/g, "-")}`}
+                label="Download issuance record (PDF)"
+                variant="outline"
+                html={() => buildAssetRecordDoc({
+                  employeeName: detail.assetAssignment.employee.name,
+                  empNo: detail.assetAssignment.employeeId,
+                  department: detail.assetAssignment.employee.department,
+                  designation: detail.assetAssignment.employee.designation,
+                  dateOfJoining: fmt(detail.assetAssignment.employee.dateOfJoining),
+                  reportingManager: detail.assetAssignment.employee.reportingManagerId,
+                  contactNumber: detail.assetAssignment.employee.presentMobile,
+                  assetName: detail.assetName,
+                  modelName: detail.modelName,
+                  serialNumber: detail.serialNumber,
+                  assetTag: detail.assetId,
+                  dateAssigned: fmt(detail.dateAssigned),
+                  description: detail.description,
+                  healthStatus: ASSET_HEALTH_STATUS_LABELS[detail.healthStatus],
+                  healthReason: detail.healthReason,
+                  healthNote: detail.healthNote,
+                })}
+              />
               <div className="grid grid-cols-2 gap-3">
                 <div><div className="text-caption text-muted-foreground">Employee</div><div className="text-body font-medium text-foreground">{detail.assetAssignment.employee.name}</div></div>
                 <div><div className="text-caption text-muted-foreground">Department</div><div className="text-body text-foreground">{detail.assetAssignment.employee.department ?? "-"}</div></div>
