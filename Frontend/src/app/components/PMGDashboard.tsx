@@ -44,6 +44,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Combobox } from "./ui/combobox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import PMGFinancialTracker from "./PMGFinancialTracker";
+import KanbanBoard, { KanbanColumn } from "./tasks/KanbanBoard";
+import { STATUS_META } from "./tasks/taskMeta";
 import coverSlideImage from "../../imports/image-19.png";
 import companyLogoImage from "../../imports/image-1.png";
 
@@ -266,6 +268,14 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
   return date >= monday && date <= sunday;
 };
 
+// Weekly Scrum board columns - same visual language as the Tasks Board view
+// (KanbanBoard + the tinted STATUS_META pills). Scrum has only 3 states.
+const SCRUM_COLUMNS: KanbanColumn[] = [
+  { id: "TO DO", label: "To Do",       pillClass: `${STATUS_META.TO_DO.bg} ${STATUS_META.TO_DO.text}`,             dotClass: STATUS_META.TO_DO.dot,       tintClass: STATUS_META.TO_DO.tint },
+  { id: "DOING", label: "In Progress", pillClass: `${STATUS_META.IN_PROGRESS.bg} ${STATUS_META.IN_PROGRESS.text}`, dotClass: STATUS_META.IN_PROGRESS.dot, tintClass: STATUS_META.IN_PROGRESS.tint },
+  { id: "DONE",  label: "Done",        pillClass: `${STATUS_META.COMPLETE.bg} ${STATUS_META.COMPLETE.text}`,       dotClass: STATUS_META.COMPLETE.dot,    tintClass: STATUS_META.COMPLETE.tint },
+];
+
 const WAR_ROOM_TABS: WarRoomTab[] = ["overview", "planning", "scrum", "www", "billing-collection", "premortem"];
 
 /** Jump straight to a project's drawer from the war-room sub-bar. */
@@ -405,6 +415,9 @@ export default function PMGDashboard() {
   const [scrumTasks, setScrumTasks] = useState<ScrumKanbanTask[]>(initialScrumTasks);
   const [selectedScrumProject, setSelectedScrumProject] = useState<string>("All");
   const [scrumDeptFilter, setScrumDeptFilter] = useState<string>("All");
+  // The Weekly Scrum shows only tasks due in the current Mon-Sun week by
+  // default (that is what makes it "weekly"); toggle off to see the backlog.
+  const [scrumWeekOnly, setScrumWeekOnly] = useState(true);
 
   // Modals for Scrum Task Add/Edit
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -1457,8 +1470,12 @@ const generatePresentation = async () => {
   };
 
   const filteredScrumTasks = useMemo(() => {
-    return scrumTasks.filter((t) => selectedScrumProject === "All" || t.projectName === selectedScrumProject);
-  }, [scrumTasks, selectedScrumProject]);
+    return scrumTasks.filter((t) =>
+      (selectedScrumProject === "All" || t.projectName === selectedScrumProject) &&
+      (scrumDeptFilter === "All" || t.department === scrumDeptFilter) &&
+      (!scrumWeekOnly || isWithinCurrentWeek(t.dueDate)),
+    );
+  }, [scrumTasks, selectedScrumProject, scrumDeptFilter, scrumWeekOnly]);
 
   return (
     <div className="min-h-full flex flex-col font-sans selection:bg-primary selection:text-primary-foreground">
@@ -1652,6 +1669,11 @@ const generatePresentation = async () => {
                     </Select>
                   </div>
 
+                  <label className="flex items-center gap-1.5 text-label text-muted-foreground cursor-pointer select-none">
+                    <Checkbox checked={scrumWeekOnly} onCheckedChange={(v) => setScrumWeekOnly(v === true)} />
+                    This week only
+                  </label>
+
                   <Button onClick={openCreateTaskModal}>
                     <Plus className="w-4 h-4" />
                     <span>Add Scrum Task</span>
@@ -1659,49 +1681,32 @@ const generatePresentation = async () => {
                 </div>
               </div>
 
-              {/* Interactive Kanban - matches the tasks Board view */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {([
-                  { key: "TO DO",  tint: "bg-muted/40",         pill: "bg-muted text-muted-foreground" },
-                  { key: "DOING",  tint: "bg-primary/[0.055]",  pill: "bg-primary text-primary-foreground" },
-                  { key: "DONE",   tint: "bg-good-soft",        pill: "bg-good text-primary-foreground" },
-                ] as const).map((col) => {
-                  const items = filteredScrumTasks.filter((t) => t.status === col.key && (scrumDeptFilter === "All" || t.department === scrumDeptFilter));
-                  return (
-                    <div
-                      key={col.key}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => { const id = e.dataTransfer.getData("text/scrum"); if (id) moveTaskStatus(id, col.key); }}
-                      className={`rounded-card border border-border/60 p-1.5 flex flex-col gap-1.5 min-h-[120px] ${col.tint}`}
-                    >
-                      <div className="flex items-center gap-2 px-1 py-1">
-                        <span className={`px-2.5 py-0.5 rounded-full text-overline ${col.pill}`}>{col.key}</span>
-                        <span className="text-caption text-muted-foreground">{items.length}</span>
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        {items.map((t) => (
-                          <div
-                            key={t.id}
-                            draggable
-                            onDragStart={(e) => e.dataTransfer.setData("text/scrum", t.id)}
-                            className="bg-card rounded-field border border-border p-2.5 shadow-flat hover:shadow-raised transition-shadow space-y-1.5 cursor-grab active:cursor-grabbing"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-overline">
-                              <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-semibold text-primary hover:underline truncate">{t.projectName} ({t.projectId})</button>
-                              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">{t.department}</span>
-                            </div>
-                            <p className={`text-caption leading-snug ${col.key === "DONE" ? "line-through text-muted-foreground" : "text-foreground"}`}>{t.task}</p>
-                            <div className="flex items-center gap-1.5 text-overline text-muted-foreground pt-1.5 border-t border-border">
-                              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-muted text-[9px] font-semibold">{(t.assignedTo || "?").charAt(0)}</span>
-                              <span className="truncate">{t.assignedTo}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+              {/* Same board as the Tasks "Board" view (shared KanbanBoard). */}
+              <KanbanBoard<ScrumKanbanTask>
+                columns={SCRUM_COLUMNS}
+                items={filteredScrumTasks}
+                getId={(t) => t.id}
+                getColumnId={(t) => t.status}
+                columnWidth="flex-1 min-w-[240px]"
+                emptyHint={scrumWeekOnly ? "Nothing due this week" : "No tasks"}
+                onMove={(status, id) => moveTaskStatus(id, status as ScrumKanbanTask["status"])}
+                renderCard={(t) => (
+                  <div className="bg-card rounded-field border border-border p-2.5 shadow-flat hover:shadow-raised transition-shadow space-y-1.5 cursor-grab active:cursor-grabbing">
+                    <div className="flex items-center justify-between gap-2 text-overline">
+                      <button type="button" onClick={() => setDrawerProjectId(t.projectId)} className="font-mono font-semibold text-primary hover:underline truncate">{t.projectName} ({t.projectId})</button>
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">{t.department}</span>
                     </div>
-                  );
-                })}
-              </div>
+                    <p className={`text-caption leading-snug ${t.status === "DONE" ? "line-through text-muted-foreground" : "text-foreground"}`}>{t.task}</p>
+                    <div className="flex items-center justify-between gap-1.5 text-overline text-muted-foreground pt-1.5 border-t border-border">
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-muted font-semibold">{(t.assignedTo || "?").charAt(0)}</span>
+                        <span className="truncate">{t.assignedTo}</span>
+                      </span>
+                      {t.dueDate && <span className="shrink-0 tabular">{t.dueDate}</span>}
+                    </div>
+                  </div>
+                )}
+              />
             </div>
           )}
 
