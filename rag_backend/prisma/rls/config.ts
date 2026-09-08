@@ -331,6 +331,9 @@ export const RULES: TableRule[] = [
   { table: "hr_biometric_punches", cluster: 2, category: "SYSTEM", write: "NONE",
     raw: { select: "rls.is_hr() OR rls.is_admin()" },
     note: "device writes via the bypass client only; HR/Admin read for reconciliation" },
+  { table: "hr_biometric_device_users", cluster: 2, category: "SYSTEM", write: "NONE",
+    raw: { select: "rls.is_hr() OR rls.is_admin()" },
+    note: "device roster captured by the /iclock receiver on the bypass client; HR/Admin read to map enroll numbers to employees" },
   { table: "hr_employee_documents", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", write: "HR" },
   // F6: the HR-side "every file HR has uploaded" register. Visible to a
   // targeted employee too (assignedToAll, or their own empno in

@@ -80,6 +80,79 @@ function parseDeviceTimestamp(s: string): Date | null {
     return isNaN(date.getTime()) ? null : date;
 }
 
+export interface ParsedDeviceUser {
+    deviceUserId: string;
+    name: string | null;
+    privilege: string | null;
+    cardNo: string | null;
+    rawLine: string;
+}
+
+/**
+ * Parse an ADMS USERINFO / OPERLOG body for the device's user roster. The
+ * device sends one line per enrolled user, each a run of `key=value` tokens
+ * (tab- or space-separated) after a `USER` marker:
+ *   USER PIN=AS2111 Name=John Doe Pri=0 Passwd= Card=0 Grp=1 TZ=...
+ * Non-USER lines (OPLOG rows, fingerprint/face template blobs) are ignored.
+ */
+export function parseUserinfoBody(body: string): ParsedDeviceUser[] {
+    const users: ParsedDeviceUser[] = [];
+    for (const rawLine of body.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!/^USER\b/i.test(line)) continue;
+        const rest = line.replace(/^USER\b[\s\t]*/i, "");
+        // Split on tabs, or on " key=" boundaries so a name with spaces
+        // ("Name=John Doe Pri=0") stays intact.
+        const tokens = rest.includes("\t")
+            ? rest.split("\t")
+            : rest.split(/\s+(?=[A-Za-z][A-Za-z0-9_]*=)/);
+        const kv: Record<string, string> = {};
+        for (const t of tokens) {
+            const eq = t.indexOf("=");
+            if (eq === -1) continue;
+            kv[t.slice(0, eq).trim().toLowerCase()] = t.slice(eq + 1).trim();
+        }
+        const deviceUserId = (kv.pin ?? kv.pin2 ?? "").trim();
+        if (!deviceUserId) continue;
+        users.push({
+            deviceUserId,
+            name: kv.name?.trim() || null,
+            privilege: kv.pri?.trim() || null,
+            cardNo: kv.card && kv.card !== "0" ? kv.card.trim() : null,
+            rawLine: line,
+        });
+    }
+    return users;
+}
+
+/** Upsert the device's user roster (idempotent on serial + enroll number). */
+export async function ingestDeviceUsers(params: {
+    deviceSerial: string;
+    users: ParsedDeviceUser[];
+}): Promise<{ received: number; stored: number; updated: number }> {
+    const { deviceSerial, users } = params;
+    let stored = 0;
+    let updated = 0;
+    for (const u of users) {
+        const existing = await prisma.biometricDeviceUser.findUnique({
+            where: { deviceSerial_deviceUserId: { deviceSerial, deviceUserId: u.deviceUserId } },
+        });
+        if (existing) {
+            await prisma.biometricDeviceUser.update({
+                where: { id: existing.id },
+                data: { name: u.name, privilege: u.privilege, cardNo: u.cardNo, rawLine: u.rawLine, lastSeenAt: new Date() },
+            });
+            updated++;
+        } else {
+            await prisma.biometricDeviceUser.create({
+                data: { deviceSerial, deviceUserId: u.deviceUserId, name: u.name, privilege: u.privilege, cardNo: u.cardNo, rawLine: u.rawLine },
+            });
+            stored++;
+        }
+    }
+    return { received: users.length, stored, updated };
+}
+
 /** ISO date key (server-local calendar day) for grouping punches. */
 function dateKey(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

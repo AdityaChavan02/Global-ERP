@@ -1355,6 +1355,28 @@ model BiometricDevice {
   @@map("hr_biometric_devices")
 }
 
+// The user roster held on the device itself (enroll number + name + role),
+// captured from the ADMS USERINFO / OPERLOG push. This is what the device
+// knows; HR maps each row to an Employee via BiometricEnrollment. Purely
+// informational - it never resolves punches on its own.
+model BiometricDeviceUser {
+  id           String    @id @default(uuid())
+  deviceSerial String    @map("device_serial")
+  deviceUserId String    @map("device_user_id")
+  name         String?
+  // Device privilege level: 0 = normal user, 14 = super admin, others are
+  // enroller / manager tiers. Kept as the raw string the device sends.
+  privilege    String?
+  cardNo       String?   @map("card_no")
+  rawLine      String    @map("raw_line")
+  firstSeenAt  DateTime  @default(now()) @map("first_seen_at")
+  lastSeenAt   DateTime  @default(now()) @map("last_seen_at")
+
+  @@unique([deviceSerial, deviceUserId])
+  @@index([deviceUserId])
+  @@map("hr_biometric_device_users")
+}
+
 // Maps a device enroll number (the "PIN" / user id stored on the eSSL
 // device) to an Employee. deviceSerial is "" for a mapping that applies to
 // every device (the common single-device case).
