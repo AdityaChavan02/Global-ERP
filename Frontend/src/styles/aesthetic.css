@@ -217,7 +217,7 @@ html:not(.dark) .text-section {
    accent through the small type. #545b8c clears ~6:1 on white / ~5.6:1 on
    the canvas. */
 html:not(.dark) .text-overline {
-  color: #545b8c;
+  color: #40466a;
 }
 
 /* A whisper of the accent under the top bar, matching the dark accent line
