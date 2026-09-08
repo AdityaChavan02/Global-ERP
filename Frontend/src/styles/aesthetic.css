@@ -455,6 +455,23 @@ html:not(.dark) [data-shell-navbar]::after {
   to { opacity: 0; transform: translateY(4px) scale(0.97); }
 }
 
+/* A soft expanding ring - for the handful of genuinely LIVE things (a running
+   timer, an unread badge). Colour comes from --pulse-color. Kept slow and
+   low-contrast; the global reduced-motion block stops it. */
+@keyframes globalerp-pulse-ring {
+  0%   { box-shadow: 0 0 0 0 var(--pulse-color, rgb(var(--glow-accent) / 0.45)); }
+  70%  { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.pulse-live {
+  --pulse-color: rgb(var(--glow-accent) / 0.45);
+  animation: globalerp-pulse-ring 2.2s var(--ease-out) infinite;
+}
+.pulse-attention {
+  --pulse-color: color-mix(in srgb, var(--crit) 55%, transparent);
+  animation: globalerp-pulse-ring 2s var(--ease-out) infinite;
+}
+
 .animate-in-rise {
   animation: globalerp-rise var(--dur-slow) var(--ease-out) both;
 }
