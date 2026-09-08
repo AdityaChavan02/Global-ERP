@@ -262,16 +262,16 @@ export default function PayslipGenerationHrms() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => { setPayslipShowHistory(!payslipShowHistory); if (!payslipShowHistory && payslipMonth && payslipYear) loadPayslipHistory(payslipMonth, payslipYear); }}
-              className={`px-3 py-2 rounded-field text-caption font-medium border transition-colors ${payslipShowHistory ? "bg-primary/10 text-primary border-primary/30" : "bg-card text-foreground border-border hover:border-primary"}`}
+              className={`inline-flex items-center gap-1.5 px-2.5 h-8 rounded-field text-caption font-medium border transition-colors ${payslipShowHistory ? "bg-primary/10 text-primary border-primary/30" : "bg-card text-foreground border-border hover:border-primary"}`}
             >
-              <Eye className="w-3.5 h-3.5 inline mr-1" /> {payslipShowHistory ? "Hide" : "View"} History
+              <Eye className="w-3.5 h-3.5" /> {payslipShowHistory ? "Hide" : "View"} History
             </button>
             <button
               onClick={handleBulkGeneratePayslips}
               disabled={periodLoading || payslipGenerating === "bulk" || payslipEligibleEmployees.length === 0}
-              className="px-5 py-2.5 bg-primary hover:opacity-90 text-primary-foreground text-caption font-bold rounded-field shadow-raised transition-all flex items-center gap-2 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 h-8 bg-primary hover:opacity-90 text-primary-foreground text-caption font-semibold rounded-field transition-opacity disabled:opacity-50"
             >
-              {payslipGenerating === "bulk" ? "Generating..." : (<><Banknote className="w-4 h-4" /> Generate All Payslips</>)}
+              {payslipGenerating === "bulk" ? "Generating…" : (<><Banknote className="w-3.5 h-3.5" /> Generate All Payslips</>)}
             </button>
           </div>
         </div>
@@ -281,15 +281,15 @@ export default function PayslipGenerationHrms() {
             <table className="w-full">
               <thead>
                 <tr className="bg-table-header border-b border-border">
-                  <th className="px-4 py-3 text-left text-label font-semibold text-muted-foreground whitespace-nowrap">EMPNO</th>
-                  <th className="px-4 py-3 text-left text-label font-semibold text-muted-foreground whitespace-nowrap">Employee Name</th>
-                  <th className="px-4 py-3 text-left text-label font-semibold text-muted-foreground whitespace-nowrap">Designation</th>
-                  <th className="px-4 py-3 text-right text-label font-semibold text-muted-foreground whitespace-nowrap">Annual CTC</th>
-                  <th className="px-4 py-3 text-right text-label font-semibold text-muted-foreground whitespace-nowrap">Monthly Gross</th>
-                  <th className="px-4 py-3 text-center text-label font-semibold text-destructive whitespace-nowrap">LOP Days</th>
-                  <th className="px-4 py-3 text-center text-label font-semibold text-muted-foreground whitespace-nowrap">Paid Days</th>
-                  <th className="px-4 py-3 text-right text-label font-semibold text-good whitespace-nowrap">Net Payable</th>
-                  <th className="px-4 py-3 text-center text-label font-semibold text-muted-foreground whitespace-nowrap">Actions</th>
+                  <th className="px-4 py-2.5 text-left text-muted-foreground whitespace-nowrap">EMPNO</th>
+                  <th className="px-4 py-2.5 text-left text-muted-foreground whitespace-nowrap">Employee Name</th>
+                  <th className="px-4 py-2.5 text-left text-muted-foreground whitespace-nowrap">Designation</th>
+                  <th className="px-4 py-2.5 text-right text-muted-foreground whitespace-nowrap">Annual CTC</th>
+                  <th className="px-4 py-2.5 text-right text-muted-foreground whitespace-nowrap">Monthly Gross</th>
+                  <th className="px-4 py-2.5 text-center text-destructive whitespace-nowrap">LOP Days</th>
+                  <th className="px-4 py-2.5 text-center text-muted-foreground whitespace-nowrap">Paid Days</th>
+                  <th className="px-4 py-2.5 text-right text-good whitespace-nowrap">Net Payable</th>
+                  <th className="px-4 py-2.5 text-center text-muted-foreground whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

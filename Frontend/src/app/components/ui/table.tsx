@@ -70,9 +70,10 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        // One header treatment across the product: small, uppercase, muted,
-        // on the soft --table-header tint.
-        "text-overline text-muted-foreground h-9 px-3 text-left align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        // Header treatment (size / weight / colour) is the product-wide
+        // `table thead th` rule in aesthetic.css - bold, ~2px over the cell
+        // text. Here we only own layout.
+        "text-muted-foreground h-9 px-3 text-left align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
         className,
       )}
       {...props}
