@@ -6,7 +6,7 @@ import UserMenu from "./UserMenu";
 
 export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpen: boolean; onToggleCopilot: () => void }) {
   return (
-    <header className="h-16 shrink-0 border-b border-border bg-card flex items-center gap-4 px-4 sm:px-6">
+    <header data-shell-navbar className="relative h-16 shrink-0 border-b border-border bg-card flex items-center gap-4 px-4 sm:px-6">
       <div className="flex-1 flex justify-center">
         <GlobalSearch />
       </div>
@@ -14,6 +14,7 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={onToggleCopilot}
+          data-copilot-active={copilotOpen || undefined}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-field text-label transition-colors duration-fast ${
             copilotOpen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"
           }`}

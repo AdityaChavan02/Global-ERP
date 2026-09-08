@@ -27,7 +27,7 @@ function NavButton({ item, isActive, collapsed, onClick }: { item: NavItem; isAc
       title={collapsed ? item.label : undefined}
       className={`${collapsed ? "justify-center" : ""} ${
         isActive
-          ? "relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] text-primary font-semibold hover:relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] hover:text-primary data-[active=true]:relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] data-[active=true]:text-primary"
+          ? "relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] text-primary font-semibold hover:relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] hover:text-primary data-[active=true]:relative before:absolute before:left-0 before:top-1 before:bottom-1 before:w-0.5 before:rounded-full before:bg-primary bg-primary/[0.12] data-[active=true]:text-primary dark:shadow-[inset_0_0_12px_-6px_rgba(59,130,246,0.2)]"
           : "text-sidebar-foreground hover:bg-sidebar-accent"
       }`}
     >
