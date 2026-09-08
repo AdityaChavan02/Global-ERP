@@ -26,20 +26,20 @@ export default function RailNav({
   const user = getCurrentUser();
 
   return (
-    <nav className="h-full w-14 shrink-0 mr-[3px] rounded-md bg-rail flex flex-col items-center py-2 gap-1 overflow-hidden">
+    <nav className="h-full w-[68px] shrink-0 mr-[2px] rounded-md bg-rail flex flex-col items-center py-2 gap-1.5 overflow-hidden">
       <button
         onClick={onTogglePanel}
         title={panelOpen ? "Collapse sidebar" : "Open sidebar"}
-        className="group w-9 h-8 shrink-0 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.07] transition-colors"
+        className="group w-10 h-9 shrink-0 flex items-center justify-center text-white/70 hover:text-white transition-colors"
       >
         {panelOpen ? (
-          <ChevronsLeft className="w-[18px] h-[18px] transition-transform duration-150 group-hover:-translate-x-0.5" />
+          <ChevronsLeft className="w-5 h-5 transition-transform duration-150 group-hover:-translate-x-0.5" />
         ) : (
-          <ChevronsRight className="w-[18px] h-[18px] transition-transform duration-150 group-hover:translate-x-0.5 motion-safe:animate-[nudge_1.4s_ease-in-out_infinite]" />
+          <ChevronsRight className="w-5 h-5 transition-transform duration-150 group-hover:translate-x-0.5 motion-safe:animate-[nudge_1.4s_ease-in-out_infinite]" />
         )}
       </button>
 
-      <div className="flex-1 flex flex-col items-center gap-1.5 w-full overflow-y-auto scrollbar-none pt-0.5">
+      <div className="flex-1 flex flex-col items-center gap-2 w-full overflow-y-auto scrollbar-none pt-0.5">
         {spaces.map((space) => {
           const Icon = space.Icon;
           const active = space.id === activeId;
@@ -49,22 +49,20 @@ export default function RailNav({
               onClick={() => onPick(space)}
               title={space.label}
               aria-current={active ? "page" : undefined}
-              className={`group relative w-full flex flex-col items-center gap-1 pt-1.5 pb-1 rounded-lg transition-colors ${
-                active ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"
-              }`}
+              className="group relative w-full flex flex-col items-center gap-1 pt-1.5 pb-1"
             >
-              {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-white" />}
-              <span className="w-7 h-7 flex items-center justify-center shrink-0">
+              {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-white" />}
+              <span className="w-8 h-8 flex items-center justify-center shrink-0">
                 <Icon
-                  size={18}
+                  size={23}
                   className={`text-white transition-[filter] duration-150 ${
                     active
                       ? "[filter:drop-shadow(0_0_5px_rgba(56,189,248,0.5))]"
-                      : "group-hover:[filter:drop-shadow(0_0_6px_rgba(56,189,248,0.55))]"
+                      : "opacity-90 group-hover:opacity-100 group-hover:[filter:drop-shadow(0_0_6px_rgba(56,189,248,0.55))]"
                   }`}
                 />
               </span>
-              <span className={`text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 ${active ? "text-white" : "text-white/80 group-hover:text-white"}`}>
+              <span className="text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 font-semibold text-white">
                 {space.label}
               </span>
             </button>

@@ -31,8 +31,9 @@
   --ring: #5659c8;
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
-     Finance, Design, the AI chat aside - reads as one product. */
-  --sidebar: #fbfaf8;
+     Finance, Design, the AI chat aside - reads as one product. Kept a hair
+     lighter than the card so the nav panel recedes behind the content. */
+  --sidebar: #fdfdfc;
   --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
@@ -76,7 +77,7 @@
   --input-background: #22232a;
   --ring: #6f97cf;
   --ring-glow: 0 0 8px rgba(111, 151, 207, 0.18);
-  --sidebar: #1b1c22;
+  --sidebar: #232430;
   --sidebar-foreground: #ececec;
   --sidebar-primary: #5b81b3;
   --sidebar-primary-foreground: #ffffff;
