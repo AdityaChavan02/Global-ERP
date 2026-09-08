@@ -417,7 +417,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
     return (
         <div ref={containerRef} className="flex min-h-screen flex-col bg-muted text-foreground">
             {/* ── Top Navigation Bar ── */}
-            <header className="sticky top-0 z-40 border-b border-card/10 bg-primary shadow-[0_10px_35px_rgba(1,0,115,0.18)]">
+            <header className="sticky top-0 z-40 border-b border-card/10 bg-primary shadow-raised">
                 <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-3">
                         <img
@@ -1023,7 +1023,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                             type="submit"
                             form="vendor-registration-form"
                             disabled={submitting || Object.values(uploadingFiles).some(Boolean) || Object.values(uploadingFinancialProof).some(Boolean)}
-                            className="rounded-field bg-primary px-8 py-2.5 text-sm font-bold text-primary-foreground shadow-[0_10px_25px_rgba(1,0,115,0.20)] transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-field bg-primary px-8 py-2.5 text-sm font-bold text-primary-foreground shadow-action transition-[background-color,box-shadow] hover:bg-primary/90 hover:shadow-action-hover disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {submitting ? "Submitting..." : "Submit Registration"}
                         </button>
