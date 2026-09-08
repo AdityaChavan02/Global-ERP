@@ -91,15 +91,6 @@ export default function PmgProjectsView() {
   );
 }
 
-// Distinct, on-theme colour per design discipline for the progress bars.
-const DISCIPLINE_BAR: Record<string, string> = {
-  Architecture: "bg-chart-2",
-  Structural: "bg-chart-1",
-  Mechanical: "bg-chart-3",
-  Electrical: "bg-chart-4",
-  "PHE&FF": "bg-chart-5",
-};
-
 function HealthDot({ health }: { health: PmgBoardRow["health"] }) {
   const map = {
     delayed: { c: "bg-crit text-crit", t: "Delayed" },
@@ -123,7 +114,7 @@ function ProjectCard({
   deliverables: number;
   onOpen: () => void;
 }) {
-  const inScope = row.disciplines.filter((d) => d.inScope);
+  const pct = Math.max(0, Math.min(100, row.pct));
 
   return (
     <div className="rounded-card border border-border bg-card overflow-hidden flex flex-col">
@@ -137,56 +128,39 @@ function ProjectCard({
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2 text-caption text-muted-foreground">
           <span><span className="text-foreground font-semibold tabular">{row.issuedTotal}</span> / {row.plannedTotal} issued</span>
-          <span><span className="text-foreground font-semibold tabular">{row.pct}%</span> complete</span>
           <span className={row.overdueTotal > 0 ? "text-crit font-semibold" : ""}>{row.overdueTotal} overdue</span>
           <span>{deliverables} register rows</span>
         </div>
       </button>
 
-      {/* per-department progress: horizontal bar chart, table layout */}
-      <div className="px-4 pb-3">
-        <table className="w-full text-caption">
-          <tbody>
-            {inScope.map((d) => (
-              <tr key={d.key}>
-                <td className="py-1 pr-3 text-muted-foreground whitespace-nowrap w-[92px]">{d.label}</td>
-                <td className="py-1 w-full">
-                  <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className={`h-full ${DISCIPLINE_BAR[d.key] ?? "bg-primary"}`}
-                      style={{ width: `${Math.round((d.issued / Math.max(1, d.planned)) * 100)}%` }}
-                    />
-                  </div>
-                </td>
-                <td className={`py-1 pl-3 text-right tabular whitespace-nowrap w-[56px] ${d.overdue > 0 ? "text-crit font-semibold" : "text-foreground"}`}>
-                  {d.issued}/{d.planned}
-                </td>
-              </tr>
-            ))}
-            {inScope.length === 0 && (
-              <tr><td className="py-2 text-muted-foreground">No departments in scope.</td></tr>
-            )}
-          </tbody>
-        </table>
+      {/* Whole-project progress. The per-department split lives in the
+          project drawer's overview tab now. */}
+      <div className="px-4 pb-3.5">
+        <div className="flex items-center justify-between text-caption mb-1.5">
+          <span className="text-muted-foreground">Project progress</span>
+          <span className="text-foreground font-semibold tabular">{pct}%</span>
+        </div>
+        <div className="h-2 rounded-full bg-muted overflow-hidden">
+          <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+        </div>
       </div>
 
-      {/* bottom row: latest activity + current blocker. Both text slots are
-          held at two lines tall so this footer is the same height on every
-          card in the grid. */}
+      {/* Latest activity + current blocker. Both text slots are held at two
+          lines so this footer is the same height on every card. */}
       <div className="grid grid-cols-2 border-t border-border mt-auto">
         <div className="px-4 py-3 border-r border-border">
-          <div className="flex items-center gap-1.5 text-overline text-muted-foreground">
-            <Activity className="w-3 h-3" /> Latest activity
+          <div className="flex items-center gap-1.5 text-caption text-muted-foreground">
+            <Activity className="w-3.5 h-3.5" /> Latest activity
           </div>
-          <div className="text-caption text-foreground mt-1 line-clamp-2 min-h-[2.4em]">
+          <div className="text-body text-foreground mt-1.5 line-clamp-2 min-h-[3em]">
             {row.latestActivity ?? "No recent activity"}
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="flex items-center gap-1.5 text-overline text-muted-foreground">
-            <AlertTriangle className="w-3 h-3" /> Current blocker
+          <div className="flex items-center gap-1.5 text-caption text-muted-foreground">
+            <AlertTriangle className="w-3.5 h-3.5" /> Current blocker
           </div>
-          <div className={`text-caption mt-1 line-clamp-2 min-h-[2.4em] ${row.blocker ? "text-crit" : "text-muted-foreground"}`}>
+          <div className={`text-body mt-1.5 line-clamp-2 min-h-[3em] ${row.blocker ? "text-crit" : "text-muted-foreground"}`}>
             {row.blocker ?? "None"}
           </div>
         </div>
