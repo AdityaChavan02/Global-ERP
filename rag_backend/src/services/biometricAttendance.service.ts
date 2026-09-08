@@ -153,9 +153,28 @@ export async function ingestDeviceUsers(params: {
     return { received: users.length, stored, updated };
 }
 
-/** ISO date key (server-local calendar day) for grouping punches. */
+/**
+ * An attendance day runs 05:00 -> 05:00 (server-local), not midnight to
+ * midnight. A punch before 05:00 counts toward the previous calendar day,
+ * so an evening shift that clocks out at 02:00-03:00 stays on the day it
+ * started rather than opening a phantom next-day record. Normal daytime
+ * attendance is unaffected. Occasional overtime only; permanent night
+ * shifts would need a per-employee shift profile.
+ */
+export const ATTENDANCE_DAY_CUTOFF_HOUR = 5;
+
+/** Midnight of the attendance day this instant belongs to. */
+function attendanceDayStart(d: Date): Date {
+    const s = new Date(d);
+    s.setHours(0, 0, 0, 0);
+    if (d.getHours() < ATTENDANCE_DAY_CUTOFF_HOUR) s.setDate(s.getDate() - 1);
+    return s;
+}
+
+/** ISO key (attendance day, server-local) for grouping punches. */
 function dateKey(d: Date): string {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const s = attendanceDayStart(d);
+    return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
 }
 
 async function resolveEmployeeId(deviceSerial: string, deviceUserId: string): Promise<string | null> {
@@ -210,7 +229,7 @@ export async function ingestPunches(params: {
             // A late enrollment can retro-resolve a previously unmapped punch.
             if (!existing.employeeId && employeeId) {
                 await prisma.biometricPunch.update({ where: { id: existing.id }, data: { employeeId } });
-                affected.set(`${employeeId}|${dateKey(ev.punchAt)}`, { employeeId, date: startOfDay(ev.punchAt) });
+                affected.set(`${employeeId}|${dateKey(ev.punchAt)}`, { employeeId, date: attendanceDayStart(ev.punchAt) });
             }
             continue;
         }
@@ -228,7 +247,7 @@ export async function ingestPunches(params: {
         });
         stored++;
         if (employeeId) {
-            affected.set(`${employeeId}|${dateKey(ev.punchAt)}`, { employeeId, date: startOfDay(ev.punchAt) });
+            affected.set(`${employeeId}|${dateKey(ev.punchAt)}`, { employeeId, date: attendanceDayStart(ev.punchAt) });
         }
     }
 
@@ -259,12 +278,16 @@ export async function ingestPunches(params: {
  *     so a manual correction is never silently thrown away.
  */
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
-    const dayStart = startOfDay(day);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setDate(dayEnd.getDate() + 1);
+    const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
+
+    // Punch window for this attendance day: 05:00 that day -> 05:00 the next.
+    const windowStart = new Date(dayStart);
+    windowStart.setHours(ATTENDANCE_DAY_CUTOFF_HOUR, 0, 0, 0);
+    const windowEnd = new Date(windowStart);
+    windowEnd.setDate(windowEnd.getDate() + 1);
 
     const punches = await prisma.biometricPunch.findMany({
-        where: { employeeId, punchAt: { gte: dayStart, lt: dayEnd } },
+        where: { employeeId, punchAt: { gte: windowStart, lt: windowEnd } },
         orderBy: { punchAt: "asc" },
     });
     if (punches.length === 0) return;
@@ -321,10 +344,17 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
     const where: { punchAt?: { gte?: Date; lt?: Date } } = {};
     if (params.from || params.to) {
         where.punchAt = {};
-        if (params.from) where.punchAt.gte = startOfDay(params.from);
+        // Widen by the day cutoff so a pre-05:00 punch that belongs to the
+        // boundary attendance day is still picked up.
+        if (params.from) {
+            const start = startOfDay(params.from);
+            start.setHours(ATTENDANCE_DAY_CUTOFF_HOUR, 0, 0, 0);
+            where.punchAt.gte = start;
+        }
         if (params.to) {
             const end = startOfDay(params.to);
             end.setDate(end.getDate() + 1);
+            end.setHours(ATTENDANCE_DAY_CUTOFF_HOUR, 0, 0, 0);
             where.punchAt.lt = end;
         }
     }
@@ -346,7 +376,7 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
     const days = new Map<string, { employeeId: string; date: Date }>();
     for (const r of rows) {
         if (!r.employeeId) continue;
-        days.set(`${r.employeeId}|${dateKey(r.punchAt)}`, { employeeId: r.employeeId, date: startOfDay(r.punchAt) });
+        days.set(`${r.employeeId}|${dateKey(r.punchAt)}`, { employeeId: r.employeeId, date: attendanceDayStart(r.punchAt) });
     }
     for (const { employeeId, date } of days.values()) {
         await foldEmployeeDay(employeeId, date);

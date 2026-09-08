@@ -89,6 +89,27 @@ describe("Biometric attendance ingestion", () => {
         expect(row?.punchOut?.getTime()).toBe(at(13, 18, 30).getTime());
     });
 
+    it("an overnight shift folds onto the day it started (05:00 attendance-day cutoff)", async () => {
+        const emp = await makeEmployee();
+        await testPrisma.biometricEnrollment.create({ data: { deviceSerial: SN, deviceUserId: "301", employeeId: emp.EMPNO } });
+
+        // clocks in 21:00 on the 20th, out 02:30 on the 21st
+        const res = await ingestPunches({
+            deviceSerial: SN,
+            events: [punch("301", at(20, 21, 0)), punch("301", at(21, 2, 30))],
+        });
+        expect(res.stored).toBe(2);
+        expect(res.foldedDays).toBe(1); // one attendance day, not two
+
+        const day20 = await testPrisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId: emp.EMPNO, date: at(20, 0, 0) } } });
+        expect(day20?.punchIn?.getTime()).toBe(at(20, 21, 0).getTime());
+        expect(day20?.punchOut?.getTime()).toBe(at(21, 2, 30).getTime());
+
+        // no phantom record on the 21st
+        const day21 = await testPrisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId: emp.EMPNO, date: at(21, 0, 0) } } });
+        expect(day21).toBeNull();
+    });
+
     it("device fold augments a manual record rather than discarding it (source = mixed)", async () => {
         const emp = await makeEmployee();
         await testPrisma.biometricEnrollment.create({ data: { deviceSerial: SN, deviceUserId: "105", employeeId: emp.EMPNO } });
