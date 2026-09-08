@@ -5,19 +5,22 @@ import { Clock, Clock3, Clock8, ClockAlert, PauseCircle, CheckCircle2, type Luci
 /**
  * Status presentation, on the design tokens (no raw tailwind color scales).
  * - `dot`  a small solid indicator (list group headers, board pills)
- * - `bg` / `text`  the status chip fill + on-fill text (drawer, list chip)
+ * - `bg` / `text`  the status chip fill + on-fill text. Every status is a
+ *   *light tint of its own hue with dark, same-hue text* - no white-on-solid
+ *   chips (they read as alerts). "To Do" is a neutral grey tint with dark
+ *   text.
  * - `iconColor`  the status icon colour when it sits on a transparent /
  *   ringed circle (list status control, board card, calendar/gantt dots)
  * - `tint`  a faint container wash for the board column
  */
 export const STATUS_META: Record<TaskStatus, { label: string; dot: string; bg: string; text: string; iconColor: string; tint: string; icon: LucideIcon }> = {
-  TO_DO:           { label: "To Do",           dot: "bg-muted-foreground/60", bg: "bg-muted",        text: "text-muted-foreground",   iconColor: "text-muted-foreground", tint: "bg-muted/40",        icon: Clock },
-  PLANNING:        { label: "Planning",        dot: "bg-chart-5",             bg: "bg-chart-5/15",   text: "text-chart-5",            iconColor: "text-chart-5",          tint: "bg-chart-5/[0.06]",  icon: Clock3 },
-  IN_PROGRESS:     { label: "In Progress",     dot: "bg-primary",             bg: "bg-primary",      text: "text-primary-foreground", iconColor: "text-primary",          tint: "bg-primary/[0.055]", icon: Clock8 },
-  AT_RISK:         { label: "At Risk",         dot: "bg-crit",                bg: "bg-crit",         text: "text-primary-foreground", iconColor: "text-crit",             tint: "bg-crit-soft",       icon: ClockAlert },
-  UPDATE_REQUIRED: { label: "Update Required", dot: "bg-warn",                bg: "bg-warn",         text: "text-primary-foreground", iconColor: "text-warn",             tint: "bg-warn-soft",       icon: ClockAlert },
-  ON_HOLD:         { label: "On Hold",         dot: "bg-chart-4",             bg: "bg-chart-4/15",   text: "text-chart-4",            iconColor: "text-chart-4",          tint: "bg-chart-4/[0.07]",  icon: PauseCircle },
-  COMPLETE:        { label: "Complete",        dot: "bg-good",                bg: "bg-good",         text: "text-primary-foreground", iconColor: "text-good",             tint: "bg-good-soft",       icon: CheckCircle2 },
+  TO_DO:           { label: "To Do",           dot: "bg-muted-foreground/60", bg: "bg-muted-foreground/[0.13]", text: "text-foreground/80",   iconColor: "text-muted-foreground", tint: "bg-muted/40",        icon: Clock },
+  PLANNING:        { label: "Planning",        dot: "bg-chart-5",             bg: "bg-chart-5/15",             text: "text-chart-5",         iconColor: "text-chart-5",          tint: "bg-chart-5/[0.06]",  icon: Clock3 },
+  IN_PROGRESS:     { label: "In Progress",     dot: "bg-primary",             bg: "bg-primary/[0.12]",         text: "text-primary",         iconColor: "text-primary",          tint: "bg-primary/[0.055]", icon: Clock8 },
+  AT_RISK:         { label: "At Risk",         dot: "bg-crit",                bg: "bg-crit/[0.13]",            text: "text-crit",            iconColor: "text-crit",             tint: "bg-crit-soft",       icon: ClockAlert },
+  UPDATE_REQUIRED: { label: "Update Required", dot: "bg-warn",                bg: "bg-warn/15",                text: "text-warn",            iconColor: "text-warn",             tint: "bg-warn-soft",       icon: ClockAlert },
+  ON_HOLD:         { label: "On Hold",         dot: "bg-chart-4",             bg: "bg-chart-4/15",             text: "text-chart-4",         iconColor: "text-chart-4",          tint: "bg-chart-4/[0.07]",  icon: PauseCircle },
+  COMPLETE:        { label: "Complete",        dot: "bg-good",                bg: "bg-good/15",                text: "text-good",            iconColor: "text-good",             tint: "bg-good-soft",       icon: CheckCircle2 },
 };
 
 /** Column order for the board and list grouping. */

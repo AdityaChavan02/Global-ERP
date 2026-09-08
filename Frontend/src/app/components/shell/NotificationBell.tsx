@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
-  Bell, MoreVertical, ExternalLink,
+  Bell, MoreVertical, ExternalLink, ChevronDown,
   MailOpen, Mail, Trash2, MessageSquare, CalendarClock, Check, X
 } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "../ui/popover";
@@ -32,15 +32,7 @@ export default function NotificationBell() {
   const [filter, setFilter] = useState<NotificationCategory | "all">("all");
   const [reminderFor, setReminderFor] = useState<HrmsNotification | null>(null);
   const [deciding, setDeciding] = useState<Set<string>>(new Set());
-  const [canAskDesktop, setCanAskDesktop] = useState(
-    typeof Notification !== "undefined" && Notification.permission === "default",
-  );
-  const enableDesktop = async () => {
-    try {
-      const p = await Notification.requestPermission();
-      setCanAskDesktop(p === "default");
-    } catch { /* ignore */ }
-  };
+  // "Enable desktop alerts" now lives in Settings > Notifications, not here.
 
   const loadCounts = useCallback(async () => {
     try {
@@ -149,38 +141,38 @@ export default function NotificationBell() {
         <PopoverContent
           align="end"
           sideOffset={8}
-          className="w-[420px] max-w-[calc(100vw-1.5rem)] p-0 gap-0 flex flex-col rounded-card shadow-overlay"
+          className="w-[500px] max-w-[calc(100vw-1.5rem)] p-0 gap-0 flex flex-col rounded-card shadow-overlay"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
             <h2 className="text-section text-foreground">Notifications</h2>
             <div className="flex items-center gap-3">
-              {canAskDesktop && (
-                <button onClick={enableDesktop} className="text-caption text-muted-foreground hover:text-foreground">Enable desktop alerts</button>
-              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center gap-1.5 px-2.5 py-1 rounded-field border border-border text-caption text-foreground hover:bg-muted transition-colors">
+                    {filter === "all" ? "All" : CATEGORIES.find((c) => c.key === filter)?.label}
+                    {(() => { const n = filter === "all" ? total : counts[filter]; return n > 0 ? <span className="tabular text-crit">{n}</span> : null; })()}
+                    <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  {(["all", ...CATEGORIES.map((c) => c.key)] as const).map((k) => {
+                    const n = k === "all" ? total : counts[k];
+                    return (
+                      <DropdownMenuItem key={k} onClick={() => setFilter(k)} className="flex items-center justify-between">
+                        <span className={filter === k ? "font-semibold text-primary" : ""}>
+                          {k === "all" ? "All" : CATEGORIES.find((c) => c.key === k)!.label}
+                        </span>
+                        {n > 0 && <span className="tabular text-caption text-crit">{n}</span>}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <button onClick={() => markAll()} className="text-caption text-primary hover:underline">Mark all read</button>
             </div>
           </div>
 
-          <div className="flex gap-1.5 px-4 py-2 border-b border-border overflow-x-auto">
-            {(["all", ...CATEGORIES.map((c) => c.key)] as const).map((k) => {
-              const n = k === "all" ? total : counts[k];
-              const active = filter === k;
-              return (
-                <button
-                  key={k}
-                  onClick={() => setFilter(k)}
-                  className={`shrink-0 px-2.5 py-1 rounded-pill text-caption transition-colors ${
-                    active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {k === "all" ? "All" : CATEGORIES.find((c) => c.key === k)!.label}
-                  {n > 0 && <span className={`ml-1 tabular ${active ? "" : "text-crit"}`}>{n}</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex-1 overflow-y-auto max-h-[68vh]">
+          <div className="flex-1 overflow-y-auto min-h-[280px] max-h-[78vh]">
             {loading && <p className="px-4 py-8 text-caption text-muted-foreground text-center">Loading.</p>}
             {!loading && shown.length === 0 && (
               <p className="px-4 py-10 text-caption text-muted-foreground text-center">
