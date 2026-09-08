@@ -109,12 +109,12 @@ function DialogContent({
           asDrawer
             ? {
                 boxShadow: "var(--shadow-drawer-left)",
-                // clear the 48px navbar, 2px inset on the other three edges
-                // (matches AppShell's card gutter + the Copilot panel)
-                top: 50,
-                bottom: 2,
-                right: 2,
-                maxWidth: "calc(96vw - 2px)",
+                // clear the 48px navbar; --shell-gap inset on the other three
+                // edges (matches AppShell's card gutter + the Copilot panel)
+                top: "calc(48px + var(--shell-gap, 2px))",
+                bottom: "var(--shell-gap, 2px)",
+                right: "var(--shell-gap, 2px)",
+                maxWidth: "calc(96vw - var(--shell-gap, 2px))",
                 ...(doResize ? { width } : null),
               }
             : undefined

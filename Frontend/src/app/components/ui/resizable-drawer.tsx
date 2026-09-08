@@ -19,7 +19,6 @@ import { useReserveRightPanel } from "../shell/rightPanel";
  */
 const SIDEBAR_PX = 264; // left app sidebar + a little gutter
 const NAVBAR_H = 48;    // shell top bar (h-12); the drawer clears it
-const FRAME_GAP = 2;    // matches AppShell's 2px card gutter
 
 export function ResizableDrawer({
   open,
@@ -130,10 +129,10 @@ export function ResizableDrawer({
       aria-modal="false"
         style={{
           width,
-          top: NAVBAR_H + FRAME_GAP,
-          bottom: FRAME_GAP,
-          right: FRAME_GAP,
-          maxWidth: `calc(96vw - ${FRAME_GAP}px)`,
+          top: `calc(${NAVBAR_H}px + var(--shell-gap, 2px))`,
+          bottom: "var(--shell-gap, 2px)",
+          right: "var(--shell-gap, 2px)",
+          maxWidth: "calc(96vw - var(--shell-gap, 2px))",
           boxShadow: "var(--shadow-drawer-left)",
         }}
         className={cn(

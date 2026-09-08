@@ -17,6 +17,17 @@
    "<size> at <position>, <rgba colour>, transparent <fade>".
    ───────────────────────────────────────────────────────────────────────── */
 
+/* The gap between the shell cards (and around the cluster). 2px normally;
+   widened when a backdrop is on so the colour actually shows. Read by
+   AppShell, RailNav, LeftSidebar, CopilotPanel and the two drawer shells. */
+:root { --shell-gap: 2px; }
+:root[data-canvas="aurora"], :root[data-canvas="cobalt"],
+:root[data-canvas="ember"], :root[data-canvas="deep"],
+:root[data-canvas="ink"], :root[data-canvas="midnight"],
+:root[data-canvas="forest"], :root[data-canvas="plum"] {
+  --shell-gap: 12px;
+}
+
 .app-canvas {
   transition: background-color 240ms ease, background-image 240ms ease;
 }

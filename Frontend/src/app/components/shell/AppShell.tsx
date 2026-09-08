@@ -44,7 +44,7 @@ function AppShellInner() {
   // being covered - the same push the Copilot panel does. Overlay (0) when
   // the Copilot panel is open so the two never fight for the same edge.
   const reserved = rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen
-    ? rightPanel.reservedWidth + 2
+    ? `calc(${rightPanel.reservedWidth}px + var(--shell-gap, 2px))`
     : 0;
 
   return (
@@ -52,11 +52,11 @@ function AppShellInner() {
       {/* Full-width top bar, above everything. */}
       <TopNavbar copilotOpen={copilotOpen} onToggleCopilot={() => setCopilotOpen((v) => !v)} />
 
-      {/* Below the navbar: a 2px inset frame. Every surface - the rail, the
+      {/* Below the navbar: an inset frame. Every surface - the rail, the
           nav panel, the main container, the Copilot panel - is its own
-          rounded card, separated by a 2px gutter, all the same height, all
-          clearing the viewport edges by 2px. */}
-      <div className="app-canvas flex-1 min-h-0 flex overflow-hidden bg-background p-[2px]">
+          rounded card, separated by the --shell-gap gutter (2px normally,
+          wider when a backdrop is on so the colour shows). */}
+      <div className="app-canvas flex-1 min-h-0 flex overflow-hidden bg-background" style={{ padding: "var(--shell-gap, 2px)" }}>
         <LeftSidebar
           panelOpen={panelOpen}
           onTogglePanel={() => setPanelOpen((v) => !v)}

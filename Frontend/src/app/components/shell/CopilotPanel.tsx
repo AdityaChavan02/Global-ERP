@@ -22,7 +22,7 @@ export default function CopilotPanel({ open, onClose }: { open: boolean; onClose
     <div
       style={{
         width: open ? width : 0,
-        marginLeft: open ? 2 : 0,
+        marginLeft: open ? "var(--shell-gap, 2px)" : 0,
       }}
       className={`relative shrink-0 h-full bg-card overflow-hidden transition-[width,margin] duration-300 ease-out ${
         open ? "border border-border rounded-md" : ""
