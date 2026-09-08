@@ -425,6 +425,23 @@ html:not(.dark) [data-shell-navbar]::after {
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
+
+  /* Every data table fills its column, and no cell text ever butts against
+     the table's outer edge - the first and last cells carry extra side
+     padding so a value always has a gutter. Low specificity (0,0,2) so a
+     table that sets its own cell padding via a utility class still wins;
+     the layout-table escape hatch is `class="table-plain"`. */
+  table:not(.table-plain) {
+    width: 100%;
+  }
+  table:not(.table-plain) th:first-child,
+  table:not(.table-plain) td:first-child {
+    padding-left: 1rem;
+  }
+  table:not(.table-plain) th:last-child,
+  table:not(.table-plain) td:last-child {
+    padding-right: 1rem;
+  }
 }
 
 /* --- Motion primitives --- */
