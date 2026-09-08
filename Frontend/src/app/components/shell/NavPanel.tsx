@@ -16,8 +16,8 @@ function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean;
       aria-current={active ? "page" : undefined}
       className={`group relative w-full flex items-center gap-2.5 rounded-md pl-2.5 pr-2 py-[7px] text-label transition-colors ${
         active
-          ? "bg-sidebar-primary/[0.10] text-sidebar-primary font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r before:bg-sidebar-primary"
-          : "text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+          ? "text-sidebar-primary font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r before:bg-sidebar-primary"
+          : "text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
       }`}
     >
       <Icon size={15} className={active ? "text-sidebar-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground/80"} />

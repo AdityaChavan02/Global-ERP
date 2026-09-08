@@ -126,7 +126,7 @@ export default function NotificationBell() {
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
           <button
-            className="relative w-9 h-9 flex items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="relative w-9 h-9 flex items-center justify-center rounded-field text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
             aria-label="Notifications"
           >
             <Bell className="w-[18px] h-[18px]" />

@@ -33,7 +33,7 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
           onClick={onToggleCopilot}
           data-copilot-active={copilotOpen || undefined}
           className={`flex items-center gap-1.5 px-2.5 h-7 rounded-field text-label transition-colors duration-fast ${
-            copilotOpen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"
+            copilotOpen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
           }`}
         >
           <SparkleIcon size={15} />
@@ -46,7 +46,7 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
       <button
         onClick={() => navigate("/dashboard")}
         title="Global-ERP"
-        className="h-full shrink-0 flex items-center px-4 border-l border-border hover:bg-muted/50 transition-colors"
+        className="h-full shrink-0 flex items-center px-4 border-l border-border hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
       >
         <img src={isDark ? logoDark : logo} alt="Global-ERP" className="h-6 w-auto" />
       </button>

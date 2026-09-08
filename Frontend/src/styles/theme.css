@@ -32,7 +32,7 @@
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. */
-  --sidebar: #f7f6f2;
+  --sidebar: #fbfaf8;
   --sidebar-foreground: #0f1521;
   --sidebar-primary: #010073;
   --sidebar-primary-foreground: #ffffff;
