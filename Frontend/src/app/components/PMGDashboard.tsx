@@ -32,7 +32,9 @@ import {
   RotateCcw,
   FileText,
   Presentation,
+  MoreVertical,
 } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "./ui/dropdown-menu";
 import pptxgen from "pptxgenjs";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -415,9 +417,9 @@ export default function PMGDashboard() {
   const [scrumTasks, setScrumTasks] = useState<ScrumKanbanTask[]>(initialScrumTasks);
   const [selectedScrumProject, setSelectedScrumProject] = useState<string>("All");
   const [scrumDeptFilter, setScrumDeptFilter] = useState<string>("All");
-  // The Weekly Scrum shows only tasks due in the current Mon-Sun week by
-  // default (that is what makes it "weekly"); toggle off to see the backlog.
-  const [scrumWeekOnly, setScrumWeekOnly] = useState(true);
+  // The Weekly Scrum always shows only the current Mon-Sun week - that is
+  // what makes it "weekly" (there is no toggle any more).
+  const scrumWeekOnly = true;
 
   // Modals for Scrum Task Add/Edit
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -1520,18 +1522,24 @@ const generatePresentation = async () => {
               </button>
             );
           })}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                title="More"
+                className="shrink-0 p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={generatePresentation}>
+                <Presentation className="w-4 h-4" />
+                Generate weekly PPT
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <span className="flex-1" />
           <PmgProjectQuickSearch projects={projects} onOpen={setDrawerProjectId} />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={generatePresentation}
-            title="Generate a weekly PPT of project status"
-            className="shrink-0"
-          >
-            <Presentation className="w-4 h-4" />
-            <span className="hidden sm:inline">Generate PPT</span>
-          </Button>
         </div>
       </div>
 
@@ -1552,30 +1560,20 @@ const generatePresentation = async () => {
               planHorizon === "90day" ? "next 90 days" : planHorizon === "30day" ? "next 30 days" : "this week";
             const DEPTS = ["Architecture", "Structural", "Mechanical", "Electrical", "PHE&FF"];
             return (
-              <div className="space-y-6">
-                <div className="bg-card rounded-card border border-border p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-                    <div>
-                      <h2 className="text-section text-foreground flex items-center gap-2">
-                        <Calendar className="w-5 h-5 text-primary" /> Delivery Plan
-                      </h2>
-                      <p className="text-caption text-muted-foreground mt-0.5">
-                        Drawings with a target date in the {horizonLabel}, by discipline. Click a number to open the list.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-label text-muted-foreground">Horizon</span>
-                      <Select value={planHorizon} onValueChange={(v) => setPlanHorizon(v as "90day" | "30day" | "weekly")}>
-                        <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="90day">Next 90 days</SelectItem>
-                          <SelectItem value="30day">Next 30 days</SelectItem>
-                          <SelectItem value="weekly">This week</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select value={planHorizon} onValueChange={(v) => setPlanHorizon(v as "90day" | "30day" | "weekly")}>
+                    <SelectTrigger className="w-44 h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="90day">Next 90 days</SelectItem>
+                      <SelectItem value="30day">Next 30 days</SelectItem>
+                      <SelectItem value="weekly">This week</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="text-caption text-muted-foreground">target date in the {horizonLabel}</span>
+                </div>
 
+                <div>
                   <div className="overflow-x-auto min-w-0">
                     <Table>
                       <TableHeader>
@@ -1628,57 +1626,30 @@ const generatePresentation = async () => {
 
           {/* 4. WEEKLY SCRUM */}
           {activeTab === "scrum" && (
-            <div className="space-y-6">
-              <div className="bg-card rounded-card border border-border p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <Kanban className="w-5 h-5 text-primary" />
-                  <div>
-                    <h2 className="text-section text-foreground">Weekly Scrum</h2>
-                    <p className="text-caption text-muted-foreground">Add, edit and move sprint tasks. Synced to the backend.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                  <div className="flex items-center gap-2">
-                    <span className="text-label text-muted-foreground">Filter:</span>
-                    <Select value={selectedScrumProject} onValueChange={setSelectedScrumProject}>
-                      <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="All">All War Room Projects</SelectItem>
-                        {projects.map((p) => (
-                          <SelectItem key={p.projectId} value={p.projectName}>
-                            {p.projectName} ({p.projectId})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-label text-muted-foreground">Dept:</span>
-                    <Select value={scrumDeptFilter} onValueChange={setScrumDeptFilter}>
-                      <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="All">All Departments</SelectItem>
-                        <SelectItem value="Architecture">Architecture</SelectItem>
-                        <SelectItem value="Structural">Structural</SelectItem>
-                        <SelectItem value="Mechanical">Mechanical</SelectItem>
-                        <SelectItem value="Electrical">Electrical</SelectItem>
-                        <SelectItem value="PHE&FF">PHE & FF</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <label className="flex items-center gap-1.5 text-label text-muted-foreground cursor-pointer select-none">
-                    <Checkbox checked={scrumWeekOnly} onCheckedChange={(v) => setScrumWeekOnly(v === true)} />
-                    This week only
-                  </label>
-
-                  <Button onClick={openCreateTaskModal}>
-                    <Plus className="w-4 h-4" />
-                    <span>Add Scrum Task</span>
-                  </Button>
-                </div>
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Select value={selectedScrumProject} onValueChange={setSelectedScrumProject}>
+                  <SelectTrigger className="w-56 h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="All">All War Room Projects</SelectItem>
+                    {projects.map((p) => (
+                      <SelectItem key={p.projectId} value={p.projectName}>
+                        {p.projectName} ({p.projectId})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={scrumDeptFilter} onValueChange={setScrumDeptFilter}>
+                  <SelectTrigger className="w-44 h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="All">All Departments</SelectItem>
+                    <SelectItem value="Architecture">Architecture</SelectItem>
+                    <SelectItem value="Structural">Structural</SelectItem>
+                    <SelectItem value="Mechanical">Mechanical</SelectItem>
+                    <SelectItem value="Electrical">Electrical</SelectItem>
+                    <SelectItem value="PHE&FF">PHE & FF</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Same board as the Tasks "Board" view (shared KanbanBoard). */}
@@ -1712,34 +1683,19 @@ const generatePresentation = async () => {
 
           {/* 5. WWW SHEET (FULL BACKEND CONNECTED & EDITABLE) */}
           {activeTab === "www" && (
-            <div className="space-y-6">
-              <div className="bg-card rounded-card border border-border p-6 space-y-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
-                  <div>
-                    <h2 className="text-section text-foreground flex items-center gap-2">
-                      <FileCheck className="w-5 h-5 text-primary" /> WWW Sheet
-                    </h2>
-                    <p className="text-caption text-muted-foreground mt-0.5">What, by when, by who. The project action tracker.</p>
-                  </div>
+            <div className="space-y-5">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
+                <Input
+                  type="text"
+                  placeholder="Search tasks, who or when..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9"
+                />
+              </div>
 
-                  <div className="flex items-center gap-3">
-                    <Button size="sm" onClick={openCreateWwwModal}>
-                      <Plus className="w-4 h-4" />
-                      <span>Add item</span>
-                    </Button>
-                    <div className="relative w-full sm:w-64">
-                      <Search className="w-4 h-4 text-muted-foreground/70 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
-                      <Input
-                        type="text"
-                        placeholder="Search tasks, who or when..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-                </div>
-
+              <div>
                 <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
@@ -1877,23 +1833,7 @@ const generatePresentation = async () => {
                               );
                             })()}
 
-                    <div className="bg-card rounded-card border border-border p-6 space-y-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
-                  <div>
-                    <h2 className="text-section text-foreground flex items-center gap-2">
-                      <AlertTriangle className="w-5 h-5 text-warn" /> Backlog & Premortem
-                    </h2>
-                    <p className="text-caption text-muted-foreground mt-0.5">Risks, failure modes and mitigation plans.</p>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Button size="sm" onClick={openCreatePremortemModal}>
-                      <Plus className="w-4 h-4" />
-                      <span>Add risk</span>
-                    </Button>
-                  </div>
-                </div>
-
+                    <div>
                 <div className="overflow-x-auto min-w-0">
                   <Table>
                     <TableHeader>
