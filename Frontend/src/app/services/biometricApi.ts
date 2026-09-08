@@ -1,0 +1,124 @@
+/* src/app/services/biometricApi.ts
+ *
+ * HR-facing biometric (eSSL / ZKTeco ADMS) management: the device registry
+ * and health, the device-user roster classification, the enroll-number map,
+ * the unmapped-punch queue, remap and reconcile. Backed by the
+ * /api/attendance/biometric/* routes (PR #90). HR department only.
+ */
+import { request, ApiResponse } from "./apiClient";
+
+export interface BiometricDevice {
+  id: string;
+  serialNumber: string;
+  name: string;
+  location: string | null;
+  lastSeenAt: string | null;
+  isActive: boolean;
+  clockSkewSeconds: number | null;
+  clockCheckedAt: string | null;
+  createdBy: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type DeviceUserStatus = "matched" | "matched-inactive" | "device-admin" | "unmatched";
+
+export interface BiometricDeviceUser {
+  deviceSerial: string;
+  deviceUserId: string;
+  deviceName: string | null;
+  privilege: string | null;
+  isDeviceAdmin: boolean;
+  cardNo: string | null;
+  lastSeenAt: string | null;
+  status: DeviceUserStatus;
+  mappedEmpno: string | null;
+  employeeName: string | null;
+  nameMismatch: boolean;
+}
+
+export interface BiometricEnrollment {
+  id: string;
+  deviceSerial: string;
+  deviceUserId: string;
+  employeeId: string;
+  isActive: boolean;
+  created_at: string;
+  employee?: { EMPNO: string; name: string; department: string | null } | null;
+}
+
+export interface UnmappedPunchGroup {
+  deviceSerial: string;
+  deviceUserId: string;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+export interface UnenrolledEmployee {
+  EMPNO: string;
+  name: string;
+  department: string | null;
+}
+
+export interface ReconcileResult {
+  reResolved: number;
+  foldedDays: number;
+}
+
+export const biometricApi = {
+  listDevices: () =>
+    request<ApiResponse<BiometricDevice[]>>("/attendance/biometric/devices"),
+
+  saveDevice: (body: { serialNumber: string; name: string; location?: string | null; isActive?: boolean }) =>
+    request<ApiResponse<BiometricDevice>>("/attendance/biometric/devices", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  updateDevice: (id: string, body: { name?: string; location?: string | null; isActive?: boolean }) =>
+    request<ApiResponse<BiometricDevice>>(`/attendance/biometric/devices/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  repullRoster: (id: string) =>
+    request<ApiResponse>(`/attendance/biometric/devices/${encodeURIComponent(id)}/repull-roster`, {
+      method: "POST",
+    }),
+
+  listDeviceUsers: () =>
+    request<ApiResponse<BiometricDeviceUser[]>>("/attendance/biometric/device-users"),
+
+  listUnenrolledEmployees: () =>
+    request<ApiResponse<UnenrolledEmployee[]>>("/attendance/biometric/unenrolled-employees"),
+
+  listEnrollments: () =>
+    request<ApiResponse<BiometricEnrollment[]>>("/attendance/biometric/enrollments"),
+
+  createEnrollment: (body: { deviceUserId: string; employeeId: string; deviceSerial?: string }) =>
+    request<ApiResponse<BiometricEnrollment>>("/attendance/biometric/enrollments", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  deleteEnrollment: (id: string) =>
+    request<ApiResponse>(`/attendance/biometric/enrollments/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+
+  listUnmapped: () =>
+    request<ApiResponse<UnmappedPunchGroup[]>>("/attendance/biometric/unmapped"),
+
+  remap: (body: { fromCode: string; toEmpno: string; deviceSerial?: string }) =>
+    request<ApiResponse & { reconcile?: ReconcileResult }>("/attendance/biometric/remap", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  reconcile: (body: { from?: string; to?: string } = {}) =>
+    request<ApiResponse<ReconcileResult>>("/attendance/biometric/reconcile", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+};
