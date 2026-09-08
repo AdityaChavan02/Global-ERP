@@ -47,16 +47,16 @@ CREATE POLICY "pmg_project_assignments_update" ON "pmg_project_assignments" FOR 
 DROP POLICY IF EXISTS "pmg_project_assignments_delete" ON "pmg_project_assignments";
 CREATE POLICY "pmg_project_assignments_delete" ON "pmg_project_assignments" FOR DELETE USING (rls.is_pmg() OR rls.is_admin());
 
--- pmg_scrum_tasks  [PROJECT]
+-- pmg_scrum_tasks  [PROJECT  //  PMG delivery board; design HOD/member also owns their in-scope department's rows]
 ALTER TABLE "pmg_scrum_tasks" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "pmg_scrum_tasks_select" ON "pmg_scrum_tasks";
-CREATE POLICY "pmg_scrum_tasks_select" ON "pmg_scrum_tasks" FOR SELECT USING (rls.project_visible(project_id));
+CREATE POLICY "pmg_scrum_tasks_select" ON "pmg_scrum_tasks" FOR SELECT USING (rls.project_visible(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 DROP POLICY IF EXISTS "pmg_scrum_tasks_insert" ON "pmg_scrum_tasks";
-CREATE POLICY "pmg_scrum_tasks_insert" ON "pmg_scrum_tasks" FOR INSERT WITH CHECK (rls.project_editable(project_id));
+CREATE POLICY "pmg_scrum_tasks_insert" ON "pmg_scrum_tasks" FOR INSERT WITH CHECK (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 DROP POLICY IF EXISTS "pmg_scrum_tasks_update" ON "pmg_scrum_tasks";
-CREATE POLICY "pmg_scrum_tasks_update" ON "pmg_scrum_tasks" FOR UPDATE USING (rls.project_editable(project_id)) WITH CHECK (rls.project_editable(project_id));
+CREATE POLICY "pmg_scrum_tasks_update" ON "pmg_scrum_tasks" FOR UPDATE USING (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))) WITH CHECK (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 DROP POLICY IF EXISTS "pmg_scrum_tasks_delete" ON "pmg_scrum_tasks";
-CREATE POLICY "pmg_scrum_tasks_delete" ON "pmg_scrum_tasks" FOR DELETE USING (rls.project_editable(project_id));
+CREATE POLICY "pmg_scrum_tasks_delete" ON "pmg_scrum_tasks" FOR DELETE USING (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 
 -- pmg_premortems  [PROJECT]
 ALTER TABLE "pmg_premortems" ENABLE ROW LEVEL SECURITY;
@@ -146,16 +146,16 @@ CREATE POLICY "pmg_design_specs_update" ON "pmg_design_specs" FOR UPDATE USING (
 DROP POLICY IF EXISTS "pmg_design_specs_delete" ON "pmg_design_specs";
 CREATE POLICY "pmg_design_specs_delete" ON "pmg_design_specs" FOR DELETE USING ((rls.is_design_hod(department) AND rls.project_dept_in_scope(project_id, department)) OR (rls.project_editable(project_id) AND (rls.is_pmg() OR rls.is_admin())));
 
--- pmg_hod_weekly_updates  [PROJECT]
+-- pmg_hod_weekly_updates  [PROJECT  //  HOD weekly status/plan box; design HOD/member owns their in-scope department's row]
 ALTER TABLE "pmg_hod_weekly_updates" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "pmg_hod_weekly_updates_select" ON "pmg_hod_weekly_updates";
-CREATE POLICY "pmg_hod_weekly_updates_select" ON "pmg_hod_weekly_updates" FOR SELECT USING (rls.project_visible(project_id));
+CREATE POLICY "pmg_hod_weekly_updates_select" ON "pmg_hod_weekly_updates" FOR SELECT USING (rls.project_visible(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 DROP POLICY IF EXISTS "pmg_hod_weekly_updates_insert" ON "pmg_hod_weekly_updates";
-CREATE POLICY "pmg_hod_weekly_updates_insert" ON "pmg_hod_weekly_updates" FOR INSERT WITH CHECK (rls.project_editable(project_id));
+CREATE POLICY "pmg_hod_weekly_updates_insert" ON "pmg_hod_weekly_updates" FOR INSERT WITH CHECK (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 DROP POLICY IF EXISTS "pmg_hod_weekly_updates_update" ON "pmg_hod_weekly_updates";
-CREATE POLICY "pmg_hod_weekly_updates_update" ON "pmg_hod_weekly_updates" FOR UPDATE USING (rls.project_editable(project_id)) WITH CHECK (rls.project_editable(project_id));
+CREATE POLICY "pmg_hod_weekly_updates_update" ON "pmg_hod_weekly_updates" FOR UPDATE USING (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department))) WITH CHECK (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 DROP POLICY IF EXISTS "pmg_hod_weekly_updates_delete" ON "pmg_hod_weekly_updates";
-CREATE POLICY "pmg_hod_weekly_updates_delete" ON "pmg_hod_weekly_updates" FOR DELETE USING (rls.project_editable(project_id));
+CREATE POLICY "pmg_hod_weekly_updates_delete" ON "pmg_hod_weekly_updates" FOR DELETE USING (rls.project_editable(project_id) OR ((rls.is_design_hod(department) OR rls.is_design_member(department, NULL)) AND rls.project_dept_in_scope(project_id, department)));
 
 -- pmg_delivery_head_remarks  [PROJECT  //  delivery head owns these remarks]
 ALTER TABLE "pmg_delivery_head_remarks" ENABLE ROW LEVEL SECURITY;

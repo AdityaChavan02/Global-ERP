@@ -22,6 +22,8 @@ describe("Cluster 1 project RLS policies", () => {
     // clean
     await testPrisma.pmgBillingCollectionMonth.deleteMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
     await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgHodWeeklyUpdate.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgProjectDepartmentScope.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
     await testPrisma.pmgScrumTask.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
     await testPrisma.pmgProjectAccess.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
     await testPrisma.pmgProject.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
@@ -45,6 +47,8 @@ describe("Cluster 1 project RLS policies", () => {
     await resetPmgRls();
     await testPrisma.pmgBillingCollectionMonth.deleteMany({ where: { entry: { projectId: { startsWith: "RLSPOL-" } } } });
     await testPrisma.pmgBillingCollectionEntry.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgHodWeeklyUpdate.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgProjectDepartmentScope.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
     await testPrisma.pmgScrumTask.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
     await testPrisma.pmgProjectAccess.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
     await testPrisma.pmgProject.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
@@ -116,6 +120,42 @@ describe("Cluster 1 project RLS policies", () => {
     const r = await dh.pmgDeliveryHeadRemark.create({ data: { projectId: PA, weekIdentifier: "2026-W40", remark: "on track" } });
     expect(r.id).toBeTruthy();
     await testPrisma.pmgDeliveryHeadRemark.delete({ where: { id: r.id } });
+  });
+
+  it("a design HOD writes scrum tasks + weekly updates for their in-scope department, with no grant", async () => {
+    // PA is put in scope for Structural; PB is not.
+    await testPrisma.pmgProjectDepartmentScope.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgProjectDepartmentScope.create({ data: { projectId: PA, department: "Structural", subDisciplines: [] } });
+
+    const hod = createRlsClient(claims({ role: "EMPLOYEE", department_id: "dept-structural", empno: "RLSPOL-SHOD" }));
+
+    // create a Structural scrum task on the in-scope project
+    const task = await hod.pmgScrumTask.create({
+      data: { projectId: PA, projectName: PA, task: "structural GA review", department: "Structural", assignedTo: "RLSPOL-SHOD" },
+    });
+    expect(task.id).toBeTruthy();
+
+    // upsert a weekly update on the in-scope project
+    const wk = await hod.pmgHodWeeklyUpdate.upsert({
+      where: { projectId_department_weekIdentifier: { projectId: PA, department: "Structural", weekIdentifier: "2026-W40" } },
+      update: { currentStatus: "GFC in progress" },
+      create: { projectId: PA, department: "Structural", weekIdentifier: "2026-W40", currentStatus: "GFC in progress", upcomingPlan: "" },
+    });
+    expect(wk.currentStatus).toBe("GFC in progress");
+
+    // the same HOD cannot write to a project their department is not in scope for
+    await expect(
+      hod.pmgScrumTask.create({ data: { projectId: PB, projectName: PB, task: "nope", department: "Structural", assignedTo: "RLSPOL-SHOD" } })
+    ).rejects.toThrow();
+
+    // nor to a different department on the in-scope project
+    await expect(
+      hod.pmgHodWeeklyUpdate.create({ data: { projectId: PA, department: "Electrical", weekIdentifier: "2026-W40", currentStatus: "x", upcomingPlan: "" } })
+    ).rejects.toThrow();
+
+    await testPrisma.pmgHodWeeklyUpdate.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
+    await testPrisma.pmgScrumTask.delete({ where: { id: task.id } });
+    await testPrisma.pmgProjectDepartmentScope.deleteMany({ where: { projectId: { startsWith: "RLSPOL-" } } });
   });
 
   it("an inactive grant is ignored", async () => {
