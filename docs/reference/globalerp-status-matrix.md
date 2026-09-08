@@ -65,8 +65,8 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 |---|---------|--------|------------|
 | 3.1 | HR Dashboard (`/hrms/dashboard`) - headcount + charts | DONE + prod | - |
 | 3.2 | Interview Tracker - now **role-centric** (`1dbf0a9`): HR opens a role (title/dept/headcount/status), adds candidates to it; each candidate's title/dept inherit from the role. Candidates keep the 3 gated rounds + stage transitions. | DONE + prod | Kanban / board view per role; role-level notes timeline. |
-| 3.3 | Interview Application Form (public token page) | DONE (`6210cc2`, `8ff641e`) | Structured Education + Employment History rows, Reason for change added. Submissions now readable via SubmissionDetailDrawer. Declaration checkbox + PDF still open. |
-| 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | HR reads the ratings/recommendation and now fills the "HR Use Only" block (`hr_review` JSONB, migration `20260904150000`, `PATCH /api/recruitment/submissions/:id/hr-review`, `HrReviewBlock` in `SubmissionDetailDrawer`). Still open: candidate-context card for the interviewer; PDF (Phase C C1). |
+| 3.3 | Interview Application Form (public token page) | DONE (`6210cc2`, `8ff641e`, PR #107) | Structured Education + Employment History rows, Reason for change added. Submissions readable via SubmissionDetailDrawer (has a Download PDF). PR #107 adds a "Download a copy (PDF)" for the candidate on the submitted screen. Declaration checkbox still open. |
+| 3.4 | Interview Feedback Form (public token page, 10 criteria) | PARTIAL | HR reads the ratings/recommendation and fills the "HR Use Only" block (`hr_review` JSONB, migration `20260904150000`, `PATCH /api/recruitment/submissions/:id/hr-review`, `HrReviewBlock` in `SubmissionDetailDrawer`). PDF: HR side (SubmissionDetailDrawer) + interviewer side (PR #107, "Download a copy" on submit). Still open: candidate-context card for the interviewer. |
 | 3.5 | Forms-log with submission read view | DONE (`8ff641e`) | Rows open a drawer showing the filled formData. `GET /api/recruitment/submissions/:id`. |
 | 3.6 | Offer Letter create + output + send email | DONE + prod | - |
 | 3.7 | "Extend offer" deep-link from the tracker | DONE (`467abfd`) | Carries name / email / position / department / CTC to the offer form via router state; `OfferLetterForm` takes an `initial` prop. Flow-test of the full offer -> portal -> approve hops still worth adding. |
@@ -97,14 +97,15 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 3.20 | IT Asset Issuance form | DONE (`39c26d3`) | Real COMPANY form on `/hrms/it-assets`: employee block (prefilled), laptop + mobile spec, T&C + acknowledgement, asset-return block. `AssetAssignment.issuance_form` JSON, migration `20260904120000_asset_issuance_form` **pending prod apply**. PDF open (3.22). |
+| 3.20 | IT Asset Issuance form | PARTIAL | Migration `20260904120000_asset_issuance_form` applied to prod (0.1a). Backend endpoints (`/api/assets/issuance/:empNo`) + `assetIssuanceApi` exist. But the current `ITAssetsHrms` `IssueAssetsSection` is a **simple** name/model/serial/tag form - the full COMPANY laptop+mobile+T&C+acknowledgement+return capture was retired in F8 and nothing writes `issuanceForm` today. Rebuild that capture (or a dedicated issuance flow) to feed `buildAssetIssuanceDoc` for 3.22. |
 
 ### 3e. Cross-cutting HR
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 3.21 | Form prefill from the Employee record | PARTIAL | Exit slices and the new IT Asset form both prefill via `getEmployeeByEmpNo` with the same field mapping. A shared `useEmployeePrefill` hook + auto-create the `AssetAssignment` shell on approve are the remaining consolidation. Office location stays manual (no Employee column). |
-| 3.22 | PDF / print for the HR forms | TODO | `hrDocumentBuilders` infra exists. One `build...Html` per form + a Download PDF button. Phase 2b. |
+| 3.22 | PDF / print for the HR forms | PARTIAL | Done: exit slices (F12), onboarding ESI/EPF/Nomination (F9), offer letter + agreement, payslip, reimbursement expense sheet, interview application/feedback (HR side + PR #107 candidate side). Left: IT Asset Issuance (needs the full COMPANY `issuanceForm` capture first - see 3.20; `buildAssetIssuanceDoc` already written, unused). |
+| 3.25 | Biometric device management (HR screen) | DONE (PR #104) | `/hrms/attendance/biometric`, HR-only. Devices + health + re-pull roster; device-user classification; unmapped-punch queue; unenrolled staff; reconcile; map-code dialog. Frontend for the #90 endpoints. Biometric go-live (roster import + demo purge) still waits on the DigiSME export. |
 | 3.23 | Sidebar IA - forms grouped by lifecycle stage | DONE (`076e83d`, `8ff641e`) | Recruitment: + Interview Applications + Interview Feedback. Separation group with Exit Interview. IT Asset Issuance rebuilt in Employment. Legacy items dropped. |
 | 3.24 | Salary/Payroll, Reimbursements, Leave, Attendance, Document Center, Issue Management, Policy Config | DONE + prod | Operational HRMS, not part of this audit. |
 
@@ -173,6 +174,7 @@ notification window pops up on the laptop screen."
 | 8.3 | Page never scrolls sideways / tables scroll in place | DONE | - |
 | 8.4 | Dash / quote / nbsp sweep of product copy | DONE | Watch new copy. |
 | 8.5 | `DialogContent` -> right-side drawer | DONE | Hand-rolled `fixed inset-0` modals in the giants still pending. |
+| 8.5a | Right drawers push the main content left (like the Copilot panel) | DONE (PR #106) | `shell/rightPanel.ts` + `RightPanelProvider`: an open drawer reserves its width, `AppShell` pads `<main>` by `reservedWidth + 2px` (transitioned), route container reflows. `DialogContent` drawer mode + `ResizableDrawer` wired. Only >= 1024px; overlay below that and while Copilot is open. The hand-rolled `fixed inset-0` modals in the giants don't push yet (they bypass the shared components) - fold in during their Track A pass. |
 | 8.6 | `ExportDashboard.tsx` (3018 L) structural pass | TODO | 27 `<select>`, 6 `<table>`, 4 inline modals. |
 | 8.7 | `VendorManagementDashboard.tsx` (3659 L) | TODO | - |
 | 8.8 | `chat.tsx` (3125 L) | TODO | UI Overhaul touched it - re-check. |
