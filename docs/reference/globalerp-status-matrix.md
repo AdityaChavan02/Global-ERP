@@ -149,8 +149,8 @@ notification window pops up on the laptop screen."
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 6.1 | **D1** Icon audit - standardise lucide, sizes `w-4` / `w-3.5` / `w-5`, no `size=` + `className` mix, write `docs/reference/icon-usage.md` | TODO | - |
-| 6.2 | **D2** Typography enforcement - replace ad-hoc `text-xs/sm` + `font-*` with `text-*` classes, file-group by file-group, one commit per group | TODO | - |
+| 6.1 | **D1** Icon audit - standardise lucide, sizes `w-4` / `w-3.5` / `w-5`, no `size=` + `className` mix, write `docs/reference/icon-usage.md` | DONE (PR #119) | Doc written; every `size={N}` prop -> width/height class across 19 files; ActivityTimeline raw `text-*-500` -> tokens. |
+| 6.2 | **D2** Typography enforcement | PARTIAL | Most of the app was already swept (`4358de2` HR/Finance, `a6d51af` type-scale tokens, `1c606ef` table scale) - `components/hrms`, `pmg`, `recruitment`, `shell`, `finance` have **zero** ad-hoc `text-xs/sm`. The token layer also remaps `text-sm`->caption, `text-base`->body, `text-lg`->section, so the sizes are already right. Swept the last clean small screens (CTCCalculatorDisplay, FormSubmitHeader, ActivityTimeline, CandidatePortal) in PR #120. Remaining ad-hoc typography lives in (a) the Phase G giants (ExportDashboard, VendorManagementDashboard, chat, AdminDashboard) - do it in their structural pass; (b) the PDF-facsimile forms (export / freight / ESI / EPF / Nomination) - 8.10 defers these; (c) the inline-hex profile screens (EmployeeProfile, AssetProfile, VendorAssetProfile) - need a colour+type pass together, bigger than D2. |
 
 ---
 

@@ -120,21 +120,21 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
   return (
     <div className="w-full bg-card border-b border-border py-3 px-6 flex items-center justify-between no-print sticky top-0 z-50 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="text-sm font-semibold text-foreground">{formTitle}</div>
+        <div className="text-caption font-semibold text-foreground">{formTitle}</div>
         <div className="h-4 w-px bg-secondary" />
-        <div className="text-xs text-muted-foreground">
+        <div className="text-caption text-muted-foreground">
           Candidate ID: <span className="font-mono text-foreground">{candidateId}</span>
         </div>
         {isReview ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill text-caption font-semibold bg-primary/10 text-primary border border-primary/20">
             HR Review Mode
           </span>
         ) : submitted ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill text-xs font-semibold bg-good-soft text-good border border-good/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill text-caption font-semibold bg-good-soft text-good border border-good/20">
             <CheckCircle2 className="w-3 h-3" /> Submitted
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill text-xs font-semibold bg-warn-soft text-warn border border-warn/25 animate-pulse">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill text-caption font-semibold bg-warn-soft text-warn border border-warn/25 animate-pulse">
             <AlertCircle className="w-3 h-3" /> Draft (Not Submitted)
           </span>
         )}
@@ -144,7 +144,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
         <button
           onClick={handleDownloadPdf}
           disabled={downloadingPdf}
-          className="flex items-center gap-1.5 px-4 py-2 border border-border rounded-button text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 px-4 py-2 border border-border rounded-button text-caption font-medium text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
         >
           <Printer className="w-3.5 h-3.5" /> {downloadingPdf ? "Preparing..." : "Download PDF"}
         </button>
@@ -153,7 +153,7 @@ export const FormSubmitHeader: React.FC<FormSubmitHeaderProps> = ({
           <button
             onClick={handleSave}
             disabled={submitting}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-button text-xs font-medium text-primary-foreground bg-brand-2 hover:bg-brand-2/90 transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-button text-caption font-medium text-primary-foreground bg-brand-2 hover:bg-brand-2/90 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" /> {submitting ? "Submitting..." : "Submit"}
           </button>

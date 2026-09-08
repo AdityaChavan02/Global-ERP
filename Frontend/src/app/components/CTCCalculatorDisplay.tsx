@@ -16,15 +16,15 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
             <p className="text-caption opacity-80 mb-1">Total CTC (Annual)</p>
-            <p className="text-metric font-bold">₹ {fmt(ctcAmount)}</p>
+            <p className="text-metric font-semibold">₹ {fmt(ctcAmount)}</p>
           </div>
           <div>
             <p className="text-caption opacity-80 mb-1">Gross Salary (Annual)</p>
-            <p className="text-metric font-bold">₹ {fmt(breakdown.grossSalary)}</p>
+            <p className="text-metric font-semibold">₹ {fmt(breakdown.grossSalary)}</p>
           </div>
           <div>
             <p className="text-caption opacity-80 mb-1">Net Take-Home (Annual)</p>
-            <p className="text-metric font-bold">₹ {fmt(breakdown.netSalary)}</p>
+            <p className="text-metric font-semibold">₹ {fmt(breakdown.netSalary)}</p>
           </div>
         </div>
       </div>
@@ -161,12 +161,12 @@ export default function CTCCalculatorDisplay({ breakdown, ctcAmount }: CTCCalcul
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <p className="text-caption opacity-80 mb-2">Employee Cost (Gross Salary)</p>
-            <p className="text-metric font-bold mb-4">₹ {fmt(breakdown.grossSalary)}</p>
+            <p className="text-metric font-semibold mb-4">₹ {fmt(breakdown.grossSalary)}</p>
             <p className="text-caption opacity-70">What employee receives directly</p>
           </div>
           <div>
             <p className="text-caption opacity-80 mb-2">Total Company Cost (CTC)</p>
-            <p className="text-metric font-bold mb-4">₹ {fmt(breakdown.totalCTC)}</p>
+            <p className="text-metric font-semibold mb-4">₹ {fmt(breakdown.totalCTC)}</p>
             <p className="text-caption opacity-70">Total investment by company (Gross + Employer Contribution + Benefits)</p>
           </div>
         </div>

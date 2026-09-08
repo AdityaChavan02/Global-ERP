@@ -32,7 +32,7 @@ export default function ActivityTimeline({ recordId }: { recordId: string }) {
 
   return (
     <div className="bg-card rounded-xl shadow border border-border p-6 mt-6">
-      <h3 className="text-lg font-semibold text-primary mb-4 flex items-center gap-2">
+      <h3 className="text-section font-semibold text-primary mb-4 flex items-center gap-2">
         <Clock className="w-5 h-5" />
         Activity Timeline
       </h3>
@@ -51,17 +51,17 @@ export default function ActivityTimeline({ recordId }: { recordId: string }) {
               <div className="bg-muted p-4 rounded-lg border border-border hover:shadow-sm transition-shadow">
                 <div className="flex justify-between items-start mb-2">
                   <div className="font-medium text-foreground">{log.action}</div>
-                  <div className="text-xs text-muted-foreground whitespace-nowrap">
+                  <div className="text-caption text-muted-foreground whitespace-nowrap">
                     {new Date(log.createdAt).toLocaleString()}
                   </div>
                 </div>
-                <div className="text-sm text-muted-foreground flex items-center gap-2 mt-2 pt-2 border-t border-border">
+                <div className="text-caption text-muted-foreground flex items-center gap-2 mt-2 pt-2 border-t border-border">
                   <User className="w-3.5 h-3.5 text-muted-foreground/70" />
                   <span className="font-medium text-foreground">{log.employeeName || "System"}</span> 
                   {log.designation && log.designation !== "N/A" && (
                     <span className="text-muted-foreground/70">({log.designation})</span>
                   )}
-                  <span className="text-xs bg-secondary text-muted-foreground px-2 py-0.5 rounded-full ml-auto">
+                  <span className="text-caption bg-secondary text-muted-foreground px-2 py-0.5 rounded-full ml-auto">
                     {log.department || "Admin"}
                   </span>
                 </div>
