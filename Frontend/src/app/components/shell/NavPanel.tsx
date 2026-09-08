@@ -1,12 +1,15 @@
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { ChevronDown } from "lucide-react";
 import { ShellSpace, ShellSection } from "../../config/shellNav";
 import { NavItem } from "../../config/navigationConfig";
 
 /**
  * The contextual navigation panel beside the rail - its own rounded card.
- * Groups with a label render that label as a small overline heading so the
- * split between a section and its items is visible again; unlabelled groups
- * are just separated by spacing.
+ * A labelled group is a collapsible section: collapsed by default, opened
+ * with the chevron on the right of its header. The section that owns the
+ * current route starts open so you can see where you are. Unlabelled
+ * groups (e.g. Home) are always shown.
  */
 
 function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean; onClick: () => void }) {
@@ -27,19 +30,42 @@ function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean;
   );
 }
 
-function Section({ section, activePath, onNavigate }: { section: ShellSection; activePath: string; onNavigate: (p: string) => void }) {
+function ItemList({ section, activePath, onNavigate }: { section: ShellSection; activePath: string; onNavigate: (p: string) => void }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      {section.items.map((item) => (
+        <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
+      ))}
+    </div>
+  );
+}
+
+function CollapsibleSection({
+  section, activePath, hasActive, onNavigate,
+}: {
+  section: ShellSection;
+  activePath: string;
+  hasActive: boolean;
+  onNavigate: (p: string) => void;
+}) {
+  // null = follow the route (open when this section owns the page);
+  // once the user clicks the chevron their choice sticks.
+  const [override, setOverride] = useState<boolean | null>(null);
+  const open = override ?? hasActive;
   return (
     <div className="flex flex-col">
-      {section.label && (
-        <div className="px-2.5 pt-1 pb-1 text-overline text-sidebar-foreground/45 select-none">
-          {section.label}
+      <button
+        onClick={() => setOverride(!open)}
+        className="w-full flex items-center gap-1 px-2.5 py-1 rounded-md text-overline text-sidebar-foreground/50 hover:text-sidebar-foreground/80 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
+      >
+        <span className="truncate">{section.label}</span>
+        <ChevronDown className={`ml-auto w-3.5 h-3.5 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
+      </button>
+      {open && (
+        <div className="mt-0.5">
+          <ItemList section={section} activePath={activePath} onNavigate={onNavigate} />
         </div>
       )}
-      <div className="flex flex-col gap-0.5">
-        {section.items.map((item) => (
-          <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
-        ))}
-      </div>
     </div>
   );
 }
@@ -47,13 +73,32 @@ function Section({ section, activePath, onNavigate }: { section: ShellSection; a
 export default function NavPanel({ space }: { space: ShellSpace }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const activePath = location.pathname;
+
+  const sections = useMemo(
+    () => space.sections.map((section) => ({
+      section,
+      hasActive: section.items.some((it) => it.path === activePath),
+    })),
+    [space, activePath],
+  );
 
   return (
     <div className="h-full w-[224px] shrink-0 bg-sidebar border border-sidebar-border rounded-md flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2.5 flex flex-col gap-2.5">
-        {space.sections.map((section, i) => (
-          <Section key={section.label ?? `sec-${i}`} section={section} activePath={location.pathname} onNavigate={navigate} />
-        ))}
+      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2.5 flex flex-col gap-1.5">
+        {sections.map(({ section, hasActive }, i) =>
+          section.label ? (
+            <CollapsibleSection
+              key={section.label}
+              section={section}
+              activePath={activePath}
+              hasActive={hasActive}
+              onNavigate={navigate}
+            />
+          ) : (
+            <ItemList key={`sec-${i}`} section={section} activePath={activePath} onNavigate={navigate} />
+          ),
+        )}
       </div>
     </div>
   );
