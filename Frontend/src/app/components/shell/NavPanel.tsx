@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ChevronDown } from "lucide-react";
 import { ShellSpace, ShellSection } from "../../config/shellNav";
-import { NavItem } from "../../config/navigationConfig";
+import { NavItem, navItemPaths } from "../../config/navigationConfig";
 
 /**
  * The contextual navigation panel beside the rail - its own rounded card.
@@ -12,30 +12,70 @@ import { NavItem } from "../../config/navigationConfig";
  * groups (e.g. Home) are always shown.
  */
 
-function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean; onClick: () => void }) {
+function ItemButton({
+  item, active, depth = 0, trailing, onClick,
+}: {
+  item: NavItem; active: boolean; depth?: number; trailing?: React.ReactNode; onClick: () => void;
+}) {
   const Icon = item.icon;
   return (
     <button
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`group relative w-full flex items-center gap-2.5 rounded-md pl-2.5 pr-2 py-[7px] text-label transition-colors ${
+      style={{ paddingLeft: 10 + depth * 16 }}
+      className={`group relative w-full flex items-center gap-2.5 rounded-md pr-2 py-[7px] text-label transition-colors ${
         active
           ? "text-sidebar-primary font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r before:bg-sidebar-primary"
           : "text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
       }`}
     >
-      <Icon className={`w-3.5 h-3.5 ${active ? "text-sidebar-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground/80"}`} />
+      <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? "text-sidebar-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground/80"}`} />
       <span className="truncate">{item.label}</span>
+      {trailing}
     </button>
+  );
+}
+
+function ParentItem({ item, activePath, onNavigate }: { item: NavItem; activePath: string; onNavigate: (p: string) => void }) {
+  const childActive = (item.children ?? []).some((c) => c.path === activePath);
+  const selfActive = activePath === item.path;
+  const [override, setOverride] = useState<boolean | null>(null);
+  const open = override ?? (selfActive || childActive);
+  return (
+    <div className="flex flex-col">
+      <ItemButton
+        item={item}
+        active={selfActive}
+        onClick={() => onNavigate(item.path)}
+        trailing={
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={(e) => { e.stopPropagation(); setOverride(!open); }}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); setOverride(!open); } }}
+            className="ml-auto -mr-1 p-0.5 rounded text-sidebar-foreground/40 hover:text-sidebar-foreground/80"
+          >
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "" : "-rotate-90"}`} />
+          </span>
+        }
+      />
+      {open && (item.children ?? []).map((c) => (
+        <ItemButton key={c.id} item={c} depth={1} active={activePath === c.path} onClick={() => onNavigate(c.path)} />
+      ))}
+    </div>
   );
 }
 
 function ItemList({ section, activePath, onNavigate }: { section: ShellSection; activePath: string; onNavigate: (p: string) => void }) {
   return (
     <div className="flex flex-col gap-0.5">
-      {section.items.map((item) => (
-        <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
-      ))}
+      {section.items.map((item) =>
+        item.children && item.children.length > 0 ? (
+          <ParentItem key={item.id} item={item} activePath={activePath} onNavigate={onNavigate} />
+        ) : (
+          <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
+        ),
+      )}
     </div>
   );
 }
@@ -78,7 +118,7 @@ export default function NavPanel({ space }: { space: ShellSpace }) {
   const sections = useMemo(
     () => space.sections.map((section) => ({
       section,
-      hasActive: section.items.some((it) => it.path === activePath),
+      hasActive: section.items.some((it) => navItemPaths(it).includes(activePath)),
     })),
     [space, activePath],
   );

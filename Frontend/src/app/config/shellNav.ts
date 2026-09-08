@@ -86,7 +86,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       match: (p) =>
         startsWithAny(p, [
           "/admin-dashboard", "/export-dashboard", "/procurement-dashboard", "/pmg-dashboard",
-          "/pmg-projects", "/structural-dashboard", "/architecture-dashboard", "/mechanical-dashboard",
+          "/pmg-projects", "/pmg/", "/structural-dashboard", "/architecture-dashboard", "/mechanical-dashboard",
           "/electrical-dashboard", "/plumbing-dashboard", "/delivery-head-dashboard",
         ]),
       sections: [{ items: [...department, ...design] }],

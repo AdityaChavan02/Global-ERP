@@ -190,7 +190,7 @@ notification window pops up on the laptop screen."
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 9.1 | War Room: Overview delivery board, Delivery Plan (horizon selector), Weekly Scrum kanban | DONE + prod | - |
-| 9.2 | **PMG IA restructure** (FR-11.3.90) | TODO | Drop "Vendor Master Data" from the War Room tab strip; add "Master Deliverables" + "Vendor Master Data" as sidebar sub-items; PMG project search bar. |
+| 9.2 | **PMG IA restructure** (FR-11.3.90) | DONE (PR #121) | War Room tab strip already dropped Vendor Master Data + PMG project quick-search (`PmgProjectQuickSearch`) shipped in the #60 batch. PR #121 adds `NavItem.children` + nested `NavPanel` rendering, and "Master Deliverables" (`/pmg/master-deliverables`, real `GET /api/pmg/deliverables` register) + "Vendor Master Data" (`/pmg/vendor-master-data`, `MasterVendorsTable`) as sub-items under PMG Portal. |
 
 ---
 

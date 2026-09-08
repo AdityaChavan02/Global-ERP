@@ -9,6 +9,8 @@ import VendorAssetProfile from "./components/VendorAssetProfile";
 import ProcurementDashboard from "./components/VendorManagementDashboard";
 import PMGDashboard from "./components/PMGDashboard";
 import PmgProjectsView from "./components/pmg/PmgProjectsView";
+import PmgMasterDeliverables from "./components/pmg/PmgMasterDeliverables";
+import PmgVendorMasterData from "./components/pmg/PmgVendorMasterData";
 import VendorRegistrationPage from "./components/VendorRegistrationPage";
 import CandidatePortal from "./components/CandidatePortal";
 import ExportVendorRegistrationForm from "./components/ExportVendorRegistrationForm";
@@ -142,6 +144,8 @@ export const router = createBrowserRouter([
       { path: "/procurement-dashboard", Component: ProcurementDashboard },
       { path: "/pmg-dashboard", Component: PMGDashboard },
       { path: "/pmg-projects", Component: PmgProjectsView },
+      { path: "/pmg/master-deliverables", Component: PmgMasterDeliverables },
+      { path: "/pmg/vendor-master-data", Component: PmgVendorMasterData },
     ],
   },
 

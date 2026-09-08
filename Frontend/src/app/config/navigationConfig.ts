@@ -31,6 +31,8 @@ import {
   Inbox as InboxIcon,
   History,
   Fingerprint,
+  Layers,
+  Store,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -42,6 +44,9 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   visible: (user: CurrentUser | null) => boolean;
+  /** Nested sub-items, shown indented under this item in the nav panel and
+   *  expanded when the item or one of its children owns the route. */
+  children?: NavItem[];
 }
 
 export interface NavGroup {
@@ -68,7 +73,14 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
   { id: "admin-dashboard", label: "Admin Dashboard", path: "/admin-dashboard", icon: Building2, visible: (u) => departmentLabel(u?.department_id) === "Admin" },
   { id: "export-dashboard", label: "Export Dashboard", path: "/export-dashboard", icon: Ship, visible: (u) => departmentLabel(u?.department_id) === "Export" },
   { id: "procurement-dashboard", label: "Procurement Dashboard", path: "/procurement-dashboard", icon: ClipboardList, visible: (u) => departmentLabel(u?.department_id) === "Procurement" },
-  { id: "pmg-dashboard", label: "PMG Portal", path: "/pmg-dashboard", icon: HardHat, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
+  {
+    id: "pmg-dashboard", label: "PMG Portal", path: "/pmg-dashboard", icon: HardHat,
+    visible: (u) => departmentLabel(u?.department_id) === "PMG",
+    children: [
+      { id: "pmg-master-deliverables", label: "Master Deliverables", path: "/pmg/master-deliverables", icon: Layers, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
+      { id: "pmg-vendor-master", label: "Vendor Master Data", path: "/pmg/vendor-master-data", icon: Store, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
+    ],
+  },
   { id: "pmg-projects", label: "Projects", path: "/pmg-projects", icon: FolderKanban, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
   { id: "structural-dashboard", label: "Structural Dashboard", path: "/structural-dashboard", icon: Ruler, visible: (u) => departmentLabel(u?.department_id) === "Structural" },
   { id: "architecture-dashboard", label: "Architecture Dashboard", path: "/architecture-dashboard", icon: Building2, visible: (u) => departmentLabel(u?.department_id) === "Architecture" },
@@ -177,5 +189,16 @@ export const MY_HR_ITEMS: NavItem[] = [
 ];
 
 export function visibleItems(items: NavItem[], user: CurrentUser | null): NavItem[] {
-  return items.filter((item) => item.visible(user));
+  return items
+    .filter((item) => item.visible(user))
+    .map((item) =>
+      item.children
+        ? { ...item, children: item.children.filter((c) => c.visible(user)) }
+        : item,
+    );
+}
+
+/** Every path an item covers - its own plus its children's. */
+export function navItemPaths(item: NavItem): string[] {
+  return [item.path, ...(item.children ?? []).map((c) => c.path)];
 }
