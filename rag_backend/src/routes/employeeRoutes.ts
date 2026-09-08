@@ -16,6 +16,7 @@ import {
   createSalaryStructureForEmployee,
   getSalaryStructureForEmployee,
 } from "../controllers/salaryStructureController";
+import { importEmployees } from "../controllers/employeeImportController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import {
   requireAuth,
@@ -47,6 +48,7 @@ router.get("/onboarding/submission/:id", getOnboardingSubmissionById);
 
 // Employee Master is shared: Admin can read every row; HR manages it.
 router.post("/employee/approve", authMiddleware, requireAuth, requireHrDepartment, approveOnboarding);
+router.post("/employees/import", authMiddleware, requireAuth, requireHrDepartment, importEmployees);
 router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployees);
 router.get("/employees/stats", authMiddleware, requireAuth, requireHrDepartment, getEmployeeStats);
 router.get("/employees/export.csv", authMiddleware, requireAuth, requireHrDepartment, exportEmployeesCsv);
