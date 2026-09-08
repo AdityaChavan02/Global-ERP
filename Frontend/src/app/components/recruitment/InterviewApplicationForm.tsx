@@ -6,6 +6,8 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildInterviewSubmissionDoc } from "../../utils/exitFormDocs";
 import { publicRecruitmentFormApi } from "../../services/recruitmentApi";
 
 const MARITAL = ["Single", "Married", "Other"];
@@ -141,6 +143,23 @@ export default function InterviewApplicationForm() {
       subtitle={candidate ? `For the role of ${candidate.positionTitle}${candidate.department ? ` (${candidate.department})` : ""}` : undefined}
       state={state}
       errorMessage={errorMessage}
+      submittedExtra={
+        <DownloadPdfButton
+          filename={`interview-application-${(candidate?.name || f.fullName || "candidate").replace(/\s+/g, "-")}`}
+          label="Download a copy (PDF)"
+          variant="outline"
+          html={() => buildInterviewSubmissionDoc({
+            formType: "interview_application",
+            formData: {
+              ...f,
+              educationRows: educationRows.filter((r) => Object.values(r).some((v) => v?.trim())),
+              employmentRows: employmentRows.filter((r) => Object.values(r).some((v) => v?.trim())),
+            },
+            candidate: candidate ?? undefined,
+            submittedAt: new Date().toISOString(),
+          })}
+        />
+      }
     >
       <form onSubmit={submit} className="space-y-5">
         {errorMessage && state === "ready" && (

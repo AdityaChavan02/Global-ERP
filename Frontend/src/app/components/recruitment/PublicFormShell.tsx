@@ -5,13 +5,15 @@ import { useForceLightTheme } from "../../../theme/useForceLightTheme";
 type State = "loading" | "ready" | "submitted" | "error";
 
 export default function PublicFormShell({
-  title, subtitle, state, errorMessage, children,
+  title, subtitle, state, errorMessage, children, submittedExtra,
 }: {
   title: string;
   subtitle?: string;
   state: State;
   errorMessage?: string | null;
   children: ReactNode;
+  /** rendered under the "Thank you" confirmation, e.g. a "download a copy" button */
+  submittedExtra?: ReactNode;
 }) {
   useForceLightTheme();
   return (
@@ -39,6 +41,7 @@ export default function PublicFormShell({
               <CheckCircle2 className="w-8 h-8 mx-auto text-good mb-3" />
               <p className="text-section text-foreground">Thank you</p>
               <p className="text-caption text-muted-foreground mt-1">Your response has been recorded. You can close this page.</p>
+              {submittedExtra && <div className="mt-5 flex justify-center">{submittedExtra}</div>}
             </div>
           ) : (
             <>

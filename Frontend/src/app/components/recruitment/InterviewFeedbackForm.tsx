@@ -5,6 +5,8 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import DownloadPdfButton from "../ui/download-pdf-button";
+import { buildInterviewSubmissionDoc } from "../../utils/exitFormDocs";
 import { publicRecruitmentFormApi } from "../../services/recruitmentApi";
 
 const CRITERIA = [
@@ -76,6 +78,20 @@ export default function InterviewFeedbackForm() {
       subtitle={meta ? `${meta.candidateName} · ${meta.position}${meta.roundNumber ? ` · Round ${meta.roundNumber}` : ""}` : undefined}
       state={state}
       errorMessage={errorMessage}
+      submittedExtra={
+        <DownloadPdfButton
+          filename={`interview-feedback-${(meta?.candidateName ?? "candidate").replace(/\s+/g, "-")}`}
+          label="Download a copy (PDF)"
+          variant="outline"
+          html={() => buildInterviewSubmissionDoc({
+            formType: "interview_feedback",
+            formData: { ...f, ratings },
+            candidate: meta ? { name: meta.candidateName, positionTitle: meta.position } : undefined,
+            roundNumber: meta?.roundNumber ?? undefined,
+            submittedAt: new Date().toISOString(),
+          })}
+        />
+      }
     >
       <form onSubmit={submit} className="space-y-5">
         {errorMessage && state === "ready" && (
