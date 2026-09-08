@@ -156,23 +156,28 @@
   /* Dark surfaces take a barely-there top highlight, not the light-mode 0.6. */
   --edge-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
 
-  /* Primary-action lift: the accent glow in dark, an indigo shadow in light. */
-  --shadow-action:       var(--glow-sm);
-  --shadow-action-hover: var(--glow-md);
+  /* Matte dark: the accent hue is a muted steel blue (#5b81b3), and it is
+     used sparingly - a small lift on the primary action, the focus ring,
+     and genuine active state. Cards and surfaces separate by depth + a
+     neutral hairline, not a blue halo. */
+  --glow-accent: 91 129 179;
+
+  /* Primary-action lift: a small, soft blue cast - kept, it is state. */
+  --shadow-action:       0 0 10px -2px rgb(var(--glow-accent) / 0.28), 0 2px 6px rgb(0 0 10 / 0.4);
+  --shadow-action-hover: 0 0 16px -3px rgb(var(--glow-accent) / 0.34), 0 3px 8px rgb(0 0 10 / 0.45);
 
   --shadow-glass:
     0 1px 2px rgb(10 12 30 / 0.06),
     0 8px 24px -16px rgb(10 12 30 / 0.12),
     inset 0 1px 0 rgb(255 255 255 / 0.04),
-    0 0 0 1px rgb(var(--glow-accent) / 0.06);
+    0 0 0 1px rgb(255 255 255 / 0.04);
   --shadow-flat: 0 1px 2px rgb(0 0 10 / 0.3);
-  --shadow-raised: 0 1px 2px rgb(0 0 10 / 0.4), 0 10px 26px -14px rgb(10 12 40 / 0.55), 0 0 0 1px rgb(var(--glow-accent) / 0.1);
-  /* raised + a whisper of glow: the <Card> / interactive-tile hover state */
+  --shadow-raised: 0 1px 2px rgb(0 0 10 / 0.4), 0 10px 26px -14px rgb(10 12 40 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+  /* raised, no halo - just elevation and a neutral hairline. */
   --shadow-lift:
-    0 0 22px -8px rgb(var(--glow-accent) / 0.18),
     0 1px 2px rgb(0 0 10 / 0.4),
-    0 12px 30px -14px rgb(10 12 40 / 0.6),
-    0 0 0 1px rgb(var(--glow-accent) / 0.13);
+    0 14px 34px -14px rgb(10 12 40 / 0.62),
+    0 0 0 1px rgb(255 255 255 / 0.05);
   --shadow-overlay: 0 2px 10px rgb(0 0 10 / 0.5), 0 24px 48px -20px rgb(5 8 30 / 0.65);
   --shadow-inset: inset 0 6px 14px -10px rgb(0 0 10 / 0.5), inset 0 1px 0 0 rgb(255 255 255 / 0.03);
   --shadow-drawer-left: -14px 0 36px -22px rgb(0 0 10 / 0.6), -1px 0 0 0 var(--border);
@@ -240,27 +245,22 @@ html:not(.dark) [data-shell-navbar]::after {
 
 /* --- DARK MODE ----------------------------------------------------------- */
 
-/* --- Blue page titles: h1 headings in dark mode become the brand blue --- */
+/* Dark headings are near-white, not blue - blue is reserved for state. */
 .dark .text-page-title {
-  color: var(--primary);
+  color: #eef1f6;
 }
-
-/* --- Section headings: a brighter blue-white so card titles pop --- */
 .dark .text-section {
-  color: #eef2ff;
+  color: #eef1f6;
 }
 
-/* --- Overline labels (TASK PIPELINE, EFFICIENCY RATE, etc.): a light
-   periwinkle blue. The old rgba(59,130,246,0.7) sat at ~3.2:1 on the card
-   surface - below AA for 10px uppercase text. --chart-1 in dark = #7c8cff
-   clears ~6.5:1. --- */
+/* Overline labels: a calm grey, ~5.5:1 on the dark card surface. */
 .dark .text-overline {
-  color: var(--chart-1);
+  color: #9aa0b0;
 }
 
-/* --- Metric values: faint luminous glow behind numbers --- */
+/* Metric values: plain bright text, no glow behind the number. */
 .dark .text-metric {
-  text-shadow: 0 0 10px rgb(var(--glow-accent) / 0.18);
+  color: #f2f4f8;
 }
 
 /* --- Reusable glow utility: soft blue halo for any element --- */
@@ -271,31 +271,14 @@ html:not(.dark) [data-shell-navbar]::after {
   box-shadow: var(--glow-md);
 }
 
-/* --- Navbar bottom accent: a gradient blue line under the top bar --- */
+/* --- Navbar: a plain hairline, no glowing blue line. --- */
 .dark [data-shell-navbar]::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgb(var(--glow-accent) / 0.30) 30%,
-    rgb(var(--glow-accent) / 0.40) 50%,
-    rgb(var(--glow-accent) / 0.30) 70%,
-    transparent 100%);
-  pointer-events: none;
+  content: none;
 }
 
-/* --- Sidebar active indicator glow: the left-edge bar emits light --- */
-.dark [data-active="true"]::before {
-  filter: drop-shadow(0 0 3px rgb(var(--glow-accent) / 0.5));
-}
-
-/* --- Copilot button active glow --- */
+/* --- Copilot button active state: a soft, small cast (state feedback). --- */
 .dark [data-copilot-active="true"] {
-  box-shadow: var(--glow-md);
+  box-shadow: 0 0 12px -3px rgb(var(--glow-accent) / 0.30);
 }
 
 /* --- Expose to Tailwind v4 as utilities (rounded-*, shadow-*, colours, etc.).
