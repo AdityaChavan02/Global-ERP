@@ -1,0 +1,500 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw, Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX } from "lucide-react";
+import PageContainer from "../shell/PageContainer";
+import { Card, CardContent } from "../ui/card";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Combobox } from "../ui/combobox";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { notify } from "../ui/notify";
+import {
+  biometricApi,
+  BiometricDevice,
+  BiometricDeviceUser,
+  BiometricEnrollment,
+  DeviceUserStatus,
+  UnenrolledEmployee,
+  UnmappedPunchGroup,
+} from "../../services/biometricApi";
+
+function fmtWhen(iso: string | null): string {
+  if (!iso) return "never";
+  const d = new Date(iso);
+  const mins = Math.round((Date.now() - d.getTime()) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
+  return d.toLocaleDateString();
+}
+
+const USER_STATUS_META: Record<DeviceUserStatus, { label: string; variant: "success" | "warning" | "destructive" | "secondary" }> = {
+  matched: { label: "Matched", variant: "success" },
+  "matched-inactive": { label: "Employee exited", variant: "warning" },
+  "device-admin": { label: "Device admin", variant: "secondary" },
+  unmatched: { label: "No employee", variant: "destructive" },
+};
+
+export default function BiometricDevicesHrms() {
+  const [devices, setDevices] = useState<BiometricDevice[] | null>(null);
+  const [users, setUsers] = useState<BiometricDeviceUser[] | null>(null);
+  const [enrollments, setEnrollments] = useState<BiometricEnrollment[] | null>(null);
+  const [unmapped, setUnmapped] = useState<UnmappedPunchGroup[] | null>(null);
+  const [unenrolled, setUnenrolled] = useState<UnenrolledEmployee[] | null>(null);
+
+  const [addDevice, setAddDevice] = useState(false);
+  const [mapTarget, setMapTarget] = useState<{ code: string; deviceSerial: string; deviceName?: string | null } | null>(null);
+  const [reconciling, setReconciling] = useState(false);
+  const [busyDevice, setBusyDevice] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    biometricApi.listDevices().then((r) => setDevices(r.success ? r.data ?? [] : [])).catch(() => setDevices([]));
+    biometricApi.listDeviceUsers().then((r) => setUsers(r.success ? r.data ?? [] : [])).catch(() => setUsers([]));
+    biometricApi.listEnrollments().then((r) => setEnrollments(r.success ? r.data ?? [] : [])).catch(() => setEnrollments([]));
+    biometricApi.listUnmapped().then((r) => setUnmapped(r.success ? r.data ?? [] : [])).catch(() => setUnmapped([]));
+    biometricApi.listUnenrolledEmployees().then((r) => setUnenrolled(r.success ? r.data ?? [] : [])).catch(() => setUnenrolled([]));
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  // Employee options for the remap / enroll pickers: the unenrolled list plus
+  // any employee already linked to a device user. Free text is allowed so HR
+  // can type an EMPNO that is in neither list.
+  const employeeOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    (unenrolled ?? []).forEach((e) => map.set(e.EMPNO, `${e.EMPNO} - ${e.name}${e.department ? ` (${e.department})` : ""}`));
+    (users ?? []).forEach((u) => { if (u.mappedEmpno && !map.has(u.mappedEmpno)) map.set(u.mappedEmpno, `${u.mappedEmpno}${u.employeeName ? ` - ${u.employeeName}` : ""}`); });
+    return [...map.entries()].map(([value, label]) => ({ value, label }));
+  }, [unenrolled, users]);
+
+  const runReconcile = async () => {
+    setReconciling(true);
+    try {
+      const r = await biometricApi.reconcile();
+      if (r.success) {
+        notify.success(`Reconcile done: ${r.data?.reResolved ?? 0} punches resolved, ${r.data?.foldedDays ?? 0} days re-folded.`);
+        load();
+      } else notify.error(r.message || "Reconcile failed.");
+    } catch { notify.error("Could not reach the server."); } finally { setReconciling(false); }
+  };
+
+  const repull = async (d: BiometricDevice) => {
+    setBusyDevice(d.id);
+    try {
+      const r = await biometricApi.repullRoster(d.id);
+      if (r.success) notify.success(r.message || "Roster re-pull queued.");
+      else notify.error(r.message || "Could not queue the re-pull.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusyDevice(null); }
+  };
+
+  const toggleActive = async (d: BiometricDevice) => {
+    setBusyDevice(d.id);
+    try {
+      const r = await biometricApi.updateDevice(d.id, { isActive: !d.isActive });
+      if (r.success) { notify.success(`${d.name} ${d.isActive ? "deactivated" : "activated"}.`); load(); }
+      else notify.error(r.message || "Could not update the device.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusyDevice(null); }
+  };
+
+  const removeEnrollment = async (e: BiometricEnrollment) => {
+    try {
+      const r = await biometricApi.deleteEnrollment(e.id);
+      if (r.success) { notify.success("Override removed."); load(); }
+      else notify.error(r.message || "Could not remove the override.");
+    } catch { notify.error("Could not reach the server."); }
+  };
+
+  const unmappedTotal = (unmapped ?? []).reduce((s, g) => s + g.count, 0);
+
+  return (
+    <PageContainer title="Biometric Devices">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <p className="text-caption text-muted-foreground max-w-2xl">
+          The office eSSL device pushes punches over ADMS. This screen manages the device registry,
+          the enroll-number to employee map, and anything the device recorded that did not resolve to
+          an employee.
+        </p>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-3.5 h-3.5" /> Refresh</Button>
+          <Button size="sm" onClick={runReconcile} disabled={reconciling}>
+            <RotateCw className="w-3.5 h-3.5" /> {reconciling ? "Reconciling." : "Reconcile now"}
+          </Button>
+        </div>
+      </div>
+
+      <Tabs defaultValue="devices" className="w-full">
+        <TabsList>
+          <TabsTrigger value="devices">Devices {devices ? `(${devices.length})` : ""}</TabsTrigger>
+          <TabsTrigger value="users">Device users {users ? `(${users.length})` : ""}</TabsTrigger>
+          <TabsTrigger value="unmapped">Unmapped punches {unmappedTotal ? `(${unmappedTotal})` : ""}</TabsTrigger>
+          <TabsTrigger value="unenrolled">Unenrolled staff {unenrolled ? `(${unenrolled.length})` : ""}</TabsTrigger>
+        </TabsList>
+
+        {/* ── Devices ─────────────────────────────────────────────── */}
+        <TabsContent value="devices" className="mt-4">
+          <Card className="border-border">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-overline text-muted-foreground">Registered devices</div>
+                <Button size="sm" variant="outline" onClick={() => setAddDevice(true)}><Plus className="w-3.5 h-3.5" /> Add device</Button>
+              </div>
+              <div className="overflow-x-auto min-w-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Serial</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead>Last seen</TableHead>
+                      <TableHead>Clock skew</TableHead>
+                      <TableHead>State</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {devices === null && (
+                      <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                    )}
+                    {devices?.length === 0 && (
+                      <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No devices registered. Add the office eSSL device by its serial number.</TableCell></TableRow>
+                    )}
+                    {devices?.map((d) => {
+                      const skew = d.clockSkewSeconds;
+                      const skewBad = skew != null && Math.abs(skew) > 300;
+                      return (
+                        <TableRow key={d.id} className="hover:bg-muted">
+                          <TableCell className="font-medium text-foreground">{d.name}</TableCell>
+                          <TableCell className="font-mono text-caption text-muted-foreground">{d.serialNumber}</TableCell>
+                          <TableCell className="text-muted-foreground">{d.location || "-"}</TableCell>
+                          <TableCell className="text-muted-foreground">{fmtWhen(d.lastSeenAt)}</TableCell>
+                          <TableCell className={skewBad ? "text-destructive" : "text-muted-foreground"}>
+                            {skew == null ? "-" : `${skew > 0 ? "+" : ""}${skew}s`}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={d.isActive ? "success" : "secondary"}>{d.isActive ? "Active" : "Inactive"}</Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => repull(d)}>
+                                <RotateCw className="w-3 h-3" /> Re-pull roster
+                              </Button>
+                              <Button size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => toggleActive(d)}>
+                                {d.isActive ? "Deactivate" : "Activate"}
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+
+          {enrollments && enrollments.filter((e) => e.isActive).length > 0 && (
+            <Card className="border-border mt-4">
+              <CardContent className="pt-6">
+                <div className="text-overline text-muted-foreground mb-3 flex items-center gap-1.5"><Link2 className="w-3.5 h-3.5" /> Manual enroll-number overrides</div>
+                <p className="text-caption text-muted-foreground mb-3">
+                  Normally the device enroll id is the EMPNO and no override is needed. These point a specific
+                  device code at an employee (mistyped code, or a code reused for a new joiner).
+                </p>
+                <div className="overflow-x-auto min-w-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Device code</TableHead>
+                        <TableHead>Device</TableHead>
+                        <TableHead>Employee</TableHead>
+                        <TableHead></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {enrollments.filter((e) => e.isActive).map((e) => (
+                        <TableRow key={e.id} className="hover:bg-muted">
+                          <TableCell className="font-mono text-caption">{e.deviceUserId}</TableCell>
+                          <TableCell className="text-muted-foreground">{e.deviceSerial || "all devices"}</TableCell>
+                          <TableCell className="text-foreground">
+                            {e.employee ? `${e.employee.EMPNO} - ${e.employee.name}` : e.employeeId}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button size="xs" variant="ghost" onClick={() => removeEnrollment(e)}>
+                              <Trash2 className="w-3 h-3 text-destructive" /> Remove
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* ── Device users ───────────────────────────────────────── */}
+        <TabsContent value="users" className="mt-4">
+          <Card className="border-border">
+            <CardContent className="pt-6">
+              <div className="text-overline text-muted-foreground mb-3 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Users enrolled on a device</div>
+              <div className="overflow-x-auto min-w-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Device code</TableHead>
+                      <TableHead>Name on device</TableHead>
+                      <TableHead>Resolves to</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Last seen</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {users === null && (
+                      <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                    )}
+                    {users?.length === 0 && (
+                      <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No device roster captured yet. Use "Re-pull roster" on the device.</TableCell></TableRow>
+                    )}
+                    {users?.map((u) => {
+                      const meta = USER_STATUS_META[u.status];
+                      return (
+                        <TableRow key={`${u.deviceSerial}|${u.deviceUserId}`} className="hover:bg-muted">
+                          <TableCell className="font-mono text-caption">{u.deviceUserId}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {u.deviceName || "-"}
+                            {u.nameMismatch && (
+                              <span title="The device name differs from the employee record" className="ml-1.5 text-warn">
+                                <AlertTriangle className="w-3 h-3 inline" />
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-foreground">
+                            {u.mappedEmpno ? `${u.mappedEmpno}${u.employeeName ? ` - ${u.employeeName}` : ""}` : "-"}
+                          </TableCell>
+                          <TableCell><Badge variant={meta.variant}>{meta.label}</Badge></TableCell>
+                          <TableCell className="text-muted-foreground">{fmtWhen(u.lastSeenAt)}</TableCell>
+                          <TableCell className="text-right">
+                            {(u.status === "unmatched" || u.status === "matched-inactive") && (
+                              <Button size="xs" variant="outline" onClick={() => setMapTarget({ code: u.deviceUserId, deviceSerial: u.deviceSerial, deviceName: u.deviceName })}>
+                                <Link2 className="w-3 h-3" /> Map to employee
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Unmapped punches ───────────────────────────────────── */}
+        <TabsContent value="unmapped" className="mt-4">
+          <Card className="border-border">
+            <CardContent className="pt-6">
+              <div className="text-overline text-muted-foreground mb-3">Punches with no employee</div>
+              <p className="text-caption text-muted-foreground mb-3">
+                The device recorded these but the code did not resolve to an employee. Map the code, then the
+                punches fold into attendance automatically (a reconcile runs on save).
+              </p>
+              <div className="overflow-x-auto min-w-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Device code</TableHead>
+                      <TableHead>Device</TableHead>
+                      <TableHead>Punches</TableHead>
+                      <TableHead>First</TableHead>
+                      <TableHead>Last</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {unmapped === null && (
+                      <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                    )}
+                    {unmapped?.length === 0 && (
+                      <TableRow><TableCell colSpan={6} className="text-center text-good py-8">Nothing unmapped. Every recorded punch resolved to an employee.</TableCell></TableRow>
+                    )}
+                    {unmapped?.map((g) => (
+                      <TableRow key={`${g.deviceSerial}|${g.deviceUserId}`} className="hover:bg-muted">
+                        <TableCell className="font-mono text-caption">{g.deviceUserId}</TableCell>
+                        <TableCell className="text-muted-foreground">{g.deviceSerial || "-"}</TableCell>
+                        <TableCell className="tabular text-foreground">{g.count}</TableCell>
+                        <TableCell className="text-muted-foreground">{new Date(g.firstAt).toLocaleString()}</TableCell>
+                        <TableCell className="text-muted-foreground">{new Date(g.lastAt).toLocaleString()}</TableCell>
+                        <TableCell className="text-right">
+                          <Button size="xs" variant="outline" onClick={() => setMapTarget({ code: g.deviceUserId, deviceSerial: g.deviceSerial })}>
+                            <Link2 className="w-3 h-3" /> Map to employee
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Unenrolled staff ───────────────────────────────────── */}
+        <TabsContent value="unenrolled" className="mt-4">
+          <Card className="border-border">
+            <CardContent className="pt-6">
+              <div className="text-overline text-muted-foreground mb-3 flex items-center gap-1.5"><UserX className="w-3.5 h-3.5" /> Active staff not on any device</div>
+              <p className="text-caption text-muted-foreground mb-3">
+                The device cannot record attendance for these employees. Enrol them on the device under their
+                exact EMPNO.
+              </p>
+              <div className="overflow-x-auto min-w-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>EMPNO</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Department</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {unenrolled === null && (
+                      <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                    )}
+                    {unenrolled?.length === 0 && (
+                      <TableRow><TableCell colSpan={3} className="text-center text-good py-8">Everyone active is enrolled on a device.</TableCell></TableRow>
+                    )}
+                    {unenrolled?.map((e) => (
+                      <TableRow key={e.EMPNO} className="hover:bg-muted">
+                        <TableCell className="font-mono text-caption">{e.EMPNO}</TableCell>
+                        <TableCell className="text-foreground">{e.name}</TableCell>
+                        <TableCell className="text-muted-foreground">{e.department || "-"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {addDevice && <AddDeviceDialog onClose={() => setAddDevice(false)} onSaved={() => { setAddDevice(false); load(); }} />}
+      {mapTarget && (
+        <MapCodeDialog
+          target={mapTarget}
+          employeeOptions={employeeOptions}
+          onClose={() => setMapTarget(null)}
+          onSaved={() => { setMapTarget(null); load(); }}
+        />
+      )}
+    </PageContainer>
+  );
+}
+
+function AddDeviceDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const [serialNumber, setSerial] = useState("");
+  const [name, setName] = useState("");
+  const [location, setLocation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!serialNumber.trim() || !name.trim()) { notify.error("Serial number and name are required."); return; }
+    setBusy(true);
+    try {
+      const r = await biometricApi.saveDevice({ serialNumber: serialNumber.trim(), name: name.trim(), location: location.trim() || null });
+      if (r.success) { notify.success("Device saved."); onSaved(); }
+      else notify.error(r.message || "Could not save the device.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md" centered>
+        <DialogHeader><DialogTitle>Add a biometric device</DialogTitle></DialogHeader>
+        <div className="space-y-3 mt-2">
+          <div className="space-y-1">
+            <Label className="text-caption">Serial number</Label>
+            <Input value={serialNumber} onChange={(e) => setSerial(e.target.value)} placeholder="e.g. NYU7260400654" autoFocus />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-caption">Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Reception eSSL" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-caption">Location (optional)</Label>
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Head office" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={save} disabled={busy}>{busy ? "Saving." : "Save device"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MapCodeDialog({
+  target, employeeOptions, onClose, onSaved,
+}: {
+  target: { code: string; deviceSerial: string; deviceName?: string | null };
+  employeeOptions: { value: string; label: string }[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [empno, setEmpno] = useState("");
+  const [allDevices, setAllDevices] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!empno.trim()) { notify.error("Pick an employee."); return; }
+    setBusy(true);
+    try {
+      const r = await biometricApi.remap({
+        fromCode: target.code,
+        toEmpno: empno.trim(),
+        deviceSerial: allDevices ? "" : target.deviceSerial,
+      });
+      if (r.success) {
+        const rec = r.reconcile;
+        notify.success(`Mapped ${target.code} to ${empno.trim()}.${rec ? ` ${rec.reResolved} punches resolved.` : ""}`);
+        onSaved();
+      } else notify.error(r.message || "Could not map the code.");
+    } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md" centered>
+        <DialogHeader><DialogTitle>Map device code {target.code}</DialogTitle></DialogHeader>
+        <p className="text-caption text-muted-foreground">
+          Points this device code at an employee via an enrollment override.
+          {target.deviceName ? ` The device shows this user as "${target.deviceName}".` : ""} A reconcile runs
+          on save, so any stored punches for this code fold into attendance.
+        </p>
+        <div className="space-y-3 mt-3">
+          <div className="space-y-1">
+            <Label className="text-caption">Employee</Label>
+            <Combobox
+              value={empno}
+              onChange={setEmpno}
+              options={employeeOptions}
+              allowCreate
+              placeholder="Search by EMPNO or name"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-caption text-foreground">
+            <input type="checkbox" checked={allDevices} onChange={(e) => setAllDevices(e.target.checked)} />
+            Apply to every device (not just {target.deviceSerial || "this one"})
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={save} disabled={busy}>{busy ? "Saving." : "Map code"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

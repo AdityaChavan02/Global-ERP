@@ -30,6 +30,7 @@ import {
   ListTodo,
   Inbox as InboxIcon,
   History,
+  Fingerprint,
   type LucideIcon,
 } from "lucide-react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -136,6 +137,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: DollarSign, visible: isHr },
       { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: CalendarDays, visible: isHr },
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: Clock, visible: isHr },
+      { id: "hr-biometric", label: "Biometric Devices", path: "/hrms/attendance/biometric", icon: Fingerprint, visible: isHr },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: FileText, visible: isHr },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: MessageSquareWarning, visible: isHr },
       { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: ShieldCheck, visible: isHr },
