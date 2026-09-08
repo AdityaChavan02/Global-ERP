@@ -7,9 +7,11 @@ import { parseAttlogBody, ingestPunches } from "../services/biometricAttendance.
  * eSSL / ZKTeco ADMS ("push SDK") receiver.
  *
  * Mounted at the domain ROOT (not /api) because the device firmware uses
- * fixed paths: /iclock/cdata, /iclock/getrequest, /iclock/devicecmd. The
- * device authenticates only by its serial number (SN query param); we
- * check that against hr_biometric_devices and, optionally, a shared key
+ * fixed paths: /iclock/cdata, /iclock/getrequest, /iclock/devicecmd. Some
+ * firmware (older eSSL / ZKTeco builds) suffixes every path with ".aspx"
+ * (/iclock/cdata.aspx etc.), so every route matches both forms. The device
+ * authenticates only by its serial number (SN query param); we check that
+ * against hr_biometric_devices and, optionally, a shared key
  * (ESSL_ADMS_KEY -> ?pushcommkey=).
  *
  * All responses are text/plain. The device retries a push until it gets a
@@ -18,6 +20,9 @@ import { parseAttlogBody, ingestPunches } from "../services/biometricAttendance.
  * once the row is safely stored.
  */
 const router = Router();
+
+// Match both the bare path and the ".aspx"-suffixed form some firmware uses.
+const p = (path: string) => [path, `${path}.aspx`];
 
 // The device sends text/plain (often with no charset); parse any body as text.
 router.use(express.text({ type: () => true, limit: "5mb" }));
@@ -71,7 +76,7 @@ async function resolveDevice(serial: string) {
  * registry; the important lines are Stamp resets and the transfer flags
  * that switch real-time attendance push on.
  */
-router.get("/iclock/cdata", async (req: Request, res: Response) => {
+router.get(p("/iclock/cdata"), async (req: Request, res: Response) => {
     const serial = getSerial(req);
     if (!keyOk(req)) return ok(res); // never 401 - just don't configure it
     await resolveDevice(serial);
@@ -96,7 +101,7 @@ router.get("/iclock/cdata", async (req: Request, res: Response) => {
  * POST /iclock/cdata?table=ATTLOG - the actual punch batch. Other tables
  * (OPERLOG, ATTPHOTO) are acknowledged and ignored.
  */
-router.post("/iclock/cdata", async (req: Request, res: Response) => {
+router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
     const serial = getSerial(req);
     const table = (req.query.table ?? "").toString().toUpperCase();
     if (!keyOk(req)) return ok(res);
@@ -128,18 +133,18 @@ router.post("/iclock/cdata", async (req: Request, res: Response) => {
 
 /** GET /iclock/getrequest - device polls for server-issued commands. We
  * issue none, so always OK. */
-router.get("/iclock/getrequest", (req: Request, res: Response) => {
+router.get(p("/iclock/getrequest"), (req: Request, res: Response) => {
     if (!keyOk(req)) return ok(res);
     return ok(res);
 });
 
 /** POST /iclock/devicecmd - command execution results. Acknowledge. */
-router.post("/iclock/devicecmd", (req: Request, res: Response) => {
+router.post(p("/iclock/devicecmd"), (req: Request, res: Response) => {
     return ok(res);
 });
 
 /** Some firmwares probe these. */
-router.get("/iclock/ping", (_req: Request, res: Response) => ok(res));
-router.get("/iclock/fdata", (_req: Request, res: Response) => ok(res));
+router.get(p("/iclock/ping"), (_req: Request, res: Response) => ok(res));
+router.get(p("/iclock/fdata"), (_req: Request, res: Response) => ok(res));
 
 export default router;
