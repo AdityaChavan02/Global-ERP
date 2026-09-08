@@ -40,6 +40,16 @@
   --sidebar-accent-foreground: #0f1521;
   --sidebar-border: #e4e6ea;
   --sidebar-ring: #6366a8;
+  /* The far-left icon rail. Always dark, in both themes - it is the app's
+     "chrome" edge, like the ClickUp / Linear rail, and reads as one fixed
+     anchor no matter the page theme. */
+  --rail: #14151a;
+  --rail-foreground: #b7b9c4;
+  --rail-muted: #7a7d8c;
+  --rail-active: #24262f;
+  --rail-active-foreground: #ffffff;
+  --rail-border: #26272f;
+  --rail-accent: #6366f1;
   /* Table column-header row - a soft tint, not a hard grey band */
   --table-header: #f4f5f7;
 }
@@ -74,6 +84,15 @@
   --sidebar-accent-foreground: #ececec;
   --sidebar-border: #2e3040;
   --sidebar-ring: #3b82f6;
+  /* Rail: nudged a touch lighter than the light-theme value so it separates
+     from a dark page ground, but still clearly the darkest surface. */
+  --rail: #101116;
+  --rail-foreground: #b7b9c4;
+  --rail-muted: #74778a;
+  --rail-active: #262832;
+  --rail-active-foreground: #ffffff;
+  --rail-border: #24252f;
+  --rail-accent: #6366f1;
   --table-header: #24252d;
 }
 
@@ -127,6 +146,13 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-active: var(--rail-active);
+  --color-rail-active-foreground: var(--rail-active-foreground);
+  --color-rail-border: var(--rail-border);
+  --color-rail-accent: var(--rail-accent);
   --color-table-header: var(--table-header);
 }
 

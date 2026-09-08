@@ -9,20 +9,23 @@ import {
   DropdownMenuSeparator,
 } from "../ui/dropdown-menu";
 import { getCurrentUser, getUserInitials, logout } from "../../utils/auth";
+import type { ReactNode } from "react";
 
-export default function UserMenu() {
+export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
   const navigate = useNavigate();
   const user = getCurrentUser();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          className="w-9 h-9 rounded-full flex items-center justify-center text-label text-primary-foreground bg-primary hover:opacity-90 transition-opacity"
-          aria-label="Account menu"
-        >
-          {getUserInitials(user?.name)}
-        </button>
+        {trigger ?? (
+          <button
+            className="w-9 h-9 rounded-full flex items-center justify-center text-label text-primary-foreground bg-primary hover:opacity-90 transition-opacity"
+            aria-label="Account menu"
+          >
+            {getUserInitials(user?.name)}
+          </button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>
