@@ -8,11 +8,10 @@ import { shellSpaces, spaceForPath, ShellSpace } from "../../config/shellNav";
 const PANEL_KEY = "globalerp.shell.panelOpen";
 
 /**
- * The left shell: a permanent dark icon rail plus one contextual panel that
- * swaps with the active "space" and collapses away for a full-width main
- * area (ClickUp / Linear shape). The active space always follows the route;
- * clicking a rail space opens its first view (and re-clicking the active one
- * collapses the panel).
+ * The left shell: the dark icon rail plus one contextual panel that swaps
+ * with the active "space". The active space follows the route; clicking a
+ * rail space opens its first view, and clicking the already-active space
+ * collapses / reopens its panel (there is no separate toggle button).
  */
 export default function LeftSidebar() {
   const location = useLocation();
@@ -46,13 +45,7 @@ export default function LeftSidebar() {
 
   return (
     <div className="h-full flex shrink-0">
-      <RailNav
-        spaces={spaces}
-        activeId={activeSpace.id}
-        onPick={pick}
-        panelOpen={panelOpen}
-        onTogglePanel={() => setPanelOpen((v) => !v)}
-      />
+      <RailNav spaces={spaces} activeId={activeSpace.id} onPick={pick} />
       <div className={`h-full overflow-hidden transition-[width] duration-200 ease-out ${panelOpen ? "w-[224px]" : "w-0"}`}>
         <NavPanel space={activeSpace} />
       </div>
