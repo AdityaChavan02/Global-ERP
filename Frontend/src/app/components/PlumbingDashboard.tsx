@@ -1,4 +1,3 @@
-import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useMemo, useEffect } from "react";
 import {
   Droplets,
@@ -52,12 +51,6 @@ interface PMGProject {
   leadPheFf?: string;
 }
 
-const defaultPmgProjects: PMGProject[] = [
-  { srNo: 1, projectId: "1002", projectName: "CEAT Nagpur", architecture: 51, structural: 164, mechanical: 141, electrical: 74, pheFf: 15, totalDrawings: 445 },
-  { srNo: 2, projectId: "1007", projectName: "M&M Nagpur", architecture: 27, structural: 39, mechanical: 30, electrical: 75, pheFf: 20, totalDrawings: 191 },
-  { srNo: 3, projectId: "1006", projectName: "M&M Chakan", architecture: 16, structural: 28, mechanical: 7, electrical: 35, pheFf: 16, totalDrawings: 102 },
-  { srNo: 4, projectId: "1008", projectName: "Prologis KV", architecture: 22, structural: 45, mechanical: 18, electrical: 30, pheFf: 12, totalDrawings: 127 },
-];
 
 function StatCard({ icon, label, value, sub, color }: { icon: React.ReactNode; label: string; value: string | number; sub: string; color: string }) {
   return (
@@ -196,24 +189,9 @@ export default function PlumbingDashboard() {
   const [activeTab, setActiveTab] = useState<'overview' | 'deliverables' | 'scrum' | 'inspections' | 'materials'>('overview');
 
   // PMG Projects Dynamic State
-  const [pmgProjects, setPmgProjects] = useState<PMGProject[]>(() => {
-    try {
-      const saved = localStorage.getItem("pmg_projects_v3");
-      return saved ? JSON.parse(saved) : defaultPmgProjects;
-    } catch {
-      return defaultPmgProjects;
-    }
-  });
+  const [pmgProjects, setPmgProjects] = useState<PMGProject[]>([]);
+  // Real projects come from GET /api/pmg/projects on mount (below).
 
-  const [editCounts, setEditCounts] = useState<Record<string, number>>({});
-
-  useEffect(() => {
-    const initialMap: Record<string, number> = {};
-    pmgProjects.forEach((p) => {
-      initialMap[p.projectId] = p.pheFf;
-    });
-    setEditCounts(initialMap);
-  }, [pmgProjects]);
 
   const realProjects = useMemo(() => {
     return pmgProjects.map((p) => {
@@ -247,18 +225,6 @@ export default function PlumbingDashboard() {
     });
   }, [realProjects, search]);
 
-  const savePheFfDeliverables = (projectId: string) => {
-    const newPheFfCount = editCounts[projectId] ?? 0;
-    const updated = pmgProjects.map((p) => {
-      if (p.projectId === projectId) {
-        const totalDrawings = p.architecture + p.structural + p.mechanical + p.electrical + newPheFfCount;
-        return { ...p, pheFf: newPheFfCount, totalDrawings };
-      }
-      return p;
-    });
-    setPmgProjects(updated);
-    localStorage.setItem("pmg_projects_v3", JSON.stringify(updated));
-  };
 
   return (
     <div className="selection:bg-primary selection:text-primary-foreground">

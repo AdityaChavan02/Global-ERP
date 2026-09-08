@@ -1,4 +1,3 @@
-import { MasterDeliverablesList } from "./ui/MasterDeliverablesList";
 import { useState, useEffect, useMemo } from "react";
 import DepartmentDeliverablesSchedule from "./DepartmentDeliverablesSchedule";
 import DepartmentScrumBoard from "./DepartmentScrumBoard";
