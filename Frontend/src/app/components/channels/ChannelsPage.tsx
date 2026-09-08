@@ -463,8 +463,8 @@ function Composer({
           ))}
         </div>
       )}
-      <div className="flex items-center bg-input-background border border-border rounded-full pl-2 pr-2 py-1 shadow-sm">
-        <button onClick={() => fileRef.current?.click()} className="p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground shrink-0" title="Attach a file">
+      <div className="glow-field relative isolate flex items-center bg-input-background border border-border rounded-full pl-2 pr-2 py-1 shadow-sm transition-colors focus-within:border-primary/50">
+        <button onClick={() => fileRef.current?.click()} className="relative p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground shrink-0" title="Attach a file">
           <Plus className="w-4 h-4" />
         </button>
         <input ref={fileRef} type="file" multiple hidden onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
