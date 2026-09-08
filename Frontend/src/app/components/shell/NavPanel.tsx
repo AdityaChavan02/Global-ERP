@@ -1,13 +1,11 @@
-import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChevronDown } from "lucide-react";
 import { ShellSpace, ShellSection } from "../../config/shellNav";
 import { NavItem } from "../../config/navigationConfig";
 
 /**
- * The contextual navigation panel beside the rail. Renders the active
- * space's sections; a labelled section is a collapsible group, an unlabelled
- * one is a flat list.
+ * The contextual navigation panel beside the rail. No header or section
+ * headings - the top-bar breadcrumb carries the "where am I" context, and
+ * a hairline divider is enough to separate item groups.
  */
 
 function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean; onClick: () => void }) {
@@ -29,37 +27,11 @@ function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean;
 }
 
 function Section({ section, activePath, onNavigate }: { section: ShellSection; activePath: string; onNavigate: (p: string) => void }) {
-  const hasActive = section.items.some((i) => i.path === activePath);
-  // null = follow the route (open while a child is active); a click pins it.
-  const [pinned, setPinned] = useState<boolean | null>(null);
-  const open = pinned ?? hasActive;
-
-  if (!section.label) {
-    return (
-      <div className="flex flex-col gap-0.5">
-        {section.items.map((item) => (
-          <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col">
-      <button
-        onClick={() => setPinned(!open)}
-        className="flex items-center gap-1 px-2.5 py-1 text-overline text-muted-foreground/70 hover:text-muted-foreground transition-colors"
-      >
-        <ChevronDown size={12} className={`transition-transform ${open ? "" : "-rotate-90"}`} />
-        {section.label}
-      </button>
-      {open && (
-        <div className="flex flex-col gap-0.5 mt-0.5">
-          {section.items.map((item) => (
-            <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
-          ))}
-        </div>
-      )}
+    <div className="flex flex-col gap-0.5">
+      {section.items.map((item) => (
+        <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
+      ))}
     </div>
   );
 }
@@ -68,18 +40,13 @@ export default function NavPanel({ space }: { space: ShellSpace }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const Icon = space.Icon;
   return (
     <div className="h-full w-[224px] shrink-0 bg-sidebar border-r border-sidebar-border flex flex-col">
-      <div className="h-11 shrink-0 flex items-center gap-2 px-3 border-b border-sidebar-border">
-        <span className="w-5 h-5 rounded flex items-center justify-center shrink-0" style={{ backgroundColor: space.color }}>
-          <Icon size={12} className="text-white" />
-        </span>
-        <span className="text-body font-semibold text-sidebar-foreground truncate">{space.label}</span>
-      </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2 flex flex-col gap-2">
+      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2.5 flex flex-col divide-y divide-sidebar-border/70">
         {space.sections.map((section, i) => (
-          <Section key={section.label ?? `flat-${i}`} section={section} activePath={location.pathname} onNavigate={navigate} />
+          <div key={section.label ?? `sec-${i}`} className={i === 0 ? "pb-1.5" : "py-1.5 first:pt-0 last:pb-0"}>
+            <Section section={section} activePath={location.pathname} onNavigate={navigate} />
+          </div>
         ))}
       </div>
     </div>

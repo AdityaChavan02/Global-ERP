@@ -33,14 +33,15 @@ export interface ShellSection {
 }
 
 /** Per-space tile colour (white glyph on this, ClickUp-style). Fixed hex,
- *  not theme-swapped - the rail is always dark and these read as identity. */
+ *  not theme-swapped - the rail is always dark and these read as identity.
+ *  Bright/saturated so they pop against the near-black rail. */
 export const SPACE_COLORS: Record<string, string> = {
-  home: "#4b5563",
-  department: "#3b6ef5",
-  design: "#a855f7",
-  finance: "#14b8a6",
-  hr: "#f59e0b",
-  personal: "#6366f1",
+  home: "#64748b",
+  department: "#3b82f6",
+  design: "#b45cff",
+  finance: "#0fcfbb",
+  hr: "#ffb020",
+  personal: "#7c83ff",
 };
 
 export interface ShellSpace {
