@@ -1,4 +1,4 @@
-import { SparkleIcon } from "@phosphor-icons/react";
+import { SparkleIcon } from "./RailIcons";
 import ThemeToggle from "../../../theme/ThemeToggle";
 import GlobalSearch from "./GlobalSearch";
 import NotificationBell from "./NotificationBell";
@@ -18,7 +18,7 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
             copilotOpen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"
           }`}
         >
-          <SparkleIcon size={15} weight={copilotOpen ? "fill" : "regular"} />
+          <SparkleIcon size={15} />
           <span className="hidden sm:inline">Copilot</span>
         </button>
         <ThemeToggle />

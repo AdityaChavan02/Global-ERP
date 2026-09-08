@@ -1,12 +1,12 @@
 import {
-  HouseIcon,
-  BuildingsIcon,
-  RulerIcon,
-  BankIcon,
-  UsersThreeIcon,
-  UserCircleIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+  HomeIcon,
+  WorkIcon,
+  DesignIcon,
+  FinanceIcon,
+  HrIcon,
+  PersonalIcon,
+  type RailIcon,
+} from "../components/shell/RailIcons";
 import { CurrentUser } from "../utils/auth";
 import {
   OVERVIEW_ITEMS,
@@ -46,7 +46,7 @@ export const SPACE_COLORS: Record<string, string> = {
 export interface ShellSpace {
   id: string;
   label: string;
-  Icon: Icon;
+  Icon: RailIcon;
   color: string;
   /** does this route live in this space? drives auto-selection on navigation */
   match: (path: string) => boolean;
@@ -70,7 +70,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   spaces.push({
     id: "home",
     label: "Home",
-    Icon: HouseIcon,
+    Icon: HomeIcon,
     color: SPACE_COLORS.home,
     match: (p) => startsWithAny(p, ["/dashboard", "/inbox", "/audit", "/chat", "/tasks", "/channels"]),
     sections: [{ items: overview }],
@@ -80,7 +80,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     spaces.push({
       id: "department",
       label: "Work",
-      Icon: BuildingsIcon,
+      Icon: WorkIcon,
       color: SPACE_COLORS.department,
       match: (p) =>
         startsWithAny(p, [
@@ -96,7 +96,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     spaces.push({
       id: "design",
       label: "Design",
-      Icon: RulerIcon,
+      Icon: DesignIcon,
       color: SPACE_COLORS.design,
       match: (p) => p.startsWith("/design/"),
       sections: [{ items: design }],
@@ -107,7 +107,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     spaces.push({
       id: "finance",
       label: "Finance",
-      Icon: BankIcon,
+      Icon: FinanceIcon,
       color: SPACE_COLORS.finance,
       match: (p) => p.startsWith("/finance/"),
       sections: [{ items: finance }],
@@ -118,7 +118,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     spaces.push({
       id: "hr",
       label: "HR",
-      Icon: UsersThreeIcon,
+      Icon: HrIcon,
       color: SPACE_COLORS.hr,
       match: (p) => p.startsWith("/hrms/") && !p.startsWith("/hrms/my-"),
       sections: hrGroups,
@@ -128,7 +128,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   spaces.push({
     id: "personal",
     label: "My HR",
-    Icon: UserCircleIcon,
+    Icon: PersonalIcon,
     color: SPACE_COLORS.personal,
     match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/my-dashboard", "/hrms/my-salary", "/hrms/my-payslips"]),
     sections: [{ items: personal }],

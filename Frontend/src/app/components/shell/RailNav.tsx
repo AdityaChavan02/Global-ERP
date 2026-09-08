@@ -1,7 +1,7 @@
-import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { useNavigate } from "react-router";
 import { ShellSpace } from "../../config/shellNav";
 import { getCurrentUser, getUserInitials } from "../../utils/auth";
+import { PanelToggleIcon } from "./RailIcons";
 import UserMenu from "./UserMenu";
 import logo from "../../../imports/image-1.png";
 import logoDark from "../../../imports/Image-11.png";
@@ -35,7 +35,7 @@ export default function RailNav({
     <nav className="h-full w-14 shrink-0 bg-rail border-r border-rail-border flex flex-col items-center py-2 gap-1">
       <button
         onClick={() => navigate("/dashboard")}
-        className="w-9 h-9 rounded-lg bg-white/95 flex items-center justify-center shrink-0 mb-1 overflow-hidden hover:bg-white transition-colors"
+        className="w-9 h-9 rounded-lg bg-white/95 ring-1 ring-white/10 flex items-center justify-center shrink-0 mb-1 overflow-hidden hover:bg-white transition-colors"
         title="Global-ERP"
       >
         <img src={isDark ? logoDark : logo} alt="Global-ERP" className="w-6 h-6 object-contain" />
@@ -62,7 +62,7 @@ export default function RailNav({
                 }`}
                 style={{ backgroundColor: space.color }}
               >
-                <Icon size={16} weight="fill" className="text-white" />
+                <Icon size={16} className="text-white" />
               </span>
               <span
                 className={`text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 ${
@@ -81,7 +81,7 @@ export default function RailNav({
         title={panelOpen ? "Collapse sidebar" : "Expand sidebar"}
         className="w-9 h-9 rounded-lg flex items-center justify-center text-rail-muted hover:text-rail-active-foreground hover:bg-white/[0.06] transition-colors shrink-0"
       >
-        <SidebarSimpleIcon size={18} weight={panelOpen ? "fill" : "regular"} />
+        <PanelToggleIcon size={18} className={panelOpen ? "opacity-100" : "opacity-70"} />
       </button>
 
       <UserMenu

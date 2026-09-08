@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { ChevronDown } from "lucide-react";
 import { ShellSpace, ShellSection } from "../../config/shellNav";
 import { NavItem } from "../../config/navigationConfig";
 
@@ -50,7 +50,7 @@ function Section({ section, activePath, onNavigate }: { section: ShellSection; a
         onClick={() => setPinned(!open)}
         className="flex items-center gap-1 px-2.5 py-1 text-overline text-muted-foreground/70 hover:text-muted-foreground transition-colors"
       >
-        <CaretDownIcon size={11} weight="bold" className={`transition-transform ${open ? "" : "-rotate-90"}`} />
+        <ChevronDown size={12} className={`transition-transform ${open ? "" : "-rotate-90"}`} />
         {section.label}
       </button>
       {open && (
@@ -68,9 +68,13 @@ export default function NavPanel({ space }: { space: ShellSpace }) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const Icon = space.Icon;
   return (
     <div className="h-full w-[224px] shrink-0 bg-sidebar border-r border-sidebar-border flex flex-col">
-      <div className="h-11 shrink-0 flex items-center px-3.5 border-b border-sidebar-border">
+      <div className="h-11 shrink-0 flex items-center gap-2 px-3 border-b border-sidebar-border">
+        <span className="w-5 h-5 rounded flex items-center justify-center shrink-0" style={{ backgroundColor: space.color }}>
+          <Icon size={12} className="text-white" />
+        </span>
         <span className="text-body font-semibold text-sidebar-foreground truncate">{space.label}</span>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2 flex flex-col gap-2">
