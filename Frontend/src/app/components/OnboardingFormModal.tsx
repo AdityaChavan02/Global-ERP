@@ -835,10 +835,10 @@ export default function OnboardingFormModal({
         {/* Header */}
         <div className="flex items-center justify-between px-8 py-6 border-b border-border flex-shrink-0">
           <div>
-            <h2 className="text-base font-semibold text-primary" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+            <h2 className="text-section text-foreground">
               [Company Name]
             </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Employee Information Form</p>
+            <p className="text-caption text-muted-foreground mt-0.5">Employee Information Form</p>
           </div>
           <button onClick={handleClose} className="w-8 h-8 flex items-center justify-center rounded-button hover:bg-muted text-muted-foreground transition-colors">
             <X className="w-5 h-5" />
