@@ -201,7 +201,7 @@ export const remapPunchCode = async (req: HrmsRequest, res: Response) => {
         update: { employeeId: toEmpno, isActive: true },
     });
     const rec = await reconcile({});
-    await AuditService.logAction({ action: "Biometric code remapped", moduleName: "HRMS.Attendance", recordId: row.id, newValue: { fromCode, toEmpno, deviceSerial, ...rec } });
+    await AuditService.logAction({ action: "Biometric code remapped", moduleName: "HRMS.Attendance", recordId: row.id, targetEmpno: toEmpno, entityType: "BiometricEnrollment", entityId: row.id, newValue: { fromCode, toEmpno, deviceSerial, ...rec } });
     return res.json({ success: true, data: row, reconcile: rec });
 };
 

@@ -43,6 +43,8 @@ export const loginUser = async (req: Request, res: Response) => {
             action: "User Logged In",
             moduleName: "Authentication",
             recordId: user.email,
+            targetEmpno: user.employee_id ?? undefined,
+            entityType: "Session",
             ipAddress: req.ip,
             userAgent: req.headers["user-agent"],
         });

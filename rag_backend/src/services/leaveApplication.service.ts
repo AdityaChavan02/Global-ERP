@@ -232,6 +232,9 @@ export async function submitLeaveApplication(params: SubmitLeaveApplicationParam
         action: "Applied for Leave",
         moduleName: "HRMS.Leave",
         recordId: application.id,
+        targetEmpno: employee.EMPNO,
+        entityType: "LeaveApplication",
+        entityId: application.id,
         newValue: { leaveType: params.leaveType, startDate: params.startDate, endDate: params.endDate, requestedDays, isPlannedOverride },
     });
 

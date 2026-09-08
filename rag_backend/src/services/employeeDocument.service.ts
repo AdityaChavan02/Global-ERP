@@ -45,6 +45,9 @@ export async function uploadEmployeeDocument(params: {
         action: "Uploaded Employee Document",
         moduleName: "HRMS.Documents",
         recordId: record.id,
+        targetEmpno: params.employeeId,
+        entityType: "EmployeeDocument",
+        entityId: record.id,
         newValue: { employeeId: params.employeeId, documentType: params.documentType, filename: uploaded.filename },
     });
 
@@ -88,6 +91,9 @@ export async function deleteEmployeeDocument(documentId: string, actor?: string)
         action: "Deleted Employee Document",
         moduleName: "HRMS.Documents",
         recordId: documentId,
+        targetEmpno: doc.employeeId,
+        entityType: "EmployeeDocument",
+        entityId: documentId,
         previousValue: { employeeId: doc.employeeId, documentType: doc.documentType, filename: doc.filename },
         newValue: { deletedBy: actor },
     });

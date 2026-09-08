@@ -64,6 +64,9 @@ export async function requestCompOffWork(employeeId: string, workDate: Date, rea
         action: "Requested Comp-Off Work Permission",
         moduleName: "HRMS.CompOff",
         recordId: result.credit.id,
+        targetEmpno: employeeId,
+        entityType: "CompOffCredit",
+        entityId: result.credit.id,
         newValue: { employeeId, workDate, reason },
     });
 

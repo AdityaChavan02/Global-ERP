@@ -148,6 +148,9 @@ export async function createSalaryStructure(
         action: "Created Salary Structure",
         moduleName: "HRMS.SalaryStructure",
         recordId: employeeId,
+        targetEmpno: employeeId,
+        entityType: "SalaryStructure",
+        entityId: created.id,
         newValue: created,
     });
 

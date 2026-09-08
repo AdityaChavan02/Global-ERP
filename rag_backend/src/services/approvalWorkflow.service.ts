@@ -220,6 +220,9 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
             action: `Rejected Approval (${currentStage})`,
             moduleName: "HRMS.ApprovalWorkflow",
             recordId: request.id,
+            targetEmpno: request.applicantId,
+            entityType: String(request.entityType),
+            entityId: request.entityId,
             newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
         });
 
@@ -259,6 +262,9 @@ export async function decideApprovalStep(params: DecideApprovalStepParams) {
         action: `Approved Stage (${currentStage})${result.fullyDecided ? " - Fully Approved" : ""}`,
         moduleName: "HRMS.ApprovalWorkflow",
         recordId: request.id,
+        targetEmpno: request.applicantId,
+        entityType: String(request.entityType),
+        entityId: request.entityId,
         newValue: { stage: currentStage, decidingEmpno: params.decidingEmpno, reason: params.reason },
     });
 

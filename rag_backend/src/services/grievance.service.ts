@@ -50,6 +50,9 @@ export async function submitGrievance(params: { employeeId: string; subject: str
         action: "Submitted Grievance",
         moduleName: "HRMS.Grievance",
         recordId: grievance.id,
+        targetEmpno: params.employeeId,
+        entityType: "Grievance",
+        entityId: grievance.id,
         newValue: { employeeId: params.employeeId, subject: params.subject },
     });
 
@@ -126,6 +129,10 @@ export async function assignGrievance(params: { grievanceId: string; assigneeEmp
         action: "Assigned Grievance",
         moduleName: "HRMS.Grievance",
         recordId: grievance.id,
+        targetEmpno: grievance.employeeId,
+        entityType: "Grievance",
+        entityId: grievance.id,
+        fieldName: "assigneeEmpno",
         previousValue: { assigneeEmpno: grievance.assigneeEmpno },
         newValue: { assigneeEmpno: params.assigneeEmpno },
     });
@@ -189,6 +196,10 @@ export async function updateGrievanceStatus(params: {
         action: `Grievance status changed to ${params.status}`,
         moduleName: "HRMS.Grievance",
         recordId: grievance.id,
+        targetEmpno: grievance.employeeId,
+        entityType: "Grievance",
+        entityId: grievance.id,
+        fieldName: "status",
         previousValue: { status: grievance.status },
         newValue: { status: params.status, resolution: params.resolution },
     });

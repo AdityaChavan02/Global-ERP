@@ -181,6 +181,9 @@ export async function acknowledgePolicyDocument(params: {
         action: "Acknowledged Policy Document",
         moduleName: "HRMS.CompanyPolicies",
         recordId: ack.id,
+        targetEmpno: params.employeeId,
+        entityType: "PolicyAcknowledgment",
+        entityId: ack.id,
         newValue: { policyDocumentId: doc.id, title: doc.title, version: doc.version, employeeId: params.employeeId, contentHash: doc.contentHash, signatureName: params.signatureName.trim() },
     });
 

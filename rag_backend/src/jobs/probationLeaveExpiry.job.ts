@@ -68,6 +68,10 @@ export function registerProbationLeaveExpiryJob() {
                     action: "Probation Leave Expired",
                     moduleName: "HRMS.Leave",
                     recordId: emp.EMPNO,
+                    targetEmpno: emp.EMPNO,
+                    entityType: "LeaveBalance",
+                    entityId: `${emp.EMPNO}:PROBATION`,
+                    fieldName: "accrued",
                     previousValue: { accrued: balance.accrued },
                     newValue: { accrued: newAccrued },
                 });

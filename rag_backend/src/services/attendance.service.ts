@@ -123,6 +123,9 @@ export async function punchIn(employeeId: string, now: Date = new Date()) {
         action: "Punched In",
         moduleName: "HRMS.Attendance",
         recordId: record.id,
+        targetEmpno: employeeId,
+        entityType: "AttendanceRecord",
+        entityId: record.id,
         newValue: { punchIn: now, isLate },
     });
 
@@ -188,6 +191,9 @@ export async function punchOut(employeeId: string, now: Date = new Date()) {
         action: "Punched Out",
         moduleName: "HRMS.Attendance",
         recordId: record.id,
+        targetEmpno: employeeId,
+        entityType: "AttendanceRecord",
+        entityId: record.id,
         newValue: { punchOut: now, hoursWorked, isRedDay, penalty },
     });
 
