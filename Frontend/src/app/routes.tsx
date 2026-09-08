@@ -53,6 +53,7 @@ import MyPayslips from "./components/hrms/MyPayslips";
 import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
 import AppShell from "./components/shell/AppShell";
 import DashboardHome from "./components/shell/DashboardHome";
+import CeoDashboard from "./components/CeoDashboard";
 import SettingsPage from "./components/shell/SettingsPage";
 import TasksPage from "./components/tasks/TasksPage";
 import ChannelsPage from "./components/channels/ChannelsPage";
@@ -85,6 +86,7 @@ export const router = createBrowserRouter([
     Component: AppShell,
     children: [
       { path: "/dashboard", Component: DashboardHome },
+      { path: "/ceo-overview", Component: CeoDashboard },
       { path: "/settings", Component: SettingsPage },
       { path: "/inbox", Component: InboxPage },
       { path: "/audit", Component: AuditPage },

@@ -10,6 +10,7 @@ import {
     listAgreements,
     ceoSignAgreement,
     setCeo,
+    ceoOverview,
 } from "../controllers/hiringPipelineController";
 
 const router = Router();
@@ -27,5 +28,6 @@ router.post("/hiring/agreements", ...hr, createAgreement);
 router.get("/hiring/agreements", ...authed, listAgreements);
 router.post("/hiring/agreements/:id/ceo-sign", ...authed, ceoSignAgreement);
 router.post("/hiring/ceo", ...authed, setCeo);
+router.get("/ceo/overview", ...authed, ceoOverview);
 
 export default router;

@@ -55,6 +55,7 @@ const always = () => true;
 // Top-level items: the employee's own work, shown flat and first.
 export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, visible: always },
+  { id: "ceo-overview", label: "CEO Overview", path: "/ceo-overview", icon: Landmark, visible: (u) => !!u?.is_ceo },
   { id: "inbox", label: "Inbox", path: "/inbox", icon: InboxIcon, visible: always },
   { id: "audit", label: "Audit Log", path: "/audit", icon: History, visible: always },
   { id: "ai-chat", label: "AI Chat", path: "/chat", icon: MessageSquare, visible: always },

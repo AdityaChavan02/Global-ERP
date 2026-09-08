@@ -18,6 +18,107 @@ async function isHrAdminOrCeo(req: AuthRequest): Promise<boolean> {
     return false;
 }
 
+/** true for a flagged CEO or the ADMIN role. */
+async function isCeoOrAdmin(req: AuthRequest): Promise<boolean> {
+    const u = req.user;
+    if (!u) return false;
+    if (u.role === "ADMIN") return true;
+    if (!u.employee_id) return false;
+    const row = await prisma.user.findUnique({ where: { employee_id: u.employee_id }, select: { is_ceo: true } });
+    return !!row?.is_ceo;
+}
+
+/**
+ * GET /api/ceo/overview - the CEO dashboard: agreements awaiting the CEO's
+ * signature, company headcount, the project roster and open hiring. CEO or
+ * ADMIN only; a company-wide aggregate, so it reads the unscoped client
+ * (the role check above is the access control).
+ */
+export const ceoOverview = async (req: AuthRequest, res: Response) => {
+    if (!(await isCeoOrAdmin(req))) {
+        return res.status(403).json({ success: false, message: "CEO access only." });
+    }
+    try {
+        const [
+            pendingAgreements,
+            recentlySigned,
+            activeEmployees,
+            byDepartmentRaw,
+            byTypeRaw,
+            joinedLast30,
+            onLeaveCount,
+            projects,
+            openRoles,
+        ] = await Promise.all([
+            prisma.agreement.findMany({
+                where: { status: "HrApproved" },
+                orderBy: { hrApprovedAt: "asc" },
+                select: { id: true, candidateName: true, designation: true, department: true, hrApprovedAt: true },
+            }),
+            prisma.agreement.count({ where: { status: { in: ["CeoSigned", "CandidateSigned", "Completed"] } } }),
+            prisma.employee.count({ where: { deletedAt: null, status: { not: "EXITED" } } }),
+            prisma.employee.groupBy({
+                by: ["department"],
+                where: { deletedAt: null, status: { not: "EXITED" } },
+                _count: { _all: true },
+            }),
+            prisma.employee.groupBy({
+                by: ["employmentType"],
+                where: { deletedAt: null, status: { not: "EXITED" } },
+                _count: { _all: true },
+            }),
+            prisma.employee.count({
+                where: { deletedAt: null, status: { not: "EXITED" }, dateOfJoining: { gte: new Date(Date.now() - 30 * 864e5) } },
+            }),
+            prisma.employee.count({ where: { deletedAt: null, status: "ON_LEAVE" } }),
+            prisma.pmgProject.findMany({
+                orderBy: { srNo: "asc" },
+                select: { projectId: true, projectName: true, totalDrawings: true, updated_at: true },
+            }),
+            prisma.recruitmentRole.count({ where: { status: "Open" } }),
+        ]);
+
+        return res.json({
+            success: true,
+            data: {
+                agreements: {
+                    pending: pendingAgreements.map((a) => ({
+                        id: a.id,
+                        candidateName: a.candidateName,
+                        designation: a.designation,
+                        department: a.department,
+                        waitingSince: a.hrApprovedAt,
+                    })),
+                    signedToDate: recentlySigned,
+                },
+                headcount: {
+                    active: activeEmployees,
+                    onLeave: onLeaveCount,
+                    joinedLast30Days: joinedLast30,
+                    byDepartment: byDepartmentRaw
+                        .map((r) => ({ department: r.department || "Unassigned", count: r._count._all }))
+                        .sort((a, b) => b.count - a.count),
+                    byEmploymentType: byTypeRaw.map((r) => ({ type: r.employmentType, count: r._count._all })),
+                },
+                projects: {
+                    total: projects.length,
+                    totalDrawings: projects.reduce((s, p) => s + (p.totalDrawings || 0), 0),
+                    list: projects.map((p) => ({
+                        projectId: p.projectId,
+                        projectName: p.projectName,
+                        totalDrawings: p.totalDrawings,
+                        updatedAt: p.updated_at,
+                    })),
+                },
+                recruitment: { openRoles },
+            },
+        });
+    } catch (e: any) {
+        console.error("[ceoOverview]", e);
+        return res.status(500).json({ success: false, message: e.message });
+    }
+};
+
 /** POST /api/hiring/candidates/:id/send-offer */
 export const sendOffer = async (req: AuthRequest, res: Response) => {
     try {

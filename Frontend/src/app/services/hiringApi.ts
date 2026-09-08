@@ -34,6 +34,26 @@ export interface Agreement {
   updatedAt: string;
 }
 
+export interface CeoOverview {
+  agreements: {
+    pending: { id: string; candidateName: string; designation: string | null; department: string | null; waitingSince: string | null }[];
+    signedToDate: number;
+  };
+  headcount: {
+    active: number;
+    onLeave: number;
+    joinedLast30Days: number;
+    byDepartment: { department: string; count: number }[];
+    byEmploymentType: { type: string; count: number }[];
+  };
+  projects: {
+    total: number;
+    totalDrawings: number;
+    list: { projectId: string; projectName: string; totalDrawings: number; updatedAt: string }[];
+  };
+  recruitment: { openRoles: number };
+}
+
 const j = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
 
 export const hiringApi = {
@@ -56,6 +76,7 @@ export const hiringApi = {
     ),
   setCeo: (empNo: string, isCeo: boolean) =>
     request<{ success: boolean; isCeo: boolean; message?: string }>(`/hiring/ceo`, j({ empNo, isCeo })),
+  ceoOverview: () => request<{ success: boolean; data: CeoOverview; message?: string }>(`/ceo/overview`),
 };
 
 // Public token pages
