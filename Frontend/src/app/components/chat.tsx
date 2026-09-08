@@ -27,6 +27,7 @@ import { getPersonalization, updatePersonalization } from "@/app/services/userAp
 import { createChatSession, getUserChatSessions, addMessage } from "@/app/services/chatApi";
 import { queryEmployeeData, type EmployeeQueryResult } from "@/app/services/employeeQueryApi";
 import { uploadDocumentToRAG, queryRAG, checkRAGHealth } from "@/app/services/ragApi";
+import { GlowField } from "./ui/glow-field";
 
 // ─── Types & Minimal Configs ─────────────────────────────────────────────────
 
@@ -1685,7 +1686,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="h-full w-full flex overflow-hidden bg-background" style={{ fontFamily: "Montserrat, sans-serif" }}>
+    <div className="h-full w-full flex overflow-hidden bg-card" style={{ fontFamily: "Montserrat, sans-serif" }}>
 
       {/* ════════ SIDEBAR ════════ */}
       {variant === "page" && (
@@ -2532,7 +2533,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
 
       {/* ════════ MAIN PANEL ════════ */}
-      <div className="flex-1 flex flex-col min-w-0 bg-background">
+      <div className="flex-1 flex flex-col min-w-0 bg-card">
         {variant === "page" && (
         <header className="flex items-center justify-between px-4 py-2.5">
           <div className="flex items-center gap-2">
@@ -2963,7 +2964,8 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 })}
               </div>
             )}
-            <div className="flex items-end gap-1 border border-border rounded-card bg-card shadow-flat transition-colors pl-2 pr-2 py-1.5 relative focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/30">
+            <GlowField className="rounded-card">
+            <div className="flex items-end gap-1 border border-border rounded-card bg-card shadow-flat transition-colors pl-2 pr-2 py-1.5 relative focus-within:border-primary/50">
               <div className="flex items-center flex-shrink-0 self-end mb-0.5 relative">
                 <input ref={fileInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" />
                 <input ref={pdfInputRef} type="file" multiple onChange={handleFileSelect} className="hidden" accept=".pdf" />
@@ -3029,6 +3031,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                 </button>
               </div>
             </div>
+            </GlowField>
             <p className="text-center text-xs text-muted-foreground/70 mt-2">Company AI can make mistakes. Please verify important information.</p>
           </form>
         </div>

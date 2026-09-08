@@ -509,6 +509,26 @@ html:not(.dark) [data-shell-navbar]::after {
   30%          { transform: translateX(2px); }
 }
 
+/* Shared "type here" glow - AI chat composer, global search, message bars.
+   A blurred radial bloom anchored below the field's centre so the light
+   pours up from the bottom edge and the horizontal midline; a whisper by
+   default, full strength on focus. One definition, every composer. */
+.glow-field::after {
+  content: "";
+  position: absolute;
+  inset: -9px -6px -16px -6px;
+  background: radial-gradient(58% 130% at 50% 116%, rgb(var(--glow-accent) / 0.32), transparent 70%);
+  filter: blur(11px);
+  opacity: 0.36;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.glow-field:focus-within::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .glow-field::after { transition: none; }
+}
+
 /* Rendering flow: a container whose direct children settle in, in order,
    so a screen assembles top-to-bottom instead of popping whole. Applied to
    the page content wrapper - one shot on mount, capped so a long list does

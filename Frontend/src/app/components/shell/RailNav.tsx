@@ -4,11 +4,11 @@ import { getCurrentUser, getUserInitials } from "../../utils/auth";
 import UserMenu from "./UserMenu";
 
 /**
- * The dark icon rail. Sits below the navbar as a rounded chip (2px margin,
- * 1px on the right), the same height as the main container. A double-arrow
- * at the top opens / closes the contextual panel; then one button per space
- * - a bright colour tile with a white glyph and white label, hover lights a
- * neon-blue gloss around the tile. The user menu is pinned to the bottom.
+ * The dark icon rail. Sits below the navbar as a rounded chip with a 3px
+ * gap, the same height as the main container. A double-arrow at the top
+ * opens / closes the contextual panel; then one button per space - a plain
+ * white glyph and white label, hover lifts a soft blue glow on the glyph
+ * (no tile, no ring). The user menu is pinned to the bottom.
  */
 export default function RailNav({
   spaces,
@@ -54,18 +54,17 @@ export default function RailNav({
               }`}
             >
               {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-white" />}
-              <span
-                className={`relative w-7 h-7 rounded-md flex items-center justify-center shrink-0 overflow-hidden transition-shadow duration-150 ${
-                  active
-                    ? "shadow-[0_0_0_2px_rgba(255,255,255,0.16)]"
-                    : "group-hover:shadow-[0_0_0_1.5px_rgba(56,189,248,0.95),0_0_16px_3px_rgba(56,189,248,0.5)]"
-                }`}
-                style={{ backgroundColor: space.color }}
-              >
-                <span className="absolute inset-0 rounded-md bg-gradient-to-b from-white/30 via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-150" />
-                <Icon size={16} className="relative text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]" />
+              <span className="w-7 h-7 flex items-center justify-center shrink-0">
+                <Icon
+                  size={18}
+                  className={`text-white transition-[filter] duration-150 ${
+                    active
+                      ? "[filter:drop-shadow(0_0_5px_rgba(56,189,248,0.5))]"
+                      : "group-hover:[filter:drop-shadow(0_0_6px_rgba(56,189,248,0.55))]"
+                  }`}
+                />
               </span>
-              <span className={`text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 ${active ? "text-white" : "text-white/75 group-hover:text-white"}`}>
+              <span className={`text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 ${active ? "text-white" : "text-white/80 group-hover:text-white"}`}>
                 {space.label}
               </span>
             </button>

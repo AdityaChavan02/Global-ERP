@@ -61,11 +61,11 @@ export default function GlobalSearch() {
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <button
-          className="flex items-center gap-2 w-full max-w-[26rem] h-7 px-2.5 rounded-field border border-border bg-input-background text-caption text-muted-foreground hover:border-primary/40 transition-colors"
+          className="glow-field relative isolate flex items-center gap-2 w-full max-w-[26rem] h-7 px-2.5 rounded-field border border-border bg-input-background text-caption text-muted-foreground hover:border-primary/50 focus:border-primary/50 transition-colors"
         >
-          <Search size={13} />
-          <span className="flex-1 text-left">Search features, employees...</span>
-          <kbd className="hidden sm:inline text-overline normal-case font-medium border border-border rounded px-1 py-px">Ctrl K</kbd>
+          <Search size={13} className="relative" />
+          <span className="relative flex-1 text-left">Search features, employees...</span>
+          <kbd className="relative hidden sm:inline text-overline normal-case font-medium border border-border rounded px-1 py-px">Ctrl K</kbd>
         </button>
       </PopoverTrigger>
 
