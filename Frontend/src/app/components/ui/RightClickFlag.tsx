@@ -77,12 +77,12 @@ export function RightClickFlag({ children, entityType, entityId, field, targetDe
         <>
           <div className="fixed inset-0 z-[99]" onClick={closeMenu} onContextMenu={(e) => { e.preventDefault(); closeMenu(); }} />
           <div 
-            className="fixed z-[100] bg-white rounded-lg shadow-xl border border-slate-200 py-1 min-w-[160px] text-sm animate-in fade-in zoom-in duration-150"
+            className="fixed z-[100] bg-card rounded-lg shadow-xl border border-border py-1 min-w-[160px] text-caption animate-in fade-in zoom-in duration-150"
             style={{ top: contextMenu.y, left: contextMenu.x }}
           >
             <button 
               onClick={handleFlagClick}
-              className="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2 text-rose-600 font-medium transition-colors"
+              className="w-full text-left px-4 py-2 hover:bg-muted flex items-center gap-2 text-destructive font-medium transition-colors"
             >
               <Flag className="w-4 h-4" />
               Flag Discrepancy
@@ -93,40 +93,40 @@ export function RightClickFlag({ children, entityType, entityId, field, targetDe
 
       {showModal && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="bg-rose-50 border-b border-rose-100 p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-rose-800 font-bold">
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-destructive/10 border-b border-destructive/20 p-4 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-destructive font-semibold">
                 <Flag className="w-5 h-5" />
                 <span>Flag Data Mismatch</span>
               </div>
-              <button onClick={() => setShowModal(false)} className="text-rose-400 hover:text-rose-700 hover:bg-rose-100 p-1.5 rounded-lg transition-colors">
+              <button onClick={() => setShowModal(false)} className="text-destructive/70 hover:text-destructive hover:bg-destructive/10 p-1.5 rounded-lg transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">
+                <label className="block text-caption font-semibold text-foreground mb-1">
                   Remark / Reason for Flagging
                 </label>
                 <textarea 
                   value={remark}
                   onChange={(e) => setRemark(e.target.value)}
                   placeholder="Describe why this data point is incorrect..."
-                  className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none resize-none h-28"
+                  className="w-full rounded-xl border border-border p-3 text-caption focus:ring-2 focus:ring-destructive/25 focus:border-destructive outline-none resize-none h-28"
                   autoFocus
                 />
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button 
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-4 py-2 rounded-xl text-caption font-semibold text-muted-foreground hover:bg-muted transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
                   onClick={submitFlag}
                   disabled={submitting || !remark.trim()}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="px-4 py-2 rounded-xl text-caption font-semibold bg-destructive text-white hover:bg-destructive/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {submitting ? 'Submitting...' : 'Submit Flag'}
                   <Send className="w-4 h-4" />
