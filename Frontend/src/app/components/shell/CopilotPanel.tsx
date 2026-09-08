@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { X } from "lucide-react";
 import Chat from "../chat";
 import { useHorizontalResize } from "../ui/useHorizontalResize";
@@ -9,13 +10,23 @@ export default function CopilotPanel({ open, onClose }: { open: boolean; onClose
     minWidth: 340,
   });
 
+  // Esc closes the panel (standard for a transient assistant surface).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   return (
     <div
       style={{
         width: open ? width : 0,
-        boxShadow: open ? "var(--shadow-drawer-left)" : "none",
+        marginLeft: open ? 2 : 0,
       }}
-      className="relative shrink-0 bg-card overflow-hidden transition-[width] duration-300 ease-out"
+      className={`relative shrink-0 h-full bg-card overflow-hidden transition-[width,margin] duration-300 ease-out ${
+        open ? "border border-border rounded-md" : ""
+      }`}
     >
       {open && (
         <div

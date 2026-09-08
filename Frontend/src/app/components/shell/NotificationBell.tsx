@@ -131,9 +131,10 @@ export default function NotificationBell() {
           >
             <Bell className="w-[18px] h-[18px]" />
             {total > 0 && (
-              <span className="pulse-attention absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-crit text-primary-foreground text-overline leading-4 text-center tabular tracking-normal">
-                {total > 9 ? "9+" : total}
-              </span>
+              <span
+                className="pulse-attention absolute top-1 right-1.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-card"
+                aria-label={`${total} unread`}
+              />
             )}
           </button>
         </PopoverTrigger>

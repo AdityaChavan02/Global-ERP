@@ -3,9 +3,10 @@ import { ShellSpace, ShellSection } from "../../config/shellNav";
 import { NavItem } from "../../config/navigationConfig";
 
 /**
- * The contextual navigation panel beside the rail. No header or section
- * headings - the top-bar breadcrumb carries the "where am I" context, and
- * a hairline divider is enough to separate item groups.
+ * The contextual navigation panel beside the rail - its own rounded card.
+ * Groups with a label render that label as a small overline heading so the
+ * split between a section and its items is visible again; unlabelled groups
+ * are just separated by spacing.
  */
 
 function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean; onClick: () => void }) {
@@ -28,10 +29,17 @@ function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean;
 
 function Section({ section, activePath, onNavigate }: { section: ShellSection; activePath: string; onNavigate: (p: string) => void }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      {section.items.map((item) => (
-        <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
-      ))}
+    <div className="flex flex-col">
+      {section.label && (
+        <div className="px-2.5 pt-1 pb-1 text-overline text-sidebar-foreground/45 select-none">
+          {section.label}
+        </div>
+      )}
+      <div className="flex flex-col gap-0.5">
+        {section.items.map((item) => (
+          <ItemButton key={item.id} item={item} active={activePath === item.path} onClick={() => onNavigate(item.path)} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -41,12 +49,10 @@ export default function NavPanel({ space }: { space: ShellSpace }) {
   const navigate = useNavigate();
 
   return (
-    <div className="h-full w-[224px] shrink-0 bg-sidebar flex flex-col rounded-l-md overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2.5 flex flex-col divide-y divide-sidebar-border/70">
+    <div className="h-full w-[224px] shrink-0 bg-sidebar border border-sidebar-border rounded-md flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2.5 flex flex-col gap-2.5">
         {space.sections.map((section, i) => (
-          <div key={section.label ?? `sec-${i}`} className={i === 0 ? "pb-1.5" : "py-1.5 first:pt-0 last:pb-0"}>
-            <Section section={section} activePath={location.pathname} onNavigate={navigate} />
-          </div>
+          <Section key={section.label ?? `sec-${i}`} section={section} activePath={location.pathname} onNavigate={navigate} />
         ))}
       </div>
     </div>

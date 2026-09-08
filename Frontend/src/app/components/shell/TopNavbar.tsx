@@ -31,9 +31,12 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
       <div className="flex items-center gap-1 shrink-0">
         <button
           onClick={onToggleCopilot}
+          data-copilot-toggle
           data-copilot-active={copilotOpen || undefined}
-          className={`flex items-center gap-1.5 px-2.5 h-7 rounded-field text-label transition-colors duration-fast ${
-            copilotOpen ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
+          className={`flex items-center gap-1.5 px-2.5 h-8 rounded-field text-label transition-colors duration-fast ${
+            copilotOpen
+              ? "text-primary font-semibold bg-black/[0.05] dark:bg-white/[0.07]"
+              : "text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
           }`}
         >
           <SparkleIcon size={15} />
