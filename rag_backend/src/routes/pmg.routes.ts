@@ -895,9 +895,22 @@ router.get('/deliverables', async (req: Request, res: Response) => {
       whereClause.department = department;
     }
 
-    const deliverables = await req.db!.pmgDeliverable.findMany({
+    const rows = await req.db!.pmgDeliverable.findMany({
       where: whereClause,
-      orderBy: { srNo: 'asc' }
+      orderBy: { srNo: 'asc' },
+      include: { revisions: true },
+    });
+
+    // Derive the drawing's "current revision" from pmg_drawing_revisions
+    // (PmgDeliverable has no revision column of its own): the most recently
+    // issued revision code, falling back to the latest planned one.
+    const deliverables = rows.map(({ revisions, ...d }) => {
+      const issued = revisions
+        .filter((r) => r.issuedDate || r.isActual)
+        .sort((a, b) => (b.issuedDate ?? '').localeCompare(a.issuedDate ?? ''));
+      const planned = [...revisions].sort((a, b) => (b.plannedDate ?? '').localeCompare(a.plannedDate ?? ''));
+      const current = issued[0] ?? planned[0];
+      return { ...d, revision: current?.code };
     });
 
     return res.json({ success: true, deliverables });
