@@ -54,8 +54,7 @@ export default function RailNav({
               {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-white" />}
               <span className="w-8 h-8 flex items-center justify-center shrink-0">
                 <Icon
-                  size={23}
-                  className={`text-white transition-[filter] duration-150 ${
+                  className={`w-5 h-5 text-white transition-[filter] duration-150 ${
                     active
                       ? "[filter:drop-shadow(0_0_5px_rgba(56,189,248,0.5))]"
                       : "opacity-90 group-hover:opacity-100 group-hover:[filter:drop-shadow(0_0_6px_rgba(56,189,248,0.55))]"

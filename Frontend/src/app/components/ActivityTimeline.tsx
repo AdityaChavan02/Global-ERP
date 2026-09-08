@@ -23,17 +23,17 @@ export default function ActivityTimeline({ recordId }: { recordId: string }) {
   }, [recordId]);
 
   const getIcon = (action: string) => {
-    if (action.includes("Approved") || action.includes("Created")) return <CheckCircle size={16} className="text-green-500" />;
-    if (action.includes("Updated") || action.includes("Edited")) return <Edit3 size={16} className="text-blue-500" />;
-    if (action.includes("Deleted") || action.includes("Removed")) return <Trash2 size={16} className="text-red-500" />;
-    if (action.includes("Generated") || action.includes("Document")) return <FileText size={16} className="text-purple-500" />;
-    return <Activity size={16} className="text-muted-foreground" />;
+    if (action.includes("Approved") || action.includes("Created")) return <CheckCircle className="w-4 h-4 text-good" />;
+    if (action.includes("Updated") || action.includes("Edited")) return <Edit3 className="w-4 h-4 text-primary" />;
+    if (action.includes("Deleted") || action.includes("Removed")) return <Trash2 className="w-4 h-4 text-destructive" />;
+    if (action.includes("Generated") || action.includes("Document")) return <FileText className="w-4 h-4 text-primary" />;
+    return <Activity className="w-4 h-4 text-muted-foreground" />;
   };
 
   return (
     <div className="bg-card rounded-xl shadow border border-border p-6 mt-6">
       <h3 className="text-lg font-semibold text-primary mb-4 flex items-center gap-2">
-        <Clock size={20} />
+        <Clock className="w-5 h-5" />
         Activity Timeline
       </h3>
       
@@ -56,7 +56,7 @@ export default function ActivityTimeline({ recordId }: { recordId: string }) {
                   </div>
                 </div>
                 <div className="text-sm text-muted-foreground flex items-center gap-2 mt-2 pt-2 border-t border-border">
-                  <User size={14} className="text-muted-foreground/70" />
+                  <User className="w-3.5 h-3.5 text-muted-foreground/70" />
                   <span className="font-medium text-foreground">{log.employeeName || "System"}</span> 
                   {log.designation && log.designation !== "N/A" && (
                     <span className="text-muted-foreground/70">({log.designation})</span>

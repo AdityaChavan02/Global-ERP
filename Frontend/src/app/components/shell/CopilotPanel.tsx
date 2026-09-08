@@ -42,7 +42,7 @@ export default function CopilotPanel({ open, onClose }: { open: boolean; onClose
           className="absolute top-3 right-3 z-10 w-8 h-8 flex items-center justify-center rounded-field hover:bg-secondary text-muted-foreground transition-colors duration-fast"
           aria-label="Close Copilot"
         >
-          <X size={16} />
+          <X className="w-4 h-4" />
         </button>
         <div className="flex-1 min-h-0 flex flex-col">
           <Chat variant="panel" />

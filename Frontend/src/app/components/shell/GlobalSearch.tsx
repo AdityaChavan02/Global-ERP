@@ -63,7 +63,7 @@ export default function GlobalSearch() {
         <button
           className="glow-field relative isolate flex items-center gap-2 w-full max-w-[26rem] h-9 px-3 rounded-field border border-border bg-input-background text-caption text-muted-foreground hover:border-primary/50 focus:border-primary/50 transition-colors"
         >
-          <Search size={13} className="relative" />
+          <Search className="w-3.5 h-3.5 relative" />
           <span className="relative flex-1 text-left">Search features, employees...</span>
           <kbd className="relative hidden sm:inline text-overline normal-case font-medium border border-border rounded px-1 py-px">Ctrl K</kbd>
         </button>
@@ -82,7 +82,7 @@ export default function GlobalSearch() {
               <CommandGroup heading="Employees">
                 {employeeResults.map((emp) => (
                   <CommandItem key={emp.EMPNO} value={`emp ${emp.name} ${emp.EMPNO}`} onSelect={() => go(`/employee/${encodeURIComponent(emp.EMPNO)}`)}>
-                    <UserIcon size={14} />
+                    <UserIcon className="w-3.5 h-3.5" />
                     <span>{emp.name}</span>
                     <span className="ml-auto text-caption text-muted-foreground font-mono">{emp.EMPNO}</span>
                   </CommandItem>
@@ -93,7 +93,7 @@ export default function GlobalSearch() {
               <CommandGroup key={section} heading={section}>
                 {items.map((item) => (
                   <CommandItem key={item.id} value={`${section} ${item.label}`} onSelect={() => go(item.path)}>
-                    <item.icon size={14} />
+                    <item.icon className="w-3.5 h-3.5" />
                     <span>{item.label}</span>
                   </CommandItem>
                 ))}

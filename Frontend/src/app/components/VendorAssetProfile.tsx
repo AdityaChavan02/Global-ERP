@@ -109,7 +109,7 @@ export default function VendorAssetProfile() {
             <div className="min-h-screen bg-gradient-to-br from-muted via-white to-blue-50/40 flex items-center justify-center p-4">
                 <div className="bg-card rounded-2xl shadow-xl border border-border p-8 max-w-md w-full text-center">
                     <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-4">
-                        <ClipboardList size={22} />
+                        <ClipboardList className="w-5 h-5" />
                     </div>
                     <h2 className="text-2xl font-semibold mb-3" style={{ color: "#010073" }}>Loading vendor profile</h2>
                     <p className="text-muted-foreground">Fetching vendor asset details from the backend.</p>
@@ -123,7 +123,7 @@ export default function VendorAssetProfile() {
             <div className="min-h-screen bg-gradient-to-br from-muted via-white to-blue-50/40 flex items-center justify-center p-4">
                 <div className="bg-card rounded-2xl shadow-xl border border-border p-8 max-w-md w-full text-center">
                     <div className="mx-auto w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-4">
-                        <FileText size={22} />
+                        <FileText className="w-5 h-5" />
                     </div>
                     <h2 className="text-2xl font-semibold mb-3" style={{ color: "#010073" }}>Vendor Asset Profile Not Found</h2>
                     <p className="text-muted-foreground mb-6">{error || "The vendor profile you're looking for doesn't exist."}</p>
@@ -150,7 +150,7 @@ export default function VendorAssetProfile() {
                             onClick={() => navigate("/admin-dashboard")}
                             className="flex items-center gap-2 text-primary-foreground hover:text-muted-foreground/50 transition-colors"
                         >
-                            <ArrowLeft size={20} />
+                            <ArrowLeft className="w-5 h-5" />
                             <span>Back to Dashboard</span>
                         </button>
                         <div className="flex items-center gap-3 text-primary-foreground font-semibold">Vendor Asset Profile</div>
@@ -169,7 +169,7 @@ export default function VendorAssetProfile() {
                                 </div>
                                 <div>
                                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-3">
-                                        <ShieldCheck size={14} />
+                                        <ShieldCheck className="w-3.5 h-3.5" />
                                         {record.status || "Active"}
                                     </div>
                                     <h1 className="text-3xl font-semibold text-foreground">{record.vendorName}</h1>
@@ -191,12 +191,12 @@ export default function VendorAssetProfile() {
                             Vendor Information
                         </h2>
                         <div className="space-y-1">
-                            <InfoRow label="Vendor Name" value={record.vendorName} icon={<Building2 size={16} />} />
-                            <InfoRow label="Vendor ID" value={record.id} icon={<Hash size={16} />} />
-                            <InfoRow label="Contact Phone" value={record.vendorPhone || undefined} icon={<Phone size={16} />} />
-                            <InfoRow label="Address" value={record.vendorAddress || undefined} icon={<MapPin size={16} />} />
-                            <InfoRow label="Registration Status" value={record.status} icon={<ShieldCheck size={16} />} />
-                            <InfoRow label="Submitted At" value={formatDate(record.submittedAt)} icon={<Calendar size={16} />} />
+                            <InfoRow label="Vendor Name" value={record.vendorName} icon={<Building2 className="w-4 h-4" />} />
+                            <InfoRow label="Vendor ID" value={record.id} icon={<Hash className="w-4 h-4" />} />
+                            <InfoRow label="Contact Phone" value={record.vendorPhone || undefined} icon={<Phone className="w-4 h-4" />} />
+                            <InfoRow label="Address" value={record.vendorAddress || undefined} icon={<MapPin className="w-4 h-4" />} />
+                            <InfoRow label="Registration Status" value={record.status} icon={<ShieldCheck className="w-4 h-4" />} />
+                            <InfoRow label="Submitted At" value={formatDate(record.submittedAt)} icon={<Calendar className="w-4 h-4" />} />
                         </div>
                     </div>
 
@@ -259,7 +259,7 @@ export default function VendorAssetProfile() {
                                         </div>
                                         <div className="rounded-lg bg-card border border-border p-4 md:col-span-2">
                                             <div className="text-muted-foreground flex items-center gap-2">
-                                                <FileText size={14} />
+                                                <FileText className="w-3.5 h-3.5" />
                                                 Description
                                             </div>
                                             <div className="mt-1 text-foreground whitespace-pre-wrap">{asset.description || "Not available"}</div>

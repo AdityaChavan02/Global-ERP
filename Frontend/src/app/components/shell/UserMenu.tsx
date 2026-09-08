@@ -34,12 +34,12 @@ export default function UserMenu({ trigger }: { trigger?: ReactNode } = {}) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => navigate("/settings")}>
-          <Settings size={14} />
+          <Settings className="w-3.5 h-3.5" />
           Settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => logout(navigate)} variant="destructive">
-          <LogOut size={14} />
+          <LogOut className="w-3.5 h-3.5" />
           Logout
         </DropdownMenuItem>
       </DropdownMenuContent>

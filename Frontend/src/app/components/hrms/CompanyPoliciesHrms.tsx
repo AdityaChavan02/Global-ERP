@@ -177,7 +177,7 @@ export default function CompanyPoliciesHrms() {
               <Card key={doc.id} className="border-border">
                 <CardContent className="pt-6 flex items-center justify-between gap-4">
                   <div className="flex items-start gap-3 min-w-0">
-                    <FileText size={18} className="text-muted-foreground shrink-0 mt-0.5" />
+                    <FileText className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <div className="font-medium text-foreground">{doc.title}</div>
                       <div className="text-caption text-muted-foreground mt-0.5">
@@ -186,7 +186,7 @@ export default function CompanyPoliciesHrms() {
                       </div>
                       {doc.acknowledged && (
                         <div className="text-caption text-good mt-1 flex items-center gap-1">
-                          <CheckCircle2 size={12} /> Signed {doc.acknowledgedAt ? fmt(doc.acknowledgedAt) : ""}
+                          <CheckCircle2 className="w-3 h-3" /> Signed {doc.acknowledgedAt ? fmt(doc.acknowledgedAt) : ""}
                         </div>
                       )}
                     </div>
@@ -303,7 +303,7 @@ export default function CompanyPoliciesHrms() {
             <Card className="border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 mb-4">
-                  <ShieldCheck size={16} className="text-muted-foreground" />
+                  <ShieldCheck className="w-4 h-4 text-muted-foreground" />
                   <div className="text-overline text-muted-foreground">Acknowledgment Audit Log</div>
                 </div>
                 <p className="text-caption text-muted-foreground mb-4">Every signature ever recorded, across every employee and every document version. This log is create-only and cannot be edited.</p>

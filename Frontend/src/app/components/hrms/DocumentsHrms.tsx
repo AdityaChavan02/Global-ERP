@@ -168,7 +168,7 @@ function MyDocumentsSection() {
                 {!loading && filtered.map((d) => (
                   <TableRow key={d.id} className="hover:bg-muted">
                     <TableCell className="font-medium text-foreground">
-                      <span className="inline-flex items-center gap-1.5"><FileText size={14} className="text-muted-foreground" />{d.filename}</span>
+                      <span className="inline-flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-muted-foreground" />{d.filename}</span>
                       {d.sourceHrDocumentId && <Badge variant="outline" className="ml-2 text-muted-foreground">Assigned by HR</Badge>}
                     </TableCell>
                     <TableCell><Badge variant="outline" className="text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]}</Badge></TableCell>
@@ -186,14 +186,14 @@ function MyDocumentsSection() {
                     </TableCell>
                     <TableCell className="text-right space-x-3">
                       <a href={d.downloadURL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-caption text-primary hover:underline font-medium">
-                        <Download size={12} /> Download
+                        <Download className="w-3 h-3" /> Download
                       </a>
                       <button
                         onClick={() => handleDelete(d.id)}
                         disabled={deletingId === d.id}
                         className="inline-flex items-center gap-1 text-caption text-destructive hover:underline font-medium disabled:opacity-50"
                       >
-                        <Trash2 size={12} /> {deletingId === d.id ? "..." : "Delete"}
+                        <Trash2 className="w-3 h-3" /> {deletingId === d.id ? "..." : "Delete"}
                       </button>
                     </TableCell>
                   </TableRow>
@@ -345,7 +345,7 @@ function DocumentCenterSection() {
             {assignMode === "SPECIFIC" && (
               <div>
                 <div className="relative">
-                  <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     placeholder="Search name or EMPNO..."
                     value={pickerQuery}
@@ -370,7 +370,7 @@ function DocumentCenterSection() {
                     {selected.map((s) => (
                       <Badge key={s.empNo} variant="secondary" className="gap-1">
                         {s.name}
-                        <button onClick={() => setSelected((prev) => prev.filter((x) => x.empNo !== s.empNo))}><X size={10} /></button>
+                        <button onClick={() => setSelected((prev) => prev.filter((x) => x.empNo !== s.empNo))}><X className="w-3 h-3" /></button>
                       </Badge>
                     ))}
                   </div>
@@ -400,7 +400,7 @@ function DocumentCenterSection() {
             {hrDocs.map((d) => (
               <Card key={d.id} className="border-border cursor-pointer hover:border-primary transition-colors" onClick={() => openDoc(d.id)}>
                 <CardContent className="pt-6">
-                  <FileText size={20} className="text-muted-foreground mb-2" />
+                  <FileText className="w-5 h-5 text-muted-foreground mb-2" />
                   <div className="font-medium text-foreground text-body truncate" title={d.filename}>{d.filename}</div>
                   <div className="text-caption text-muted-foreground mt-1">{DOCUMENT_TYPE_LABELS[d.documentType]}</div>
                   <div className="text-caption text-muted-foreground">{d.assignedToAll ? "Everyone" : `${d.assignedTo.length} people`}</div>
@@ -439,11 +439,11 @@ function DocumentCenterSection() {
                 <div className="text-body text-foreground">{fmtDate(selectedDoc.createdAt)}</div>
               </div>
               <a href={selectedDoc.downloadURL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-body text-primary hover:underline font-medium">
-                <Download size={14} /> Download
+                <Download className="w-3.5 h-3.5" /> Download
               </a>
               <div className="pt-4 border-t border-border">
                 <Button variant="outline" className="text-destructive" disabled={deleting} onClick={handleDeleteDoc}>
-                  <Trash2 size={14} className="mr-1.5" /> {deleting ? "Deleting..." : "Delete for Everyone"}
+                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> {deleting ? "Deleting..." : "Delete for Everyone"}
                 </Button>
               </div>
             </div>

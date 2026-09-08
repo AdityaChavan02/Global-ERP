@@ -216,7 +216,7 @@ export default function MyWork() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <ListTodo size={18} className="text-muted-foreground" />
+        <ListTodo className="w-4 h-4 text-muted-foreground" />
         <h2 className="text-section text-foreground">My Work</h2>
       </div>
 
@@ -281,7 +281,7 @@ export default function MyWork() {
         <CardShell title="Pending critical work">
           <div className="space-y-3">
             <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
-              <CalendarClock size={18} className="text-warn shrink-0" />
+              <CalendarClock className="w-4 h-4 text-warn shrink-0" />
               <div className="min-w-0">
                 <div className="text-label text-foreground">My pending leave</div>
                 <div className="text-caption text-muted-foreground">{myLeavePending} awaiting decision</div>
@@ -289,7 +289,7 @@ export default function MyWork() {
             </Link>
             {hrOrAdmin && (
               <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
-                <ClipboardCheck size={18} className="text-primary shrink-0" />
+                <ClipboardCheck className="w-4 h-4 text-primary shrink-0" />
                 <div className="min-w-0">
                   <div className="text-label text-foreground">Approvals waiting on you</div>
                   <div className="text-caption text-muted-foreground">{pendingQueue.length} item(s)</div>
@@ -298,7 +298,7 @@ export default function MyWork() {
             )}
             {activeTasks.filter((t) => isOverdue(t)).slice(0, 3).map((t) => (
               <Link key={t.id} to="/tasks" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
-                <CalendarClock size={18} className="text-crit shrink-0" />
+                <CalendarClock className="w-4 h-4 text-crit shrink-0" />
                 <div className="min-w-0">
                   <div className="text-label text-foreground truncate">{t.title}</div>
                   <div className="text-caption text-crit">Overdue - {relativeDue(t.dueDate)?.label}</div>
@@ -333,14 +333,14 @@ export default function MyWork() {
           )}
           <div className="mt-4 space-y-3">
             <div className="flex items-center gap-3">
-              <span className="p-2 bg-muted rounded-field"><CheckCircle2 size={16} className="text-good" /></span>
+              <span className="p-2 bg-muted rounded-field"><CheckCircle2 className="w-4 h-4 text-good" /></span>
               <div>
                 <div className="text-label text-foreground">Tasks completed</div>
                 <div className="text-caption text-muted-foreground">{projTotals.done} of {projTotals.total} project tasks</div>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="p-2 bg-muted rounded-field"><CalendarDays size={16} className="text-primary" /></span>
+              <span className="p-2 bg-muted rounded-field"><CalendarDays className="w-4 h-4 text-primary" /></span>
               <div>
                 <div className="text-label text-foreground">Next milestone</div>
                 <div className="text-caption text-muted-foreground">

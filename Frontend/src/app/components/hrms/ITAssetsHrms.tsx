@@ -130,7 +130,7 @@ function MyAssetsSection() {
               {!loading && assets.map((a) => (
                 <TableRow key={a.id} className="hover:bg-muted">
                   <TableCell className="font-medium text-foreground">
-                    <span className="inline-flex items-center gap-1.5"><Laptop size={14} className="text-muted-foreground" />{a.assetName}</span>
+                    <span className="inline-flex items-center gap-1.5"><Laptop className="w-3.5 h-3.5 text-muted-foreground" />{a.assetName}</span>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{a.modelName}</TableCell>
                   <TableCell className="text-muted-foreground">{a.serialNumber ?? "-"}</TableCell>

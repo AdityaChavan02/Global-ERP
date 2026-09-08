@@ -173,7 +173,7 @@ export default function AuditLogsViewer({ fixedDepartment }: { fixedDepartment?:
               href={exportHref}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-label font-medium rounded-field shadow-raised hover:opacity-90 transition-opacity"
             >
-              <Download size={14} />
+              <Download className="w-3.5 h-3.5" />
               Export CSV
             </a>
           </div>

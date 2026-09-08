@@ -164,7 +164,7 @@ export default function MyPayslips() {
                       <TableCell className="text-foreground font-medium">{inr(p.netPayable)}</TableCell>
                       <TableCell className="text-right">
                         <Button size="sm" variant="outline" disabled={downloadingId === p.id} onClick={() => handleDownload(p)}>
-                          <Download size={13} className="mr-1" />
+                          <Download className="w-3.5 h-3.5 mr-1" />
                           {downloadingId === p.id ? "..." : "Download"}
                         </Button>
                       </TableCell>

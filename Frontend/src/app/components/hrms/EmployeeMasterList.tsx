@@ -159,7 +159,7 @@ export default function EmployeeMasterList() {
         <CardContent className="pt-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
             <div className="relative w-full sm:w-80">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search by name, EMPNO, or email..."
                 value={search}
@@ -171,7 +171,7 @@ export default function EmployeeMasterList() {
               href="/api/employees/export.csv"
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-label font-medium rounded-field shadow-raised hover:opacity-90 transition-opacity"
             >
-              <Download size={14} />
+              <Download className="w-3.5 h-3.5" />
               Export CSV
             </a>
           </div>

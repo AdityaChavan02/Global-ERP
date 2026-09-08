@@ -24,7 +24,7 @@ function ItemButton({ item, active, onClick }: { item: NavItem; active: boolean;
           : "text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
       }`}
     >
-      <Icon size={15} className={active ? "text-sidebar-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground/80"} />
+      <Icon className={`w-3.5 h-3.5 ${active ? "text-sidebar-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground/80"}`} />
       <span className="truncate">{item.label}</span>
     </button>
   );

@@ -57,7 +57,7 @@ function ActionButton({ action }: { action: RowAction }) {
         preset?.className,
       )}
     >
-      <Icon size={15} strokeWidth={2} />
+      <Icon className="w-3.5 h-3.5" strokeWidth={2} />
     </button>
   );
 }
@@ -89,7 +89,7 @@ export function RowActions({ actions, moreActions, className }: RowActionsProps)
               aria-label="More actions"
               className="inline-flex size-7 items-center justify-center rounded-field border-none bg-transparent text-muted-foreground transition-colors hover:bg-transparent hover:text-primary"
             >
-              <MoreVertical size={15} strokeWidth={2} />
+              <MoreVertical className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

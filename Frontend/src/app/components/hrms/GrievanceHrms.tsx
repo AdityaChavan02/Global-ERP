@@ -176,7 +176,7 @@ function GrievanceDrawer({
             <div>
               <Label className="mb-1.5">Assign To</Label>
               <div className="relative">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search name or EMPNO..."
                   value={assigneeQuery}

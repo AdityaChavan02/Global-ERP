@@ -208,7 +208,7 @@ export default function EmployeeProfile() {
                             onClick={handleBackToChat}
                             className="flex items-center gap-2 text-primary-foreground hover:text-muted-foreground/50 transition-colors"
                         >
-                            <ArrowLeft size={20} />
+                            <ArrowLeft className="w-5 h-5" />
                             <span>Back to Chat</span>
                         </button>
                         <div className="flex items-center gap-3 text-primary-foreground font-semibold">
@@ -334,38 +334,38 @@ export default function EmployeeProfile() {
                         {isEditing ? (
                             <div className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<User size={16} />}Full Name</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<User className="w-4 h-4" />}Full Name</Label>
                                     <div className="col-span-2"><Input value={form.name || ""} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Hash size={16} />}Employee No.</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Hash className="w-4 h-4" />}Employee No.</Label>
                                     <div className="col-span-2 text-foreground">{employee.EMPNO}</div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Building size={16} />}Department</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Building className="w-4 h-4" />}Department</Label>
                                     <div className="col-span-2"><Input value={form.department || ""} onChange={e => setForm(s => ({ ...s, department: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<ShieldCheck size={16} />}Designation</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<ShieldCheck className="w-4 h-4" />}Designation</Label>
                                     <div className="col-span-2"><Input value={form.designation || ""} onChange={e => setForm(s => ({ ...s, designation: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Calendar size={16} />}Date of Birth</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Calendar className="w-4 h-4" />}Date of Birth</Label>
                                     <div className="col-span-2"><Input value={form.dateOfBirth || employee.dateOfBirth || ""} onChange={e => setForm(s => ({ ...s, dateOfBirth: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Mail size={16} />}Email</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Mail className="w-4 h-4" />}Email</Label>
                                     <div className="col-span-2"><Input value={form.email || employee.email || ""} onChange={e => setForm(s => ({ ...s, email: e.target.value }))} /></div>
                                 </div>
                             </div>
                         ) : (
                             <>
-                                <DetailRow label="Full Name" value={employee.name} icon={<User size={16} />} />
-                                <DetailRow label="Employee No." value={employee.EMPNO} icon={<Hash size={16} />} />
-                                <DetailRow label="Department" value={employee.department} icon={<Building size={16} />} />
-                                <DetailRow label="Designation" value={employee.designation} icon={<ShieldCheck size={16} />} />
-                                <DetailRow label="Date of Birth" value={employee.dateOfBirth} icon={<Calendar size={16} />} />
-                                <DetailRow label="Email" value={employee.email} icon={<Mail size={16} />} />
+                                <DetailRow label="Full Name" value={employee.name} icon={<User className="w-4 h-4" />} />
+                                <DetailRow label="Employee No." value={employee.EMPNO} icon={<Hash className="w-4 h-4" />} />
+                                <DetailRow label="Department" value={employee.department} icon={<Building className="w-4 h-4" />} />
+                                <DetailRow label="Designation" value={employee.designation} icon={<ShieldCheck className="w-4 h-4" />} />
+                                <DetailRow label="Date of Birth" value={employee.dateOfBirth} icon={<Calendar className="w-4 h-4" />} />
+                                <DetailRow label="Email" value={employee.email} icon={<Mail className="w-4 h-4" />} />
                             </>
                         )}
                     </Section>
@@ -374,23 +374,23 @@ export default function EmployeeProfile() {
                         {isEditing ? (
                             <div className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Phone size={16} />}Contact Person</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Phone className="w-4 h-4" />}Contact Person</Label>
                                     <div className="col-span-2"><Input value={form.emergencyContactPerson || ""} onChange={e => setForm(s => ({ ...s, emergencyContactPerson: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Phone size={16} />}Mobile No.</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Phone className="w-4 h-4" />}Mobile No.</Label>
                                     <div className="col-span-2"><Input value={form.emergencyMobile || employee.emergencyMobile || ""} onChange={e => setForm(s => ({ ...s, emergencyMobile: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<MapPin size={16} />}Address</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<MapPin className="w-4 h-4" />}Address</Label>
                                     <div className="col-span-2"><Input value={form.emergencyAddress || employee.emergencyAddress || ""} onChange={e => setForm(s => ({ ...s, emergencyAddress: e.target.value }))} /></div>
                                 </div>
                             </div>
                         ) : (
                             <>
-                                <DetailRow label="Contact Person" value={employee.emergencyContactPerson} icon={<Phone size={16} />} />
-                                <DetailRow label="Mobile No." value={employee.emergencyMobile} icon={<Phone size={16} />} />
-                                <DetailRow label="Address" value={employee.emergencyAddress} icon={<MapPin size={16} />} />
+                                <DetailRow label="Contact Person" value={employee.emergencyContactPerson} icon={<Phone className="w-4 h-4" />} />
+                                <DetailRow label="Mobile No." value={employee.emergencyMobile} icon={<Phone className="w-4 h-4" />} />
+                                <DetailRow label="Address" value={employee.emergencyAddress} icon={<MapPin className="w-4 h-4" />} />
                             </>
                         )}
                     </Section>
@@ -399,7 +399,7 @@ export default function EmployeeProfile() {
                         {isEditing ? (
                             <div className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Building size={16} />}Bank Name</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Building className="w-4 h-4" />}Bank Name</Label>
                                     <div className="col-span-2"><Input value={form.bankName || ""} onChange={e => setForm(s => ({ ...s, bankName: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
@@ -411,16 +411,16 @@ export default function EmployeeProfile() {
                                     <div className="col-span-2"><Input value={form.ifscCode || employee.ifscCode || ""} onChange={e => setForm(s => ({ ...s, ifscCode: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<CreditCard size={16} />}Account Number</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<CreditCard className="w-4 h-4" />}Account Number</Label>
                                     <div className="col-span-2"><Input value={form.accountNumber || employee.accountNumber || ""} onChange={e => setForm(s => ({ ...s, accountNumber: e.target.value }))} /></div>
                                 </div>
                             </div>
                         ) : (
                             <>
-                                <DetailRow label="Bank Name" value={employee.bankName || "See Account Details"} icon={<Building size={16} />} />
+                                <DetailRow label="Bank Name" value={employee.bankName || "See Account Details"} icon={<Building className="w-4 h-4" />} />
                                 <DetailRow label="Branch" value={(employee as any).bankBranch || "Not available"} />
                                 <DetailRow label="IFSC" value={employee.ifscCode || "Not available"} />
-                                <DetailRow label="Account Number" value={employee.accountNumber || bankAccountStr} icon={<CreditCard size={16} />} />
+                                <DetailRow label="Account Number" value={employee.accountNumber || bankAccountStr} icon={<CreditCard className="w-4 h-4" />} />
                             </>
                         )}
                     </Section>
@@ -429,18 +429,18 @@ export default function EmployeeProfile() {
                         {isEditing ? (
                             <div className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<ShieldCheck size={16} />}ESI No.</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<ShieldCheck className="w-4 h-4" />}ESI No.</Label>
                                     <div className="col-span-2"><Input value={(form as any).esiNo || esiNoValue || ""} onChange={e => setForm(s => ({ ...(s as any), esiNo: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Hash size={16} />}UAN Number</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Hash className="w-4 h-4" />}UAN Number</Label>
                                     <div className="col-span-2"><Input value={form.uanNo || employee.uanNo || ""} onChange={e => setForm(s => ({ ...s, uanNo: e.target.value }))} /></div>
                                 </div>
                             </div>
                         ) : (
                             <>
-                                <DetailRow label="ESI No." value={esiNoValue} icon={<ShieldCheck size={16} />} />
-                                <DetailRow label="UAN Number" value={uanValue} icon={<Hash size={16} />} />
+                                <DetailRow label="ESI No." value={esiNoValue} icon={<ShieldCheck className="w-4 h-4" />} />
+                                <DetailRow label="UAN Number" value={uanValue} icon={<Hash className="w-4 h-4" />} />
                             </>
                         )}
                         <div className="rounded-card border border-dashed border-border bg-muted p-4 text-caption text-muted-foreground">
@@ -456,7 +456,7 @@ export default function EmployeeProfile() {
 
                             return (
                                 <div className="space-y-4">
-                                    <DetailRow label="Annual CTC PA" value={employee.ctcPA ? `₹${Number(employee.ctcPA).toLocaleString('en-IN')}` : "Not set"} icon={<CreditCard size={16} />} />
+                                    <DetailRow label="Annual CTC PA" value={employee.ctcPA ? `₹${Number(employee.ctcPA).toLocaleString('en-IN')}` : "Not set"} icon={<CreditCard className="w-4 h-4" />} />
                                     <DetailRow label="Gross Monthly Salary" value={ctcVal ? `₹${Math.round(m.grossSalary || 0).toLocaleString('en-IN')}` : "Not available"} />
                                     <DetailRow label="Net Monthly Take-Home" value={ctcVal ? `₹${Math.round(m.netSalary || 0).toLocaleString('en-IN')}` : "Not available"} />
                                     {ctcVal > 0 && (
@@ -480,11 +480,11 @@ export default function EmployeeProfile() {
                             {employee.documents.aadharUrl && (
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                                     <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">
-                                        <FileText size={16} />Aadhar Card
+                                        <FileText className="w-4 h-4" />Aadhar Card
                                     </Label>
                                     <div className="col-span-2">
                                         <ZstdDocumentLink url={employee.documents.aadharUrl} className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
-                                            <ExternalLink size={14} /> View Document
+                                            <ExternalLink className="w-3.5 h-3.5" /> View Document
                                         </ZstdDocumentLink>
                                     </div>
                                 </div>
@@ -492,11 +492,11 @@ export default function EmployeeProfile() {
                             {employee.documents.panUrl && (
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                                     <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">
-                                        <FileText size={16} />PAN Card
+                                        <FileText className="w-4 h-4" />PAN Card
                                     </Label>
                                     <div className="col-span-2">
                                         <ZstdDocumentLink url={employee.documents.panUrl} className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
-                                            <ExternalLink size={14} /> View Document
+                                            <ExternalLink className="w-3.5 h-3.5" /> View Document
                                         </ZstdDocumentLink>
                                     </div>
                                 </div>
@@ -504,11 +504,11 @@ export default function EmployeeProfile() {
                             {employee.documents.medicalInsuranceUrl && (
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                                     <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">
-                                        <FileText size={16} />Medical Insurance
+                                        <FileText className="w-4 h-4" />Medical Insurance
                                     </Label>
                                     <div className="col-span-2">
                                         <ZstdDocumentLink url={employee.documents.medicalInsuranceUrl} className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium">
-                                            <ExternalLink size={14} /> View Document
+                                            <ExternalLink className="w-3.5 h-3.5" /> View Document
                                         </ZstdDocumentLink>
                                     </div>
                                 </div>
@@ -526,16 +526,16 @@ export default function EmployeeProfile() {
                         <div className="space-y-4 mt-4">
                             {assetAssignment.assets.map((asset: any) => (
                                 <div key={asset.id} className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Tag size={16} />}Asset Name</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Tag className="w-4 h-4" />}Asset Name</Label>
                                     <div className="col-span-2 text-foreground break-words">{formatValue(asset.assetName)}</div>
 
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Hash size={16} />}Asset ID</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Hash className="w-4 h-4" />}Asset ID</Label>
                                     <div className="col-span-2 text-foreground break-words">{formatValue(asset.assetId)}</div>
 
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Tag size={16} />}Serial / Model</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Tag className="w-4 h-4" />}Serial / Model</Label>
                                     <div className="col-span-2 text-foreground break-words">{formatValue(asset.serialNumber || asset.modelName)}</div>
 
-                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Calendar size={16} />}Assigned On</Label>
+                                    <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Calendar className="w-4 h-4" />}Assigned On</Label>
                                     <div className="col-span-2 text-foreground break-words">{formatValue(asset.dateAssigned || asset.submittedAt)}</div>
                                 </div>
                             ))}

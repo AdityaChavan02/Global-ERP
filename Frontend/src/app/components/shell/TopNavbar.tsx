@@ -39,7 +39,7 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
               : "text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
           }`}
         >
-          <SparkleIcon size={15} />
+          <SparkleIcon className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Copilot</span>
         </button>
         <ThemeToggle />

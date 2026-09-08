@@ -182,7 +182,7 @@ export default function AssetProfile() {
                             onClick={() => navigate("/admin-dashboard")}
                             className="flex items-center gap-2 text-primary-foreground hover:text-muted-foreground/50 transition-colors"
                         >
-                            <ArrowLeft size={20} />
+                            <ArrowLeft className="w-5 h-5" />
                             <span>Back to Dashboard</span>
                         </button>
                         <div className="flex items-center gap-3 text-primary-foreground font-semibold">Asset Profile</div>
@@ -206,7 +206,7 @@ export default function AssetProfile() {
                             </div>
                             <div>
                                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-3">
-                                    <ShieldCheck size={14} />
+                                    <ShieldCheck className="w-3.5 h-3.5" />
                                     {assignment.status || "Active"}
                                 </div>
                                 <h1 className="text-3xl font-semibold text-foreground">{assignment.employeeName}</h1>
@@ -226,12 +226,12 @@ export default function AssetProfile() {
                     <div className="bg-card rounded-lg shadow-md p-6">
                         <h2 className="text-xl font-semibold mb-6 pb-3 border-b" style={{ color: "#010073" }}>Assignment Information</h2>
                         <div className="space-y-1">
-                            <InfoRow label="Employee Name" value={assignment.employeeName} icon={<User size={16} />} />
-                            <InfoRow label="Employee No." value={assignment.employeeId} icon={<Hash size={16} />} />
-                            <InfoRow label="Email" value={assignment.employeeEmail || undefined} icon={<Building size={16} />} />
-                            <InfoRow label="Assignment Status" value={assignment.status} icon={<ShieldCheck size={16} />} />
-                            <InfoRow label="Assigned At" value={formatDate(assignment.assignedAt)} icon={<Calendar size={16} />} />
-                            <InfoRow label="Submitted At" value={formatDate(assignment.submittedAt)} icon={<Calendar size={16} />} />
+                            <InfoRow label="Employee Name" value={assignment.employeeName} icon={<User className="w-4 h-4" />} />
+                            <InfoRow label="Employee No." value={assignment.employeeId} icon={<Hash className="w-4 h-4" />} />
+                            <InfoRow label="Email" value={assignment.employeeEmail || undefined} icon={<Building className="w-4 h-4" />} />
+                            <InfoRow label="Assignment Status" value={assignment.status} icon={<ShieldCheck className="w-4 h-4" />} />
+                            <InfoRow label="Assigned At" value={formatDate(assignment.assignedAt)} icon={<Calendar className="w-4 h-4" />} />
+                            <InfoRow label="Submitted At" value={formatDate(assignment.submittedAt)} icon={<Calendar className="w-4 h-4" />} />
                         </div>
                     </div>
                 </div>
@@ -284,7 +284,7 @@ export default function AssetProfile() {
                                                     </div>
                                                     <div className="rounded-lg bg-card border border-border p-4 md:col-span-2">
                                                         <div className="text-muted-foreground flex items-center gap-2">
-                                                            <FileText size={14} />
+                                                            <FileText className="w-3.5 h-3.5" />
                                                             Description / Notes
                                                         </div>
                                                         <div className="mt-1 text-foreground whitespace-pre-wrap">
@@ -296,7 +296,7 @@ export default function AssetProfile() {
                                                 {hasSelectedSoftware(software) && (
                                                     <div className="mt-4 rounded-lg bg-indigo-50/50 border border-indigo-100 p-4">
                                                         <div className="text-primary font-semibold mb-3 flex items-center gap-2">
-                                                            <ClipboardList size={16} />
+                                                            <ClipboardList className="w-4 h-4" />
                                                             Assigned Software
                                                         </div>
                                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
