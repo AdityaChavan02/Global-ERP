@@ -61,7 +61,7 @@
   --card-foreground: #ececec;
   --popover: #1e1f25;
   --popover-foreground: #ececec;
-  --primary: #3b82f6;
+  --primary: #5b81b3;
   --primary-foreground: #ffffff;
   --secondary: #22232a;
   --secondary-foreground: #ececec;
@@ -74,16 +74,16 @@
   --border: #2e3040;
   --input: #333540;
   --input-background: #22232a;
-  --ring: #3b82f6;
-  --ring-glow: 0 0 12px rgba(59, 130, 246, 0.25);
+  --ring: #6f97cf;
+  --ring-glow: 0 0 8px rgba(111, 151, 207, 0.18);
   --sidebar: #1b1c22;
   --sidebar-foreground: #ececec;
-  --sidebar-primary: #3b82f6;
+  --sidebar-primary: #5b81b3;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #262731;
   --sidebar-accent-foreground: #ececec;
   --sidebar-border: #2e3040;
-  --sidebar-ring: #3b82f6;
+  --sidebar-ring: #6f97cf;
   /* Rail: nudged a touch lighter than the light-theme value so it separates
      from a dark page ground, but still clearly the darkest surface. */
   --rail: #101116;
