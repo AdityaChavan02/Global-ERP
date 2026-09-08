@@ -26,9 +26,10 @@
   --border: #e6e8ec;
   --input: #dfe2e7;
   --input-background: #ffffff;
-  /* Keyboard focus must stay visible. A brand indigo - brighter than the
-     navy fill so the ring reads as "focused", not a grey outline. */
-  --ring: #5659c8;
+  /* Keyboard focus must stay visible. A clear blue in the same family as
+     the navy primary - never a purple/indigo, which read as a stray
+     coloured border rather than "focused". */
+  --ring: #3f74c4;
   --radius: 0.75rem;
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. Kept a hair
@@ -40,7 +41,7 @@
   --sidebar-accent: #efece5;
   --sidebar-accent-foreground: #0f1521;
   --sidebar-border: #e7e4dd;
-  --sidebar-ring: #6366a8;
+  --sidebar-ring: #5a84c0;
   /* The far-left icon rail. Always dark, in both themes - it is the app's
      "chrome" edge, like the ClickUp / Linear rail, and reads as one fixed
      anchor no matter the page theme. */
@@ -50,7 +51,7 @@
   --rail-active: #24262f;
   --rail-active-foreground: #ffffff;
   --rail-border: #26272f;
-  --rail-accent: #6366f1;
+  --rail-accent: #4670b8;
   /* Table column-header row - a soft tint, not a hard grey band */
   --table-header: #f4f5f7;
 }
@@ -93,7 +94,7 @@
   --rail-active: #262832;
   --rail-active-foreground: #ffffff;
   --rail-border: #24252f;
-  --rail-accent: #6366f1;
+  --rail-accent: #4670b8;
   --table-header: #24252d;
 }
 
