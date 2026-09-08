@@ -1327,6 +1327,15 @@ model AttendanceRecord {
   source       String            @default("manual")
   // Last time a biometric device event updated this row (null = never).
   deviceSyncedAt DateTime?        @map("device_synced_at")
+  // Set by the device fold when the day looks off (missing punch-out, a
+  // single scan, an implausible >16h span, a punch after the employee's
+  // exit date). HR resolves these in the attendance review queue.
+  needsReview  Boolean           @default(false) @map("needs_review")
+  reviewReason String?           @map("review_reason")
+  // The row was folded from historical data (device backlog or an import)
+  // for a day more than two days old - late/red-day penalties are skipped
+  // so an import cannot retroactively penalise anyone.
+  backfilled   Boolean           @default(false)
   createdAt    DateTime          @default(now()) @map("created_at")
   updatedAt    DateTime          @updatedAt @map("updated_at")
 
@@ -1348,6 +1357,11 @@ model BiometricDevice {
   // that has gone quiet.
   lastSeenAt   DateTime? @map("last_seen_at")
   isActive     Boolean   @default(true) @map("is_active")
+  // Difference between the device clock and the server at the last push
+  // (device ahead = positive). Surfaced to HR; a large skew makes every
+  // late/short-hours calc wrong.
+  clockSkewSeconds Int?   @map("clock_skew_seconds")
+  clockCheckedAt   DateTime? @map("clock_checked_at")
   createdBy    String?   @map("created_by")
   created_at   DateTime  @default(now())
   updated_at   DateTime  @updatedAt
