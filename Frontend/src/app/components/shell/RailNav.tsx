@@ -26,7 +26,7 @@ export default function RailNav({
   const user = getCurrentUser();
 
   return (
-    <nav className="h-full w-14 shrink-0 m-[2px] mr-[1px] rounded-xl bg-rail flex flex-col items-center py-2 gap-1 overflow-hidden">
+    <nav className="h-full w-14 shrink-0 mr-[3px] rounded-md bg-rail flex flex-col items-center py-2 gap-1 overflow-hidden">
       <button
         onClick={onTogglePanel}
         title={panelOpen ? "Collapse sidebar" : "Open sidebar"}
