@@ -9,6 +9,7 @@ import { DatePicker } from "../ui/date-picker";
 import { notify } from "../ui/notify";
 import { exitApi, ExitCase, ExitSlice } from "../../services/exitApi";
 import { getEmployeeByEmpNo } from "../../services/adminApi";
+import { toEmployeePrefill } from "../../hooks/useEmployeePrefill";
 import ReminderButton from "../reminders/ReminderButton";
 import DownloadPdfButton from "../ui/download-pdf-button";
 import {
@@ -167,15 +168,15 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
         exitApi.get(id),
         getEmployeeByEmpNo(id).catch(() => null),
       ]);
-      const emp = empRes as Record<string, string> | null;
+      const emp = toEmployeePrefill(empRes as Record<string, unknown> | null);
       if (caseRes.success && caseRes.data) {
         const c = caseRes.data;
         setXcase(c);
         setHeader({
-          employeeName: c.employeeName || emp?.name || "",
+          employeeName: c.employeeName || emp?.employeeName || "",
           designation: c.designation || emp?.designation || "",
           department: c.department || emp?.department || "",
-          dateOfJoining: c.dateOfJoining || (emp?.dateOfJoining ? String(emp.dateOfJoining).slice(0, 10) : ""),
+          dateOfJoining: c.dateOfJoining || emp?.dateOfJoining || "",
           lastWorkingDay: c.lastWorkingDay || "",
           reason: c.reason || "",
         });
@@ -185,10 +186,10 @@ export default function ExitProcessPage({ slice }: { slice: ExitSlice }) {
         if (!emp) { setNotFound(true); setBusy(false); return; }
         setXcase(null);
         setHeader({
-          employeeName: emp.name || "",
-          designation: emp.designation || "",
-          department: emp.department || "",
-          dateOfJoining: emp.dateOfJoining ? String(emp.dateOfJoining).slice(0, 10) : "",
+          employeeName: emp.employeeName,
+          designation: emp.designation,
+          department: emp.department,
+          dateOfJoining: emp.dateOfJoining,
           lastWorkingDay: "",
           reason: "",
         });

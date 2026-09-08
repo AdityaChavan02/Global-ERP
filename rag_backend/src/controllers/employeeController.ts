@@ -348,6 +348,15 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
       data: { stage: "Hired", employeeId: EMPNO },
     }).catch(() => {});
 
+    // Create the empty IT-asset assignment shell so the issuance form and the
+    // asset register have a row to attach to from day one (upsert: never
+    // clobbers a shell HR already started).
+    await prisma.assetAssignment.upsert({
+      where: { employeeId: EMPNO },
+      update: {},
+      create: { employeeId: EMPNO, employeeName: newEmployee.name, employeeEmail: newEmployee.presentEmail || null, status: "Active" },
+    }).catch((e) => console.error("[employee.approve] asset assignment shell create failed:", e));
+
     // A biometric device may already have pushed punches for this EMPNO
     // (the person was enrolled on the device before HR finished onboarding).
     // Resolve + fold anything that was waiting.

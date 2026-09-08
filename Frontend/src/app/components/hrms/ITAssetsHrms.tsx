@@ -26,8 +26,8 @@ import {
   AssetHealthStatus,
   ASSET_HEALTH_STATUS_LABELS,
 } from "../../services/assetApi";
-import { getEmployeeByEmpNo } from "../../services/adminApi";
 import { getCurrentUser, isHr, isAdmin } from "../../utils/auth";
+import { useEmployeePrefill } from "../../hooks/useEmployeePrefill";
 
 type StatusVariant = "secondary" | "warning" | "success" | "critical";
 const HEALTH_VARIANTS: Record<AssetHealthStatus, StatusVariant> = {
@@ -189,9 +189,7 @@ function MyAssetsSection() {
  * this is the onboarding-flow step (F8 spec), not a freestanding form. */
 function IssueAssetsSection() {
   const [empNo, setEmpNo] = useState("");
-  const [employee, setEmployee] = useState<Record<string, unknown> | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  const [loadingEmp, setLoadingEmp] = useState(false);
+  const { prefill, loading: loadingEmp, notFound, lookup } = useEmployeePrefill();
   const [assetName, setAssetName] = useState("");
   const [modelName, setModelName] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
@@ -202,28 +200,17 @@ function IssueAssetsSection() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  async function handleLookup(e: FormEvent) {
+  function handleLookup(e: FormEvent) {
     e.preventDefault();
-    if (!empNo.trim()) return;
-    setLoadingEmp(true);
-    setNotFound(false);
-    setEmployee(null);
-    try {
-      const emp = await getEmployeeByEmpNo(empNo.trim());
-      setEmployee(emp as unknown as Record<string, unknown>);
-    } catch {
-      setNotFound(true);
-    } finally {
-      setLoadingEmp(false);
-    }
+    lookup(empNo);
   }
 
-  const dateOfJoining = employee?.dateOfJoining ? String(employee.dateOfJoining).slice(0, 10) : null;
+  const dateOfJoining = prefill?.dateOfJoining || null;
   const joiningConfirmed = !!dateOfJoining && new Date(dateOfJoining) <= new Date();
 
   async function handleIssue(e: FormEvent) {
     e.preventDefault();
-    if (!employee || !assetName.trim() || !assetTag.trim()) {
+    if (!prefill || !assetName.trim() || !assetTag.trim()) {
       setError("Asset name and asset tag are required.");
       return;
     }
@@ -232,8 +219,8 @@ function IssueAssetsSection() {
     setSuccess(null);
     try {
       const res = await submitITAssetAssignment({
-        employeeId: empNo.trim(),
-        employeeName: String(employee.name ?? ""),
+        employeeId: prefill.empNo || empNo.trim(),
+        employeeName: prefill.employeeName,
         employeeEmail: "N/A",
         status: "Active",
         assets: [{
@@ -276,15 +263,15 @@ function IssueAssetsSection() {
           </div>
         )}
 
-        {employee && (
+        {prefill && (
           <>
             <div className="grid grid-cols-2 gap-3 text-body mb-4 rounded-field border border-border p-4">
-              <div><span className="text-caption text-muted-foreground">Name: </span>{String(employee.name ?? "-")}</div>
-              <div><span className="text-caption text-muted-foreground">Department: </span>{String(employee.department ?? "-")}</div>
-              <div><span className="text-caption text-muted-foreground">Designation: </span>{String(employee.designation ?? "-")}</div>
+              <div><span className="text-caption text-muted-foreground">Name: </span>{prefill.employeeName || "-"}</div>
+              <div><span className="text-caption text-muted-foreground">Department: </span>{prefill.department || "-"}</div>
+              <div><span className="text-caption text-muted-foreground">Designation: </span>{prefill.designation || "-"}</div>
               <div><span className="text-caption text-muted-foreground">Date of Joining: </span>{fmt(dateOfJoining)}</div>
-              <div><span className="text-caption text-muted-foreground">Reporting Manager: </span>{String(employee.reportingManager ?? "-")}</div>
-              <div><span className="text-caption text-muted-foreground">Contact: </span>{String(employee.presentMobile ?? "-")}</div>
+              <div><span className="text-caption text-muted-foreground">Reporting Manager: </span>{prefill.reportingManager || "-"}</div>
+              <div><span className="text-caption text-muted-foreground">Contact: </span>{prefill.contactNumber || "-"}</div>
             </div>
 
             {!joiningConfirmed ? (
