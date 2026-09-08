@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
+import ReminderButton from "./reminders/ReminderButton";
 
 const getMonthStr = (d: Date) => d.toLocaleString("en-US", { month: "short", year: "2-digit" }).toUpperCase().replace(" ", "-");
 const now = new Date();
@@ -217,7 +218,8 @@ export default function FinanceProjectCollections() {
                         <TableCell className="tabular text-muted-foreground whitespace-nowrap">{getAmt(nextMonthStr, false).toLocaleString("en-IN")}</TableCell>
                         <TableCell className="tabular font-semibold text-good whitespace-nowrap">{getAmt(nextMonthStr, true).toLocaleString("en-IN")}</TableCell>
                         <TableCell className="tabular font-semibold text-warn whitespace-nowrap">{actualCollectionsYTD.toLocaleString("en-IN")}</TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell className="whitespace-nowrap space-x-2 flex items-center">
+                          <ReminderButton entityType="ProjectCollection" entityId={entry.id} title={`Collections for ${entry.projectName}`} />
                           <button
                             onClick={() => openEdit(entry)}
                             className={`flex items-center gap-1 text-label transition-fast ${canEdit ? 'text-primary hover:opacity-80' : 'text-muted-foreground/50 cursor-not-allowed'}`}
