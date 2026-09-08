@@ -14,7 +14,7 @@ import {
     listDevices, createDevice, updateDevice,
     listEnrollments, createEnrollment, deleteEnrollment,
     ingestDeviceEvents, listUnmappedPunches, reconcileNow,
-    listDeviceUsers,
+    listDeviceUsers, listUnenrolledEmployees, repullDeviceRoster, remapPunchCode,
 } from "../controllers/biometricAttendanceController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
@@ -43,7 +43,10 @@ router.get("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrD
 router.post("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrDepartment, createEnrollment);
 router.delete("/attendance/biometric/enrollments/:id", ...globalMiddlewares, requireHrDepartment, deleteEnrollment);
 router.get("/attendance/biometric/device-users", ...globalMiddlewares, requireHrDepartment, listDeviceUsers);
+router.get("/attendance/biometric/unenrolled-employees", ...globalMiddlewares, requireHrDepartment, listUnenrolledEmployees);
+router.post("/attendance/biometric/devices/:id/repull-roster", ...globalMiddlewares, requireHrDepartment, repullDeviceRoster);
 router.get("/attendance/biometric/unmapped", ...globalMiddlewares, requireHrDepartment, listUnmappedPunches);
+router.post("/attendance/biometric/remap", ...globalMiddlewares, requireHrDepartment, remapPunchCode);
 router.post("/attendance/biometric/reconcile", ...globalMiddlewares, requireHrDepartment, reconcileNow);
 router.post("/attendance/device-events", ...globalMiddlewares, requireHrDepartment, ingestDeviceEvents);
 

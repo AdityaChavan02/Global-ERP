@@ -9,6 +9,7 @@ import { registerCredentialDeliveryJob } from "./jobs/credentialDelivery.job";
 import { registerCelebrationsJob } from "./jobs/celebrations.job";
 import { startReminderWorker } from "./jobs/reminderWorker";
 import { initAutoTasksJob } from "./jobs/autoTasks.job";
+import { assertServerZoneIsIST } from "./services/biometricAttendance.service";
 
 const PORT = parseInt(process.env.PORT || "5000", 10);
 const VRF_EXPIRY_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
@@ -40,6 +41,7 @@ async function runVrfExpirySweep() {
 
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
+    assertServerZoneIsIST();
     runVrfExpirySweep();
     setInterval(runVrfExpirySweep, VRF_EXPIRY_SWEEP_INTERVAL_MS);
     registerStatutoryDataCheckJob();

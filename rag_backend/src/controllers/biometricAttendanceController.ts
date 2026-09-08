@@ -1,7 +1,8 @@
 import { Response } from "express";
 import { HrmsRequest } from "../middleware/rbac";
 import prisma from "../prisma/client";
-import { ingestPunches, reconcile, ParsedPunch } from "../services/biometricAttendance.service";
+import { ingestPunches, reconcile, normalizeCode, ParsedPunch } from "../services/biometricAttendance.service";
+import { forceRosterRepull } from "../services/biometricRosterGuard";
 import { AuditService } from "../services/audit.service";
 
 /**
@@ -113,31 +114,95 @@ export const ingestDeviceEvents = async (req: HrmsRequest, res: Response) => {
 };
 
 // ── Device user roster (captured from the ADMS USERINFO push) ────────────
+// Each device user is classified so HR sees at a glance who is wired up:
+//   matched          - resolves to an active employee (by EMPNO or override)
+//   matched-inactive - EMPNO exists but the employee has EXITED
+//   device-admin     - device privilege > 0 and no matching employee (ignore)
+//   unmatched        - a real-looking code with no employee (typo / not onboarded)
 export const listDeviceUsers = async (_req: HrmsRequest, res: Response) => {
     const users = await prisma.biometricDeviceUser.findMany({ orderBy: { deviceUserId: "asc" } });
     const enrollments = await prisma.biometricEnrollment.findMany({ where: { isActive: true } });
     const empByNo = new Map(
-        (await prisma.employee.findMany({ where: { deletedAt: null }, select: { EMPNO: true, name: true } })).map((e) => [e.EMPNO, e.name]),
+        (await prisma.employee.findMany({
+            where: { deletedAt: null },
+            select: { EMPNO: true, name: true, status: true },
+        })).map((e) => [e.EMPNO, e]),
     );
     const data = users.map((u) => {
         const enr = enrollments.find(
             (e) => e.deviceUserId === u.deviceUserId && (e.deviceSerial === u.deviceSerial || e.deviceSerial === ""),
         );
-        const mappedEmpno = enr?.employeeId ?? (empByNo.has(u.deviceUserId) ? u.deviceUserId : null);
+        const emp = empByNo.get(enr?.employeeId ?? u.deviceUserId);
+        const isDeviceAdmin = !!u.privilege && u.privilege !== "0";
+        let status: "matched" | "matched-inactive" | "device-admin" | "unmatched";
+        if (emp) status = emp.status === "EXITED" ? "matched-inactive" : "matched";
+        else status = isDeviceAdmin ? "device-admin" : "unmatched";
         return {
             deviceSerial: u.deviceSerial,
             deviceUserId: u.deviceUserId,
             deviceName: u.name,
             privilege: u.privilege,
-            isAdmin: !!u.privilege && u.privilege !== "0",
+            isDeviceAdmin,
             cardNo: u.cardNo,
             lastSeenAt: u.lastSeenAt,
-            mappedEmpno,
-            mappedEmployeeName: mappedEmpno ? empByNo.get(mappedEmpno) ?? null : null,
-            matchesEmployeeByCode: empByNo.has(u.deviceUserId),
+            status,
+            mappedEmpno: emp?.EMPNO ?? null,
+            employeeName: emp?.name ?? null,
+            nameMismatch: !!emp && !!u.name && normLoose(emp.name) !== normLoose(u.name),
         };
     });
     return res.json({ success: true, data });
+};
+
+/** loose name compare: letters only, lowercased ("Jyoti Salve" ~ "jyotisalve"). */
+function normLoose(s: string): string {
+    return s.toLowerCase().replace(/[^a-z]/g, "");
+}
+
+// Active employees the device cannot record attendance for: no device-user
+// row and no enrollment override. HR should enrol them on the device.
+export const listUnenrolledEmployees = async (_req: HrmsRequest, res: Response) => {
+    const [employees, deviceUsers, enrollments] = await Promise.all([
+        prisma.employee.findMany({ where: { deletedAt: null, status: { not: "EXITED" } }, select: { EMPNO: true, name: true, department: true } }),
+        prisma.biometricDeviceUser.findMany({ select: { deviceUserId: true } }),
+        prisma.biometricEnrollment.findMany({ where: { isActive: true }, select: { employeeId: true } }),
+    ]);
+    const onDevice = new Set(deviceUsers.map((d) => d.deviceUserId));
+    const mapped = new Set(enrollments.map((e) => e.employeeId));
+    const data = employees.filter((e) => !onDevice.has(e.EMPNO) && !mapped.has(e.EMPNO));
+    return res.json({ success: true, data });
+};
+
+// Force the device to re-send its full user roster on the next poll.
+export const repullDeviceRoster = async (req: HrmsRequest, res: Response) => {
+    const { id } = req.params;
+    const device = await prisma.biometricDevice.findUnique({ where: { id: id as string } });
+    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+    forceRosterRepull(device.serialNumber);
+    await AuditService.logAction({ action: "Biometric roster re-pull requested", moduleName: "HRMS.Attendance", recordId: device.id });
+    return res.json({ success: true, message: `Roster re-pull queued for ${device.serialNumber}; the device will dump its users on its next poll.` });
+};
+
+// Point a device code at a specific EMPNO via an enrollment override (used
+// when the code was mistyped on the device, or reused for a new hire).
+export const remapPunchCode = async (req: HrmsRequest, res: Response) => {
+    const fromCode = normalizeCode(String(req.body?.fromCode ?? ""));
+    const toEmpno = String(req.body?.toEmpno ?? "").trim();
+    const deviceSerial = String(req.body?.deviceSerial ?? "").trim(); // "" = all devices
+    if (!fromCode || !toEmpno) {
+        return res.status(400).json({ success: false, message: "fromCode and toEmpno are required." });
+    }
+    const emp = await prisma.employee.findFirst({ where: { EMPNO: toEmpno, deletedAt: null }, select: { EMPNO: true } });
+    if (!emp) return res.status(400).json({ success: false, message: `No employee '${toEmpno}'.` });
+
+    const row = await prisma.biometricEnrollment.upsert({
+        where: { deviceSerial_deviceUserId: { deviceSerial, deviceUserId: fromCode } },
+        create: { deviceSerial, deviceUserId: fromCode, employeeId: toEmpno, createdBy: req.employee?.EMPNO },
+        update: { employeeId: toEmpno, isActive: true },
+    });
+    const rec = await reconcile({});
+    await AuditService.logAction({ action: "Biometric code remapped", moduleName: "HRMS.Attendance", recordId: row.id, newValue: { fromCode, toEmpno, deviceSerial, ...rec } });
+    return res.json({ success: true, data: row, reconcile: rec });
 };
 
 // ── Reconciliation ──────────────────────────────────────────────────────

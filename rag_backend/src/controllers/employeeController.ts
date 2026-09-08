@@ -8,6 +8,7 @@ import { maskEmployeePii, maskAadhaar, maskPan } from "../utils/piiMask";
 import { toCsv } from "../utils/csvExport";
 import { resolveDepartmentId } from "../utils/departments";
 import { generateCompanyEmail } from "../utils/companyEmail";
+import { reconcile } from "../services/biometricAttendance.service";
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 
@@ -347,6 +348,11 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
       data: { stage: "Hired", employeeId: EMPNO },
     }).catch(() => {});
 
+    // A biometric device may already have pushed punches for this EMPNO
+    // (the person was enrolled on the device before HR finished onboarding).
+    // Resolve + fold anything that was waiting.
+    await reconcile({}).catch((e) => console.error("[employee.approve] biometric reconcile failed:", e));
+
     await AuditService.logAction({
       userId: req.user?.id,
       action: "Approved Employee Onboarding",
@@ -571,6 +577,12 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       where: { EMPNO: empNo as string },
       data: updateData,
     });
+
+    // Coming back from EXITED/ON_LEAVE to ACTIVE re-opens biometric folding
+    // for this EMPNO - pick up anything that was held while they were out.
+    if (updateData.status === "ACTIVE" && existing.status !== "ACTIVE") {
+      await reconcile({}).catch((e) => console.error("[employee.update] biometric reconcile failed:", e));
+    }
 
     const changedKeys = Object.keys(updateData).filter((k) => k !== "updatedBy");
     await AuditService.logAction({

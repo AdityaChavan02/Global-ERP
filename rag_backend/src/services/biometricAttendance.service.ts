@@ -33,6 +33,17 @@ export interface ParsedPunch {
 }
 
 /**
+ * Canonical form of a device enroll number so it lines up with an
+ * Employee.EMPNO regardless of how it was typed on the device: trim, drop
+ * inner whitespace, uppercase. `as 2124` / ` AS2124 ` -> `AS2124`. Applied
+ * on every ingest path and every resolve so the stored value and the
+ * lookup always match.
+ */
+export function normalizeCode(s: string): string {
+    return (s ?? "").replace(/\s+/g, "").toUpperCase();
+}
+
+/**
  * Parse an ADMS ATTLOG body. Each line is tab-separated:
  *   PIN \t YYYY-MM-DD HH:MM:SS \t status \t verify \t workcode \t ...
  * Blank lines and malformed rows are skipped (logged by the caller).
@@ -48,7 +59,7 @@ export function parseAttlogBody(body: string): { parsed: ParsedPunch[]; skipped:
             skipped.push(line);
             continue;
         }
-        const deviceUserId = cols[0].trim();
+        const deviceUserId = normalizeCode(cols[0]);
         const punchAt = parseDeviceTimestamp(cols[1].trim());
         if (!deviceUserId || !punchAt) {
             skipped.push(line);
@@ -112,7 +123,7 @@ export function parseUserinfoBody(body: string): ParsedDeviceUser[] {
             if (eq === -1) continue;
             kv[t.slice(0, eq).trim().toLowerCase()] = t.slice(eq + 1).trim();
         }
-        const deviceUserId = (kv.pin ?? kv.pin2 ?? "").trim();
+        const deviceUserId = normalizeCode(kv.pin ?? kv.pin2 ?? "");
         if (!deviceUserId) continue;
         users.push({
             deviceUserId,
@@ -154,16 +165,35 @@ export async function ingestDeviceUsers(params: {
 }
 
 /**
- * An attendance day runs 05:00 -> 05:00 (server-local), not midnight to
+ * An attendance day runs 05:00 -> 05:00 India time, not midnight to
  * midnight. A punch before 05:00 counts toward the previous calendar day,
  * so an evening shift that clocks out at 02:00-03:00 stays on the day it
  * started rather than opening a phantom next-day record. Normal daytime
  * attendance is unaffected. Occasional overtime only; permanent night
  * shifts would need a per-employee shift profile.
+ *
+ * All the wall-clock reasoning here (this, the fold window, isPunchInLate)
+ * runs in the server's local zone, which MUST be Asia/Kolkata - the same
+ * assumption parseDeviceTimestamp() makes when it turns the device's
+ * zone-less string into a Date. assertServerZoneIsIST() checks this at
+ * startup so a mis-configured deployment fails loudly instead of silently
+ * bucketing punches on the wrong day.
  */
 export const ATTENDANCE_DAY_CUTOFF_HOUR = 5;
 
-/** Midnight of the attendance day this instant belongs to. */
+/** Warn hard if the server is not on India time - every day-boundary and
+ *  late calc below would be wrong. Called from server bootstrap. */
+export function assertServerZoneIsIST(): void {
+    const offsetMin = -new Date().getTimezoneOffset(); // IST = +330
+    if (offsetMin !== 330) {
+        console.error(
+            `[biometric] SERVER TIMEZONE IS NOT Asia/Kolkata (offset ${offsetMin} min, expected 330). ` +
+            `Attendance day boundaries and late/short-hours flags will be WRONG. Set TZ=Asia/Kolkata.`,
+        );
+    }
+}
+
+/** Midnight of the attendance day this punch belongs to (05:00 cutoff). */
 function attendanceDayStart(d: Date): Date {
     const s = new Date(d);
     s.setHours(0, 0, 0, 0);
@@ -171,19 +201,47 @@ function attendanceDayStart(d: Date): Date {
     return s;
 }
 
-/** ISO key (attendance day, server-local) for grouping punches. */
+/** ISO key (attendance day) for grouping punches. */
 function dateKey(d: Date): string {
     const s = attendanceDayStart(d);
     return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
 }
 
-async function resolveEmployeeId(deviceSerial: string, deviceUserId: string): Promise<string | null> {
-    const rows = await prisma.biometricEnrollment.findMany({
-        where: { deviceUserId, isActive: true, deviceSerial: { in: [deviceSerial, ""] } },
+export type ResolveClass = "matched" | "matched-inactive" | "unmatched";
+
+/**
+ * Map a device enroll number to an Employee.EMPNO.
+ *   1. an explicit hr_biometric_enrollments override (device-specific wins
+ *      over an "any device" row);
+ *   2. otherwise a direct EMPNO == code match on an ACTIVE / ON_LEAVE
+ *      employee - the agreed contract is that the device enroll id IS the
+ *      EMPNO.
+ * `employeeId` is null for anything not safe to attribute; `cls` says why
+ * so a caller can still record the punch and flag it.
+ */
+export async function resolveEmployee(
+    deviceSerial: string,
+    deviceUserId: string,
+): Promise<{ employeeId: string | null; cls: ResolveClass }> {
+    const code = normalizeCode(deviceUserId);
+
+    const overrides = await prisma.biometricEnrollment.findMany({
+        where: { deviceUserId: code, isActive: true, deviceSerial: { in: [deviceSerial, ""] } },
     });
-    // A device-specific mapping wins over the "any device" ("") one.
-    const specific = rows.find((r) => r.deviceSerial === deviceSerial);
-    return (specific ?? rows[0])?.employeeId ?? null;
+    const override = overrides.find((r) => r.deviceSerial === deviceSerial) ?? overrides[0];
+    if (override) return { employeeId: override.employeeId, cls: "matched" };
+
+    const emp = await prisma.employee.findFirst({
+        where: { EMPNO: code, deletedAt: null },
+        select: { EMPNO: true, status: true },
+    });
+    if (!emp) return { employeeId: null, cls: "unmatched" };
+    if (emp.status === "EXITED") return { employeeId: null, cls: "matched-inactive" };
+    return { employeeId: emp.EMPNO, cls: "matched" };
+}
+
+async function resolveEmployeeId(deviceSerial: string, deviceUserId: string): Promise<string | null> {
+    return (await resolveEmployee(deviceSerial, deviceUserId)).employeeId;
 }
 
 export interface IngestResult {
@@ -204,24 +262,27 @@ export async function ingestPunches(params: {
     deviceSerial: string;
     events: ParsedPunch[];
     skipped?: string[];
+    /** false = store raw punches but don't fold into attendance yet
+     *  (device known but not activated by HR). Default true. */
+    fold?: boolean;
 }): Promise<IngestResult> {
-    const { deviceSerial, events, skipped = [] } = params;
+    const { deviceSerial, events, skipped = [], fold = true } = params;
     let stored = 0;
     let duplicates = 0;
     let unmapped = 0;
     const affected = new Map<string, { employeeId: string; date: Date }>();
 
     for (const ev of events) {
-        const employeeId = await resolveEmployeeId(deviceSerial, ev.deviceUserId);
+        // Canonicalise the code here too - not every caller comes through
+        // parseAttlogBody (the JSON re-import endpoint, tests).
+        const deviceUserId = normalizeCode(ev.deviceUserId);
+        if (!deviceUserId) continue;
+        const employeeId = await resolveEmployeeId(deviceSerial, deviceUserId);
         if (!employeeId) unmapped++;
 
         const existing = await prisma.biometricPunch.findUnique({
             where: {
-                deviceSerial_deviceUserId_punchAt: {
-                    deviceSerial,
-                    deviceUserId: ev.deviceUserId,
-                    punchAt: ev.punchAt,
-                },
+                deviceSerial_deviceUserId_punchAt: { deviceSerial, deviceUserId, punchAt: ev.punchAt },
             },
         });
         if (existing) {
@@ -237,7 +298,7 @@ export async function ingestPunches(params: {
         await prisma.biometricPunch.create({
             data: {
                 deviceSerial,
-                deviceUserId: ev.deviceUserId,
+                deviceUserId,
                 punchAt: ev.punchAt,
                 deviceStatus: ev.deviceStatus,
                 verifyMode: ev.verifyMode,
@@ -251,8 +312,20 @@ export async function ingestPunches(params: {
         }
     }
 
-    for (const { employeeId, date } of affected.values()) {
-        await foldEmployeeDay(employeeId, date);
+    // Phase 2: fold. The raw rows above are already durably stored, so a
+    // fold failure here must NOT bubble up - the receiver would return 500,
+    // the device would resend the whole batch forever, and reconcile()
+    // will re-fold these days anyway.
+    let foldedDays = 0;
+    if (fold) {
+        for (const { employeeId, date } of affected.values()) {
+            try {
+                await foldEmployeeDay(employeeId, date);
+                foldedDays++;
+            } catch (err) {
+                console.error(`[biometric] fold failed for ${employeeId} ${date.toISOString().slice(0, 10)} (raw punches stored; reconcile will retry):`, err);
+            }
+        }
     }
 
     return {
@@ -261,7 +334,7 @@ export async function ingestPunches(params: {
         duplicates,
         unmapped,
         skipped: skipped.length,
-        foldedDays: affected.size,
+        foldedDays,
     };
 }
 
@@ -277,6 +350,21 @@ export async function ingestPunches(params: {
  *     (min punch-in, max punch-out) and the row becomes source = "mixed",
  *     so a manual correction is never silently thrown away.
  */
+/** Policy lookups must never throw the receiver into a retry loop: if the
+ * policy config is missing, fall back to the documented defaults. */
+async function safe<T>(fn: () => Promise<T>, fallback: T, label: string): Promise<T> {
+    try {
+        return await fn();
+    } catch (err) {
+        console.error(`[biometric] policy calc "${label}" failed, using default ${JSON.stringify(fallback)}:`, err);
+        return fallback;
+    }
+}
+
+const BACKFILL_AGE_MS = 14 * 24 * 60 * 60 * 1000; // older than this = historical import/backlog, no retro penalty
+const MAX_PLAUSIBLE_HOURS = 16;
+const FUTURE_SKEW_MS = 2 * 60 * 1000;
+
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
     const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
 
@@ -286,18 +374,26 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const windowEnd = new Date(windowStart);
     windowEnd.setDate(windowEnd.getDate() + 1);
 
-    const punches = await prisma.biometricPunch.findMany({
+    const all = await prisma.biometricPunch.findMany({
         where: { employeeId, punchAt: { gte: windowStart, lt: windowEnd } },
         orderBy: { punchAt: "asc" },
     });
+    if (all.length === 0) return;
+
+    // A device clock running fast can push a punch into the future; keep it
+    // on record but don't let it become the punch-out.
+    const now = Date.now();
+    const punches = all.filter((p) => p.punchAt.getTime() <= now + FUTURE_SKEW_MS);
+    const hadFuturePunch = punches.length !== all.length;
     if (punches.length === 0) return;
 
     const deviceFirst = punches[0].punchAt;
     const deviceLast = punches[punches.length - 1].punchAt;
 
-    const existing = await prisma.attendanceRecord.findUnique({
-        where: { employeeId_date: { employeeId, date: dayStart } },
-    });
+    const [existing, emp] = await Promise.all([
+        prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: dayStart } } }),
+        prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { status: true, exitDate: true } }),
+    ]);
 
     const manualHadData = !!existing && existing.source === "manual" && (!!existing.punchIn || !!existing.punchOut);
 
@@ -308,17 +404,42 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         if (existing.punchOut && (!punchOut || existing.punchOut > punchOut)) punchOut = existing.punchOut;
     }
 
-    const isLate = await isPunchInLate(punchIn);
     const hoursWorked = punchOut ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000 : null;
-    const isShortHours = hoursWorked !== null ? await isShortDay(hoursWorked) : false;
+
+    // Historical day (backlog / import): record it, but never apply a
+    // retroactive late / red-day penalty.
+    const backfilled = dayStart.getTime() < now - BACKFILL_AGE_MS;
+
+    const isLate = backfilled ? false : await safe(() => isPunchInLate(punchIn), false, "isPunchInLate");
+    const isShortHours = backfilled || hoursWorked === null
+        ? false
+        : await safe(() => isShortDay(hoursWorked), false, "isShortDay");
     const isRedDay = isLate || isShortHours;
-    const penalty = isRedDay ? await computePenaltyForRedDay(employeeId, dayStart) : "NONE";
+    const penalty = isRedDay
+        ? await safe(() => computePenaltyForRedDay(employeeId, dayStart), "NONE" as const, "computePenaltyForRedDay")
+        : "NONE";
     const source = manualHadData ? "mixed" : "device";
 
+    // Flag the day for HR when it does not look like a clean in/out.
+    const reasons: string[] = [];
+    if (!punchOut) reasons.push("missing punch-out");
+    else if (punches.length === 1) reasons.push("single scan");
+    if (hoursWorked !== null && hoursWorked > MAX_PLAUSIBLE_HOURS) reasons.push(`implausible span (${hoursWorked.toFixed(1)}h)`);
+    if (hadFuturePunch) reasons.push("future-dated punch ignored");
+    if (emp?.status === "EXITED" || (emp?.exitDate && deviceFirst.getTime() > emp.exitDate.getTime())) {
+        reasons.push("punch after employee exit");
+    }
+    const needsReview = reasons.length > 0;
+    const reviewReason = needsReview ? reasons.join("; ") : null;
+
+    const common = {
+        punchIn, punchOut, hoursWorked, isLate, isShortHours, isRedDay, penalty,
+        source, backfilled, needsReview, reviewReason, deviceSyncedAt: new Date(),
+    };
     const saved = await prisma.attendanceRecord.upsert({
         where: { employeeId_date: { employeeId, date: dayStart } },
-        create: { employeeId, date: dayStart, punchIn, punchOut, hoursWorked, isLate, isShortHours, isRedDay, penalty, source, deviceSyncedAt: new Date() },
-        update: { punchIn, punchOut, hoursWorked, isLate, isShortHours, isRedDay, penalty, source, deviceSyncedAt: new Date() },
+        create: { employeeId, date: dayStart, ...common },
+        update: common,
     });
 
     await prisma.biometricPunch.updateMany({
@@ -331,7 +452,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
         moduleName: "HRMS.Attendance",
         recordId: saved.id,
         targetEmpno: employeeId,
-        newValue: { punchIn, punchOut, hoursWorked, isLate, isRedDay, penalty, source, punchCount: punches.length },
+        newValue: { punchIn, punchOut, hoursWorked, isLate, isRedDay, penalty, source, backfilled, needsReview, reviewReason, punchCount: punches.length },
     });
 }
 
@@ -378,9 +499,15 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
         if (!r.employeeId) continue;
         days.set(`${r.employeeId}|${dateKey(r.punchAt)}`, { employeeId: r.employeeId, date: attendanceDayStart(r.punchAt) });
     }
+    let foldedDays = 0;
     for (const { employeeId, date } of days.values()) {
-        await foldEmployeeDay(employeeId, date);
+        try {
+            await foldEmployeeDay(employeeId, date);
+            foldedDays++;
+        } catch (err) {
+            console.error(`[biometric] reconcile fold failed for ${employeeId} ${dateKey(date)}:`, err);
+        }
     }
 
-    return { reResolved, foldedDays: days.size };
+    return { reResolved, foldedDays };
 }

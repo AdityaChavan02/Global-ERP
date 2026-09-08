@@ -7,6 +7,7 @@ import {
     parseUserinfoBody,
     ingestDeviceUsers,
 } from "../services/biometricAttendance.service";
+import { shouldRequestRoster } from "../services/biometricRosterGuard";
 
 /**
  * eSSL / ZKTeco ADMS ("push SDK") receiver.
@@ -29,8 +30,9 @@ const router = Router();
 // Match both the bare path and the ".aspx"-suffixed form some firmware uses.
 const p = (path: string) => [path, `${path}.aspx`];
 
-// The device sends text/plain (often with no charset); parse any body as text.
-router.use(express.text({ type: () => true, limit: "5mb" }));
+// The device sends text/plain (often with no charset); parse any body as
+// text. The limit is generous - a first-connect backlog dump can be large.
+router.use(express.text({ type: () => true, limit: "25mb" }));
 
 const ADMS_KEY = process.env.ESSL_ADMS_KEY || "";
 const AUTOREGISTER = /^(1|true|yes)$/i.test(process.env.ESSL_ADMS_AUTOREGISTER || "");
@@ -51,29 +53,46 @@ function keyOk(req: Request): boolean {
 }
 
 /**
- * Resolve the device row for this request. Returns null (caller should still
- * reply OK, but drop the data) for an unknown or inactive serial.
+ * Resolve the device row for this request.
+ *   - unknown serial (and AUTOREGISTER off) -> null: nothing is stored.
+ *   - known but inactive -> { device, fold: false }: raw punches ARE
+ *     stored (so nothing is lost during the enable window) but not folded
+ *     into attendance until HR activates the device.
+ *   - known and active -> { device, fold: true }.
+ * lastSeenAt is bumped whenever the serial is known.
  */
-async function resolveDevice(serial: string) {
+async function resolveDevice(serial: string): Promise<{ device: { id: string; serialNumber: string }; fold: boolean } | null> {
     if (!serial) return null;
     let device = await prisma.biometricDevice.findUnique({ where: { serialNumber: serial } });
     if (!device && AUTOREGISTER) {
         device = await prisma.biometricDevice.create({
             data: { serialNumber: serial, name: `Auto-registered ${serial}`, isActive: false },
         });
-        console.warn(`[iclock] auto-registered new device ${serial} (inactive - activate it in HR to start ingesting)`);
+        console.warn(`[iclock] auto-registered new device ${serial} (inactive - activate it in HR to start folding attendance)`);
     }
     if (!device) {
-        console.warn(`[iclock] punch push from unregistered device SN=${serial}; ignored`);
-        return null;
-    }
-    if (!device.isActive) {
-        console.warn(`[iclock] push from inactive device SN=${serial}; ignored`);
-        await prisma.biometricDevice.update({ where: { id: device.id }, data: { lastSeenAt: new Date() } });
+        console.warn(`[iclock] push from unregistered device SN=${serial}; ignored`);
         return null;
     }
     await prisma.biometricDevice.update({ where: { id: device.id }, data: { lastSeenAt: new Date() } });
-    return device;
+    if (!device.isActive) {
+        console.warn(`[iclock] push from inactive device SN=${serial}; punches stored, not folded`);
+    }
+    return { device, fold: device.isActive };
+}
+
+/** Persist how far the device clock is from ours (device ahead = positive). */
+async function recordClockSkew(deviceId: string, punches: { punchAt: Date }[]) {
+    if (punches.length === 0) return;
+    const newest = Math.max(...punches.map((p) => p.punchAt.getTime()));
+    const skewSeconds = Math.round((newest - Date.now()) / 1000);
+    await prisma.biometricDevice.update({
+        where: { id: deviceId },
+        data: { clockSkewSeconds: skewSeconds, clockCheckedAt: new Date() },
+    });
+    if (Math.abs(skewSeconds) > 300) {
+        console.warn(`[iclock] device ${deviceId} clock skew ${skewSeconds}s - late/short-hours calc will be off until corrected`);
+    }
 }
 
 /**
@@ -129,23 +148,24 @@ router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
         return ok(res); // OPERLOG / ATTPHOTO / etc - acknowledged
     }
 
-    const device = await resolveDevice(serial);
+    const resolved = await resolveDevice(serial);
     const body = typeof req.body === "string" ? req.body : "";
     const { parsed, skipped } = parseAttlogBody(body);
 
-    if (!device) {
-        // Registered? no. Still 200 so the device stops retrying this batch.
+    if (!resolved) {
+        // Wholly unknown serial. Still 200 so the device stops retrying.
         return ok(res, `OK: ${parsed.length}`);
     }
 
     try {
-        const result = await ingestPunches({ deviceSerial: serial, events: parsed, skipped });
-        console.log(`[iclock] ${serial} ATTLOG: ${JSON.stringify(result)}`);
+        const result = await ingestPunches({ deviceSerial: serial, events: parsed, skipped, fold: resolved.fold });
+        await recordClockSkew(resolved.device.id, parsed);
+        console.log(`[iclock] ${serial} ATTLOG${resolved.fold ? "" : " (inactive, stored not folded)"}: ${JSON.stringify(result)}`);
         return ok(res, `OK: ${result.stored + result.duplicates}`);
     } catch (err) {
         console.error(`[iclock] ingest failed for ${serial}:`, err);
-        // Reply OK anyway if nothing was lost would be wrong here - the batch
-        // was NOT stored, so ask the device to resend by returning an error.
+        // The raw batch was NOT stored - return an error so the device
+        // resends (the dedupe key makes the resend safe).
         return res.set("Content-Type", "text/plain").status(500).send("ERROR");
     }
 });
@@ -153,23 +173,22 @@ router.post(p("/iclock/cdata"), async (req: Request, res: Response) => {
 // Serials we have already asked to dump their roster this process. Once
 // hr_biometric_device_users has rows for a device we stop asking, so a
 // restart re-asks only devices we still know nothing about.
-const rosterRequested = new Set<string>();
-
 /** GET /iclock/getrequest - device polls for server-issued commands. The
  * only command we ever issue is a one-off "dump your user roster" for a
- * device whose users we have not captured yet. */
+ * device whose users we have not captured yet (or that HR asked to re-pull). */
 router.get(p("/iclock/getrequest"), async (req: Request, res: Response) => {
     if (!keyOk(req)) return ok(res);
     const serial = getSerial(req);
-    if (serial && !rosterRequested.has(serial)) {
-        const known = await prisma.biometricDeviceUser.count({ where: { deviceSerial: serial } });
-        if (known === 0) {
-            rosterRequested.add(serial);
+    if (serial) {
+        const send = await shouldRequestRoster(
+            serial,
+            async () => (await prisma.biometricDeviceUser.count({ where: { deviceSerial: serial } })) > 0,
+        );
+        if (send) {
             const cmdId = Date.now();
             console.log(`[iclock] ${serial} issuing DATA QUERY USERINFO (cmd ${cmdId})`);
             return ok(res, `C:${cmdId}:DATA QUERY USERINFO`);
         }
-        rosterRequested.add(serial);
     }
     return ok(res);
 });
