@@ -116,42 +116,43 @@
      --shadow-raised. --- */
   --shadow-lift: var(--shadow-raised);
 
-  /* --- Chart / data palette (referenced by chart.tsx, was undefined) --- */
+  /* --- Chart / data palette. OKLCH, matching the theme.css token migration -
+     the sequential ramp interpolates evenly now instead of banding. --- */
   /* --- Secondary brand accent (the product's confirm / positive green) --- */
-  --brand-2: #0dc74b;
+  --brand-2: oklch(0.7236 0.2125 147);
   --brand-2-foreground: #ffffff;
 
   /* --- Semantic status colours (separate from the brand accent) --- */
-  --good: #15805a;
-  --warn: #9a6b00;
-  --crit: #b4232a;
-  --good-soft: #e2f3ec;
-  --warn-soft: #f7efdd;
-  --crit-soft: #f8e7e8;
+  --good: oklch(0.5333 0.1094 162.9);
+  --warn: oklch(0.5622 0.1171 78.3);
+  --crit: oklch(0.5021 0.18 24.6);
+  --good-soft: oklch(0.9496 0.0202 169.3);
+  --warn-soft: oklch(0.9536 0.0253 86.9);
+  --crit-soft: oklch(0.9418 0.0186 13.4);
 
-  --chart-1: #010073; /* brand indigo */
-  --chart-2: #3b6ef5;
-  --chart-3: #14b8a6;
-  --chart-4: #f59e0b;
-  --chart-5: #a855f7;
-  --chart-6: #ec4899;
+  --chart-1: oklch(0.32 0.155 266); /* brand navy - tracks --primary */
+  --chart-2: oklch(0.5823 0.21 264.9);
+  --chart-3: oklch(0.7038 0.123 182.5);
+  --chart-4: oklch(0.7686 0.1647 70.1);
+  --chart-5: oklch(0.6268 0.2325 303.9);
+  --chart-6: oklch(0.6559 0.2118 354.3);
   /* sequential (intensity / heatmap) */
-  --chart-seq-1: #eef0ff;
-  --chart-seq-2: #c7cdff;
-  --chart-seq-3: #8f9cff;
-  --chart-seq-4: #5566e6;
-  --chart-seq-5: #2a2fb0;
-  --chart-seq-6: #010073;
+  --chart-seq-1: oklch(0.958 0.0202 279.9);
+  --chart-seq-2: oklch(0.8604 0.0697 279.5);
+  --chart-seq-3: oklch(0.7244 0.144 276.5);
+  --chart-seq-4: oklch(0.5683 0.193 272.9);
+  --chart-seq-5: oklch(0.4018 0.198 271.6);
+  --chart-seq-6: oklch(0.32 0.155 266);
 }
 
 .dark {
-  --brand-2: #16d95a;
-  --good: #4fb88c;
-  --warn: #d9a441;
-  --crit: #e06a70;
-  --good-soft: #14281f;
-  --warn-soft: #2b2413;
-  --crit-soft: #2e1618;
+  --brand-2: oklch(0.7735 0.2205 147.9);
+  --good: oklch(0.7088 0.1179 163.1);
+  --warn: oklch(0.7507 0.1295 79.8);
+  --crit: oklch(0.6669 0.1474 18.8);
+  --good-soft: oklch(0.2565 0.0314 163.8);
+  --warn-soft: oklch(0.2633 0.0305 87.9);
+  --crit-soft: oklch(0.235 0.039 15.2);
 
   /* Dark surfaces take a barely-there top highlight, not the light-mode 0.6. */
   --edge-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
@@ -182,18 +183,18 @@
   --shadow-inset: inset 0 6px 14px -10px rgb(0 0 10 / 0.5), inset 0 1px 0 0 rgb(255 255 255 / 0.03);
   --shadow-drawer-left: -14px 0 36px -22px rgb(0 0 10 / 0.6), -1px 0 0 0 var(--border);
 
-  --chart-1: #7c8cff;
-  --chart-2: #5b8bff;
-  --chart-3: #2dd4bf;
-  --chart-4: #fbbf24;
-  --chart-5: #c084fc;
-  --chart-6: #f472b6;
-  --chart-seq-1: #1b1b33;
-  --chart-seq-2: #2a2fb0;
-  --chart-seq-3: #5566e6;
-  --chart-seq-4: #8f9cff;
-  --chart-seq-5: #c7cdff;
-  --chart-seq-6: #eef0ff;
+  --chart-1: oklch(0.6809 0.169 275);
+  --chart-2: oklch(0.6603 0.1798 265);
+  --chart-3: oklch(0.7845 0.1325 181.9);
+  --chart-4: oklch(0.8369 0.1644 84.4);
+  --chart-5: oklch(0.7217 0.1767 305.5);
+  --chart-6: oklch(0.7253 0.1752 349.8);
+  --chart-seq-1: oklch(0.2353 0.0456 282.3);
+  --chart-seq-2: oklch(0.4018 0.198 271.6);
+  --chart-seq-3: oklch(0.5683 0.193 272.9);
+  --chart-seq-4: oklch(0.7244 0.144 276.5);
+  --chart-seq-5: oklch(0.8604 0.0697 279.5);
+  --chart-seq-6: oklch(0.958 0.0202 279.9);
 }
 
 /* ===========================================================================
