@@ -35,7 +35,6 @@ import {
   MoreVertical,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "./ui/dropdown-menu";
-import pptxgen from "pptxgenjs";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -48,7 +47,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import KanbanBoard, { KanbanColumn } from "./tasks/KanbanBoard";
 import { STATUS_META } from "./tasks/taskMeta";
-import coverSlideImage from "../../imports/image-19.png";
 import companyLogoImage from "../../imports/image-1.png";
 
 // ─── Data Types ───────────────────────────────────────────────────────────────
@@ -1041,12 +1039,16 @@ const generatePresentation = async () => {
       console.warn("Error fetching delivery remarks for PPT:", err);
     }
 
+    // pptxgenjs (~1 MB) and the cover image load only when an export actually runs.
+    const { default: pptxgen } = await import("pptxgenjs");
+    const { default: coverSlideImage } = await import("../../imports/image-19.jpg");
+
     const pptx = new pptxgen();
-      
+
       // Set to 16:9 widescreen layout
       pptx.layout = "LAYOUT_16x9";
 
-      // ── SLIDE 1: COVER SLIDE (use branded image-19.png) ──
+      // ── SLIDE 1: COVER SLIDE (branded cover image) ──
       const slide1 = pptx.addSlide();
       slide1.addImage({ path: coverSlideImage, x: 0, y: 0, w: 10, h: 5.625 });
 

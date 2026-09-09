@@ -37,6 +37,25 @@ export default defineConfig({
     },
   },
 
+  build: {
+    rollupOptions: {
+      output: {
+        // Stable vendor chunks. react/react-router change rarely, so pinning
+        // them to their own chunk means a normal app deploy does not bust
+        // that cache. The heavy lib(charts, pdf, xlsx) are pulled by only a
+        // few routes; a shared chunk each keeps them out of every route
+        // chunk that happens to import one first.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (/[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)) return 'vendor-react';
+          if (id.includes('recharts') || /[\\/]d3-/.test(id) || id.includes('victory-vendor')) return 'vendor-charts';
+          if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('canvg')) return 'vendor-pdf';
+          if (id.includes('xlsx')) return 'vendor-xlsx';
+        },
+      },
+    },
+  },
+
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
 })
