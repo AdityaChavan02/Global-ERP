@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from "react-router";
 import SubmissionDetailDrawer from "../recruitment/SubmissionDetailDrawer";
 import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
-import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, ArrowLeft, Briefcase } from "lucide-react";
+import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { OfferLettersPanel } from "./OfferLettersHrms";
 import { Button } from "../ui/button";
@@ -14,6 +14,7 @@ import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { ResizableDrawer } from "../ui/resizable-drawer";
 import { notify } from "../ui/notify";
 import { DEPARTMENT_NAMES } from "../../config/departments";
 import {
@@ -180,54 +181,15 @@ export default function RecruitmentTracker() {
                 <Plus className="w-3.5 h-3.5" /> New role
               </Button>
             )}
-            {view === "roles" && selectedRoleId && (
-              <Button size="sm" onClick={() => setAddOpen(true)}>
-                <Plus className="w-3.5 h-3.5" /> Add candidate
-              </Button>
-            )}
           </div>
         </div>
-
-        {view === "roles" && selectedRole && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => setSelectedRoleId(null)} className="inline-flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="w-3.5 h-3.5" /> All roles
-            </button>
-            <span className="text-muted-foreground/50">/</span>
-            <span className="text-section text-foreground">{selectedRole.title}</span>
-            {selectedRole.department && <span className="text-caption text-muted-foreground">{selectedRole.department}</span>}
-            <Badge variant={ROLE_STATUS_VARIANT[selectedRole.status]}>{selectedRole.status}</Badge>
-            <span className="text-caption text-muted-foreground">
-              {selectedRole.hiredCount}/{selectedRole.headcount} filled
-            </span>
-            <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
-          </div>
-        )}
-
-        {view === "roles" && selectedRoleId && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={stageFilter} onValueChange={setStageFilter}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">All stages</SelectItem>
-              {STAGES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or email"
-            className="w-72"
-          />
-        </div>
-        )}
 
         {error && (
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
         )}
 
         {/* View tabs - sit directly above the roles list / logs. */}
-        {!(view === "roles" && selectedRoleId) && (
+        {(
           <div className="flex w-fit rounded-field border border-border bg-muted/40 p-0.5 text-caption">
             {TRACKER_TABS.map((t) => (
               <button
@@ -248,88 +210,126 @@ export default function RecruitmentTracker() {
         : view === "applications" ? <FormsLog initialType="interview_application" lockType />
         : view === "feedback" ? <FormsLog initialType="interview_feedback" lockType />
         : view === "offers" ? <OfferLettersPanel />
-        : !selectedRoleId ? (
+        : (
           <RolesTable roles={roles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
-        ) : (
-        <div className="bg-card border border-border rounded-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-caption">
-              <thead>
-                <tr>
-                  <th className="text-left px-3 py-2">Candidate</th>
-                  <th className="text-left px-3 py-2">Department</th>
-                  <th className="text-left px-3 py-2">Stage</th>
-                  <th className="text-left px-3 py-2">Rounds</th>
-                  <th className="text-left px-3 py-2">Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">Loading candidates.</td></tr>
-                ) : candidates.length === 0 ? (
-                  <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">
-                    No candidates on this role yet. Add one, or send an interview application form.
-                  </td></tr>
-                ) : (
-                  candidates.map((c) => (
-                    <tr
-                      key={c.id}
-                      onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}
-                      className={`border-t border-border cursor-pointer transition-colors ${
-                        c.id === selectedId ? "bg-primary/5" : "hover:bg-muted/40"
-                      }`}
-                    >
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-label text-foreground">{c.name}</span>
-                          <Badge variant="outline">{c.positionTitle}</Badge>
-                        </div>
-                        <div className="text-caption text-muted-foreground">{c.email}</div>
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">{c.department || "-"}</td>
-                      <td className="px-3 py-2"><Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"}>{c.stage}</Badge></td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-1">
-                          {c.rounds.map((r) => {
-                            const b = roundBadge(r.status);
-                            return (
-                              <span
-                                key={r.id}
-                                title={`Round ${r.roundNumber} (${r.kind}): ${b.label}`}
-                                className={`w-6 h-6 rounded-field grid place-items-center text-overline ${
-                                  b.variant === "success" ? "bg-good-soft text-good"
-                                    : b.variant === "critical" ? "bg-crit-soft text-crit"
-                                    : b.variant === "warning" ? "bg-warn-soft text-warn"
-                                    : "bg-muted text-muted-foreground"
-                                }`}
-                              >
-                                {r.status === "Locked" ? <Lock className="w-3 h-3" /> : r.roundNumber}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground tabular">
-                        {new Date(c.updatedAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        )}
-
-        {view === "roles" && selected && (
-          <CandidateDetail
-            key={selected.id}
-            candidate={selected}
-            onPatch={patchLocal}
-            onRefreshStats={() => recruitmentApi.stats().then((s) => s?.success && setStats(s.stats))}
-          />
         )}
       </div>
+
+      <ResizableDrawer
+        open={view === "roles" && !!selectedRoleId}
+        onClose={() => setSelectedRoleId(null)}
+        size="wide"
+        title={selectedRole?.title ?? "Role"}
+        subtitle={selectedRole
+          ? `${selectedRole.department ? `${selectedRole.department} · ` : ""}${selectedRole.hiredCount}/${selectedRole.headcount} filled`
+          : undefined}
+        headerAction={
+          selectedRole ? (
+            <div className="mr-6 flex items-center gap-2">
+              <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
+              <Button size="xs" onClick={() => setAddOpen(true)}>
+                <Plus className="w-3.5 h-3.5" /> Add candidate
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        <div className="space-y-4 p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={stageFilter} onValueChange={setStageFilter}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All stages</SelectItem>
+                {STAGES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or email"
+              className="w-72"
+            />
+          </div>
+
+          <div className="bg-card border border-border rounded-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-caption">
+                <thead>
+                  <tr>
+                    <th className="text-left px-3 py-2">Candidate</th>
+                    <th className="text-left px-3 py-2">Department</th>
+                    <th className="text-left px-3 py-2">Stage</th>
+                    <th className="text-left px-3 py-2">Rounds</th>
+                    <th className="text-left px-3 py-2">Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">Loading candidates.</td></tr>
+                  ) : candidates.length === 0 ? (
+                    <tr><td colSpan={5} className="px-3 py-10 text-center text-muted-foreground">
+                      No candidates on this role yet. Add one, or send an interview application form.
+                    </td></tr>
+                  ) : (
+                    candidates.map((c) => (
+                      <tr
+                        key={c.id}
+                        onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}
+                        className={`border-t border-border cursor-pointer transition-colors ${
+                          c.id === selectedId ? "bg-primary/5" : "hover:bg-muted/40"
+                        }`}
+                      >
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-label text-foreground">{c.name}</span>
+                            <Badge variant="outline">{c.positionTitle}</Badge>
+                          </div>
+                          <div className="text-caption text-muted-foreground">{c.email}</div>
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground">{c.department || "-"}</td>
+                        <td className="px-3 py-2"><Badge variant={STAGE_VARIANT[c.stage] ?? "secondary"}>{c.stage}</Badge></td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-1">
+                            {c.rounds.map((r) => {
+                              const b = roundBadge(r.status);
+                              return (
+                                <span
+                                  key={r.id}
+                                  title={`Round ${r.roundNumber} (${r.kind}): ${b.label}`}
+                                  className={`w-6 h-6 rounded-field grid place-items-center text-overline ${
+                                    b.variant === "success" ? "bg-good-soft text-good"
+                                      : b.variant === "critical" ? "bg-crit-soft text-crit"
+                                      : b.variant === "warning" ? "bg-warn-soft text-warn"
+                                      : "bg-muted text-muted-foreground"
+                                  }`}
+                                >
+                                  {r.status === "Locked" ? <Lock className="w-3 h-3" /> : r.roundNumber}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground tabular">
+                          {new Date(c.updatedAt).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {selected && (
+            <CandidateDetail
+              key={selected.id}
+              candidate={selected}
+              onPatch={patchLocal}
+              onRefreshStats={() => recruitmentApi.stats().then((s) => s?.success && setStats(s.stats))}
+            />
+          )}
+        </div>
+      </ResizableDrawer>
 
       <AddCandidateDialog
         open={addOpen}
