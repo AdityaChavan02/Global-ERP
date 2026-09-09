@@ -7,8 +7,9 @@ import UserMenu from "./UserMenu";
  * The dark icon rail. Sits below the navbar as a rounded chip with a 3px
  * gap, the same height as the main container. A double-arrow at the top
  * opens / closes the contextual panel; then one button per space - a plain
- * white glyph and white label, hover lifts a soft blue glow on the glyph
- * (no tile, no ring). The user menu is pinned to the bottom.
+ * white glyph and white label. Hover (and the active item) slide a 2px
+ * white rule down the left edge; no tile, no ring, no static bar.
+ * The user menu is pinned to the bottom.
  */
 export default function RailNav({
   spaces,
@@ -26,7 +27,7 @@ export default function RailNav({
   const user = getCurrentUser();
 
   return (
-    <nav className="h-full w-[63px] shrink-0 rounded-md bg-rail flex flex-col items-center py-2 gap-1.5 overflow-hidden" style={{ marginRight: "var(--shell-gap, 2px)" }}>
+    <nav className="h-full w-[57px] shrink-0 rounded-md bg-rail flex flex-col items-center py-2 gap-1.5 overflow-hidden" style={{ marginRight: "var(--shell-gap, 2px)" }}>
       <button
         onClick={onTogglePanel}
         title={panelOpen ? "Collapse sidebar" : "Open sidebar"}
@@ -49,19 +50,24 @@ export default function RailNav({
               onClick={() => onPick(space)}
               title={space.label}
               aria-current={active ? "page" : undefined}
-              className="group relative w-full flex flex-col items-center gap-1 pt-1.5 pb-1"
+              className="group relative w-full flex flex-col items-center gap-0.5 pt-1.5 pb-1"
             >
-              {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-white" />}
+              {/* left edge rule: grows down on hover, stays for the active item */}
+              <span
+                className={`pointer-events-none absolute left-0 inset-y-1.5 w-[2px] origin-top rounded-r bg-white transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
+                  active ? "scale-y-100" : "scale-y-0 group-hover:scale-y-100"
+                }`}
+              />
               <span className="w-8 h-8 flex items-center justify-center shrink-0">
                 <Icon
-                  className={`w-5 h-5 text-white transition-[filter] duration-150 ${
+                  className={`w-[22px] h-[22px] text-white transition-[filter] duration-150 ${
                     active
                       ? "[filter:drop-shadow(0_0_5px_rgba(56,189,248,0.5))]"
                       : "opacity-90 group-hover:opacity-100 group-hover:[filter:drop-shadow(0_0_6px_rgba(56,189,248,0.55))]"
                   }`}
                 />
               </span>
-              <span className="text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 font-semibold text-white">
+              <span className="text-overline normal-case tracking-tight leading-none max-w-full truncate px-0.5 font-semibold !text-white">
                 {space.label}
               </span>
             </button>
