@@ -1,7 +1,17 @@
-import { useMemo, useState } from "react";
-import { ChevronRight, ChevronDown, Plus, Flag, ListChecks, Check, Clock, PanelRightOpen } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  type ColumnDef,
+  type SortingState,
+  type VisibilityState,
+  type ColumnSizingState,
+} from "@tanstack/react-table";
+import { ChevronRight, ChevronDown, Plus, Flag, ListChecks, Check, Clock, PanelRightOpen, ArrowUp, ArrowDown, Columns3 } from "lucide-react";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "../ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Combobox } from "../ui/combobox";
 import { Task, TaskStatus, TaskPriority, TaskChecklistItem, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, relativeDue, initials, hashColor } from "./taskMeta";
@@ -18,8 +28,16 @@ const taskTrackedSeconds = (t: Task) =>
   (t.timeEntries ?? []).reduce((n, e) => n + (e.durationSeconds ?? 0), 0) +
   (t.checklist ?? []).reduce((n, c) => n + (c.timeSeconds ?? 0), 0);
 
-// Name is capped so a long title never pushes the other columns off screen.
-const GRID = "grid grid-cols-[minmax(200px,460px)_160px_150px_120px_110px_1fr] items-center gap-2 px-3 py-1.5 border-b border-border text-caption";
+/* ------------------------------------------------------------- table columns */
+
+/** The five data columns. The row body is still rendered by hand (grouping,
+ * subtasks and checklist rows do not map onto a flat row model) - TanStack
+ * owns the column model: order, size + resize, visibility and sorting. */
+type ColId = "name" | "project" | "assignee" | "due" | "priority";
+const DATA_COLS: ColId[] = ["name", "project", "assignee", "due", "priority"];
+const LS_KEY = "tasks.list.table.v1";
+
+const GRID = "grid items-center gap-2 px-3 py-1.5 border-b border-border text-caption";
 const MIN_W = "min-w-[840px]";
 
 /* ---------------------------------------------------------------- inline edit */
@@ -183,7 +201,7 @@ function AssigneeStack({ ids, dir }: { ids: string[]; dir: Map<string, string> }
 /* --------------------------------------------------------------------- rows */
 
 function Row({
-  task, depth, dir, directory, projects, onOpen, onPatch, onReload, expanded, toggleExpand,
+  task, depth, dir, directory, projects, onOpen, onPatch, onReload, expanded, toggleExpand, template, visible,
 }: {
   task: Task;
   depth: number;
@@ -195,6 +213,8 @@ function Row({
   onReload: () => void;
   expanded: boolean;
   toggleExpand: (id: string) => void;
+  template: string;
+  visible: Record<ColId, boolean>;
 }) {
   const subCount = task._count?.subtasks ?? task.subtasks?.length ?? 0;
   const checklist = task.checklist ?? [];
@@ -209,71 +229,73 @@ function Row({
 
   return (
     <>
-      <div className={`${GRID} hover:bg-muted/40 group`} style={{ paddingLeft: 12 + depth * 22 }}>
-        <div className="flex items-center gap-1.5 min-w-0">
-          {subCount > 0 ? (
-            <button onClick={() => toggleExpand(task.id)} className="text-muted-foreground hover:text-foreground shrink-0">
-              {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
-          ) : (
-            <span className="w-3.5 shrink-0" />
-          )}
-          <StatusIconPicker value={task.status} onChange={(s) => onPatch(task.id, { status: s })} />
-          {renaming ? (
-            <input
-              autoFocus
-              defaultValue={task.title}
-              onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== task.title) onPatch(task.id, { title: v }); setRenaming(false); }}
-              onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(false); }}
-              className="flex-1 min-w-0 bg-transparent border-none outline-none rounded-sm ring-1 ring-inset ring-primary/40 px-1 text-foreground"
-            />
-          ) : (
+      <div className={`${GRID} hover:bg-muted/40 group`} style={{ gridTemplateColumns: template, paddingLeft: 12 + depth * 22 }}>
+        {visible.name && (
+          <div className="flex items-center gap-1.5 min-w-0">
+            {subCount > 0 ? (
+              <button onClick={() => toggleExpand(task.id)} className="text-muted-foreground hover:text-foreground shrink-0">
+                {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+              </button>
+            ) : (
+              <span className="w-3.5 shrink-0" />
+            )}
+            <StatusIconPicker value={task.status} onChange={(s) => onPatch(task.id, { status: s })} />
+            {renaming ? (
+              <input
+                autoFocus
+                defaultValue={task.title}
+                onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== task.title) onPatch(task.id, { title: v }); setRenaming(false); }}
+                onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(false); }}
+                className="flex-1 min-w-0 bg-transparent border-none outline-none rounded-sm ring-1 ring-inset ring-primary/40 px-1 text-foreground"
+              />
+            ) : (
+              <button
+                onClick={() => onOpen(task.id)}
+                onDoubleClick={(e) => { e.stopPropagation(); setRenaming(true); }}
+                className="truncate text-foreground hover:text-primary text-left"
+                title={task.title}
+              >
+                {task.title}
+              </button>
+            )}
             <button
               onClick={() => onOpen(task.id)}
-              onDoubleClick={(e) => { e.stopPropagation(); setRenaming(true); }}
-              className="truncate text-foreground hover:text-primary text-left"
-              title={task.title}
+              title="Open task"
+              className="shrink-0 p-0.5 text-muted-foreground/50 hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"
             >
-              {task.title}
+              <PanelRightOpen className="w-3.5 h-3.5" />
             </button>
-          )}
-          <button
-            onClick={() => onOpen(task.id)}
-            title="Open task"
-            className="shrink-0 p-0.5 text-muted-foreground/50 hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            <PanelRightOpen className="w-3.5 h-3.5" />
-          </button>
-          {checklist.length > 0 && (
-            <button
-              onClick={() => setCkOpen((v) => !v)}
-              title={`Checklist ${done}/${checklist.length}`}
-              className={`shrink-0 inline-flex items-center gap-0.5 text-overline rounded-field px-1 py-0.5 transition-colors ${
-                ckOpen ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
-            >
-              <ListChecks className="w-3.5 h-3.5" />
-              {done}/{checklist.length}
-            </button>
-          )}
-          {subCount > 0 && <span className="text-muted-foreground/60 text-overline shrink-0">{subCount}</span>}
-          {task._count?.comments ? <span className="text-muted-foreground/50 text-overline shrink-0">{task._count.comments}c</span> : null}
-          {task.status === "COMPLETE" && taskTrackedSeconds(task) > 0 && (
-            <span className="shrink-0 inline-flex items-center gap-0.5 text-overline text-good" title="Total time tracked">
-              <Clock className="w-3 h-3" /> {fmtDur(taskTrackedSeconds(task))}
-            </span>
-          )}
-        </div>
+            {checklist.length > 0 && (
+              <button
+                onClick={() => setCkOpen((v) => !v)}
+                title={`Checklist ${done}/${checklist.length}`}
+                className={`shrink-0 inline-flex items-center gap-0.5 text-overline rounded-field px-1 py-0.5 transition-colors ${
+                  ckOpen ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                <ListChecks className="w-3.5 h-3.5" />
+                {done}/{checklist.length}
+              </button>
+            )}
+            {subCount > 0 && <span className="text-muted-foreground/60 text-overline shrink-0">{subCount}</span>}
+            {task._count?.comments ? <span className="text-muted-foreground/50 text-overline shrink-0">{task._count.comments}c</span> : null}
+            {task.status === "COMPLETE" && taskTrackedSeconds(task) > 0 && (
+              <span className="shrink-0 inline-flex items-center gap-0.5 text-overline text-good" title="Total time tracked">
+                <Clock className="w-3 h-3" /> {fmtDur(taskTrackedSeconds(task))}
+              </span>
+            )}
+          </div>
+        )}
 
-        <div className="min-w-0"><ProjectCell task={task} projects={projects} onPatch={onPatch} /></div>
-        <div className="min-w-0"><AssigneeCell task={task} dir={dir} directory={directory} onReload={onReload} /></div>
-        <div className="min-w-0"><DueCell task={task} onPatch={onPatch} /></div>
-        <div className="min-w-0"><PriorityCell task={task} onPatch={onPatch} /></div>
+        {visible.project && <div className="min-w-0"><ProjectCell task={task} projects={projects} onPatch={onPatch} /></div>}
+        {visible.assignee && <div className="min-w-0"><AssigneeCell task={task} dir={dir} directory={directory} onReload={onReload} /></div>}
+        {visible.due && <div className="min-w-0"><DueCell task={task} onPatch={onPatch} /></div>}
+        {visible.priority && <div className="min-w-0"><PriorityCell task={task} onPatch={onPatch} /></div>}
         <div />
       </div>
 
       {ckOpen && checklist.map((c) => (
-        <ChecklistRow key={c.id} item={c} dir={dir} directory={directory} depth={depth} onToggle={toggleItem} onReload={onReload} />
+        <ChecklistRow key={c.id} item={c} dir={dir} directory={directory} depth={depth} onToggle={toggleItem} onReload={onReload} template={template} visible={visible} />
       ))}
     </>
   );
@@ -281,7 +303,7 @@ function Row({
 
 /** T2 - the expanded checklist rows now edit assignee / due / time inline. */
 function ChecklistRow({
-  item, dir, directory, depth, onToggle, onReload,
+  item, dir, directory, depth, onToggle, onReload, template, visible,
 }: {
   item: TaskChecklistItem;
   dir: Map<string, string>;
@@ -289,68 +311,78 @@ function ChecklistRow({
   depth: number;
   onToggle: (id: string, next: boolean) => void;
   onReload: () => void;
+  template: string;
+  visible: Record<ColId, boolean>;
 }) {
   const patch = async (d: Parameters<typeof tasksApi.updateChecklist>[1]) => {
     await tasksApi.updateChecklist(item.id, d);
     onReload();
   };
   return (
-    <div className={`${GRID} bg-muted/20`} style={{ paddingLeft: 12 + depth * 22 + 30 }}>
-      <div className="flex items-center gap-2 min-w-0">
-        <button
-          onClick={() => onToggle(item.id, !item.done)}
-          className={`h-3.5 w-3.5 shrink-0 rounded-full border flex items-center justify-center transition-colors ${
-            item.done ? "bg-good border-good text-primary-foreground" : "border-muted-foreground/40 hover:border-primary"
-          }`}
-        >
-          {item.done && <Check className="w-2.5 h-2.5" />}
-        </button>
-        <span className={`truncate ${item.done ? "line-through text-muted-foreground" : "text-foreground"}`}>{item.text}</span>
-      </div>
-      <div className="min-w-0" />
-      <div className="min-w-0">
-        <EditCell
-          display={item.assigneeId ? <span className="truncate block text-muted-foreground text-caption">{dir.get(item.assigneeId) ?? item.assigneeId}</span> : <span className="text-muted-foreground/40">-</span>}
-          editor={(close) => (
-            <Combobox
-              value={item.assigneeId ?? ""}
-              onChange={(v) => { patch({ assigneeId: v || null }); close(); }}
-              onClose={close}
-              defaultOpen
-              options={[{ value: "", label: "Unassigned" }, ...directory.map((d) => ({ value: d.EMPNO, label: d.name }))]}
-              className="h-6 border-0 bg-transparent px-0 shadow-none text-caption"
-              searchPlaceholder="Search people..."
-            />
-          )}
-        />
-      </div>
-      <div className="min-w-0">
-        <EditCell
-          display={item.dueDate ? <DueLabel iso={item.dueDate} /> : <span className="text-muted-foreground/40">-</span>}
-          editor={(close) => (
-            <input
-              type="date" autoFocus defaultValue={item.dueDate ?? ""}
-              onBlur={(e) => { patch({ dueDate: e.target.value || null }); close(); }}
-              onKeyDown={(e) => { if (e.key === "Escape") close(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-              className="w-full bg-transparent border-none outline-none p-0 text-caption"
-            />
-          )}
-        />
-      </div>
-      <div className="min-w-0">
-        <EditCell
-          display={item.timeSeconds ? <span className="text-muted-foreground text-caption">{fmtDur(item.timeSeconds)}</span> : <span className="text-muted-foreground/40">-</span>}
-          editor={(close) => (
-            <input
-              type="number" min={0} autoFocus defaultValue={item.timeSeconds ? Math.round(item.timeSeconds / 60) : ""}
-              placeholder="min"
-              onBlur={(e) => { const m = Number(e.target.value); patch({ timeSeconds: Number.isFinite(m) && m > 0 ? m * 60 : 0 }); close(); }}
-              onKeyDown={(e) => { if (e.key === "Escape") close(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-              className="w-full bg-transparent border-none outline-none p-0 text-caption"
-            />
-          )}
-        />
-      </div>
+    <div className={`${GRID} bg-muted/20`} style={{ gridTemplateColumns: template, paddingLeft: 12 + depth * 22 + 30 }}>
+      {visible.name && (
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            onClick={() => onToggle(item.id, !item.done)}
+            className={`h-3.5 w-3.5 shrink-0 rounded-full border flex items-center justify-center transition-colors ${
+              item.done ? "bg-good border-good text-primary-foreground" : "border-muted-foreground/40 hover:border-primary"
+            }`}
+          >
+            {item.done && <Check className="w-2.5 h-2.5" />}
+          </button>
+          <span className={`truncate ${item.done ? "line-through text-muted-foreground" : "text-foreground"}`}>{item.text}</span>
+        </div>
+      )}
+      {visible.project && <div className="min-w-0" />}
+      {visible.assignee && (
+        <div className="min-w-0">
+          <EditCell
+            display={item.assigneeId ? <span className="truncate block text-muted-foreground text-caption">{dir.get(item.assigneeId) ?? item.assigneeId}</span> : <span className="text-muted-foreground/40">-</span>}
+            editor={(close) => (
+              <Combobox
+                value={item.assigneeId ?? ""}
+                onChange={(v) => { patch({ assigneeId: v || null }); close(); }}
+                onClose={close}
+                defaultOpen
+                options={[{ value: "", label: "Unassigned" }, ...directory.map((d) => ({ value: d.EMPNO, label: d.name }))]}
+                className="h-6 border-0 bg-transparent px-0 shadow-none text-caption"
+                searchPlaceholder="Search people..."
+              />
+            )}
+          />
+        </div>
+      )}
+      {visible.due && (
+        <div className="min-w-0">
+          <EditCell
+            display={item.dueDate ? <DueLabel iso={item.dueDate} /> : <span className="text-muted-foreground/40">-</span>}
+            editor={(close) => (
+              <input
+                type="date" autoFocus defaultValue={item.dueDate ?? ""}
+                onBlur={(e) => { patch({ dueDate: e.target.value || null }); close(); }}
+                onKeyDown={(e) => { if (e.key === "Escape") close(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                className="w-full bg-transparent border-none outline-none p-0 text-caption"
+              />
+            )}
+          />
+        </div>
+      )}
+      {visible.priority && (
+        <div className="min-w-0">
+          <EditCell
+            display={item.timeSeconds ? <span className="text-muted-foreground text-caption">{fmtDur(item.timeSeconds)}</span> : <span className="text-muted-foreground/40">-</span>}
+            editor={(close) => (
+              <input
+                type="number" min={0} autoFocus defaultValue={item.timeSeconds ? Math.round(item.timeSeconds / 60) : ""}
+                placeholder="min"
+                onBlur={(e) => { const m = Number(e.target.value); patch({ timeSeconds: Number.isFinite(m) && m > 0 ? m * 60 : 0 }); close(); }}
+                onKeyDown={(e) => { if (e.key === "Escape") close(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                className="w-full bg-transparent border-none outline-none p-0 text-caption"
+              />
+            )}
+          />
+        </div>
+      )}
       <div />
     </div>
   );
@@ -436,6 +468,21 @@ function buildGroups(
 
 /* --------------------------------------------------------------------- view */
 
+const COL_HEADER: Record<ColId, string> = {
+  name: "Name", project: "Project", assignee: "Assignee", due: "Due date", priority: "Priority",
+};
+const COL_DEFAULT_SIZE: Record<ColId, number> = { name: 460, project: 160, assignee: 150, due: 120, priority: 110 };
+const COL_MIN_SIZE: Record<ColId, number> = { name: 220, project: 90, assignee: 90, due: 90, priority: 80 };
+
+type Persisted = { sorting: SortingState; columnVisibility: VisibilityState; columnSizing: ColumnSizingState };
+function loadPersisted(): Persisted {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return { sorting: [], columnVisibility: {}, columnSizing: {}, ...JSON.parse(raw) };
+  } catch { /* ignore */ }
+  return { sorting: [], columnVisibility: {}, columnSizing: {} };
+}
+
 export default function TaskListView({
   tasks, directory, projectId, projects, groupBy = "status", onOpen, onReload,
 }: {
@@ -455,26 +502,90 @@ export default function TaskListView({
   const [addingIn, setAddingIn] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
 
+  const persisted = useMemo(() => loadPersisted(), []);
+  const [sorting, setSorting] = useState<SortingState>(persisted.sorting);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(persisted.columnVisibility);
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>(persisted.columnSizing);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ sorting, columnVisibility, columnSizing }));
+    } catch { /* ignore */ }
+  }, [sorting, columnVisibility, columnSizing]);
+
+  const columns = useMemo<ColumnDef<Task>[]>(() => [
+    {
+      id: "name", header: COL_HEADER.name, enableHiding: false,
+      size: COL_DEFAULT_SIZE.name, minSize: COL_MIN_SIZE.name,
+      accessorFn: (t) => t.title.toLowerCase(),
+    },
+    {
+      id: "project", header: COL_HEADER.project,
+      size: COL_DEFAULT_SIZE.project, minSize: COL_MIN_SIZE.project,
+      accessorFn: (t) => (t.projectId ? (projectList.find((p) => p.projectId === t.projectId)?.projectName ?? t.projectId) : "").toLowerCase(),
+    },
+    {
+      id: "assignee", header: COL_HEADER.assignee,
+      size: COL_DEFAULT_SIZE.assignee, minSize: COL_MIN_SIZE.assignee,
+      accessorFn: (t) => (t.assignees[0] ? (dir.get(t.assignees[0].employeeId) ?? "") : "").toLowerCase(),
+    },
+    {
+      id: "due", header: COL_HEADER.due,
+      size: COL_DEFAULT_SIZE.due, minSize: COL_MIN_SIZE.due,
+      accessorFn: (t) => t.dueDate ?? "9999-99-99",
+    },
+    {
+      id: "priority", header: COL_HEADER.priority,
+      size: COL_DEFAULT_SIZE.priority, minSize: COL_MIN_SIZE.priority,
+      accessorFn: (t) => PRIORITY_META[t.priority].rank,
+    },
+  ], [projectList, dir]);
+
+  const table = useReactTable({
+    data: tasks,
+    columns,
+    state: { sorting, columnVisibility, columnSizing },
+    onSortingChange: setSorting,
+    onColumnVisibilityChange: setColumnVisibility,
+    onColumnSizingChange: setColumnSizing,
+    columnResizeMode: "onChange",
+    enableColumnResizing: true,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  const orderedTasks = table.getSortedRowModel().rows.map((r) => r.original);
+
+  const visible = useMemo(() => {
+    const v = {} as Record<ColId, boolean>;
+    for (const id of DATA_COLS) v[id] = columnVisibility[id] !== false;
+    return v;
+  }, [columnVisibility]);
+
+  const template = useMemo(() => {
+    const parts = DATA_COLS.filter((id) => visible[id]).map((id) => `${columnSizing[id] ?? COL_DEFAULT_SIZE[id]}px`);
+    return [...parts, "minmax(0,1fr)"].join(" ");
+  }, [visible, columnSizing]);
+
   const { groups, byKey } = useMemo(() => {
-    const g = buildGroups(tasks, groupBy, dir, projectList);
+    const g = buildGroups(orderedTasks, groupBy, dir, projectList);
     const map = new Map<string, Task[]>();
-    // re-derive membership for render (buildGroups only returned metadata)
     for (const grp of g) map.set(grp.key, []);
     const add = (k: string, t: Task) => { if (!map.has(k)) map.set(k, []); map.get(k)!.push(t); };
-    if (groupBy === "none") { for (const t of tasks) add("all", t); }
-    else if (groupBy === "status") { for (const t of tasks) add(t.status, t); }
-    else if (groupBy === "priority") { for (const t of tasks) add(t.priority, t); }
-    else if (groupBy === "assignee") { for (const t of tasks) { if (t.assignees.length === 0) add("__none__", t); else for (const a of t.assignees) add(a.employeeId, t); } }
-    else if (groupBy === "project") { for (const t of tasks) add(t.projectId ?? "__none__", t); }
+    if (groupBy === "none") { for (const t of orderedTasks) add("all", t); }
+    else if (groupBy === "status") { for (const t of orderedTasks) add(t.status, t); }
+    else if (groupBy === "priority") { for (const t of orderedTasks) add(t.priority, t); }
+    else if (groupBy === "assignee") { for (const t of orderedTasks) { if (t.assignees.length === 0) add("__none__", t); else for (const a of t.assignees) add(a.employeeId, t); } }
+    else if (groupBy === "project") { for (const t of orderedTasks) add(t.projectId ?? "__none__", t); }
     else {
-      for (const t of tasks) {
+      for (const t of orderedTasks) {
         const r = relativeDue(t.dueDate);
         const k = !r ? "none" : r.tone === "over" ? "overdue" : r.label === "Today" ? "today" : r.tone === "soon" ? "week" : "later";
         add(k, t);
       }
     }
     return { groups: g, byKey: map };
-  }, [tasks, groupBy, dir, projectList]);
+  }, [orderedTasks, groupBy, dir, projectList]);
 
   const toggleExpand = async (id: string) => {
     const next = new Set(expanded);
@@ -502,10 +613,67 @@ export default function TaskListView({
     onReload();
   };
 
+  const hiddenCount = DATA_COLS.filter((id) => !visible[id]).length;
+
   return (
     <div className="rounded-card border border-border bg-card overflow-hidden scroll-thin overflow-x-auto">
-      <div className={`${GRID} px-3 py-2.5 border-b border-border bg-table-header text-caption font-medium text-muted-foreground ${MIN_W}`}>
-        <span className="pl-[52px]">Name</span><span>Project</span><span>Assignee</span><span>Due date</span><span>Priority</span><span />
+      <div
+        className={`${GRID} px-3 py-2.5 border-b border-border bg-table-header text-caption font-medium text-muted-foreground ${MIN_W}`}
+        style={{ gridTemplateColumns: template }}
+      >
+        {table.getHeaderGroups()[0].headers.map((header) => {
+          const id = header.column.id as ColId;
+          const sorted = header.column.getIsSorted();
+          return (
+            <div key={header.id} className={`relative flex items-center gap-1 ${id === "name" ? "pl-[52px]" : ""}`}>
+              <button
+                type="button"
+                onClick={() => header.column.toggleSorting()}
+                className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+                title="Sort"
+              >
+                {COL_HEADER[id]}
+                {sorted === "asc" && <ArrowUp className="w-3 h-3" />}
+                {sorted === "desc" && <ArrowDown className="w-3 h-3" />}
+              </button>
+              {header.column.getCanResize() && (
+                <span
+                  onMouseDown={header.getResizeHandler()}
+                  onTouchStart={header.getResizeHandler()}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 h-4 w-1 cursor-col-resize rounded bg-border/0 hover:bg-primary/50"
+                  role="separator"
+                  aria-orientation="vertical"
+                />
+              )}
+            </div>
+          );
+        })}
+        <div className="flex items-center justify-end">
+          <Popover>
+            <PopoverTrigger asChild>
+              <button type="button" title="Columns" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Columns3 className="w-3.5 h-3.5" />
+                {hiddenCount > 0 && <span className="ml-0.5 text-overline">{DATA_COLS.length - hiddenCount}/{DATA_COLS.length}</span>}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-40 p-1">
+              {DATA_COLS.map((id) => {
+                const col = table.getColumn(id)!;
+                return (
+                  <label key={id} className={`flex items-center gap-2 rounded-field px-2 py-1.5 text-caption ${col.getCanHide() ? "cursor-pointer hover:bg-muted" : "opacity-50"}`}>
+                    <input
+                      type="checkbox"
+                      checked={col.getIsVisible()}
+                      disabled={!col.getCanHide()}
+                      onChange={col.getToggleVisibilityHandler()}
+                    />
+                    {COL_HEADER[id]}
+                  </label>
+                );
+              })}
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
       <div className={MIN_W}>
         {groups.map((grp) => {
@@ -526,9 +694,9 @@ export default function TaskListView({
                 <>
                   {rows.map((t) => (
                     <div key={t.id}>
-                      <Row task={t} depth={0} dir={dir} directory={directory} projects={projectList} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={expanded.has(t.id)} toggleExpand={toggleExpand} />
+                      <Row task={t} depth={0} dir={dir} directory={directory} projects={projectList} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={expanded.has(t.id)} toggleExpand={toggleExpand} template={template} visible={visible} />
                       {expanded.has(t.id) && (subtasks[t.id] ?? []).map((st) => (
-                        <Row key={st.id} task={st} depth={1} dir={dir} directory={directory} projects={projectList} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={false} toggleExpand={() => {}} />
+                        <Row key={st.id} task={st} depth={1} dir={dir} directory={directory} projects={projectList} onOpen={onOpen} onPatch={patch} onReload={onReload} expanded={false} toggleExpand={() => {}} template={template} visible={visible} />
                       ))}
                     </div>
                   ))}
