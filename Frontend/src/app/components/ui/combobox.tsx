@@ -77,8 +77,8 @@ export function Combobox({
           disabled={disabled}
           aria-label={ariaLabel}
           className={cn(
-            "flex h-9 w-full items-center justify-between gap-2 rounded-field border border-input bg-input-background px-3 text-body outline-none",
-            "transition-[border-color,box-shadow] duration-fast focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
+            "flex h-9 w-full items-center justify-between gap-2 rounded-field border border-input bg-input-background px-3 text-body outline-none focus-visible:outline-none",
+            "transition-[border-color] duration-fast",
             "disabled:cursor-not-allowed disabled:opacity-50",
             !current && !value && "text-muted-foreground",
             className,

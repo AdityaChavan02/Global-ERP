@@ -212,9 +212,29 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
     scrollbar-width: none;
     -ms-overflow-style: none;
+  }
+
+  /* No coloured focus halo on form controls or buttons anywhere - not the
+     3px ring, not a border-colour change, not an outline. The text caret and
+     a control's own open / active state are the affordance. Covers the
+     shared primitives plus every raw <input>/<select>/<button> in the app.
+     (Links and anything that sets its own outline still show one.) */
+  input:focus,
+  input:focus-visible,
+  textarea:focus,
+  textarea:focus-visible,
+  select:focus,
+  select:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  [role="combobox"]:focus-visible,
+  [role="textbox"]:focus-visible,
+  [contenteditable]:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   /* Intentional, targeted transitions on the things that actually change
