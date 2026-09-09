@@ -35,17 +35,19 @@ function quickOptions(): { label: string; date: Date }[] {
   ];
 }
 
-/** The inline time list shared by the date picker footer and <TimePicker>. */
+/** The inline time list that sits under the quick-pick column. */
 function TimeSection({
   value,
   onChange,
   step = 15,
   hour24 = false,
+  className,
 }: {
   value?: string;
   onChange: (t: string | undefined) => void;
   step?: number;
   hour24?: boolean;
+  className?: string;
 }) {
   const [draft, setDraft] = React.useState("");
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -71,7 +73,7 @@ function TimeSection({
   }, []);
 
   return (
-    <div className="w-full border-t border-border p-2">
+    <div className={cn("w-full p-2", className)}>
       <div className="mb-1.5 flex items-center gap-2">
         <Clock className="size-3.5 shrink-0 text-muted-foreground" />
         <input
@@ -98,7 +100,7 @@ function TimeSection({
           </button>
         )}
       </div>
-      <div ref={listRef} className="max-h-[132px] overflow-y-auto">
+      <div ref={listRef} className="max-h-[120px] overflow-y-auto">
         {options.length === 0 && (
           <div className="px-2 py-4 text-center text-caption text-muted-foreground">No match</div>
         )}
@@ -138,6 +140,10 @@ export interface DatePickerProps {
   "aria-label"?: string;
   /** Show the quick-pick shortcut column. Default true. */
   quickPicks?: boolean;
+  /** Bare trigger for inline table cells - no border or background. */
+  plain?: boolean;
+  /** Trigger content in `plain` mode. Defaults to the formatted date label. */
+  triggerContent?: React.ReactNode;
   /** Add a time section; `value`/`onChange` then carry "YYYY-MM-DDTHH:mm". */
   withTime?: boolean;
   /** Minutes between time options. Default 15. */
@@ -148,11 +154,12 @@ export interface DatePickerProps {
 }
 
 /**
- * The product's one date (and optionally time) picker. Calendar + ClickUp
- * style shortcuts in a solid popover; add `withTime` for an inline time
- * section. Controlled on an ISO string; `onChange` gets the string or
- * undefined when cleared. Use instead of <input type="date"> /
- * <input type="datetime-local">.
+ * The product's one date (and optionally time) picker. A solid popover: a
+ * left column with the ClickUp-style quick picks and - when `withTime` -
+ * a time list under a single divider, then the month calendar. Controlled
+ * on an ISO string; `onChange` gets the string or undefined when cleared.
+ * `plain` gives a bare trigger for inline table cells. Use instead of
+ * <input type="date"> / <input type="datetime-local">.
  */
 export function DatePicker({
   value,
@@ -165,6 +172,8 @@ export function DatePicker({
   id,
   "aria-label": ariaLabel,
   quickPicks = true,
+  plain = false,
+  triggerContent,
   withTime = false,
   timeStep = 15,
   hour24 = false,
@@ -199,47 +208,76 @@ export function DatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          size={size}
-          disabled={disabled}
-          aria-label={ariaLabel ?? placeholder}
-          className={cn("justify-start text-left font-normal", !selected && "text-muted-foreground", className)}
-        >
-          <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate">{label || placeholder}</span>
-          {clearable && selected && !disabled && (
-            <span
-              role="button"
-              tabIndex={-1}
-              aria-label="Clear date"
-              className="ml-2 rounded-field p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange(undefined);
-              }}
-            >
-              <X className="h-3.5 w-3.5" />
-            </span>
-          )}
-        </Button>
+        {plain ? (
+          <button
+            id={id}
+            type="button"
+            disabled={disabled}
+            aria-label={ariaLabel ?? placeholder}
+            className={cn(
+              "-mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-1 rounded-sm px-1.5 py-1 text-left text-caption transition-colors hover:bg-primary/[0.05]",
+              !selected && "text-muted-foreground",
+              className,
+            )}
+          >
+            {triggerContent ?? <span className="truncate">{label || placeholder}</span>}
+          </button>
+        ) : (
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            size={size}
+            disabled={disabled}
+            aria-label={ariaLabel ?? placeholder}
+            className={cn("justify-start text-left font-normal", !selected && "text-muted-foreground", className)}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+            <span className="flex-1 truncate">{label || placeholder}</span>
+            {clearable && selected && !disabled && (
+              <span
+                role="button"
+                tabIndex={-1}
+                aria-label="Clear date"
+                className="ml-2 rounded-field p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange(undefined);
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+              </span>
+            )}
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent className="surface-solid w-auto p-0" align="start">
         <div className="flex">
-          {quickPicks && (
-            <div className="flex w-[132px] shrink-0 flex-col divide-y divide-border border-r border-border">
-              {quick.map((q) => (
-                <button
-                  key={q.label}
-                  type="button"
-                  onClick={() => pickDate(q.date)}
-                  className="px-3 py-2 text-left text-caption text-foreground transition-fast hover:bg-muted"
-                >
-                  {q.label}
-                </button>
-              ))}
+          {(quickPicks || withTime) && (
+            <div className="flex w-[150px] shrink-0 flex-col border-r border-border">
+              {quickPicks && (
+                <div className="flex flex-col p-1.5">
+                  {quick.map((q) => (
+                    <button
+                      key={q.label}
+                      type="button"
+                      onClick={() => pickDate(q.date)}
+                      className="rounded-field px-2 py-1.5 text-left text-caption text-foreground transition-fast hover:bg-muted"
+                    >
+                      {q.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {withTime && (
+                <TimeSection
+                  value={timePart}
+                  onChange={pickTime}
+                  step={timeStep}
+                  hour24={hour24}
+                  className={quickPicks ? "border-t border-border" : undefined}
+                />
+              )}
             </div>
           )}
           <MonthCalendar
@@ -249,9 +287,6 @@ export function DatePicker({
             maxDate={maxDate}
           />
         </div>
-        {withTime && (
-          <TimeSection value={timePart} onChange={pickTime} step={timeStep} hour24={hour24} />
-        )}
       </PopoverContent>
     </Popover>
   );

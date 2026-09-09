@@ -13,6 +13,7 @@ import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "../ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Combobox } from "../ui/combobox";
+import { DatePicker } from "../ui/date-picker";
 import { Task, TaskStatus, TaskPriority, TaskChecklistItem, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, relativeDue, initials, hashColor } from "./taskMeta";
 import { StatusChip } from "./TaskChips";
@@ -103,18 +104,12 @@ function AssigneeCell({ task, dir, directory, onReload }: { task: Task; dir: Map
 
 function DueCell({ task, onPatch }: { task: Task; onPatch: (id: string, d: Partial<Task>) => void }) {
   return (
-    <EditCell
-      display={<DueLabel iso={task.dueDate} />}
-      editor={(close) => (
-        <input
-          type="date"
-          autoFocus
-          defaultValue={task.dueDate ?? ""}
-          onBlur={(e) => { onPatch(task.id, { dueDate: e.target.value || null }); close(); }}
-          onKeyDown={(e) => { if (e.key === "Escape") close(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-          className="w-full bg-transparent border-none outline-none p-0 text-caption"
-        />
-      )}
+    <DatePicker
+      plain
+      value={task.dueDate}
+      onChange={(iso) => onPatch(task.id, { dueDate: iso ?? null })}
+      triggerContent={<DueLabel iso={task.dueDate} />}
+      aria-label="Due date"
     />
   );
 }
@@ -354,16 +349,12 @@ function ChecklistRow({
       )}
       {visible.due && (
         <div className="min-w-0">
-          <EditCell
-            display={item.dueDate ? <DueLabel iso={item.dueDate} /> : <span className="text-muted-foreground/40">-</span>}
-            editor={(close) => (
-              <input
-                type="date" autoFocus defaultValue={item.dueDate ?? ""}
-                onBlur={(e) => { patch({ dueDate: e.target.value || null }); close(); }}
-                onKeyDown={(e) => { if (e.key === "Escape") close(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                className="w-full bg-transparent border-none outline-none p-0 text-caption"
-              />
-            )}
+          <DatePicker
+            plain
+            value={item.dueDate}
+            onChange={(iso) => patch({ dueDate: iso ?? null })}
+            triggerContent={item.dueDate ? <DueLabel iso={item.dueDate} /> : <span className="text-muted-foreground/40">-</span>}
+            aria-label="Checklist item due date"
           />
         </div>
       )}

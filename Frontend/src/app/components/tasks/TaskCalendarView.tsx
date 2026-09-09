@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Plus, CalendarPlus, CheckSquare, User, Check
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Button } from "../ui/button";
 import { Combobox } from "../ui/combobox";
+import { DatePicker } from "../ui/date-picker";
 import ReminderDialog from "../reminders/ReminderDialog";
 import { Task, CalendarEvent, tasksApi } from "../../services/tasksApi";
 import { STATUS_META, isOverdue } from "./taskMeta";
@@ -33,11 +34,11 @@ function UnscheduledActions({
         <PopoverContent align="end" className="w-56 p-2 space-y-2" onClick={(e) => e.stopPropagation()}>
           <div>
             <div className="text-overline text-muted-foreground mb-1">Schedule</div>
-            <input
-              type="date"
-              defaultValue={task.dueDate ?? ""}
-              onChange={(e) => { tasksApi.update(task.id, { dueDate: e.target.value || null }).then(onReload); }}
-              className="w-full h-8 rounded-field border border-input bg-input-background px-2 text-caption"
+            <DatePicker
+              value={task.dueDate ?? null}
+              onChange={(v) => { tasksApi.update(task.id, { dueDate: v ?? null }).then(onReload); }}
+              className="w-full"
+              size="sm"
             />
           </div>
           <div>

@@ -413,13 +413,15 @@ export default function TaskDrawer({
                     <option value="">Unassigned</option>
                     {directory.map((d) => <option key={d.EMPNO} value={d.EMPNO}>{d.name}</option>)}
                   </select>
-                  <input
-                    type="date"
-                    value={c.dueDate ?? ""}
-                    onChange={(e) => patchItem(c.id, { dueDate: e.target.value || null })}
-                    className="h-6 shrink-0 w-[7.5rem] text-caption bg-transparent border-0 text-muted-foreground focus:outline-none"
-                    title="Due date"
-                  />
+                  <div className="shrink-0 w-[7.5rem] text-muted-foreground">
+                    <DatePicker
+                      plain
+                      value={c.dueDate ?? null}
+                      onChange={(v) => patchItem(c.id, { dueDate: v ?? null })}
+                      placeholder="Due date"
+                      aria-label="Checklist item due date"
+                    />
+                  </div>
                   <span className="shrink-0 inline-flex items-center gap-1 text-caption text-muted-foreground" title="Minutes tracked">
                     <Clock className="w-3 h-3" />
                     <input
