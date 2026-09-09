@@ -229,7 +229,7 @@ export default function MechanicalDashboard() {
   return (
     <div className="selection:bg-primary selection:text-primary-foreground">
       <main className="px-4 sm:px-6 lg:px-8 py-8">
-        <div className="max-w-[1600px] mx-auto space-y-6">
+        <div className="flow-children max-w-[1600px] mx-auto space-y-6">
           <div>
             <h1 className="text-page-title text-foreground">Mechanical Department Dashboard</h1>
             <p className="text-caption text-muted-foreground mt-0.5">HVAC & Mechanical HOD Hub · Deliverables Control</p>

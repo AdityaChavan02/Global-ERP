@@ -1547,7 +1547,7 @@ const generatePresentation = async () => {
 
       {/* ── WAR ROOM MAIN CONTENT AREA ── */}
       <main className="flex-1 overflow-x-hidden px-4 sm:px-6 lg:px-8 py-8">
-        <div className="max-w-[1600px] mx-auto space-y-6">
+        <div className="flow-children max-w-[1600px] mx-auto space-y-6">
 
           {/* PROJECT OVERVIEW - the PMG Portal landing */}
           {activeTab === "overview" && (

@@ -197,7 +197,7 @@ export default function DeliveryHeadDashboard() {
 
   return (
     <div className="text-foreground">
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <main className="flow-children max-w-7xl mx-auto px-6 py-8 space-y-8">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-page-title">Delivery Head Dashboard</h1>
