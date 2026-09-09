@@ -49,7 +49,6 @@ import {
   RiSafe2Fill,
   RiDashboard3Fill,
   RiMoneyDollarBoxFill,
-  RiFileTextFill,
   RiCalendar2Fill,
   RiTimeFill,
   RiFolderUserFill,
@@ -205,8 +204,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
 // same URL and show a "My X" tab alongside the org-wide one.
 export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-dashboard", label: "My Dashboard", path: "/hrms/my-dashboard", icon: RiDashboard3Fill, visible: always },
-  { id: "my-salary", label: "My Salary Structure", path: "/hrms/my-salary", icon: RiMoneyDollarBoxFill, visible: always },
-  { id: "my-payslips", label: "My Payslips", path: "/hrms/my-payslips", icon: RiFileTextFill, visible: always },
+  { id: "my-salary-payslips", label: "Salary and Payslips", path: "/hrms/salary-payslips", icon: RiMoneyDollarBoxFill, visible: always },
   { id: "my-leave", label: "My Leave", path: "/hrms/leave", icon: RiCalendar2Fill, visible: always },
   { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefundFill, visible: always },
   { id: "my-attendance", label: "Punch In/Out", path: "/hrms/attendance", icon: RiTimeFill, visible: always },

@@ -44,7 +44,7 @@ const InterviewFeedbackForm = lazy(() => import("./components/recruitment/Interv
 const OnboardingHrms = lazy(() => import("./components/hrms/OnboardingHrms"));
 const OfferLettersHrms = lazy(() => import("./components/hrms/OfferLettersHrms"));
 const PayslipGenerationHrms = lazy(() => import("./components/hrms/PayslipGenerationHrms"));
-const MySalaryStructure = lazy(() => import("./components/hrms/MySalaryStructure"));
+const SalaryAndPayslips = lazy(() => import("./components/hrms/SalaryAndPayslips"));
 const EmployeeSalaryDetail = lazy(() => import("./components/hrms/EmployeeSalaryDetail"));
 const LeaveHrms = lazy(() => import("./components/hrms/LeaveHrms"));
 const PolicyConfigHrms = lazy(() => import("./components/hrms/PolicyConfigHrms"));
@@ -53,7 +53,6 @@ const AttendanceComplianceHrms = lazy(() => import("./components/hrms/Attendance
 const BiometricDevicesHrms = lazy(() => import("./components/hrms/BiometricDevicesHrms"));
 const DocumentsHrms = lazy(() => import("./components/hrms/DocumentsHrms"));
 const GrievanceHrms = lazy(() => import("./components/hrms/GrievanceHrms"));
-const MyPayslips = lazy(() => import("./components/hrms/MyPayslips"));
 const CompanyPoliciesHrms = lazy(() => import("./components/hrms/CompanyPoliciesHrms"));
 import AppShell from "./components/shell/AppShell";
 const DashboardHome = lazy(() => import("./components/shell/DashboardHome"));
@@ -180,7 +179,8 @@ export const router = createBrowserRouter([
       { path: "/hrms/agreements", Component: AgreementsHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
-      { path: "/hrms/my-salary", Component: MySalaryStructure },
+      { path: "/hrms/salary-payslips", Component: SalaryAndPayslips },
+      { path: "/hrms/my-salary", Component: SalaryAndPayslips },
       { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
       { path: "/hrms/exit", Component: ExitOverviewPage },
       { path: "/hrms/exit/checklist", element: <ExitProcessPage slice="checklist" /> },
@@ -197,7 +197,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/attendance/biometric", Component: BiometricDevicesHrms },
       { path: "/hrms/documents", Component: DocumentsHrms },
       { path: "/hrms/grievance", Component: GrievanceHrms },
-      { path: "/hrms/my-payslips", Component: MyPayslips },
+      { path: "/hrms/my-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/company-policies", Component: CompanyPoliciesHrms },
       { path: "/mechanical-dashboard", Component: MechanicalDashboard },
       { path: "/electrical-dashboard", Component: ElectricalDashboard },

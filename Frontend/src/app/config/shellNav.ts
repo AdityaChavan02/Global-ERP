@@ -131,7 +131,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     label: "My HR",
     Icon: PersonalIcon,
     color: SPACE_COLORS.personal,
-    match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/my-dashboard", "/hrms/my-salary", "/hrms/my-payslips"]),
+    match: (p) => startsWithAny(p, ["/hrms/my-", "/hrms/salary-payslips"]),
     sections: [{ items: personal }],
   });
 
