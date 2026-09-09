@@ -105,6 +105,7 @@ export default function OnboardingHrms() {
   const [activeSubmission, setActiveSubmission] = useState<OnboardingSubmission | null>(null);
 
   const [candidateSearch, setCandidateSearch] = useState("");
+  const [obTab, setObTab] = useState<"generate" | "candidates">("candidates");
   const [loginPromptData, setLoginPromptData] = useState<{ id: string; empNo: string } | null>(null);
 
   // System Role: set before approving to also create the employee's login.
@@ -409,6 +410,26 @@ export default function OnboardingHrms() {
       <>
         <HiringPipelineStrip onChanged={loadOnboardingData} />
 
+        <div className="mb-5 flex items-center gap-4 border-b border-border">
+          {([
+            { id: "candidates", label: "Candidates" },
+            { id: "generate", label: "Generate & send" },
+          ] as const).map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setObTab(t.id)}
+              className={`-mb-px px-1 py-2.5 text-label border-b-2 transition-colors ${
+                obTab === t.id
+                  ? "border-foreground text-foreground"
+                  : "border-transparent font-medium text-muted-foreground hover:text-foreground hover:border-border"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {obTab === "generate" && (
         <div className="bg-card border border-border rounded-card p-5 mb-6">
           <div className="mb-4 border-b border-border pb-3">
             <h2 className="text-section text-foreground">Candidate onboarding link generator</h2>
@@ -514,6 +535,7 @@ export default function OnboardingHrms() {
             </div>
           )}
         </div>
+        )}
 
         {createdLogin && (
           <div className="bg-good-soft border border-good/30 rounded-card p-4 flex flex-wrap items-center justify-between gap-3">
@@ -534,10 +556,11 @@ export default function OnboardingHrms() {
           </div>
         )}
 
+        {obTab === "candidates" && (
         <div className="bg-card border border-border rounded-card overflow-hidden">
           <div className="p-4 border-b border-border">
-            <Input 
-              placeholder="Search candidates by name, email or department" 
+            <Input
+              placeholder="Search candidates by name, email or department"
               value={candidateSearch} 
               onChange={(e) => setCandidateSearch(e.target.value)} 
             />
@@ -556,7 +579,7 @@ export default function OnboardingHrms() {
                 {filteredCandidateRows.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-12 text-center text-caption text-muted-foreground">
-                      No active onboarding workflows. Use the generator above to start.
+                      No active onboarding workflows. Use the Generate &amp; send tab to start.
                     </td>
                   </tr>
                 ) : (
@@ -838,6 +861,7 @@ export default function OnboardingHrms() {
             </div>
           </div>
         </div>
+        )}
       </>
 
       {reviewOpen && activeSubmission && (
