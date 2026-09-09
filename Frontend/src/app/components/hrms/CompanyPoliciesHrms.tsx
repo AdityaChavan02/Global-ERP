@@ -14,7 +14,8 @@ import { getCurrentUser, isHr } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 function fmt(iso: string): string {
-  return new Date(iso).toLocaleString();
+  const d = new Date(iso);
+  return `${d.toLocaleDateString("en-GB")}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}`;
 }
 
 function fmtDate(iso: string | null): string {
@@ -143,28 +144,8 @@ export default function CompanyPoliciesHrms() {
     }
   }
 
-  const pendingCount = docs.filter((d) => !d.acknowledged).length;
-
-  return (
-    <PageContainer title="Company Policies">
-      <Tabs defaultValue="policies" className="w-full">
-        <TabsList>
-          <TabsTrigger value="policies">
-            Policies
-            {pendingCount > 0 && (
-              <Badge variant="destructive" className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption">
-                {pendingCount}
-              </Badge>
-            )}
-          </TabsTrigger>
-          {hrOrAdmin && <TabsTrigger value="manage">Manage</TabsTrigger>}
-          {hrOrAdmin && <TabsTrigger value="audit">Audit Log</TabsTrigger>}
-        </TabsList>
-
-        <TabsContent value="policies" className="mt-4 space-y-4">
-          <p className="text-body text-muted-foreground max-w-2xl">
-            Every policy below must be read and acknowledged. Acknowledging records a tamper-evident digital signature, tied to the exact document content, timestamp, your typed name, and your account. This applies to everyone in the organization.
-          </p>
+  const policyList = (
+        <div className="space-y-3">
           {ackError && !signDoc && (
             <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{ackError}</div>
           )}
@@ -185,13 +166,15 @@ export default function CompanyPoliciesHrms() {
                       <div className="text-caption text-muted-foreground mt-0.5">
                         Version {doc.version}
                         {doc.effectiveDate && ` · effective ${fmtDate(doc.effectiveDate)}`}
-                        {doc.acknowledged && doc.acknowledgedAt && (
-                          <span className="text-good"> {"·"} Signed {fmt(doc.acknowledgedAt)}</span>
-                        )}
                       </div>
+                      {doc.acknowledged && doc.acknowledgedAt && (
+                        <div className="mt-0.5 flex items-center gap-1 text-caption text-good">
+                          <CheckCircle2 className="w-3 h-3" /> Signed {fmt(doc.acknowledgedAt)}
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-3 shrink-0">
                     <a
                       href={doc.downloadURL}
                       target="_blank"
@@ -204,20 +187,36 @@ export default function CompanyPoliciesHrms() {
                     </a>
                     {doc.acknowledged ? (
                       <span className="inline-flex items-center gap-1 text-caption font-medium text-good">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Acknowledged
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Authorised
                       </span>
                     ) : (
-                      <Button size="sm" onClick={() => openSign(doc)}>
+                      <button
+                        type="button"
+                        onClick={() => openSign(doc)}
+                        className="text-caption font-medium text-primary hover:underline"
+                      >
                         Read &amp; Sign
-                      </Button>
+                      </button>
                     )}
                   </div>
                 </CardContent>
               </Card>
             ))}
-        </TabsContent>
+        </div>
+  );
 
-        {hrOrAdmin && (
+  return (
+    <PageContainer title="Company Policies">
+      {hrOrAdmin ? (
+        <Tabs defaultValue="policies" className="w-full">
+          <TabsList>
+            <TabsTrigger value="policies">Policies</TabsTrigger>
+            <TabsTrigger value="manage">Manage</TabsTrigger>
+            <TabsTrigger value="audit">Audit Log</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="policies" className="mt-4">{policyList}</TabsContent>
+
           <TabsContent value="manage" className="mt-4 space-y-6">
             <Card className="border-border max-w-2xl">
               <CardContent className="pt-6">
@@ -303,9 +302,7 @@ export default function CompanyPoliciesHrms() {
               </CardContent>
             </Card>
           </TabsContent>
-        )}
 
-        {hrOrAdmin && (
           <TabsContent value="audit" className="mt-4">
             <Card className="border-border">
               <CardContent className="pt-6">
@@ -359,23 +356,27 @@ export default function CompanyPoliciesHrms() {
               </CardContent>
             </Card>
           </TabsContent>
-        )}
-      </Tabs>
+        </Tabs>
+      ) : (
+        policyList
+      )}
 
       <Dialog open={!!signDoc} onOpenChange={(o) => { if (!o) { setSignDoc(null); setSignName(""); } }}>
-        <DialogContent centered>
+        <DialogContent centered className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Sign: {signDoc?.title}</DialogTitle>
+            <DialogTitle>Read &amp; sign: {signDoc?.title}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-body text-muted-foreground">
-              Confirm that you have read version {signDoc?.version} of this policy. Type your full name below to sign. Your name, the exact document content, the time, and your IP address are recorded permanently.
-            </p>
             {signDoc && (
-              <a href={signDoc.downloadURL} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline font-medium inline-block">
-                Open the document
-              </a>
+              <iframe
+                src={signDoc.downloadURL}
+                title={signDoc.title}
+                className="h-[46vh] w-full rounded-field border border-border bg-muted"
+              />
             )}
+            <p className="text-caption text-muted-foreground">
+              Confirm that you have read version {signDoc?.version} of this policy. Type your full name below to sign it. Your name, the exact document content, the time and your IP address are recorded permanently.
+            </p>
             <div>
               <Label className="mb-1.5">Full name</Label>
               <Input value={signName} onChange={(e) => setSignName(e.target.value)} placeholder="Your full name" autoFocus />
@@ -387,7 +388,7 @@ export default function CompanyPoliciesHrms() {
           <DialogFooter>
             <Button variant="outline" onClick={() => { setSignDoc(null); setSignName(""); }} disabled={signing}>Cancel</Button>
             <Button onClick={confirmSign} disabled={signing || !signName.trim()}>
-              {signing ? "Signing..." : "I have read and I accept"}
+              {signing ? "Signing..." : "Sign & authorise"}
             </Button>
           </DialogFooter>
         </DialogContent>
