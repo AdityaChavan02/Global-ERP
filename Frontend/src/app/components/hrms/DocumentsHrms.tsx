@@ -26,7 +26,8 @@ import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 const DOCUMENT_TYPE_OPTIONS: EmployeeDocumentType[] = [
   "ID_PROOF", "ADDRESS_PROOF", "EDUCATIONAL_CERTIFICATE", "EXPERIENCE_LETTER",
-  "PAN_CARD", "AADHAAR_CARD", "PASSPORT", "BANK_DOCUMENT", "OFFER_LETTER", "OTHER",
+  "PAN_CARD", "AADHAAR_CARD", "PASSPORT", "BANK_DOCUMENT", "OFFER_LETTER",
+  "APPOINTMENT_LETTER", "OTHER",
 ];
 
 function fmtSize(bytes: number): string {

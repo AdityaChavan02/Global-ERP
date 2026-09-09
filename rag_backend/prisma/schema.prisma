@@ -149,6 +149,7 @@ enum EmployeeDocumentType {
   PASSPORT
   BANK_DOCUMENT
   OFFER_LETTER
+  APPOINTMENT_LETTER
   OTHER
 }
 

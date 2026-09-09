@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { notify } from "../ui/notify";
 import { hrmsApi, SalaryStructure } from "../../services/hrmsApi";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
+import { EmployeeDocumentsPanel } from "./EmployeeDocumentsPanel";
 
 const inr0 = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -133,6 +134,7 @@ export function EmployeeEditDrawer({
                   <TabsTrigger value="contact">Contact</TabsTrigger>
                   <TabsTrigger value="statutory">Statutory</TabsTrigger>
                   <TabsTrigger value="salary">Salary</TabsTrigger>
+                  <TabsTrigger value="documents">Documents</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="personal" className="grid grid-cols-2 gap-4">
@@ -232,6 +234,10 @@ export function EmployeeEditDrawer({
                       No salary structure on file. Set the CTC above to create one.
                     </p>
                   )}
+                </TabsContent>
+
+                <TabsContent value="documents">
+                  <EmployeeDocumentsPanel empNo={empNo} />
                 </TabsContent>
               </Tabs>
             </div>

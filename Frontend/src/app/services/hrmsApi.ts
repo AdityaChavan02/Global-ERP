@@ -346,6 +346,7 @@ export type EmployeeDocumentType =
   | "PASSPORT"
   | "BANK_DOCUMENT"
   | "OFFER_LETTER"
+  | "APPOINTMENT_LETTER"
   | "OTHER";
 
 export const DOCUMENT_TYPE_LABELS: Record<EmployeeDocumentType, string> = {
@@ -358,6 +359,7 @@ export const DOCUMENT_TYPE_LABELS: Record<EmployeeDocumentType, string> = {
   PASSPORT: "Passport",
   BANK_DOCUMENT: "Bank Document",
   OFFER_LETTER: "Offer Letter",
+  APPOINTMENT_LETTER: "Appointment / Contract Letter",
   OTHER: "Other",
 };
 
