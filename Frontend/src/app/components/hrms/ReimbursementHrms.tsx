@@ -301,9 +301,20 @@ export default function ReimbursementHrms() {
     );
   }
 
+  // The "Approvals Awaiting You" card is for people who actually approve
+  // reimbursements. Junior employees never do, so it is hidden for them in
+  // the My HR portal; managers and up keep it, and the HR / finance view
+  // (outside the portal) always shows it.
+  const showApprovals =
+    !inMyHrPortal ||
+    user?.role === "TEAM_LEADER" ||
+    user?.role === "SENIOR_MANAGER" ||
+    user?.role === "MANAGEMENT";
+
   const myContent = (
     <div className="space-y-6">
-      <Card className="border-border max-w-2xl">
+      <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
+      <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-4">Submit a Reimbursement</div>
           <form onSubmit={handleApply} className="space-y-4">
@@ -390,7 +401,7 @@ export default function ReimbursementHrms() {
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-3">My Reimbursements</div>
-          <div className="overflow-x-auto min-w-0">
+          <div className="overflow-x-auto min-w-0 scroll-thin">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -438,11 +449,13 @@ export default function ReimbursementHrms() {
           </div>
         </CardContent>
       </Card>
+      </div>
 
+      {showApprovals && (
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-3">Approvals Awaiting You</div>
-          <div className="overflow-x-auto min-w-0">
+          <div className="overflow-x-auto min-w-0 scroll-thin">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -476,6 +489,7 @@ export default function ReimbursementHrms() {
           </div>
         </CardContent>
       </Card>
+      )}
     </div>
   );
 
