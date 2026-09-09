@@ -42,14 +42,17 @@
 
 /* ── Glow variants ─────────────────────────────────────────────────────── */
 
-/* Aurora - the ClickUp-ish default: focus-blue + creative-pink over near-black. */
+/* Aurora - the default: ClickUp's pink -> violet -> blue -> cyan wash over
+   near-black. Four stops so no single hue dominates and the corners each
+   carry their own colour. */
 :root[data-canvas="aurora"] .app-canvas {
   background-color: #0a0a12;
   background-image:
-    radial-gradient(46rem 34rem at 10% -10%, rgba(124, 104, 238, 0.34), transparent 60%),
-    radial-gradient(40rem 30rem at 102% 4%, rgba(244, 114, 182, 0.24), transparent 60%),
-    radial-gradient(58rem 42rem at 94% 112%, rgba(56, 132, 255, 0.24), transparent 62%),
-    linear-gradient(180deg, #0b0b14 0%, #08080e 100%);
+    radial-gradient(44rem 34rem at 6% -12%, rgba(123, 104, 238, 0.40), transparent 60%),
+    radial-gradient(38rem 30rem at 100% -2%, rgba(240, 60, 200, 0.26), transparent 60%),
+    radial-gradient(52rem 40rem at 98% 108%, rgba(73, 160, 249, 0.28), transparent 62%),
+    radial-gradient(40rem 34rem at 34% 122%, rgba(56, 200, 240, 0.16), transparent 64%),
+    linear-gradient(180deg, #0b0b16 0%, #08080f 100%);
 }
 
 /* Cobalt - black + blue only. No warm tones - the calmest of the glows. */

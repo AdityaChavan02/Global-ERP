@@ -23,7 +23,7 @@ export const BACKDROPS: { value: Backdrop; label: string; hint: string; group: "
 ];
 
 const KEY = "globalerp.backdrop";
-const DEFAULT: Backdrop = "ember";
+const DEFAULT: Backdrop = "aurora";
 const VALID = new Set<Backdrop>(BACKDROPS.map((b) => b.value));
 
 export function getBackdrop(): Backdrop {
