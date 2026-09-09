@@ -12,6 +12,7 @@ import { ShieldCheck, FileText, CheckCircle2, Eye } from "lucide-react";
 import { hrmsApi, PolicyDocument, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
+import { EmployeeDocumentPreviewDrawer } from "./EmployeeDocumentPreviewDrawer";
 
 function fmt(iso: string): string {
   const d = new Date(iso);
@@ -30,6 +31,8 @@ export default function CompanyPoliciesHrms() {
   const [docs, setDocs] = useState<PolicyDocumentWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [ackError, setAckError] = useState<string | null>(null);
+
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string } | null>(null);
 
   // Typed-signature dialog
   const [signDoc, setSignDoc] = useState<PolicyDocumentWithStatus | null>(null);
@@ -175,16 +178,15 @@ export default function CompanyPoliciesHrms() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <a
-                      href={doc.downloadURL}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="View document"
-                      aria-label="View document"
-                      className="rounded-field p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDoc({ title: doc.title, url: doc.downloadURL })}
+                      title="Review document"
+                      aria-label="Review document"
+                      className="rounded-field p-1.5 text-warn transition-colors hover:bg-warn-soft"
                     >
                       <Eye className="w-4 h-4" />
-                    </a>
+                    </button>
                     {doc.acknowledged ? (
                       <span className="inline-flex items-center gap-1 text-caption font-medium text-good">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Authorised
@@ -393,6 +395,13 @@ export default function CompanyPoliciesHrms() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EmployeeDocumentPreviewDrawer
+        open={!!previewDoc}
+        onClose={() => setPreviewDoc(null)}
+        title={previewDoc?.title ?? "Policy"}
+        docs={previewDoc ? [{ label: previewDoc.title, url: previewDoc.url }] : []}
+      />
     </PageContainer>
   );
 }

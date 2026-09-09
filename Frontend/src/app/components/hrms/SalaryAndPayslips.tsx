@@ -7,9 +7,10 @@ import { Badge } from "../ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { hrmsApi, SalaryStructure } from "../../services/hrmsApi";
 import { payslipApi, Payslip } from "../../services/payslipApi";
-import { previewPayslip, downloadPayslip, downloadAllPayslips } from "../../utils/payslipDoc";
+import { downloadPayslip, downloadAllPayslips, payslipBlobUrl } from "../../utils/payslipDoc";
 import { formatPayMonth } from "../../utils/payslipCalculator";
 import { getCurrentUser } from "../../utils/auth";
+import { EmployeeDocumentPreviewDrawer } from "./EmployeeDocumentPreviewDrawer";
 
 const inr = (n: number) =>
   `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -54,14 +55,22 @@ export default function SalaryAndPayslips() {
   }, [empno]);
 
   const [downloadingAll, setDownloadingAll] = useState(false);
+  const [preview, setPreview] = useState<{ label: string; url: string } | null>(null);
 
   const openPayslip = async (p: Payslip) => {
     setBusyId(p.id);
     try {
-      await previewPayslip(p);
+      if (preview) URL.revokeObjectURL(preview.url);
+      const url = await payslipBlobUrl(p);
+      setPreview({ label: `Payslip - ${formatPayMonth(p.payMonth, p.payYear)}`, url });
     } finally {
       setBusyId(null);
     }
+  };
+
+  const closePreview = () => {
+    if (preview) URL.revokeObjectURL(preview.url);
+    setPreview(null);
   };
 
   const savePayslip = async (p: Payslip) => {
@@ -217,9 +226,9 @@ export default function SalaryAndPayslips() {
                             title="Review payslip"
                             disabled={busyId === p.id}
                             onClick={(e) => { e.stopPropagation(); openPayslip(p); }}
-                            className="rounded-field p-1 text-muted-foreground transition-fast hover:bg-secondary hover:text-foreground disabled:opacity-50"
+                            className="rounded-field p-1 text-warn transition-fast hover:bg-warn-soft disabled:opacity-50"
                           >
-                            <Eye className="size-4" />
+                            <Eye className={`size-4 ${busyId === p.id ? "animate-pulse" : ""}`} />
                           </button>
                         </TableCell>
                       </TableRow>
@@ -228,12 +237,19 @@ export default function SalaryAndPayslips() {
                 </Table>
               </div>
               <p className="mt-3 text-caption text-muted-foreground">
-                Click a month to open the payslip PDF in a new tab; download it from the viewer.
+                Click a month to open the payslip in the side panel; download it from the row.
               </p>
             </CardContent>
           </Card>
         </div>
       )}
+
+      <EmployeeDocumentPreviewDrawer
+        open={!!preview}
+        onClose={closePreview}
+        title={preview?.label ?? "Payslip"}
+        docs={preview ? [preview] : []}
+      />
     </PageContainer>
   );
 }

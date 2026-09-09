@@ -95,6 +95,13 @@ export async function previewPayslip(p: Payslip): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Render the payslip to a PDF blob URL (for an in-app viewer). Caller
+ *  revokes it. */
+export async function payslipBlobUrl(p: Payslip): Promise<string> {
+  const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
+  return URL.createObjectURL(file);
+}
+
 /** Download one payslip straight to disk. */
 export async function downloadPayslip(p: Payslip): Promise<void> {
   const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
