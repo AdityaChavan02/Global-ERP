@@ -8,6 +8,7 @@ import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, hashColor } from "./taskMeta";
+import { StatusChip, TagChip } from "./TaskChips";
 import { DueDate } from "../ui/due-date";
 import { getCurrentUser } from "../../utils/auth";
 import ReminderButton from "../reminders/ReminderButton";
@@ -235,24 +236,12 @@ export default function TaskDrawer({
             <span className="text-muted-foreground">Status</span>
             <Select value={task.status} onValueChange={(v) => patch({ status: v as TaskStatus })}>
               <SelectTrigger className="h-8 w-fit min-w-40 border-0 shadow-none focus:ring-0 px-0 hover:bg-transparent data-[state=open]:bg-transparent">
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_META[task.status].bg} ${STATUS_META[task.status].text}`}>
-                  {(() => {
-                    const StatusIcon = STATUS_META[task.status].icon;
-                    return <StatusIcon className="w-4 h-4" />;
-                  })()}
-                  {STATUS_META[task.status].label}
-                </span>
+                <StatusChip status={task.status} className="text-caption" />
               </SelectTrigger>
               <SelectContent>
                 {STATUS_ORDER.map((s) => (
                   <SelectItem key={s} value={s}>
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
-                      {(() => {
-                        const StatusIcon = STATUS_META[s].icon;
-                        return <StatusIcon className="w-3.5 h-3.5" />;
-                      })()}
-                      {STATUS_META[s].label}
-                    </span>
+                    <StatusChip status={s} className="text-caption" />
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -354,12 +343,9 @@ export default function TaskDrawer({
             )}
 
             <span className="text-muted-foreground self-start pt-1.5">Tags</span>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption">
               {task.tags.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-caption text-foreground">
-                  {t}
-                  <button onClick={() => removeTag(t)} className="text-muted-foreground hover:text-crit"><X className="w-3 h-3" /></button>
-                </span>
+                <TagChip key={t} tag={t} onRemove={() => removeTag(t)} />
               ))}
               <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTag(tagInput)} placeholder="Add tag..." className="h-7 w-24 border-transparent focus-visible:border-border text-caption" />
             </div>

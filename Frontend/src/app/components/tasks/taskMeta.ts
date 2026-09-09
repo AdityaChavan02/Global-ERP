@@ -38,15 +38,29 @@ export const PRIORITY_META: Record<TaskPriority, { label: string; className: str
 
 export const PRIORITY_ORDER: TaskPriority[] = ["URGENT", "HIGH", "NORMAL", "NONE"];
 
+function hash(str: string): number {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);
+  return Math.abs(h);
+}
+
+/** Tinted pill (bg + text). For avatars and anywhere a filled swatch is wanted. */
 export function hashColor(str: string) {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
   const COLORS = [
     "bg-chart-1/15 text-chart-1", "bg-chart-2/15 text-chart-2", "bg-chart-3/15 text-chart-3",
     "bg-chart-4/20 text-chart-4", "bg-chart-5/15 text-chart-5", "bg-chart-6/15 text-chart-6",
     "bg-primary/15 text-primary",
   ];
-  return COLORS[Math.abs(hash) % COLORS.length];
+  return COLORS[hash(str) % COLORS.length];
+}
+
+/** Just the text colour from the same palette - for flat, no-pill chips (tags). */
+export function tagColor(str: string) {
+  const HUES = [
+    "text-chart-1", "text-chart-2", "text-chart-3",
+    "text-chart-4", "text-chart-5", "text-chart-6", "text-primary",
+  ];
+  return HUES[hash(str) % HUES.length];
 }
 
 export function isOverdue(t: Pick<Task, "dueDate" | "status">): boolean {

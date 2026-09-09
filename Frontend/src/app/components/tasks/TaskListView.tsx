@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "../ui/select";
 import { Combobox } from "../ui/combobox";
 import { Task, TaskStatus, TaskPriority, TaskChecklistItem, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, relativeDue, initials, hashColor } from "./taskMeta";
+import { StatusChip } from "./TaskChips";
 import { DueDate } from "../ui/due-date";
 
 export type TaskGroupBy = "status" | "assignee" | "priority" | "project" | "due" | "none";
@@ -378,11 +379,7 @@ function buildGroups(
       key: s,
       count: bucket.get(s)!.length,
       addField: { status: s },
-      chip: (
-        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-overline ${STATUS_META[s].bg} ${STATUS_META[s].text}`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${STATUS_META[s].dot}`} /> {STATUS_META[s].label}
-        </span>
-      ),
+      chip: <StatusChip status={s} className="text-overline" />,
     }));
   }
   if (groupBy === "priority") {

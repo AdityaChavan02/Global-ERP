@@ -54,7 +54,7 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
 const COLUMNS: KanbanColumn[] = STATUS_ORDER.map((s) => ({
   id: s,
   label: STATUS_META[s].label,
-  pillClass: `${STATUS_META[s].bg} ${STATUS_META[s].text}`,
+  pillClass: STATUS_META[s].text,
   dotClass: STATUS_META[s].dot,
   tintClass: STATUS_META[s].tint,
 }));

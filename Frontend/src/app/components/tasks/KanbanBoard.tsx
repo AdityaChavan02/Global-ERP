@@ -13,9 +13,9 @@ import { Input } from "../ui/input";
 export interface KanbanColumn {
   id: string;
   label: string;
-  /** classes for the little status pill in the column header */
+  /** text-colour class for the column-header label (flat, no pill) */
   pillClass: string;
-  /** classes for the dot inside the pill (optional) */
+  /** classes for the dot next to the label (optional) */
   dotClass?: string;
   /** faint wash for the whole column */
   tintClass: string;
@@ -82,7 +82,7 @@ export default function KanbanBoard<T>({
           }`}
         >
           <div className="flex items-center gap-2 px-1 py-1">
-            <span className={`px-2.5 py-0.5 rounded-full text-overline flex items-center gap-1.5 ${col.pillClass}`}>
+            <span className={`text-overline font-semibold flex items-center gap-1.5 ${col.pillClass}`}>
               {col.dotClass && <span className={`w-1.5 h-1.5 rounded-full ${col.dotClass}`} />}
               {col.label}
             </span>

@@ -271,9 +271,9 @@ const isWithinCurrentWeek = (dateStr: string | undefined | null) => {
 // Weekly Scrum board columns - same visual language as the Tasks Board view
 // (KanbanBoard + the tinted STATUS_META pills). Scrum has only 3 states.
 const SCRUM_COLUMNS: KanbanColumn[] = [
-  { id: "TO DO", label: "To Do",       pillClass: `${STATUS_META.TO_DO.bg} ${STATUS_META.TO_DO.text}`,             dotClass: STATUS_META.TO_DO.dot,       tintClass: STATUS_META.TO_DO.tint },
-  { id: "DOING", label: "In Progress", pillClass: `${STATUS_META.IN_PROGRESS.bg} ${STATUS_META.IN_PROGRESS.text}`, dotClass: STATUS_META.IN_PROGRESS.dot, tintClass: STATUS_META.IN_PROGRESS.tint },
-  { id: "DONE",  label: "Done",        pillClass: `${STATUS_META.COMPLETE.bg} ${STATUS_META.COMPLETE.text}`,       dotClass: STATUS_META.COMPLETE.dot,    tintClass: STATUS_META.COMPLETE.tint },
+  { id: "TO DO", label: "To Do",       pillClass: STATUS_META.TO_DO.text,       dotClass: STATUS_META.TO_DO.dot,       tintClass: STATUS_META.TO_DO.tint },
+  { id: "DOING", label: "In Progress", pillClass: STATUS_META.IN_PROGRESS.text, dotClass: STATUS_META.IN_PROGRESS.dot, tintClass: STATUS_META.IN_PROGRESS.tint },
+  { id: "DONE",  label: "Done",        pillClass: STATUS_META.COMPLETE.text,    dotClass: STATUS_META.COMPLETE.dot,    tintClass: STATUS_META.COMPLETE.tint },
 ];
 
 const WAR_ROOM_TABS: WarRoomTab[] = ["overview", "planning", "scrum", "www", "billing-collection", "premortem"];
