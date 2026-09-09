@@ -64,14 +64,14 @@ function ActionButton({ action }: { action: RowAction }) {
 
 export interface RowActionsProps {
   /** Shown inline, in order. */
-  actions: RowAction[];
+  actions?: RowAction[];
   /** Folded into a three-dot "more" menu instead of shown inline. */
   moreActions?: RowAction[];
   className?: string;
 }
 
 /** One row's action icons, in the shared vocabulary. Stops row-click bubbling. */
-export function RowActions({ actions, moreActions, className }: RowActionsProps) {
+export function RowActions({ actions = [], moreActions, className }: RowActionsProps) {
   const visible = actions.filter((a) => !a.hidden);
   const more = (moreActions ?? []).filter((a) => !a.hidden);
   if (visible.length === 0 && more.length === 0) return null;

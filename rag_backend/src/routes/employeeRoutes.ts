@@ -5,6 +5,7 @@ import {
   getOnboardingSubmissionById,
   approveOnboarding,
   getEmployees,
+  getDesignations,
   getEmployeeStats,
   getEmployeeByEmpNo,
   updateEmployee,
@@ -51,6 +52,7 @@ router.post("/employee/approve", authMiddleware, requireAuth, requireHrDepartmen
 router.post("/employees/import", authMiddleware, requireAuth, requireHrDepartment, importEmployees);
 router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployees);
 router.get("/employees/stats", authMiddleware, requireAuth, requireHrDepartment, getEmployeeStats);
+router.get("/employees/designations", authMiddleware, requireAuth, requireHrDepartment, getDesignations);
 router.get("/employees/export.csv", authMiddleware, requireAuth, requireHrDepartment, exportEmployeesCsv);
 router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterRecordReadAccess("empNo", { allowManagerOfTarget: true }), getEmployeeByEmpNo);
 router.put("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, updateEmployee);

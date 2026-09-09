@@ -394,8 +394,8 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
 // (HRMS spec 5.1 RBAC row) - anyone else gets 403.
 export const getEmployees = async (req: HrmsRequest, res: Response) => {
   try {
-    const { search, limit, offset, status, includeExited, department } = req.query as {
-      search?: string; limit?: string; offset?: string; status?: string; includeExited?: string; department?: string;
+    const { search, limit, offset, status, includeExited, department, designation } = req.query as {
+      search?: string; limit?: string; offset?: string; status?: string; includeExited?: string; department?: string; designation?: string;
     };
 
     const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
@@ -427,12 +427,13 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
         : { status: { not: "EXITED" as any } };
 
     const departmentClause = department ? { department } : {};
+    const designationClause = designation ? { designation } : {};
 
     const scopeClause = isEmployeeMasterReader
       ? {}
       : { EMPNO: { in: Array.from(req.directReportEmpnos!) } };
 
-    const where = { ...searchClause, ...statusClause, ...departmentClause, ...scopeClause };
+    const where = { ...searchClause, ...statusClause, ...departmentClause, ...designationClause, ...scopeClause };
 
     if (isEmployeeMasterReader) {
       const [total, employees] = await Promise.all([
@@ -454,6 +455,26 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
     return res.status(200).json({ success: true, data: employees, total, scope: "direct_reports" });
   } catch (error) {
     console.error("Get employees error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// Distinct, non-empty designations across the employee master, for the
+// Employee Master "filter by designation" dropdown. HR / Admin only.
+export const getDesignations = async (_req: HrmsRequest, res: Response) => {
+  try {
+    const rows = await prisma.employee.findMany({
+      where: { designation: { not: "" } },
+      select: { designation: true },
+      distinct: ["designation"],
+      orderBy: { designation: "asc" },
+    });
+    const designations = rows
+      .map((r) => (r.designation || "").trim())
+      .filter(Boolean);
+    return res.status(200).json({ success: true, data: Array.from(new Set(designations)) });
+  } catch (error) {
+    console.error("Get designations error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };

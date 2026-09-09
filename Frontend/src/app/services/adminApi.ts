@@ -155,15 +155,21 @@ export function getHrDashboardStats(): Promise<{ success: boolean; data: HrDashb
   return request('/employees/stats');
 }
 
-export function getEmployeesPaged(params?: { search?: string; department?: string; includeExited?: boolean; limit?: number; offset?: number }) {
+export function getEmployeesPaged(params?: { search?: string; department?: string; designation?: string; includeExited?: boolean; limit?: number; offset?: number }) {
   const qs = new URLSearchParams();
   if (params?.search) qs.set('search', params.search);
   if (params?.department) qs.set('department', params.department);
+  if (params?.designation) qs.set('designation', params.designation);
   if (params?.includeExited) qs.set('includeExited', 'true');
   if (typeof params?.limit === 'number') qs.set('limit', String(params.limit));
   if (typeof params?.offset === 'number') qs.set('offset', String(params.offset));
 
   return request(`/employees${qs.toString() ? `?${qs.toString()}` : ''}`);
+}
+
+// Distinct designations across the employee master, for filter dropdowns
+export function getDesignations(): Promise<{ success: boolean; data: string[] }> {
+  return request('/employees/designations');
 }
 
 // Fetches a single employee record by EMPNO

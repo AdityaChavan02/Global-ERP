@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins, Trash2 } from "lucide-react";
+import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import ZstdDocumentLink from './ZstdDocumentLink';
 import { notify } from "./ui/notify";
 import { TableToolbar } from "./ui/table-toolbar";
+import { RowActions } from "./ui/row-actions";
 import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
 import sharedLogo from "../../imports/image-16.png";
@@ -22,7 +23,7 @@ import {
 } from "../services/formSubmissionApi";
 import { generatePdfFromHtml } from '../utils/pdfGenerator';
 import { uploadFile as uploadFileToR2 } from '../utils/supabaseStorage';
-import { getEmployeesPaged, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, getEmployeeByEmpNo, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
+import { getEmployeesPaged, getDesignations, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, getEmployeeByEmpNo, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
 import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
 import VendorAssetProfile from "./VendorAssetProfile";
@@ -166,6 +167,8 @@ export default function AdminDashboard({
   const [tab, setTab] = useState<AdminDashboardTab>(initialTab);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
+  const [masterDesignationFilter, setMasterDesignationFilter] = useState("All Designations");
+  const [designationOptions, setDesignationOptions] = useState<string[]>([]);
   const [masterSearch, setMasterSearch] = useState("");
   const [masterPage, setMasterPage] = useState(0);
   const [masterLimit] = useState(20);
@@ -479,13 +482,14 @@ export default function AdminDashboard({
     loadData();
   }, []);
 
-  const fetchMasterPage = async (page: number, limit: number, search?: string, department?: string) => {
+  const fetchMasterPage = async (page: number, limit: number, search?: string, department?: string, designation?: string) => {
     setMasterLoading(true);
     try {
       const offset = page * limit;
       const res: any = await getEmployeesPaged({
         search: search?.trim() || undefined,
         department: department === "All Departments" ? undefined : department,
+        designation: designation === "All Designations" ? undefined : designation,
         includeExited: true,
         limit,
         offset,
@@ -550,10 +554,17 @@ export default function AdminDashboard({
   // reached without loading the full table into the browser at once.
   useEffect(() => {
     const t = setTimeout(() => {
-      fetchMasterPage(masterPage, masterLimit, masterSearch, masterDeptFilter);
+      fetchMasterPage(masterPage, masterLimit, masterSearch, masterDeptFilter, masterDesignationFilter);
     }, 300);
     return () => clearTimeout(t);
-  }, [masterPage, masterLimit, masterSearch, masterDeptFilter]);
+  }, [masterPage, masterLimit, masterSearch, masterDeptFilter, masterDesignationFilter]);
+
+  // Designation filter options, loaded once from the employee master.
+  useEffect(() => {
+    getDesignations()
+      .then((res) => { if (res?.success) setDesignationOptions(res.data || []); })
+      .catch(() => { /* filter just stays empty */ });
+  }, []);
 
   // IT asset search debounce
   useEffect(() => {
@@ -767,6 +778,19 @@ export default function AdminDashboard({
     })();
   };
 
+  const handleDeleteEmployee = async (record: MasterRecord) => {
+    if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? This action cannot be undone.`)) return;
+    try {
+      await deleteEmployee(record.id);
+      notify.success(`Employee ${record.form.name || record.id} deleted successfully`);
+      setMasterData((prev) => prev.filter((r) => r.id !== record.id));
+      if (masterTotal !== null) setMasterTotal(masterTotal - 1);
+    } catch (err: any) {
+      console.error("Delete employee failed:", err);
+      notify.error(err?.message || "Failed to delete employee");
+    }
+  };
+
   // Download all generated PDFs for this employee as a single ZIP file
   const handleDownloadZip = async (record: MasterRecord) => {
     const docs = record.form.documents as any;
@@ -841,7 +865,7 @@ export default function AdminDashboard({
   return (
     <div className="bg-card">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-page-title text-foreground mb-6">{showTabNavigation ? "Admin Dashboard" : "Master Emp Data"}</h1>
+        <h1 className="text-page-title text-foreground mb-6">{showTabNavigation ? "Admin Dashboard" : "Employee Master"}</h1>
         {showTabNavigation && (
           <div className="flex flex-wrap gap-2 mb-6 items-center">
             {[
@@ -1044,8 +1068,8 @@ export default function AdminDashboard({
               search={masterSearch}
               onSearch={(v) => { setMasterSearch(v); setMasterPage(0); }}
               searchPlaceholder="Search by employee no. or name"
-              activeFilterCount={masterDeptFilter !== "All Departments" ? 1 : 0}
-              onClearFilters={() => { setMasterDeptFilter("All Departments"); setMasterPage(0); }}
+              activeFilterCount={(masterDeptFilter !== "All Departments" ? 1 : 0) + (masterDesignationFilter !== "All Designations" ? 1 : 0)}
+              onClearFilters={() => { setMasterDeptFilter("All Departments"); setMasterDesignationFilter("All Designations"); setMasterPage(0); }}
               filterFields={[
                 {
                   id: "department",
@@ -1054,6 +1078,14 @@ export default function AdminDashboard({
                   value: masterDeptFilter,
                   onChange: (v) => { setMasterDeptFilter(v); setMasterPage(0); },
                   options: masterDepartments.map((d) => ({ value: d, label: d })),
+                },
+                {
+                  id: "designation",
+                  label: "Designation",
+                  kind: "select",
+                  value: masterDesignationFilter,
+                  onChange: (v) => { setMasterDesignationFilter(v); setMasterPage(0); },
+                  options: ["All Designations", ...designationOptions].map((d) => ({ value: d, label: d })),
                 },
               ]}
             />
@@ -1069,21 +1101,20 @@ export default function AdminDashboard({
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Department</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">CTC (P.A.)</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Saved</th>
-                      {showMasterActions && <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Documents</th>}
-                      {showMasterActions && <th className="px-4 py-3 text-center text-muted-foreground font-medium text-caption">Actions</th>}
+                      {showMasterActions && <th className="px-4 py-3 w-12" aria-label="Row actions" />}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {masterLoading ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           Loading employees...
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                          {masterData.length === 0 ? "No employees saved yet" : "No employees found for this department"}
+                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                          {masterData.length === 0 ? "No employees saved yet" : "No employees match these filters"}
                         </td>
                       </tr>
                     ) : (
@@ -1137,58 +1168,12 @@ export default function AdminDashboard({
                           <td className="px-4 py-3 text-foreground">{new Date(record.savedAt).toLocaleDateString("en-GB")}</td>
                           {showMasterActions && (
                           <td className="px-4 py-3">
-                            {record.form.documents ? (
-                              <div className="flex flex-col gap-1">
-                                {record.form.documents.aadharUrl && (
-                                  <ZstdDocumentLink url={record.form.documents.aadharUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
-                                    <ExternalLink className="w-3 h-3" /> Aadhar
-                                  </ZstdDocumentLink>
-                                )}
-                                {record.form.documents.panUrl && (
-                                  <ZstdDocumentLink url={record.form.documents.panUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
-                                    <ExternalLink className="w-3 h-3" /> PAN
-                                  </ZstdDocumentLink>
-                                )}
-                                {record.form.documents.cancelledCheckUrl && (
-                                  <ZstdDocumentLink url={record.form.documents.cancelledCheckUrl} className="text-caption text-primary hover:text-primary font-semibold flex items-center gap-0.5">
-                                    <ExternalLink className="w-3 h-3" /> Cancelled Check
-                                  </ZstdDocumentLink>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-caption text-muted-foreground/70">-</span>
-                            )}
-                          </td>
-                          )}
-                          {showMasterActions && (
-                          <td className="px-4 py-3">
-                            <div className="flex items-center justify-center gap-2">
-                              <button
-                                onClick={async () => {
-                                  if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? This action cannot be undone.`)) return;
-                                  try {
-                                    await deleteEmployee(record.id);
-                                    notify.success(`Employee ${record.form.name || record.id} deleted successfully`);
-                                    setMasterData((prev) => prev.filter((r) => r.id !== record.id));
-                                    if (masterTotal !== null) setMasterTotal(masterTotal - 1);
-                                  } catch (err: any) {
-                                    console.error("Delete employee failed:", err);
-                                    notify.error(err?.message || "Failed to delete employee");
-                                  }
-                                }}
-                                className="p-2 rounded-field hover:bg-crit-soft text-crit transition-colors"
-                                title="Delete Employee"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDownloadAllForms(record)}
-                                className="p-2 rounded-field hover:bg-good-soft text-good transition-colors"
-                                title="Open All Forms (PDF)"
-                              >
-                                <Download className="w-4 h-4" />
-                              </button>
-                            </div>
+                            <RowActions
+                              moreActions={[
+                                { kind: "download", label: "Download", onClick: () => handleDownloadAllForms(record) },
+                                { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
+                              ]}
+                            />
                           </td>
                           )}
                         </tr>
