@@ -46,14 +46,21 @@ function AppShellInner() {
   // being covered - the same push the Copilot panel does. Overlay (0) when
   // the Copilot panel is open so the two never fight for the same edge.
   //
-  // On the first render after a route change, ignore any reservation
-  // outright: drawers are route-scoped, so nothing is open yet, and a
-  // reservation a previous page's drawer failed to release must not leave a
-  // gap on the new page. (RightPanelProvider also clears on route change;
-  // this is the belt to that braces.)
-  const [seenPath, setSeenPath] = useState(location.pathname);
-  if (seenPath !== location.pathname) setSeenPath(location.pathname);
-  const routeSettled = seenPath === location.pathname;
+  // Ignore any right-panel reservation for a short window after every route
+  // change: drawers are route-scoped, so on a fresh page nothing is open
+  // yet, and the previous page's drawer needs a beat to run its release
+  // effect on unmount. Holding the guard past the drawer close animation
+  // (rather than a single render) means a reservation that failed to
+  // release can never leave a gap on the new page. A drawer that is
+  // genuinely open on the new route re-reserves inside this window and
+  // starts pushing when it lifts. (RightPanelProvider also clears on route
+  // change; this is the belt to that braces.)
+  const [settledPath, setSettledPath] = useState(location.pathname);
+  useEffect(() => {
+    const t = setTimeout(() => setSettledPath(location.pathname), 340);
+    return () => clearTimeout(t);
+  }, [location.pathname]);
+  const routeSettled = settledPath === location.pathname;
 
   const rightDrawerPushing =
     routeSettled && !!rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen;
