@@ -1,0 +1,16 @@
+# Cache policy for Cloudflare Pages.
+#
+# Vite fingerprints every file in /assets/*, so those are safe to cache
+# forever. The HTML entry point must NOT be cached: it is the document that
+# names the current chunk hashes, and a stale copy points a returning
+# visitor at chunk files that a later deploy has already removed - the
+# "Failed to fetch dynamically imported module" crash.
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/
+  Cache-Control: no-cache, no-store, must-revalidate

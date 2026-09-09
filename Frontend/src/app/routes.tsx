@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- routing manifest:
    lazy() route components and the router are module data, not an HMR unit. */
 import { lazy, Suspense } from "react";
-import { createBrowserRouter, Outlet } from "react-router";
+import { createBrowserRouter, Outlet, useRouteError, isRouteErrorResponse } from "react-router";
 import Login from "./components/Login";
 const Chat = lazy(() => import("./components/chat"));
 const EmployeeProfile = lazy(() => import("./components/EmployeeProfile"));
@@ -84,6 +84,57 @@ function RouteFallback() {
   );
 }
 
+/** Router-level error screen. Replaces React Router's stock "Unexpected
+ *  Application Error" page. A failed chunk fetch (stale deploy) that slips
+ *  past the reload handler in lib/chunkReload lands here - offer the reload
+ *  and, if we have not already bounced this tab, do it automatically. */
+function RouteError() {
+  const error = useRouteError();
+  const message = isRouteErrorResponse(error)
+    ? `${error.status} ${error.statusText}`
+    : error instanceof Error
+      ? error.message
+      : String(error ?? "Unknown error");
+  const isChunkError = /dynamically imported module|module script failed|Loading chunk/i.test(message);
+
+  if (isChunkError && typeof window !== "undefined") {
+    const KEY = "globalerp:chunk-reload-at";
+    let last = 0;
+    try { last = Number(sessionStorage.getItem(KEY) ?? 0); } catch { /* ignore */ }
+    if (Date.now() - last > 15_000) {
+      try { sessionStorage.setItem(KEY, String(Date.now())); } catch { /* ignore */ }
+      window.location.reload();
+    }
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background px-6">
+      <div className="max-w-sm text-center">
+        <div className="text-label font-semibold text-foreground mb-1">
+          {isChunkError ? "A new version is available" : "Something went wrong"}
+        </div>
+        <p className="text-caption text-muted-foreground mb-4">
+          {isChunkError
+            ? "The app updated while this tab was open. Reload to get the latest version."
+            : "This page hit an error it could not recover from."}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="h-9 rounded-field bg-primary px-4 text-label font-semibold text-primary-foreground hover:bg-primary/90"
+        >
+          Reload
+        </button>
+        {!isChunkError && import.meta.env.DEV && (
+          <pre className="mt-4 max-h-48 overflow-auto rounded-field bg-muted p-2 text-left text-caption text-muted-foreground">
+            {message}
+          </pre>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SuspenseLayout() {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -99,6 +150,7 @@ function HrmsEmployeeMaster() {
 export const router = createBrowserRouter([
   {
     Component: SuspenseLayout,
+    ErrorBoundary: RouteError,
     children: [
   { path: "/", Component: Login },
 

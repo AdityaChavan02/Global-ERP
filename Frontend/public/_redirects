@@ -1,0 +1,5 @@
+# Cloudflare Pages / Netlify SPA fallback. Every path that is not a real
+# file is served the app shell so React Router can resolve it client-side.
+# Without this, a refresh or a shared deep link (/tasks, /hrms/leave, ...)
+# returns a hard 404 from the edge.
+/*    /index.html    200
