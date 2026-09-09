@@ -8,6 +8,8 @@ import ZstdDocumentLink from './ZstdDocumentLink';
 import { notify } from "./ui/notify";
 import { TableToolbar } from "./ui/table-toolbar";
 import { RowActions } from "./ui/row-actions";
+import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./hrms/EmployeeDocumentPreviewDrawer";
+import { hrmsApi, DOCUMENT_TYPE_LABELS } from "../services/hrmsApi";
 import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
 import sharedLogo from "../../imports/image-16.png";
@@ -778,6 +780,46 @@ export default function AdminDashboard({
     })();
   };
 
+  // ─── Preview drawer (item A2): page through an employee's documents ───
+  const [previewRecord, setPreviewRecord] = useState<MasterRecord | null>(null);
+  const [previewDocs, setPreviewDocs] = useState<PreviewDoc[]>([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  const LEGACY_DOC_LABELS: Record<string, string> = {
+    onboardingPdfUrl: "Onboarding Form",
+    esiPdfUrl: "ESI Form",
+    epfPdfUrl: "EPF Form",
+    nominationPdfUrl: "Nomination Form",
+    aadharUrl: "Aadhaar",
+    panUrl: "PAN",
+    cancelledCheckUrl: "Cancelled Cheque",
+    medicalInsuranceUrl: "Medical Insurance",
+  };
+
+  const handlePreview = (record: MasterRecord) => {
+    const docMap = (record.form.documents ?? {}) as Record<string, string | undefined>;
+    const legacy: PreviewDoc[] = Object.entries(LEGACY_DOC_LABELS)
+      .filter(([key]) => docMap[key])
+      .map(([key, label]) => ({ label, url: docMap[key] as string }));
+    setPreviewDocs(legacy);
+    setPreviewRecord(record);
+    setPreviewLoading(true);
+    void (async () => {
+      try {
+        const res = await hrmsApi.listDocumentsForEmployee(record.id);
+        const uploaded: PreviewDoc[] = (res.data ?? []).map((d) => ({
+          label: `${DOCUMENT_TYPE_LABELS[d.documentType] ?? "Document"} - ${d.filename}`,
+          url: d.downloadURL,
+        }));
+        setPreviewDocs((prev) => [...prev, ...uploaded]);
+      } catch {
+        /* legacy docs still show */
+      } finally {
+        setPreviewLoading(false);
+      }
+    })();
+  };
+
   const handleDeleteEmployee = async (record: MasterRecord) => {
     if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? This action cannot be undone.`)) return;
     try {
@@ -1170,6 +1212,7 @@ export default function AdminDashboard({
                           <td className="px-4 py-3">
                             <RowActions
                               moreActions={[
+                                { kind: "view", label: "Preview", onClick: () => handlePreview(record) },
                                 { kind: "download", label: "Download", onClick: () => handleDownloadAllForms(record) },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
                               ]}
@@ -1218,6 +1261,14 @@ export default function AdminDashboard({
 
 
       </div>
+
+      <EmployeeDocumentPreviewDrawer
+        open={!!previewRecord}
+        onClose={() => setPreviewRecord(null)}
+        title={previewRecord ? `${previewRecord.form.name || previewRecord.id} - Documents` : "Documents"}
+        docs={previewDocs}
+        loading={previewLoading}
+      />
 
       {formsModalRecord && formsModalData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
