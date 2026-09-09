@@ -153,7 +153,7 @@ export default function SalaryAndPayslips() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,34rem)_1fr]">
           {/* ── Salary structure ── */}
           <Card>
             <CardContent className="pt-6">

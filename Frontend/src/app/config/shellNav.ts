@@ -121,7 +121,12 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       label: "HR",
       Icon: HrIcon,
       color: SPACE_COLORS.hr,
-      match: (p) => p.startsWith("/hrms/") && !p.startsWith("/hrms/my-"),
+      // "salary-payslips" is the employee's own page (My HR space) even
+      // though it is not under the /hrms/my- prefix.
+      match: (p) =>
+        p.startsWith("/hrms/") &&
+        !p.startsWith("/hrms/my-") &&
+        !p.startsWith("/hrms/salary-payslips"),
       sections: hrGroups,
     });
   }
