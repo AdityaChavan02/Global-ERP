@@ -52,6 +52,7 @@
     "jspdf": "^2.5.1",
     "jszip": "^3.10.1",
     "lucide-react": "^1.17.0",
+    "motion": "^13.2.0",
     "pptxgenjs": "4.0.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

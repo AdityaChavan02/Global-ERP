@@ -48,6 +48,7 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
           if (/[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)) return 'vendor-react';
+          if (/[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/.test(id)) return 'vendor-motion';
           if (id.includes('recharts') || /[\\/]d3-/.test(id) || id.includes('victory-vendor')) return 'vendor-charts';
           if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('canvg')) return 'vendor-pdf';
           if (id.includes('xlsx')) return 'vendor-xlsx';
