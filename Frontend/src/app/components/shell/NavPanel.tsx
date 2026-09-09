@@ -96,10 +96,11 @@ function CollapsibleSection({
     <div className="flex flex-col">
       <button
         onClick={() => setOverride(!open)}
-        className="w-full flex items-center gap-1 px-2.5 py-1 rounded-md text-overline text-sidebar-foreground/50 hover:text-sidebar-foreground/80 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
+        style={{ paddingLeft: 10 }}
+        className="w-full flex items-center gap-2.5 rounded-md pr-2 py-[7px] text-label text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
       >
         <span className="truncate">{section.label}</span>
-        <ChevronDown className={`ml-auto w-3.5 h-3.5 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
+        <ChevronDown className={`ml-auto w-3.5 h-3.5 shrink-0 text-sidebar-foreground/55 transition-transform ${open ? "" : "-rotate-90"}`} />
       </button>
       {open && (
         <div className="mt-0.5">

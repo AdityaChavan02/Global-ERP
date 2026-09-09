@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Users, UserCheck, CalendarClock, UserPlus, UserMinus, ClipboardList } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import {
   BarChart, Bar, CartesianGrid, XAxis, YAxis, PieChart, Pie, Cell,
 } from "recharts";
 import PageContainer from "../shell/PageContainer";
-import { Card, CardContent } from "../ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Button } from "../ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "../ui/chart";
 import { getHrDashboardStats, HrDashboardStats } from "../../services/adminApi";
@@ -24,19 +24,15 @@ const GENDER_LABELS: Record<string, string> = {
 const STATUS_COLORS = ["var(--chart-3)", "var(--chart-4)", "var(--chart-6)"];
 const CATEGORY_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
 
-function StatTile({ icon: Icon, label, value, tone }: { icon: typeof Users; label: string; value: number; tone?: "good" | "warn" }) {
+function StatTile({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
   return (
     <Card>
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className={`w-9 h-9 rounded-field flex items-center justify-center shrink-0 ${
-          tone === "warn" ? "bg-warn-soft text-warn" : tone === "good" ? "bg-good-soft text-good" : "bg-primary/10 text-primary"
-        }`}>
-          <Icon className="w-4 h-4" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-metric text-foreground tabular leading-none">{value}</div>
-          <div className="text-caption text-muted-foreground mt-1">{label}</div>
-        </div>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-body font-medium text-muted-foreground">{label}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="text-display font-bold text-foreground tabular">{value}</div>
+        {sub && <p className="text-caption text-muted-foreground mt-1">{sub}</p>}
       </CardContent>
     </Card>
   );
@@ -108,18 +104,19 @@ export default function HRDashboard() {
           <div className="py-16 text-center text-muted-foreground text-body">Loading HR statistics.</div>
         ) : stats ? (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              <StatTile icon={Users} label="Total employees" value={stats.total} />
-              <StatTile icon={UserCheck} label="Active" value={stats.active} tone="good" />
-              <StatTile icon={CalendarClock} label="On leave" value={stats.onLeave} tone="warn" />
-              <StatTile icon={UserPlus} label="Joined this month" value={stats.joinedThisMonth} tone="good" />
-              <StatTile icon={UserMinus} label="Exits this month" value={stats.exitedThisMonth} tone="warn" />
-              <StatTile icon={ClipboardList} label="Pending onboarding" value={stats.pendingOnboarding} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <StatTile label="Total employees" value={stats.total} sub="On the books" />
+              <StatTile label="Active" value={stats.active} sub="Currently working" />
+              <StatTile label="On leave" value={stats.onLeave} sub="Away today" />
+              <StatTile label="Joined this month" value={stats.joinedThisMonth} sub="New hires" />
+              <StatTile label="Exits this month" value={stats.exitedThisMonth} sub="Separations" />
+              <StatTile label="Pending onboarding" value={stats.pendingOnboarding} sub="Awaiting completion" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card><CardContent className="p-5">
-                <h3 className="text-label text-foreground mb-4">Department headcount</h3>
+              <Card>
+                <CardHeader><CardTitle>Department headcount</CardTitle></CardHeader>
+                <CardContent>
                 {stats.byDepartment.length === 0 ? (
                   <div className="h-[300px] flex items-center justify-center text-caption text-muted-foreground">No department data</div>
                 ) : (
@@ -135,8 +132,9 @@ export default function HRDashboard() {
                 )}
               </CardContent></Card>
 
-              <Card><CardContent className="p-5">
-                <h3 className="text-label text-foreground mb-4">Employee status</h3>
+              <Card>
+                <CardHeader><CardTitle>Employee status</CardTitle></CardHeader>
+                <CardContent>
                 {statusData.length === 0 ? (
                   <div className="h-[300px] flex items-center justify-center text-caption text-muted-foreground">No status data</div>
                 ) : (
@@ -159,8 +157,9 @@ export default function HRDashboard() {
                 )}
               </CardContent></Card>
 
-              <Card><CardContent className="p-5">
-                <h3 className="text-label text-foreground mb-4">Employment type</h3>
+              <Card>
+                <CardHeader><CardTitle>Employment type</CardTitle></CardHeader>
+                <CardContent>
                 {employmentData.length === 0 ? (
                   <div className="h-[280px] flex items-center justify-center text-caption text-muted-foreground">No data</div>
                 ) : (
@@ -176,8 +175,9 @@ export default function HRDashboard() {
                 )}
               </CardContent></Card>
 
-              <Card><CardContent className="p-5">
-                <h3 className="text-label text-foreground mb-4">Gender split</h3>
+              <Card>
+                <CardHeader><CardTitle>Gender split</CardTitle></CardHeader>
+                <CardContent>
                 {genderData.length === 0 ? (
                   <div className="h-[280px] flex items-center justify-center text-caption text-muted-foreground">No data</div>
                 ) : (
