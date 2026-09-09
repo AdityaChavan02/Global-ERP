@@ -1,6 +1,13 @@
 import { Response } from "express";
-import { HrmsRequest } from "../middleware/rbac";
+import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, getComplianceDetail, AttendanceValidationError } from "../services/attendance.service";
+import {
+    createRegularisation,
+    listMine as listMyRegularisations,
+    listForManager as listManagerRegularisations,
+    decideRegularisation,
+    RegularisationError,
+} from "../services/attendanceRegularisation.service";
 
 export const punchInController = async (req: HrmsRequest, res: Response) => {
     try {
@@ -106,4 +113,69 @@ export const getComplianceDetailController = async (req: HrmsRequest, res: Respo
     const { month } = req.query as { month?: string };
     const detail = await getComplianceDetail(empNo as string, month);
     return res.status(200).json({ success: true, data: detail });
+};
+
+// ── #7b: attendance regularisation ──────────────────────────────────────
+
+export const createRegularisationController = async (req: HrmsRequest, res: Response) => {
+    try {
+        if (!req.employee?.EMPNO) {
+            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        }
+        const { date, requestedPunchIn, requestedPunchOut, note } = req.body as {
+            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; note?: string;
+        };
+        if (!date) return res.status(400).json({ success: false, message: "date is required." });
+        const row = await createRegularisation(req.employee.EMPNO, {
+            date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, note: note ?? "",
+        });
+        return res.status(201).json({ success: true, data: row });
+    } catch (error) {
+        if (error instanceof RegularisationError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Create regularisation error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const listMyRegularisationsController = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    }
+    const data = await listMyRegularisations(req.employee.EMPNO);
+    return res.status(200).json({ success: true, data });
+};
+
+export const listManagerRegularisationsController = async (req: HrmsRequest, res: Response) => {
+    if (!req.employee?.EMPNO) {
+        return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    }
+    const data = await listManagerRegularisations(req.employee.EMPNO);
+    return res.status(200).json({ success: true, data });
+};
+
+export const decideRegularisationController = async (req: HrmsRequest, res: Response) => {
+    try {
+        if (!req.employee?.EMPNO) {
+            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        }
+        const { decision, remark } = req.body as { decision?: string; remark?: string };
+        if (decision !== "APPROVED" && decision !== "REJECTED") {
+            return res.status(400).json({ success: false, message: "decision must be APPROVED or REJECTED." });
+        }
+        const row = await decideRegularisation(
+            req.params.id as string,
+            { empno: req.employee.EMPNO, isHr: isHrDepartmentUser(req) },
+            decision,
+            remark,
+        );
+        return res.status(200).json({ success: true, data: row });
+    } catch (error) {
+        if (error instanceof RegularisationError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Decide regularisation error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
 };

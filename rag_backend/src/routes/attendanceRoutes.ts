@@ -9,6 +9,10 @@ import {
     getOrgAttendanceOverviewController,
     getOrgDashboardStatsController,
     getComplianceDetailController,
+    createRegularisationController,
+    listMyRegularisationsController,
+    listManagerRegularisationsController,
+    decideRegularisationController,
 } from "../controllers/attendanceController";
 import {
     listDevices, createDevice, updateDevice,
@@ -28,6 +32,13 @@ router.post("/attendance/punch-in", ...globalMiddlewares, punchInController);
 router.post("/attendance/punch-out", ...globalMiddlewares, punchOutController);
 router.get("/attendance/my-records", ...globalMiddlewares, listMyAttendance);
 router.get("/attendance/my-summary", ...globalMiddlewares, getMyAttendanceSummary);
+
+// #7b: attendance regularisation. Employee files + lists their own; the
+// reporting manager (or HR) sees the pending queue and decides.
+router.post("/attendance/regularisations", ...globalMiddlewares, createRegularisationController);
+router.get("/attendance/regularisations/mine", ...globalMiddlewares, listMyRegularisationsController);
+router.get("/attendance/regularisations/pending", ...globalMiddlewares, listManagerRegularisationsController);
+router.patch("/attendance/regularisations/:id/decide", ...globalMiddlewares, decideRegularisationController);
 
 // Manager/HR view of a direct report or, for HR, any employee.
 router.get("/employee/:empNo/attendance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), listAttendanceForEmployee);

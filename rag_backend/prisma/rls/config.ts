@@ -316,6 +316,16 @@ export const RULES: TableRule[] = [
   { table: "hr_reimbursement_files", cluster: 2, category: "EMPLOYEE",
     parent: { table: "hr_reimbursements", localKey: "reimbursement_id", parentKey: "id" }, write: "HR" },
   { table: "hr_attendance_records", cluster: 2, category: "EMPLOYEE", empCol: "employee_id", selfInsert: true, selfUpdate: true, write: "HR" },
+  // #7b: same two-owner shape as hr_reimbursements - the employee files it,
+  // the reporting manager (approver_empno) decides it, HR/Admin read all.
+  { table: "hr_attendance_regularisations", cluster: 2, category: "EMPLOYEE",
+    raw: {
+      select: "employee_id = rls.empno() OR approver_empno = rls.empno() OR rls.is_hr() OR rls.is_admin()",
+      insert: "employee_id = rls.empno()",
+      update: "approver_empno = rls.empno() OR rls.is_hr() OR rls.is_admin()",
+      delete: "rls.is_hr() OR rls.is_admin()",
+    },
+    note: "self files it; the reporting manager decides it; HR/Admin read every row" },
   // Biometric (eSSL ADMS) attendance. The device pushes to /iclock on the
   // bypass client (it cannot authenticate), so the punch table takes no
   // write policy - only HR/Admin read it (reconciliation UI). Enrollments

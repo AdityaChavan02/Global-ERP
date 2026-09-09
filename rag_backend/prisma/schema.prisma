@@ -381,6 +381,7 @@ model Employee {
   reimbursementsFiled   Reimbursement[]        @relation("ReimbursementSubmitter")
   reimbursementsToApprove Reimbursement[]      @relation("ReimbursementApprover")
   attendanceRecords     AttendanceRecord[]
+  attendanceRegularisations AttendanceRegularisation[]
   employeeDocuments     EmployeeDocument[]
   grievances            Grievance[]            @relation("GrievanceRaisedBy")
   grievancesAssigned    Grievance[]            @relation("GrievanceAssignee")
@@ -1346,6 +1347,35 @@ model AttendanceRecord {
   @@unique([employeeId, date])
   @@index([employeeId, date])
   @@map("hr_attendance_records")
+}
+
+// #7b: an employee's request to correct a working day's punch in / out
+// (a missed scan, a device gap). Goes to the reporting manager; on approval
+// the requested times are written straight into the AttendanceRecord.
+enum RegularisationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model AttendanceRegularisation {
+  id                String               @id @default(uuid())
+  employeeId        String               @map("employee_id")
+  employee          Employee             @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  date              DateTime             @map("date")
+  requestedPunchIn  DateTime?            @map("requested_punch_in")
+  requestedPunchOut DateTime?            @map("requested_punch_out")
+  note              String
+  status            RegularisationStatus @default(PENDING)
+  approverEmpno     String?              @map("approver_empno")
+  decidedAt         DateTime?            @map("decided_at")
+  decisionRemark    String?              @map("decision_remark")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  @@index([employeeId, date])
+  @@index([approverEmpno, status])
+  @@map("hr_attendance_regularisations")
 }
 
 // ── Biometric attendance (eSSL / ZKTeco ADMS push) ───────────────────────
