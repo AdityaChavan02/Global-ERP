@@ -205,6 +205,21 @@ export interface AttendanceRecord {
   penalty: "NONE" | "HALF_DAY" | "FULL_DAY";
 }
 
+export interface AttendanceRegularisation {
+  id: string;
+  employeeId: string;
+  date: string;
+  requestedPunchIn: string | null;
+  requestedPunchOut: string | null;
+  note: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  approverEmpno: string | null;
+  decidedAt: string | null;
+  decisionRemark: string | null;
+  createdAt: string;
+  employee?: { name: string; EMPNO: string; department: string | null };
+}
+
 export interface AttendanceSummary {
   month: string;
   totalDaysRecorded: number;
@@ -511,6 +526,19 @@ export const hrmsApi = {
 
   getOrgAttendanceOverview: () => request<ApiResponse<OrgAttendanceOverviewRow[]>>(`/attendance/org-overview`),
   getOrgDashboardStats: () => request<ApiResponse<OrgDashboardStats>>(`/attendance/org-dashboard`),
+
+  // #7b: attendance regularisation - correct a working day's punch in/out.
+  createRegularisation: (input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
+    request<ApiResponse<AttendanceRegularisation>>(`/attendance/regularisations`, { method: "POST", body: JSON.stringify(input) }),
+  listMyRegularisations: () =>
+    request<ApiResponse<AttendanceRegularisation[]>>(`/attendance/regularisations/mine`),
+  listPendingRegularisations: () =>
+    request<ApiResponse<AttendanceRegularisation[]>>(`/attendance/regularisations/pending`),
+  decideRegularisation: (id: string, decision: "APPROVED" | "REJECTED", remark?: string) =>
+    request<ApiResponse<AttendanceRegularisation>>(`/attendance/regularisations/${encodeURIComponent(id)}/decide`, {
+      method: "PATCH",
+      body: JSON.stringify({ decision, remark }),
+    }),
 
   getEmployeeComplianceDetail: (empNo: string, month?: string) =>
     request<ApiResponse<ComplianceDetail>>(`/employee/${encodeURIComponent(empNo)}/attendance-compliance${month ? `?month=${encodeURIComponent(month)}` : ""}`),

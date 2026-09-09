@@ -23,11 +23,13 @@ import {
   PendingApprovalItem,
   OrgLeaveOverviewRow,
   OrgLeaveApplicationRow,
+  AttendanceRegularisation,
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import HolidayCalendarWidget from "./HolidayCalendarWidget";
 import ReminderButton from "../reminders/ReminderButton";
+import { RegulariseDrawer } from "./RegulariseDrawer";
 
 function getMyEmpno(): string | null {
   try {
@@ -80,6 +82,8 @@ export default function LeaveHrms() {
 
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [applications, setApplications] = useState<LeaveApplication[]>([]);
+  const [regularisations, setRegularisations] = useState<AttendanceRegularisation[]>([]);
+  const [regulariseOpen, setRegulariseOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [loadingMyLeave, setLoadingMyLeave] = useState(true);
 
@@ -121,9 +125,14 @@ export default function LeaveHrms() {
   async function loadMyLeave() {
     setLoadingMyLeave(true);
     try {
-      const [balanceRes, appsRes] = await Promise.all([hrmsApi.getMyLeaveBalances(), hrmsApi.listMyLeaveApplications()]);
+      const [balanceRes, appsRes, regRes] = await Promise.all([
+        hrmsApi.getMyLeaveBalances(),
+        hrmsApi.listMyLeaveApplications(),
+        hrmsApi.listMyRegularisations().catch(() => ({ data: [] as AttendanceRegularisation[] })),
+      ]);
       setBalances(balanceRes.data ?? []);
       setApplications(appsRes.data ?? []);
+      setRegularisations(regRes.data ?? []);
     } catch {
       // Balances/applications failing to load shouldn't blank the whole page - sections show their own empty state.
     } finally {
@@ -327,6 +336,15 @@ export default function LeaveHrms() {
     );
   });
 
+  const filteredRegularisations = regularisations.filter((r) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      "attendance regularisation".includes(q) ||
+      r.status.toLowerCase().includes(q) ||
+      r.note.toLowerCase().includes(q)
+    );
+  });
+
   if (!empno) {
     return (
       <PageContainer title="Leave &amp; Comp-Off">
@@ -469,7 +487,16 @@ export default function LeaveHrms() {
   const applicationsInner = (
         <div className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="text-overline text-muted-foreground">My Applications</div>
+            <div className="flex items-center gap-2.5">
+              <div className="text-overline text-muted-foreground">My Applications</div>
+              <button
+                type="button"
+                onClick={() => setRegulariseOpen(true)}
+                className="text-caption font-medium text-primary transition-colors hover:text-primary/80"
+              >
+                Regularise
+              </button>
+            </div>
             <div className="relative w-full max-w-[200px]">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
@@ -498,7 +525,7 @@ export default function LeaveHrms() {
                     <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                   </TableRow>
                 )}
-                {!loadingMyLeave && filteredApplications.length === 0 && (
+                {!loadingMyLeave && filteredApplications.length === 0 && filteredRegularisations.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No applications found.</TableCell>
                   </TableRow>
@@ -563,6 +590,18 @@ export default function LeaveHrms() {
                       </TableCell>
                     </TableRow>
                   ))}
+                {!loadingMyLeave && filteredRegularisations.map((r) => (
+                  <TableRow key={r.id} className="hover:bg-muted align-top">
+                    <TableCell className="font-medium text-foreground">Attendance regularisation</TableCell>
+                    <TableCell className="text-muted-foreground">{fmt(r.date)}</TableCell>
+                    <TableCell className="text-muted-foreground max-w-xs truncate">{r.note}</TableCell>
+                    <TableCell>
+                      <Badge variant={r.status === "APPROVED" ? "success" : r.status === "REJECTED" ? "destructive" : "warning"}>{r.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
+                    <TableCell />
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </div>
@@ -903,6 +942,12 @@ export default function LeaveHrms() {
           )}
         </DialogContent>
       </Dialog>
+
+      <RegulariseDrawer
+        open={regulariseOpen}
+        onClose={() => setRegulariseOpen(false)}
+        onSubmitted={loadMyLeave}
+      />
     </PageContainer>
   );
 }
