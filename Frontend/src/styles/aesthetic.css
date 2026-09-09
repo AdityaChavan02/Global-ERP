@@ -57,24 +57,29 @@
   --radius-button: 0.375rem;                      /* 6px */
 
   /* --- Elevation: quantised. flat | raised | overlay | inset.
-     Surfaces are pure white on a near-white canvas, so a card separates by a
-     hairline ring plus a soft, wide, low-opacity cast - never a grey edge.
-     The cast carries a whisper of the brand indigo (rgb 21 22 60) rather than
-     neutral grey: that is what makes a white-card UI read as considered rather
-     than clinical. flat = resting, raised = hover, overlay = menus / drawers,
-     inset = the recessed content well. --- */
+     Surfaces are pure white on a near-white canvas. A card separates by a
+     lit white top edge plus an elongated, soft, low-opacity cast dropped
+     below it - no grey ring around the box. The cast carries a whisper of
+     the brand indigo (rgb 21 22 60) rather than neutral grey: that is what
+     makes a white-card UI read as considered rather than clinical. The main
+     visible layer sits 5-8px down so the card looks lifted off the page.
+     flat = resting, raised = hover, overlay = menus / drawers, inset = the
+     recessed content well. --- */
   --shadow-glass:
-    0 0 0 1px rgb(21 22 60 / 0.045),
-    0 1px 2px rgb(21 22 60 / 0.04),
-    0 12px 32px -14px rgb(21 22 60 / 0.09);
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 1px rgb(21 22 60 / 0.04),
+    0 6px 16px -6px rgb(21 22 60 / 0.10),
+    0 20px 44px -16px rgb(21 22 60 / 0.12);
   --shadow-flat:
-    0 0 0 1px rgb(21 22 60 / 0.04),
-    0 1px 2px rgb(21 22 60 / 0.035),
-    0 8px 24px -14px rgb(21 22 60 / 0.07);
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 1px 1px rgb(21 22 60 / 0.035),
+    0 5px 14px -6px rgb(21 22 60 / 0.08),
+    0 14px 32px -16px rgb(21 22 60 / 0.09);
   --shadow-raised:
-    0 0 0 1px rgb(21 22 60 / 0.05),
-    0 2px 6px rgb(21 22 60 / 0.06),
-    0 16px 40px -16px rgb(21 22 60 / 0.12);
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 2px 4px rgb(21 22 60 / 0.05),
+    0 8px 20px -6px rgb(21 22 60 / 0.12),
+    0 26px 52px -18px rgb(21 22 60 / 0.14);
   --shadow-overlay: 0 2px 8px rgb(21 22 60 / 0.08), 0 18px 40px -18px rgb(21 22 60 / 0.20);
   --shadow-inset: inset 0 6px 14px -10px rgb(21 22 60 / 0.15), inset 0 1px 0 0 rgb(21 22 60 / 0.03);
   /* the left-edge treatment shared by every right-side drawer / panel:
@@ -168,12 +173,13 @@
   --shadow-action-hover: 0 0 16px -3px rgb(var(--glow-accent) / 0.34), 0 3px 8px rgb(0 0 10 / 0.45);
 
   --shadow-glass:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 0 0 1px rgb(255 255 255 / 0.05),
     0 1px 2px rgb(10 12 30 / 0.06),
-    0 8px 24px -16px rgb(10 12 30 / 0.12),
-    inset 0 1px 0 rgb(255 255 255 / 0.04),
-    0 0 0 1px rgb(255 255 255 / 0.04);
-  --shadow-flat: 0 1px 2px rgb(0 0 10 / 0.3);
-  --shadow-raised: 0 1px 2px rgb(0 0 10 / 0.4), 0 10px 26px -14px rgb(10 12 40 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+    0 8px 22px -8px rgb(10 12 30 / 0.4),
+    0 22px 48px -18px rgb(10 12 30 / 0.5);
+  --shadow-flat: 0 1px 2px rgb(0 0 10 / 0.3), 0 6px 16px -8px rgb(0 0 10 / 0.4);
+  --shadow-raised: 0 1px 2px rgb(0 0 10 / 0.4), 0 10px 26px -12px rgb(10 12 40 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.05);
   /* raised, no halo - just elevation and a neutral hairline. */
   --shadow-lift:
     0 1px 2px rgb(0 0 10 / 0.4),
