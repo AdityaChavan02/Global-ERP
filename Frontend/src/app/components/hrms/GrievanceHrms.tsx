@@ -336,7 +336,7 @@ export default function GrievanceHrms() {
 
   if (!empno) {
     return (
-      <PageContainer title="Grievance / Issue Management">
+      <PageContainer title="Raise an Issue">
         <Card className="border-border max-w-2xl">
           <CardContent className="pt-6 text-body text-muted-foreground text-center py-8">
             No employee record is linked to this account.
@@ -347,7 +347,7 @@ export default function GrievanceHrms() {
   }
 
   return (
-    <PageContainer title="Grievance / Issue Management">
+    <PageContainer title="Raise an Issue">
       <Tabs defaultValue="mine" className="w-full">
         <TabsList>
           <TabsTrigger value="mine">Raise an Issue</TabsTrigger>
@@ -362,8 +362,9 @@ export default function GrievanceHrms() {
           {isHrUser && <TabsTrigger value="queue">Issue Queue</TabsTrigger>}
         </TabsList>
 
-        <TabsContent value="mine" className="space-y-6 mt-4">
-          <Card className="border-border max-w-2xl">
+        <TabsContent value="mine" className="mt-4">
+          <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
+          <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-4">Raise an Issue</div>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -439,6 +440,7 @@ export default function GrievanceHrms() {
               </div>
             </CardContent>
           </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="assigned" className="mt-4">
