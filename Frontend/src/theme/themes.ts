@@ -182,6 +182,28 @@ export function allThemes(): AppTheme[] {
   return [...BUILTIN_THEMES, ...getCustomThemes()];
 }
 
+/** Add or replace a custom theme, then let the gallery know. Returns the id. */
+export function upsertCustomTheme(theme: AppTheme): string {
+  const others = getCustomThemes().filter((t) => t.id !== theme.id);
+  saveCustomThemes([...others, { ...theme, custom: true }]);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("globalerp:themes-changed"));
+  return theme.id;
+}
+
+export function removeCustomTheme(id: string): void {
+  saveCustomThemes(getCustomThemes().filter((t) => t.id !== id));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("globalerp:themes-changed"));
+}
+
+export function slugifyThemeId(name: string): string {
+  const base = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "theme";
+  const taken = new Set(allThemes().map((t) => t.id));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
+}
+
 export function themeById(id: string | null | undefined): AppTheme {
   return allThemes().find((t) => t.id === id) ?? BUILTIN_THEMES[0];
 }
