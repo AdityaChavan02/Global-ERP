@@ -18,12 +18,41 @@ let refreshInFlight: Promise<boolean> | null = null;
 
 function refreshOnce(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = fetch(`${API_BASE}/refresh`, { method: 'POST', credentials: 'same-origin' })
+    refreshInFlight = fetchResilient(`${API_BASE}/refresh`, { method: 'POST', credentials: 'same-origin' }, true)
       .then((r) => r.ok)
       .catch(() => false)
       .finally(() => { refreshInFlight = null; });
   }
   return refreshInFlight;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * fetch that rides out a transient network failure. `fetch` rejects (with a
+ * TypeError) only for network-level problems - offline, DNS, a dropped
+ * connection, a backend that is cold-starting - never for an HTTP error,
+ * which is always a resolved Response. Those are exactly the cases a short
+ * retry recovers from; a hosting cold start can take 20-40s.
+ *
+ * Only used where a blind retry is safe: GET/HEAD, and the auth endpoints
+ * (a re-sent /login or /refresh is harmless). On final failure it throws a
+ * message a user can read instead of the raw "Failed to fetch".
+ */
+async function fetchResilient(input: string, init: RequestInit, retry: boolean): Promise<Response> {
+  const attempts = retry ? 4 : 1;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fetch(input, init);
+    } catch (err) {
+      if (i === attempts - 1) {
+        throw new Error("Cannot reach the server. Check your connection and try again in a moment.", { cause: err });
+      }
+      await sleep([600, 1500, 3500][i] ?? 3500);
+    }
+  }
+  // unreachable
+  throw new Error("Cannot reach the server.");
 }
 
 export async function request<T = ApiResponse>(url: string, options: RequestInit = {}): Promise<T> {
@@ -38,12 +67,18 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
     credentials: 'same-origin',
   };
 
-  let response = await fetch(`${API_BASE}${url}`, fetchOptions);
+  const method = (options.method ?? 'GET').toUpperCase();
+  // A blind retry is safe for reads and for the auth endpoints (a re-sent
+  // /login or /refresh does no harm); a mutating call is not retried so a
+  // flaky network can't double-submit it.
+  const retry = method === 'GET' || method === 'HEAD' || url === '/login' || url === '/refresh';
+
+  let response = await fetchResilient(`${API_BASE}${url}`, fetchOptions, retry);
 
   if (response.status === 401 && url !== '/refresh' && url !== '/login') {
     const ok = await refreshOnce();
     if (ok) {
-      response = await fetch(`${API_BASE}${url}`, fetchOptions);
+      response = await fetchResilient(`${API_BASE}${url}`, fetchOptions, retry);
     } else {
       localStorage.removeItem('user');
       if (window.location.pathname !== '/') {

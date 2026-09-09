@@ -16,6 +16,7 @@ export default function Login() {
     const [password, setPassword] = useState('');
     const navigate = useNavigate();
     const [error, setError] = useState('');
+    const [signingIn, setSigningIn] = useState(false);
 
     // Reset State
     const [resetEmail, setResetEmail] = useState('');
@@ -44,6 +45,7 @@ export default function Login() {
     const handleLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+        setSigningIn(true);
         try {
             const data = await login(email, password);
             localStorage.setItem('user', JSON.stringify(data.user));
@@ -51,6 +53,8 @@ export default function Login() {
         } catch (err: any) {
             setError(err.message || 'Invalid email or password');
             console.error('Login error:', err);
+        } finally {
+            setSigningIn(false);
         }
     };
 
@@ -164,8 +168,8 @@ export default function Login() {
                                         </div>
                                     </div>
 
-                                    <Button type="submit" className="w-full">
-                                        Sign in
+                                    <Button type="submit" className="w-full" disabled={signingIn}>
+                                        {signingIn ? 'Signing in...' : 'Sign in'}
                                     </Button>
                                 </form>
                             </>
