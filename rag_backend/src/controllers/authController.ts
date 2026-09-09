@@ -5,6 +5,29 @@ import prisma from "../prisma/client";
 import { AuditService } from "../services/audit.service";
 import { signAccessToken } from "../auth/rlsClaims";
 
+/* One source of truth for the auth cookie attributes.
+ *
+ * sameSite: 'lax' (not 'strict'). The frontend is served from Cloudflare
+ * Pages and reaches this API through a same-origin /api proxy, so every API
+ * call is same-site and Lax sends the cookie fine. 'strict' additionally
+ * dropped the cookie on any top-level navigation that did not originate on
+ * the site itself - opening the app from an email link, a Slack message, a
+ * bookmark in a fresh tab - which logged people out for no reason and is a
+ * likely cause of the "everything 401s" reports. Lax still withholds the
+ * cookie from cross-site POSTs, which is the CSRF case that matters for an
+ * httpOnly session cookie.
+ *
+ * `path` is set explicitly so res.clearCookie() on logout matches and the
+ * browser actually removes the cookie. */
+const AUTH_COOKIE_BASE = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+};
+const ACCESS_COOKIE = { ...AUTH_COOKIE_BASE, maxAge: 15 * 60 * 1000 };            // 15 min
+const REFRESH_COOKIE = { ...AUTH_COOKIE_BASE, maxAge: 7 * 24 * 60 * 60 * 1000 };  // 7 days
+
 export const loginUser = async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body;
@@ -24,19 +47,8 @@ export const loginUser = async (req: Request, res: Response) => {
             data: { token: refreshToken, user_id: user.id, expires_at: expiresAt }
         });
 
-        res.cookie('access_token', accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
-            maxAge: 15 * 60 * 1000 // 15 mins
-        });
-
-        res.cookie('refresh_token', refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        });
+        res.cookie('access_token', accessToken, ACCESS_COOKIE);
+        res.cookie('refresh_token', refreshToken, REFRESH_COOKIE);
 
         await AuditService.logAction({
             userId: user.id,
@@ -97,8 +109,8 @@ export const logoutUser = async (req: Request, res: Response) => {
             await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
         }
     }
-    res.clearCookie('access_token');
-    res.clearCookie('refresh_token');
+    res.clearCookie('access_token', AUTH_COOKIE_BASE);
+    res.clearCookie('refresh_token', AUTH_COOKIE_BASE);
 
     if (user_id) {
         await AuditService.logAction({
@@ -128,8 +140,8 @@ export const refreshUserToken = async (req: Request, res: Response) => {
         if (tokenRecord) {
             await prisma.refreshToken.delete({ where: { id: tokenRecord.id } });
         }
-        res.clearCookie('access_token');
-        res.clearCookie('refresh_token');
+        res.clearCookie('access_token', AUTH_COOKIE_BASE);
+        res.clearCookie('refresh_token', AUTH_COOKIE_BASE);
         return res.status(401).json({ message: "Invalid or expired refresh token" });
     }
 
@@ -159,19 +171,8 @@ export const refreshUserToken = async (req: Request, res: Response) => {
     });
 
     // 4. Send both new tokens back to the browser
-    res.cookie('access_token', accessToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 15 * 60 * 1000 // 15 mins
-    });
-
-    res.cookie('refresh_token', newRefreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-    });
+    res.cookie('access_token', accessToken, ACCESS_COOKIE);
+    res.cookie('refresh_token', newRefreshToken, REFRESH_COOKIE);
 
     return res.status(200).json({ message: "Token refreshed and rotated" });
 };
