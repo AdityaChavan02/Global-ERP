@@ -441,19 +441,18 @@ html:not(.dark) [data-shell-navbar]::after {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Table text, product-wide. One size for every data cell (matches the
-     recruitment / interview-applications table), and column headers just
-     bold and ~2px larger - no shouty uppercase overline. Low specificity
-     (0,0,3 / 0,0,4) so a table that sets its own treatment via a class
-     still wins. */
+  /* Table text, product-wide. One size for every data cell, and column
+     headers a quiet medium-weight caption on a light ground - the Employee
+     Master treatment, applied everywhere. Low specificity (0,0,3 / 0,0,4)
+     so a table that sets its own treatment via a class still wins. */
   table:not(.table-plain) tbody td {
     font-size: var(--fs-caption);
   }
   table thead th {
     background-color: var(--table-header);
     color: var(--muted-foreground);
-    font-size: calc(var(--fs-caption) + 2px);
-    font-weight: var(--fw-bold);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-medium);
     letter-spacing: normal;
     text-transform: none;
   }

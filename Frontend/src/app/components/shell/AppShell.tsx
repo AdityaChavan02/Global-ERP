@@ -43,15 +43,25 @@ function AppShellInner() {
   // the frame gutter so the route container reflows beside it instead of
   // being covered - the same push the Copilot panel does. Overlay (0) when
   // the Copilot panel is open so the two never fight for the same edge.
-  const rightDrawerPushing = !!rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen;
+  //
+  // On the first render after a route change, ignore any reservation
+  // outright: drawers are route-scoped, so nothing is open yet, and a
+  // reservation a previous page's drawer failed to release must not leave a
+  // gap on the new page. (RightPanelProvider also clears on route change;
+  // this is the belt to that braces.)
+  const [seenPath, setSeenPath] = useState(location.pathname);
+  if (seenPath !== location.pathname) setSeenPath(location.pathname);
+  const routeSettled = seenPath === location.pathname;
+
+  const rightDrawerPushing =
+    routeSettled && !!rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen;
   const reserved = rightDrawerPushing
     ? `calc(${rightPanel!.reservedWidth}px + var(--shell-gap, 2px))`
     : 0;
 
-  // While a right drawer is pushing the content, fold the left nav panel so
-  // the centre area keeps a usable width. It springs back to the user's
-  // choice when the drawer closes - no state written, just derived.
-  const panelOpen = userPanelOpen && !rightDrawerPushing;
+  // The left nav panel follows the user's own choice; a drawer no longer
+  // folds it (the reservation already narrows the centre area).
+  const panelOpen = userPanelOpen;
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
