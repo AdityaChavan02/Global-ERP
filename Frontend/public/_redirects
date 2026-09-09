@@ -1,13 +1,8 @@
-# Cloudflare Pages / Netlify routing.
+# Cloudflare Pages / Netlify SPA fallback. Every non-file path is the app
+# entry point so React Router can resolve it client-side (a refresh or a
+# shared deep link like /tasks or /hrms/leave).
 #
-# 1. A missing fingerprinted asset must return a real 404, NOT the app shell.
-#    Without this rule the catch-all below rewrites /assets/<old-hash>.js to
-#    index.html with a 200, the browser tries to run HTML as a module, and
-#    you get "Failed to fetch dynamically imported module" with no way for
-#    the client to tell it was a stale-deploy 404. With the 404, Vite's
-#    preload helper rejects cleanly and lib/chunkReload reloads the tab.
-/assets/*    /index.html    404
-
-# 2. Every other non-file path is the SPA entry point so React Router can
-#    resolve it client-side (a refresh or shared deep link like /tasks).
-/*           /index.html    200
+# /assets/* is handled by functions/assets/[[path]].ts instead, so a stale
+# chunk request returns a real 404 rather than being rewritten to this
+# shell - see that file for why.
+/*    /index.html    200
