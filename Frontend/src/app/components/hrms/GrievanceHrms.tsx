@@ -6,7 +6,6 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Search } from "lucide-react";
@@ -348,21 +347,7 @@ export default function GrievanceHrms() {
 
   return (
     <PageContainer title="Raise an Issue">
-      <Tabs defaultValue="mine" className="w-full">
-        <TabsList>
-          <TabsTrigger value="mine">Raise an Issue</TabsTrigger>
-          <TabsTrigger value="assigned">
-            Assigned to Me
-            {assignedToMe.filter((g) => g.status !== "RESOLVED" && g.status !== "CLOSED").length > 0 && (
-              <Badge variant="destructive" className="ml-1.5 h-4 min-w-4 px-1 flex items-center justify-center text-caption">
-                {assignedToMe.filter((g) => g.status !== "RESOLVED" && g.status !== "CLOSED").length}
-              </Badge>
-            )}
-          </TabsTrigger>
-          {isHrUser && <TabsTrigger value="queue">Issue Queue</TabsTrigger>}
-        </TabsList>
-
-        <TabsContent value="mine" className="mt-4">
+      <div className="space-y-6">
           <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
           <Card className="border-border">
             <CardContent className="pt-6">
@@ -441,9 +426,7 @@ export default function GrievanceHrms() {
             </CardContent>
           </Card>
           </div>
-        </TabsContent>
 
-        <TabsContent value="assigned" className="mt-4">
           <Card className="border-border">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-3">Issues Assigned To Me</div>
@@ -486,10 +469,8 @@ export default function GrievanceHrms() {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
 
         {isHrUser && (
-          <TabsContent value="queue" className="mt-4">
             <Card className="border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-4">
@@ -543,9 +524,8 @@ export default function GrievanceHrms() {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
         )}
-      </Tabs>
+      </div>
 
       <GrievanceDrawer item={drawerItem} mode={drawerMode} onClose={() => setDrawerItem(null)} onChanged={handleDrawerChanged} />
     </PageContainer>
