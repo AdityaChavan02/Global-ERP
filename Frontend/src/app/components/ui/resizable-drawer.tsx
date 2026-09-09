@@ -139,7 +139,7 @@ export function ResizableDrawer({
           // Sits below the navbar with the same 2px inset + rounded card as
           // the Copilot panel, not flush to the screen edges.
           "fixed z-[200] flex flex-col bg-card border border-border rounded-md overflow-hidden",
-          "animate-in slide-in-from-right duration-200",
+          "animate-in slide-in-from-right duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]",
           className,
         )}
       >

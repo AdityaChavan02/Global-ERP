@@ -23,12 +23,12 @@ function AppShellInner() {
   const location = useLocation();
   const rightPanel = useRightPanelReservation();
 
-  const [panelOpen, setPanelOpen] = useState(() => {
+  const [userPanelOpen, setUserPanelOpen] = useState(() => {
     try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; }
   });
   useEffect(() => {
-    try { localStorage.setItem(PANEL_KEY, panelOpen ? "1" : "0"); } catch { /* private mode */ }
-  }, [panelOpen]);
+    try { localStorage.setItem(PANEL_KEY, userPanelOpen ? "1" : "0"); } catch { /* private mode */ }
+  }, [userPanelOpen]);
 
   // Settings is a focus view - collapse the nav panel when navigating into
   // it so the wide two-column settings layout has room. Re-opening is a
@@ -36,16 +36,22 @@ function AppShellInner() {
   const onSettings = location.pathname.startsWith("/settings");
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (onSettings) setPanelOpen(false);
+    if (onSettings) setUserPanelOpen(false);
   }, [onSettings]);
 
   // A right-side drawer reserves its width here; give it that much room plus
-  // the 2px frame gutter so the route container reflows beside it instead of
+  // the frame gutter so the route container reflows beside it instead of
   // being covered - the same push the Copilot panel does. Overlay (0) when
   // the Copilot panel is open so the two never fight for the same edge.
-  const reserved = rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen
-    ? `calc(${rightPanel.reservedWidth}px + var(--shell-gap, 2px))`
+  const rightDrawerPushing = !!rightPanel && rightPanel.reservedWidth > 0 && !copilotOpen;
+  const reserved = rightDrawerPushing
+    ? `calc(${rightPanel!.reservedWidth}px + var(--shell-gap, 2px))`
     : 0;
+
+  // While a right drawer is pushing the content, fold the left nav panel so
+  // the centre area keeps a usable width. It springs back to the user's
+  // choice when the drawer closes - no state written, just derived.
+  const panelOpen = userPanelOpen && !rightDrawerPushing;
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
@@ -59,12 +65,12 @@ function AppShellInner() {
       <div className="app-canvas flex-1 min-h-0 flex overflow-hidden bg-background" style={{ padding: "var(--shell-gap, 2px)" }}>
         <LeftSidebar
           panelOpen={panelOpen}
-          onTogglePanel={() => setPanelOpen((v) => !v)}
-          onOpenPanel={() => setPanelOpen(true)}
+          onTogglePanel={() => setUserPanelOpen((v) => !v)}
+          onOpenPanel={() => setUserPanelOpen(true)}
         />
 
         <main
-          className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-200 ease-out"
+          className="flex-1 min-w-0 min-h-0 flex overflow-hidden transition-[padding] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)]"
           style={{ paddingRight: reserved }}
         >
           <div
