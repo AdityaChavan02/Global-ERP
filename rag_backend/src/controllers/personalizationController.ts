@@ -35,7 +35,7 @@ export const updatePersonalization = async (req: Request, res: Response) => {
     const allowedKeys = [
       "base_style", "warm", "enthusiastic", "headers_and_lists", "emoji",
       "fast_answers", "custom_instructions", "nickname", "occupation",
-      "more_about_me", "save_memories", "reference_history"
+      "more_about_me", "save_memories", "reference_history", "ui_theme"
     ];
 
     const sanitizedData: Record<string, any> = {};

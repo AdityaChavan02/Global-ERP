@@ -11,6 +11,8 @@ import {
   themeById,
 } from "./themes";
 import { useTheme } from "./use-theme";
+import { getCurrentUser } from "../app/utils/auth";
+import { updatePersonalization } from "../app/services/userApi";
 
 /** The strip of colours shown on a gallery card, in the mode being previewed. */
 function Swatch({ palette }: { palette: ThemePalette }) {
@@ -70,6 +72,12 @@ export function ThemeGallery() {
   const save = () => {
     persistThemeId(live);
     setSaved(live);
+    const uid = getCurrentUser()?.id;
+    if (uid) {
+      updatePersonalization(uid, { ui_theme: live }).catch(() => {
+        /* saved locally regardless; account sync will retry next save */
+      });
+    }
   };
   const revert = () => {
     applyTheme(themeById(saved));

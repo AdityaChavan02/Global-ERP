@@ -16,6 +16,8 @@ export interface PersonalizationData {
   more_about_me: string;
   save_memories: boolean;
   reference_history: boolean;
+  /** Selected full-product theme id (see theme/themes.ts). */
+  ui_theme?: string;
 }
 
 export function getPersonalization(userId: number): Promise<PersonalizationData> {

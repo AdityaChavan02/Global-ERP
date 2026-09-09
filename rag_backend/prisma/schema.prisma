@@ -245,6 +245,9 @@ model Personalization {
   more_about_me       String  @default("")
   save_memories       Boolean @default(true)
   reference_history   Boolean @default(true)
+  // Selected full-product UI theme id (Frontend theme/themes.ts). "globalerp" =
+  // the built-in default. Kept here so a theme choice follows the account.
+  ui_theme            String  @default("globalerp")
 }
 
 model ChatSession {

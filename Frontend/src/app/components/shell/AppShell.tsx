@@ -7,6 +7,7 @@ import NotificationToaster from "./NotificationToaster";
 import IdleTimeoutProvider from "./IdleTimeoutProvider";
 import { RightPanelProvider } from "./RightPanelProvider";
 import { useRightPanelReservation } from "./rightPanel";
+import { useAccountThemeSync } from "../../../theme/useAccountThemeSync";
 
 const PANEL_KEY = "globalerp.shell.panelOpen";
 
@@ -22,6 +23,7 @@ function AppShellInner() {
   const [copilotOpen, setCopilotOpen] = useState(false);
   const location = useLocation();
   const rightPanel = useRightPanelReservation();
+  useAccountThemeSync();
 
   const [userPanelOpen, setUserPanelOpen] = useState(() => {
     try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; }
