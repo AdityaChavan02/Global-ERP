@@ -20,6 +20,7 @@ const EMPLOYEE_BASIC_FIELDS = {
     dateOfJoining: true,
     status: true,
     employmentType: true,
+    photoDataUrl: true,
 } as const;
 
 /**

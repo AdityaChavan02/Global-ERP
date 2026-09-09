@@ -37,6 +37,14 @@ export const loginUser = async (req: Request, res: Response) => {
             return res.status(401).json({ message: "Invalid email or password" });
         }
 
+        // The employee photo, so the shell avatar can show it instead of initials.
+        const employee = user.employee_id
+            ? await prisma.employee.findUnique({
+                  where: { EMPNO: user.employee_id },
+                  select: { photoDataUrl: true },
+              })
+            : null;
+
         const accessToken = signAccessToken(user);
 
         const refreshToken = crypto.randomBytes(40).toString('hex');
@@ -86,7 +94,8 @@ export const loginUser = async (req: Request, res: Response) => {
                 role: user.role,
                 is_ceo: user.is_ceo,
                 email: user.email,
-                name: user.username || user.email.split('@')[0]
+                name: user.username || user.email.split('@')[0],
+                photo: employee?.photoDataUrl ?? null
             }
         });
     } catch (error) {

@@ -4,6 +4,7 @@ import { request, ApiResponse, API_BASE } from "./apiClient";
 export interface HrmsEmployee {
   EMPNO: string;
   name: string;
+  photoDataUrl?: string | null;
   designation?: string | null;
   department?: string | null;
   dateOfJoining?: string | null;

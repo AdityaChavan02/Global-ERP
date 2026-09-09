@@ -37,6 +37,9 @@ export interface CurrentUser {
   is_ceo?: boolean;
   email?: string;
   name?: string;
+  /** Employee photo (data URL) when one is on file; the shell avatar falls
+   *  back to initials when this is absent. */
+  photo?: string | null;
 }
 
 /** The CEO: a MANAGEMENT user flagged is_ceo. Signs employment agreements. */

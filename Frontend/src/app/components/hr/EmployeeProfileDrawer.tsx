@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Badge } from "../ui/badge";
 import { hrmsApi, HrmsEmployee } from "../../services/hrmsApi";
 import { tasksApi, Task } from "../../services/tasksApi";
-import { initials, hashColor } from "../tasks/taskMeta";
+import { Avatar } from "../ui/avatar";
 import { Mail, Phone, Briefcase, Activity, CheckCircle, Clock, Pencil } from "lucide-react";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
@@ -84,9 +84,8 @@ export function EmployeeProfileDrawer({
         ) : employee ? (
           <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-6">
             <div className="flex items-center gap-4">
-              <div className={`h-16 w-16 rounded-full flex items-center justify-center text-2xl font-bold shadow-flat ${hashColor(employee.name)}`}>
-                {initials(employee.name)}
-              </div>
+              <Avatar name={employee.name} photo={employee.photoDataUrl} size={64} className="shadow-flat" />
+
               <div className="min-w-0">
                 <h2 className="text-page-title font-bold text-foreground truncate">{employee.name}</h2>
                 <p className="text-body text-muted-foreground mt-0.5 flex items-center gap-2">

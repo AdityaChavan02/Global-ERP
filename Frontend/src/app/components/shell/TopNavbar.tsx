@@ -5,8 +5,9 @@ import GlobalSearch from "./GlobalSearch";
 import NotificationBell from "./NotificationBell";
 import Breadcrumb from "./Breadcrumb";
 import UserMenu from "./UserMenu";
+import { Avatar } from "../ui/avatar";
 import { useTheme } from "../../../theme/use-theme";
-import { getCurrentUser, getUserInitials } from "../../utils/auth";
+import { getCurrentUser } from "../../utils/auth";
 import logo from "../../../imports/image-1.png";
 import logoDark from "../../../imports/Image-11.png";
 
@@ -62,11 +63,11 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
         <UserMenu
           trigger={
             <button
-              className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-label font-semibold hover:opacity-90 transition-opacity"
+              className="rounded-full transition-opacity hover:opacity-90"
               title={user?.name ?? "Account"}
               aria-label="Account menu"
             >
-              {getUserInitials(user?.name)}
+              <Avatar name={user?.name ?? "Account"} photo={user?.photo} size={32} />
             </button>
           }
         />
