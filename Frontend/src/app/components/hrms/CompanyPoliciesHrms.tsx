@@ -8,7 +8,7 @@ import { Label } from "../ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { ShieldCheck, FileText, CheckCircle2 } from "lucide-react";
+import { ShieldCheck, FileText, CheckCircle2, Eye } from "lucide-react";
 import { hrmsApi, PolicyDocument, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
@@ -177,30 +177,35 @@ export default function CompanyPoliciesHrms() {
           {!loading &&
             docs.map((doc) => (
               <Card key={doc.id} className="border-border">
-                <CardContent className="pt-6 flex items-center justify-between gap-4">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <FileText className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                <CardContent className="flex items-center justify-between gap-4 px-4 py-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
                     <div className="min-w-0">
-                      <div className="font-medium text-foreground">{doc.title}</div>
+                      <div className="text-label text-foreground truncate">{doc.title}</div>
                       <div className="text-caption text-muted-foreground mt-0.5">
                         Version {doc.version}
-                        {doc.effectiveDate && ` - effective ${fmtDate(doc.effectiveDate)}`}
+                        {doc.effectiveDate && ` · effective ${fmtDate(doc.effectiveDate)}`}
+                        {doc.acknowledged && doc.acknowledgedAt && (
+                          <span className="text-good"> {"·"} Signed {fmt(doc.acknowledgedAt)}</span>
+                        )}
                       </div>
-                      {doc.acknowledged && (
-                        <div className="text-caption text-good mt-1 flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" /> Signed {doc.acknowledgedAt ? fmt(doc.acknowledgedAt) : ""}
-                        </div>
-                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <a href={doc.downloadURL} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline font-medium">
-                      View Document
+                    <a
+                      href={doc.downloadURL}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="View document"
+                      aria-label="View document"
+                      className="rounded-field p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+                    >
+                      <Eye className="w-4 h-4" />
                     </a>
                     {doc.acknowledged ? (
-                      <Badge variant="outline" className="bg-good-soft text-good border-good/20">
-                        Acknowledged
-                      </Badge>
+                      <span className="inline-flex items-center gap-1 text-caption font-medium text-good">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Acknowledged
+                      </span>
                     ) : (
                       <Button size="sm" onClick={() => openSign(doc)}>
                         Read &amp; Sign
