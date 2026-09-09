@@ -1,6 +1,12 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Plus, RefreshCw, Trash2, X, AlertTriangle } from "lucide-react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  type ColumnDef,
+  type VisibilityState,
+} from "@tanstack/react-table";
+import { ArrowLeft, Plus, RefreshCw, Trash2, X, AlertTriangle, Columns3 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -140,6 +146,46 @@ export default function DrawingRegister() {
     return map;
   }, [drawings, families, extraCols]);
 
+  // TanStack column model. Rows and the two-level band/section grouping stay
+  // hand-rendered (they do not map onto a flat row model), but the revision
+  // families become column groups so a wide ARCH register can hide the ones
+  // it is not working on. Visibility persists per department.
+  const visKey = `design.register.cols.${dept?.key ?? "x"}`;
+  const [colVis, setColVis] = useState<VisibilityState>(() => {
+    try { return JSON.parse(localStorage.getItem(visKey) || "{}"); } catch { return {}; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(visKey, JSON.stringify(colVis)); } catch { /* ignore */ }
+  }, [colVis, visKey]);
+
+  const tableColumns = useMemo<ColumnDef<Drawing>[]>(() => [
+    { id: "sr", header: "Sr" },
+    { id: "drawingNo", header: "Drawing No" },
+    { id: "description", header: "Description" },
+    ...families.map((fam): ColumnDef<Drawing> => ({
+      id: fam,
+      header: REVISION_FAMILY_META[fam].label,
+      columns: columnsByFamily[fam].map((code) => ({ id: `${fam}:${code}`, header: code })),
+    })),
+    { id: "status", header: "Status" },
+    ...(layout === "ARCH" ? [{ id: "total", header: "Total deliv." } as ColumnDef<Drawing>] : []),
+    { id: "remarks", header: "Remarks" },
+  ], [families, columnsByFamily, layout]);
+
+  const table = useReactTable({
+    data: drawings,
+    columns: tableColumns,
+    state: { columnVisibility: colVis },
+    onColumnVisibilityChange: setColVis,
+    getCoreRowModel: getCoreRowModel(),
+  });
+
+  const visFamilies = useMemo(
+    () => families.filter((f) => colVis[f] !== false),
+    [families, colVis],
+  );
+  const revFamilyColumns = table.getAllColumns().filter((c) => c.columns.length > 0);
+
   // group rows: Mechanical -> subDiscipline band then section; else -> section
   const groups = useMemo(() => {
     const bands = isMechanical ? MECHANICAL_SUB_DISCIPLINES.map((s) => s.key) : [null];
@@ -165,8 +211,8 @@ export default function DrawingRegister() {
     return out;
   }, [drawings, isMechanical, newSections]);
 
-  const revColCount = families.reduce((n, f) => n + columnsByFamily[f].length, 0);
-  const totalCols = 3 + revColCount + (layout === "ARCH" ? 3 : 2) + 1; // +1 row actions
+  const revColCount = visFamilies.reduce((n, f) => n + columnsByFamily[f].length, 0);
+  const totalCols = 3 + revColCount + visFamilies.length + (layout === "ARCH" ? 3 : 2) + 1; // +visFamilies "add column" cells, +1 row actions
 
   const disciplineCode = DEPARTMENT_TO_DISCIPLINE[dept?.key ?? ""] ?? "AR";
 
@@ -254,9 +300,36 @@ export default function DrawingRegister() {
               </div>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => load()}>
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          </Button>
+          <div className="flex items-center gap-1">
+            {revFamilyColumns.length > 1 && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm">
+                    <Columns3 className="w-3.5 h-3.5" /> Columns
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-56 p-1">
+                  <div className="px-2 py-1.5 text-overline text-muted-foreground">Revision families</div>
+                  {revFamilyColumns.map((col) => (
+                    <label
+                      key={col.id}
+                      className="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 text-caption hover:bg-muted"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={col.getIsVisible()}
+                        onChange={col.getToggleVisibilityHandler()}
+                      />
+                      {REVISION_FAMILY_META[col.id as RevisionFamily].label}
+                    </label>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => load()}>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            </Button>
+          </div>
         </div>
 
         {error && (
@@ -275,7 +348,7 @@ export default function DrawingRegister() {
                   <TableHead className="text-overline w-10">Sr</TableHead>
                   <TableHead className="text-overline">Drawing No</TableHead>
                   <TableHead className="text-overline">Description</TableHead>
-                  {families.map((fam) => (
+                  {visFamilies.map((fam) => (
                     <Fragment key={fam}>
                       {columnsByFamily[fam].map((code) => (
                         <TableHead key={fam + code} className="text-overline text-center whitespace-nowrap">
@@ -340,7 +413,7 @@ export default function DrawingRegister() {
                               <TableCell className="p-1 min-w-[240px]">
                                 <TextCell value={d.description} placeholder="Description" onSave={(v) => patchDrawing(d.id, { description: v })} />
                               </TableCell>
-                              {families.map((fam) => (
+                              {visFamilies.map((fam) => (
                                 <Fragment key={fam}>
                                   {columnsByFamily[fam].map((code) => {
                                     const rev = d.revisions.find((r) => r.family === fam && r.code === code);
