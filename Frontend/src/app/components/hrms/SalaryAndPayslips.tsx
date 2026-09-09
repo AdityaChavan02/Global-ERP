@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, Download } from "lucide-react";
+import { Eye, Download, DownloadCloud } from "lucide-react";
 
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
@@ -82,10 +82,15 @@ function buildPayslipHtml(p: Payslip): string {
   </body></html>`;
 }
 
+/** `{Employee Name}_{Month Year}.pdf` - the filename the payslip downloads as. */
+function payslipFileName(p: Payslip): string {
+  return `${p.employeeName.replace(/\s+/g, " ").trim()}_${formatPayMonth(p.payMonth, p.payYear)}.pdf`;
+}
+
 /** Open the payslip PDF in a new browser tab; the viewer's own toolbar has
  *  the download. A popup-blocked fallback downloads it directly. */
 async function previewPayslip(p: Payslip): Promise<void> {
-  const file = await generatePdfFromHtml(buildPayslipHtml(p), `payslip-${p.payMonth}-${p.payYear}.pdf`);
+  const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
   const url = URL.createObjectURL(file);
   const win = window.open(url, "_blank");
   if (!win) {
@@ -95,6 +100,35 @@ async function previewPayslip(p: Payslip): Promise<void> {
     a.click();
   }
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Download one payslip straight to disk. */
+async function downloadPayslip(p: Payslip): Promise<void> {
+  const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Every payslip, zipped, each named `{Employee Name}_{Month Year}.pdf`. */
+async function downloadAllPayslips(payslips: Payslip[]): Promise<void> {
+  if (payslips.length === 0) return;
+  const JSZip = (await import("jszip")).default;
+  const zip = new JSZip();
+  for (const p of payslips) {
+    const file = await generatePdfFromHtml(buildPayslipHtml(p), payslipFileName(p));
+    zip.file(payslipFileName(p), await file.arrayBuffer());
+  }
+  const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+  const who = (payslips[0].employeeName || "employee").replace(/[^a-z0-9_-]/gi, "_");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Payslips_${who}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
 /* ── Page ────────────────────────────────────────────────────────────────── */
@@ -135,12 +169,32 @@ export default function SalaryAndPayslips() {
     })();
   }, [empno]);
 
+  const [downloadingAll, setDownloadingAll] = useState(false);
+
   const openPayslip = async (p: Payslip) => {
     setBusyId(p.id);
     try {
       await previewPayslip(p);
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const savePayslip = async (p: Payslip) => {
+    setBusyId(p.id);
+    try {
+      await downloadPayslip(p);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const saveAllPayslips = async () => {
+    setDownloadingAll(true);
+    try {
+      await downloadAllPayslips(payslips);
+    } finally {
+      setDownloadingAll(false);
     }
   };
 
@@ -215,7 +269,19 @@ export default function SalaryAndPayslips() {
           {/* ── Payslips ── */}
           <Card>
             <CardContent className="pt-6">
-              <div className="text-overline text-muted-foreground mb-3">My Payslips</div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="text-overline text-muted-foreground">My Payslips</div>
+                <button
+                  type="button"
+                  onClick={saveAllPayslips}
+                  disabled={downloadingAll || payslips.length === 0}
+                  title="Download all payslips"
+                  aria-label="Download all payslips"
+                  className="rounded-field p-1.5 text-muted-foreground transition-fast hover:bg-secondary hover:text-foreground disabled:opacity-40"
+                >
+                  <DownloadCloud className={`size-4 ${downloadingAll ? "animate-pulse" : ""}`} />
+                </button>
+              </div>
               <div className="min-w-0 overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -226,14 +292,15 @@ export default function SalaryAndPayslips() {
                       <TableHead>Deductions</TableHead>
                       <TableHead>Net Payable</TableHead>
                       <TableHead className="w-8" />
+                      <TableHead className="w-8" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {payslipsLoading && (
-                      <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
                     )}
                     {!payslipsLoading && payslips.length === 0 && (
-                      <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No payslips generated yet. Check with HR.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No payslips generated yet. Check with HR.</TableCell></TableRow>
                     )}
                     {!payslipsLoading && payslips.map((p) => (
                       <TableRow
@@ -250,12 +317,25 @@ export default function SalaryAndPayslips() {
                         <TableCell className="text-right">
                           <button
                             type="button"
+                            aria-label="Download payslip"
+                            title="Download payslip"
+                            disabled={busyId === p.id}
+                            onClick={(e) => { e.stopPropagation(); savePayslip(p); }}
+                            className="rounded-field p-1 text-muted-foreground transition-fast hover:bg-secondary hover:text-foreground disabled:opacity-50"
+                          >
+                            <Download className={`size-4 ${busyId === p.id ? "animate-pulse" : ""}`} />
+                          </button>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <button
+                            type="button"
                             aria-label="Review payslip"
+                            title="Review payslip"
                             disabled={busyId === p.id}
                             onClick={(e) => { e.stopPropagation(); openPayslip(p); }}
                             className="rounded-field p-1 text-muted-foreground transition-fast hover:bg-secondary hover:text-foreground disabled:opacity-50"
                           >
-                            {busyId === p.id ? <Download className="size-4 animate-pulse" /> : <Eye className="size-4" />}
+                            <Eye className="size-4" />
                           </button>
                         </TableCell>
                       </TableRow>
