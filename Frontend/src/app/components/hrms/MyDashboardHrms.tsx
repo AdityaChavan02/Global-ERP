@@ -5,9 +5,6 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
   LineChart,
   Line,
   PieChart,
@@ -106,9 +103,7 @@ export default function MyDashboardHrms() {
             <CardTitle>Leave Balance by Type</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ChartContainer config={{ available: { label: "Available", color: "var(--chart-2)" }, used: { label: "Used", color: "var(--chart-4)" } }}>
-                <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer className="h-[300px] w-full" config={{ available: { label: "Available", color: "var(--chart-2)" }, used: { label: "Used", color: "var(--chart-4)" } }}>
                   <BarChart data={leaveData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="name" />
@@ -118,9 +113,7 @@ export default function MyDashboardHrms() {
                     <Bar dataKey="available" fill="var(--color-available)" name="Available" maxBarSize={40} />
                     <Bar dataKey="used" fill="var(--color-used)" name="Used" maxBarSize={40} />
                   </BarChart>
-                </ResponsiveContainer>
               </ChartContainer>
-            </div>
           </CardContent>
         </Card>
 
@@ -130,9 +123,7 @@ export default function MyDashboardHrms() {
             <CardTitle>Salary Trend (Last 6 Months)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ChartContainer config={{ gross: { label: "Gross", color: "var(--chart-3)" }, net: { label: "Net", color: "var(--chart-5)" } }}>
-                <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer className="h-[300px] w-full" config={{ gross: { label: "Gross", color: "var(--chart-3)" }, net: { label: "Net", color: "var(--chart-5)" } }}>
                   <LineChart data={salaryData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
@@ -142,9 +133,7 @@ export default function MyDashboardHrms() {
                     <Line type="monotone" dataKey="gross" stroke="var(--color-gross)" name="Gross" />
                     <Line type="monotone" dataKey="net" stroke="var(--color-net)" name="Net" />
                   </LineChart>
-                </ResponsiveContainer>
               </ChartContainer>
-            </div>
           </CardContent>
         </Card>
 
@@ -154,12 +143,10 @@ export default function MyDashboardHrms() {
             <CardTitle>Policy Compliance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ChartContainer config={{
+            <ChartContainer className="h-[300px] w-full" config={{
                 acknowledged: { label: "Acknowledged", color: "var(--chart-3)" },
                 pending: { label: "Pending", color: "var(--chart-4)" }
               }}>
-                <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <ChartTooltip content={<ChartTooltipContent />} />
                     <ChartLegend content={<ChartLegendContent />} />
@@ -177,9 +164,7 @@ export default function MyDashboardHrms() {
                       ))}
                     </Pie>
                   </PieChart>
-                </ResponsiveContainer>
               </ChartContainer>
-            </div>
           </CardContent>
         </Card>
 
@@ -189,9 +174,7 @@ export default function MyDashboardHrms() {
             <CardTitle>Weekly Attendance (Hours)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ChartContainer config={{ hours: { label: "Hours", color: "var(--chart-2)" } }}>
-                <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer className="h-[300px] w-full" config={{ hours: { label: "Hours", color: "var(--chart-2)" } }}>
                   <BarChart data={attendanceData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="day" />
@@ -200,9 +183,7 @@ export default function MyDashboardHrms() {
                     <ChartLegend content={<ChartLegendContent />} />
                     <Bar dataKey="hours" fill="var(--color-hours)" name="Hours Worked" maxBarSize={40} />
                   </BarChart>
-                </ResponsiveContainer>
               </ChartContainer>
-            </div>
           </CardContent>
         </Card>
       </div>
