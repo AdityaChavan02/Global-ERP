@@ -8,9 +8,18 @@ import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 
-// Relocated from AdminDashboard.tsx's "Offer Letters" tab - HR-only feature,
-// no longer reachable from the Admin Dashboard.
+// Relocated from AdminDashboard.tsx's "Offer Letters" tab - HR-only feature.
+// Rendered both as its own route (/hrms/offer-letters, wrapped below) and as
+// the "Offer Letters" tab inside the Recruitment Tracker.
 export default function OfferLettersHrms() {
+  return (
+    <PageContainer title="Offer Letters">
+      <OfferLettersPanel />
+    </PageContainer>
+  );
+}
+
+export function OfferLettersPanel() {
   const location = useLocation();
   const prefill = (location.state as { prefill?: Record<string, string> } | null)?.prefill;
   const [offerLettersList, setOfferLettersList] = useState<OfferLetterData[]>([]);
@@ -37,7 +46,7 @@ export default function OfferLettersHrms() {
   }, []);
 
   return (
-    <PageContainer title="Offer Letters">
+    <>
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-section text-primary">Generated Offer Letters</h2>
@@ -117,6 +126,6 @@ export default function OfferLettersHrms() {
           onClose={() => setOfferLetterData(null)}
         />
       )}
-    </PageContainer>
+    </>
   );
 }

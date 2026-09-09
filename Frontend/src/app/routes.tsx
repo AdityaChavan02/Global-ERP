@@ -175,6 +175,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/recruitment", Component: RecruitmentTracker },
       { path: "/hrms/recruitment/applications", element: <RecruitmentTracker key="applications" /> },
       { path: "/hrms/recruitment/feedback", element: <RecruitmentTracker key="feedback" /> },
+      { path: "/hrms/recruitment/offer-letters", element: <RecruitmentTracker key="offer-letters" /> },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/agreements", Component: AgreementsHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },

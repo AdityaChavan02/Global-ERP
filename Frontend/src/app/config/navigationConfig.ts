@@ -29,7 +29,6 @@ import {
   RiUserSearchFill,
   RiUserAddFill,
   RiFilePaper2Fill,
-  RiMailSendFill,
   RiMacbookFill,
   RiMoneyRupeeCircleFill,
   RiRefund2Fill,
@@ -149,12 +148,13 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   },
   {
     id: "hr-recruitment-group",
-    label: "Recruitment",
+    label: "",
     items: [
-      // Applications + Feedback are tabs inside the tracker now, not their
-      // own sidebar entries. The old paths still resolve (they deep-link
-      // straight to the matching tab).
-      { id: "hr-recruitment", label: "Interview Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: isHr },
+      // The whole recruitment flow lives inside this one page as tabs -
+      // Roles, Forms log, Applications, Feedback, Offer Letters. The old
+      // /applications, /feedback and /offer-letters paths still resolve and
+      // deep-link to the matching tab.
+      { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: isHr },
     ]
   },
   {
@@ -163,7 +163,6 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     items: [
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: isHr },
       { id: "hr-agreements", label: "Agreements", path: "/hrms/agreements", icon: RiFilePaper2Fill, visible: (u) => isHr(u) || !!u?.is_ceo },
-      { id: "hr-offer-letters", label: "Offer Letters", path: "/hrms/offer-letters", icon: RiMailSendFill, visible: isHr },
       // F8: IT Asset Issuance is a step at the end of onboarding, once the
       // joining date is confirmed - not a freestanding Employment tool.
       { id: "hr-it-asset", label: "IT Asset Issuance", path: "/hrms/it-assets", icon: RiMacbookFill, visible: isHr },

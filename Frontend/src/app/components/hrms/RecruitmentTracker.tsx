@@ -5,6 +5,7 @@ import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
 import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, ArrowLeft, Briefcase } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
+import { OfferLettersPanel } from "./OfferLettersHrms";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -61,12 +62,13 @@ const roundBadge = (status: string) => {
 const dt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 
-type TrackerView = "roles" | "forms" | "applications" | "feedback";
+type TrackerView = "roles" | "forms" | "applications" | "feedback" | "offers";
 const TRACKER_TABS: { id: TrackerView; label: string }[] = [
   { id: "roles", label: "Roles" },
   { id: "forms", label: "Forms log" },
   { id: "applications", label: "Applications" },
   { id: "feedback", label: "Feedback" },
+  { id: "offers", label: "Offer Letters" },
 ];
 
 export default function RecruitmentTracker() {
@@ -74,6 +76,7 @@ export default function RecruitmentTracker() {
   const initialView: TrackerView =
     pathname.endsWith("/applications") ? "applications"
     : pathname.endsWith("/feedback") ? "feedback"
+    : pathname.endsWith("/offer-letters") ? "offers"
     : "roles";
   const [params, setParams] = useSearchParams();
   const selectedRoleId = params.get("role");
@@ -159,7 +162,7 @@ export default function RecruitmentTracker() {
   );
 
   return (
-    <PageContainer title="Interview Tracker">
+    <PageContainer title="Recruitment Tracker">
       <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -244,6 +247,7 @@ export default function RecruitmentTracker() {
         {view === "forms" ? <FormsLog initialType="All" />
         : view === "applications" ? <FormsLog initialType="interview_application" lockType />
         : view === "feedback" ? <FormsLog initialType="interview_feedback" lockType />
+        : view === "offers" ? <OfferLettersPanel />
         : !selectedRoleId ? (
           <RolesTable roles={roles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
         ) : (
