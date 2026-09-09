@@ -16,6 +16,12 @@ export const ExportInquiryForm: React.FC = () => {
   const token = searchParams.get("token");
   const formType = resolvedFormType || searchParams.get("formType");
 
+  // Hooks must run on every render - keep them above the loading/error
+  // early-returns below, or React throws "rendered more hooks than during
+  // the previous render" once the form data arrives.
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  useFormNavigation(containerRef);
+
   useEffect(() => {
     if (!token) {
       setError("Invalid inquiry link. Token is missing.");
@@ -69,9 +75,6 @@ export const ExportInquiryForm: React.FC = () => {
       </div>
     );
   }
-
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  useFormNavigation(containerRef);
 
   const formComponent = (() => {
     if (formType === "PACKING_LABELLING_WH_RFQ") {

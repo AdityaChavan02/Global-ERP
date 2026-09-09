@@ -168,7 +168,7 @@ export default function TasksPage() {
             <Button
               variant="ghost"
               size="xs"
-              className={`h-6 gap-1 px-1 text-[0.625rem] font-medium hover:bg-transparent ${filterCount > 0 ? "text-primary hover:text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              className={`h-6 gap-1 px-1 text-overline font-medium normal-case tracking-normal hover:bg-transparent ${filterCount > 0 ? "text-primary hover:text-primary" : "text-muted-foreground hover:text-foreground"}`}
             >
               <SlidersHorizontal className="size-3" /> Filter{filterCount > 0 && ` (${filterCount})`}
             </Button>
@@ -270,7 +270,7 @@ export default function TasksPage() {
         {view === "list" && (
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="xs" className="h-6 gap-1 px-1 text-[0.625rem] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground">
+              <Button variant="ghost" size="xs" className="h-6 gap-1 px-1 text-overline font-medium normal-case tracking-normal text-muted-foreground hover:bg-transparent hover:text-foreground">
                 <Layers className="size-3" /> Group: {GROUP_OPTIONS.find((g) => g.value === groupBy)?.label}
               </Button>
             </PopoverTrigger>
