@@ -3,13 +3,16 @@
 
    The container that holds the rail, nav panel, main area and Copilot panel
    normally paints `--background` (a near-white). Set `data-canvas` on <html>
-   to swap that for a coloured ground. Aurora (the default) is a soft light
-   wash; the rest are deep grounds that make the near-white cards pop -
-   ClickUp-style. Controlled from Settings -> Appearance -> Backdrop,
-   persisted to localStorage (`globalerp.backdrop`).
+   to swap that for a coloured ground. Prism (the default) is a light wash -
+   a soft multi-hue glow (lavender / rose / sand / sky / a touch of mint) at
+   the top and bottom edges that fades to clean white through the middle,
+   like a lighter, milkier take on the ClickUp ground; the rest are deep
+   grounds that make the near-white cards pop. Controlled from Settings ->
+   Appearance -> Backdrop, persisted to localStorage (`globalerp.backdrop`).
 
-   Glow variants:  aurora (light peach/pink/blue wash), cobalt (blue only),
-                   ember (coral/amber/magenta), deep (indigo/blue/teal)
+   Glow variants:  prism (lavender/rose/sand/sky wash, top and bottom, white),
+                   cobalt (blue only), ember (coral/amber/magenta),
+                   deep (indigo/blue/teal)
    Solid variants: ink (near-black), midnight (navy), forest (green),
                    plum (purple)
    off = the plain neutral ground.
@@ -19,10 +22,13 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 /* The gap between the shell cards (and around the cluster). 2px normally;
-   widened when a backdrop is on so the colour actually shows. Read by
-   AppShell, RailNav, LeftSidebar, CopilotPanel and the two drawer shells. */
+   widened for the deep grounds so the colour actually shows between the
+   cards. Prism keeps the tight 2px gap - its wash lives at the outer top
+   and bottom of the frame, not between every card, so the cluster stays
+   tight rather than reading as floating cards. Read by AppShell, RailNav,
+   LeftSidebar, CopilotPanel and the two drawer shells. */
 :root { --shell-gap: 2px; }
-:root[data-canvas="aurora"], :root[data-canvas="cobalt"],
+:root[data-canvas="cobalt"],
 :root[data-canvas="ember"], :root[data-canvas="deep"],
 :root[data-canvas="ink"], :root[data-canvas="midnight"],
 :root[data-canvas="forest"], :root[data-canvas="plum"] {
@@ -33,7 +39,7 @@
   transition: background-color 240ms ease, background-image 240ms ease;
 }
 
-:root[data-canvas="aurora"] .app-canvas,
+:root[data-canvas="prism"] .app-canvas,
 :root[data-canvas="cobalt"] .app-canvas,
 :root[data-canvas="ember"] .app-canvas,
 :root[data-canvas="deep"] .app-canvas {
@@ -43,28 +49,36 @@
 
 /* ── Glow variants ─────────────────────────────────────────────────────── */
 
-/* Aurora - the default. A soft peach -> pink -> blue glow strung across the
-   top of the canvas that fades to white by the middle. Light and airy; the
-   panel cards sit on it and read by their own border, not by contrast. */
-:root[data-canvas="aurora"] .app-canvas {
+/* Prism - the default. A soft multi-hue wash (lavender -> rose -> sand ->
+   sky, with a touch of mint) pooled at the top and bottom edges of the
+   canvas, fading to clean white through the middle. A lighter, milkier take
+   on the ClickUp ground - clearly visible now, but still soft enough that
+   the panel cards read by their own border, not by contrast. */
+:root[data-canvas="prism"] .app-canvas {
   background-color: #ffffff;
   background-image:
-    radial-gradient(58rem 24rem at 4% -16%, rgba(255, 184, 130, 0.50), transparent 70%),
-    radial-gradient(52rem 24rem at 33% -18%, rgba(247, 163, 201, 0.46), transparent 70%),
-    radial-gradient(56rem 26rem at 64% -16%, rgba(228, 199, 228, 0.34), transparent 72%),
-    radial-gradient(62rem 26rem at 97% -14%, rgba(148, 191, 246, 0.50), transparent 72%),
-    linear-gradient(180deg, #ffffff 0%, #ffffff 46%, #fdfdff 100%);
+    radial-gradient(56rem 24rem at 6% -14%, rgba(139, 122, 246, 0.26), transparent 71%),
+    radial-gradient(52rem 24rem at 34% -16%, rgba(244, 143, 199, 0.22), transparent 71%),
+    radial-gradient(54rem 24rem at 62% -15%, rgba(232, 200, 150, 0.24), transparent 71%),
+    radial-gradient(60rem 26rem at 96% -12%, rgba(125, 178, 244, 0.27), transparent 73%),
+    radial-gradient(58rem 24rem at 6% 116%, rgba(125, 178, 244, 0.24), transparent 73%),
+    radial-gradient(54rem 24rem at 36% 118%, rgba(232, 200, 150, 0.21), transparent 71%),
+    radial-gradient(54rem 24rem at 64% 117%, rgba(139, 122, 246, 0.21), transparent 71%),
+    radial-gradient(50rem 22rem at 95% 114%, rgba(134, 216, 197, 0.17), transparent 71%),
+    linear-gradient(180deg, #ffffff 0%, #ffffff 50%, #ffffff 100%);
 }
 
-/* Dark theme keeps Aurora dark - the same three hues over near-black so a
-   dark-mode user is not hit with a bright wash. */
-:root.dark[data-canvas="aurora"] .app-canvas {
-  background-color: #0a0a12;
+/* Dark theme keeps Prism dark - the same hues lifted just enough to read
+   over near-black, still top and bottom only. */
+:root.dark[data-canvas="prism"] .app-canvas {
+  background-color: #0a0b12;
   background-image:
-    radial-gradient(44rem 34rem at 6% -12%, rgba(123, 104, 238, 0.34), transparent 60%),
-    radial-gradient(38rem 30rem at 100% -2%, rgba(240, 60, 200, 0.22), transparent 60%),
-    radial-gradient(52rem 40rem at 98% 108%, rgba(73, 160, 249, 0.24), transparent 62%),
-    linear-gradient(180deg, #0b0b16 0%, #08080f 100%);
+    radial-gradient(52rem 26rem at 10% -14%, rgba(139, 122, 246, 0.30), transparent 64%),
+    radial-gradient(50rem 24rem at 44% -15%, rgba(233, 179, 120, 0.20), transparent 65%),
+    radial-gradient(52rem 26rem at 92% -12%, rgba(125, 178, 244, 0.27), transparent 66%),
+    radial-gradient(56rem 28rem at 40% 116%, rgba(139, 122, 246, 0.23), transparent 66%),
+    radial-gradient(50rem 24rem at 92% 114%, rgba(134, 216, 197, 0.16), transparent 66%),
+    linear-gradient(180deg, #0b0c15 0%, #08080f 50%, #0b0c15 100%);
 }
 
 /* Cobalt - black + blue only. No warm tones - the calmest of the glows. */
@@ -105,7 +119,7 @@
 
 /* In dark mode the rail / nav panel are already dark - lift their border so
    the card edges stay legible against the coloured ground. */
-:root.dark[data-canvas="aurora"] .app-canvas,
+:root.dark[data-canvas="prism"] .app-canvas,
 :root.dark[data-canvas="cobalt"] .app-canvas,
 :root.dark[data-canvas="ember"] .app-canvas,
 :root.dark[data-canvas="deep"] .app-canvas,

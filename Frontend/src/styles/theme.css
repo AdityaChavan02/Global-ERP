@@ -2,7 +2,7 @@
 
 :root {
   --font-size: 16px;
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   /* Light palette in OKLCH. Perceptually even, so tints and gradients built
      off these interpolate cleanly instead of going muddy through sRGB.
@@ -239,9 +239,10 @@
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
     /* Crisp text on high-DPI and Windows: grayscale AA instead of the heavy
-       subpixel fringing, hint the rasteriser to favour legibility, and let
-       the variable font pick its optical size. This is the fix for text
-       that looked like it was "tearing". */
+       subpixel fringing, and hint the rasteriser to favour legibility. This
+       is the fix for text that looked like it was "tearing". Montserrat is
+       geometric with tight side bearings, so the smoothing matters more
+       here than it did for the fallback. */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;

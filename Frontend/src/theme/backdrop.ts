@@ -5,13 +5,13 @@
  */
 export type Backdrop =
   | "off"
-  | "aurora" | "cobalt" | "ember" | "deep"
+  | "prism" | "cobalt" | "ember" | "deep"
   | "ink" | "midnight" | "forest" | "plum";
 
 export const BACKDROPS: { value: Backdrop; label: string; hint: string; group: "glow" | "solid" | "off" }[] = [
   { value: "off", label: "Off", hint: "Plain neutral ground.", group: "off" },
 
-  { value: "aurora", label: "Aurora", hint: "Soft peach, pink and blue glow on white. Light and airy.", group: "glow" },
+  { value: "prism", label: "Prism", hint: "Soft lavender, rose, sand and sky wash at the top and bottom on white. A lighter take on the ClickUp ground.", group: "glow" },
   { value: "cobalt", label: "Cobalt", hint: "Blue-only glow on black. Calm, focused, no warm tones.", group: "glow" },
   { value: "ember", label: "Ember", hint: "Warm coral and amber glow. Higher energy.", group: "glow" },
   { value: "deep", label: "Deep", hint: "Cool indigo, blue and teal glow. Easiest for long sessions.", group: "glow" },
@@ -23,12 +23,14 @@ export const BACKDROPS: { value: Backdrop; label: string; hint: string; group: "
 ];
 
 const KEY = "globalerp.backdrop";
-const DEFAULT: Backdrop = "aurora";
+const DEFAULT: Backdrop = "prism";
 const VALID = new Set<Backdrop>(BACKDROPS.map((b) => b.value));
 
 export function getBackdrop(): Backdrop {
   try {
     const v = localStorage.getItem(KEY);
+    // "aurora" / "blueprint" were earlier defaults; fold them onto Prism.
+    if (v === "aurora" || v === "blueprint") return "prism";
     if (v && VALID.has(v as Backdrop)) return v as Backdrop;
   } catch { /* private mode */ }
   return DEFAULT;
