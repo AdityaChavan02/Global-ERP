@@ -70,8 +70,7 @@ function AppShellInner() {
 
       {/* Below the navbar: an inset frame. Every surface - the rail, the
           nav panel, the main container, the Copilot panel - is its own
-          rounded card, separated by the --shell-gap gutter (2px normally,
-          wider when a backdrop is on so the colour shows). */}
+          rounded card, separated by the --shell-gap gutter. */}
       <div className="app-canvas flex-1 min-h-0 flex overflow-hidden bg-background" style={{ padding: "var(--shell-gap, 2px)" }}>
         <LeftSidebar
           panelOpen={panelOpen}

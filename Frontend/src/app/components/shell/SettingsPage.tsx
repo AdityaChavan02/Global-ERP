@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Monitor, Moon, Sun, Bell, User as UserIcon, Palette, Check } from "lucide-react";
 import { useTheme } from "../../../theme/use-theme";
-import { BACKDROPS, getBackdrop, setBackdrop, type Backdrop } from "../../../theme/backdrop";
 import { getCurrentUser } from "../../utils/auth";
 import { departmentLabel } from "../../config/departments";
 
@@ -39,13 +38,11 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 
 function AppearanceSection() {
   const { theme, setTheme } = useTheme();
-  const [backdrop, setBackdropState] = useState<Backdrop>(getBackdrop);
   const opts = [
     { v: "light" as const, label: "Light", Icon: Sun },
     { v: "dark" as const, label: "Dark", Icon: Moon },
     { v: "system" as const, label: "System", Icon: Monitor },
   ];
-  const pickBackdrop = (v: Backdrop) => { setBackdrop(v); setBackdropState(v); };
   return (
     <>
       <Row title="Theme" hint="Light, dark, or follow your operating system.">
@@ -60,27 +57,6 @@ function AppearanceSection() {
             >
               <Icon className="w-4 h-4" /> {label}
             </button>
-          ))}
-        </div>
-      </Row>
-      <Row title="Backdrop" hint="A deep ground behind the panels so the cards pop. Trial - tell us which one works. Glow = radial colour wash, Solid = flat colour.">
-        <div className="space-y-2.5">
-          {(["glow", "solid", "off"] as const).map((g) => (
-            <div key={g} className="flex flex-wrap items-center gap-2">
-              <span className="text-caption text-muted-foreground w-12 shrink-0 capitalize">{g === "off" ? "" : g}</span>
-              {BACKDROPS.filter((b) => b.group === g).map(({ value, label, hint }) => (
-                <button
-                  key={value}
-                  onClick={() => pickBackdrop(value)}
-                  title={hint}
-                  className={`px-3.5 h-9 rounded-field border text-label transition-colors ${
-                    backdrop === value ? "border-primary bg-primary/10 text-primary font-semibold" : "border-border text-foreground hover:bg-muted"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
           ))}
         </div>
       </Row>

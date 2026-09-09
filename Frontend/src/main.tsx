@@ -2,11 +2,9 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./app/App.tsx";
 import { ThemeProvider } from "./theme/theme-provider.tsx";
-import { applyBackdrop } from "./theme/backdrop.ts";
 import { installChunkReload } from "./app/lib/chunkReload.ts";
 import "./styles/index.css";
 
-applyBackdrop();
 installChunkReload();
 
 /** Last-resort boundary. The router has its own friendlier error element for

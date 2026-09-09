@@ -1,133 +1,18 @@
 /* ─────────────────────────────────────────────────────────────────────────
-   Shell backdrop (TRIAL)
+   Shell ground
 
    The container that holds the rail, nav panel, main area and Copilot panel
-   normally paints `--background` (a near-white). Set `data-canvas` on <html>
-   to swap that for a coloured ground. Prism (the default) is a light wash -
-   a soft multi-hue glow (lavender / rose / sand / sky / a touch of mint) at
-   the top and bottom edges that fades to clean white through the middle,
-   like a lighter, milkier take on the ClickUp ground; the rest are deep
-   grounds that make the near-white cards pop. Controlled from Settings ->
-   Appearance -> Backdrop, persisted to localStorage (`globalerp.backdrop`).
-
-   Glow variants:  prism (lavender/rose/sand/sky wash, top and bottom, white),
-                   cobalt (blue only), ember (coral/amber/magenta),
-                   deep (indigo/blue/teal)
-   Solid variants: ink (near-black), midnight (navy), forest (green),
-                   plum (purple)
-   off = the plain neutral ground.
-
-   Tune a glow variant by editing its radial stops:
-   "<size> at <position>, <rgba colour>, transparent <fade>".
+   paints `--background`. Full product themes (see theme/themes.ts) set that
+   token, so there is nothing to configure here any more - the old
+   `data-canvas` backdrop washes were retired when themes landed.
    ───────────────────────────────────────────────────────────────────────── */
 
-/* The gap between the shell cards (and around the cluster). 4px normally;
-   widened for the deep grounds so the colour actually shows between the
-   cards. Prism keeps the tight gap - its wash lives at the outer top and
-   bottom of the frame, not between every card, so the cluster stays tight
-   rather than reading as floating cards. Read by AppShell, RailNav,
-   LeftSidebar, CopilotPanel and the two drawer shells. */
+/* The gap between the shell cards (and around the cluster). Read by
+   AppShell, RailNav, LeftSidebar, CopilotPanel and the two drawer shells. */
 :root { --shell-gap: 4px; }
-:root[data-canvas="cobalt"],
-:root[data-canvas="ember"], :root[data-canvas="deep"],
-:root[data-canvas="ink"], :root[data-canvas="midnight"],
-:root[data-canvas="forest"], :root[data-canvas="plum"] {
-  --shell-gap: 12px;
-}
 
 .app-canvas {
-  transition: background-color 240ms ease, background-image 240ms ease;
-}
-
-:root[data-canvas="prism"] .app-canvas,
-:root[data-canvas="cobalt"] .app-canvas,
-:root[data-canvas="ember"] .app-canvas,
-:root[data-canvas="deep"] .app-canvas {
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-}
-
-/* ── Glow variants ─────────────────────────────────────────────────────── */
-
-/* Prism - the default. A soft multi-hue wash (lavender -> rose -> sand ->
-   sky, with a touch of mint) pooled at the top and bottom edges of the
-   canvas, fading to clean white through the middle. A lighter, milkier take
-   on the ClickUp ground - clearly visible now, but still soft enough that
-   the panel cards read by their own border, not by contrast. */
-:root[data-canvas="prism"] .app-canvas {
-  background-color: #ffffff;
-  background-image:
-    radial-gradient(56rem 24rem at 6% -14%, rgba(139, 122, 246, 0.26), transparent 71%),
-    radial-gradient(52rem 24rem at 34% -16%, rgba(244, 143, 199, 0.22), transparent 71%),
-    radial-gradient(54rem 24rem at 62% -15%, rgba(232, 200, 150, 0.24), transparent 71%),
-    radial-gradient(60rem 26rem at 96% -12%, rgba(125, 178, 244, 0.27), transparent 73%),
-    radial-gradient(58rem 24rem at 6% 116%, rgba(125, 178, 244, 0.24), transparent 73%),
-    radial-gradient(54rem 24rem at 36% 118%, rgba(232, 200, 150, 0.21), transparent 71%),
-    radial-gradient(54rem 24rem at 64% 117%, rgba(139, 122, 246, 0.21), transparent 71%),
-    radial-gradient(50rem 22rem at 95% 114%, rgba(134, 216, 197, 0.17), transparent 71%),
-    linear-gradient(180deg, #ffffff 0%, #ffffff 50%, #ffffff 100%);
-}
-
-/* Dark theme keeps Prism dark - the same hues lifted just enough to read
-   over near-black, still top and bottom only. */
-:root.dark[data-canvas="prism"] .app-canvas {
-  background-color: #0a0b12;
-  background-image:
-    radial-gradient(52rem 26rem at 10% -14%, rgba(139, 122, 246, 0.30), transparent 64%),
-    radial-gradient(50rem 24rem at 44% -15%, rgba(233, 179, 120, 0.20), transparent 65%),
-    radial-gradient(52rem 26rem at 92% -12%, rgba(125, 178, 244, 0.27), transparent 66%),
-    radial-gradient(56rem 28rem at 40% 116%, rgba(139, 122, 246, 0.23), transparent 66%),
-    radial-gradient(50rem 24rem at 92% 114%, rgba(134, 216, 197, 0.16), transparent 66%),
-    linear-gradient(180deg, #0b0c15 0%, #08080f 50%, #0b0c15 100%);
-}
-
-/* Cobalt - black + blue only. No warm tones - the calmest of the glows. */
-:root[data-canvas="cobalt"] .app-canvas {
-  background-color: #070a12;
-  background-image:
-    radial-gradient(50rem 36rem at 8% -10%, rgba(37, 99, 235, 0.34), transparent 60%),
-    radial-gradient(56rem 42rem at 98% 114%, rgba(59, 130, 246, 0.22), transparent 62%),
-    linear-gradient(180deg, #080b15 0%, #05070d 100%);
-}
-
-/* Ember - warm, high-arousal: coral + amber + magenta. */
-:root[data-canvas="ember"] .app-canvas {
-  background-color: #100a0c;
-  background-image:
-    radial-gradient(44rem 32rem at 8% -8%, rgba(251, 146, 60, 0.30), transparent 58%),
-    radial-gradient(40rem 30rem at 104% 2%, rgba(244, 63, 94, 0.26), transparent 60%),
-    radial-gradient(56rem 40rem at 96% 114%, rgba(217, 70, 239, 0.20), transparent 62%),
-    linear-gradient(180deg, #120b0e 0%, #0c0709 100%);
-}
-
-/* Deep - cool, calm-but-rich: indigo + blue + teal. */
-:root[data-canvas="deep"] .app-canvas {
-  background-color: #070b12;
-  background-image:
-    radial-gradient(46rem 34rem at 10% -10%, rgba(79, 70, 229, 0.32), transparent 60%),
-    radial-gradient(42rem 30rem at 102% 4%, rgba(37, 99, 235, 0.26), transparent 60%),
-    radial-gradient(58rem 44rem at 92% 114%, rgba(20, 184, 166, 0.20), transparent 62%),
-    linear-gradient(180deg, #080d15 0%, #05080d 100%);
-}
-
-/* ── Solid variants ───────────────────────────────────────────────────── */
-
-:root[data-canvas="ink"] .app-canvas { background-color: #0a0a0d; }
-:root[data-canvas="midnight"] .app-canvas { background-color: #0b1526; }
-:root[data-canvas="forest"] .app-canvas { background-color: #0a1a12; }
-:root[data-canvas="plum"] .app-canvas { background-color: #150c1e; }
-
-/* In dark mode the rail / nav panel are already dark - lift their border so
-   the card edges stay legible against the coloured ground. */
-:root.dark[data-canvas="prism"] .app-canvas,
-:root.dark[data-canvas="cobalt"] .app-canvas,
-:root.dark[data-canvas="ember"] .app-canvas,
-:root.dark[data-canvas="deep"] .app-canvas,
-:root.dark[data-canvas="ink"] .app-canvas,
-:root.dark[data-canvas="midnight"] .app-canvas,
-:root.dark[data-canvas="forest"] .app-canvas,
-:root.dark[data-canvas="plum"] .app-canvas {
-  --border: #34374a;
+  transition: background-color 240ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
