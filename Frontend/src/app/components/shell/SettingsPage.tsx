@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { Monitor, Moon, Sun, Bell, User as UserIcon, Palette, Check } from "lucide-react";
 import { useTheme } from "../../../theme/use-theme";
+import { ThemeGallery } from "../../../theme/ThemeGallery";
 import { getCurrentUser } from "../../utils/auth";
 import { departmentLabel } from "../../config/departments";
 
@@ -45,7 +46,7 @@ function AppearanceSection() {
   ];
   return (
     <>
-      <Row title="Theme" hint="Light, dark, or follow your operating system.">
+      <Row title="Mode" hint="Light, dark, or follow your operating system.">
         <div className="flex gap-2">
           {opts.map(({ v, label, Icon }) => (
             <button
@@ -60,6 +61,7 @@ function AppearanceSection() {
           ))}
         </div>
       </Row>
+      <ThemeGallery />
     </>
   );
 }
