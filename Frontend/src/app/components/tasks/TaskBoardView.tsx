@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { Flag, MessageSquare, ListChecks, User, Calendar, Tag } from "lucide-react";
+import { Flag, MessageSquare, ListChecks, User, Tag } from "lucide-react";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, relativeDue } from "./taskMeta";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META } from "./taskMeta";
+import { DueDate } from "../ui/due-date";
 import KanbanBoard, { KanbanColumn } from "./KanbanBoard";
 
 function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onOpen: (id: string) => void }) {
-  const r = relativeDue(task.dueDate);
   const sub = task._count?.subtasks ?? 0;
   return (
     <button
@@ -29,10 +29,12 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
             <User className="w-3 h-3" />
           </div>
         )}
-        {r && (
-          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-muted-foreground" title={r.label}>
-            <Calendar className="w-3 h-3" />
-          </div>
+        {task.dueDate && (
+          <DueDate
+            iso={task.dueDate}
+            done={task.status === "COMPLETE"}
+            className="text-overline rounded-full border border-border px-2 py-0.5"
+          />
         )}
         {task.priority !== "NONE" && (
           <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-muted-foreground" title={PRIORITY_META[task.priority].label}>

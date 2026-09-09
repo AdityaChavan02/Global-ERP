@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "../ui/select";
 import { Combobox } from "../ui/combobox";
 import { Task, TaskStatus, TaskPriority, TaskChecklistItem, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, relativeDue, initials, hashColor } from "./taskMeta";
+import { DueDate } from "../ui/due-date";
 
 export type TaskGroupBy = "status" | "assignee" | "priority" | "project" | "due" | "none";
 
@@ -158,13 +159,7 @@ function StatusIconPicker({ value, onChange }: { value: TaskStatus; onChange: (s
 }
 
 function DueLabel({ iso }: { iso: string | null }) {
-  const r = relativeDue(iso);
-  if (!r) return <span className="text-muted-foreground/40">-</span>;
-  return (
-    <span className={r.tone === "over" ? "text-crit font-medium" : r.tone === "soon" ? "text-warn" : "text-muted-foreground"}>
-      {r.label}
-    </span>
-  );
+  return <DueDate iso={iso} className="text-caption" />;
 }
 
 function AssigneeStack({ ids, dir }: { ids: string[]; dir: Map<string, string> }) {

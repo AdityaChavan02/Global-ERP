@@ -1,6 +1,7 @@
 import type { TaskStatus, TaskPriority, Task } from "../../services/tasksApi";
 
 import { Clock, Clock3, Clock8, ClockAlert, PauseCircle, CheckCircle2, type LucideIcon } from "lucide-react";
+import { dueMeta } from "../../lib/dueDate";
 
 /**
  * Status presentation, on the design tokens (no raw tailwind color scales).
@@ -54,19 +55,14 @@ export function isOverdue(t: Pick<Task, "dueDate" | "status">): boolean {
   return d.getTime() < Date.now();
 }
 
-/** "Tomorrow", "6 days ago", "8/27/26" - the ClickUp-style relative label. */
+/** The ClickUp-style relative label, kept for the list grouping / filter
+ *  buckets. Display uses <DueDate> (lib/dueDate.ts) directly. The 3-way
+ *  `tone` here is the bucket key, not the colour. */
 export function relativeDue(iso: string | null): { label: string; tone: "over" | "soon" | "normal" } | null {
-  if (!iso) return null;
-  const due = new Date(iso + "T00:00:00");
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
-  if (days === 0) return { label: "Today", tone: "soon" };
-  if (days === 1) return { label: "Tomorrow", tone: "soon" };
-  if (days === -1) return { label: "Yesterday", tone: "over" };
-  if (days < 0) return { label: `${-days} days ago`, tone: "over" };
-  if (days <= 7) return { label: `${days} days`, tone: "soon" };
-  return { label: due.toLocaleDateString(), tone: "normal" };
+  const m = dueMeta(iso);
+  if (!m) return null;
+  const tone = m.tone === "overdue" ? "over" : m.tone === "far" ? "normal" : "soon";
+  return { label: m.label, tone };
 }
 
 export function initials(name: string): string {

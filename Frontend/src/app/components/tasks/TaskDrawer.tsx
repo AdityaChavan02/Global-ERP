@@ -7,7 +7,8 @@ import { Textarea } from "../ui/textarea";
 import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, relativeDue, hashColor } from "./taskMeta";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, hashColor } from "./taskMeta";
+import { DueDate } from "../ui/due-date";
 import { getCurrentUser } from "../../utils/auth";
 import ReminderButton from "../reminders/ReminderButton";
 import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
@@ -483,8 +484,10 @@ export default function TaskDrawer({
             </div>
           )}
 
-          {relativeDue(task.dueDate) && (
-            <div className="text-caption text-muted-foreground">Due {relativeDue(task.dueDate)!.label}</div>
+          {task.dueDate && (
+            <div className="text-caption text-muted-foreground inline-flex items-center gap-1">
+              Due <DueDate iso={task.dueDate} done={task.status === "COMPLETE"} />
+            </div>
           )}
         </div>
       )}
