@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
+import { FileText, Eye, Download, Plus, Copy, Check, Calculator, DollarSign, Edit3, Coins } from "lucide-react";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
-import ZstdDocumentLink from './ZstdDocumentLink';
 import { notify } from "./ui/notify";
 import { TableToolbar } from "./ui/table-toolbar";
 import { RowActions } from "./ui/row-actions";
 import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./hrms/EmployeeDocumentPreviewDrawer";
+import { EmployeeDocumentDownloadDrawer } from "./hrms/EmployeeDocumentDownloadDrawer";
 import { hrmsApi, DOCUMENT_TYPE_LABELS } from "../services/hrmsApi";
 import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
@@ -23,11 +23,8 @@ import {
   updateEPFStatus,
   updateNominationStatus
 } from "../services/formSubmissionApi";
-import { generatePdfFromHtml } from '../utils/pdfGenerator';
-import { uploadFile as uploadFileToR2 } from '../utils/supabaseStorage';
-import { getEmployeesPaged, getDesignations, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, getEmployeeByEmpNo, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
+import { getEmployeesPaged, getDesignations, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
-import { getCandidateAllSubmissions } from "../services/formSubmissionApi";
 import VendorAssetProfile from "./VendorAssetProfile";
 import OfferLetterForm from "./OfferLetterForm";
 import PMGFinancialTracker from "./PMGFinancialTracker";
@@ -36,7 +33,7 @@ import RelievingForm from "./RelievingForm";
 import RelievingOutput from "./RelievingOutput";
 import { calculateCTCBreakdown } from "../utils/ctcCalculator";
 import { calculatePayslip, formatPayMonth, getDefaultWorkingDays } from "../utils/payslipCalculator";
-import { buildEmployeeFormHtml, buildESIFormHtml, buildEPFFormHtml, buildNominationFormHtml, buildPayslipHtml } from "../utils/hrDocumentBuilders";
+import { buildPayslipHtml } from "../utils/hrDocumentBuilders";
 import { downloadHtmlAsPdf } from "../utils/pdfUtils";
 
 
@@ -463,10 +460,6 @@ export default function AdminDashboard({
   const [assetView, setAssetView] = useState<"it" | "vendor">("it");
   const [itAssetSearch, setItAssetSearch] = useState("");
   const [vendorAssetSearch, setVendorAssetSearch] = useState("");
-  const [formsModalRecord, setFormsModalRecord] = useState<MasterRecord | null>(null);
-  const [formsModalSubmissions, setFormsModalSubmissions] = useState<any | null>(null);
-  const [formsModalLoading, setFormsModalLoading] = useState(false);
-  const [zipDownloadLoading, setZipDownloadLoading] = useState(false);
 
 
   const loadData = async () => {
@@ -735,55 +728,11 @@ export default function AdminDashboard({
   const filteredMasterData = masterData;
   const masterPageCount = Math.max(1, Math.ceil((masterTotal || 0) / masterLimit));
 
-  // Used to cross-reference AdminDashboard's onboarding-tab bulk state
-  // (onboarding/esiForms/epfForms/nomForms), which moved to
-  // hrms/OnboardingHrms.tsx along with that tab. The real data source for
-  // this modal is the per-record async fetch in handleDownloadAllForms
-  // (formsModalSubmissions, via getCandidateAllSubmissions) - this is now
-  // just a stable placeholder so the render gate below
-  // (formsModalRecord && formsModalData) still passes and the
-  // formsModalSubmissions?.x?.formData fallbacks in printFilledForm degrade
-  // to "no fallback available" instead of throwing.
-  const resolveCandidateForms = (_record: MasterRecord) => {
-    return {
-      candId: null as string | null,
-      esiForm: undefined as any,
-      epfForm: undefined as any,
-      nomForm: undefined as any,
-    };
-  };
-
-  const handleDownloadAllForms = (record: MasterRecord) => {
-    setFormsModalRecord(record);
-    setFormsModalSubmissions(null);
-    setFormsModalLoading(true);
-    void (async () => {
-      try {
-        const candidateId = (record.candidateId || "").trim();
-        if (!candidateId) {
-          setFormsModalSubmissions(null);
-          notify.error("Candidate id is missing for this employee.");
-          return;
-        }
-        const res = await getCandidateAllSubmissions(candidateId);
-        if (res?.success) {
-          setFormsModalSubmissions(res.data);
-        } else {
-          setFormsModalSubmissions(null);
-        }
-      } catch (error) {
-        console.error("Failed to load candidate submissions", error);
-        setFormsModalSubmissions(null);
-      } finally {
-        setFormsModalLoading(false);
-      }
-    })();
-  };
-
-  // ─── Preview drawer (item A2): page through an employee's documents ───
-  const [previewRecord, setPreviewRecord] = useState<MasterRecord | null>(null);
-  const [previewDocs, setPreviewDocs] = useState<PreviewDoc[]>([]);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  // ─── Document drawers (items A2 / A3): one loader feeds both the Preview
+  // viewer and the multi-select Download drawer. ───
+  const [docDrawer, setDocDrawer] = useState<{ record: MasterRecord; mode: "preview" | "download" } | null>(null);
+  const [docList, setDocList] = useState<PreviewDoc[]>([]);
+  const [docLoading, setDocLoading] = useState(false);
 
   const LEGACY_DOC_LABELS: Record<string, string> = {
     onboardingPdfUrl: "Onboarding Form",
@@ -796,14 +745,14 @@ export default function AdminDashboard({
     medicalInsuranceUrl: "Medical Insurance",
   };
 
-  const handlePreview = (record: MasterRecord) => {
+  const openDocDrawer = (record: MasterRecord, mode: "preview" | "download") => {
     const docMap = (record.form.documents ?? {}) as Record<string, string | undefined>;
     const legacy: PreviewDoc[] = Object.entries(LEGACY_DOC_LABELS)
       .filter(([key]) => docMap[key])
       .map(([key, label]) => ({ label, url: docMap[key] as string }));
-    setPreviewDocs(legacy);
-    setPreviewRecord(record);
-    setPreviewLoading(true);
+    setDocList(legacy);
+    setDocDrawer({ record, mode });
+    setDocLoading(true);
     void (async () => {
       try {
         const res = await hrmsApi.listDocumentsForEmployee(record.id);
@@ -811,11 +760,11 @@ export default function AdminDashboard({
           label: `${DOCUMENT_TYPE_LABELS[d.documentType] ?? "Document"} - ${d.filename}`,
           url: d.downloadURL,
         }));
-        setPreviewDocs((prev) => [...prev, ...uploaded]);
+        setDocList((prev) => [...prev, ...uploaded]);
       } catch {
         /* legacy docs still show */
       } finally {
-        setPreviewLoading(false);
+        setDocLoading(false);
       }
     })();
   };
@@ -830,77 +779,6 @@ export default function AdminDashboard({
     } catch (err: any) {
       console.error("Delete employee failed:", err);
       notify.error(err?.message || "Failed to delete employee");
-    }
-  };
-
-  // Download all generated PDFs for this employee as a single ZIP file
-  const handleDownloadZip = async (record: MasterRecord) => {
-    const docs = record.form.documents as any;
-    if (!docs) { notify.error('No documents saved for this employee.'); return; }
-    const entries: { url: string; name: string }[] = [];
-    if (docs.onboardingPdfUrl) entries.push({ url: docs.onboardingPdfUrl, name: 'onboarding-form.pdf' });
-    if (docs.esiPdfUrl)        entries.push({ url: docs.esiPdfUrl,        name: 'esi-form.pdf' });
-    if (docs.epfPdfUrl)        entries.push({ url: docs.epfPdfUrl,        name: 'epf-form.pdf' });
-    if (docs.nominationPdfUrl) entries.push({ url: docs.nominationPdfUrl, name: 'nomination-form.pdf' });
-    if (entries.length === 0) { notify.error('No PDFs saved yet for this employee.'); return; }
-    setZipDownloadLoading(true);
-    try {
-      const JSZip = (await import('jszip')).default;
-      const { fetchAndDecompressZstd } = await import('../utils/zstdHelper');
-      const zip = new JSZip();
-      await Promise.all(entries.map(async ({ url, name }) => {
-        const objectUrl = await fetchAndDecompressZstd(url, 'application/pdf');
-        const res = await fetch(objectUrl);
-        const buf = await res.arrayBuffer();
-        URL.revokeObjectURL(objectUrl);
-        zip.file(name, buf);
-      }));
-      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      const empName = (record.form.name || record.id || 'employee').replace(/[^a-z0-9_-]/gi, '_');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${empName}_forms.zip`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      notify.success('ZIP downloaded successfully.');
-    } catch (err) {
-      console.error('ZIP download failed:', err);
-      notify.error('Failed to download ZIP. Please try again.');
-    } finally {
-      setZipDownloadLoading(false);
-    }
-  };
-
-  const formsModalData = formsModalRecord ? resolveCandidateForms(formsModalRecord) : null;
-
-  const openPrintableWindow = (html: string) => {
-    const win = window.open("", "_blank");
-    if (!win) return false;
-    win.document.write(html);
-    win.document.close();
-    return true;
-  };
-
-  const printFilledForm = (type: "onboarding" | "esi" | "epf" | "nomination") => {
-    if (!formsModalRecord) return;
-
-    let opened = false;
-    if (type === "onboarding") {
-      const onboardingForm = formsModalSubmissions?.onboarding?.formData;
-      if (onboardingForm) opened = openPrintableWindow(buildEmployeeFormHtml(onboardingForm));
-    } else if (type === "esi") {
-      const formData = formsModalSubmissions?.esi?.formData || formsModalData?.esiForm?.formData;
-      if (formData) opened = openPrintableWindow(buildESIFormHtml(formData));
-    } else if (type === "epf") {
-      const formData = formsModalSubmissions?.epf?.formData || formsModalData?.epfForm?.formData;
-      if (formData) opened = openPrintableWindow(buildEPFFormHtml(formData));
-    } else if (type === "nomination") {
-      const formData = formsModalSubmissions?.nomination?.formData || formsModalData?.nomForm?.formData;
-      if (formData) opened = openPrintableWindow(buildNominationFormHtml(formData));
-    }
-
-    if (!opened) {
-      notify.error("Filled form data not found for this employee.");
     }
   };
 
@@ -1212,8 +1090,8 @@ export default function AdminDashboard({
                           <td className="px-4 py-3">
                             <RowActions
                               moreActions={[
-                                { kind: "view", label: "Preview", onClick: () => handlePreview(record) },
-                                { kind: "download", label: "Download", onClick: () => handleDownloadAllForms(record) },
+                                { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
+                                { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
                               ]}
                             />
@@ -1263,227 +1141,21 @@ export default function AdminDashboard({
       </div>
 
       <EmployeeDocumentPreviewDrawer
-        open={!!previewRecord}
-        onClose={() => setPreviewRecord(null)}
-        title={previewRecord ? `${previewRecord.form.name || previewRecord.id} - Documents` : "Documents"}
-        docs={previewDocs}
-        loading={previewLoading}
+        open={docDrawer?.mode === "preview"}
+        onClose={() => setDocDrawer(null)}
+        title={docDrawer ? `${docDrawer.record.form.name || docDrawer.record.id} - Documents` : "Documents"}
+        docs={docList}
+        loading={docLoading}
       />
 
-      {formsModalRecord && formsModalData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-lg rounded-card bg-card shadow-overlay border border-border">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <div>
-                <div className="text-sm font-semibold text-foreground">Employee PDF Forms</div>
-                <div className="text-caption text-muted-foreground mt-0.5">
-                  {formsModalRecord.form.name || formsModalRecord.id} &mdash; {formsModalRecord.id}
-                </div>
-              </div>
-              <button
-                onClick={() => setFormsModalRecord(null)}
-                className="text-muted-foreground/70 hover:text-foreground text-section leading-none font-semibold"
-                aria-label="Close"
-              >
-                &times;
-              </button>
-            </div>
+      <EmployeeDocumentDownloadDrawer
+        open={docDrawer?.mode === "download"}
+        onClose={() => setDocDrawer(null)}
+        employeeName={docDrawer ? (docDrawer.record.form.name || docDrawer.record.id) : ""}
+        docs={docList}
+        loading={docLoading}
+      />
 
-            {/* PDF List */}
-            <div className="px-5 py-4 space-y-2">
-              <p className="text-caption text-muted-foreground/70 mb-3">Click a form to open it (decompressed) in a new tab.</p>
-
-              {/* Onboarding */}
-              <div className="flex items-center gap-3 p-3 rounded-field border border-border bg-muted">
-                <div className="flex-1 min-w-0">
-                  <div className="text-caption font-semibold text-foreground">Onboarding Information Form</div>
-                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.onboardingPdfUrl ? 'PDF saved' : 'Not generated yet'}</div>
-                </div>
-                {formsModalRecord.form.documents?.onboardingPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.onboardingPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary hover:bg-primary text-primary-foreground text-caption font-semibold transition-colors">
-                    <ExternalLink className="w-3 h-3" /> Open
-                  </ZstdDocumentLink>
-                ) : (
-                  <button
-                    onClick={async () => {
-                      try {
-                        notify.info("Generating and saving Onboarding PDF...");
-                        const html = buildEmployeeFormHtml(formsModalRecord.form);
-                        const file = await generatePdfFromHtml(html, 'onboarding-form.pdf');
-                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
-                        const empNo = formsModalRecord.id;
-                        const emp = await getEmployeeByEmpNo(empNo);
-                        const docs = emp.documents || {};
-                        await updateEmployee(empNo, { documents: { ...docs, onboardingPdfUrl: downloadURL }});
-                        await loadData();
-                        setFormsModalRecord(prev => {
-                          if (!prev) return null;
-                          return {
-                            ...prev,
-                            form: { ...prev.form, documents: { ...(prev.form.documents || {}), onboardingPdfUrl: downloadURL } }
-                          };
-                        });
-                        notify.success("Onboarding PDF generated successfully!");
-                      } catch (err: any) {
-                        notify.error("Failed to generate PDF: " + err.message);
-                      }
-                    }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-good hover:bg-good text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
-                  >
-                    Generate PDF
-                  </button>
-                )}
-              </div>
-
-              {/* ESI */}
-              <div className="flex items-center gap-3 p-3 rounded-field border border-border bg-muted">
-                <div className="flex-1 min-w-0">
-                  <div className="text-caption font-semibold text-foreground">ESIC Form 1</div>
-                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.esiPdfUrl ? 'PDF saved' : 'Not generated yet - mark ESI as Checked first'}</div>
-                </div>
-                {formsModalRecord.form.documents?.esiPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.esiPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary hover:bg-primary text-primary-foreground text-caption font-semibold transition-colors">
-                    <ExternalLink className="w-3 h-3" /> Open
-                  </ZstdDocumentLink>
-                ) : formsModalSubmissions?.esi ? (
-                  <button
-                    onClick={async () => {
-                      try {
-                        notify.info("Generating and saving ESI PDF...");
-                        const html = buildESIFormHtml(formsModalSubmissions.esi.formData);
-                        const file = await generatePdfFromHtml(html, 'esi-form.pdf');
-                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
-                        const empNo = formsModalRecord.id;
-                        const emp = await getEmployeeByEmpNo(empNo);
-                        const docs = emp.documents || {};
-                        await updateEmployee(empNo, { documents: { ...docs, esiPdfUrl: downloadURL }});
-                        await loadData();
-                        setFormsModalRecord(prev => {
-                          if (!prev) return null;
-                          return {
-                            ...prev,
-                            form: { ...prev.form, documents: { ...(prev.form.documents || {}), esiPdfUrl: downloadURL } }
-                          };
-                        });
-                        notify.success("ESI PDF generated successfully!");
-                      } catch (err: any) {
-                        notify.error("Failed to generate PDF: " + err.message);
-                      }
-                    }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-good hover:bg-good text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
-                  >
-                    Generate PDF
-                  </button>
-                ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-secondary text-muted-foreground/70 text-caption font-semibold cursor-not-allowed">Not Ready</span>
-                )}
-              </div>
-
-              {/* EPF */}
-              <div className="flex items-center gap-3 p-3 rounded-field border border-border bg-muted">
-                <div className="flex-1 min-w-0">
-                  <div className="text-caption font-semibold text-foreground">EPF Form No. 11</div>
-                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.epfPdfUrl ? 'PDF saved' : 'Not generated yet - mark EPF as Checked first'}</div>
-                </div>
-                {formsModalRecord.form.documents?.epfPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.epfPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary hover:bg-primary text-primary-foreground text-caption font-semibold transition-colors">
-                    <ExternalLink className="w-3 h-3" /> Open
-                  </ZstdDocumentLink>
-                ) : formsModalSubmissions?.epf ? (
-                  <button
-                    onClick={async () => {
-                      try {
-                        notify.info("Generating and saving EPF PDF...");
-                        const html = buildEPFFormHtml(formsModalSubmissions.epf.formData);
-                        const file = await generatePdfFromHtml(html, 'epf-form.pdf');
-                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
-                        const empNo = formsModalRecord.id;
-                        const emp = await getEmployeeByEmpNo(empNo);
-                        const docs = emp.documents || {};
-                        await updateEmployee(empNo, { documents: { ...docs, epfPdfUrl: downloadURL }});
-                        await loadData();
-                        setFormsModalRecord(prev => {
-                          if (!prev) return null;
-                          return {
-                            ...prev,
-                            form: { ...prev.form, documents: { ...(prev.form.documents || {}), epfPdfUrl: downloadURL } }
-                          };
-                        });
-                        notify.success("EPF PDF generated successfully!");
-                      } catch (err: any) {
-                        notify.error("Failed to generate PDF: " + err.message);
-                      }
-                    }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-good hover:bg-good text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
-                  >
-                    Generate PDF
-                  </button>
-                ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-secondary text-muted-foreground/70 text-caption font-semibold cursor-not-allowed">Not Ready</span>
-                )}
-              </div>
-
-              {/* Nomination */}
-              <div className="flex items-center gap-3 p-3 rounded-field border border-border bg-muted">
-                <div className="flex-1 min-w-0">
-                  <div className="text-caption font-semibold text-foreground">Nomination & Declaration (Form 2)</div>
-                  <div className="text-caption text-muted-foreground/70 mt-0.5">{formsModalRecord.form.documents?.nominationPdfUrl ? 'PDF saved' : 'Not generated yet - mark Nomination as Checked first'}</div>
-                </div>
-                {formsModalRecord.form.documents?.nominationPdfUrl ? (
-                  <ZstdDocumentLink url={formsModalRecord.form.documents.nominationPdfUrl} className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary hover:bg-primary text-primary-foreground text-caption font-semibold transition-colors">
-                    <ExternalLink className="w-3 h-3" /> Open
-                  </ZstdDocumentLink>
-                ) : formsModalSubmissions?.nomination ? (
-                  <button
-                    onClick={async () => {
-                      try {
-                        notify.info("Generating and saving Nomination PDF...");
-                        const html = buildNominationFormHtml(formsModalSubmissions.nomination.formData);
-                        const file = await generatePdfFromHtml(html, 'nomination-form.pdf');
-                        const { downloadURL } = await uploadFileToR2(file, 'pdfs');
-                        const empNo = formsModalRecord.id;
-                        const emp = await getEmployeeByEmpNo(empNo);
-                        const docs = emp.documents || {};
-                        await updateEmployee(empNo, { documents: { ...docs, nominationPdfUrl: downloadURL }});
-                        await loadData();
-                        setFormsModalRecord(prev => {
-                          if (!prev) return null;
-                          return {
-                            ...prev,
-                            form: { ...prev.form, documents: { ...(prev.form.documents || {}), nominationPdfUrl: downloadURL } }
-                          };
-                        });
-                        notify.success("Nomination PDF generated successfully!");
-                      } catch (err: any) {
-                        notify.error("Failed to generate PDF: " + err.message);
-                      }
-                    }}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-good hover:bg-good text-primary-foreground text-caption font-semibold transition-colors cursor-pointer"
-                  >
-                    Generate PDF
-                  </button>
-                ) : (
-                  <span className="shrink-0 inline-flex items-center px-3 py-1.5 rounded-md bg-secondary text-muted-foreground/70 text-caption font-semibold cursor-not-allowed">Not Ready</span>
-                )}
-              </div>
-            </div>
-
-            {/* Footer - Download ZIP */}
-            <div className="px-5 py-4 border-t border-border flex items-center justify-between gap-3">
-              <span className="text-caption text-muted-foreground/70">Downloads all generated PDFs as a ZIP file.</span>
-              <button
-                onClick={() => handleDownloadZip(formsModalRecord)}
-                disabled={zipDownloadLoading}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-field bg-good hover:bg-good disabled:bg-good text-primary-foreground text-caption font-semibold transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {zipDownloadLoading ? 'Preparing ZIP...' : 'Download All as ZIP'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
 
 
