@@ -33,6 +33,9 @@ import {
 import { getEmployeesPaged, approveOnboardingForm, getEmployeeByEmpNo, updateEmployee } from "../../services/adminApi";
 import { generatePdfFromHtml } from "../../utils/pdfGenerator";
 import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
+import { RowActions } from "../ui/row-actions";
+import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./EmployeeDocumentPreviewDrawer";
+import { EmployeeDocumentDownloadDrawer } from "./EmployeeDocumentDownloadDrawer";
 
 // Relocated from AdminDashboard.tsx's "Onboarding Pending" tab - HR-only
 // feature, no longer reachable from the Admin Dashboard. The one behavioral
@@ -106,6 +109,9 @@ export default function OnboardingHrms() {
 
   const [candidateSearch, setCandidateSearch] = useState("");
   const [obTab, setObTab] = useState<"generate" | "candidates">("candidates");
+  const [formsDrawer, setFormsDrawer] = useState<{ name: string; mode: "preview" | "download" } | null>(null);
+  const [formsDocs, setFormsDocs] = useState<PreviewDoc[]>([]);
+  const [formsLoading, setFormsLoading] = useState(false);
   const [loginPromptData, setLoginPromptData] = useState<{ id: string; empNo: string } | null>(null);
 
   // System Role: set before approving to also create the employee's login.
@@ -405,6 +411,34 @@ export default function OnboardingHrms() {
     return true;
   };
 
+  const openFormsDrawer = (row: (typeof candidateRows)[number], mode: "preview" | "download") => {
+    formsDocs.forEach((d) => URL.revokeObjectURL(d.url));
+    setFormsDocs([]);
+    setFormsDrawer({ name: row.name, mode });
+    setFormsLoading(true);
+    void (async () => {
+      const docs: PreviewDoc[] = [];
+      const add = async (label: string, html: string) => {
+        try {
+          const file = await generatePdfFromHtml(html, `${label}.pdf`);
+          docs.push({ label, url: URL.createObjectURL(file) });
+        } catch { /* skip a form that fails to render */ }
+      };
+      if (row.submission?.form) await add("Onboarding Form", buildEmployeeFormHtml(row.submission.form));
+      if (row.esiForm?.formData) await add("ESI Form 1", buildESIFormHtml(row.esiForm.formData));
+      if (row.epfForm?.formData) await add("EPF Form 11", buildEPFFormHtml(row.epfForm.formData));
+      if (row.nomForm?.formData) await add("Nomination Form", buildNominationFormHtml(row.nomForm.formData));
+      setFormsDocs(docs);
+      setFormsLoading(false);
+    })();
+  };
+
+  const closeFormsDrawer = () => {
+    formsDocs.forEach((d) => URL.revokeObjectURL(d.url));
+    setFormsDocs([]);
+    setFormsDrawer(null);
+  };
+
   return (
     <PageContainer title="Onboarding">
       <>
@@ -430,7 +464,8 @@ export default function OnboardingHrms() {
         </div>
 
         {obTab === "generate" && (
-        <div className="bg-card border border-border rounded-card p-5 mb-6">
+        <div className="mb-6 space-y-6">
+        <div className="bg-card border border-border rounded-card p-5">
           <div className="mb-4 border-b border-border pb-3">
             <h2 className="text-section text-foreground">Candidate onboarding link generator</h2>
             <p className="text-caption text-muted-foreground mt-1">
@@ -534,6 +569,66 @@ export default function OnboardingHrms() {
               </div>
             </div>
           )}
+        </div>
+
+        <div className="bg-card border border-border rounded-card overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
+            <h3 className="text-label font-semibold text-foreground">Generated packages</h3>
+            <p className="text-caption text-muted-foreground mt-0.5">Every candidate a package was generated for. Open the eye to review their submitted forms as PDFs, or download them.</p>
+          </div>
+          <div className="overflow-x-auto min-w-0">
+            <table className="w-full text-caption">
+              <thead className="bg-muted">
+                <tr>
+                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Candidate</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Department</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Forms submitted</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Generated</th>
+                  <th className="px-4 py-2.5 w-16" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {candidateRows.length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No packages generated yet.</td></tr>
+                ) : (
+                  candidateRows.map((row) => {
+                    const submitted = (row.submission ? 1 : 0) + (row.hasEsi ? 1 : 0) + (row.hasEpf ? 1 : 0) + (row.hasNomination ? 1 : 0);
+                    return (
+                      <tr key={row.id} className="hover:bg-muted/40">
+                        <td className="px-4 py-3">
+                          <div className="text-label text-foreground">{row.name}</div>
+                          <div className="text-caption text-muted-foreground">{row.email}</div>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{row.department || "-"}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{submitted} / 4</td>
+                        <td className="px-4 py-3 text-muted-foreground">{new Date(row.createdAt).toLocaleDateString("en-GB")}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => openFormsDrawer(row, "preview")}
+                              disabled={submitted === 0}
+                              title="Review submitted forms"
+                              aria-label="Review submitted forms"
+                              className="rounded-field p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                            <RowActions
+                              moreActions={[
+                                { kind: "download", label: "Download forms", disabled: submitted === 0, onClick: () => openFormsDrawer(row, "download") },
+                              ]}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
         </div>
         )}
 
@@ -912,6 +1007,21 @@ export default function OnboardingHrms() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EmployeeDocumentPreviewDrawer
+        open={formsDrawer?.mode === "preview"}
+        onClose={closeFormsDrawer}
+        title={formsDrawer ? `${formsDrawer.name} - Submitted forms` : "Submitted forms"}
+        docs={formsDocs}
+        loading={formsLoading}
+      />
+      <EmployeeDocumentDownloadDrawer
+        open={formsDrawer?.mode === "download"}
+        onClose={closeFormsDrawer}
+        employeeName={formsDrawer?.name ?? ""}
+        docs={formsDocs}
+        loading={formsLoading}
+      />
     </PageContainer>
   );
 }
