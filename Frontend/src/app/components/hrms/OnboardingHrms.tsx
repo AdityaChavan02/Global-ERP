@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed } from "lucide-react";
+import { Plus, Copy, Check, ExternalLink, Eye, FileText, CheckCircle2, Clock, FileCheck2, CircleDashed, ArrowRight } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import OnboardingFormModal, { StoredOnboardingForm, OnboardingSubmission } from "../OnboardingFormModal";
 import ZstdDocumentLink from "../ZstdDocumentLink";
@@ -442,7 +442,14 @@ export default function OnboardingHrms() {
   return (
     <PageContainer title="Onboarding">
       <>
-        <HiringPipelineStrip onChanged={loadOnboardingData} />
+        <HiringPipelineStrip
+          onChanged={loadOnboardingData}
+          onViewForms={(row) => {
+            setObTab("generate");
+            const match = candidateRows.find((c) => c.id === row.id);
+            if (match) openFormsDrawer(match, "preview");
+          }}
+        />
 
         <div className="mb-5 flex items-center gap-4 border-b border-border">
           {([
@@ -1039,11 +1046,12 @@ const STAGE_META: Record<string, { label: string; variant: "secondary" | "warnin
   Draft: { label: "Draft", variant: "secondary" },
 };
 
-function HiringPipelineStrip({ onChanged }: { onChanged: () => void }) {
+function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void; onViewForms: (row: PipelineRow) => void }) {
   const navigate = useNavigate();
   const [rows, setRows] = useState<PipelineRow[] | null>(null);
   const [routeFor, setRouteFor] = useState<PipelineRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [startedIds, setStartedIds] = useState<Set<string>>(new Set());
 
   const load = () => {
     hiringApi.pipeline().then((r) => { if (r.success) setRows(r.data); }).catch(() => setRows((p) => p ?? []));
@@ -1057,7 +1065,12 @@ function HiringPipelineStrip({ onChanged }: { onChanged: () => void }) {
     setBusyId(row.id);
     try {
       const r = await hiringApi.startOnboarding(row.id);
-      if (r.success) { notify.success(r.emailed ? "Onboarding package sent." : "Package ready; email could not be sent."); load(); onChanged(); }
+      if (r.success) {
+        notify.success(r.emailed ? "Onboarding package sent." : "Package ready; email could not be sent.");
+        setStartedIds((prev) => new Set(prev).add(row.id));
+        load();
+        onChanged();
+      }
       else notify.error(r.message || "Could not start onboarding.");
     } catch { notify.error("Could not reach the server."); } finally { setBusyId(null); }
   };
@@ -1093,13 +1106,39 @@ function HiringPipelineStrip({ onChanged }: { onChanged: () => void }) {
                   <td className="py-2 text-muted-foreground">{row.department || "-"}</td>
                   <td className="py-2"><Badge variant={m.variant}>{m.label}</Badge></td>
                   <td className="py-2 text-right">
-                    {row.stage === "OfferAccepted" && (
-                      <Button size="xs" onClick={() => startOnboarding(row)} disabled={busyId === row.id}>
-                        {busyId === row.id ? "Sending." : "Start onboarding"}
-                      </Button>
+                    {row.stage === "OfferAccepted" && !(row.onboardingStarted || startedIds.has(row.id)) && (
+                      <button
+                        type="button"
+                        onClick={() => startOnboarding(row)}
+                        disabled={busyId === row.id}
+                        className="group inline-flex items-center gap-1.5 text-label font-medium text-primary transition-colors hover:text-primary/80 disabled:opacity-50"
+                      >
+                        {busyId === row.id ? "Sending..." : "Start onboarding"}
+                        <ArrowRight className="h-3.5 w-3.5 motion-safe:group-hover:animate-[bob-x_0.7s_ease-in-out_infinite]" />
+                      </button>
+                    )}
+                    {row.stage === "OfferAccepted" && (row.onboardingStarted || startedIds.has(row.id)) && (
+                      <button
+                        type="button"
+                        onClick={() => onViewForms(row)}
+                        className="group inline-flex items-center gap-1.5 text-label font-medium text-primary transition-colors hover:text-primary/80"
+                      >
+                        View forms
+                        <ArrowRight className="h-3.5 w-3.5 motion-safe:group-hover:animate-[bob-x_0.7s_ease-in-out_infinite]" />
+                      </button>
                     )}
                     {row.stage === "Submitted" && (
-                      <Button size="xs" variant="secondary" onClick={() => setRouteFor(row)}>Approve and route to CEO</Button>
+                      <div className="inline-flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onViewForms(row)}
+                          className="group inline-flex items-center gap-1.5 text-label font-medium text-primary transition-colors hover:text-primary/80"
+                        >
+                          View forms
+                          <ArrowRight className="h-3.5 w-3.5 motion-safe:group-hover:animate-[bob-x_0.7s_ease-in-out_infinite]" />
+                        </button>
+                        <Button size="xs" variant="secondary" onClick={() => setRouteFor(row)}>Approve and route to CEO</Button>
+                      </div>
                     )}
                     {["HrApproved", "CeoSigned", "CandidateSigned"].includes(row.stage) && (
                       <Button size="xs" variant="ghost" onClick={() => navigate("/hrms/agreements")}>View agreement</Button>

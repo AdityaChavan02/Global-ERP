@@ -540,6 +540,12 @@ html:not(.dark) [data-shell-navbar]::after {
   30%          { transform: translateX(2px); }
 }
 
+/* A continuous left-right bob for an arrow that invites a click on hover. */
+@keyframes bob-x {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(4px); }
+}
+
 /* Shared "type here" glow - AI chat composer, global search, message bars.
    A blurred radial bloom anchored below the field's centre so the light
    pours up from the bottom edge and the horizontal midline; a whisper by

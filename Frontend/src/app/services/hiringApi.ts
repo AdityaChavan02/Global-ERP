@@ -9,6 +9,8 @@ export interface PipelineRow {
   stage: "Draft" | "OfferAccepted" | "Submitted" | "HrApproved" | "CeoSigned" | "CandidateSigned" | "Completed" | "Registered";
   agreementId: string | null;
   formFilled: boolean;
+  /** true once HR has sent the onboarding package for this candidate. */
+  onboardingStarted?: boolean;
 }
 
 export interface Agreement {

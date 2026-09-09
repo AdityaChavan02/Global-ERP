@@ -169,6 +169,7 @@ export const getPipeline = async (req: AuthRequest, res: Response) => {
             return {
                 id: s.id, name: s.name, email: s.email, department: s.department,
                 submittedAt: s.submittedAt, stage, agreementId: ag?.id ?? null, formFilled: filled,
+                onboardingStarted: form.onboardingStartedAt != null,
             };
         });
         return res.json({ success: true, data: rows });
