@@ -3,11 +3,12 @@
 
    The container that holds the rail, nav panel, main area and Copilot panel
    normally paints `--background` (a near-white). Set `data-canvas` on <html>
-   to swap that for a deep ground so the (near-)white cards pop off it -
+   to swap that for a coloured ground. Aurora (the default) is a soft light
+   wash; the rest are deep grounds that make the near-white cards pop -
    ClickUp-style. Controlled from Settings -> Appearance -> Backdrop,
    persisted to localStorage (`globalerp.backdrop`).
 
-   Glow variants:  aurora (violet/pink/blue), cobalt (blue only),
+   Glow variants:  aurora (light peach/pink/blue wash), cobalt (blue only),
                    ember (coral/amber/magenta), deep (indigo/blue/teal)
    Solid variants: ink (near-black), midnight (navy), forest (green),
                    plum (purple)
@@ -42,16 +43,27 @@
 
 /* ── Glow variants ─────────────────────────────────────────────────────── */
 
-/* Aurora - the default: ClickUp's pink -> violet -> blue -> cyan wash over
-   near-black. Four stops so no single hue dominates and the corners each
-   carry their own colour. */
+/* Aurora - the default. A soft peach -> pink -> blue glow strung across the
+   top of the canvas that fades to white by the middle. Light and airy; the
+   panel cards sit on it and read by their own border, not by contrast. */
 :root[data-canvas="aurora"] .app-canvas {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(58rem 24rem at 4% -16%, rgba(255, 184, 130, 0.50), transparent 70%),
+    radial-gradient(52rem 24rem at 33% -18%, rgba(247, 163, 201, 0.46), transparent 70%),
+    radial-gradient(56rem 26rem at 64% -16%, rgba(228, 199, 228, 0.34), transparent 72%),
+    radial-gradient(62rem 26rem at 97% -14%, rgba(148, 191, 246, 0.50), transparent 72%),
+    linear-gradient(180deg, #ffffff 0%, #ffffff 46%, #fdfdff 100%);
+}
+
+/* Dark theme keeps Aurora dark - the same three hues over near-black so a
+   dark-mode user is not hit with a bright wash. */
+:root.dark[data-canvas="aurora"] .app-canvas {
   background-color: #0a0a12;
   background-image:
-    radial-gradient(44rem 34rem at 6% -12%, rgba(123, 104, 238, 0.40), transparent 60%),
-    radial-gradient(38rem 30rem at 100% -2%, rgba(240, 60, 200, 0.26), transparent 60%),
-    radial-gradient(52rem 40rem at 98% 108%, rgba(73, 160, 249, 0.28), transparent 62%),
-    radial-gradient(40rem 34rem at 34% 122%, rgba(56, 200, 240, 0.16), transparent 64%),
+    radial-gradient(44rem 34rem at 6% -12%, rgba(123, 104, 238, 0.34), transparent 60%),
+    radial-gradient(38rem 30rem at 100% -2%, rgba(240, 60, 200, 0.22), transparent 60%),
+    radial-gradient(52rem 40rem at 98% 108%, rgba(73, 160, 249, 0.24), transparent 62%),
     linear-gradient(180deg, #0b0b16 0%, #08080f 100%);
 }
 

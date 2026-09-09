@@ -11,7 +11,7 @@ export type Backdrop =
 export const BACKDROPS: { value: Backdrop; label: string; hint: string; group: "glow" | "solid" | "off" }[] = [
   { value: "off", label: "Off", hint: "Plain neutral ground.", group: "off" },
 
-  { value: "aurora", label: "Aurora", hint: "Violet, pink and blue glow on near-black. The ClickUp look.", group: "glow" },
+  { value: "aurora", label: "Aurora", hint: "Soft peach, pink and blue glow on white. Light and airy.", group: "glow" },
   { value: "cobalt", label: "Cobalt", hint: "Blue-only glow on black. Calm, focused, no warm tones.", group: "glow" },
   { value: "ember", label: "Ember", hint: "Warm coral and amber glow. Higher energy.", group: "glow" },
   { value: "deep", label: "Deep", hint: "Cool indigo, blue and teal glow. Easiest for long sessions.", group: "glow" },
