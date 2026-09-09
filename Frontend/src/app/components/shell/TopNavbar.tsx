@@ -4,23 +4,35 @@ import ThemeToggle from "../../../theme/ThemeToggle";
 import GlobalSearch from "./GlobalSearch";
 import NotificationBell from "./NotificationBell";
 import Breadcrumb from "./Breadcrumb";
+import UserMenu from "./UserMenu";
 import { useTheme } from "../../../theme/use-theme";
+import { getCurrentUser, getUserInitials } from "../../utils/auth";
 import logo from "../../../imports/image-1.png";
 import logoDark from "../../../imports/Image-11.png";
 
 /**
- * Full-width top bar, above the rail. Left: the workspace / space / page
- * breadcrumb. Centre: global search. Right: the shell actions, then the
- * Global-ERP logo in its own bordered cell.
+ * Full-width top bar, above the rail. Left: the Global-ERP logo in its own
+ * bordered cell, then the workspace / space / page breadcrumb. Centre:
+ * global search. Right: the shell actions, then the account menu in its
+ * own bordered cell.
  */
 export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpen: boolean; onToggleCopilot: () => void }) {
   const navigate = useNavigate();
   const { theme } = useTheme();
   const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const user = getCurrentUser();
 
   return (
-    <header data-shell-navbar className="relative h-12 shrink-0 border-b border-border bg-card flex items-center gap-3 pl-3 sm:pl-4">
-      <div className="shrink-0 max-w-[38%] overflow-hidden">
+    <header data-shell-navbar className="relative h-12 shrink-0 border-b border-border bg-card flex items-center gap-3">
+      <button
+        onClick={() => navigate("/dashboard")}
+        title="Global-ERP"
+        className="h-full shrink-0 flex items-center px-4 border-r border-border hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
+      >
+        <img src={isDark ? logoDark : logo} alt="Global-ERP" className="h-6 w-auto" />
+      </button>
+
+      <div className="shrink-0 max-w-[34%] overflow-hidden">
         <Breadcrumb />
       </div>
 
@@ -46,13 +58,19 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
         <NotificationBell />
       </div>
 
-      <button
-        onClick={() => navigate("/dashboard")}
-        title="Global-ERP"
-        className="h-full shrink-0 flex items-center px-4 border-l border-border hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
-      >
-        <img src={isDark ? logoDark : logo} alt="Global-ERP" className="h-6 w-auto" />
-      </button>
+      <div className="h-full shrink-0 flex items-center px-3 border-l border-border">
+        <UserMenu
+          trigger={
+            <button
+              className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-label font-semibold hover:opacity-90 transition-opacity"
+              title={user?.name ?? "Account"}
+              aria-label="Account menu"
+            >
+              {getUserInitials(user?.name)}
+            </button>
+          }
+        />
+      </div>
     </header>
   );
 }
