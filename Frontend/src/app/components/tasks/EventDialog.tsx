@@ -5,6 +5,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { DatePicker } from "../ui/date-picker";
+import { TimePicker } from "../ui/time-picker";
 import { calendarApi, CalendarEvent } from "../../services/tasksApi";
 
 export default function EventDialog({
@@ -73,8 +74,8 @@ export default function EventDialog({
           <div><Label className="mb-1">Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus /></div>
           <div><Label className="mb-1">Date</Label><DatePicker value={date || null} onChange={(v) => setDate(v ?? "")} className="w-full" /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label className="mb-1">Start time</Label><Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} /></div>
-            <div><Label className="mb-1">End time</Label><Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} /></div>
+            <div><Label className="mb-1">Start time</Label><TimePicker value={startTime || null} onChange={(v) => setStartTime(v ?? "")} step={15} className="w-full" /></div>
+            <div><Label className="mb-1">End time</Label><TimePicker value={endTime || null} onChange={(v) => setEndTime(v ?? "")} step={15} minTime={startTime || undefined} className="w-full" /></div>
           </div>
           <div><Label className="mb-1">Location</Label><Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Optional" /></div>
           <div><Label className="mb-1">Notes</Label><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} /></div>

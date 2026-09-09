@@ -5,6 +5,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { DatePicker } from "../ui/date-picker";
+import { TimePicker } from "../ui/time-picker";
 import { notify } from "../ui/notify";
 import { remindersApi, Reminder, ReminderFrequency } from "../../services/remindersApi";
 
@@ -100,7 +101,7 @@ export default function ReminderDialog({
             </div>
             <div className="space-y-1">
               <Label className="text-caption">Time</Label>
-              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="text-caption" />
+              <TimePicker value={time || null} onChange={(v) => setTime(v ?? "")} step={15} size="sm" className="w-full" />
             </div>
           </div>
           <div className="space-y-1">
