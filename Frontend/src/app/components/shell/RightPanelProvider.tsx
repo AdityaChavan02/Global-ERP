@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLocation } from "react-router";
 import { RightPanelContext } from "./rightPanel";
 
 /**
@@ -9,6 +10,17 @@ import { RightPanelContext } from "./rightPanel";
 export function RightPanelProvider({ children }: { children: React.ReactNode }) {
   const widths = React.useRef<Map<string, number>>(new Map());
   const [reservedWidth, setReservedWidth] = React.useState(0);
+  const { pathname } = useLocation();
+
+  // Drawers are route-scoped, so a route change means none are open. Clear
+  // any reservation a drawer failed to release on unmount - otherwise the
+  // main content area stays narrowed (half width) on a page with nothing
+  // open. A drawer that reopens on the new route re-reserves immediately.
+  React.useEffect(() => {
+    if (widths.current.size === 0 && reservedWidth === 0) return;
+    widths.current.clear();
+    setReservedWidth(0);
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const recompute = React.useCallback(() => {
     let max = 0;

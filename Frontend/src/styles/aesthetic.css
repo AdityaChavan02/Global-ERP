@@ -352,17 +352,20 @@ html:not(.dark) [data-shell-navbar]::after {
 
 /* --- Semantic typography roles. Components pass a role, not a raw size. --- */
 @layer components {
-  /* Frosted overlay surface for menus, dialogs and drawers - the popover
-     colour at ~90% with a blur behind it, so a layer above the page reads
-     as glass rather than an opaque slab. Falls back to solid where
-     backdrop-filter is unsupported. */
+  /* Overlay surface for menus, dropdowns, dialogs and drawers.
+     Light mode: fully opaque white - a dropdown over a form must not let the
+     fields behind bleed through. Dark mode: a light frost is kept (it reads
+     well on a dark ground and never hurts legibility there). */
   .surface-glass {
-    background-color: color-mix(in oklch, var(--popover) 90%, transparent);
+    background-color: var(--popover);
+  }
+  .dark .surface-glass {
+    background-color: color-mix(in oklch, var(--popover) 92%, transparent);
     backdrop-filter: blur(14px) saturate(150%);
     -webkit-backdrop-filter: blur(14px) saturate(150%);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .surface-glass { background-color: var(--popover); }
+    .dark .surface-glass { background-color: var(--popover); }
   }
 
   /* Opaque overlay surface - same token as the glass, no transparency and no
