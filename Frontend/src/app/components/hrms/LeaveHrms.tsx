@@ -47,12 +47,6 @@ const LEAVE_STATUS_VARIANTS: Record<string, StatusVariant> = {
   CANCELLED: "secondary",
 };
 
-const COMP_OFF_STATUS_VARIANTS: Record<string, StatusVariant> = {
-  PENDING_WORK_APPROVAL: "warning",
-  CREDITED: "success",
-  USED: "secondary",
-  EXPIRED: "critical",
-};
 
 const UNIVERSAL_LEAVE_TYPES: LeaveType[] = ["CL", "SL", "EL", "PROBATION", "COMP_OFF"];
 const FEMALE_ONLY_LEAVE_TYPES: LeaveType[] = ["PMS", "MATERNITY", "MISCARRIAGE"];
@@ -369,10 +363,10 @@ export default function LeaveHrms() {
     );
   }
 
-  const myLeaveContent = (
-    <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        <Card className="border-border w-full lg:max-w-2xl">
+  const showApprovals = user?.role === "TEAM_LEADER" || user?.role === "SENIOR_MANAGER";
+
+  const balancesCard = (
+        <Card className="border-border h-full">
           <CardContent className="pt-6">
             <div className="text-overline text-muted-foreground mb-3">Leave Balances</div>
             {loadingMyLeave && <div className="text-body text-muted-foreground py-4 text-center">Loading...</div>}
@@ -418,8 +412,10 @@ export default function LeaveHrms() {
             )}
           </CardContent>
         </Card>
+  );
 
-        <Card className="border-border w-full lg:max-w-2xl">
+  const applyCard = (
+        <Card className="border-border h-full">
           <CardContent className="pt-6">
             <div className="text-overline text-muted-foreground mb-4">Apply for Leave</div>
             <form onSubmit={handleApply} className="space-y-4">
@@ -492,13 +488,40 @@ export default function LeaveHrms() {
                 {applySubmitting ? "Submitting..." : "Submit Application"}
               </Button>
             </form>
+
+            {effectiveLeaveType === "COMP_OFF" && (
+              <div className="mt-6 border-t border-border pt-5">
+                <div className="text-overline text-muted-foreground mb-1.5">Request Comp-Off Work Permission</div>
+                <p className="text-caption text-muted-foreground mb-3">
+                  Request permission to work a Saturday to earn a comp-off day. Your manager approves before the credit is earned.
+                </p>
+                <form onSubmit={handleRequestCompOff} className="space-y-4">
+                  <div>
+                    <Label className="mb-1.5">Work Date (must be a Saturday)</Label>
+                    <DatePicker value={workDate || null} onChange={(v) => setWorkDate(v ?? "")} className="w-full" />
+                  </div>
+                  <div>
+                    <Label className="mb-1.5">Reason (optional)</Label>
+                    <Textarea value={workReason} onChange={(e) => setWorkReason(e.target.value)} rows={3} />
+                  </div>
+                  {workError && (
+                    <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{workError}</div>
+                  )}
+                  {workSuccess && (
+                    <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{workSuccess}</div>
+                  )}
+                  <Button type="submit" disabled={workSubmitting}>
+                    {workSubmitting ? "Submitting..." : "Request Permission"}
+                  </Button>
+                </form>
+              </div>
+            )}
           </CardContent>
         </Card>
-      </div>
+  );
 
-      <HolidayCalendarWidget />
-
-      <Card className="border-border">
+  const applicationsCard = (
+      <Card className="border-border h-full">
         <CardContent className="pt-6">
           <div className="flex items-center justify-between mb-3">
             <div className="text-overline text-muted-foreground">My Applications</div>
@@ -593,7 +616,9 @@ export default function LeaveHrms() {
           </div>
         </CardContent>
       </Card>
+  );
 
+  const approvalsCard = (
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-3">Approvals Awaiting You</div>
@@ -662,75 +687,19 @@ export default function LeaveHrms() {
           </div>
         </CardContent>
       </Card>
+  );
 
-      <Card className="border-border max-w-2xl">
-        <CardContent className="pt-6">
-          <div className="text-overline text-muted-foreground mb-4">Request Comp-Off Work Permission</div>
-          <p className="text-caption text-muted-foreground mb-4">
-            Request permission to work on a Saturday in exchange for a comp-off day. Your manager must approve before the credit is earned.
-          </p>
-          <form onSubmit={handleRequestCompOff} className="space-y-4">
-            <div>
-              <Label className="mb-1.5">Work Date (must be a Saturday)</Label>
-              <DatePicker value={workDate || null} onChange={(v) => setWorkDate(v ?? "")} className="w-full" />
-            </div>
-            <div>
-              <Label className="mb-1.5">Reason (optional)</Label>
-              <Textarea value={workReason} onChange={(e) => setWorkReason(e.target.value)} rows={3} />
-            </div>
-            {workError && (
-              <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{workError}</div>
-            )}
-            {workSuccess && (
-              <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
-                {workSuccess}
-              </div>
-            )}
-            <Button type="submit" disabled={workSubmitting}>
-              {workSubmitting ? "Submitting..." : "Request Permission"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border">
-        <CardContent className="pt-6">
-          <div className="text-overline text-muted-foreground mb-3">My Comp-Off Credits</div>
-          <div className="overflow-x-auto min-w-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Earned Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Expires</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loadingCredits && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">Loading...</TableCell>
-                  </TableRow>
-                )}
-                {!loadingCredits && credits.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-8">No comp-off credits yet.</TableCell>
-                  </TableRow>
-                )}
-                {!loadingCredits &&
-                  credits.map((c) => (
-                    <TableRow key={c.id} className="hover:bg-muted">
-                      <TableCell className="text-foreground">{fmt(c.earnedDate)}</TableCell>
-                      <TableCell>
-                        <Badge variant={COMP_OFF_STATUS_VARIANTS[c.status]}>{c.status.replace(/_/g, " ")}</Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{c.expiryDate ? fmt(c.expiryDate) : "-"}</TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+  const myLeaveContent = (
+    <div className="space-y-6">
+      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+        {balancesCard}
+        {applicationsCard}
+      </div>
+      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+        {applyCard}
+        <HolidayCalendarWidget leaveApplications={applications} />
+      </div>
+      {showApprovals && approvalsCard}
     </div>
   );
 
