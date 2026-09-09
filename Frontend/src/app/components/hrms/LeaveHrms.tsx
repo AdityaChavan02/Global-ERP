@@ -367,9 +367,8 @@ export default function LeaveHrms() {
 
   const showApprovals = user?.role === "TEAM_LEADER" || user?.role === "SENIOR_MANAGER";
 
-  const balancesCard = (
-        <Card className="border-border h-full">
-          <CardContent className="pt-6">
+  const balancesInner = (
+        <div className="p-5">
             <div className="text-overline text-muted-foreground mb-3">Leave Balances</div>
             {loadingMyLeave && <div className="text-body text-muted-foreground py-4 text-center">Loading...</div>}
             {!loadingMyLeave && balances.length === 0 && (
@@ -412,8 +411,7 @@ export default function LeaveHrms() {
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+        </div>
   );
 
   const applyCard = (
@@ -522,10 +520,9 @@ export default function LeaveHrms() {
         </Card>
   );
 
-  const applicationsCard = (
-      <Card className="border-border h-full">
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between mb-3">
+  const applicationsInner = (
+        <div className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div className="text-overline text-muted-foreground">My Applications</div>
             <div className="relative sm:max-w-xs w-full">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -616,8 +613,7 @@ export default function LeaveHrms() {
               </TableBody>
             </Table>
           </div>
-        </CardContent>
-      </Card>
+        </div>
   );
 
   const approvalsCard = (
@@ -691,12 +687,20 @@ export default function LeaveHrms() {
       </Card>
   );
 
+  const leaveAndApplicationsCard = (
+    <Card className="border-border overflow-hidden">
+      <CardContent className="p-0">
+        <div className="grid divide-y divide-border lg:grid-cols-[30%_1fr] lg:divide-x lg:divide-y-0">
+          {balancesInner}
+          {applicationsInner}
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   const myLeaveContent = (
     <div className="space-y-6">
-      <div className="grid items-stretch gap-6 lg:grid-cols-2">
-        {balancesCard}
-        {applicationsCard}
-      </div>
+      {leaveAndApplicationsCard}
       <div className="grid items-stretch gap-6 lg:grid-cols-2">
         {applyCard}
         <HolidayCalendarWidget leaveApplications={applications} />
