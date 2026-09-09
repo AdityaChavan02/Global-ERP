@@ -15,7 +15,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Combobox } from "../ui/combobox";
 import { DatePicker } from "../ui/date-picker";
 import { Task, TaskStatus, TaskPriority, TaskChecklistItem, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, relativeDue, initials, hashColor } from "./taskMeta";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, relativeDue } from "./taskMeta";
+import { Avatar } from "../ui/avatar";
 import { StatusChip } from "./TaskChips";
 import { DueDate } from "../ui/due-date";
 
@@ -86,7 +87,7 @@ function AssigneeCell({ task, dir, directory, onReload }: { task: Task; dir: Map
   const ids = task.assignees.map((a) => a.employeeId);
   return (
     <EditCell
-      display={<AssigneeStack ids={ids} dir={dir} />}
+      display={<AssigneeStack ids={ids} dir={dir} directory={directory} />}
       editor={(close) => (
         <Combobox
           value={ids[0] ?? ""}
@@ -176,16 +177,14 @@ function DueLabel({ iso }: { iso: string | null }) {
   return <DueDate iso={iso} className="text-caption" />;
 }
 
-function AssigneeStack({ ids, dir }: { ids: string[]; dir: Map<string, string> }) {
+function AssigneeStack({ ids, dir, directory }: { ids: string[]; dir: Map<string, string>; directory: DirectoryEmployee[] }) {
   if (ids.length === 0) return <span className="text-muted-foreground/30 text-caption">-</span>;
   return (
     <div className="flex -space-x-1.5">
       {ids.slice(0, 3).map((e) => {
-        const name = dir.get(e) ?? e;
+        const emp = directory.find((d) => d.EMPNO === e);
         return (
-          <span key={e} title={name} className={`h-6 w-6 rounded-full text-overline flex items-center justify-center ring-2 ring-card ${hashColor(name)}`}>
-            {initials(name)}
-          </span>
+          <Avatar key={e} name={emp?.name ?? dir.get(e) ?? e} photo={emp?.photoDataUrl} size={24} className="ring-2 ring-card" />
         );
       })}
       {ids.length > 3 && <span className="h-6 w-6 rounded-full bg-muted text-muted-foreground text-overline flex items-center justify-center ring-2 ring-card">+{ids.length - 3}</span>}

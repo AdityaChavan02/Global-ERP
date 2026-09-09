@@ -89,7 +89,7 @@ const q = (params: Record<string, string | undefined>) => {
   return str ? `?${str}` : "";
 };
 
-export interface DirectoryEmployee { EMPNO: string; name: string; department: string | null }
+export interface DirectoryEmployee { EMPNO: string; name: string; department: string | null; photoDataUrl?: string | null }
 
 export const tasksApi = {
   directory: () => request<{ success: boolean; employees: DirectoryEmployee[] }>(`/tasks/directory`),

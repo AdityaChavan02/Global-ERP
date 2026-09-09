@@ -7,7 +7,8 @@ import { Textarea } from "../ui/textarea";
 import { DatePicker } from "../ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { tasksApi, Task, TaskStatus, TaskPriority, DirectoryEmployee } from "../../services/tasksApi";
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER, initials, hashColor } from "./taskMeta";
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, PRIORITY_ORDER } from "./taskMeta";
+import { Avatar } from "../ui/avatar";
 import { StatusChip, TagChip } from "./TaskChips";
 import { DueDate } from "../ui/due-date";
 import { getCurrentUser } from "../../utils/auth";
@@ -33,14 +34,6 @@ function LiveDuration({
   const total = baseSeconds
     + (runningSince ? Math.max(0, Math.round((now - new Date(runningSince).getTime()) / 1000)) : 0);
   return <>{fmtDur(total)}{estimateSeconds ? ` / ${fmtDur(estimateSeconds)}` : ""}</>;
-}
-
-function Avatar({ name }: { name: string }) {
-  return (
-    <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-overline ${hashColor(name)}`}>
-      {initials(name)}
-    </span>
-  );
 }
 
 export default function TaskDrawer({
@@ -91,6 +84,7 @@ export default function TaskDrawer({
   const [selectedEmpNo, setSelectedEmpNo] = useState<string | null>(null);
   const me = getCurrentUser();
   const dirMap = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.name])), [directory]);
+  const dirPhoto = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.photoDataUrl ?? null])), [directory]);
   const descTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = async () => {
@@ -304,7 +298,7 @@ export default function TaskDrawer({
                 {task.assignees.map((a) => (
                   <div key={a.employeeId} className="flex items-center gap-1 rounded-full bg-muted pl-0.5 pr-1 py-0.5 group border border-transparent hover:border-border transition-colors">
                     <button onClick={() => setSelectedEmpNo(a.employeeId)} title={`View ${dirMap.get(a.employeeId) ?? a.employeeId}`} className="flex items-center gap-1 hover:opacity-80">
-                      <Avatar name={dirMap.get(a.employeeId) ?? a.employeeId} />
+                      <Avatar name={dirMap.get(a.employeeId) ?? a.employeeId} photo={dirPhoto.get(a.employeeId)} />
                       <span className="text-caption">{dirMap.get(a.employeeId) ?? a.employeeId}</span>
                     </button>
                     <button onClick={() => toggleAssignee(a.employeeId)} title={`Remove ${dirMap.get(a.employeeId) ?? a.employeeId}`} className="p-0.5 text-muted-foreground hover:text-crit rounded-full hover:bg-muted-foreground/10 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -324,7 +318,7 @@ export default function TaskDrawer({
                       const on = task.assignees.some((a) => a.employeeId === d.EMPNO);
                       return (
                         <button key={d.EMPNO} onClick={() => toggleAssignee(d.EMPNO)} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-field hover:bg-muted text-left">
-                          <Avatar name={d.name} />
+                          <Avatar name={d.name} photo={d.photoDataUrl} />
                           <span className="text-caption flex-1 truncate">{d.name}</span>
                           {on && <Check className="w-3.5 h-3.5 text-primary" />}
                         </button>
@@ -500,7 +494,7 @@ export default function TaskDrawer({
             )}
             {(task.comments ?? []).map((c) => (
               <div key={c.id} className="flex items-start gap-2">
-                <Avatar name={dirMap.get(c.authorEmpno) ?? c.authorEmpno} />
+                <Avatar name={dirMap.get(c.authorEmpno) ?? c.authorEmpno} photo={dirPhoto.get(c.authorEmpno)} />
                 <div className="min-w-0 flex-1">
                   <div className="text-caption text-muted-foreground">{dirMap.get(c.authorEmpno) ?? c.authorEmpno} · {new Date(c.created_at).toLocaleString()}</div>
                   <div className="text-body text-foreground whitespace-pre-wrap">{c.body}</div>

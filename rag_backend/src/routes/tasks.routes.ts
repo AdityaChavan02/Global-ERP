@@ -27,7 +27,7 @@ router.get("/directory", async (_req: Request, res: Response) => {
   try {
     const rows = await bypassPrisma.employee.findMany({
       where: { status: "ACTIVE" },
-      select: { EMPNO: true, name: true, department: true },
+      select: { EMPNO: true, name: true, department: true, photoDataUrl: true },
       orderBy: { name: "asc" },
     });
     return res.json({ success: true, employees: rows });

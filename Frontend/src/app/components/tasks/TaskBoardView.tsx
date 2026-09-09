@@ -1,11 +1,11 @@
-import { useMemo } from "react";
-import { Flag, MessageSquare, ListChecks, User, Tag } from "lucide-react";
+import { Flag, MessageSquare, ListChecks, Tag } from "lucide-react";
 import { Task, TaskStatus, tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import { STATUS_META, STATUS_ORDER, PRIORITY_META } from "./taskMeta";
+import { Avatar } from "../ui/avatar";
 import { DueDate } from "../ui/due-date";
 import KanbanBoard, { KanbanColumn } from "./KanbanBoard";
 
-function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onOpen: (id: string) => void }) {
+function Card({ task, directory, onOpen }: { task: Task; directory: DirectoryEmployee[]; onOpen: (id: string) => void }) {
   const sub = task._count?.subtasks ?? 0;
   return (
     <button
@@ -25,8 +25,14 @@ function Card({ task, dir, onOpen }: { task: Task; dir: Map<string, string>; onO
       </div>
       <div className="flex items-center gap-1.5 mt-3">
         {task.assignees.length > 0 && (
-          <div className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-muted-foreground" title={task.assignees.map(a => dir.get(a.employeeId) ?? a.employeeId).join(', ')}>
-            <User className="w-3 h-3" />
+          <div className="flex -space-x-1.5" title={task.assignees.map((a) => directory.find((d) => d.EMPNO === a.employeeId)?.name ?? a.employeeId).join(", ")}>
+            {task.assignees.slice(0, 3).map((a) => {
+              const emp = directory.find((d) => d.EMPNO === a.employeeId);
+              return <Avatar key={a.employeeId} name={emp?.name ?? a.employeeId} photo={emp?.photoDataUrl} size={24} className="ring-2 ring-card" />;
+            })}
+            {task.assignees.length > 3 && (
+              <span className="h-6 w-6 rounded-full bg-muted text-muted-foreground text-overline flex items-center justify-center ring-2 ring-card">+{task.assignees.length - 3}</span>
+            )}
           </div>
         )}
         {task.dueDate && (
@@ -72,15 +78,13 @@ export default function TaskBoardView({
   onOpen: (id: string) => void;
   onReload: () => void;
 }) {
-  const dir = useMemo(() => new Map(directory.map((d) => [d.EMPNO, d.name])), [directory]);
-
   return (
     <KanbanBoard<Task>
       columns={COLUMNS}
       items={tasks}
       getId={(t) => t.id}
       getColumnId={(t) => t.status}
-      renderCard={(t) => <Card task={t} dir={dir} onOpen={onOpen} />}
+      renderCard={(t) => <Card task={t} directory={directory} onOpen={onOpen} />}
       onMove={async (status, id) => {
         const t = tasks.find((x) => x.id === id);
         if (!t || t.status === status) return;
