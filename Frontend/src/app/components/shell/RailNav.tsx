@@ -7,8 +7,8 @@ import UserMenu from "./UserMenu";
  * The dark icon rail. Sits below the navbar as a rounded chip with a 3px
  * gap, the same height as the main container. A double-arrow at the top
  * opens / closes the contextual panel; then one button per space - a plain
- * white glyph and white label. Hover (and the active item) slide a 2px
- * white rule down the left edge; no tile, no ring, no static bar.
+ * white glyph and white label. Hover (and the active item) slide a thin
+ * white rule across the bottom edge; no tile, no ring, no static bar.
  * The user menu is pinned to the bottom.
  */
 export default function RailNav({
@@ -27,7 +27,7 @@ export default function RailNav({
   const user = getCurrentUser();
 
   return (
-    <nav className="h-full w-[57px] shrink-0 rounded-md bg-rail flex flex-col items-center py-2 gap-1.5 overflow-hidden" style={{ marginRight: "var(--shell-gap, 2px)" }}>
+    <nav className="h-full w-[51px] shrink-0 rounded-md bg-rail flex flex-col items-center py-2 gap-1.5 overflow-hidden" style={{ marginRight: "var(--shell-gap, 2px)" }}>
       <button
         onClick={onTogglePanel}
         title={panelOpen ? "Collapse sidebar" : "Open sidebar"}
@@ -52,10 +52,10 @@ export default function RailNav({
               aria-current={active ? "page" : undefined}
               className="group relative w-full flex flex-col items-center gap-0.5 pt-1.5 pb-1"
             >
-              {/* left edge rule: grows down on hover, stays for the active item */}
+              {/* bottom edge rule: grows across on hover, stays for the active item */}
               <span
-                className={`pointer-events-none absolute left-0 inset-y-1.5 w-[2px] origin-top rounded-r bg-white transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
-                  active ? "scale-y-100" : "scale-y-0 group-hover:scale-y-100"
+                className={`pointer-events-none absolute bottom-0 inset-x-2 h-px origin-left rounded-full bg-white transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
+                  active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                 }`}
               />
               <span className="w-8 h-8 flex items-center justify-center shrink-0">
@@ -78,7 +78,7 @@ export default function RailNav({
       <UserMenu
         trigger={
           <button
-            className="w-9 h-9 rounded-full bg-rail-accent text-white flex items-center justify-center text-caption font-semibold shrink-0 hover:opacity-90 transition-opacity"
+            className="mb-[5px] w-[31px] h-[31px] rounded-full bg-rail-accent text-white flex items-center justify-center text-overline tracking-normal normal-case font-semibold shrink-0 hover:opacity-90 transition-opacity"
             title={user?.name ?? "Account"}
           >
             {getUserInitials(user?.name)}
