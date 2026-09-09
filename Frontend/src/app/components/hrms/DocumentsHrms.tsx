@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { FileText, Download, Trash2, Search, X } from "lucide-react";
+import { ResizableDrawer } from "../ui/resizable-drawer";
+import { FileText, Download, Trash2, Search, X, Plus, Upload } from "lucide-react";
 import {
   hrmsApi,
   EmployeeDocument,
@@ -46,6 +47,8 @@ function MyDocumentsSection() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState<"ALL" | DocumentClassification | "UNSET">("ALL");
+  const [addOpen, setAddOpen] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function load(silent = false) {
@@ -70,6 +73,7 @@ function MyDocumentsSection() {
     try {
       await hrmsApi.uploadMyDocument(file, docType);
       await load(true);
+      setAddOpen(false);
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : "Failed to upload document.");
     } finally {
@@ -107,32 +111,15 @@ function MyDocumentsSection() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-border max-w-2xl">
-        <CardContent className="pt-6">
-          <div className="text-overline text-muted-foreground mb-4">Upload a Document</div>
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <Label className="mb-1.5">Document Type</Label>
-              <Select value={docType} onValueChange={(v) => setDocType(v as EmployeeDocumentType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {DOCUMENT_TYPE_OPTIONS.map((t) => <SelectItem key={t} value={t}>{DOCUMENT_TYPE_LABELS[t]}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button disabled={uploading} onClick={() => fileInputRef.current?.click()}>
-              {uploading ? "Uploading..." : "Choose File"}
-            </Button>
-            <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
-          </div>
-          {uploadError && <div className="text-body text-destructive mt-3">{uploadError}</div>}
-        </CardContent>
-      </Card>
-
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="text-overline text-muted-foreground">My Documents</div>
+            <div className="flex items-center gap-2">
+              <div className="text-overline text-muted-foreground">My Documents</div>
+              <Button size="sm" variant="outline" onClick={() => { setUploadError(null); setAddOpen(true); }}>
+                <Plus className="w-3.5 h-3.5" /> Add
+              </Button>
+            </div>
             <div className="flex items-center gap-3">
               <Select value={classFilter} onValueChange={(v) => setClassFilter(v as typeof classFilter)}>
                 <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
@@ -204,6 +191,44 @@ function MyDocumentsSection() {
           </div>
         </CardContent>
       </Card>
+
+      <ResizableDrawer open={addOpen} onClose={() => setAddOpen(false)} title="Add a document" size="content">
+        <div className="space-y-4 p-5">
+          <div>
+            <Label className="mb-1.5">Document type</Label>
+            <Select value={docType} onValueChange={(v) => setDocType(v as EmployeeDocumentType)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {DOCUMENT_TYPE_OPTIONS.map((t) => <SelectItem key={t} value={t}>{DOCUMENT_TYPE_LABELS[t]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="mb-1.5">File</Label>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                const f = e.dataTransfer.files?.[0];
+                if (f) handleUpload(f);
+              }}
+              className={`flex w-full flex-col items-center justify-center gap-2 rounded-card border border-dashed px-4 py-10 text-center transition-colors ${
+                dragOver ? "border-primary bg-primary/5" : "border-border hover:border-primary/40 hover:bg-muted/40"
+              }`}
+            >
+              <Upload className="h-5 w-5 text-muted-foreground" />
+              <span className="text-body text-foreground">{uploading ? "Uploading..." : "Drop a file here or click to browse"}</span>
+              <span className="text-caption text-muted-foreground">PDF, image or document</span>
+            </button>
+            <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
+          </div>
+          {uploadError && <div className="text-body text-destructive">{uploadError}</div>}
+        </div>
+      </ResizableDrawer>
     </div>
   );
 }
