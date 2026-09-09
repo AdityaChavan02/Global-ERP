@@ -1,6 +1,15 @@
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
-import { Download, Printer, FileSpreadsheet, FileText, File, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { MoreVertical, Printer, FileSpreadsheet, FileText, FileType2, FileDown } from "lucide-react";
+
+import { cn } from "./ui/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 
 interface TableData {
   headers: string[];
@@ -10,6 +19,8 @@ interface TableData {
 interface TableExportMenuProps {
   tableData: TableData;
   title?: string;
+  /** Extra classes for the kebab trigger button. */
+  className?: string;
 }
 
 
@@ -41,60 +52,33 @@ const formatCellData = (cellData: any) => {
   return cellData;
 };
 
-export default function TableExportMenu({ tableData, title = "Export" }: TableExportMenuProps) {
-  const [open, setOpen] = useState(false);
+export default function TableExportMenu({ tableData, title = "Export", className }: TableExportMenuProps) {
   const [exporting, setExporting] = useState<string | null>(null);
-  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
-  const menuRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  // The dropdown-menu primitive owns its open state and closes on select, so
+  // the handlers' setOpen(false) calls are harmless no-ops via this stub.
+  const [, setOpen] = useState(false);
 
-  const updateMenuPosition = () => {
-    if (!triggerRef.current) return;
-
-    const rect = triggerRef.current.getBoundingClientRect();
-    const menuWidth = 180;
-    const viewportPadding = 8;
-    const left = Math.min(
-      Math.max(viewportPadding, rect.right - menuWidth),
-      window.innerWidth - menuWidth - viewportPadding
-    );
-
-    setMenuStyle({
-      position: "fixed",
-      left,
-      top: Math.max(viewportPadding, rect.top - 8),
-      transform: "translateY(-100%)",
-      width: `${menuWidth}px`,
-      zIndex: 50,
-    });
+  // ── CSV ────────────────────────────────────────────────────────────────────
+  const handleCsv = () => {
+    setExporting("csv");
+    const isTransposed = tableData.rows.length === 1;
+    const escape = (val: string) => `"${(val ?? "").replace(/"/g, '""')}"`;
+    const csvRows = isTransposed
+      ? tableData.headers.map((h, i) => [h, formatCellData(tableData.rows[0][i])].map(escape).join(","))
+      : [
+          tableData.headers.map(escape).join(","),
+          ...tableData.rows.map((row) => row.map(formatCellData).map(escape).join(",")),
+        ];
+    // Lead with a UTF-8 BOM so Excel opens non-ASCII correctly.
+    const blob = new Blob(["﻿" + csvRows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${title.replace(/\s+/g, "_")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setTimeout(() => setExporting(null), 1000);
   };
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (menuRef.current && menuRef.current.contains(target)) return;
-      if (panelRef.current && panelRef.current.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-
-    updateMenuPosition();
-
-    const handleReposition = () => updateMenuPosition();
-    window.addEventListener("resize", handleReposition);
-    window.addEventListener("scroll", handleReposition, true);
-
-    return () => {
-      window.removeEventListener("resize", handleReposition);
-      window.removeEventListener("scroll", handleReposition, true);
-    };
-  }, [open]);
 
   // ── Print ──────────────────────────────────────────────────────────────────
   const handlePrint = () => {
@@ -320,108 +304,53 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
     setTimeout(() => setExporting(null), 1000);
   };
 
+  // Real Office / Adobe brand hues, held to a faint wash behind the icon.
   const options = [
-    {
-      id: "print",
-      label: "Print",
-      icon: <Printer className="w-4 h-4" />,
-      color: "#374151",
-      bg: "#F9FAFB",
-      border: "#E5E7EB",
-      action: handlePrint,
-    },
-    {
-      id: "excel",
-      label: "Excel / CSV",
-      icon: <FileSpreadsheet className="w-4 h-4" />,
-      color: "#166534",
-      bg: "#F0FDF4",
-      border: "#BBF7D0",
-      action: handleExcel,
-    },
-    {
-      id: "docx",
-      label: "Word (.doc)",
-      icon: <FileText className="w-4 h-4" />,
-      color: "#1D4ED8",
-      bg: "#EFF6FF",
-      border: "#BFDBFE",
-      action: handleDocx,
-    },
-    {
-      id: "pdf",
-      label: "PDF",
-      icon: <File className="w-4 h-4" />,
-      color: "#9F1239",
-      bg: "#FFF1F2",
-      border: "#FECDD3",
-      action: handlePdf,
-    },
-  ];
+    { id: "csv", label: "CSV", icon: FileDown, tint: "16 122 87", action: handleCsv },       // spreadsheet green
+    { id: "excel", label: "Excel", icon: FileSpreadsheet, tint: "16 124 65", action: handleExcel }, // Excel green
+    { id: "pdf", label: "PDF", icon: FileType2, tint: "179 11 0", action: handlePdf },        // Acrobat red
+    { id: "docx", label: "Word", icon: FileText, tint: "43 87 154", action: handleDocx },     // Word blue
+    { id: "print", label: "Print", icon: Printer, tint: "71 85 105", action: handlePrint },   // neutral slate
+  ] as const;
 
   return (
-    <div className="relative inline-block" ref={menuRef}>
-      {/* Trigger button */}
-      <button
-        ref={triggerRef}
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border"
-        style={{
-          backgroundColor: "#010073",
-          color: "#fff",
-          borderColor: "#010073",
-          fontFamily: "var(--font-sans)",
-          letterSpacing: "0.02em",
-        }}
-        title="Export table"
-      >
-        <Download className="w-3.5 h-3.5" />
-        <span>Export</span>
-        <ChevronDown className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {/* Dropdown */}
-      {open && (
-        createPortal(
-          <div
-            ref={panelRef}
-            className="rounded-xl shadow-xl border border-border overflow-hidden"
-            style={{ ...menuStyle, backgroundColor: "#fff" }}
-          >
-            <div
-              className="px-3 py-2 text-caption font-semibold uppercase tracking-widest"
-              style={{ color: "#9CA3AF", borderBottom: "1px solid #F3F4F6", fontFamily: "var(--font-sans)" }}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title="Export"
+          aria-label="Export"
+          className={cn(
+            "inline-flex size-8 items-center justify-center rounded-field text-muted-foreground transition-fast hover:bg-muted hover:text-foreground",
+            className,
+          )}
+        >
+          <MoreVertical className="size-4" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuLabel className="text-overline text-muted-foreground">Export as</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {options.map((opt) => {
+          const Icon = opt.icon;
+          return (
+            <DropdownMenuItem
+              key={opt.id}
+              disabled={exporting === opt.id}
+              onSelect={(e) => { e.preventDefault(); opt.action(); }}
+              className="gap-2.5"
             >
-              Export As
-            </div>
-            {options.map((opt) => (
-              <button
-                key={opt.id}
-                onClick={opt.action}
-                disabled={exporting === opt.id}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors hover:opacity-90"
-                style={{
-                  color: opt.color,
-                  backgroundColor: exporting === opt.id ? opt.bg : "#fff",
-                  fontFamily: "var(--font-sans)",
-                  borderBottom: "1px solid #F9FAFB",
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = opt.bg; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = exporting === opt.id ? opt.bg : "#fff"; }}
+              <span
+                className="flex size-6 shrink-0 items-center justify-center rounded-sm"
+                style={{ backgroundColor: `rgb(${opt.tint} / 0.12)`, color: `rgb(${opt.tint})` }}
               >
-                <span
-                  className="flex items-center justify-center w-7 h-7 rounded-md flex-shrink-0"
-                  style={{ backgroundColor: opt.bg, border: `1px solid ${opt.border}`, color: opt.color }}
-                >
-                  {opt.icon}
-                </span>
-                <span>{exporting === opt.id ? "Exporting..." : opt.label}</span>
-              </button>
-            ))}
-          </div>,
-          document.body
-        )
-      )}
-    </div>
+                <Icon className="size-3.5" />
+              </span>
+              {exporting === opt.id ? "Exporting…" : opt.label}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
