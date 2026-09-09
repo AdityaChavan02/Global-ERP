@@ -92,6 +92,7 @@ function CollapsibleSection({
   // once the user clicks the chevron their choice sticks.
   const [override, setOverride] = useState<boolean | null>(null);
   const open = override ?? hasActive;
+  const Icon = section.icon;
   return (
     <div className="flex flex-col">
       <button
@@ -99,6 +100,7 @@ function CollapsibleSection({
         style={{ paddingLeft: 10 }}
         className="w-full flex items-center gap-2.5 rounded-md pr-2 py-[7px] text-label text-sidebar-foreground/85 hover:text-sidebar-foreground hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
       >
+        {Icon && <Icon className="w-3.5 h-3.5 shrink-0 text-sidebar-foreground/55" />}
         <span className="truncate">{section.label}</span>
         <ChevronDown className={`ml-auto w-3.5 h-3.5 shrink-0 text-sidebar-foreground/55 transition-transform ${open ? "" : "-rotate-90"}`} />
       </button>

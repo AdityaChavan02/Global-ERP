@@ -54,6 +54,9 @@ import {
   RiComputerFill,
   RiFeedbackFill,
   RiBook2Fill,
+  RiUserFollowFill,
+  RiBriefcase4Fill,
+  RiLogoutCircleRFill,
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -77,6 +80,8 @@ export interface NavItem {
 export interface NavGroup {
   id: string;
   label: string;
+  /** Optional glyph shown left of the group header. */
+  icon?: NavIcon;
   items: NavItem[];
 }
 
@@ -160,6 +165,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   {
     id: "hr-onboarding-group",
     label: "Onboarding",
+    icon: RiUserFollowFill,
     items: [
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: isHr },
       { id: "hr-agreements", label: "Agreements", path: "/hrms/agreements", icon: RiFilePaper2Fill, visible: (u) => isHr(u) || !!u?.is_ceo },
@@ -171,6 +177,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   {
     id: "hr-employment-group",
     label: "Employment",
+    icon: RiBriefcase4Fill,
     items: [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: isHr },
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: isHr },
@@ -186,6 +193,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   {
     id: "hr-exit-group",
     label: "Separation",
+    icon: RiLogoutCircleRFill,
     items: [
       { id: "hr-exit-overview", label: "Exit Overview", path: "/hrms/exit", icon: RiLogoutBoxFill, visible: isHr },
       { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: RiSurveyFill, visible: isHr },
@@ -206,13 +214,13 @@ export const MY_HR_ITEMS: NavItem[] = [
   // employee stays in this portal - the components render their own
   // employee-side view (see the dual HR components' `hrOrAdmin` check, which
   // also excludes /hrms/my-*).
-  { id: "my-dashboard", label: "My Dashboard", path: "/hrms/my-dashboard", icon: RiDashboard3Fill, visible: always },
+  { id: "my-dashboard", label: "Dashboard", path: "/hrms/my-dashboard", icon: RiDashboard3Fill, visible: always },
   { id: "my-salary-payslips", label: "Salary and Payslips", path: "/hrms/salary-payslips", icon: RiMoneyDollarBoxFill, visible: always },
-  { id: "my-leave", label: "My Leave", path: "/hrms/my-leave", icon: RiCalendar2Fill, visible: always },
+  { id: "my-leave", label: "Leave", path: "/hrms/my-leave", icon: RiCalendar2Fill, visible: always },
   { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/my-reimbursement", icon: RiRefundFill, visible: always },
-  { id: "my-attendance", label: "Punch In/Out", path: "/hrms/my-attendance", icon: RiTimeFill, visible: always },
-  { id: "my-documents", label: "My Documents", path: "/hrms/my-documents", icon: RiFolderUserFill, visible: always },
-  { id: "my-it-assets", label: "My IT Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
+  { id: "my-attendance", label: "Attendance", path: "/hrms/my-attendance", icon: RiTimeFill, visible: always },
+  { id: "my-documents", label: "Documents", path: "/hrms/my-documents", icon: RiFolderUserFill, visible: always },
+  { id: "my-it-assets", label: "IT Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
   { id: "my-grievance", label: "Raise an Issue", path: "/hrms/my-grievance", icon: RiFeedbackFill, visible: always },
   { id: "company-policies", label: "Company Policies", path: "/hrms/my-company-policies", icon: RiBook2Fill, visible: always },
 ];

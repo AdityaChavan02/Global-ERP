@@ -29,6 +29,7 @@ import {
 
 export interface ShellSection {
   label?: string;
+  icon?: NavItem["icon"];
   items: NavItem[];
 }
 
@@ -62,7 +63,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   const design = visibleItems(DESIGN_ITEMS, user);
   const finance = visibleItems(FINANCE_ITEMS, user);
   const hrGroups = HR_MANAGEMENT_GROUPS
-    .map((g) => ({ label: g.label || undefined, items: visibleItems(g.items, user) }))
+    .map((g) => ({ label: g.label || undefined, icon: g.icon, items: visibleItems(g.items, user) }))
     .filter((g) => g.items.length > 0);
   const personal = visibleItems(MY_HR_ITEMS, user);
 
