@@ -21,13 +21,13 @@
    "<size> at <position>, <rgba colour>, transparent <fade>".
    ───────────────────────────────────────────────────────────────────────── */
 
-/* The gap between the shell cards (and around the cluster). 2px normally;
+/* The gap between the shell cards (and around the cluster). 4px normally;
    widened for the deep grounds so the colour actually shows between the
-   cards. Prism keeps the tight 2px gap - its wash lives at the outer top
-   and bottom of the frame, not between every card, so the cluster stays
-   tight rather than reading as floating cards. Read by AppShell, RailNav,
+   cards. Prism keeps the tight gap - its wash lives at the outer top and
+   bottom of the frame, not between every card, so the cluster stays tight
+   rather than reading as floating cards. Read by AppShell, RailNav,
    LeftSidebar, CopilotPanel and the two drawer shells. */
-:root { --shell-gap: 2px; }
+:root { --shell-gap: 4px; }
 :root[data-canvas="cobalt"],
 :root[data-canvas="ember"], :root[data-canvas="deep"],
 :root[data-canvas="ink"], :root[data-canvas="midnight"],
