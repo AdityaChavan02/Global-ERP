@@ -24,6 +24,7 @@ import { renderCompanyDoc, exportPagesToPdf, uploadCompanyDoc, downloadBlob } fr
 import type { ReimbursementSheetData } from "../../lib/docTemplates/reimbursementExpenseSheet";
 import { getCurrentUser, isHr, isAdmin } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
+import ReminderButton from "../reminders/ReminderButton";
 
 const BILL_TO_LABELS: Record<ReimbursementBillTo, string> = { PROJECT: "Project", OFFICE: "Office", MISC: "Miscellaneous" };
 
@@ -430,6 +431,13 @@ export default function ReimbursementHrms() {
                     <TableCell><Badge variant={STATUS_VARIANTS[r.status]}>{r.status.replace("_", " ")}</Badge></TableCell>
                     <TableCell className="text-muted-foreground">{fmt(r.createdAt)}</TableCell>
                     <TableCell className="text-right">
+                      {r.status === "PENDING_APPROVAL" && (
+                        <ReminderButton
+                          entityType="Reimbursement"
+                          entityId={r.id}
+                          title={`Reimbursement: ${fmtRupee(r.amount)}`}
+                        />
+                      )}
                       {r.status === "APPROVED" && (
                         r.pdfUrl ? (
                           <a href={r.pdfUrl} target="_blank" rel="noreferrer" className="text-caption text-primary hover:underline font-medium">

@@ -547,13 +547,13 @@ export default function LeaveHrms() {
                       <TableCell className="text-muted-foreground">{fmt(a.appliedAt)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-col items-end gap-1.5">
-                          <ReminderButton
-                            entityType="LeaveApplication"
-                            entityId={a.id}
-                            title={`Leave: ${LEAVE_TYPE_LABELS[a.leaveType]} ${fmt(a.startDate)}`}
-                          />
                           {a.status === "PENDING" && (
                             <>
+                            <ReminderButton
+                              entityType="LeaveApplication"
+                              entityId={a.id}
+                              title={`Leave: ${LEAVE_TYPE_LABELS[a.leaveType]} ${fmt(a.startDate)}`}
+                            />
                             {remindMessageFor === a.id ? (
                               <div className="flex items-center gap-1.5">
                                 <Input
