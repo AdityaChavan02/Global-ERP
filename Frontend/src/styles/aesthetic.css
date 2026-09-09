@@ -47,10 +47,10 @@
   --space-8: 4rem;
   --gutter: var(--space-6);   /* airier page padding - clean/open dashboard feel */
 
-  /* --- Radius: derived from theme.css --radius (0.75rem). --- */
-  --radius-field: calc(var(--radius) - 0.125rem); /* ~10px */
-  --radius-card: var(--radius);                   /* 12px  */
-  --radius-lg: calc(var(--radius) + 0.25rem);     /* 16px  */
+  /* --- Radius: derived from theme.css --radius (0.625rem = 10px). --- */
+  --radius-field: calc(var(--radius) - 0.125rem); /* 8px  */
+  --radius-card: var(--radius);                   /* 10px */
+  --radius-lg: calc(var(--radius) + 0.25rem);     /* 14px */
   --radius-pill: 999px;
   /* Buttons sit a step tighter than inputs/cards - a crisper, less
      pill-like CTA. Used by ui/button.tsx and the bespoke form buttons. */

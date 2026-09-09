@@ -35,7 +35,12 @@
      the navy primary - never a purple/indigo, which read as a stray
      coloured border rather than "focused". */
   --ring: oklch(0.575 0.13 258);
-  --radius: 0.75rem;
+  /* Container radius. Tightened from 0.75rem to 0.625rem (12px -> 10px): the
+     bubblier 12px read as "friendly SaaS"; 10px is the precise, considered
+     tier (Linear, Vercel, Stripe all sit here) while keeping some warmth.
+     Everything downstream is derived - see aesthetic.css --radius-*. Buttons
+     stay a step tighter still at 6px. */
+  --radius: 0.625rem;
 
   /* Primary ramp - OKLCH-even steps off the brand navy. Use these for tints,
      hovers and active fills instead of guessed /10 opacities. 600 = --primary. */
