@@ -1585,6 +1585,12 @@ model Grievance {
   employee    Employee        @relation("GrievanceRaisedBy", fields: [employeeId], references: [EMPNO], onDelete: Cascade)
   subject     String
   description String
+  // #10b: a coarse issue type chosen by the employee (Harassment, Payroll,
+  // Facilities, ...). Free-ish text so the list can grow without a migration.
+  category    String?
+  // #10b: URLs of proof files the employee attached (uploaded to storage
+  // client-side, so this is just the resulting links).
+  attachmentUrls String[]     @default([]) @map("attachment_urls")
   status      GrievanceStatus @default(OPEN)
   resolution  String?
   slaDeadline DateTime        @map("sla_deadline")

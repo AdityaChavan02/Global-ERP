@@ -24,7 +24,13 @@ const VALID_TRANSITIONS: Record<GrievanceStatus, GrievanceStatus[]> = {
  * back to HR" once the assignee marks their part complete. */
 const ASSIGNEE_ALLOWED_TRANSITIONS: GrievanceStatus[] = ["IN_PROGRESS", "RESOLVED"];
 
-export async function submitGrievance(params: { employeeId: string; subject: string; description: string }) {
+export async function submitGrievance(params: {
+    employeeId: string;
+    subject: string;
+    description: string;
+    category?: string | null;
+    attachmentUrls?: string[];
+}) {
     const employee = await prisma.employee.findUnique({ where: { EMPNO: params.employeeId } });
     if (!employee) {
         throw new GrievanceValidationError("Employee not found.");
@@ -32,6 +38,10 @@ export async function submitGrievance(params: { employeeId: string; subject: str
     if (!params.subject.trim() || !params.description.trim()) {
         throw new GrievanceValidationError("subject and description are required.");
     }
+
+    const attachmentUrls = Array.from(
+        new Set((params.attachmentUrls ?? []).map((u) => u.trim()).filter(Boolean)),
+    ).slice(0, 10);
 
     const slaDays = await PolicyConfigService.get<number>("grievance.sla_days");
     const slaDeadline = new Date();
@@ -42,6 +52,8 @@ export async function submitGrievance(params: { employeeId: string; subject: str
             employeeId: params.employeeId,
             subject: params.subject.trim(),
             description: params.description.trim(),
+            category: params.category?.trim() || null,
+            attachmentUrls,
             slaDeadline,
         },
     });

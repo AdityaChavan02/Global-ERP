@@ -16,11 +16,19 @@ export const submitMyGrievance = async (req: HrmsRequest, res: Response) => {
         if (!req.employee?.EMPNO) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
-        const { subject, description } = req.body as { subject?: string; description?: string };
+        const { subject, description, category, attachmentUrls } = req.body as {
+            subject?: string; description?: string; category?: string; attachmentUrls?: unknown;
+        };
         if (!subject || !description) {
             return res.status(400).json({ success: false, message: "subject and description are required." });
         }
-        const grievance = await submitGrievance({ employeeId: req.employee.EMPNO, subject, description });
+        const grievance = await submitGrievance({
+            employeeId: req.employee.EMPNO,
+            subject,
+            description,
+            category: typeof category === "string" ? category : null,
+            attachmentUrls: Array.isArray(attachmentUrls) ? attachmentUrls.filter((u): u is string => typeof u === "string") : [],
+        });
         return res.status(201).json({ success: true, data: grievance });
     } catch (error: any) {
         if (error instanceof GrievanceValidationError) {

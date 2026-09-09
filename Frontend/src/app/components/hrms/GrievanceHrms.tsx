@@ -6,12 +6,24 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { Search } from "lucide-react";
+import { Search, Paperclip, X, Loader2 } from "lucide-react";
 import { hrmsApi, Grievance, GrievanceStatus, HrmsEmployee } from "../../services/hrmsApi";
+import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
 import { getCurrentUser, isHr } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
+
+const ISSUE_TYPES = [
+  "Harassment or misconduct",
+  "Payroll or benefits",
+  "Workplace or facilities",
+  "Manager or team",
+  "Policy or process",
+  "IT or access",
+  "Other",
+];
 
 function getMyEmpno(): string | null {
   try {
@@ -151,10 +163,34 @@ function GrievanceDrawer({
             <div className="text-caption text-muted-foreground">Raised By</div>
             <div className="text-body font-medium text-foreground">{item.employee?.name ?? item.employeeId}</div>
           </div>
+          {item.category && (
+            <div>
+              <div className="text-caption text-muted-foreground">Type</div>
+              <div className="text-body text-foreground">{item.category}</div>
+            </div>
+          )}
           <div>
             <div className="text-caption text-muted-foreground">Description</div>
             <div className="text-body text-foreground whitespace-pre-line">{item.description}</div>
           </div>
+          {item.attachmentUrls?.length > 0 && (
+            <div>
+              <div className="text-caption text-muted-foreground">Attachments</div>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {item.attachmentUrls.map((url, i) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-field bg-muted px-2 py-1 text-caption text-primary hover:underline"
+                  >
+                    <Paperclip className="h-3 w-3" /> File {i + 1}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="text-caption text-muted-foreground">Deadline</div>
@@ -235,6 +271,9 @@ export default function GrievanceHrms() {
   const [loadingMine, setLoadingMine] = useState(true);
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
+  const [attachments, setAttachments] = useState<{ name: string; url: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
@@ -302,6 +341,24 @@ export default function GrievanceHrms() {
     loadQueue();
   }
 
+  async function handleAttach(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const uploaded = await Promise.all(
+        Array.from(files).slice(0, 10).map(async (f) => {
+          const { downloadURL } = await uploadFileToR2(f, "grievances");
+          return { name: f.name, url: downloadURL };
+        }),
+      );
+      setAttachments((prev) => [...prev, ...uploaded].slice(0, 10));
+    } catch {
+      setSubmitError("A file could not be uploaded. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!subject.trim() || !description.trim()) {
@@ -312,10 +369,15 @@ export default function GrievanceHrms() {
     setSubmitError(null);
     setSubmitSuccess(null);
     try {
-      await hrmsApi.submitGrievance(subject.trim(), description.trim());
+      await hrmsApi.submitGrievance(subject.trim(), description.trim(), {
+        category: category || undefined,
+        attachmentUrls: attachments.map((a) => a.url),
+      });
       setSubmitSuccess("Your issue has been submitted to HR.");
       setSubject("");
       setDescription("");
+      setCategory("");
+      setAttachments([]);
       loadMine();
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : "Failed to submit issue.");
@@ -358,8 +420,37 @@ export default function GrievanceHrms() {
                   <Input value={subject} onChange={(e) => setSubject(e.target.value)} required />
                 </div>
                 <div>
+                  <Label className="mb-1.5">Issue type</Label>
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger><SelectValue placeholder="Choose a type" /></SelectTrigger>
+                    <SelectContent>
+                      {ISSUE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
                   <Label className="mb-1.5">Description</Label>
                   <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} required />
+                </div>
+                <div>
+                  <Label className="mb-1.5">Proof / attachments <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-field border border-border px-3 py-1.5 text-caption font-medium text-foreground transition-colors hover:bg-muted">
+                    {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
+                    {uploading ? "Uploading..." : "Attach files"}
+                    <input type="file" multiple className="hidden" onChange={(e) => { handleAttach(e.target.files); e.target.value = ""; }} />
+                  </label>
+                  {attachments.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {attachments.map((a, i) => (
+                        <span key={a.url} className="inline-flex items-center gap-1 rounded-field bg-muted px-2 py-1 text-caption text-foreground">
+                          <span className="max-w-[160px] truncate">{a.name}</span>
+                          <button type="button" onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))} aria-label={`Remove ${a.name}`}>
+                            <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 {submitError && (
                   <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{submitError}</div>
@@ -369,7 +460,7 @@ export default function GrievanceHrms() {
                     {submitSuccess}
                   </div>
                 )}
-                <Button type="submit" disabled={submitting}>{submitting ? "Submitting..." : "Submit Issue"}</Button>
+                <Button type="submit" disabled={submitting || uploading}>{submitting ? "Submitting..." : "Submit Issue"}</Button>
               </form>
             </CardContent>
           </Card>
@@ -393,6 +484,7 @@ export default function GrievanceHrms() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Subject</TableHead>
+                      <TableHead>Type</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Raised</TableHead>
                       <TableHead>Resolution</TableHead>
@@ -401,18 +493,24 @@ export default function GrievanceHrms() {
                   <TableBody>
                     {loadingMine && (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                       </TableRow>
                     )}
                     {!loadingMine && filteredGrievances.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">No issues found.</TableCell>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No issues found.</TableCell>
                       </TableRow>
                     )}
                     {!loadingMine &&
                       filteredGrievances.map((g) => (
                         <TableRow key={g.id} className="hover:bg-muted">
-                          <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
+                          <TableCell className="font-medium text-foreground">
+                            {g.subject}
+                            {g.attachmentUrls?.length > 0 && (
+                              <Paperclip className="ml-1.5 inline h-3 w-3 text-muted-foreground" />
+                            )}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{g.category || "-"}</TableCell>
                           <TableCell>
                             <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
                           </TableCell>

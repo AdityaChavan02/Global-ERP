@@ -433,6 +433,8 @@ export interface Grievance {
   subject: string;
   description: string;
   status: GrievanceStatus;
+  category: string | null;
+  attachmentUrls: string[];
   resolution: string | null;
   slaDeadline: string;
   createdAt: string;
@@ -444,8 +446,11 @@ export interface Grievance {
 
 export const hrmsApi = {
   // ── Grievance / Issue Management (HRMS spec 5.14 / 6.6) ──────────
-  submitGrievance: (subject: string, description: string) =>
-    request<ApiResponse<Grievance>>(`/grievances`, { method: "POST", body: JSON.stringify({ subject, description }) }),
+  submitGrievance: (subject: string, description: string, opts?: { category?: string; attachmentUrls?: string[] }) =>
+    request<ApiResponse<Grievance>>(`/grievances`, {
+      method: "POST",
+      body: JSON.stringify({ subject, description, category: opts?.category, attachmentUrls: opts?.attachmentUrls }),
+    }),
 
   listMyGrievances: () => request<ApiResponse<Grievance[]>>(`/grievances/my-grievances`),
 
