@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { hrmsApi, AttendanceRecord, AttendanceSummary } from "../../services/hrmsApi";
@@ -108,13 +107,10 @@ export default function AttendanceHrms() {
   const user = getCurrentUser();
   const empno = user?.employee_id ?? null;
 
-  const [today, setToday] = useState<AttendanceRecord | null>(null);
   const [month, setMonth] = useState(currentMonth());
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [summary, setSummary] = useState<AttendanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   async function load(silent = false) {
     if (!silent) setLoading(true);
@@ -126,8 +122,6 @@ export default function AttendanceHrms() {
       const recs = recordsRes.data ?? [];
       setRecords(recs);
       setSummary(summaryRes.data ?? null);
-      const todayStr = new Date().toDateString();
-      setToday(recs.find((r) => new Date(r.date).toDateString() === todayStr) ?? null);
     } catch {
       setRecords([]);
       setSummary(null);
@@ -140,32 +134,6 @@ export default function AttendanceHrms() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month]);
-
-  async function handlePunchIn() {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await hrmsApi.punchIn();
-      await load(true);
-    } catch (e: any) {
-      setActionError(e?.message ?? "Failed to punch in.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handlePunchOut() {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await hrmsApi.punchOut();
-      await load(true);
-    } catch (e: any) {
-      setActionError(e?.message ?? "Failed to punch out.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   if (!empno) {
     return (
@@ -182,25 +150,6 @@ export default function AttendanceHrms() {
   return (
     <PageContainer title="Attendance">
       <div className="space-y-6">
-        <Card className="border-border max-w-2xl">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-overline text-muted-foreground mb-1">Today</div>
-                <div className="text-body text-foreground">
-                  {today?.punchIn ? `Punched in at ${fmtTime(today.punchIn)}` : "Not punched in yet"}
-                  {today?.punchOut ? ` · Punched out at ${fmtTime(today.punchOut)}` : ""}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button disabled={busy || !!today?.punchIn} onClick={handlePunchIn}>Punch In</Button>
-                <Button variant="outline" disabled={busy || !today?.punchIn || !!today?.punchOut} onClick={handlePunchOut}>Punch Out</Button>
-              </div>
-            </div>
-            {actionError && <div className="text-body text-destructive mt-3">{actionError}</div>}
-          </CardContent>
-        </Card>
-
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
