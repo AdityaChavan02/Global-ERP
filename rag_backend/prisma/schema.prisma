@@ -1494,6 +1494,9 @@ model EmployeeDocument {
   // employee classifies it (their choice, not HR's, even for an HR-assigned
   // copy). NULL for a row this employee hasn't classified yet.
   classification     DocumentClassification? @map("classification")
+  // #6b: the employee's free-choice "why" for a self-service upload
+  // (Achievement, Work, Certification, ...). Null for HR-assigned copies.
+  reason             String?
   // F6: set only on a copy fanned out from an HR broadcast (see HrDocument);
   // null for an employee's own personal self-service upload.
   sourceHrDocumentId String?                 @map("source_hr_document_id")

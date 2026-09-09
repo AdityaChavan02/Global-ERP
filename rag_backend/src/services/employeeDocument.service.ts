@@ -15,6 +15,7 @@ export async function uploadEmployeeDocument(params: {
     documentType: EmployeeDocumentType;
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number };
     uploadedBy?: string;
+    reason?: string;
 }) {
     const employee = await prisma.employee.findUnique({ where: { EMPNO: params.employeeId } });
     if (!employee) {
@@ -38,6 +39,7 @@ export async function uploadEmployeeDocument(params: {
             size: uploaded.size,
             mimeType: params.file.mimetype,
             uploadedBy: params.uploadedBy,
+            reason: params.reason?.trim() || null,
         },
     });
 

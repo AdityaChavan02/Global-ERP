@@ -391,6 +391,7 @@ export interface EmployeeDocument {
   uploadedBy: string | null;
   createdAt: string;
   classification: DocumentClassification | null;
+  reason: string | null;
   sourceHrDocumentId: string | null;
   employee?: { name: string; department: string | null };
 }
@@ -413,10 +414,11 @@ export interface HrDocumentDetail extends HrDocument {
   assignedCount: number;
 }
 
-async function uploadDocumentRequest(url: string, file: File, documentType: EmployeeDocumentType): Promise<ApiResponse<EmployeeDocument>> {
+async function uploadDocumentRequest(url: string, file: File, documentType: EmployeeDocumentType, reason?: string): Promise<ApiResponse<EmployeeDocument>> {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("documentType", documentType);
+  if (reason) formData.append("reason", reason);
   const response = await fetch(`${API_BASE}${url}`, { method: "POST", body: formData, credentials: "same-origin" });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -466,13 +468,13 @@ export const hrmsApi = {
     request<ApiResponse<Grievance>>(`/grievances/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status, resolution }) }),
 
   // ── Document Center (HRMS spec 5.12 / 6.5) ───────────────────────
-  uploadMyDocument: (file: File, documentType: EmployeeDocumentType) =>
-    uploadDocumentRequest(`/documents/upload`, file, documentType),
+  uploadMyDocument: (file: File, documentType: EmployeeDocumentType, reason?: string) =>
+    uploadDocumentRequest(`/documents/upload`, file, documentType, reason),
 
   listMyDocuments: () => request<ApiResponse<EmployeeDocument[]>>(`/documents/my-documents`),
 
-  uploadDocumentForEmployee: (empNo: string, file: File, documentType: EmployeeDocumentType) =>
-    uploadDocumentRequest(`/employee/${encodeURIComponent(empNo)}/documents/upload`, file, documentType),
+  uploadDocumentForEmployee: (empNo: string, file: File, documentType: EmployeeDocumentType, reason?: string) =>
+    uploadDocumentRequest(`/employee/${encodeURIComponent(empNo)}/documents/upload`, file, documentType, reason),
 
   listDocumentsForEmployee: (empNo: string) =>
     request<ApiResponse<EmployeeDocument[]>>(`/employee/${encodeURIComponent(empNo)}/documents`),

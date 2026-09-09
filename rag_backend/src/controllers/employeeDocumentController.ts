@@ -29,6 +29,7 @@ export const uploadMyDocument = async (req: HrmsRequest, res: Response) => {
             documentType,
             file: req.file,
             uploadedBy: req.user?.email,
+            reason: typeof req.body.reason === "string" ? req.body.reason : undefined,
         });
         return res.status(201).json({ success: true, data: record });
     } catch (error: any) {
@@ -68,6 +69,7 @@ export const uploadDocumentForEmployee = async (req: HrmsRequest, res: Response)
             documentType,
             file: req.file,
             uploadedBy: req.user?.email,
+            reason: typeof req.body.reason === "string" ? req.body.reason : undefined,
         });
         return res.status(201).json({ success: true, data: record });
     } catch (error: any) {

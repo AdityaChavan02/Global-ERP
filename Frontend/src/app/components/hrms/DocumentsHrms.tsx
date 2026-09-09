@@ -30,6 +30,8 @@ const DOCUMENT_TYPE_OPTIONS: EmployeeDocumentType[] = [
   "APPOINTMENT_LETTER", "OTHER",
 ];
 
+const UPLOAD_REASONS = ["Achievement", "Work", "Certification", "Training", "Personal", "Reference", "Other"];
+
 function fmtSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -43,6 +45,7 @@ function MyDocumentsSection() {
   const [docs, setDocs] = useState<EmployeeDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [docType, setDocType] = useState<EmployeeDocumentType>("OTHER");
+  const [reason, setReason] = useState<string>("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -72,9 +75,10 @@ function MyDocumentsSection() {
     setUploading(true);
     setUploadError(null);
     try {
-      await hrmsApi.uploadMyDocument(file, docType);
+      await hrmsApi.uploadMyDocument(file, docType, reason || undefined);
       await load(true);
       setAddOpen(false);
+      setReason("");
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : "Failed to upload document.");
     } finally {
@@ -145,6 +149,7 @@ function MyDocumentsSection() {
                 <TableRow>
                   <TableHead>Document</TableHead>
                   <TableHead>Type</TableHead>
+                  <TableHead>Reason</TableHead>
                   <TableHead>Size</TableHead>
                   <TableHead>Uploaded</TableHead>
                   <TableHead>Classification</TableHead>
@@ -152,9 +157,9 @@ function MyDocumentsSection() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loading && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>}
+                {loading && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>}
                 {!loading && filtered.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No documents found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No documents found.</TableCell></TableRow>
                 )}
                 {!loading && filtered.map((d) => (
                   <TableRow key={d.id} className="hover:bg-muted">
@@ -163,6 +168,7 @@ function MyDocumentsSection() {
                       {d.sourceHrDocumentId && <Badge variant="outline" className="ml-2 text-muted-foreground">Assigned by HR</Badge>}
                     </TableCell>
                     <TableCell><Badge variant="outline" className="text-muted-foreground">{DOCUMENT_TYPE_LABELS[d.documentType]}</Badge></TableCell>
+                    <TableCell className="text-muted-foreground">{d.reason || "-"}</TableCell>
                     <TableCell className="text-muted-foreground">{fmtSize(d.size)}</TableCell>
                     <TableCell className="text-muted-foreground">{fmtDate(d.createdAt)}</TableCell>
                     <TableCell>
@@ -203,6 +209,16 @@ function MyDocumentsSection() {
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {DOCUMENT_TYPE_OPTIONS.map((t) => <SelectItem key={t} value={t}>{DOCUMENT_TYPE_LABELS[t]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="mb-1.5">Reason for upload <span className="text-muted-foreground font-normal">(optional)</span></Label>
+            <Select value={reason || "none"} onValueChange={(v) => setReason(v === "none" ? "" : v)}>
+              <SelectTrigger><SelectValue placeholder="Choose a reason" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Not specified</SelectItem>
+                {UPLOAD_REASONS.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
