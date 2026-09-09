@@ -9,6 +9,7 @@ import { TableToolbar } from "./ui/table-toolbar";
 import { RowActions } from "./ui/row-actions";
 import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./hrms/EmployeeDocumentPreviewDrawer";
 import { EmployeeDocumentDownloadDrawer } from "./hrms/EmployeeDocumentDownloadDrawer";
+import { EmployeeEditDrawer } from "./hrms/EmployeeEditDrawer";
 import { hrmsApi, DOCUMENT_TYPE_LABELS } from "../services/hrmsApi";
 import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
@@ -733,6 +734,7 @@ export default function AdminDashboard({
   const [docDrawer, setDocDrawer] = useState<{ record: MasterRecord; mode: "preview" | "download" } | null>(null);
   const [docList, setDocList] = useState<PreviewDoc[]>([]);
   const [docLoading, setDocLoading] = useState(false);
+  const [editEmpNo, setEditEmpNo] = useState<string | null>(null);
 
   const LEGACY_DOC_LABELS: Record<string, string> = {
     onboardingPdfUrl: "Onboarding Form",
@@ -1093,6 +1095,7 @@ export default function AdminDashboard({
                                 { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
                                 { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
+                                { kind: "custom", label: "Edit", icon: Edit3, onClick: () => setEditEmpNo(record.id) },
                               ]}
                             />
                           </td>
@@ -1154,6 +1157,17 @@ export default function AdminDashboard({
         employeeName={docDrawer ? (docDrawer.record.form.name || docDrawer.record.id) : ""}
         docs={docList}
         loading={docLoading}
+      />
+
+      <EmployeeEditDrawer
+        empNo={editEmpNo}
+        open={!!editEmpNo}
+        onClose={() => setEditEmpNo(null)}
+        onSaved={(empNo, patch) => {
+          setMasterData((prev) => prev.map((r) => (r.id === empNo
+            ? { ...r, ctcPA: patch.ctcPA ?? r.ctcPA, form: { ...r.form, ...patch, name: patch.name ?? r.form.name } }
+            : r)));
+        }}
       />
 
 
