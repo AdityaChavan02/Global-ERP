@@ -14,6 +14,7 @@ import {
   upsertCustomTheme,
 } from "./themes";
 import { parseThemeCss } from "./parseThemeCss";
+import { ThemeBuilder } from "./ThemeBuilder";
 import { useTheme } from "./use-theme";
 import { getCurrentUser } from "../app/utils/auth";
 import { updatePersonalization } from "../app/services/userApi";
@@ -97,10 +98,21 @@ export function ThemeGallery() {
     return () => window.removeEventListener("globalerp:themes-changed", onChange);
   }, []);
 
-  // ── Upload / paste a theme ──
+  // ── Add a theme (paste CSS / build from colours) ──
   const [importOpen, setImportOpen] = useState(false);
+  const [addTab, setAddTab] = useState<"paste" | "build">("paste");
   const [importName, setImportName] = useState("");
   const [importCss, setImportCss] = useState("");
+
+  const addTheme = (theme: Omit<AppTheme, "id">) => {
+    const id = slugifyThemeId(theme.name);
+    upsertCustomTheme({ ...theme, id });
+    setCandidate(id);
+    setImportOpen(false);
+    setImportName("");
+    setImportCss("");
+    notify.success(`Added "${theme.name}". Hit Apply to preview it.`);
+  };
 
   const doImport = () => {
     const parsed = parseThemeCss(importCss);
@@ -108,20 +120,12 @@ export function ThemeGallery() {
       notify.error("No recognisable CSS variables in that block.");
       return;
     }
-    const name = importName.trim() || "Imported theme";
-    const id = slugifyThemeId(name);
-    upsertCustomTheme({
-      id,
-      name,
+    addTheme({
+      name: importName.trim() || "Imported theme",
       blurb: `Imported - ${parsed.matched} tokens`,
       light: parsed.light,
       dark: parsed.dark,
     });
-    setCandidate(id);
-    setImportOpen(false);
-    setImportName("");
-    setImportCss("");
-    notify.success(`Added "${name}". Hit Apply to preview it.`);
   };
 
   const deleteCustom = (id: string) => {
@@ -224,47 +228,66 @@ export function ThemeGallery() {
       </div>
 
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Add a theme</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <p className="text-caption text-muted-foreground">
-              Paste a CSS-variables block - a <span className="font-medium text-foreground">tweakcn.com</span> export,
-              or any <code>:root {"{ --token: value }"}</code> plus <code>.dark {"{ ... }"}</code> pair.
-              Unrecognised tokens are ignored; missing ones fall back to Global-ERP.
-            </p>
-            <input
-              value={importName}
-              onChange={(e) => setImportName(e.target.value)}
-              placeholder="Theme name"
-              className="h-9 w-full rounded-field border border-border bg-input-background px-3 text-body outline-none focus:border-primary"
-            />
-            <textarea
-              value={importCss}
-              onChange={(e) => setImportCss(e.target.value)}
-              placeholder={":root {\n  --background: oklch(1 0 0);\n  --foreground: oklch(0.2 0 0);\n  ...\n}\n.dark {\n  ...\n}"}
-              rows={10}
-              className="w-full rounded-field border border-border bg-input-background p-3 font-mono text-caption outline-none focus:border-primary"
-            />
-            <div className="flex justify-end gap-2">
+          <div className="mb-3 flex gap-1 border-b border-border">
+            {(["paste", "build"] as const).map((t) => (
               <button
+                key={t}
                 type="button"
-                onClick={() => setImportOpen(false)}
-                className="h-9 rounded-field px-3 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={() => setAddTab(t)}
+                className={`-mb-px border-b-2 px-3 py-1.5 text-label transition-colors ${
+                  addTab === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
               >
-                Cancel
+                {t === "paste" ? "Paste CSS" : "Build from colours"}
               </button>
-              <button
-                type="button"
-                onClick={doImport}
-                disabled={!importCss.trim()}
-                className="h-9 rounded-field bg-primary px-4 text-label font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
-              >
-                Add theme
-              </button>
-            </div>
+            ))}
           </div>
+
+          {addTab === "paste" ? (
+            <div className="space-y-3">
+              <p className="text-caption text-muted-foreground">
+                Paste a CSS-variables block - a <span className="font-medium text-foreground">tweakcn.com</span> export,
+                or any <code>:root {"{ --token: value }"}</code> plus <code>.dark {"{ ... }"}</code> pair.
+                Unrecognised tokens are ignored; missing ones fall back to Global-ERP.
+              </p>
+              <input
+                value={importName}
+                onChange={(e) => setImportName(e.target.value)}
+                placeholder="Theme name"
+                className="h-9 w-full rounded-field border border-border bg-input-background px-3 text-body outline-none focus:border-primary"
+              />
+              <textarea
+                value={importCss}
+                onChange={(e) => setImportCss(e.target.value)}
+                placeholder={":root {\n  --background: oklch(1 0 0);\n  --foreground: oklch(0.2 0 0);\n  ...\n}\n.dark {\n  ...\n}"}
+                rows={10}
+                className="w-full rounded-field border border-border bg-input-background p-3 font-mono text-caption outline-none focus:border-primary"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setImportOpen(false)}
+                  className="h-9 rounded-field px-3 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={doImport}
+                  disabled={!importCss.trim()}
+                  className="h-9 rounded-field bg-primary px-4 text-label font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+                >
+                  Add theme
+                </button>
+              </div>
+            </div>
+          ) : (
+            <ThemeBuilder onCreate={addTheme} />
+          )}
         </DialogContent>
       </Dialog>
     </div>
