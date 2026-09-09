@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { List, LayoutGrid, CalendarDays, GanttChartSquare, Flag, X } from "lucide-react";
+import { Flag, X } from "lucide-react";
 import { Combobox } from "../ui/combobox";
 import { TableToolbar } from "../ui/table-toolbar";
 import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from "./taskMeta";
@@ -23,11 +23,11 @@ const GROUP_OPTIONS: { value: TaskGroupBy; label: string }[] = [
 ];
 
 type View = "list" | "board" | "calendar" | "gantt";
-const VIEWS: { id: View; label: string; icon: typeof List }[] = [
-  { id: "list", label: "List", icon: List },
-  { id: "board", label: "Board", icon: LayoutGrid },
-  { id: "calendar", label: "Calendar", icon: CalendarDays },
-  { id: "gantt", label: "Gantt", icon: GanttChartSquare },
+const VIEWS: { id: View; label: string }[] = [
+  { id: "list", label: "List" },
+  { id: "board", label: "Board" },
+  { id: "calendar", label: "Calendar" },
+  { id: "gantt", label: "Gantt" },
 ];
 
 export default function TasksPage() {
@@ -138,19 +138,18 @@ export default function TasksPage() {
         </p>
       </div>
 
-      {/* view tabs - GitHub-style underline tabs */}
-      <div className="flex items-center gap-1 border-b border-border">
+      {/* view tabs - GitHub-style text-only underline tabs */}
+      <div className="flex items-center gap-4 border-b border-border">
         {VIEWS.map((v) => (
           <button
             key={v.id}
             onClick={() => setParam("view", v.id)}
-            className={`-mb-px flex items-center gap-1.5 px-3 py-2 text-caption border-b-2 transition-colors ${
+            className={`-mb-px px-1 py-2.5 text-label border-b-2 transition-colors ${
               view === v.id
-                ? "border-foreground text-foreground font-semibold"
-                : "border-transparent text-muted-foreground font-medium hover:text-foreground hover:border-border"
+                ? "border-foreground text-foreground"
+                : "border-transparent font-medium text-muted-foreground hover:text-foreground hover:border-border"
             }`}
           >
-            <v.icon className={`w-3.5 h-3.5 ${view === v.id ? "text-foreground" : "text-muted-foreground"}`} />
             {v.label}
           </button>
         ))}
