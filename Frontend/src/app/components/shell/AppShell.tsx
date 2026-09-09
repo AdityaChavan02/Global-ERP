@@ -69,7 +69,7 @@ function AppShellInner() {
         >
           <div
             key={location.pathname}
-            className="route-enter h-full min-w-0 w-full overflow-y-auto overflow-x-hidden bg-card border border-border rounded-md"
+            className="route-enter h-full min-w-0 w-full overflow-y-auto overflow-x-hidden scroll-thin bg-card border border-border rounded-md"
           >
             <Suspense
               fallback={

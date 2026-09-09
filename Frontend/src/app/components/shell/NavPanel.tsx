@@ -125,7 +125,7 @@ export default function NavPanel({ space }: { space: ShellSpace }) {
 
   return (
     <div className="h-full w-[224px] shrink-0 bg-sidebar border border-sidebar-border rounded-md flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2.5 flex flex-col gap-1.5">
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-thin px-2 py-2.5 flex flex-col gap-1.5">
         {sections.map(({ section, hasActive }, i) =>
           section.label ? (
             <CollapsibleSection
