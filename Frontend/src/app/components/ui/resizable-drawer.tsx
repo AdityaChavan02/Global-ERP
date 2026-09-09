@@ -1,4 +1,5 @@
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "./utils";
 import { useReserveRightPanel } from "../shell/rightPanel";
@@ -120,9 +121,12 @@ export function ResizableDrawer({
   // Push the shell's main content left while open, same as the Copilot panel.
   useReserveRightPanel(open, width);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  // Portalled to <body> so an ancestor with a transform (e.g. the
+  // .flow-children settle animation) can't become the containing block for
+  // this `position: fixed` panel and drop it into the page flow.
+  return createPortal(
     <div
       ref={panelRef}
       role="dialog"
@@ -174,6 +178,7 @@ export function ResizableDrawer({
         </button>
 
         <div className={bodyScroll ? "flex-1 min-h-0 overflow-y-auto overscroll-contain" : "flex-1 min-h-0 flex"}>{children}</div>
-    </div>
+    </div>,
+    document.body,
   );
 }

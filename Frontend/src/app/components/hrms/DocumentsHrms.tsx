@@ -114,11 +114,15 @@ function MyDocumentsSection() {
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <div className="text-overline text-muted-foreground">My Documents</div>
-              <Button size="sm" variant="outline" onClick={() => { setUploadError(null); setAddOpen(true); }}>
+              <button
+                type="button"
+                onClick={() => { setUploadError(null); setAddOpen(true); }}
+                className="inline-flex items-center gap-1 text-caption font-medium text-foreground"
+              >
                 <Plus className="w-3.5 h-3.5" /> Add
-              </Button>
+              </button>
             </div>
             <div className="flex items-center gap-3">
               <Select value={classFilter} onValueChange={(v) => setClassFilter(v as typeof classFilter)}>
