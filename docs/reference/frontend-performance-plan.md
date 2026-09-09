@@ -40,6 +40,20 @@ shape, not logic.
 Lighthouse LCP/INP/CLS, main-bundle KB, React Profiler commit counts for the
 5 hottest screens, `why-did-you-render` output.
 
+### Bundle - measured from `vite build`
+
+| | before | after route-splitting (PR #127) |
+|---|---|---|
+| main entry chunk | **4,381 kB / 1,146 kB gz** | **708 kB / 200 kB gz** |
+| JS chunks total | ~13 | 190+ (one per route + shared) |
+| heavy libs (recharts 378 kB, jspdf 341 kB, html2canvas 200 kB, xlsx via vendorExcelGenerator 285 kB) | all in the main chunk | own chunks, loaded on use |
+| the four giants (PMGDashboard 330, ExportDashboard 178, VendorMgmt 136, AdminDashboard) | in the main chunk | own chunks |
+
+Still over the 250 kB-gz target - next: Phase 2 `manualChunks` for the
+react / react-router vendor split, and lazy the heavy libs at their call
+sites (they still pull into whichever route chunk imports them first).
+A separate issue: `image-19` is a **6.8 MB PNG** bundled as an asset.
+
 ---
 
 ## 2. Target (definition of done)

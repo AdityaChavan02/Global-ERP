@@ -1,84 +1,105 @@
-import { createBrowserRouter } from "react-router";
+/* eslint-disable react-refresh/only-export-components -- routing manifest:
+   lazy() route components and the router are module data, not an HMR unit. */
+import { lazy, Suspense } from "react";
+import { createBrowserRouter, Outlet } from "react-router";
 import Login from "./components/Login";
-import Chat from "./components/chat";
-import EmployeeProfile from "./components/EmployeeProfile";
-import AdminDashboard from "./components/AdminDashboard";
-import AssetManagementForm from "./components/AssetManagementForm";
-import AssetProfile from "./components/AssetProfile";
-import VendorAssetProfile from "./components/VendorAssetProfile";
-import ProcurementDashboard from "./components/VendorManagementDashboard";
-import PMGDashboard from "./components/PMGDashboard";
-import PmgProjectsView from "./components/pmg/PmgProjectsView";
-import PmgMasterDeliverables from "./components/pmg/PmgMasterDeliverables";
-import PmgVendorMasterData from "./components/pmg/PmgVendorMasterData";
-import VendorRegistrationPage from "./components/VendorRegistrationPage";
-import CandidatePortal from "./components/CandidatePortal";
-import ExportVendorRegistrationForm from "./components/ExportVendorRegistrationForm";
-import ExportDashboard from "./components/ExportDashboard";
-import ESIForm1 from "./components/ESIForm1";
-import EPFDeclarationForm from "./components/EPFDeclarationForm";
-import EPFForm2 from "./components/NominationandDeclarationForm";
-import VendorRegistrationSuccess from "./components/VendorRegistrationSuccess";
-import ExportInquiryForms from "./components/exportInquiryForms";
-import { ExportInquiryForm as ExportInquiryFormPage } from "./components/ExportInquiryForm";
-import StructuralDashboard from "./components/StructuralDashboard";
-import FinanceDashboard from "./components/FinanceDashboard";
-import FinanceProjectBilling from "./components/FinanceProjectBilling";
-import FinanceProjectCollections from "./components/FinanceProjectCollections";
-import FinanceTravelAnalytics from "./components/FinanceTravelAnalytics";
-import FinanceTravelClaims from "./components/FinanceTravelClaims";
-import ArchitectureDashboard from "./components/ArchitectureDashboard";
-import MechanicalDashboard from "./components/MechanicalDashboard";
-import ElectricalDashboard from "./components/ElectricalDashboard";
-import PlumbingDashboard from "./components/PlumbingDashboard";
-import DeliveryHeadDashboard from "./components/DeliveryHeadDashboard";
-import DesignProjects from "./components/design/DesignProjects";
-import DrawingRegister from "./components/design/DrawingRegister";
+const Chat = lazy(() => import("./components/chat"));
+const EmployeeProfile = lazy(() => import("./components/EmployeeProfile"));
+const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
+const AssetManagementForm = lazy(() => import("./components/AssetManagementForm"));
+const AssetProfile = lazy(() => import("./components/AssetProfile"));
+const VendorAssetProfile = lazy(() => import("./components/VendorAssetProfile"));
+const ProcurementDashboard = lazy(() => import("./components/VendorManagementDashboard"));
+const PMGDashboard = lazy(() => import("./components/PMGDashboard"));
+const PmgProjectsView = lazy(() => import("./components/pmg/PmgProjectsView"));
+const PmgMasterDeliverables = lazy(() => import("./components/pmg/PmgMasterDeliverables"));
+const PmgVendorMasterData = lazy(() => import("./components/pmg/PmgVendorMasterData"));
+const VendorRegistrationPage = lazy(() => import("./components/VendorRegistrationPage"));
+const CandidatePortal = lazy(() => import("./components/CandidatePortal"));
+const ExportVendorRegistrationForm = lazy(() => import("./components/ExportVendorRegistrationForm"));
+const ExportDashboard = lazy(() => import("./components/ExportDashboard"));
+const ESIForm1 = lazy(() => import("./components/ESIForm1"));
+const EPFDeclarationForm = lazy(() => import("./components/EPFDeclarationForm"));
+const EPFForm2 = lazy(() => import("./components/NominationandDeclarationForm"));
+const VendorRegistrationSuccess = lazy(() => import("./components/VendorRegistrationSuccess"));
+const ExportInquiryForms = lazy(() => import("./components/exportInquiryForms"));
+const ExportInquiryFormPage = lazy(() => import("./components/ExportInquiryForm").then((m) => ({ default: m.ExportInquiryForm })));
+const StructuralDashboard = lazy(() => import("./components/StructuralDashboard"));
+const FinanceProjectBilling = lazy(() => import("./components/FinanceProjectBilling"));
+const FinanceProjectCollections = lazy(() => import("./components/FinanceProjectCollections"));
+const FinanceTravelAnalytics = lazy(() => import("./components/FinanceTravelAnalytics"));
+const FinanceTravelClaims = lazy(() => import("./components/FinanceTravelClaims"));
+const ArchitectureDashboard = lazy(() => import("./components/ArchitectureDashboard"));
+const MechanicalDashboard = lazy(() => import("./components/MechanicalDashboard"));
+const ElectricalDashboard = lazy(() => import("./components/ElectricalDashboard"));
+const PlumbingDashboard = lazy(() => import("./components/PlumbingDashboard"));
+const DeliveryHeadDashboard = lazy(() => import("./components/DeliveryHeadDashboard"));
+const DesignProjects = lazy(() => import("./components/design/DesignProjects"));
+const DrawingRegister = lazy(() => import("./components/design/DrawingRegister"));
 
-import HRDashboard from "./components/hrms/HRDashboard";
-import RecruitmentTracker from "./components/hrms/RecruitmentTracker";
-import InterviewApplicationForm from "./components/recruitment/InterviewApplicationForm";
-import InterviewFeedbackForm from "./components/recruitment/InterviewFeedbackForm";
-import OnboardingHrms from "./components/hrms/OnboardingHrms";
-import OfferLettersHrms from "./components/hrms/OfferLettersHrms";
-import PayslipGenerationHrms from "./components/hrms/PayslipGenerationHrms";
-import MySalaryStructure from "./components/hrms/MySalaryStructure";
-import EmployeeSalaryDetail from "./components/hrms/EmployeeSalaryDetail";
-import LeaveHrms from "./components/hrms/LeaveHrms";
-import PolicyConfigHrms from "./components/hrms/PolicyConfigHrms";
-import AttendanceHrms from "./components/hrms/AttendanceHrms";
-import AttendanceComplianceHrms from "./components/hrms/AttendanceComplianceHrms";
-import BiometricDevicesHrms from "./components/hrms/BiometricDevicesHrms";
-import DocumentsHrms from "./components/hrms/DocumentsHrms";
-import GrievanceHrms from "./components/hrms/GrievanceHrms";
-import MyPayslips from "./components/hrms/MyPayslips";
-import CompanyPoliciesHrms from "./components/hrms/CompanyPoliciesHrms";
+const HRDashboard = lazy(() => import("./components/hrms/HRDashboard"));
+const RecruitmentTracker = lazy(() => import("./components/hrms/RecruitmentTracker"));
+const InterviewApplicationForm = lazy(() => import("./components/recruitment/InterviewApplicationForm"));
+const InterviewFeedbackForm = lazy(() => import("./components/recruitment/InterviewFeedbackForm"));
+const OnboardingHrms = lazy(() => import("./components/hrms/OnboardingHrms"));
+const OfferLettersHrms = lazy(() => import("./components/hrms/OfferLettersHrms"));
+const PayslipGenerationHrms = lazy(() => import("./components/hrms/PayslipGenerationHrms"));
+const MySalaryStructure = lazy(() => import("./components/hrms/MySalaryStructure"));
+const EmployeeSalaryDetail = lazy(() => import("./components/hrms/EmployeeSalaryDetail"));
+const LeaveHrms = lazy(() => import("./components/hrms/LeaveHrms"));
+const PolicyConfigHrms = lazy(() => import("./components/hrms/PolicyConfigHrms"));
+const AttendanceHrms = lazy(() => import("./components/hrms/AttendanceHrms"));
+const AttendanceComplianceHrms = lazy(() => import("./components/hrms/AttendanceComplianceHrms"));
+const BiometricDevicesHrms = lazy(() => import("./components/hrms/BiometricDevicesHrms"));
+const DocumentsHrms = lazy(() => import("./components/hrms/DocumentsHrms"));
+const GrievanceHrms = lazy(() => import("./components/hrms/GrievanceHrms"));
+const MyPayslips = lazy(() => import("./components/hrms/MyPayslips"));
+const CompanyPoliciesHrms = lazy(() => import("./components/hrms/CompanyPoliciesHrms"));
 import AppShell from "./components/shell/AppShell";
-import DashboardHome from "./components/shell/DashboardHome";
-import CeoDashboard from "./components/CeoDashboard";
-import SettingsPage from "./components/shell/SettingsPage";
-import TasksPage from "./components/tasks/TasksPage";
-import ChannelsPage from "./components/channels/ChannelsPage";
-import InboxPage from "./components/InboxPage";
-import AuditPage from "./components/AuditPage";
-import ReimbursementHrms from "./components/hrms/ReimbursementHrms";
+const DashboardHome = lazy(() => import("./components/shell/DashboardHome"));
+const CeoDashboard = lazy(() => import("./components/CeoDashboard"));
+const SettingsPage = lazy(() => import("./components/shell/SettingsPage"));
+const TasksPage = lazy(() => import("./components/tasks/TasksPage"));
+const ChannelsPage = lazy(() => import("./components/channels/ChannelsPage"));
+const InboxPage = lazy(() => import("./components/InboxPage"));
+const AuditPage = lazy(() => import("./components/AuditPage"));
+const ReimbursementHrms = lazy(() => import("./components/hrms/ReimbursementHrms"));
 
-import EmployeeEditPage from "./components/hrms/EmployeeEditPage";
-import MyDashboardHrms from "./components/hrms/MyDashboardHrms";
-import ExitProcessPage from "./components/hrms/ExitProcessPage";
-import ExitOverviewPage from "./components/hrms/ExitOverviewPage";
-import AgreementsHrms from "./components/hrms/AgreementsHrms";
-import OfferAcceptPage from "./components/hiring/OfferAcceptPage";
-import AgreementSignPage from "./components/hiring/AgreementSignPage";
-import ExitInterviewPublicPage from "./components/hiring/ExitInterviewPublicPage";
-import ITAssetsHrms from "./components/hrms/ITAssetsHrms";
+const EmployeeEditPage = lazy(() => import("./components/hrms/EmployeeEditPage"));
+const MyDashboardHrms = lazy(() => import("./components/hrms/MyDashboardHrms"));
+const ExitProcessPage = lazy(() => import("./components/hrms/ExitProcessPage"));
+const ExitOverviewPage = lazy(() => import("./components/hrms/ExitOverviewPage"));
+const AgreementsHrms = lazy(() => import("./components/hrms/AgreementsHrms"));
+const OfferAcceptPage = lazy(() => import("./components/hiring/OfferAcceptPage"));
+const AgreementSignPage = lazy(() => import("./components/hiring/AgreementSignPage"));
+const ExitInterviewPublicPage = lazy(() => import("./components/hiring/ExitInterviewPublicPage"));
+const ITAssetsHrms = lazy(() => import("./components/hrms/ITAssetsHrms"));
 import { getCurrentUser, isHr } from "./utils/auth";
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="h-6 w-6 rounded-full border-2 border-border border-t-primary animate-spin" />
+    </div>
+  );
+}
+
+function SuspenseLayout() {
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <Outlet />
+    </Suspense>
+  );
+}
 
 function HrmsEmployeeMaster() {
   return <AdminDashboard initialTab="master" showTabNavigation={false} showMasterActions={isHr(getCurrentUser())} />;
 }
 
 export const router = createBrowserRouter([
+  {
+    Component: SuspenseLayout,
+    children: [
   { path: "/", Component: Login },
 
   // Unified app shell (navbar + left sidebar + Copilot panel): dashboard,
@@ -176,4 +197,6 @@ export const router = createBrowserRouter([
   { path: "/nomination-form", Component: EPFForm2 },
   { path: "/vendor-registration", Component: VendorRegistrationPage },
   { path: "/vendor-registration-success", Component: VendorRegistrationSuccess },
+    ],
+  },
 ]);

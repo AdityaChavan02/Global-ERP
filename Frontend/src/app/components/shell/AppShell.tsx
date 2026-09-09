@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import TopNavbar from "./TopNavbar";
 import LeftSidebar from "./LeftSidebar";
@@ -71,7 +71,15 @@ function AppShellInner() {
             key={location.pathname}
             className="route-enter h-full min-w-0 w-full overflow-y-auto overflow-x-hidden bg-card border border-border rounded-md"
           >
-            <Outlet />
+            <Suspense
+              fallback={
+                <div className="h-full flex items-center justify-center">
+                  <div className="h-5 w-5 rounded-full border-2 border-border border-t-primary animate-spin" />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </div>
         </main>
         <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />
