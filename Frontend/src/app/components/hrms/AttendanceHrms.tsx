@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
-import { Card, CardContent } from "../ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
@@ -27,26 +27,40 @@ function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
+function StatCard({ label, value, hint, tone }: { label: string; value: string | number; hint?: string; tone?: "good" | "crit" }) {
+  const color = tone === "crit" ? "text-crit" : tone === "good" ? "text-good" : "text-foreground";
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-body font-medium text-muted-foreground">{label}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className={`text-display font-bold ${color}`}>{value}</div>
+        {hint && <p className="text-caption text-muted-foreground mt-1">{hint}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
 function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
   if (!summary) return null;
+  const penalties = summary.halfDayPenalties + summary.fullDayPenalties;
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-      <div className="rounded-field border border-border p-3">
-        <div className="text-caption text-muted-foreground">Days Recorded</div>
-        <div className="text-page-title font-medium text-foreground">{summary.totalDaysRecorded}</div>
-      </div>
-      <div className="rounded-field border border-border p-3">
-        <div className="text-caption text-muted-foreground">Red Days</div>
-        <div className="text-page-title font-medium text-foreground">{summary.redDays}</div>
-      </div>
-      <div className="rounded-field border border-border p-3">
-        <div className="text-caption text-muted-foreground">Penalties (½ / Full)</div>
-        <div className="text-page-title font-medium text-foreground">{summary.halfDayPenalties} / {summary.fullDayPenalties}</div>
-      </div>
-      <div className="rounded-field border border-border p-3">
-        <div className="text-caption text-muted-foreground">Total Hours</div>
-        <div className="text-page-title font-medium text-foreground">{summary.totalHoursWorked.toFixed(1)}</div>
-      </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <StatCard label="Days Recorded" value={summary.totalDaysRecorded} hint="This month" />
+      <StatCard
+        label="Red Days"
+        value={summary.redDays}
+        hint="Missed or incomplete"
+        tone={summary.redDays > 0 ? "crit" : "good"}
+      />
+      <StatCard
+        label="Penalties (½ / Full)"
+        value={`${summary.halfDayPenalties} / ${summary.fullDayPenalties}`}
+        hint="Half day / full day"
+        tone={penalties > 0 ? "crit" : "good"}
+      />
+      <StatCard label="Total Hours" value={summary.totalHoursWorked.toFixed(1)} hint="Logged this month" />
     </div>
   );
 }
@@ -150,13 +164,13 @@ export default function AttendanceHrms() {
   return (
     <PageContainer title="Attendance">
       <div className="space-y-6">
+        <SummaryRow summary={summary} />
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
               <div className="text-overline text-muted-foreground">My Records</div>
               <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-body" />
             </div>
-            <SummaryRow summary={summary} />
             <RecordsTable records={records} loading={loading} />
           </CardContent>
         </Card>

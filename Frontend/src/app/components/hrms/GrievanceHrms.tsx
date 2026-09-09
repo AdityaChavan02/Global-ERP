@@ -410,8 +410,8 @@ export default function GrievanceHrms() {
   return (
     <PageContainer title="Raise an Issue">
       <div className="space-y-6">
-          <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
-          <Card className="border-border">
+          <div className="grid items-stretch gap-6 lg:grid-cols-[2fr_3fr]">
+          <Card className="border-border h-full">
             <CardContent className="pt-6">
               <div className="text-overline text-muted-foreground mb-4">Raise an Issue</div>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -465,7 +465,7 @@ export default function GrievanceHrms() {
             </CardContent>
           </Card>
 
-          <Card className="border-border">
+          <Card className="border-border h-full">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-3">
                 <div className="text-overline text-muted-foreground">My Issues</div>
