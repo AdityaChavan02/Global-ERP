@@ -266,12 +266,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>; showEmployeeNumber?: boolean }) {
   const photoRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  // Use a ref for the local preview so it survives re-renders without causing them
-  const previewRef = useRef<string | null>(form.photoDataUrl ?? null);
-  const [, forceUpdate] = useState(0);
+  // Local preview shown the instant a file is picked, before the upload
+  // finishes. Once the upload lands it is mirrored into form.photoDataUrl.
+  const [preview, setPreview] = useState<string | null>(form.photoDataUrl ?? null);
 
-  // The display URL: local preview ref first, then form state
-  const displayUrl = previewRef.current || form.photoDataUrl;
+  const displayUrl = preview || form.photoDataUrl;
 
   const updateFamily = (index: number, key: keyof FamilyMember, value: string) => {
     setForm((prev) => {
@@ -318,17 +317,15 @@ function Page1({ form, setForm, showEmployeeNumber = false }: { form: FormState;
               const file = e.target.files?.[0];
               if (!file) return;
 
-              // Step 1: Instant local preview via Base64 (stored in ref, won't flicker)
+              // Step 1: instant local preview via Base64
               const localDataUrl = await readFileAsDataUrl(file);
-              previewRef.current = localDataUrl;
-              forceUpdate((n) => n + 1); // trigger one render to show preview
+              setPreview(localDataUrl);
 
               // Step 2: Upload to Supabase Storage in background
               setUploadingPhoto(true);
               try {
                 const res = await uploadImage(file, 'onboarding-photos');
-                // Store the Supabase public URL in form state
-                previewRef.current = res.downloadURL;
+                setPreview(res.downloadURL);
                 setForm((prev) => ({ ...prev, photo: null, photoDataUrl: res.downloadURL }));
               } catch (err) {
                 console.error("Photo upload to Supabase failed:", err);
@@ -626,12 +623,17 @@ function Page3({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
 
 // ─── Page 4 - Other Info & Declaration ───────────────────────────────────────
 
-function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
-  const updateRef = (i: number, k: keyof ReferenceRow, v: string) => {
-    const u = [...form.references]; u[i] = { ...u[i], [k]: v }; setForm({ ...form, references: u });
-  };
-
-  const RadioGroup = ({ label, field }: { label: string; field: keyof FormState }) => (
+/** Yes / No row. Module-level so it is not re-created (and its inputs not
+ *  remounted) on every keystroke in Page4. */
+function YesNoRow({
+  label, field, form, setForm,
+}: {
+  label: string;
+  field: keyof FormState;
+  form: FormState;
+  setForm: (f: FormState) => void;
+}) {
+  return (
     <div className="flex items-center gap-6">
       <span className="text-sm text-foreground flex-1">{label}</span>
       <div className="flex gap-4">
@@ -651,6 +653,12 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
       </div>
     </div>
   );
+}
+
+function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
+  const updateRef = (i: number, k: keyof ReferenceRow, v: string) => {
+    const u = [...form.references]; u[i] = { ...u[i], [k]: v }; setForm({ ...form, references: u });
+  };
 
   return (
     <div className="space-y-6">
@@ -661,18 +669,18 @@ function Page4({ form, setForm }: { form: FormState; setForm: (f: FormState) => 
             <textarea className={inputClass + ' resize-none'} rows={2} value={form.hobbies} onChange={(e) => setForm({ ...form, hobbies: e.target.value })} />
           </Field>
           <div className="border border-border rounded-field p-4 space-y-4">
-            <RadioGroup label="Are you convicted for any crime?" field="crimeConvicted" />
+            <YesNoRow label="Are you convicted for any crime?" field="crimeConvicted" form={form} setForm={setForm} />
             {form.crimeConvicted === 'Yes' && (
               <Field label="If yes, please give details"><textarea className={inputClass + ' resize-none'} rows={2} value={form.crimeDetails} onChange={(e) => setForm({ ...form, crimeDetails: e.target.value })} /></Field>
             )}
             <div className="border-t border-border pt-4">
-              <RadioGroup label="Are you suffering from any major illness?" field="majorIllness" />
+              <YesNoRow label="Are you suffering from any major illness?" field="majorIllness" form={form} setForm={setForm} />
             </div>
             {form.majorIllness === 'Yes' && (
               <Field label="If yes, please give details"><textarea className={inputClass + ' resize-none'} rows={2} value={form.illnessDetails} onChange={(e) => setForm({ ...form, illnessDetails: e.target.value })} /></Field>
             )}
             <div className="border-t border-border pt-4">
-              <RadioGroup label="Have you applied to our company in the past?" field="appliedBefore" />
+              <YesNoRow label="Have you applied to our company in the past?" field="appliedBefore" form={form} setForm={setForm} />
             </div>
             {form.appliedBefore === 'Yes' && (
               <Field label="If yes, which position?"><input type="text" className={inputClass} value={form.appliedForPosition} onChange={(e) => setForm({ ...form, appliedForPosition: e.target.value })} /></Field>
