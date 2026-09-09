@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { X } from "lucide-react";
-import Chat from "../chat";
 import { useHorizontalResize } from "../ui/useHorizontalResize";
+
+// Lazy so the (heavy) chat bundle stays a separate chunk. It was also a
+// static import here, which pulled the whole thing into the shell chunk and
+// defeated the route-level code split (Vite's INEFFECTIVE_DYNAMIC_IMPORT).
+const Chat = lazy(() => import("../chat"));
 
 export default function CopilotPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { width, dragHandleProps } = useHorizontalResize({
@@ -45,7 +49,13 @@ export default function CopilotPanel({ open, onClose }: { open: boolean; onClose
           <X className="w-4 h-4" />
         </button>
         <div className="flex-1 min-h-0 flex flex-col">
-          <Chat variant="panel" />
+          <Suspense fallback={
+            <div className="flex-1 flex items-center justify-center">
+              <div className="h-5 w-5 rounded-full border-2 border-border border-t-primary animate-spin" />
+            </div>
+          }>
+            <Chat variant="panel" />
+          </Suspense>
         </div>
       </div>
     </div>
