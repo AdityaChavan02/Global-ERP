@@ -96,15 +96,22 @@ function RouteError() {
       : String(error ?? "Unknown error");
   const isChunkError = /dynamically imported module|module script failed|Loading chunk/i.test(message);
 
+  let autoReloading = false;
   if (isChunkError && typeof window !== "undefined") {
     const KEY = "globalerp:chunk-reload-at";
     let last = 0;
     try { last = Number(sessionStorage.getItem(KEY) ?? 0); } catch { /* ignore */ }
     if (Date.now() - last > 15_000) {
       try { sessionStorage.setItem(KEY, String(Date.now())); } catch { /* ignore */ }
+      autoReloading = true;
       window.location.reload();
     }
   }
+
+  // A stale chunk after a deploy: the tab is refreshing itself right now, so
+  // show a plain spinner rather than flashing an error card. The card only
+  // appears if the reload already ran and it still failed (broken deploy).
+  if (autoReloading) return <RouteFallback />;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-6">
