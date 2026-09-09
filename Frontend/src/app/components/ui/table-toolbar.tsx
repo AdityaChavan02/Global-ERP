@@ -7,9 +7,10 @@ import { cn } from "./utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 /**
- * One toolbar for every data table: a borderless search box, a Filter
- * popover whose fields the page defines (each table has its own), and an
- * optional Group-by control that shows the current grouping as a pill.
+ * One toolbar for every data table: a bordered search box (no focus or
+ * hover highlight), a Filter popover whose fields the page defines (each
+ * table has its own), and an optional Group-by control that shows the
+ * current grouping as a pill.
  * Sizing is deliberately tight so the bar never looks oversized.
  */
 
@@ -115,12 +116,12 @@ export function TableToolbar({
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
       <div className="relative flex items-center">
-        <Search className="pointer-events-none absolute left-0 size-3.5 text-muted-foreground" />
+        <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
         <input
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder={searchPlaceholder}
-          className="h-8 w-52 border-0 bg-transparent pl-5 text-caption text-foreground outline-none placeholder:text-muted-foreground"
+          className="h-8 w-52 rounded-field border border-input bg-input-background pl-8 pr-2.5 text-caption text-foreground outline-none placeholder:text-muted-foreground focus:border-input"
         />
       </div>
 
@@ -130,7 +131,7 @@ export function TableToolbar({
             <button
               type="button"
               className={cn(
-                "inline-flex h-7 items-center gap-1 rounded-field px-1.5 text-caption font-medium transition-fast hover:bg-muted",
+                "inline-flex h-7 items-center gap-1 rounded-field px-1.5 text-overline font-medium normal-case tracking-normal transition-fast hover:bg-muted",
                 activeFilterCount > 0 ? "text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -159,7 +160,7 @@ export function TableToolbar({
             <button
               type="button"
               className={cn(
-                "inline-flex h-7 items-center gap-1 text-caption font-medium transition-fast",
+                "inline-flex h-7 items-center gap-1 text-overline font-medium normal-case tracking-normal transition-fast",
                 grouped
                   ? "rounded-full bg-primary/10 px-2.5 text-primary"
                   : "rounded-field px-1.5 text-muted-foreground hover:bg-muted hover:text-foreground",

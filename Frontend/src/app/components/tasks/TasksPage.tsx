@@ -138,17 +138,19 @@ export default function TasksPage() {
         </p>
       </div>
 
-      {/* view tabs */}
+      {/* view tabs - GitHub-style underline tabs */}
       <div className="flex items-center gap-1 border-b border-border">
         {VIEWS.map((v) => (
           <button
             key={v.id}
             onClick={() => setParam("view", v.id)}
-            className={`flex items-center gap-2 px-3 py-2 text-label border-b-2 transition-colors ${
-              view === v.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+            className={`-mb-px flex items-center gap-1.5 px-3 py-2 text-caption border-b-2 transition-colors ${
+              view === v.id
+                ? "border-foreground text-foreground font-semibold"
+                : "border-transparent text-muted-foreground font-medium hover:text-foreground hover:border-border"
             }`}
           >
-            <v.icon className={`w-4 h-4 ${view === v.id ? "text-primary" : "text-muted-foreground/70"}`} />
+            <v.icon className={`w-3.5 h-3.5 ${view === v.id ? "text-foreground" : "text-muted-foreground"}`} />
             {v.label}
           </button>
         ))}

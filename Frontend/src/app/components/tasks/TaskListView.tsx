@@ -504,7 +504,7 @@ export default function TaskListView({
 
   return (
     <div className="rounded-card border border-border bg-card overflow-hidden scroll-thin overflow-x-auto">
-      <div className={`${GRID} px-3 py-2 border-b border-border bg-table-header text-overline text-muted-foreground ${MIN_W}`}>
+      <div className={`${GRID} px-3 py-2.5 border-b border-border bg-table-header text-caption font-medium text-muted-foreground ${MIN_W}`}>
         <span className="pl-[52px]">Name</span><span>Project</span><span>Assignee</span><span>Due date</span><span>Priority</span><span />
       </div>
       <div className={MIN_W}>
