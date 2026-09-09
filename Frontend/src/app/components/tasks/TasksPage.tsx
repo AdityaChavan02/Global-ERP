@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { List, LayoutGrid, CalendarDays, GanttChartSquare, Search, SlidersHorizontal, Flag, Layers, X } from "lucide-react";
-import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import { List, LayoutGrid, CalendarDays, GanttChartSquare, Flag, X } from "lucide-react";
 import { Combobox } from "../ui/combobox";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { TableToolbar } from "../ui/table-toolbar";
 import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from "./taskMeta";
 import { tasksApi, calendarApi, Task, DirectoryEmployee, CalendarEvent } from "../../services/tasksApi";
 import { projectApi } from "../../services/projectApi";
@@ -157,23 +155,18 @@ export default function TasksPage() {
       </div>
 
       {/* controls bar - sits directly below the tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks" className="h-8 w-56 pl-8" />
-        </div>
-
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="xs"
-              className={`h-6 gap-1 px-1 text-overline font-medium normal-case tracking-normal hover:bg-transparent ${filterCount > 0 ? "text-primary hover:text-primary" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              <SlidersHorizontal className="size-3" /> Filter{filterCount > 0 && ` (${filterCount})`}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-72 p-3 space-y-3 max-h-[70vh] overflow-y-auto">
+      <TableToolbar
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder="Search tasks"
+        activeFilterCount={filterCount}
+        group={view === "list" ? {
+          value: groupBy,
+          onChange: (v) => setParam("group", v === "status" ? null : v),
+          options: GROUP_OPTIONS,
+        } : undefined}
+        filterContent={
+          <>
             <div>
               <div className="text-overline text-muted-foreground mb-1.5">Project</div>
               <Combobox
@@ -264,29 +257,9 @@ export default function TasksPage() {
             {filterCount > 0 && (
               <button onClick={clearFilters} className="text-caption text-primary hover:underline">Clear all filters</button>
             )}
-          </PopoverContent>
-        </Popover>
-
-        {view === "list" && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" size="xs" className="h-6 gap-1 px-1 text-overline font-medium normal-case tracking-normal text-muted-foreground hover:bg-transparent hover:text-foreground">
-                <Layers className="size-3" /> Group: {GROUP_OPTIONS.find((g) => g.value === groupBy)?.label}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-44 p-1">
-              {GROUP_OPTIONS.map((g) => (
-                <button key={g.value} onClick={() => setParam("group", g.value === "status" ? null : g.value)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-field text-caption transition-colors ${
-                    groupBy === g.value ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted text-foreground"
-                  }`}>
-                  {g.label}
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-        )}
-      </div>
+          </>
+        }
+      />
 
       <div className="mt-1">
         {loading && tasks.length === 0 ? (

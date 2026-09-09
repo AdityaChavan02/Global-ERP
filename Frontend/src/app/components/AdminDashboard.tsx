@@ -6,6 +6,7 @@ import { FileText, Eye, Download, Plus, Copy, Check, ExternalLink, Calculator, D
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import ZstdDocumentLink from './ZstdDocumentLink';
 import { notify } from "./ui/notify";
+import { TableToolbar } from "./ui/table-toolbar";
 import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
 import sharedLogo from "../../imports/image-16.png";
@@ -1039,39 +1040,23 @@ export default function AdminDashboard({
 
         {tab === "master" && (
           <div className="space-y-4">
-            <div className="bg-card border border-border rounded-field p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-start">
-              <div className="w-full md:w-80">
-                <label className="block text-caption font-semibold text-muted-foreground mb-1">Search</label>
-                <input
-                  type="text"
-                  value={masterSearch}
-                  onChange={(e) => {
-                    setMasterSearch(e.target.value);
-                    setMasterPage(0);
-                  }}
-                  placeholder="Search by employee no. or name"
-                  className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
-                />
-              </div>
-
-              <div className="w-full md:w-72 md:ml-3">
-                <label className="block text-caption font-semibold text-muted-foreground mb-1">Department</label>
-                <select
-                  value={masterDeptFilter}
-                  onChange={(e) => {
-                    setMasterDeptFilter(e.target.value);
-                    setMasterPage(0);
-                  }}
-                  className="w-full px-3 py-2 border border-border rounded-field text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-card text-foreground"
-                >
-                  {masterDepartments.map((department) => (
-                    <option key={department} value={department}>
-                      {department}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            <TableToolbar
+              search={masterSearch}
+              onSearch={(v) => { setMasterSearch(v); setMasterPage(0); }}
+              searchPlaceholder="Search by employee no. or name"
+              activeFilterCount={masterDeptFilter !== "All Departments" ? 1 : 0}
+              onClearFilters={() => { setMasterDeptFilter("All Departments"); setMasterPage(0); }}
+              filterFields={[
+                {
+                  id: "department",
+                  label: "Department",
+                  kind: "select",
+                  value: masterDeptFilter,
+                  onChange: (v) => { setMasterDeptFilter(v); setMasterPage(0); },
+                  options: masterDepartments.map((d) => ({ value: d, label: d })),
+                },
+              ]}
+            />
 
             <div className="bg-card border border-border rounded-field overflow-hidden">
               <div className="overflow-x-auto min-w-0">
