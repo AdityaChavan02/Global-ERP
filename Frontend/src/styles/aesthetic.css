@@ -4,7 +4,7 @@
    Layered ON TOP of theme.css. Adds the scales theme.css never defined
    (type, spacing, elevation, motion, chart palette) and exposes them to
    Tailwind v4 as utilities. Does NOT change any colour token, the brand
-   accent (--primary: #010073) or the font family (Montserrat). Presentation
+   accent (--primary: #010073) or the font family (Geist). Presentation
    only - no component here carries logic.
    =========================================================================== */
 

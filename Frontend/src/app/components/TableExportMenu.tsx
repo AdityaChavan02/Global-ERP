@@ -110,7 +110,7 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
         <head>
           <title>${title}</title>
           <style>
-            body { font-family: Montserrat, sans-serif; padding: 24px; color: #111; }
+            body { font-family: Arial, Helvetica, sans-serif; padding: 24px; color: #111; }
             h2 { color: #010073; margin-bottom: 16px; font-size: 16px; }
             table { width: 100%; border-collapse: collapse; font-size: 12px; }
             thead tr { background-color: #010073; color: #fff; }
@@ -370,7 +370,7 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
           backgroundColor: "#010073",
           color: "#fff",
           borderColor: "#010073",
-          fontFamily: "Montserrat, sans-serif",
+          fontFamily: "var(--font-sans)",
           letterSpacing: "0.02em",
         }}
         title="Export table"
@@ -390,7 +390,7 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
           >
             <div
               className="px-3 py-2 text-caption font-semibold uppercase tracking-widest"
-              style={{ color: "#9CA3AF", borderBottom: "1px solid #F3F4F6", fontFamily: "Montserrat, sans-serif" }}
+              style={{ color: "#9CA3AF", borderBottom: "1px solid #F3F4F6", fontFamily: "var(--font-sans)" }}
             >
               Export As
             </div>
@@ -403,7 +403,7 @@ export default function TableExportMenu({ tableData, title = "Export" }: TableEx
                 style={{
                   color: opt.color,
                   backgroundColor: exporting === opt.id ? opt.bg : "#fff",
-                  fontFamily: "Montserrat, sans-serif",
+                  fontFamily: "var(--font-sans)",
                   borderBottom: "1px solid #F9FAFB",
                 }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = opt.bg; }}

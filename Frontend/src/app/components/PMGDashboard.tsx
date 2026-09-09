@@ -1059,7 +1059,7 @@ const generatePresentation = async () => {
         slide.addShape(pptx.ShapeType.rect, { x: 9.3, y: 0, w: 0.7, h: 0.7, fill: { color: "010073" } });
 
         // Bottom right slide number
-        slide.addText(pageNoStr, { x: 9.2, y: 5.2, w: 0.4, h: 0.3, fontFace: "Montserrat", fontSize: 10, color: "4A5568", align: "right" });
+        slide.addText(pageNoStr, { x: 9.2, y: 5.2, w: 0.4, h: 0.3, fontFace: "Arial", fontSize: 10, color: "4A5568", align: "right" });
       };
 
       // Helper to format text with line breaks as separate text objects to prevent overlap

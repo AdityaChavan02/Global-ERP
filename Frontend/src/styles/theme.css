@@ -2,7 +2,8 @@
 
 :root {
   --font-size: 16px;
-  --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   /* Light palette, tuned for legibility: a soft grey canvas so white cards
      and inputs separate cleanly, borders that are actually visible, and a
      secondary text colour that clears WCAG AA on every surface. */
@@ -110,6 +111,7 @@
 
 @theme inline {
   --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -196,10 +198,25 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
+    /* Crisp text on high-DPI and Windows: grayscale AA instead of the heavy
+       subpixel fringing, hint the rasteriser to favour legibility, and let
+       the variable font pick its optical size. This is the fix for text
+       that looked like it was "tearing". */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-optical-sizing: auto;
     /* The page itself never scrolls sideways. Wide content (tables, code,
        diagrams) scrolls inside its own overflow-x container. */
     overflow-x: clip;
     max-width: 100vw;
+  }
+
+  /* Selection uses a soft tint of the brand navy rather than the OS default
+     blue, so a drag-select looks like part of the product. */
+  ::selection {
+    background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+    color: var(--foreground);
   }
 
   /* Light canvas: a barely-there gradient (lighter at the top, a shade deeper

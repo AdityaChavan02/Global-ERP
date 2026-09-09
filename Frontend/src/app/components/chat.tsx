@@ -1686,7 +1686,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="h-full w-full flex overflow-hidden bg-card" style={{ fontFamily: "Montserrat, sans-serif" }}>
+    <div className="h-full w-full flex overflow-hidden bg-card" style={{ fontFamily: "var(--font-sans)" }}>
 
       {/* ════════ SIDEBAR ════════ */}
       {variant === "page" && (
@@ -2562,7 +2562,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
             <div className="h-full flex flex-col items-center justify-center px-6 py-12">
               <div className="flex flex-col items-center mb-8">
                 <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>globalerp</span>
-                <span style={{ fontFamily: "Montserrat, sans-serif", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by company.ai</span>
+                <span style={{ fontFamily: "var(--font-sans)", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by company.ai</span>
               </div>
               <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>
                 {(() => {
@@ -2626,7 +2626,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                               <thead style={{ backgroundColor: "#010073" }} {...props} />
                             ),
                             th: ({ node, ...props }) => (
-                              <th className="px-4 py-3 text-left text-primary-foreground font-medium whitespace-nowrap" style={{ fontFamily: "Montserrat, sans-serif" }} {...props} />
+                              <th className="px-4 py-3 text-left text-primary-foreground font-medium whitespace-nowrap" style={{ fontFamily: "var(--font-sans)" }} {...props} />
                             ),
                             tr: ({ node, ...props }) => (
                               <tr className="border-t border-border hover:bg-secondary transition-colors" {...props} />
@@ -2739,7 +2739,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                               <tbody>
                                 {message.tableData.headers.map((h, i) => (
                                   <tr key={i} className="border-t border-border hover:bg-secondary transition-colors" style={{ backgroundColor: i % 2 === 0 ? "transparent" : "var(--secondary)" }}>
-                                    <th className="px-4 py-3 text-left text-primary-foreground font-medium whitespace-nowrap w-1/3 border-r border-border" style={{ backgroundColor: "#010073", fontFamily: "Montserrat, sans-serif" }}>
+                                    <th className="px-4 py-3 text-left text-primary-foreground font-medium whitespace-nowrap w-1/3 border-r border-border" style={{ backgroundColor: "#010073", fontFamily: "var(--font-sans)" }}>
                                       {h}
                                     </th>
                                     {message.tableData!.rows.map((row, ri) => {

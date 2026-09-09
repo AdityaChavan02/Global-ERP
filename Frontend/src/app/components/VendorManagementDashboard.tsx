@@ -1815,7 +1815,7 @@ function RejectedHistoryScreen({ vendors, onClose, onViewDetails }: {
   const hasFilters = search || catFilter !== "All" || typeFilter !== "All" || locationFilter !== "All";
 
   return (
-    <div className="fixed inset-0 bg-card z-[200] flex flex-col overflow-hidden" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    <div className="fixed inset-0 bg-card z-[200] flex flex-col overflow-hidden" style={{ fontFamily: "var(--font-sans)" }}>
 
       {/* Header */}
       <div className="bg-card border-b border-border shrink-0">
@@ -2684,7 +2684,7 @@ export default function ProcurementDashboard() {
   const docProgress = (uploaded = 0, total = 8) => (total ? Math.round((uploaded / total) * 100) : 0);
 
   return (
-    <div className="bg-muted" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    <div className="bg-muted" style={{ fontFamily: "var(--font-sans)" }}>
 
       {/* ── Top Nav ── */}
       <nav className="bg-card border-b border-border">

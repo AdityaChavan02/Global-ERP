@@ -18,7 +18,7 @@ function buildPayslipDownloadHtml(p: Payslip): string {
       <td style="padding:6px 4px;border-bottom:1px solid #f1f5f9;text-align:right;color:#0f172a;font-weight:600;">${inr(value)}</td>
     </tr>`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-    body { font-family: 'Montserrat', Arial, sans-serif; margin: 0; padding: 32px; color: #0f172a; }
+    body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 32px; color: #0f172a; }
     .header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 2px solid #010073; padding-bottom: 16px; margin-bottom: 20px; }
     .title { font-size: 20px; font-weight: 700; color: #010073; }
     .subtitle { font-size: 12px; color: #64748b; margin-top: 2px; }
