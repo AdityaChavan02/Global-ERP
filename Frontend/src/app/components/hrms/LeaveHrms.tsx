@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { Search } from "lucide-react";
+import { Search, BellRing } from "lucide-react";
 import {
   hrmsApi,
   LeaveType,
@@ -102,11 +102,6 @@ export default function LeaveHrms() {
   const [applySuccess, setApplySuccess] = useState<string | null>(null);
 
   // Request comp-off work form state
-  const [workDate, setWorkDate] = useState("");
-  const [workReason, setWorkReason] = useState("");
-  const [workSubmitting, setWorkSubmitting] = useState(false);
-  const [workError, setWorkError] = useState<string | null>(null);
-  const [workSuccess, setWorkSuccess] = useState<string | null>(null);
 
   // Remind-approver state (F3.4)
   const [remindingId, setRemindingId] = useState<string | null>(null);
@@ -268,27 +263,6 @@ export default function LeaveHrms() {
     }
   }
 
-  async function handleRequestCompOff(e: FormEvent) {
-    e.preventDefault();
-    if (!workDate) {
-      setWorkError("Work date is required.");
-      return;
-    }
-    setWorkSubmitting(true);
-    setWorkError(null);
-    setWorkSuccess(null);
-    try {
-      await hrmsApi.requestCompOffWork(workDate, workReason || undefined);
-      setWorkSuccess("Comp-off work request submitted for your manager's approval.");
-      setWorkDate("");
-      setWorkReason("");
-      loadCredits();
-    } catch (e: any) {
-      setWorkError(e?.message ?? "Failed to submit comp-off work request.");
-    } finally {
-      setWorkSubmitting(false);
-    }
-  }
 
   async function handleRemind(applicationId: string) {
     setRemindingId(applicationId);
@@ -375,9 +349,9 @@ export default function LeaveHrms() {
               <div className="text-body text-muted-foreground py-4 text-center">No leave balances found yet - check with HR.</div>
             )}
             {!loadingMyLeave && balances.length > 0 && (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-border border-b border-border">
                 {pmsBalance && (
-                  <div className="flex items-center justify-between rounded-field border border-border p-3.5">
+                  <div className="flex items-center justify-between py-3">
                     <div>
                       <div className="text-body font-medium text-foreground">Monthly Wellness Day</div>
                       <div className="text-caption text-muted-foreground">Available this month</div>
@@ -391,7 +365,7 @@ export default function LeaveHrms() {
                   const left = b.accrued + b.carriedForward - b.used - b.pending;
                   const total = b.accrued + b.carriedForward;
                   return (
-                    <div key={b.id} className="flex items-center justify-between rounded-field border border-border p-3.5">
+                    <div key={b.id} className="flex items-center justify-between py-3">
                       <div>
                         <div className="text-body font-medium text-foreground">{LEAVE_TYPE_LABELS[b.leaveType]}</div>
                         {b.pending > 0 && <div className="text-caption text-muted-foreground">{b.pending} pending</div>}
@@ -402,7 +376,7 @@ export default function LeaveHrms() {
                     </div>
                   );
                 })}
-                <div className="flex items-center justify-between rounded-field border border-border p-3.5">
+                <div className="flex items-center justify-between py-3">
                   <div>
                     <div className="text-body font-medium text-foreground">Comp-Off Credits</div>
                     <div className="text-caption text-muted-foreground">Earned from approved weekend work</div>
@@ -457,11 +431,11 @@ export default function LeaveHrms() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label className="mb-1.5">Start Date</Label>
-                  <DatePicker value={startDate || null} onChange={(v) => setStartDate(v ?? "")} className="w-full" />
+                  <DatePicker value={startDate || null} onChange={(v) => setStartDate(v ?? "")} size="sm" className="w-full text-caption font-normal" />
                 </div>
                 <div>
                   <Label className="mb-1.5">End Date</Label>
-                  <DatePicker value={endDate || null} onChange={(v) => setEndDate(v ?? "")} className="w-full" />
+                  <DatePicker value={endDate || null} onChange={(v) => setEndDate(v ?? "")} size="sm" className="w-full text-caption font-normal" />
                 </div>
               </div>
 
@@ -488,34 +462,6 @@ export default function LeaveHrms() {
                 {applySubmitting ? "Submitting..." : "Submit Application"}
               </Button>
             </form>
-
-            {effectiveLeaveType === "COMP_OFF" && (
-              <div className="mt-6 border-t border-border pt-5">
-                <div className="text-overline text-muted-foreground mb-1.5">Request Comp-Off Work Permission</div>
-                <p className="text-caption text-muted-foreground mb-3">
-                  Request permission to work a Saturday to earn a comp-off day. Your manager approves before the credit is earned.
-                </p>
-                <form onSubmit={handleRequestCompOff} className="space-y-4">
-                  <div>
-                    <Label className="mb-1.5">Work Date (must be a Saturday)</Label>
-                    <DatePicker value={workDate || null} onChange={(v) => setWorkDate(v ?? "")} className="w-full" />
-                  </div>
-                  <div>
-                    <Label className="mb-1.5">Reason (optional)</Label>
-                    <Textarea value={workReason} onChange={(e) => setWorkReason(e.target.value)} rows={3} />
-                  </div>
-                  {workError && (
-                    <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{workError}</div>
-                  )}
-                  {workSuccess && (
-                    <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">{workSuccess}</div>
-                  )}
-                  <Button type="submit" disabled={workSubmitting}>
-                    {workSubmitting ? "Submitting..." : "Request Permission"}
-                  </Button>
-                </form>
-              </div>
-            )}
           </CardContent>
         </Card>
   );
@@ -524,13 +470,13 @@ export default function LeaveHrms() {
         <div className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div className="text-overline text-muted-foreground">My Applications</div>
-            <div className="relative sm:max-w-xs w-full">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative w-full max-w-[200px]">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
-                placeholder="Search applications..."
+                placeholder="Search..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8"
+                className="h-8 pl-8 text-caption"
               />
             </div>
           </div>
@@ -597,9 +543,16 @@ export default function LeaveHrms() {
                                 </Button>
                               </div>
                             ) : (
-                              <Button size="sm" variant="outline" disabled={remindingId === a.id} onClick={() => setRemindMessageFor(a.id)}>
-                                Remind approver
-                              </Button>
+                              <button
+                                type="button"
+                                title="Remind approver"
+                                aria-label="Remind approver"
+                                disabled={remindingId === a.id}
+                                onClick={() => setRemindMessageFor(a.id)}
+                                className="rounded-field p-1.5 text-muted-foreground transition-fast hover:bg-muted hover:text-primary disabled:opacity-50"
+                              >
+                                <BellRing className="h-4 w-4" />
+                              </button>
                             )}
                             {remindNotice?.id === a.id && (
                               <div className={`text-caption ${remindNotice.isError ? "text-destructive" : "text-good"}`}>{remindNotice.text}</div>

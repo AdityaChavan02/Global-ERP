@@ -313,7 +313,7 @@ export default function ReimbursementHrms() {
 
   const myContent = (
     <div className="space-y-6">
-      <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
+      <div className="grid items-stretch gap-6 lg:grid-cols-[2fr_3fr]">
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="text-overline text-muted-foreground mb-4">Submit a Reimbursement</div>
@@ -361,8 +361,8 @@ export default function ReimbursementHrms() {
                 <Input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </div>
               <div>
-                <Label className="mb-1.5">Approver (senior management)</Label>
-                <Combobox value={approverEmpno} onChange={setApproverEmpno} options={approverOptions} placeholder="Select an approver..." />
+                <Label className="mb-1.5">Approver</Label>
+                <Combobox value={approverEmpno} onChange={setApproverEmpno} options={approverOptions} placeholder="Select approver" className="text-caption" />
               </div>
             </div>
 
@@ -398,10 +398,10 @@ export default function ReimbursementHrms() {
         </CardContent>
       </Card>
 
-      <Card className="border-border">
-        <CardContent className="pt-6">
-          <div className="text-overline text-muted-foreground mb-3">My Reimbursements</div>
-          <div className="overflow-x-auto min-w-0 scroll-thin">
+      <Card className="border-border flex min-h-0 flex-col overflow-hidden">
+        <CardContent className="flex min-h-0 flex-1 flex-col pt-6">
+          <div className="text-overline text-muted-foreground mb-3 shrink-0">My Reimbursements</div>
+          <div className="min-h-0 flex-1 overflow-auto scroll-thin">
             <Table>
               <TableHeader>
                 <TableRow>

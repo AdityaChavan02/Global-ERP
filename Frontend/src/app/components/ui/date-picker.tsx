@@ -230,7 +230,7 @@ export function DatePicker({
             size={size}
             disabled={disabled}
             aria-label={ariaLabel ?? placeholder}
-            className={cn("justify-start text-left font-normal", !selected && "text-muted-foreground", className)}
+            className={cn("justify-start text-left text-caption font-normal", !selected && "text-muted-foreground", className)}
           >
             <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
             <span className="flex-1 truncate">{label || placeholder}</span>
