@@ -27,8 +27,6 @@ import {
   RiLineChartFill,
   RiTeamFill,
   RiUserSearchFill,
-  RiFileUserFill,
-  RiChatQuoteFill,
   RiUserAddFill,
   RiFilePaper2Fill,
   RiMailSendFill,
@@ -154,9 +152,10 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-recruitment-group",
     label: "Recruitment",
     items: [
+      // Applications + Feedback are tabs inside the tracker now, not their
+      // own sidebar entries. The old paths still resolve (they deep-link
+      // straight to the matching tab).
       { id: "hr-recruitment", label: "Interview Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: isHr },
-      { id: "hr-recruitment-applications", label: "Interview Applications", path: "/hrms/recruitment/applications", icon: RiFileUserFill, visible: isHr },
-      { id: "hr-recruitment-feedback", label: "Interview Feedback", path: "/hrms/recruitment/feedback", icon: RiChatQuoteFill, visible: isHr },
     ]
   },
   {

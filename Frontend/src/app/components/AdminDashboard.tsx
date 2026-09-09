@@ -838,7 +838,7 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="bg-muted">
+    <div className="bg-card">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-page-title text-foreground mb-6">{showTabNavigation ? "Admin Dashboard" : "Master Emp Data"}</h1>
         {showTabNavigation && (

@@ -61,15 +61,20 @@ const roundBadge = (status: string) => {
 const dt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 
+type TrackerView = "roles" | "forms" | "applications" | "feedback";
+const TRACKER_TABS: { id: TrackerView; label: string }[] = [
+  { id: "roles", label: "Roles" },
+  { id: "forms", label: "Forms log" },
+  { id: "applications", label: "Applications" },
+  { id: "feedback", label: "Feedback" },
+];
+
 export default function RecruitmentTracker() {
   const { pathname } = useLocation();
-  const initialView: "pipeline" | "forms" =
-    pathname.endsWith("/applications") || pathname.endsWith("/feedback") ? "forms" : "pipeline";
-  const initialFormType = pathname.endsWith("/applications")
-    ? "interview_application"
-    : pathname.endsWith("/feedback")
-    ? "interview_feedback"
-    : "All";
+  const initialView: TrackerView =
+    pathname.endsWith("/applications") ? "applications"
+    : pathname.endsWith("/feedback") ? "feedback"
+    : "roles";
   const [params, setParams] = useSearchParams();
   const selectedRoleId = params.get("role");
   const setSelectedRoleId = (id: string | null) => {
@@ -90,7 +95,7 @@ export default function RecruitmentTracker() {
   const [stageFilter, setStageFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [view, setView] = useState<"pipeline" | "forms">(initialView);
+  const [view, setView] = useState<TrackerView>(initialView);
 
   const [addOpen, setAddOpen] = useState(false);
   const [newRoleOpen, setNewRoleOpen] = useState(false);
@@ -154,11 +159,7 @@ export default function RecruitmentTracker() {
   );
 
   return (
-    <PageContainer title={
-      initialFormType === "interview_application" ? "Interview Applications"
-      : initialFormType === "interview_feedback" ? "Interview Feedback"
-      : "Interview Tracker"
-    }>
+    <PageContainer title="Interview Tracker">
       <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -171,12 +172,12 @@ export default function RecruitmentTracker() {
             <Button variant="ghost" size="sm" onClick={() => fetchAll(true)} disabled={loading || refreshing}>
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </Button>
-            {view === "pipeline" && !selectedRoleId && (
+            {view === "roles" && !selectedRoleId && (
               <Button size="sm" onClick={() => setNewRoleOpen(true)}>
                 <Plus className="w-3.5 h-3.5" /> New role
               </Button>
             )}
-            {view === "pipeline" && selectedRoleId && (
+            {view === "roles" && selectedRoleId && (
               <Button size="sm" onClick={() => setAddOpen(true)}>
                 <Plus className="w-3.5 h-3.5" /> Add candidate
               </Button>
@@ -184,22 +185,7 @@ export default function RecruitmentTracker() {
           </div>
         </div>
 
-        <div className="flex w-fit rounded-field border border-border bg-muted/40 p-0.5 text-caption">
-          {(["pipeline", "forms"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setView(v)}
-              className={`px-3 py-1 rounded-[calc(var(--radius-field)-2px)] transition-colors ${
-                view === v ? "bg-card text-foreground shadow-flat font-medium" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {v === "pipeline" ? "Roles" : "Forms log"}
-            </button>
-          ))}
-        </div>
-
-        {view === "pipeline" && selectedRole && (
+        {view === "roles" && selectedRole && (
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={() => setSelectedRoleId(null)} className="inline-flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground">
               <ArrowLeft className="w-3.5 h-3.5" /> All roles
@@ -215,7 +201,7 @@ export default function RecruitmentTracker() {
           </div>
         )}
 
-        {view === "pipeline" && selectedRoleId && (
+        {view === "roles" && selectedRoleId && (
         <div className="flex flex-wrap items-center gap-2">
           <Select value={stageFilter} onValueChange={setStageFilter}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -237,7 +223,27 @@ export default function RecruitmentTracker() {
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
         )}
 
-        {view === "forms" ? <FormsLog initialType={initialFormType} />
+        {/* View tabs - sit directly above the roles list / logs. */}
+        {!(view === "roles" && selectedRoleId) && (
+          <div className="flex w-fit rounded-field border border-border bg-muted/40 p-0.5 text-caption">
+            {TRACKER_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => { setView(t.id); setSelectedRoleId(null); }}
+                className={`px-3 py-1 rounded-[calc(var(--radius-field)-2px)] transition-colors ${
+                  view === t.id ? "bg-card text-foreground shadow-flat font-medium" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {view === "forms" ? <FormsLog initialType="All" />
+        : view === "applications" ? <FormsLog initialType="interview_application" lockType />
+        : view === "feedback" ? <FormsLog initialType="interview_feedback" lockType />
         : !selectedRoleId ? (
           <RolesTable roles={roles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
         ) : (
@@ -311,7 +317,7 @@ export default function RecruitmentTracker() {
         </div>
         )}
 
-        {view === "pipeline" && selected && (
+        {view === "roles" && selected && (
           <CandidateDetail
             key={selected.id}
             candidate={selected}
@@ -472,7 +478,7 @@ function NewRoleDialog({
 
 /* ── forms log ────────────────────────────────────────────────────────────── */
 
-function FormsLog({ initialType = "All" }: { initialType?: string }) {
+function FormsLog({ initialType = "All", lockType = false }: { initialType?: string; lockType?: boolean }) {
   const [rows, setRows] = useState<FormSubmissionLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState(initialType);
@@ -494,16 +500,18 @@ function FormsLog({ initialType = "All" }: { initialType?: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All forms</SelectItem>
-            <SelectItem value="interview_application">Application forms</SelectItem>
-            <SelectItem value="interview_feedback">Feedback forms</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      {!lockType && (
+        <div className="flex items-center gap-2">
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All forms</SelectItem>
+              <SelectItem value="interview_application">Application forms</SelectItem>
+              <SelectItem value="interview_feedback">Feedback forms</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
       <div className="bg-card border border-border rounded-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-caption">
