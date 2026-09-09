@@ -25,6 +25,7 @@ import {
   OrgLeaveApplicationRow,
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
+import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import HolidayCalendarWidget from "./HolidayCalendarWidget";
 import ReminderButton from "../reminders/ReminderButton";
 
@@ -63,7 +64,8 @@ const fmt = (d: string) => new Date(d).toLocaleDateString();
 export default function LeaveHrms() {
   const empno = getMyEmpno();
   const user = getCurrentUser();
-  const hrOrAdmin = isHr(user);
+  const inMyHrPortal = useMyHrPortal();
+  const hrOrAdmin = isHr(user) && !inMyHrPortal;
 
   const [gender, setGender] = useState<string | null>(null);
 

@@ -280,7 +280,7 @@ export default function MyWork() {
 
         <CardShell title="Pending critical work">
           <div className="space-y-3">
-            <Link to="/hrms/leave" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
+            <Link to="/hrms/my-leave" className="flex items-center gap-3 p-3 rounded-card border border-border hover:border-primary/40 transition-colors">
               <CalendarClock className="w-4 h-4 text-warn shrink-0" />
               <div className="min-w-0">
                 <div className="text-label text-foreground">My pending leave</div>

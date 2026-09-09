@@ -23,6 +23,7 @@ import {
 import { renderCompanyDoc, exportPagesToPdf, uploadCompanyDoc, downloadBlob } from "../../lib/docTemplates";
 import type { ReimbursementSheetData } from "../../lib/docTemplates/reimbursementExpenseSheet";
 import { getCurrentUser, isHr, isAdmin } from "../../utils/auth";
+import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 const BILL_TO_LABELS: Record<ReimbursementBillTo, string> = { PROJECT: "Project", OFFICE: "Office", MISC: "Miscellaneous" };
 
@@ -90,7 +91,8 @@ function PdfGenerator({ reimbursement, onDone }: { reimbursement: Reimbursement;
 export default function ReimbursementHrms() {
   const user = getCurrentUser();
   const empno = user?.employee_id ?? null;
-  const hrOrAdmin = isHr(user) || isAdmin(user);
+  const inMyHrPortal = useMyHrPortal();
+  const hrOrAdmin = (isHr(user) || isAdmin(user)) && !inMyHrPortal;
   const canBrowseAll = hrOrAdmin || isFinanceUser(user);
 
   const [approvers, setApprovers] = useState<SeniorManagementApprover[]>([]);

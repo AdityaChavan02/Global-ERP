@@ -203,15 +203,19 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
 // organisation-level tools above, even though a couple of pages reuse the
 // same URL and show a "My X" tab alongside the org-wide one.
 export const MY_HR_ITEMS: NavItem[] = [
+  // Every path is under /hrms/my-* so the "My HR" rail space owns it and the
+  // employee stays in this portal - the components render their own
+  // employee-side view (see the dual HR components' `hrOrAdmin` check, which
+  // also excludes /hrms/my-*).
   { id: "my-dashboard", label: "My Dashboard", path: "/hrms/my-dashboard", icon: RiDashboard3Fill, visible: always },
   { id: "my-salary-payslips", label: "Salary and Payslips", path: "/hrms/salary-payslips", icon: RiMoneyDollarBoxFill, visible: always },
-  { id: "my-leave", label: "My Leave", path: "/hrms/leave", icon: RiCalendar2Fill, visible: always },
-  { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefundFill, visible: always },
-  { id: "my-attendance", label: "Punch In/Out", path: "/hrms/attendance", icon: RiTimeFill, visible: always },
-  { id: "my-documents", label: "My Documents", path: "/hrms/documents", icon: RiFolderUserFill, visible: always },
-  { id: "my-it-assets", label: "My IT Assets", path: "/hrms/it-assets", icon: RiComputerFill, visible: always },
-  { id: "my-grievance", label: "Raise an Issue", path: "/hrms/grievance", icon: RiFeedbackFill, visible: always },
-  { id: "company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: RiBook2Fill, visible: always },
+  { id: "my-leave", label: "My Leave", path: "/hrms/my-leave", icon: RiCalendar2Fill, visible: always },
+  { id: "my-reimbursement", label: "Reimbursements", path: "/hrms/my-reimbursement", icon: RiRefundFill, visible: always },
+  { id: "my-attendance", label: "Punch In/Out", path: "/hrms/my-attendance", icon: RiTimeFill, visible: always },
+  { id: "my-documents", label: "My Documents", path: "/hrms/my-documents", icon: RiFolderUserFill, visible: always },
+  { id: "my-it-assets", label: "My IT Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
+  { id: "my-grievance", label: "Raise an Issue", path: "/hrms/my-grievance", icon: RiFeedbackFill, visible: always },
+  { id: "company-policies", label: "Company Policies", path: "/hrms/my-company-policies", icon: RiBook2Fill, visible: always },
 ];
 
 export function visibleItems(items: NavItem[], user: CurrentUser | null): NavItem[] {

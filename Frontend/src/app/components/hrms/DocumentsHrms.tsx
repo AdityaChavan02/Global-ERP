@@ -21,6 +21,7 @@ import {
   HrmsEmployee,
 } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
+import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 const DOCUMENT_TYPE_OPTIONS: EmployeeDocumentType[] = [
   "ID_PROOF", "ADDRESS_PROOF", "EDUCATIONAL_CERTIFICATE", "EXPERIENCE_LETTER",
@@ -457,7 +458,8 @@ function DocumentCenterSection() {
 export default function DocumentsHrms() {
   const user = getCurrentUser();
   const empno = user?.employee_id ?? null;
-  const hrOrAdmin = isHr(user);
+  const inMyHrPortal = useMyHrPortal();
+  const hrOrAdmin = isHr(user) && !inMyHrPortal;
 
   if (!empno) {
     return (

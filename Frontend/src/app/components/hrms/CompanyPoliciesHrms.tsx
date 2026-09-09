@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { ShieldCheck, FileText, CheckCircle2 } from "lucide-react";
 import { hrmsApi, PolicyDocument, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
+import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 function fmt(iso: string): string {
   return new Date(iso).toLocaleString();
@@ -22,7 +23,8 @@ function fmtDate(iso: string | null): string {
 
 export default function CompanyPoliciesHrms() {
   const user = getCurrentUser();
-  const hrOrAdmin = isHr(user);
+  const inMyHrPortal = useMyHrPortal();
+  const hrOrAdmin = isHr(user) && !inMyHrPortal;
 
   const [docs, setDocs] = useState<PolicyDocumentWithStatus[]>([]);
   const [loading, setLoading] = useState(true);

@@ -29,6 +29,7 @@ import {
   ASSET_HEALTH_STATUS_LABELS,
 } from "../../services/assetApi";
 import { getCurrentUser, isHr, isAdmin } from "../../utils/auth";
+import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import { useEmployeePrefill } from "../../hooks/useEmployeePrefill";
 
 type StatusVariant = "secondary" | "warning" | "success" | "critical";
@@ -486,7 +487,8 @@ function AssetRegisterSection() {
 
 export default function ITAssetsHrms() {
   const user = getCurrentUser();
-  const hrOrAdmin = isHr(user) || isAdmin(user);
+  const inMyHrPortal = useMyHrPortal();
+  const hrOrAdmin = (isHr(user) || isAdmin(user)) && !inMyHrPortal;
 
   return (
     <PageContainer title="IT Asset Issuance">

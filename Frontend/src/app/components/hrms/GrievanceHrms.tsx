@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Search } from "lucide-react";
 import { hrmsApi, Grievance, GrievanceStatus, HrmsEmployee } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
+import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 
 function getMyEmpno(): string | null {
   try {
@@ -227,7 +228,8 @@ function GrievanceDrawer({
 
 export default function GrievanceHrms() {
   const empno = getMyEmpno();
-  const isHrUser = isHr(getCurrentUser());
+  const inMyHrPortal = useMyHrPortal();
+  const isHrUser = isHr(getCurrentUser()) && !inMyHrPortal;
 
   const [myGrievances, setMyGrievances] = useState<Grievance[]>([]);
   const [searchQuery, setSearchQuery] = useState("");

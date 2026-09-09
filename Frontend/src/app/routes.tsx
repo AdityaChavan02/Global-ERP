@@ -182,6 +182,16 @@ export const router = createBrowserRouter([
       { path: "/hrms/salary-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/my-salary", Component: SalaryAndPayslips },
       { path: "/hrms/my-dashboard", Component: MyDashboardHrms },
+      // My HR portal: employee-side views of the shared HR pages. They keep
+      // the "My HR" rail space (the /hrms/my- prefix); the components render
+      // their own employee view.
+      { path: "/hrms/my-leave", Component: LeaveHrms },
+      { path: "/hrms/my-reimbursement", Component: ReimbursementHrms },
+      { path: "/hrms/my-attendance", Component: AttendanceHrms },
+      { path: "/hrms/my-documents", Component: DocumentsHrms },
+      { path: "/hrms/my-it-assets", Component: ITAssetsHrms },
+      { path: "/hrms/my-grievance", Component: GrievanceHrms },
+      { path: "/hrms/my-company-policies", Component: CompanyPoliciesHrms },
       { path: "/hrms/exit", Component: ExitOverviewPage },
       { path: "/hrms/exit/checklist", element: <ExitProcessPage slice="checklist" /> },
       { path: "/hrms/exit/handover", element: <ExitProcessPage slice="handover" /> },
