@@ -4,99 +4,129 @@
   --font-size: 16px;
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
-  /* Light palette, tuned for legibility: a soft grey canvas so white cards
-     and inputs separate cleanly, borders that are actually visible, and a
-     secondary text colour that clears WCAG AA on every surface. */
-  --background: #eef0f3;
-  --foreground: #0f1521;
-  --card: #ffffff;
-  --card-foreground: #0f1521;
-  --popover: #ffffff;
-  --popover-foreground: #0f1521;
-  --primary: #010073;
-  --primary-foreground: #ffffff;
-  --secondary: #e9ebef;
-  --secondary-foreground: #0f1521;
-  --muted: #eceef1;
-  --muted-foreground: #3e4456;
-  --accent: #eceef1;
-  --accent-foreground: #0f1521;
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
+  /* Light palette in OKLCH. Perceptually even, so tints and gradients built
+     off these interpolate cleanly instead of going muddy through sRGB.
+     Neutrals carry a faint cool cast (hue ~264, chroma <0.008) toward the
+     navy, so the greys read as part of the system rather than default.
+     White surfaces stay pure white for maximum pop off the canvas. */
+  --background: oklch(0.945 0.006 264);
+  --foreground: oklch(0.205 0.024 264);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.205 0.024 264);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.205 0.024 264);
+  /* Brand navy, lifted one step - richer and more chromatic than the old
+     near-black #010073, still unmistakably the same navy. */
+  --primary: oklch(0.32 0.155 266);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.928 0.006 264);
+  --secondary-foreground: oklch(0.205 0.024 264);
+  --muted: oklch(0.937 0.005 264);
+  --muted-foreground: oklch(0.375 0.022 264);
+  --accent: oklch(0.937 0.005 264);
+  --accent-foreground: oklch(0.205 0.024 264);
+  --destructive: oklch(0.577 0.221 27);
+  --destructive-foreground: oklch(1 0 0);
   /* softer hairlines - was #ccd2dc, which read as a heavy grey rule */
-  --border: #e6e8ec;
-  --input: #dfe2e7;
-  --input-background: #ffffff;
+  --border: oklch(0.916 0.006 264);
+  --input: oklch(0.895 0.007 264);
+  --input-background: oklch(1 0 0);
   /* Keyboard focus must stay visible. A clear blue in the same family as
      the navy primary - never a purple/indigo, which read as a stray
      coloured border rather than "focused". */
-  --ring: #3f74c4;
+  --ring: oklch(0.575 0.13 258);
   --radius: 0.75rem;
+
+  /* Primary ramp - OKLCH-even steps off the brand navy. Use these for tints,
+     hovers and active fills instead of guessed /10 opacities. 600 = --primary. */
+  --primary-50:  oklch(0.97 0.02 266);
+  --primary-100: oklch(0.93 0.045 266);
+  --primary-200: oklch(0.86 0.08 266);
+  --primary-300: oklch(0.75 0.125 266);
+  --primary-400: oklch(0.56 0.165 266);
+  --primary-500: oklch(0.40 0.165 266);
+  --primary-600: oklch(0.32 0.155 266);
+  --primary-700: oklch(0.27 0.13 266);
+  --primary-800: oklch(0.22 0.10 266);
+  --primary-900: oklch(0.17 0.07 266);
+
   /* Sidebars share the app's surface tokens so every left rail - HR, PMG,
      Finance, Design, the AI chat aside - reads as one product. Kept a hair
      lighter than the card so the nav panel recedes behind the content. */
-  --sidebar: #fdfdfc;
-  --sidebar-foreground: #0f1521;
-  --sidebar-primary: #010073;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #efece5;
-  --sidebar-accent-foreground: #0f1521;
-  --sidebar-border: #e7e4dd;
-  --sidebar-ring: #5a84c0;
+  --sidebar: oklch(0.988 0.003 264);
+  --sidebar-foreground: oklch(0.205 0.024 264);
+  --sidebar-primary: oklch(0.32 0.155 266);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.937 0.005 264);
+  --sidebar-accent-foreground: oklch(0.205 0.024 264);
+  --sidebar-border: oklch(0.912 0.006 264);
+  --sidebar-ring: oklch(0.62 0.11 256);
   /* The far-left icon rail. Always dark, in both themes - it is the app's
      "chrome" edge, like the ClickUp / Linear rail, and reads as one fixed
      anchor no matter the page theme. */
-  --rail: #14151a;
-  --rail-foreground: #b7b9c4;
-  --rail-muted: #7a7d8c;
-  --rail-active: #24262f;
-  --rail-active-foreground: #ffffff;
-  --rail-border: #26272f;
-  --rail-accent: #4670b8;
+  --rail: oklch(0.205 0.01 264);
+  --rail-foreground: oklch(0.77 0.012 264);
+  --rail-muted: oklch(0.56 0.018 264);
+  --rail-active: oklch(0.28 0.014 264);
+  --rail-active-foreground: oklch(1 0 0);
+  --rail-border: oklch(0.29 0.012 264);
+  --rail-accent: oklch(0.545 0.11 258);
   /* Table column-header row - a soft tint, not a hard grey band */
-  --table-header: #f4f5f7;
+  --table-header: oklch(0.963 0.004 264);
 }
 
 .dark {
-  --background: #161619;
-  --foreground: #ececec;
-  --card: #1e1f25;
-  --card-foreground: #ececec;
-  --popover: #1e1f25;
-  --popover-foreground: #ececec;
-  --primary: #5b81b3;
-  --primary-foreground: #ffffff;
-  --secondary: #22232a;
-  --secondary-foreground: #ececec;
-  --muted: #2a2b33;
-  --muted-foreground: #aeb4c1;
-  --accent: #1e3a8a;
-  --accent-foreground: #eff6ff;
-  --destructive: #7f1d1d;
-  --destructive-foreground: #ececec;
-  --border: #2e3040;
-  --input: #333540;
-  --input-background: #22232a;
-  --ring: #6f97cf;
+  --background: oklch(0.19 0.008 264);
+  --foreground: oklch(0.93 0.004 264);
+  --card: oklch(0.235 0.012 264);
+  --card-foreground: oklch(0.93 0.004 264);
+  --popover: oklch(0.235 0.012 264);
+  --popover-foreground: oklch(0.93 0.004 264);
+  --primary: oklch(0.64 0.10 258);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.255 0.013 264);
+  --secondary-foreground: oklch(0.93 0.004 264);
+  --muted: oklch(0.285 0.015 264);
+  --muted-foreground: oklch(0.745 0.017 264);
+  --accent: oklch(0.38 0.13 264);
+  --accent-foreground: oklch(0.97 0.013 255);
+  --destructive: oklch(0.39 0.13 27);
+  --destructive-foreground: oklch(0.93 0.004 264);
+  --border: oklch(0.33 0.018 264);
+  --input: oklch(0.35 0.017 264);
+  --input-background: oklch(0.255 0.013 264);
+  --ring: oklch(0.69 0.11 258);
   --ring-glow: 0 0 8px rgba(111, 151, 207, 0.18);
-  --sidebar: #232430;
-  --sidebar-foreground: #ececec;
-  --sidebar-primary: #5b81b3;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #262731;
-  --sidebar-accent-foreground: #ececec;
-  --sidebar-border: #2e3040;
-  --sidebar-ring: #6f97cf;
+
+  --primary-50:  oklch(0.30 0.05 262);
+  --primary-100: oklch(0.34 0.07 262);
+  --primary-200: oklch(0.40 0.09 260);
+  --primary-300: oklch(0.48 0.10 259);
+  --primary-400: oklch(0.56 0.10 258);
+  --primary-500: oklch(0.64 0.10 258);
+  --primary-600: oklch(0.71 0.10 257);
+  --primary-700: oklch(0.79 0.09 256);
+  --primary-800: oklch(0.87 0.06 256);
+  --primary-900: oklch(0.94 0.03 256);
+
+  --sidebar: oklch(0.26 0.016 264);
+  --sidebar-foreground: oklch(0.93 0.004 264);
+  --sidebar-primary: oklch(0.64 0.10 258);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.275 0.015 264);
+  --sidebar-accent-foreground: oklch(0.93 0.004 264);
+  --sidebar-border: oklch(0.33 0.018 264);
+  --sidebar-ring: oklch(0.69 0.11 258);
   /* Rail: nudged a touch lighter than the light-theme value so it separates
      from a dark page ground, but still clearly the darkest surface. */
-  --rail: #101116;
-  --rail-foreground: #b7b9c4;
-  --rail-muted: #74778a;
-  --rail-active: #262832;
-  --rail-active-foreground: #ffffff;
-  --rail-border: #24252f;
-  --rail-accent: #4670b8;
-  --table-header: #24252d;
+  --rail: oklch(0.17 0.008 264);
+  --rail-foreground: oklch(0.77 0.012 264);
+  --rail-muted: oklch(0.55 0.018 264);
+  --rail-active: oklch(0.28 0.016 264);
+  --rail-active-foreground: oklch(1 0 0);
+  --rail-border: oklch(0.28 0.012 264);
+  --rail-accent: oklch(0.545 0.11 258);
+  --table-header: oklch(0.27 0.013 264);
 }
 
 /* Custom enhancements */
@@ -120,6 +150,16 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-50: var(--primary-50);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-300: var(--primary-300);
+  --color-primary-400: var(--primary-400);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-primary-800: var(--primary-800);
+  --color-primary-900: var(--primary-900);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -224,7 +264,7 @@
      .dark ambient gradient. */
   html:not(.dark) body {
     background-image: radial-gradient(ellipse 150% 90% at 50% -10%,
-      #f4f6f9 0%, #eef0f3 48%, #e8eaf0 100%);
+      oklch(0.965 0.005 264) 0%, oklch(0.945 0.006 264) 48%, oklch(0.925 0.008 264) 100%);
     background-attachment: fixed;
   }
 
@@ -273,7 +313,7 @@
 
   .dark {
     background-color: var(--background) !important;
-    background-image: radial-gradient(ellipse at top center, #1c1d2a 0%, #111118 60%, #0d0d12 100%) !important;
+    background-image: radial-gradient(ellipse at top center, oklch(0.235 0.014 264) 0%, oklch(0.175 0.009 264) 60%, oklch(0.15 0.008 264) 100%) !important;
     background-attachment: fixed;
     color: var(--foreground) !important;
   }
