@@ -345,6 +345,15 @@ html:not(.dark) [data-shell-navbar]::after {
     .surface-glass { background-color: var(--popover); }
   }
 
+  /* Opaque overlay surface - same token as the glass, no transparency and no
+     blur. For popovers where content behind must not bleed through: the
+     shared date / time picker, colour pickers, anything with a dense grid. */
+  .surface-solid {
+    background-color: var(--popover);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   .text-display {
     font-size: var(--fs-display);
     font-weight: var(--fw-bold);

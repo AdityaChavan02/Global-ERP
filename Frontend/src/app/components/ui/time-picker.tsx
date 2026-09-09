@@ -129,7 +129,7 @@ export function TimePicker({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[176px] p-0" align="start">
+      <PopoverContent className="surface-solid w-[176px] p-0" align="start">
         <div className="border-b border-border p-2">
           <input
             autoFocus

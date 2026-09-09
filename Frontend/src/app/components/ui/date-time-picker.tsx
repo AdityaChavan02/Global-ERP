@@ -1,71 +1,55 @@
 "use client";
 
-import * as React from "react";
-
-import { cn } from "./utils";
 import { DatePicker } from "./date-picker";
-import { TimePicker } from "./time-picker";
-import { splitDateTime, joinDateTime } from "../../utils/timeFormat";
 
 export interface DateTimePickerProps {
   /** ISO local datetime "YYYY-MM-DDTHH:mm" (time optional). */
   value?: string | null;
   onChange: (value: string | undefined) => void;
-  /** Minutes between time options. Default 30. */
+  /** Minutes between time options. Default 15. */
   step?: number;
   hour24?: boolean;
   disabled?: boolean;
   clearable?: boolean;
   size?: "sm" | "default";
   className?: string;
-  datePlaceholder?: string;
-  timePlaceholder?: string;
-  /** Default time applied when a date is picked with no time yet. "HH:mm". */
-  defaultTime?: string;
+  placeholder?: string;
+  id?: string;
+  "aria-label"?: string;
 }
 
 /**
- * Date + time as one value. Renders a <DatePicker> and a <TimePicker> side by
- * side, bound to a single ISO local-datetime string. Clearing the date clears
- * the whole value; clearing the time keeps the date.
+ * Date + time in one popover. Thin wrapper over <DatePicker withTime> so the
+ * whole product shares a single picker implementation; kept as a named
+ * component for call sites that read better as "date and time".
  */
 export function DateTimePicker({
   value,
   onChange,
-  step = 30,
+  step = 15,
   hour24 = false,
   disabled,
   clearable = true,
   size = "default",
   className,
-  datePlaceholder = "Pick a date",
-  timePlaceholder = "Add time",
-  defaultTime,
+  placeholder = "Pick date & time",
+  id,
+  "aria-label": ariaLabel,
 }: DateTimePickerProps) {
-  const { date, time } = splitDateTime(value);
-
   return (
-    <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <DatePicker
-        value={date ?? null}
-        onChange={(d) => onChange(d ? joinDateTime(d, time ?? defaultTime) : undefined)}
-        disabled={disabled}
-        clearable={clearable}
-        size={size}
-        placeholder={datePlaceholder}
-        className="min-w-[9rem] flex-1"
-      />
-      <TimePicker
-        value={time ?? null}
-        onChange={(t) => onChange(joinDateTime(date, t))}
-        step={step}
-        hour24={hour24}
-        disabled={disabled || !date}
-        clearable={clearable}
-        size={size}
-        placeholder={timePlaceholder}
-        className="min-w-[7.5rem]"
-      />
-    </div>
+    <DatePicker
+      withTime
+      timeStep={step}
+      hour24={hour24}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      clearable={clearable}
+      size={size}
+      className={className}
+      placeholder={placeholder}
+      id={id}
+      aria-label={ariaLabel}
+    />
   );
 }

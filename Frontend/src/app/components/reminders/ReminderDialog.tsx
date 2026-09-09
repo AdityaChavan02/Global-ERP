@@ -5,7 +5,6 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { DatePicker } from "../ui/date-picker";
-import { TimePicker } from "../ui/time-picker";
 import { notify } from "../ui/notify";
 import { remindersApi, Reminder, ReminderFrequency } from "../../services/remindersApi";
 
@@ -42,19 +41,21 @@ export default function ReminderDialog({
 }) {
   const [title, setTitle] = useState(() => existing?.title ?? defaultTitle ?? "");
   const [note, setNote] = useState(() => existing?.note ?? "");
-  const seed = existing ? new Date(existing.dueAt) : defaultDue();
-  const [date, setDate] = useState<string>(() => seed.toISOString().slice(0, 10));
-  const [time, setTime] = useState<string>(() => seed.toTimeString().slice(0, 5));
+  const [dueAt, setDueAt] = useState<string>(() => {
+    const s = existing ? new Date(existing.dueAt) : defaultDue();
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${s.getFullYear()}-${p(s.getMonth() + 1)}-${p(s.getDate())}T${p(s.getHours())}:${p(s.getMinutes())}`;
+  });
   const [frequency, setFrequency] = useState<ReminderFrequency>(() => existing?.frequency ?? "ONCE");
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
     if (!title.trim()) { notify.error("Give the reminder a title."); return; }
-    const dueAt = new Date(`${date}T${time || "09:00"}`);
-    if (Number.isNaN(dueAt.getTime())) { notify.error("Pick a valid date and time."); return; }
+    const due = new Date(dueAt.includes("T") ? dueAt : `${dueAt}T09:00`);
+    if (Number.isNaN(due.getTime())) { notify.error("Pick a valid date and time."); return; }
     setBusy(true);
     try {
-      const body = { title: title.trim(), note: note.trim() || null, dueAt: dueAt.toISOString(), frequency,
+      const body = { title: title.trim(), note: note.trim() || null, dueAt: due.toISOString(), frequency,
         entityType: entityType ?? existing?.entityType ?? null, entityId: entityId ?? existing?.entityId ?? null };
       const res = existing
         ? await remindersApi.update(existing.id, body)
@@ -94,15 +95,9 @@ export default function ReminderDialog({
               className="w-full rounded-field border border-border bg-input px-3 py-2 text-caption"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label className="text-caption">Date</Label>
-              <DatePicker value={date || null} onChange={(v) => setDate(v ?? "")} size="sm" className="w-full" />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-caption">Time</Label>
-              <TimePicker value={time || null} onChange={(v) => setTime(v ?? "")} step={15} size="sm" className="w-full" />
-            </div>
+          <div className="space-y-1">
+            <Label className="text-caption">When</Label>
+            <DatePicker withTime value={dueAt || null} onChange={(v) => setDueAt(v ?? "")} size="sm" className="w-full" />
           </div>
           <div className="space-y-1">
             <Label className="text-caption">Repeat</Label>

@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { CalendarIcon, X } from "lucide-react";
+import { CalendarIcon, Clock, X } from "lucide-react";
 
 import { cn } from "./utils";
 import { Button } from "./button";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { MonthCalendar } from "./calendar";
 import { isoToDate, dateToIso, formatDisplayDate } from "../../utils/dateFormat";
+import { parseTime, formatTime, timeOptions, splitDateTime, joinDateTime } from "../../utils/timeFormat";
 
 function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -34,8 +35,98 @@ function quickOptions(): { label: string; date: Date }[] {
   ];
 }
 
+/** The inline time list shared by the date picker footer and <TimePicker>. */
+function TimeSection({
+  value,
+  onChange,
+  step = 15,
+  hour24 = false,
+}: {
+  value?: string;
+  onChange: (t: string | undefined) => void;
+  step?: number;
+  hour24?: boolean;
+}) {
+  const [draft, setDraft] = React.useState("");
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const current = parseTime(value);
+
+  const options = React.useMemo(() => {
+    const all = timeOptions(step);
+    const q = draft.trim().toLowerCase();
+    if (!q) return all;
+    const parsed = parseTime(q);
+    return all.filter(
+      (t) => t.startsWith(q) || formatTime(t, hour24).toLowerCase().includes(q) || t === parsed,
+    );
+  }, [step, draft, hour24]);
+
+  React.useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const el = listRef.current?.querySelector<HTMLElement>('[data-active="true"]')
+        ?? listRef.current?.querySelector<HTMLElement>("[data-time]");
+      el?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  return (
+    <div className="w-full border-t border-border p-2">
+      <div className="mb-1.5 flex items-center gap-2">
+        <Clock className="size-3.5 shrink-0 text-muted-foreground" />
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              const t = parseTime(draft);
+              if (t) { onChange(t); setDraft(""); }
+            }
+          }}
+          placeholder={current ? formatTime(current, hour24) : "Add a time"}
+          className="h-7 min-w-0 flex-1 rounded-field border border-input bg-input-background px-2 text-caption outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+        {current && (
+          <button
+            type="button"
+            aria-label="Clear time"
+            onClick={() => { onChange(undefined); setDraft(""); }}
+            className="rounded-field p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
+      <div ref={listRef} className="max-h-[132px] overflow-y-auto">
+        {options.length === 0 && (
+          <div className="px-2 py-4 text-center text-caption text-muted-foreground">No match</div>
+        )}
+        {options.map((t) => {
+          const active = t === current;
+          return (
+            <button
+              key={t}
+              type="button"
+              data-time={t}
+              data-active={active}
+              onClick={() => { onChange(t); setDraft(""); }}
+              className={cn(
+                "block w-full rounded-field px-2 py-1 text-left text-caption transition-fast",
+                active ? "bg-primary font-semibold text-primary-foreground" : "text-foreground hover:bg-muted",
+              )}
+            >
+              {formatTime(t, hour24)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export interface DatePickerProps {
-  /** ISO "YYYY-MM-DD" */
+  /** ISO "YYYY-MM-DD", or "YYYY-MM-DDTHH:mm" when `withTime`. */
   value?: string | null;
   onChange: (iso: string | undefined) => void;
   placeholder?: string;
@@ -47,14 +138,21 @@ export interface DatePickerProps {
   "aria-label"?: string;
   /** Show the quick-pick shortcut column. Default true. */
   quickPicks?: boolean;
+  /** Add a time section; `value`/`onChange` then carry "YYYY-MM-DDTHH:mm". */
+  withTime?: boolean;
+  /** Minutes between time options. Default 15. */
+  timeStep?: number;
+  hour24?: boolean;
   minDate?: Date;
   maxDate?: Date;
 }
 
 /**
- * Calendar + Popover date picker. Controlled on an ISO date string; `onChange`
- * gets the ISO string (or undefined when cleared). Use instead of
- * <input type="date">. No external calendar dependency.
+ * The product's one date (and optionally time) picker. Calendar + ClickUp
+ * style shortcuts in a solid popover; add `withTime` for an inline time
+ * section. Controlled on an ISO string; `onChange` gets the string or
+ * undefined when cleared. Use instead of <input type="date"> /
+ * <input type="datetime-local">.
  */
 export function DatePicker({
   value,
@@ -67,17 +165,35 @@ export function DatePicker({
   id,
   "aria-label": ariaLabel,
   quickPicks = true,
+  withTime = false,
+  timeStep = 15,
+  hour24 = false,
   minDate,
   maxDate,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
-  const selected = isoToDate(value);
-  const label = formatDisplayDate(value);
+  const { date: datePart, time: timePart } = withTime
+    ? splitDateTime(value)
+    : { date: value ?? undefined, time: undefined };
+  const selected = isoToDate(datePart);
+  const dateLabel = formatDisplayDate(datePart);
+  const label = withTime && timePart
+    ? `${dateLabel}, ${formatTime(timePart, hour24)}`
+    : dateLabel;
   const quick = React.useMemo(() => (open ? quickOptions() : []), [open]);
 
-  const pick = (d: Date) => {
-    onChange(dateToIso(d));
-    setOpen(false);
+  const emit = (nextDateIso: string | undefined, nextTime: string | undefined) => {
+    if (!nextDateIso) return onChange(undefined);
+    onChange(withTime ? joinDateTime(nextDateIso, nextTime) : nextDateIso);
+  };
+
+  const pickDate = (d: Date) => {
+    emit(dateToIso(d), timePart);
+    if (!withTime) setOpen(false);
+  };
+  const pickTime = (t: string | undefined) => {
+    // Choosing a time before a date defaults the date to today.
+    emit(datePart ?? dateToIso(new Date()), t);
   };
 
   return (
@@ -110,27 +226,32 @@ export function DatePicker({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="flex w-auto p-0" align="start">
-        {quickPicks && (
-          <div className="flex w-[132px] shrink-0 flex-col gap-0.5 border-r border-border p-2">
-            {quick.map((q) => (
-              <button
-                key={q.label}
-                type="button"
-                onClick={() => pick(q.date)}
-                className="rounded-field px-2 py-1.5 text-left text-caption text-foreground transition-fast hover:bg-muted"
-              >
-                {q.label}
-              </button>
-            ))}
-          </div>
+      <PopoverContent className="surface-solid w-auto p-0" align="start">
+        <div className="flex">
+          {quickPicks && (
+            <div className="flex w-[132px] shrink-0 flex-col divide-y divide-border border-r border-border">
+              {quick.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  onClick={() => pickDate(q.date)}
+                  className="px-3 py-2 text-left text-caption text-foreground transition-fast hover:bg-muted"
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <MonthCalendar
+            selected={selected}
+            onSelect={pickDate}
+            minDate={minDate}
+            maxDate={maxDate}
+          />
+        </div>
+        {withTime && (
+          <TimeSection value={timePart} onChange={pickTime} step={timeStep} hour24={hour24} />
         )}
-        <MonthCalendar
-          selected={selected}
-          onSelect={pick}
-          minDate={minDate}
-          maxDate={maxDate}
-        />
       </PopoverContent>
     </Popover>
   );
