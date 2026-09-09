@@ -10,6 +10,7 @@ import { RowActions } from "./ui/row-actions";
 import { EmployeeDocumentPreviewDrawer, PreviewDoc } from "./hrms/EmployeeDocumentPreviewDrawer";
 import { EmployeeDocumentDownloadDrawer } from "./hrms/EmployeeDocumentDownloadDrawer";
 import { EmployeeEditDrawer } from "./hrms/EmployeeEditDrawer";
+import { EmployeePayslipsDrawer } from "./hrms/EmployeePayslipsDrawer";
 import { hrmsApi, DOCUMENT_TYPE_LABELS } from "../services/hrmsApi";
 import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
@@ -735,6 +736,7 @@ export default function AdminDashboard({
   const [docList, setDocList] = useState<PreviewDoc[]>([]);
   const [docLoading, setDocLoading] = useState(false);
   const [editEmpNo, setEditEmpNo] = useState<string | null>(null);
+  const [payslipsEmp, setPayslipsEmp] = useState<{ empNo: string; name: string } | null>(null);
 
   const LEGACY_DOC_LABELS: Record<string, string> = {
     onboardingPdfUrl: "Onboarding Form",
@@ -1096,6 +1098,7 @@ export default function AdminDashboard({
                                 { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
                                 { kind: "custom", label: "Edit", icon: Edit3, onClick: () => setEditEmpNo(record.id) },
+                                { kind: "custom", label: "Payslips", icon: FileText, onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) },
                               ]}
                             />
                           </td>
@@ -1157,6 +1160,13 @@ export default function AdminDashboard({
         employeeName={docDrawer ? (docDrawer.record.form.name || docDrawer.record.id) : ""}
         docs={docList}
         loading={docLoading}
+      />
+
+      <EmployeePayslipsDrawer
+        empNo={payslipsEmp?.empNo ?? null}
+        employeeName={payslipsEmp?.name ?? ""}
+        open={!!payslipsEmp}
+        onClose={() => setPayslipsEmp(null)}
       />
 
       <EmployeeEditDrawer
