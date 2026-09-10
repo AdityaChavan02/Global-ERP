@@ -1,7 +1,7 @@
 import { BUILTIN_THEMES, ThemePalette } from "./themes";
 
-/** shadcn / tweakcn token name -> our palette key. */
-const TOKEN_MAP: Record<string, keyof ThemePalette> = {
+/** shadcn / tweakcn token name -> our palette key (colour keys only). */
+const TOKEN_MAP: Record<string, Exclude<keyof ThemePalette, "chart">> = {
   "--background": "background",
   "--foreground": "foreground",
   "--card": "card",
@@ -41,6 +41,14 @@ function parseBlock(body: string): Partial<ThemePalette> {
     const key = TOKEN_MAP[m[1].toLowerCase()];
     if (key) out[key] = normalizeValue(m[2]);
   }
+  // --chart-1..6 -> the categorical `chart` array (contiguous from 1).
+  const chart: string[] = [];
+  for (let i = 1; i <= 6; i += 1) {
+    const cm = body.match(new RegExp(`--chart-${i}\\s*:\\s*([^;]+);`, "i"));
+    if (!cm) break;
+    chart.push(normalizeValue(cm[1]));
+  }
+  if (chart.length > 0) out.chart = chart;
   return out;
 }
 
