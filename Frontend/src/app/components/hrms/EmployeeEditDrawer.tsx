@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, Pencil, X } from "lucide-react";
+import { FileText, Loader2 } from "lucide-react";
 
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { Input } from "../ui/input";
@@ -8,16 +8,18 @@ import { Button } from "../ui/button";
 import { DatePicker } from "../ui/date-picker";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { notify } from "../ui/notify";
-import { hrmsApi, SalaryStructure } from "../../services/hrmsApi";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
+import { calculateCTCBreakdown } from "../../utils/ctcCalculator";
+import { buildPayslipHtml } from "../../utils/hrDocumentBuilders";
+import { downloadHtmlAsPdf } from "../../utils/pdfUtils";
 import { EmployeeDocumentsPanel } from "./EmployeeDocumentsPanel";
 
-const inr0 = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const rupee = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 /**
- * The full employee record in a right drawer, editable, with the salary
- * structure and an inline CTC edit. Same drawer mechanics as the Tasks
- * drawer (pushes the page left, drag-resizes from the left edge).
+ * The full employee record in a right drawer, editable. The Salary tab
+ * carries the annual-CTC input and the live monthly breakdown (this used to
+ * be a separate pop-up). Same drawer mechanics as the Tasks drawer.
  */
 export function EmployeeEditDrawer({
   empNo,
@@ -34,31 +36,26 @@ export function EmployeeEditDrawer({
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [structure, setStructure] = useState<SalaryStructure | null>(null);
-  const [ctcEditing, setCtcEditing] = useState(false);
-  const [ctcDraft, setCtcDraft] = useState("");
-  const [ctcSaving, setCtcSaving] = useState(false);
+  const [ctcInput, setCtcInput] = useState("");
 
   useEffect(() => {
     if (!open || !empNo) return;
     let cancelled = false;
-    Promise.all([
-      getEmployeeByEmpNo(empNo).then((r) => r).catch(() => null),
-      hrmsApi.getSalaryStructure(empNo).then((r) => r).catch(() => null),
-    ]).then(([emp, struct]) => {
-      if (cancelled) return;
-      if (emp) {
-        setData((emp as { data?: EmployeeData }).data ?? (emp as EmployeeData));
-        setError(null);
-      } else {
-        setError("Could not load this employee.");
-      }
-      const s = struct?.data;
-      setStructure(s && !Array.isArray(s) ? s : null);
-      setLoadedFor(empNo);
-      setCtcEditing(false);
-    });
+    getEmployeeByEmpNo(empNo)
+      .then((r) => r)
+      .catch(() => null)
+      .then((emp) => {
+        if (cancelled) return;
+        if (emp) {
+          const rec = (emp as { data?: EmployeeData }).data ?? (emp as EmployeeData);
+          setData(rec);
+          setCtcInput(String(rec.ctcPA ?? ""));
+          setError(null);
+        } else {
+          setError("Could not load this employee.");
+        }
+        setLoadedFor(empNo);
+      });
     return () => {
       cancelled = true;
     };
@@ -67,14 +64,26 @@ export function EmployeeEditDrawer({
   const loading = open && !!empNo && loadedFor !== empNo && !error;
   const set = (field: keyof EmployeeData, value: string) => setData((p) => ({ ...p, [field]: value }));
 
+  const buildPatch = (): Partial<EmployeeData> => {
+    const ctc = ctcInput.trim();
+    if (!ctc) return data;
+    const num = Number(ctc);
+    return {
+      ...data,
+      ctcPA: ctc,
+      ctcBreakdown: calculateCTCBreakdown(Number.isNaN(num) ? 0 : num) as unknown as EmployeeData["ctcBreakdown"],
+    };
+  };
+
   const handleSave = async () => {
     if (!empNo) return;
     setSaving(true);
     setError(null);
     try {
-      await updateEmployee(empNo, data);
+      const patch = buildPatch();
+      await updateEmployee(empNo, patch);
       notify.success("Employee record updated.");
-      onSaved?.(empNo, data);
+      onSaved?.(empNo, patch);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save.");
@@ -83,31 +92,49 @@ export function EmployeeEditDrawer({
     }
   };
 
-  const startCtcEdit = () => {
-    setCtcDraft(String(structure?.ctcAnnual ?? data.ctcPA ?? ""));
-    setCtcEditing(true);
+  const previewPayslip = () => {
+    const num = Number(ctcInput);
+    const breakdown = calculateCTCBreakdown(Number.isNaN(num) ? 0 : num);
+    const m = breakdown.monthlyBreakdown || {};
+    const now = new Date();
+    downloadHtmlAsPdf(
+      buildPayslipHtml({
+        employeeCode: empNo ?? "",
+        employeeName: data.name || "Employee",
+        dateOfJoining: (data.employment as { doj?: string }[] | undefined)?.[0]?.doj || "-",
+        designation: data.designation || "N/A",
+        workingDays: 26,
+        lopDays: 0,
+        bankName: data.bankName || "-",
+        bankAccount: data.accountNumber || "-",
+        uan: data.uanNo || "-",
+        pan: data.panNo || "-",
+        payMonth: now.toLocaleString("default", { month: "long", year: "numeric" }),
+        earnings: [
+          { name: "Basic Salary", amount: m.basicSalary || 0, ytd: (m.basicSalary || 0) * 12 },
+          { name: "House Rent Allowance (HRA)", amount: m.hra || 0, ytd: (m.hra || 0) * 12 },
+          { name: "Conveyance Allowance", amount: m.conveyanceAllowance || 0, ytd: (m.conveyanceAllowance || 0) * 12 },
+          { name: "Medical Allowance", amount: m.medicalAllowance || 0, ytd: (m.medicalAllowance || 0) * 12 },
+          { name: "Special / Flexi Allowance", amount: m.flexiAllowance || 0, ytd: (m.flexiAllowance || 0) * 12 },
+        ],
+        deductions: [
+          { name: "Provident Fund (EPF)", amount: m.pf || 0, ytd: (m.pf || 0) * 12 },
+          { name: "Professional Tax (PT)", amount: m.pt || 0, ytd: (m.pt || 0) * 12 },
+          { name: "ESI Contribution", amount: m.esi || 0, ytd: (m.esi || 0) * 12 },
+          { name: "TDS / Income Tax", amount: m.tds || 0, ytd: (m.tds || 0) * 12 },
+        ],
+        employerContributes: [
+          { name: "Employer PF Contribution", amount: m.pfEmployer || 0, ytd: (m.pfEmployer || 0) * 12 },
+        ],
+      }),
+      "Payslip.pdf",
+    );
   };
 
-  const saveCtc = async () => {
-    if (!empNo) return;
-    const value = Number(ctcDraft);
-    if (!Number.isFinite(value) || value <= 0) {
-      notify.error("Enter a valid annual CTC.");
-      return;
-    }
-    setCtcSaving(true);
-    try {
-      const res = await hrmsApi.reviseSalaryStructure(empNo, value, "Revised from Employee Master");
-      setStructure(res.data);
-      setData((p) => ({ ...p, ctcPA: String(value) }));
-      setCtcEditing(false);
-      notify.success("Salary structure revised.");
-    } catch (err) {
-      notify.error(err instanceof Error ? err.message : "Failed to revise CTC.");
-    } finally {
-      setCtcSaving(false);
-    }
-  };
+  const ctcNum = Number(ctcInput);
+  const bd = calculateCTCBreakdown(Number.isNaN(ctcNum) ? 0 : ctcNum);
+  const m = bd.monthlyBreakdown || {};
+  const totalDed = (m.pf || 0) + (m.pt || 0) + (m.esi || 0) + (m.tds || 0);
 
   return (
     <ResizableDrawer
@@ -177,63 +204,78 @@ export function EmployeeEditDrawer({
                   <Field label="Passport No" value={data.passportNo} onChange={(v) => set("passportNo", v)} />
                 </TabsContent>
 
-                <TabsContent value="salary" className="space-y-4">
-                  <div className="flex items-center justify-between rounded-field border border-border px-4 py-3">
-                    <div>
-                      <div className="text-overline text-muted-foreground">Annual CTC</div>
-                      {ctcEditing ? (
-                        <div className="mt-1 flex items-center gap-1.5">
-                          <Input
-                            type="number"
-                            value={ctcDraft}
-                            onChange={(e) => setCtcDraft(e.target.value)}
-                            className="h-8 w-40"
-                            autoFocus
-                          />
-                          <button type="button" onClick={saveCtc} disabled={ctcSaving} className="rounded-field p-1 text-good hover:bg-good-soft disabled:opacity-40" aria-label="Save CTC">
-                            {ctcSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                          </button>
-                          <button type="button" onClick={() => setCtcEditing(false)} className="rounded-field p-1 text-muted-foreground hover:bg-muted" aria-label="Cancel">
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="mt-0.5 flex items-center gap-2">
-                          <span className="text-body font-medium text-foreground">
-                            {structure ? inr0(structure.ctcAnnual) : data.ctcPA ? inr0(Number(data.ctcPA)) : "Not set"}
-                          </span>
-                          <button type="button" onClick={startCtcEdit} className="rounded-field p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Edit CTC">
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    {structure && (
-                      <div className="text-caption text-muted-foreground">
-                        Effective {new Date(structure.effectiveFrom).toLocaleDateString("en-GB")}
+                <TabsContent value="salary" className="space-y-5">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="flex-1 min-w-[220px]">
+                      <Label className="text-label">Annual CTC (in ₹)</Label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-body font-semibold text-muted-foreground">₹</span>
+                        <Input
+                          type="number"
+                          value={ctcInput}
+                          onChange={(e) => setCtcInput(e.target.value)}
+                          placeholder="e.g. 600000"
+                          className="pl-8 font-semibold"
+                        />
                       </div>
-                    )}
+                      <p className="mt-1 text-caption text-muted-foreground">
+                        Every monthly earning and statutory deduction is derived below. Saved with the record.
+                      </p>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={previewPayslip} disabled={!ctcInput.trim()}>
+                      <FileText className="h-3.5 w-3.5" /> Preview monthly payslip
+                    </Button>
                   </div>
 
-                  {structure ? (
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-caption">
-                      <Row label="Basic" value={structure.basicAnnual} />
-                      <Row label="HRA" value={structure.hraAnnual} />
-                      <Row label="Conveyance" value={structure.conveyanceAnnual} />
-                      <Row label="Medical" value={structure.medicalAnnual} />
-                      <Row label="Flexi / Special" value={structure.flexiAnnual} />
-                      <Row label="Gross" value={structure.grossAnnual} strong />
-                      <Row label="Professional Tax" value={structure.ptAnnual} />
-                      <Row label="Employee PF" value={structure.pfEmployeeAnnual} />
-                      <Row label="Employer PF" value={structure.pfEmployerAnnual} />
-                      <Row label="Gratuity" value={structure.gratuityAnnual} />
-                      <Row label="Net Annual" value={structure.netAnnual} strong />
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="rounded-field border border-good/20 bg-good-soft p-3 text-center">
+                      <div className="text-caption font-semibold text-good">Gross Monthly</div>
+                      <div className="mt-0.5 text-section font-semibold text-good">{rupee(m.grossSalary || 0)}</div>
                     </div>
-                  ) : (
-                    <p className="text-caption text-muted-foreground">
-                      No salary structure on file. Set the CTC above to create one.
-                    </p>
-                  )}
+                    <div className="rounded-field border border-crit/20 bg-crit-soft p-3 text-center">
+                      <div className="text-caption font-semibold text-crit">Monthly Deductions</div>
+                      <div className="mt-0.5 text-section font-semibold text-crit">{rupee(totalDed)}</div>
+                    </div>
+                    <div className="rounded-field border border-primary/20 bg-primary/5 p-3 text-center">
+                      <div className="text-caption font-semibold text-primary">Net Take-Home</div>
+                      <div className="mt-0.5 text-section font-semibold text-primary">{rupee(m.netSalary || 0)}</div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="overflow-hidden rounded-field border border-border">
+                      <div className="flex justify-between border-b bg-muted px-3 py-2 text-caption font-semibold text-foreground">
+                        <span>Monthly Earnings</span><span>Amount (₹)</span>
+                      </div>
+                      <div className="divide-y divide-border text-caption">
+                        <BreakRow label="Basic Salary (50%)" value={m.basicSalary} />
+                        <BreakRow label="House Rent Allowance (HRA)" value={m.hra} />
+                        <BreakRow label="Conveyance Allowance" value={m.conveyanceAllowance} />
+                        <BreakRow label="Medical Allowance" value={m.medicalAllowance} />
+                        <BreakRow label="Special / Flexi Allowance" value={m.flexiAllowance} />
+                        <div className="flex justify-between border-t bg-good-soft/50 px-3 py-2 font-semibold text-good">
+                          <span>Gross Monthly Salary</span><span>{rupee(m.grossSalary || 0)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="overflow-hidden rounded-field border border-border">
+                      <div className="flex justify-between border-b bg-muted px-3 py-2 text-caption font-semibold text-foreground">
+                        <span>Monthly Deductions</span><span>Amount (₹)</span>
+                      </div>
+                      <div className="divide-y divide-border text-caption">
+                        <BreakRow label="Employee PF (12%)" value={m.pf} tone="crit" />
+                        <BreakRow label="Professional Tax (PT)" value={m.pt} tone="crit" />
+                        <BreakRow label="Employee ESI" value={m.esi} tone="crit" />
+                        <BreakRow label="Income Tax / TDS" value={m.tds} tone="crit" />
+                        <div className="flex justify-between px-3 py-1.5 italic text-muted-foreground/70">
+                          <span>Employer PF Contribution</span><span>{rupee(m.pfEmployer || 0)}</span>
+                        </div>
+                        <div className="flex justify-between border-t bg-crit-soft/50 px-3 py-2 font-semibold text-crit">
+                          <span>Total Monthly Deductions</span><span>{rupee(totalDed)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="documents">
@@ -274,11 +316,11 @@ function Field({
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+function BreakRow({ label, value, tone }: { label: string; value?: number; tone?: "crit" }) {
   return (
-    <>
-      <div className={strong ? "font-medium text-foreground" : "text-muted-foreground"}>{label}</div>
-      <div className={`text-right ${strong ? "font-medium text-foreground" : "text-foreground"}`}>{inr0(value)}</div>
-    </>
+    <div className="flex justify-between px-3 py-1.5">
+      <span>{label}</span>
+      <span className={`font-semibold ${tone === "crit" ? "text-crit" : ""}`}>{rupee(value || 0)}</span>
+    </div>
   );
 }
