@@ -262,7 +262,7 @@ const AGREEMENT_CLAUSES: { h: string; t: string }[] = [
 export function buildOfferLetterDoc(o: {
   candidateName: string; department: string | null; designation: string | null;
   annualCtc: string; joiningDate: string | null; offerLetterNumber?: string | null;
-}, ctc?: { rows: { label: string; annual: number; monthly: number }[] }): string {
+}, ctc?: { rows: { label: string; annual: number; monthly: number; kind?: string }[] }): string {
   const sections: DocSection[] = [
     { text: `Date: ${new Date().toLocaleDateString("en-IN")}${o.offerLetterNumber ? `   Ref: ${o.offerLetterNumber}` : ""}` },
     { text: `Dear ${o.candidateName},` },
@@ -284,7 +284,14 @@ export function buildOfferLetterDoc(o: {
       heading: "Annexure 1 - salary structure",
       table: {
         head: ["Component", "Annual (INR)", "Monthly (INR)"],
-        body: ctc.rows.map((r) => [r.label, Math.round(r.annual).toLocaleString("en-IN"), Math.round(r.monthly).toLocaleString("en-IN")]),
+        body: ctc.rows.map((r) => {
+          const sign = r.kind === "deduction" ? "- " : "";
+          return [
+            r.label,
+            sign + Math.round(r.annual).toLocaleString("en-IN"),
+            sign + Math.round(r.monthly).toLocaleString("en-IN"),
+          ];
+        }),
       },
     });
   }

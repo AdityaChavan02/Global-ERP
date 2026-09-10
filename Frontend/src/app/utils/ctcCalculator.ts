@@ -71,9 +71,8 @@ export function calculateCTCBreakdown(
 
   const grossSalary =
     basicPlusDa + hra + conveyanceAllowance + medicalAllowance + flexiAllowance;
-  const grossMonthly = grossSalary / 12;
   const basicMonthly = basicPlusDa / 12;
-  
+
   // ESI condition: must not be CONTRACT, and Basic Salary > 21000
   let esi = 0;
   let esiEmployer = 0;
@@ -144,12 +143,61 @@ export function calculateCTCBreakdown(
   };
 }
 
+export type OfferSalaryRowKind = "earning" | "subtotal" | "deduction" | "cost";
+
+export interface OfferSalaryRow {
+  label: string;
+  annual: number;
+  monthly: number;
+  kind: OfferSalaryRowKind;
+}
+
+/**
+ * The salary structure shown on an offer letter - earnings, the gross
+ * subtotal, statutory deductions, the net take-home, then the employer-side
+ * cost that makes up the CTC. Shared by the HR "Send offer" preview, the
+ * candidate-facing accept page and the offer-letter PDF so all three show the
+ * exact same numbers. Zero-value optional lines (flexi, ESI, TDS) are dropped.
+ */
+export function buildOfferSalaryRows(
+  ctcAmount: number,
+  options: CTCCalculationOptions = {}
+): OfferSalaryRow[] {
+  if (!Number.isFinite(ctcAmount) || ctcAmount <= 0) return [];
+  const b = calculateCTCBreakdown(ctcAmount, options);
+  const row = (
+    label: string,
+    annual: number,
+    kind: OfferSalaryRowKind
+  ): OfferSalaryRow => ({ label, annual, monthly: annual / 12, kind });
+
+  const rows: (OfferSalaryRow | null)[] = [
+    row("Basic + DA", b.basicPlusDa, "earning"),
+    row("HRA", b.hra, "earning"),
+    row("Conveyance allowance", b.conveyanceAllowance, "earning"),
+    row("Medical allowance", b.medicalAllowance, "earning"),
+    b.flexiAllowance > 0 ? row("Flexi / special allowance", b.flexiAllowance, "earning") : null,
+    row("Gross salary", b.grossSalary, "subtotal"),
+    row("Professional tax", b.pt, "deduction"),
+    row("Provident fund (employee)", b.pf, "deduction"),
+    b.esi > 0 ? row("ESI (employee)", b.esi, "deduction") : null,
+    b.tds > 0 ? row("Income tax (TDS)", b.tds, "deduction") : null,
+    row("Net take-home", b.netSalary, "subtotal"),
+    row("Provident fund (employer)", b.pfEmployer, "cost"),
+    b.esiEmployer > 0 ? row("ESI (employer)", b.esiEmployer, "cost") : null,
+    row("Gratuity", b.gratuity, "cost"),
+    row("Total cost to company", b.totalCTC, "cost"),
+  ];
+
+  return rows.filter((r): r is OfferSalaryRow => r !== null);
+}
+
 function calculateNewRegimeTDS(grossAnnualSalary: number): number {
   const standardDeduction = 75000;
   const taxableIncome = Math.max(0, grossAnnualSalary - standardDeduction);
   const rebate = taxableIncome <= 1200000 ? 60000 : 0;
 
-  let tax = 0;
+  let tax: number;
 
   if (taxableIncome <= 400000) {
     tax = 0;

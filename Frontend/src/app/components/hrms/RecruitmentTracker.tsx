@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { ResizableDrawer } from "../ui/resizable-drawer";
 import { notify } from "../ui/notify";
 import { DEPARTMENT_NAMES } from "../../config/departments";
+import { buildOfferSalaryRows } from "../../utils/ctcCalculator";
+import OfferSalaryTable from "../hiring/OfferSalaryTable";
 import {
   recruitmentApi,
   RecruitmentCandidate,
@@ -741,6 +743,9 @@ function SendOfferDialog({
   const [step, setStep] = useState<"form" | "preview">("form");
   const [busy, setBusy] = useState(false);
 
+  const ctcNum = Number(String(ctc).replace(/[^\d.]/g, "")) || 0;
+  const salaryRows = ctcNum > 0 ? buildOfferSalaryRows(ctcNum) : [];
+
   const send = async () => {
     setBusy(true);
     try {
@@ -762,7 +767,7 @@ function SendOfferDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent centered elevated className="max-w-md">
+      <DialogContent centered elevated className={step === "form" ? "max-w-md" : "max-w-lg"}>
         <DialogHeader><DialogTitle>{step === "form" ? "Offer letter" : "Preview"}</DialogTitle></DialogHeader>
         {step === "form" ? (
           <div className="space-y-3">
@@ -772,13 +777,24 @@ function SendOfferDialog({
               <Input value={ctc} onChange={(e) => setCtc(e.target.value)} inputMode="numeric" placeholder="e.g. 1200000" /></div>
             <div className="space-y-1"><Label className="text-caption">Date of joining</Label>
               <DatePicker value={joining} onChange={setJoining} className="w-full" /></div>
+            {salaryRows.length > 0 && (
+              <div className="pt-1">
+                <OfferSalaryTable rows={salaryRows} />
+                <p className="mt-1.5 text-caption text-muted-foreground">
+                  Auto-computed from the CTC. Statutory rates (PF, ESI, PT, TDS new regime).
+                </p>
+              </div>
+            )}
           </div>
         ) : (
-          <div className="rounded-field border border-border bg-muted/40 p-4 space-y-1.5 text-caption">
-            <p className="text-label text-foreground">[Company Name] - Offer of Employment</p>
-            <p>Dear {candidate.name},</p>
-            <p>We are pleased to offer you the position of <b>{designation}</b>{candidate.department ? ` in ${candidate.department}` : ""} at an annual CTC of <b>INR {ctc || "-"}</b>, with a start date of <b>{joining || "-"}</b>.</p>
-            <p className="text-muted-foreground">The candidate receives this by email with a link to accept. Acceptance is recorded with a typed-name signature and timestamp.</p>
+          <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
+            <div className="rounded-field border border-border bg-muted/40 p-4 space-y-1.5 text-caption">
+              <p className="text-label text-foreground">[Company Name] - Offer of Employment</p>
+              <p>Dear {candidate.name},</p>
+              <p>We are pleased to offer you the position of <b>{designation}</b>{candidate.department ? ` in ${candidate.department}` : ""} at an annual CTC of <b>INR {ctcNum ? ctcNum.toLocaleString("en-IN") : "-"}</b>, with a start date of <b>{joining || "-"}</b>. The full salary structure, including statutory deductions and your net take-home, is set out below.</p>
+              <p className="text-muted-foreground">The candidate receives this by email with a link to accept. Acceptance is recorded with a typed-name signature and timestamp.</p>
+            </div>
+            {salaryRows.length > 0 && <OfferSalaryTable rows={salaryRows} />}
           </div>
         )}
         <DialogFooter>

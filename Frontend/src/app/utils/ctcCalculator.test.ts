@@ -1,4 +1,4 @@
-import { calculateCTCBreakdown } from "../utils/ctcCalculator";
+import { buildOfferSalaryRows, calculateCTCBreakdown } from "../utils/ctcCalculator";
 
 describe("CTC Calculator", () => {
   it("should calculate correct breakdown for ₹910,000 CTC", () => {
@@ -36,5 +36,36 @@ describe("CTC Calculator", () => {
       breakdown.basicSalary / 12,
       2
     );
+  });
+});
+
+describe("buildOfferSalaryRows", () => {
+  const rows = buildOfferSalaryRows(1200000);
+  const get = (label: string) => rows.find((r) => r.label === label)!;
+
+  it("ends with the total cost to company equal to the input CTC", () => {
+    const total = get("Total cost to company");
+    expect(total.kind).toBe("cost");
+    expect(Math.round(total.annual)).toBe(1200000);
+  });
+
+  it("nets gross salary down by exactly the statutory deductions", () => {
+    const gross = get("Gross salary").annual;
+    const deductions = rows
+      .filter((r) => r.kind === "deduction")
+      .reduce((s, r) => s + r.annual, 0);
+    expect(get("Net take-home").annual).toBeCloseTo(gross - deductions, 2);
+  });
+
+  it("carries PF and professional tax as deductions and monthly = annual / 12", () => {
+    expect(rows.some((r) => r.kind === "deduction" && r.label.includes("Provident fund"))).toBe(true);
+    expect(get("Professional tax").kind).toBe("deduction");
+    rows.forEach((r) => expect(r.monthly).toBeCloseTo(r.annual / 12, 6));
+  });
+
+  it("drops zero-value optional lines", () => {
+    expect(buildOfferSalaryRows(0)).toHaveLength(0);
+    // a low CTC has no TDS once the rebate applies
+    expect(buildOfferSalaryRows(500000).some((r) => r.label === "Income tax (TDS)")).toBe(false);
   });
 });
