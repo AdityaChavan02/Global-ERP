@@ -292,10 +292,13 @@
 
   /* Light canvas: a barely-there gradient (lighter at the top, a shade deeper
      toward the bottom) so the ground reads as lit, not painted. Mirrors the
-     .dark ambient gradient. */
+     .dark ambient gradient. Derived from --background via color-mix so every
+     installed theme gets the same lit ground, not just Global-ERP. */
   html:not(.dark) body {
     background-image: radial-gradient(ellipse 150% 90% at 50% -10%,
-      oklch(0.965 0.005 264) 0%, oklch(0.945 0.006 264) 48%, oklch(0.925 0.008 264) 100%);
+      color-mix(in oklch, var(--background) 94%, white) 0%,
+      var(--background) 48%,
+      color-mix(in oklch, var(--background) 97%, black) 100%);
     background-attachment: fixed;
   }
 
@@ -344,7 +347,10 @@
 
   .dark {
     background-color: var(--background) !important;
-    background-image: radial-gradient(ellipse at top center, oklch(0.205 0.004 264) 0%, oklch(0.172 0.003 264) 55%, oklch(0.15 0.003 264) 100%) !important;
+    background-image: radial-gradient(ellipse at top center,
+      color-mix(in oklch, var(--background) 95%, white) 0%,
+      color-mix(in oklch, var(--background) 99%, black) 55%,
+      color-mix(in oklch, var(--background) 92%, black) 100%) !important;
     background-attachment: fixed;
     color: var(--foreground) !important;
   }

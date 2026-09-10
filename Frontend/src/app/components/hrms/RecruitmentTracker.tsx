@@ -140,23 +140,22 @@ export default function RecruitmentTracker() {
   return (
     <PageContainer title="Recruitment Tracker">
       <div className="space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatCard label="Open roles" value={roles.filter((r) => r.status === "Open").length} />
-            <StatCard label="Candidates in play" value={roles.reduce((n, r) => n + r.activeCount, 0)} tone="primary" />
-            <StatCard label="Interviews scheduled" value={stats?.interviewsScheduled ?? 0} />
-            <StatCard label="Applications in" value={stats?.applicationsSubmitted ?? 0} />
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => fetchAll(true)} disabled={loading || refreshing}>
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+        <div className="flex items-center justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={() => fetchAll(true)} disabled={loading || refreshing}>
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+          </Button>
+          {!selectedRoleId && (
+            <Button size="sm" onClick={() => setNewRoleOpen(true)}>
+              <Plus className="w-3.5 h-3.5" /> New role
             </Button>
-            {!selectedRoleId && (
-              <Button size="sm" onClick={() => setNewRoleOpen(true)}>
-                <Plus className="w-3.5 h-3.5" /> New role
-              </Button>
-            )}
-          </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Open roles" value={roles.filter((r) => r.status === "Open").length} hint="Currently hiring" />
+          <StatCard label="Candidates in play" value={roles.reduce((n, r) => n + r.activeCount, 0)} tone="primary" hint="Across all roles" />
+          <StatCard label="Interviews scheduled" value={stats?.interviewsScheduled ?? 0} hint="Upcoming" />
+          <StatCard label="Applications in" value={stats?.applicationsSubmitted ?? 0} hint="Submitted this cycle" />
         </div>
 
         {error && (

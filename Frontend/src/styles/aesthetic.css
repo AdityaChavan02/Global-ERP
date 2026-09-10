@@ -93,16 +93,17 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* --- Accent glow. ONE hue (the dark-mode --primary, #3b82f6), quantised.
-     Glow is state feedback - focus, active, live data, the one primary action
-     per view - never decoration. Reference via the shadow-glow-* utilities so
-     the hue is swappable from this single token. --- */
-  --glow-accent: 59 130 246;
-  --glow-xs:     0 0 8px -2px rgb(var(--glow-accent) / 0.25);
-  --glow-sm:     0 0 14px -3px rgb(var(--glow-accent) / 0.30);
-  --glow-md:     0 0 22px -4px rgb(var(--glow-accent) / 0.38);
-  --glow-inset:  inset 0 0 12px -6px rgb(var(--glow-accent) / 0.22);
-  --glow-ring:   0 0 0 1px rgb(var(--glow-accent) / 0.14);
+  /* --- Accent glow. ONE hue, quantised. Glow is state feedback - focus,
+     active, live data, the one primary action per view - never decoration.
+     Global-ERP pins the exact blue it always used (#3b82f6); an installed theme
+     overrides --glow-accent-color (see theme/themes.ts) and every glow token
+     below follows from it. --- */
+  --glow-accent-color: rgb(59 130 246);
+  --glow-xs:     0 0 8px -2px color-mix(in srgb, var(--glow-accent-color) 25%, transparent);
+  --glow-sm:     0 0 14px -3px color-mix(in srgb, var(--glow-accent-color) 30%, transparent);
+  --glow-md:     0 0 22px -4px color-mix(in srgb, var(--glow-accent-color) 38%, transparent);
+  --glow-inset:  inset 0 0 12px -6px color-mix(in srgb, var(--glow-accent-color) 22%, transparent);
+  --glow-ring:   0 0 0 1px color-mix(in srgb, var(--glow-accent-color) 14%, transparent);
 
   /* Surface top-highlight. Light mode gets no glow (reads cheap on white) - a
      1px inner highlight on raised surfaces does the finesse instead. --- */
@@ -112,8 +113,8 @@
      elements. Light: an indigo-tinted shadow so the CTA reads as branded and
      physically raised (glow looks cheap on white). Dark: -> the accent glow
      (overridden in .dark). Reference via shadow-action / -hover. --- */
-  --shadow-action:       0 1px 2px rgb(1 0 90 / 0.14), 0 6px 16px -4px rgb(1 0 90 / 0.28);
-  --shadow-action-hover: 0 1px 2px rgb(1 0 90 / 0.16), 0 10px 24px -4px rgb(1 0 90 / 0.34);
+  --shadow-action:       0 1px 2px color-mix(in srgb, var(--primary) 22%, transparent), 0 6px 16px -4px color-mix(in srgb, var(--primary) 34%, transparent);
+  --shadow-action-hover: 0 1px 2px color-mix(in srgb, var(--primary) 26%, transparent), 0 10px 24px -4px color-mix(in srgb, var(--primary) 42%, transparent);
 
   /* --- The premium hover state for a raised surface (the shared <Card>, key
      interactive tiles). Light: a deeper indigo-tinted lift. Dark: elevation
@@ -162,15 +163,15 @@
   /* Dark surfaces take a barely-there top highlight, not the light-mode 0.6. */
   --edge-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
 
-  /* Matte dark: the accent hue is a muted steel blue (#5b81b3), and it is
-     used sparingly - a small lift on the primary action, the focus ring,
+  /* Matte dark: the accent hue is a muted steel blue (#5b81b3) for Global-ERP, and
+     it is used sparingly - a small lift on the primary action, the focus ring,
      and genuine active state. Cards and surfaces separate by depth + a
-     neutral hairline, not a blue halo. */
-  --glow-accent: 91 129 179;
+     neutral hairline, not a blue halo. An installed theme overrides this. */
+  --glow-accent-color: rgb(91 129 179);
 
-  /* Primary-action lift: a small, soft blue cast - kept, it is state. */
-  --shadow-action:       0 0 10px -2px rgb(var(--glow-accent) / 0.28), 0 2px 6px rgb(0 0 10 / 0.4);
-  --shadow-action-hover: 0 0 16px -3px rgb(var(--glow-accent) / 0.34), 0 3px 8px rgb(0 0 10 / 0.45);
+  /* Primary-action lift: a small, soft accent cast - kept, it is state. */
+  --shadow-action:       0 0 10px -2px color-mix(in srgb, var(--glow-accent-color) 28%, transparent), 0 2px 6px rgb(0 0 10 / 0.4);
+  --shadow-action-hover: 0 0 16px -3px color-mix(in srgb, var(--glow-accent-color) 34%, transparent), 0 3px 8px rgb(0 0 10 / 0.45);
 
   /* Dark cards separate by LIGHT, not by a darker shadow (a dark drop is
      invisible on a dark ground). A crisp white hairline, a bright lit top
@@ -233,17 +234,17 @@ html:not(.dark) .text-page-title {
   color: var(--primary);
 }
 
-/* Card / section titles: a navy-shifted near-black (not flat slate-grey), so
-   the brand carries into the headings without a second loud blue. */
+/* Card / section titles: the body text shifted a touch toward the theme's
+   primary (navy-shifted near-black on Global-ERP), so the accent carries into the
+   headings without a second loud colour. Derived so it tracks any theme. */
 html:not(.dark) .text-section {
-  color: #141a33;
+  color: color-mix(in oklch, var(--foreground) 86%, var(--primary));
 }
 
-/* Overline labels: a desaturated indigo instead of flat grey, tying the
-   accent through the small type. #545b8c clears ~6:1 on white / ~5.6:1 on
-   the canvas. */
+/* Overline labels: the muted text pulled toward the primary, tying the accent
+   through the small type instead of a flat grey. */
 html:not(.dark) .text-overline {
-  color: #40466a;
+  color: color-mix(in oklch, var(--muted-foreground) 78%, var(--primary));
 }
 
 /* A whisper of the accent under the top bar, matching the dark accent line
@@ -257,31 +258,31 @@ html:not(.dark) [data-shell-navbar]::after {
   height: 1px;
   background: linear-gradient(90deg,
     transparent 0%,
-    rgb(1 0 115 / 0.10) 35%,
-    rgb(1 0 115 / 0.14) 50%,
-    rgb(1 0 115 / 0.10) 65%,
+    color-mix(in srgb, var(--primary) 10%, transparent) 35%,
+    color-mix(in srgb, var(--primary) 14%, transparent) 50%,
+    color-mix(in srgb, var(--primary) 10%, transparent) 65%,
     transparent 100%);
   pointer-events: none;
 }
 
 /* --- DARK MODE ----------------------------------------------------------- */
 
-/* Dark headings are near-white, not blue - blue is reserved for state. */
+/* Dark headings are near-white, not accent-coloured - the accent is reserved
+   for state. Track the theme's own foreground / muted text. */
 .dark .text-page-title {
-  color: #eef1f6;
+  color: var(--foreground);
 }
 .dark .text-section {
-  color: #eef1f6;
+  color: var(--foreground);
 }
 
-/* Overline labels: a calm grey, ~5.5:1 on the dark card surface. */
 .dark .text-overline {
-  color: #9aa0b0;
+  color: var(--muted-foreground);
 }
 
 /* Metric values: plain bright text, no glow behind the number. */
 .dark .text-metric {
-  color: #f2f4f8;
+  color: var(--foreground);
 }
 
 /* --- Reusable glow utility: soft blue halo for any element --- */
@@ -299,7 +300,7 @@ html:not(.dark) [data-shell-navbar]::after {
 
 /* --- Copilot button active state: a soft, small cast (state feedback). --- */
 .dark [data-copilot-active="true"] {
-  box-shadow: 0 0 12px -3px rgb(var(--glow-accent) / 0.30);
+  box-shadow: 0 0 12px -3px color-mix(in srgb, var(--glow-accent-color) 30%, transparent);
 }
 
 /* --- Expose to Tailwind v4 as utilities (rounded-*, shadow-*, colours, etc.).
@@ -507,12 +508,12 @@ html:not(.dark) [data-shell-navbar]::after {
    timer, an unread badge). Colour comes from --pulse-color. Kept slow and
    low-contrast; the global reduced-motion block stops it. */
 @keyframes globalerp-pulse-ring {
-  0%   { box-shadow: 0 0 0 0 var(--pulse-color, rgb(var(--glow-accent) / 0.45)); }
+  0%   { box-shadow: 0 0 0 0 var(--pulse-color, color-mix(in srgb, var(--glow-accent-color) 45%, transparent)); }
   70%  { box-shadow: 0 0 0 6px transparent; }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 .pulse-live {
-  --pulse-color: rgb(var(--glow-accent) / 0.45);
+  --pulse-color: color-mix(in srgb, var(--glow-accent-color) 45%, transparent);
   animation: globalerp-pulse-ring 2.2s var(--ease-out) infinite;
 }
 .pulse-attention {
@@ -554,7 +555,7 @@ html:not(.dark) [data-shell-navbar]::after {
   content: "";
   position: absolute;
   inset: -9px -6px -16px -6px;
-  background: radial-gradient(58% 130% at 50% 116%, rgb(var(--glow-accent) / 0.32), transparent 70%);
+  background: radial-gradient(58% 130% at 50% 116%, color-mix(in srgb, var(--glow-accent-color) 32%, transparent), transparent 70%);
   filter: blur(11px);
   opacity: 0.36;
   z-index: -1;
