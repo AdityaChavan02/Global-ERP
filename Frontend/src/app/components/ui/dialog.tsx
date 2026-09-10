@@ -54,6 +54,39 @@ function DialogOverlay({
 }
 
 /**
+ * Reserves the drawer's width in the shell (pushing the main content left)
+ * only while it is actually mounted - i.e. while `DialogPrimitive.Content`
+ * is rendered (open, or exit-animating). Rendering this inside Content
+ * rather than in the DialogContent wrapper is deliberate: the wrapper stays
+ * mounted whenever `<Dialog>` is in the tree, open or not, so a reservation
+ * placed there would leave a phantom gap on every page that merely declares
+ * a drawer dialog.
+ */
+function DrawerReservation({
+  contentRef,
+  fixedWidth,
+}: {
+  contentRef: React.RefObject<HTMLDivElement | null>;
+  fixedWidth?: number;
+}) {
+  const [closing, setClosing] = React.useState(false);
+  const [measured, setMeasured] = React.useState(0);
+
+  React.useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setMeasured(el.offsetWidth));
+    ro.observe(el);
+    const mo = new MutationObserver(() => setClosing(el.getAttribute("data-state") === "closed"));
+    mo.observe(el, { attributes: true, attributeFilter: ["data-state"] });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [contentRef]);
+
+  useReserveRightPanel(!closing, fixedWidth ?? measured);
+  return null;
+}
+
+/**
  * DialogContent renders as a right-side, non-modal-looking drawer by default:
  * no dim, soft left shadow, its own contained scroll, width sized to the
  * `max-w-*` / `w-*` the caller passes (short forms stay narrow, long forms
@@ -80,24 +113,7 @@ function DialogContent({
   const { width, dragHandleProps } = useHorizontalResize({ storageKey: resizeKey, defaultWidth, minWidth });
   const asDrawer = !centered;
   const doResize = asDrawer && resizable;
-
-  // Push the main content left (rather than covering it) by reserving this
-  // drawer's width in the shell - same behaviour as the Copilot panel.
   const contentRef = React.useRef<HTMLDivElement>(null);
-  const [measuredWidth, setMeasuredWidth] = React.useState(0);
-  const [closing, setClosing] = React.useState(false);
-  React.useEffect(() => {
-    const el = contentRef.current;
-    if (!el || !asDrawer) return;
-    const sync = () => setMeasuredWidth(el.offsetWidth);
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    const mo = new MutationObserver(() => setClosing(el.getAttribute("data-state") === "closed"));
-    mo.observe(el, { attributes: true, attributeFilter: ["data-state"] });
-    return () => { ro.disconnect(); mo.disconnect(); };
-  }, [asDrawer]);
-  useReserveRightPanel(asDrawer && !closing, doResize ? width : measuredWidth);
 
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -129,6 +145,7 @@ function DialogContent({
         )}
         {...props}
       >
+        {asDrawer && <DrawerReservation contentRef={contentRef} fixedWidth={doResize ? width : undefined} />}
         {doResize && (
           <div
             {...dragHandleProps}
