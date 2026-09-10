@@ -23,6 +23,8 @@ export interface RowAction {
   onClick: () => void;
   /** Required when kind is "custom"; ignored (a fixed preset icon is used) otherwise. */
   icon?: LucideIcon;
+  /** Colour for the icon in the "more" menu. Defaults per kind. */
+  iconClassName?: string;
   disabled?: boolean;
   hidden?: boolean;
 }
@@ -34,6 +36,17 @@ const PRESET: Record<Exclude<RowActionKind, "custom">, { icon: LucideIcon; class
   view: { icon: Eye, className: "text-muted-foreground hover:text-primary" },
   download: { icon: Download, className: "text-muted-foreground hover:text-primary" },
   send: { icon: Send, className: "text-muted-foreground hover:text-primary" },
+};
+
+/** Icon colour for a "more"-menu row, in colour so the options scan fast. */
+const MENU_ICON_COLOR: Record<RowActionKind, string> = {
+  view: "text-primary",
+  download: "text-good",
+  send: "text-primary",
+  approve: "text-good",
+  reject: "text-crit",
+  delete: "text-crit",
+  custom: "text-muted-foreground",
 };
 
 function ActionButton({ action }: { action: RowAction }) {
@@ -93,16 +106,22 @@ export function RowActions({ actions = [], moreActions, className }: RowActionsP
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {more.map((a, i) => (
-              <DropdownMenuItem
-                key={`${a.kind}-${i}`}
-                disabled={a.disabled}
-                onClick={a.onClick}
-                className={a.kind === "delete" || a.kind === "reject" ? "text-crit focus:text-crit" : undefined}
-              >
-                {a.label}
-              </DropdownMenuItem>
-            ))}
+            {more.map((a, i) => {
+              const Icon = a.kind === "custom" ? a.icon : PRESET[a.kind].icon;
+              const iconColor = a.iconClassName ?? MENU_ICON_COLOR[a.kind];
+              const destructive = a.kind === "delete" || a.kind === "reject";
+              return (
+                <DropdownMenuItem
+                  key={`${a.kind}-${i}`}
+                  disabled={a.disabled}
+                  onClick={a.onClick}
+                  className={destructive ? "text-crit focus:text-crit" : undefined}
+                >
+                  {Icon && <Icon className={cn("h-3.5 w-3.5 shrink-0", iconColor)} strokeWidth={2} />}
+                  {a.label}
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

@@ -1096,9 +1096,9 @@ export default function AdminDashboard({
                               moreActions={[
                                 { kind: "view", label: "Preview", onClick: () => openDocDrawer(record, "preview") },
                                 { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
+                                { kind: "custom", label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
+                                { kind: "custom", label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
-                                { kind: "custom", label: "Edit", icon: Edit3, onClick: () => setEditEmpNo(record.id) },
-                                { kind: "custom", label: "Payslips", icon: FileText, onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) },
                               ]}
                             />
                           </td>
