@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
-import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase } from "lucide-react";
+import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase, FileText, Clock, ThumbsUp, ThumbsDown } from "lucide-react";
+import { tasksApi, DirectoryEmployee } from "../../services/tasksApi";
 import PageContainer from "../shell/PageContainer";
 import { StatCard } from "../ui/stat-card";
 import { Button } from "../ui/button";
@@ -25,10 +26,23 @@ import {
   CandidateStage,
 } from "../../services/recruitmentApi";
 
-const ROLE_STATUSES: RoleStatus[] = ["Open", "On Hold", "Filled", "Closed"];
+// The manual status picker never offers "JD Pending" - a role reaches it only
+// by requesting the JD, and leaves it the moment the JD is uploaded.
+const ROLE_STATUS_OPTIONS: RoleStatus[] = ["Open", "On Hold", "Filled", "Closed"];
 const ROLE_STATUS_VARIANT: Record<RoleStatus, "success" | "warning" | "secondary" | "outline"> = {
-  Open: "success", "On Hold": "warning", Filled: "secondary", Closed: "outline",
+  "JD Pending": "warning", Open: "success", "On Hold": "warning", Filled: "secondary", Closed: "outline",
 };
+
+/** Shared employee directory (name + EMPNO), loaded once per mount. */
+function useDirectory() {
+  const [dir, setDir] = useState<DirectoryEmployee[]>([]);
+  useEffect(() => {
+    let alive = true;
+    tasksApi.directory().then((r) => { if (alive && r.success) setDir(r.employees); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return dir;
+}
 
 const STAGES: CandidateStage[] = [
   "Applied", "Screening", "Interviewing", "Offer", "Onboarding", "Hired", "Rejected", "Withdrawn",
@@ -176,8 +190,15 @@ export default function RecruitmentTracker() {
         headerAction={
           selectedRole ? (
             <div className="mr-6 flex items-center gap-2">
-              <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
-              <Button size="xs" onClick={() => setAddOpen(true)}>
+              {selectedRole.status !== "JD Pending" && (
+                <RoleStatusPicker role={selectedRole} onChanged={() => fetchAll(true)} />
+              )}
+              <Button
+                size="xs"
+                onClick={() => setAddOpen(true)}
+                disabled={selectedRole.status === "JD Pending"}
+                title={selectedRole.status === "JD Pending" ? "Add candidates once the job description is in" : undefined}
+              >
                 <Plus className="w-3.5 h-3.5" /> Add candidate
               </Button>
             </div>
@@ -185,6 +206,9 @@ export default function RecruitmentTracker() {
         }
       >
         <div className="space-y-4 p-5">
+          {selectedRole && (selectedRole.status === "JD Pending" || selectedRole.jdRequestedFrom) && (
+            <JdStrip role={selectedRole} onChanged={() => fetchAll(true)} />
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Select value={stageFilter} onValueChange={setStageFilter}>
               <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
@@ -360,18 +384,123 @@ function RoleStatusPicker({ role, onChanged }: { role: RecruitmentRole; onChange
       }}
     >
       <SelectTrigger className="h-7 w-32 text-caption" disabled={busy}><SelectValue /></SelectTrigger>
-      <SelectContent>{ROLE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+      <SelectContent>{ROLE_STATUS_OPTIONS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
     </Select>
+  );
+}
+
+/* ── job description request ──────────────────────────────────────────────── */
+
+const dirToOptions = (dir: DirectoryEmployee[]) =>
+  dir.map((d) => ({ value: d.EMPNO, label: d.name, hint: d.department ?? undefined }));
+
+/** The JD state at the top of a role drawer: who was asked, the note, and
+ *  either "waiting" or the uploaded file, with a re-request action. */
+function JdStrip({ role, onChanged }: { role: RecruitmentRole; onChanged: () => void }) {
+  const [open, setOpen] = useState(false);
+  const pending = role.status === "JD Pending";
+  return (
+    <div className={`rounded-card border p-3 space-y-2 ${pending ? "border-warn/30 bg-warn-soft" : "border-border bg-muted/40"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-0.5">
+          <div className="text-label text-foreground inline-flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5" /> Job description
+          </div>
+          <div className="text-caption text-muted-foreground">
+            {role.jdRequestedFromName || role.jdRequestedFrom
+              ? <>Requested from <span className="text-foreground">{role.jdRequestedFromName || role.jdRequestedFrom}</span></>
+              : "Not requested"}
+            {role.jdRequestNote ? ` · "${role.jdRequestNote}"` : ""}
+          </div>
+        </div>
+        <Button size="xs" variant="ghost" onClick={() => setOpen(true)}>
+          {role.jdRequestedFrom ? "Re-request" : "Request JD"}
+        </Button>
+      </div>
+      {pending ? (
+        <div className="text-caption text-warn inline-flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5" /> Waiting for the job description. Candidates can be added once it is uploaded.
+        </div>
+      ) : role.jdFileUrl ? (
+        <a
+          href={role.jdFileUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="text-caption text-primary hover:underline inline-flex items-center gap-1.5"
+        >
+          <FileText className="w-3.5 h-3.5" /> {role.jdFileName || "View job description"}
+        </a>
+      ) : null}
+      {open && <RequestJdDialog role={role} onClose={() => setOpen(false)} onDone={() => { setOpen(false); onChanged(); }} />}
+    </div>
+  );
+}
+
+function RequestJdDialog({ role, onClose, onDone }: { role: RecruitmentRole; onClose: () => void; onDone: () => void }) {
+  const dir = useDirectory();
+  const [empno, setEmpno] = useState(role.jdRequestedFrom ?? "");
+  const [note, setNote] = useState(role.jdRequestNote ?? "");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!empno) { notify.error("Choose the person to request the JD from."); return; }
+    setBusy(true);
+    try {
+      const name = dir.find((d) => d.EMPNO === empno)?.name;
+      const res = await recruitmentApi.requestJd(role.id, { fromEmpno: empno, fromName: name, note: note.trim() || undefined });
+      if (res.success) { notify.success("Job description requested."); onDone(); }
+      else notify.error("Could not send the request.");
+    } catch { notify.error("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent centered elevated className="max-w-md">
+        <DialogHeader><DialogTitle>Request the job description</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="rounded-field border border-border bg-muted/40 px-3 py-2 text-caption">
+            <span className="text-muted-foreground">For </span>
+            <span className="text-foreground font-medium">{role.title}</span>
+            {role.department && <span className="text-muted-foreground"> · {role.department}</span>}
+          </div>
+          <div className="space-y-1">
+            <Label>Request from</Label>
+            <Combobox
+              value={empno}
+              onChange={setEmpno}
+              options={dirToOptions(dir)}
+              placeholder="Choose a person"
+              searchPlaceholder="Search people..."
+            />
+          </div>
+          <div className="space-y-1">
+            <Label>Note (optional)</Label>
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you need in the JD" />
+          </div>
+          <p className="text-caption text-muted-foreground">
+            They get a notification and can upload the JD from their Recruitment requests inbox. The role opens automatically once it is in.
+          </p>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? "Sending." : "Send request"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function NewRoleDialog({
   open, onOpenChange, onCreated,
 }: { open: boolean; onOpenChange: (v: boolean) => void; onCreated: (r: RecruitmentRole) => void }) {
+  const dir = useDirectory();
   const [title, setTitle] = useState("");
   const [department, setDepartment] = useState("");
   const [headcount, setHeadcount] = useState("1");
   const [notes, setNotes] = useState("");
+  const [jdFrom, setJdFrom] = useState("");
+  const [jdNote, setJdNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -383,11 +512,18 @@ function NewRoleDialog({
         department: department.trim() || undefined,
         headcount: Math.max(1, parseInt(headcount) || 1),
         notes: notes.trim() || undefined,
+        ...(jdFrom
+          ? {
+              jdRequestFromEmpno: jdFrom,
+              jdRequestFromName: dir.find((d) => d.EMPNO === jdFrom)?.name,
+              jdRequestNote: jdNote.trim() || undefined,
+            }
+          : {}),
       });
       if (!res.success) { notify.error("Could not open the role."); return; }
       onCreated(res.role);
-      setTitle(""); setDepartment(""); setHeadcount("1"); setNotes("");
-      notify.success("Role opened.");
+      setTitle(""); setDepartment(""); setHeadcount("1"); setNotes(""); setJdFrom(""); setJdNote("");
+      notify.success(jdFrom ? "Role opened, job description requested." : "Role opened.");
     } catch {
       notify.error("Could not reach the server.");
     } finally {
@@ -420,10 +556,30 @@ function NewRoleDialog({
             <Label>Notes (optional)</Label>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Context for this opening" />
           </div>
+          <div className="rounded-field border border-border p-3 space-y-2">
+            <div className="space-y-1">
+              <Label>Request the job description from (optional)</Label>
+              <Combobox
+                value={jdFrom}
+                onChange={setJdFrom}
+                options={dirToOptions(dir)}
+                placeholder="Choose a person"
+                searchPlaceholder="Search people..."
+              />
+            </div>
+            {jdFrom && (
+              <>
+                <Input value={jdNote} onChange={(e) => setJdNote(e.target.value)} placeholder="Note for them (optional)" />
+                <p className="text-caption text-muted-foreground">
+                  The role opens as "JD Pending" until they upload it. Candidates can be added after that.
+                </p>
+              </>
+            )}
+          </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} disabled={busy}>{busy ? "Opening." : "Open role"}</Button>
+          <Button onClick={submit} disabled={busy}>{busy ? "Opening." : jdFrom ? "Open role and request JD" : "Open role"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -493,8 +649,25 @@ function CandidateDetail({
               Application {appSub.status.toLowerCase()}
             </Badge>
           )}
+          {candidate.cvUrl && (
+            <a href={candidate.cvUrl} target="_blank" rel="noreferrer"
+              className="text-caption text-primary hover:underline inline-flex items-center gap-1">
+              <FileText className="w-3.5 h-3.5" /> CV
+            </a>
+          )}
+          {candidate.applicationDecision && (
+            <Badge variant={candidate.applicationDecision === "Approved" ? "success" : "critical"}>
+              {candidate.applicationDecision === "Approved" ? <ThumbsUp className="w-3 h-3" /> : <ThumbsDown className="w-3 h-3" />}
+              Hiring manager {candidate.applicationDecision.toLowerCase()}
+            </Badge>
+          )}
         </div>
       </div>
+      {candidate.applicationDecision && candidate.applicationDecisionNote && (
+        <p className="text-caption text-muted-foreground -mt-1">
+          Reviewer note: {candidate.applicationDecisionNote}
+        </p>
+      )}
 
       <div className="grid gap-3 md:grid-cols-3">
         {candidate.rounds.map((r) => (

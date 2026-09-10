@@ -32,9 +32,21 @@ export interface RecruitmentFormSubmission {
   submittedAt: string | null;
 }
 
-export type RoleStatus = "Open" | "On Hold" | "Filled" | "Closed";
+export type RoleStatus = "JD Pending" | "Open" | "On Hold" | "Filled" | "Closed";
 
-export interface RecruitmentRole {
+/** Job-description request fields on a role. Present once HR has asked a
+ * person for the JD; the role sits at "JD Pending" until they upload it. */
+export interface RoleJd {
+  jdRequestedFrom: string | null;
+  jdRequestedFromName: string | null;
+  jdRequestNote: string | null;
+  jdRequestedAt: string | null;
+  jdFileUrl: string | null;
+  jdFileName: string | null;
+  jdSubmittedAt: string | null;
+}
+
+export interface RecruitmentRole extends RoleJd {
   id: string;
   title: string;
   department: string | null;
@@ -66,6 +78,11 @@ export interface RecruitmentCandidate {
   notes: string | null;
   onboardingCandidateId: string | null;
   employeeId: string | null;
+  cvUrl: string | null;
+  cvFileName: string | null;
+  applicationDecision: "Approved" | "Rejected" | null;
+  applicationDecisionNote: string | null;
+  applicationDecisionAt: string | null;
   createdAt: string;
   updatedAt: string;
   rounds: InterviewRound[];
@@ -89,10 +106,15 @@ export interface RecruitmentRoleDetail extends Omit<RecruitmentRole, "candidateC
 export const recruitmentApi = {
   listRoles: () => request<{ success: boolean; roles: RecruitmentRole[] }>(`/recruitment/roles`),
   getRole: (id: string) => request<{ success: boolean; role: RecruitmentRoleDetail }>(`/recruitment/roles/${id}`),
-  createRole: (body: { title: string; department?: string; headcount?: number; status?: RoleStatus; targetStartDate?: string; notes?: string }) =>
+  createRole: (body: {
+    title: string; department?: string; headcount?: number; status?: RoleStatus; targetStartDate?: string; notes?: string;
+    jdRequestFromEmpno?: string; jdRequestFromName?: string; jdRequestNote?: string;
+  }) =>
     request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles`, j(body)),
   updateRole: (id: string, body: Partial<Pick<RecruitmentRole, "title" | "department" | "headcount" | "status" | "targetStartDate" | "notes">>) =>
     request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  requestJd: (id: string, body: { fromEmpno: string; fromName?: string; note?: string }) =>
+    request<{ success: boolean; role: RecruitmentRole }>(`/recruitment/roles/${id}/request-jd`, j(body)),
   listCandidates: (params: { stage?: string; search?: string; roleId?: string } = {}) => {
     const qs = new URLSearchParams();
     if (params.stage && params.stage !== "All") qs.set("stage", params.stage);
