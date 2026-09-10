@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Plus, X } from "lucide-react";
+import { Plus, X, Paperclip, FileText } from "lucide-react";
 import PublicFormShell from "./PublicFormShell";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import DownloadPdfButton from "../ui/download-pdf-button";
 import { buildInterviewSubmissionDoc } from "../../utils/exitFormDocs";
 import { publicRecruitmentFormApi } from "../../services/recruitmentApi";
+import { uploadFile } from "../../utils/supabaseStorage";
 
 const MARITAL = ["Single", "Married", "Other"];
 
@@ -90,6 +91,9 @@ export default function InterviewApplicationForm() {
   });
   const [educationRows, setEducationRows] = useState<RowRec[]>([]);
   const [employmentRows, setEmploymentRows] = useState<RowRec[]>([]);
+  const [cv, setCv] = useState<{ url: string; name: string } | null>(null);
+  const [cvBusy, setCvBusy] = useState(false);
+  const [cvError, setCvError] = useState<string | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -109,11 +113,30 @@ export default function InterviewApplicationForm() {
         }));
         setEducationRows(asRowRecs(res.form.formData?.educationRows));
         setEmploymentRows(asRowRecs(res.form.formData?.employmentRows));
+        const savedCv = res.form.formData?.cvUrl;
+        if (typeof savedCv === "string" && savedCv) {
+          setCv({ url: savedCv, name: (res.form.formData?.cvFileName as string) || "CV" });
+        }
         setState(res.form.submittedAt ? "submitted" : "ready");
       })
       .catch(() => { if (alive) { setState("error"); setErrorMessage("Could not load the form."); } });
     return () => { alive = false; };
   }, [token]);
+
+  const uploadCv = async (file: File | null) => {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { setCvError("The file must be under 10 MB."); return; }
+    setCvBusy(true);
+    setCvError(null);
+    try {
+      const { downloadURL } = await uploadFile(file, "recruitment-cv");
+      setCv({ url: downloadURL, name: file.name });
+    } catch {
+      setCvError("The file could not be uploaded. Try again.");
+    } finally {
+      setCvBusy(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,10 +144,16 @@ export default function InterviewApplicationForm() {
       setErrorMessage("Full name, email and mobile number are required.");
       return;
     }
+    if (!cv) {
+      setErrorMessage("Please attach your CV before submitting.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await publicRecruitmentFormApi.submit(token, {
         ...f,
+        cvUrl: cv.url,
+        cvFileName: cv.name,
         educationRows: educationRows.filter((r) => Object.values(r).some((v) => v?.trim())),
         employmentRows: employmentRows.filter((r) => Object.values(r).some((v) => v?.trim())),
       });
@@ -261,10 +290,38 @@ export default function InterviewApplicationForm() {
           </Field>
         </section>
 
+        <section className="space-y-3">
+          <h2 className="text-overline text-primary">Resume / CV</h2>
+          {cv ? (
+            <div className="flex items-center justify-between gap-3 rounded-field border border-border bg-muted/40 px-3 py-2">
+              <span className="inline-flex items-center gap-2 text-caption text-foreground truncate">
+                <FileText className="w-4 h-4 shrink-0 text-primary" />
+                <span className="truncate">{cv.name}</span>
+              </span>
+              <button type="button" onClick={() => setCv(null)} className="text-muted-foreground hover:text-crit" aria-label="Remove CV">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-field border border-dashed border-border px-3 py-4 text-caption text-muted-foreground hover:border-primary hover:text-foreground">
+              <Paperclip className="w-4 h-4" />
+              {cvBusy ? "Uploading." : "Attach your CV (PDF or Word, up to 10 MB)"}
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="hidden"
+                disabled={cvBusy}
+                onChange={(e) => { uploadCv(e.target.files?.[0] ?? null); e.target.value = ""; }}
+              />
+            </label>
+          )}
+          {cvError && <p className="text-caption text-crit">{cvError}</p>}
+        </section>
+
         <p className="text-caption text-muted-foreground">
           By submitting, you confirm the information provided is true and correct to the best of your knowledge.
         </p>
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Submitting." : "Submit application"}</Button>
+        <Button type="submit" className="w-full" disabled={busy || cvBusy}>{busy ? "Submitting." : "Submit application"}</Button>
       </form>
     </PublicFormShell>
   );

@@ -58,6 +58,7 @@ import {
   RiBriefcase4Fill,
   RiLogoutCircleRFill,
   RiInboxArchiveFill,
+  RiFileUserFill,
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -222,6 +223,7 @@ export const MY_HR_ITEMS: NavItem[] = [
   { id: "my-documents", label: "Documents", path: "/hrms/my-documents", icon: RiFolderUserFill, visible: always },
   { id: "my-it-assets", label: "IT Assets", path: "/hrms/my-it-assets", icon: RiComputerFill, visible: always },
   { id: "my-grievance", label: "Raise an Issue", path: "/hrms/my-grievance", icon: RiFeedbackFill, visible: always },
+  { id: "my-recruitment-requests", label: "Recruitment Requests", path: "/hrms/recruitment-requests", icon: RiFileUserFill, visible: always },
   { id: "company-policies", label: "Company Policies", path: "/hrms/my-company-policies", icon: RiBook2Fill, visible: always },
 ];
 

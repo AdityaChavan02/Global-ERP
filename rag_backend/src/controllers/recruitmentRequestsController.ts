@@ -86,7 +86,7 @@ export const submitJd = async (req: AuthRequest, res: Response) => {
         type: "jd_submitted",
         title: "Job description received",
         body: `${role.jdRequestedFromName || "The requested person"} uploaded the JD for ${role.title}${role.department ? ` (${role.department})` : ""}. The role is now open.`,
-        relatedEntityType: "recruitment_role",
+        relatedEntityType: "RecruitmentRole",
         relatedEntityId: role.id,
         dedupeKey: `jd_submitted:${role.id}:${Date.now()}`,
       });
@@ -185,7 +185,7 @@ export const decideApplication = async (req: AuthRequest, res: Response) => {
         type: "recruitment_application_decided",
         title: `Application ${decision.toLowerCase()}`,
         body: `${candidate.role.jdRequestedFrom} ${decision === "Approved" ? "approved" : "rejected"} ${candidate.name}'s application for ${candidate.positionTitle}.${note ? ` Note: ${note}` : ""}`,
-        relatedEntityType: "recruitment_candidate",
+        relatedEntityType: "RecruitmentCandidate",
         relatedEntityId: candidate.id,
         dedupeKey: `recruitment_application_decided:${candidate.id}:${Date.now()}`,
       });

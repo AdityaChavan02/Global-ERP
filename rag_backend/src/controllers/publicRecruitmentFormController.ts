@@ -90,18 +90,19 @@ export const submitRecruitmentFormByToken = async (req: Request, res: Response) 
           });
         }
 
+        const toRequester = !!candidate.role?.jdRequestedFrom;
         const reviewer = candidate.role?.jdRequestedFrom || candidate.role?.createdBy;
         if (reviewer) {
           try {
             const { NotificationService } = await import("../services/notification.service");
             await NotificationService.send({
               recipientEmployeeId: reviewer,
-              type: candidate.role?.jdRequestedFrom ? "recruitment_application_review" : "recruitment_application_decided",
+              type: toRequester ? "recruitment_application_review" : "recruitment_application_decided",
               title: "Interview application submitted",
               body: `${candidate.name} submitted the interview application for ${candidate.positionTitle}.${cvUrl ? " A CV is attached." : ""}`,
-              relatedEntityType: "recruitment_candidate",
+              relatedEntityType: toRequester ? "recruitment_candidate" : "RecruitmentCandidate",
               relatedEntityId: candidate.id,
-              requiresAction: !!candidate.role?.jdRequestedFrom,
+              requiresAction: toRequester,
               dedupeKey: `recruitment_application_review:${candidate.id}`,
             });
           } catch (notifyErr) {

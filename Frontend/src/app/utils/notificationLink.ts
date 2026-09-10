@@ -30,6 +30,12 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return "/hrms/onboarding";
     case "RecruitmentCandidate":
       return id ? `/hrms/recruitment?candidate=${id}` : "/hrms/recruitment";
+    case "RecruitmentRole":
+      return id ? `/hrms/recruitment?role=${id}` : "/hrms/recruitment";
+    // Requester-side notifications (JD asked of you, application to review).
+    case "recruitment_role":
+    case "recruitment_candidate":
+      return "/hrms/recruitment-requests";
     case "ExitCase":
       return "/hrms/exit/checklist";
     case "AssetAssignment":

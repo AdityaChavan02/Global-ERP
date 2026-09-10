@@ -40,6 +40,7 @@ const DrawingRegister = lazy(() => import("./components/design/DrawingRegister")
 const HRDashboard = lazy(() => import("./components/hrms/HRDashboard"));
 const RecruitmentTracker = lazy(() => import("./components/hrms/RecruitmentTracker"));
 const RecruitmentLogs = lazy(() => import("./components/hrms/RecruitmentLogs"));
+const RecruitmentRequests = lazy(() => import("./components/hrms/RecruitmentRequests"));
 const InterviewApplicationForm = lazy(() => import("./components/recruitment/InterviewApplicationForm"));
 const InterviewFeedbackForm = lazy(() => import("./components/recruitment/InterviewFeedbackForm"));
 const OnboardingHrms = lazy(() => import("./components/hrms/OnboardingHrms"));
@@ -201,6 +202,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/my-documents", Component: DocumentsHrms },
       { path: "/hrms/my-it-assets", Component: ITAssetsHrms },
       { path: "/hrms/my-grievance", Component: GrievanceHrms },
+      { path: "/hrms/recruitment-requests", Component: RecruitmentRequests },
       { path: "/hrms/my-company-policies", Component: CompanyPoliciesHrms },
       { path: "/hrms/exit", Component: ExitOverviewPage },
       { path: "/hrms/exit/checklist", element: <ExitProcessPage slice="checklist" /> },

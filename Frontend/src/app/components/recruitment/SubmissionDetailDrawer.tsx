@@ -126,8 +126,11 @@ export default function SubmissionDetailDrawer({
   const tableEntries = Object.entries(fd)
     .filter(([, v]) => isRowArray(v))
     .map(([k, v]) => [LABELS[k] ?? titleCase(k), v as Record<string, unknown>[]] as const);
+  const HIDDEN_KEYS = new Set(["ratings", "cvUrl", "cvFileName"]);
+  const cvUrl = typeof fd.cvUrl === "string" ? fd.cvUrl : null;
+  const cvFileName = typeof fd.cvFileName === "string" ? fd.cvFileName : null;
   const scalarEntries = Object.entries(fd)
-    .filter(([k, v]) => k !== "ratings" && !isRowArray(v) && v != null && typeof v !== "object" && String(v).trim() !== "")
+    .filter(([k, v]) => !HIDDEN_KEYS.has(k) && !isRowArray(v) && v != null && typeof v !== "object" && String(v).trim() !== "")
     .map(([k, v]) => [LABELS[k] ?? titleCase(k), String(v)] as const);
 
   return (
@@ -163,13 +166,20 @@ export default function SubmissionDetailDrawer({
               </div>
             )}
 
-            {current.status === "Submitted" && (
-              <DownloadPdfButton
-                filename={`${current.formType}-${current.candidate.name.replace(/\s+/g, "-")}`}
-                label="Download PDF"
-                html={() => buildInterviewSubmissionDoc(current as unknown as Record<string, unknown>)}
-              />
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {current.status === "Submitted" && (
+                <DownloadPdfButton
+                  filename={`${current.formType}-${current.candidate.name.replace(/\s+/g, "-")}`}
+                  label="Download PDF"
+                  html={() => buildInterviewSubmissionDoc(current as unknown as Record<string, unknown>)}
+                />
+              )}
+              {cvUrl && (
+                <a href={cvUrl} target="_blank" rel="noreferrer">
+                  <Button variant="outline" size="sm" type="button">Download CV{cvFileName ? ` (${cvFileName})` : ""}</Button>
+                </a>
+              )}
+            </div>
 
             {current.status !== "Submitted" ? (
               <p className="text-caption text-muted-foreground">Not submitted yet - nothing to show.</p>

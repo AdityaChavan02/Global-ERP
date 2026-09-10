@@ -169,6 +169,76 @@ export const recruitmentApi = {
     ),
 };
 
+// ── Requester side: /api/recruitment-requests (any signed-in employee) ──────
+// Used by the person HR asked for a JD, and by the person who reviews the
+// interview applications for a role they own.
+
+export interface JdRequestRow {
+  id: string;
+  title: string;
+  department: string | null;
+  status: RoleStatus;
+  notes: string | null;
+  jdRequestNote: string | null;
+  jdRequestedAt: string | null;
+  jdFileUrl: string | null;
+  jdFileName: string | null;
+  jdSubmittedAt: string | null;
+}
+
+export interface ApplicationReviewRow {
+  id: string;
+  name: string;
+  email: string;
+  positionTitle: string;
+  department: string | null;
+  roleId: string | null;
+  cvUrl: string | null;
+  cvFileName: string | null;
+  stage: string;
+  updatedAt: string;
+  applicationDecision: "Approved" | "Rejected" | null;
+  applicationDecisionNote: string | null;
+  applicationDecisionAt: string | null;
+}
+
+export interface ApplicationReviewDetail {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  positionTitle: string;
+  department: string | null;
+  source: string | null;
+  stage: string;
+  cvUrl: string | null;
+  cvFileName: string | null;
+  applicationDecision: "Approved" | "Rejected" | null;
+  applicationDecisionNote: string | null;
+  applicationDecisionAt: string | null;
+  role: { id: string; title: string; department: string | null } | null;
+  application: { status: string; formData: Record<string, unknown> | null; submittedAt: string | null } | null;
+}
+
+export const recruitmentRequestsApi = {
+  list: () =>
+    request<{ success: boolean; jdRequests: JdRequestRow[]; applications: ApplicationReviewRow[] }>(
+      `/recruitment-requests`,
+    ),
+  submitJd: (roleId: string, body: { fileUrl: string; fileName?: string }) =>
+    request<{ success: boolean; role: JdRequestRow; error?: string }>(
+      `/recruitment-requests/roles/${roleId}/jd`, j(body),
+    ),
+  getApplication: (candidateId: string) =>
+    request<{ success: boolean; candidate: ApplicationReviewDetail; error?: string }>(
+      `/recruitment-requests/candidates/${candidateId}`,
+    ),
+  decide: (candidateId: string, body: { decision: "Approved" | "Rejected"; note?: string }) =>
+    request<{ success: boolean; error?: string }>(
+      `/recruitment-requests/candidates/${candidateId}/decision`, j(body),
+    ),
+};
+
 export interface SubmissionDetail {
   id: string;
   candidateId: string;
