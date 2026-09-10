@@ -69,14 +69,45 @@ export const submitRecruitmentFormByToken = async (req: Request, res: Response) 
       data: { formData, status: "Submitted", submittedAt: new Date() },
     });
 
-    // Move the pipeline forward when the interview application comes back.
+    // Move the pipeline forward when the interview application comes back,
+    // save the attached CV, and ask the JD requester to review it.
     if (submission.formType === "interview_application") {
-      const candidate = await prisma.recruitmentCandidate.findUnique({ where: { id: submission.candidateId } });
-      if (candidate && (candidate.stage === "Applied" || candidate.stage === "Screening")) {
-        await prisma.recruitmentCandidate.update({
-          where: { id: candidate.id },
-          data: { stage: "Interviewing" },
-        });
+      const candidate = await prisma.recruitmentCandidate.findUnique({
+        where: { id: submission.candidateId },
+        include: { role: { select: { id: true, title: true, jdRequestedFrom: true, jdRequestedFromName: true, createdBy: true } } },
+      });
+      if (candidate) {
+        const cvUrl = typeof formData.cvUrl === "string" ? formData.cvUrl : null;
+        const cvFileName = typeof formData.cvFileName === "string" ? formData.cvFileName : null;
+        const advance = candidate.stage === "Applied" || candidate.stage === "Screening";
+        if (cvUrl || advance) {
+          await prisma.recruitmentCandidate.update({
+            where: { id: candidate.id },
+            data: {
+              ...(cvUrl ? { cvUrl, cvFileName } : {}),
+              ...(advance ? { stage: "Interviewing" } : {}),
+            },
+          });
+        }
+
+        const reviewer = candidate.role?.jdRequestedFrom || candidate.role?.createdBy;
+        if (reviewer) {
+          try {
+            const { NotificationService } = await import("../services/notification.service");
+            await NotificationService.send({
+              recipientEmployeeId: reviewer,
+              type: candidate.role?.jdRequestedFrom ? "recruitment_application_review" : "recruitment_application_decided",
+              title: "Interview application submitted",
+              body: `${candidate.name} submitted the interview application for ${candidate.positionTitle}.${cvUrl ? " A CV is attached." : ""}`,
+              relatedEntityType: "recruitment_candidate",
+              relatedEntityId: candidate.id,
+              requiresAction: !!candidate.role?.jdRequestedFrom,
+              dedupeKey: `recruitment_application_review:${candidate.id}`,
+            });
+          } catch (notifyErr) {
+            console.error("[PublicRecruitmentForm] notify reviewer failed:", notifyErr);
+          }
+        }
       }
     }
 

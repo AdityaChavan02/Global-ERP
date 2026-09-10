@@ -7,6 +7,7 @@ import {
   createRole,
   getRole,
   updateRole,
+  requestJd,
   listCandidates,
   createCandidate,
   getCandidate,
@@ -32,6 +33,7 @@ router.get("/roles", listRoles);
 router.post("/roles", createRole);
 router.get("/roles/:id", getRole);
 router.patch("/roles/:id", updateRole);
+router.post("/roles/:id/request-jd", requestJd);
 router.get("/submissions", listFormSubmissions);
 router.get("/submissions/:id", getFormSubmission);
 router.patch("/submissions/:id/hr-review", saveHrReview);

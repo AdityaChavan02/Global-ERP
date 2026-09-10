@@ -2346,12 +2346,23 @@ model RecruitmentRole {
   title           String
   department      String?
   headcount       Int      @default(1)
-  status          String   @default("Open") // Open | On Hold | Filled | Closed
+  status          String   @default("Open") // JD Pending | Open | On Hold | Filled | Closed
   targetStartDate String?  @map("target_start_date")
   notes           String?
   createdBy       String   @map("created_by") // HR EMPNO
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // "Request a JD from a person": HR asks a named employee for the job
+  // description. The role stays at 'JD Pending' until that person uploads the
+  // file through their Recruitment requests inbox, then it auto-opens.
+  jdRequestedFrom     String?   @map("jd_requested_from") // EMPNO of the asked person
+  jdRequestedFromName String?   @map("jd_requested_from_name")
+  jdRequestNote       String?   @map("jd_request_note")
+  jdRequestedAt       DateTime? @map("jd_requested_at")
+  jdFileUrl          String?   @map("jd_file_url")
+  jdFileName         String?   @map("jd_file_name")
+  jdSubmittedAt      DateTime? @map("jd_submitted_at")
 
   candidates RecruitmentCandidate[]
 
@@ -2379,6 +2390,17 @@ model RecruitmentCandidate {
   employeeId            String? // -> Employee.EMPNO once hired
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
+
+  // CV attached by the candidate on the interview application form.
+  cvUrl      String?
+  cvFileName String?
+
+  // The JD requester's yes/no on the submitted application (they review,
+  // HR still schedules the interviews).
+  applicationDecision     String?   // Approved | Rejected
+  applicationDecisionBy   String?   // EMPNO of the reviewer
+  applicationDecisionNote String?
+  applicationDecisionAt   DateTime?
 
   rounds      InterviewRound[]
   submissions RecruitmentFormSubmission[]

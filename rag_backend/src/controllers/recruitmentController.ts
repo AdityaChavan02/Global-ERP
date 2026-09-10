@@ -45,8 +45,48 @@ async function emailForm(opts: {
 }
 
 // ── Roles ────────────────────────────────────────────────────────────────
-const ROLE_STATUSES = ["Open", "On Hold", "Filled", "Closed"];
+const ROLE_STATUSES = ["JD Pending", "Open", "On Hold", "Filled", "Closed"];
 const ROLE_EDITABLE = ["title", "department", "headcount", "status", "targetStartDate", "notes"] as const;
+
+/** Resolve an employee's login / contact email for a best-effort notice mail. */
+async function employeeEmail(empno: string): Promise<string | null> {
+  if (!empno) return null;
+  const [user, emp] = await Promise.all([
+    prisma.user.findUnique({ where: { employee_id: empno }, select: { email: true } }),
+    prisma.employee.findUnique({ where: { EMPNO: empno }, select: { presentEmail: true, permanentEmail: true } }),
+  ]);
+  return user?.email || emp?.presentEmail || emp?.permanentEmail || null;
+}
+
+/** Notify the person HR asked for a JD (in-app + best-effort email). */
+async function notifyJdRequest(role: { id: string; title: string; department: string | null }, fromEmpno: string, note: string | null, origin: string) {
+  const { NotificationService } = await import("../services/notification.service");
+  await NotificationService.send({
+    recipientEmployeeId: fromEmpno,
+    type: "jd_request",
+    title: "Job description requested",
+    body: `HR has asked you for the job description for ${role.title}${role.department ? ` (${role.department})` : ""}.${note ? ` Note: ${note}` : ""}`,
+    relatedEntityType: "recruitment_role",
+    relatedEntityId: role.id,
+    requiresAction: true,
+    severity: "info",
+    dedupeKey: `jd_request:${role.id}`,
+  });
+  const to = await employeeEmail(fromEmpno);
+  if (to) {
+    fireAndForget(() => sendEmail({
+      to,
+      subject: `COMPANY - Job description requested: ${role.title}`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
+        <h2 style="color:#010073">[Company Name]</h2>
+        <p>HR has asked you for the job description for <strong>${role.title}</strong>${role.department ? ` (${role.department})` : ""}.</p>
+        ${note ? `<p style="color:#374151">Note from HR: ${note}</p>` : ""}
+        <p style="margin:24px 0"><a href="${origin}/hrms/recruitment-requests" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Open Recruitment requests</a></p>
+      </div>`,
+      department: "HR",
+    }), "notifyJdRequest email");
+  }
+}
 
 /** GET /api/recruitment/roles - roles + per-role candidate + stage counts. */
 export const listRoles = async (req: AuthRequest, res: Response) => {
@@ -64,6 +104,9 @@ export const listRoles = async (req: AuthRequest, res: Response) => {
         id: r.id, title: r.title, department: r.department, headcount: r.headcount,
         status: r.status, targetStartDate: r.targetStartDate, notes: r.notes,
         createdBy: r.createdBy, createdAt: r.createdAt, updatedAt: r.updatedAt,
+        jdRequestedFrom: r.jdRequestedFrom, jdRequestedFromName: r.jdRequestedFromName,
+        jdRequestNote: r.jdRequestNote, jdRequestedAt: r.jdRequestedAt,
+        jdFileUrl: r.jdFileUrl, jdFileName: r.jdFileName, jdSubmittedAt: r.jdSubmittedAt,
         candidateCount: r.candidates.length, activeCount: active, hiredCount: hired, byStage,
       };
     });
@@ -82,17 +125,36 @@ export const createRole = async (req: AuthRequest, res: Response) => {
     if (b.status && !ROLE_STATUSES.includes(b.status)) {
       return res.status(400).json({ success: false, error: `status must be one of ${ROLE_STATUSES.join(", ")}` });
     }
+    // Optional: open the role with its JD still pending - HR names a person to
+    // request the description from. The role sits at 'JD Pending' until they
+    // upload it (see recruitmentRequestsController.submitJd).
+    const jdFrom = String(b.jdRequestFromEmpno ?? "").trim();
+    const jdNote = String(b.jdRequestNote ?? "").trim() || null;
     const role = await db(req).recruitmentRole.create({
       data: {
         title: String(b.title).trim(),
         department: b.department?.trim() || null,
         headcount: Number.isFinite(+b.headcount) && +b.headcount > 0 ? Math.floor(+b.headcount) : 1,
-        status: b.status || "Open",
+        status: jdFrom ? "JD Pending" : (b.status || "Open"),
         targetStartDate: b.targetStartDate || null,
         notes: b.notes?.trim() || null,
         createdBy: actor(req),
+        ...(jdFrom
+          ? {
+              jdRequestedFrom: jdFrom,
+              jdRequestedFromName: String(b.jdRequestFromName ?? "").trim() || null,
+              jdRequestNote: jdNote,
+              jdRequestedAt: new Date(),
+            }
+          : {}),
       },
     });
+    if (jdFrom) {
+      await notifyJdRequest(
+        { id: role.id, title: role.title, department: role.department },
+        jdFrom, jdNote, clientOrigin(req),
+      );
+    }
     return res.status(201).json({ success: true, role });
   } catch (error: any) {
     console.error("[Recruitment] createRole error:", error);
@@ -136,6 +198,43 @@ export const updateRole = async (req: AuthRequest, res: Response) => {
   }
 };
 
+/**
+ * POST /api/recruitment/roles/:id/request-jd  { fromEmpno, fromName?, note? }
+ * HR (re-)requests the job description for a role from a named person. Puts
+ * the role back to 'JD Pending' and notifies them. Any JD file already on the
+ * role is cleared so the requester uploads a fresh one.
+ */
+export const requestJd = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const b = req.body ?? {};
+    const fromEmpno = String(b.fromEmpno ?? "").trim();
+    if (!fromEmpno) return res.status(400).json({ success: false, error: "fromEmpno is required" });
+    const note = String(b.note ?? "").trim() || null;
+    const role = await db(req).recruitmentRole.update({
+      where: { id },
+      data: {
+        status: "JD Pending",
+        jdRequestedFrom: fromEmpno,
+        jdRequestedFromName: String(b.fromName ?? "").trim() || null,
+        jdRequestNote: note,
+        jdRequestedAt: new Date(),
+        jdFileUrl: null,
+        jdFileName: null,
+        jdSubmittedAt: null,
+      },
+    });
+    await notifyJdRequest(
+      { id: role.id, title: role.title, department: role.department },
+      fromEmpno, note, clientOrigin(req),
+    );
+    return res.json({ success: true, role });
+  } catch (error: any) {
+    console.error("[Recruitment] requestJd error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 /** GET /api/recruitment/candidates?stage=&search=&roleId= */
 export const listCandidates = async (req: AuthRequest, res: Response) => {
   try {
@@ -171,12 +270,15 @@ export const createCandidate = async (req: AuthRequest, res: Response) => {
     const b = req.body ?? {};
     // A candidate is added to a role. positionTitle / department default from
     // the role when not given explicitly (the role is the source of truth).
-    let role: { id: string; title: string; department: string | null } | null = null;
+    let role: { id: string; title: string; department: string | null; status: string } | null = null;
     if (b.roleId) {
       role = await db(req).recruitmentRole.findUnique({
-        where: { id: String(b.roleId) }, select: { id: true, title: true, department: true },
+        where: { id: String(b.roleId) }, select: { id: true, title: true, department: true, status: true },
       });
       if (!role) return res.status(400).json({ success: false, error: "role not found" });
+      if (role.status === "JD Pending") {
+        return res.status(409).json({ success: false, error: "The job description for this role is still pending. Candidates can be added once it is uploaded." });
+      }
     }
     const positionTitle = String(b.positionTitle ?? role?.title ?? "").trim();
     if (!b.name?.trim() || !b.email?.trim() || !positionTitle) {
