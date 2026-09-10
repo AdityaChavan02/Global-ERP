@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { useLocation, useSearchParams } from "react-router";
-import SubmissionDetailDrawer from "../recruitment/SubmissionDetailDrawer";
+import { useSearchParams } from "react-router";
 import ReminderButton from "../reminders/ReminderButton";
 import { hiringApi } from "../../services/hiringApi";
 import { RefreshCw, Plus, Send, Mail, ArrowRight, Lock, Check, X, CalendarClock, Briefcase } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
-import { OfferLettersPanel } from "./OfferLettersHrms";
+import { StatCard } from "../ui/stat-card";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -24,7 +23,6 @@ import {
   RoleStatus,
   RecruitmentStats,
   CandidateStage,
-  FormSubmissionLogRow,
 } from "../../services/recruitmentApi";
 
 const ROLE_STATUSES: RoleStatus[] = ["Open", "On Hold", "Filled", "Closed"];
@@ -63,22 +61,7 @@ const roundBadge = (status: string) => {
 const dt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 
-type TrackerView = "roles" | "forms" | "applications" | "feedback" | "offers";
-const TRACKER_TABS: { id: TrackerView; label: string }[] = [
-  { id: "roles", label: "Roles" },
-  { id: "forms", label: "Forms log" },
-  { id: "applications", label: "Applications" },
-  { id: "feedback", label: "Feedback" },
-  { id: "offers", label: "Offer Letters" },
-];
-
 export default function RecruitmentTracker() {
-  const { pathname } = useLocation();
-  const initialView: TrackerView =
-    pathname.endsWith("/applications") ? "applications"
-    : pathname.endsWith("/feedback") ? "feedback"
-    : pathname.endsWith("/offer-letters") ? "offers"
-    : "roles";
   const [params, setParams] = useSearchParams();
   const selectedRoleId = params.get("role");
   const setSelectedRoleId = (id: string | null) => {
@@ -99,7 +82,6 @@ export default function RecruitmentTracker() {
   const [stageFilter, setStageFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [view, setView] = useState<TrackerView>(initialView);
 
   const [addOpen, setAddOpen] = useState(false);
   const [newRoleOpen, setNewRoleOpen] = useState(false);
@@ -155,28 +137,21 @@ export default function RecruitmentTracker() {
 
   const selected = candidates.find((c) => c.id === selectedId) ?? null;
 
-  const stat = (label: string, value: number) => (
-    <div className="rounded-field border border-border bg-card px-3 py-2">
-      <div className="text-metric text-foreground tabular leading-none">{value}</div>
-      <div className="text-caption text-muted-foreground mt-0.5">{label}</div>
-    </div>
-  );
-
   return (
     <PageContainer title="Recruitment Tracker">
       <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {stat("Open roles", roles.filter((r) => r.status === "Open").length)}
-            {stat("Candidates in play", roles.reduce((n, r) => n + r.activeCount, 0))}
-            {stat("Interviews scheduled", stats?.interviewsScheduled ?? 0)}
-            {stat("Applications in", stats?.applicationsSubmitted ?? 0)}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatCard label="Open roles" value={roles.filter((r) => r.status === "Open").length} />
+            <StatCard label="Candidates in play" value={roles.reduce((n, r) => n + r.activeCount, 0)} tone="primary" />
+            <StatCard label="Interviews scheduled" value={stats?.interviewsScheduled ?? 0} />
+            <StatCard label="Applications in" value={stats?.applicationsSubmitted ?? 0} />
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => fetchAll(true)} disabled={loading || refreshing}>
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
             </Button>
-            {view === "roles" && !selectedRoleId && (
+            {!selectedRoleId && (
               <Button size="sm" onClick={() => setNewRoleOpen(true)}>
                 <Plus className="w-3.5 h-3.5" /> New role
               </Button>
@@ -188,35 +163,11 @@ export default function RecruitmentTracker() {
           <div className="rounded-field border border-crit/30 bg-crit-soft px-3 py-2 text-caption text-crit">{error}</div>
         )}
 
-        {/* View tabs - sit directly above the roles list / logs. */}
-        {(
-          <div className="flex w-fit rounded-field border border-border bg-muted/40 p-0.5 text-caption">
-            {TRACKER_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => { setView(t.id); setSelectedRoleId(null); }}
-                className={`px-3 py-1 rounded-[calc(var(--radius-field)-2px)] transition-colors ${
-                  view === t.id ? "bg-card text-foreground shadow-flat font-medium" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {view === "forms" ? <FormsLog initialType="All" />
-        : view === "applications" ? <FormsLog initialType="interview_application" lockType />
-        : view === "feedback" ? <FormsLog initialType="interview_feedback" lockType />
-        : view === "offers" ? <OfferLettersPanel />
-        : (
-          <RolesTable roles={roles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
-        )}
+        <RolesTable roles={roles} loading={loading} onOpen={(id) => setSelectedRoleId(id)} onNew={() => setNewRoleOpen(true)} />
       </div>
 
       <ResizableDrawer
-        open={view === "roles" && !!selectedRoleId}
+        open={!!selectedRoleId}
         onClose={() => setSelectedRoleId(null)}
         size="wide"
         title={selectedRole?.title ?? "Role"}
@@ -352,7 +303,7 @@ function RolesTable({
   roles, loading, onOpen, onNew,
 }: { roles: RecruitmentRole[]; loading: boolean; onOpen: (id: string) => void; onNew: () => void }) {
   return (
-    <div className="bg-card border border-border rounded-card overflow-hidden">
+    <div className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
           <thead>
@@ -477,96 +428,6 @@ function NewRoleDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/* ── forms log ────────────────────────────────────────────────────────────── */
-
-function FormsLog({ initialType = "All", lockType = false }: { initialType?: string; lockType?: boolean }) {
-  const [rows, setRows] = useState<FormSubmissionLogRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [typeFilter, setTypeFilter] = useState(initialType);
-  const [openId, setOpenId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    recruitmentApi.listSubmissions()
-      .then((r) => { if (alive && r.success) setRows(r.submissions); })
-      .catch(() => {})
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, []);
-
-  const shown = typeFilter === "All" ? rows : rows.filter((r) => r.formType === typeFilter);
-  const label = (t: string) => (t === "interview_application" ? "Application" : "Feedback");
-  const statusVariant = (s: string) =>
-    s === "Submitted" ? "success" : s === "Opened" ? "warning" : s === "Expired" ? "critical" : "secondary";
-
-  return (
-    <div className="space-y-3">
-      {!lockType && (
-        <div className="flex items-center gap-2">
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">All forms</SelectItem>
-              <SelectItem value="interview_application">Application forms</SelectItem>
-              <SelectItem value="interview_feedback">Feedback forms</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-      <div className="bg-card border border-border rounded-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-caption">
-            <thead>
-              <tr className="bg-muted/60 text-overline text-muted-foreground">
-                <th className="text-left font-medium px-3 py-2">Form</th>
-                <th className="text-left font-medium px-3 py-2">Candidate</th>
-                <th className="text-left font-medium px-3 py-2">Sent to</th>
-                <th className="text-left font-medium px-3 py-2">Status</th>
-                <th className="text-left font-medium px-3 py-2">Sent</th>
-                <th className="text-left font-medium px-3 py-2">Submitted</th>
-                <th className="w-8" />
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">Loading.</td></tr>
-              ) : shown.length === 0 ? (
-                <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">No forms sent yet.</td></tr>
-              ) : (
-                shown.map((r) => (
-                  <tr
-                    key={r.id}
-                    onClick={() => setOpenId(r.id)}
-                    className="border-t border-border cursor-pointer hover:bg-muted/40 transition-colors"
-                  >
-                    <td className="px-3 py-2">
-                      {label(r.formType)}{r.roundNumber ? ` · Round ${r.roundNumber}` : ""}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-foreground">{r.candidateName}</span>
-                        <Badge variant="outline">{r.positionTitle}</Badge>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">{r.recipientName || r.recipientEmail}</td>
-                    <td className="px-3 py-2"><Badge variant={statusVariant(r.status)}>{r.status}</Badge></td>
-                    <td className="px-3 py-2 text-muted-foreground tabular">{new Date(r.sentAt).toLocaleDateString()}</td>
-                    <td className="px-3 py-2 text-muted-foreground tabular">
-                      {r.submittedAt ? new Date(r.submittedAt).toLocaleDateString() : "-"}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground"><ArrowRight className="w-3.5 h-3.5" /></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <SubmissionDetailDrawer submissionId={openId} open={!!openId} onClose={() => setOpenId(null)} />
-    </div>
   );
 }
 

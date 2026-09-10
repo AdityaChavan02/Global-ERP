@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- routing manifest:
    lazy() route components and the router are module data, not an HMR unit. */
 import { lazy, Suspense } from "react";
-import { createBrowserRouter, Outlet, useRouteError, isRouteErrorResponse } from "react-router";
+import { createBrowserRouter, Outlet, Navigate, useRouteError, isRouteErrorResponse } from "react-router";
 import Login from "./components/Login";
 const Chat = lazy(() => import("./components/chat"));
 const EmployeeProfile = lazy(() => import("./components/EmployeeProfile"));
@@ -39,6 +39,7 @@ const DrawingRegister = lazy(() => import("./components/design/DrawingRegister")
 
 const HRDashboard = lazy(() => import("./components/hrms/HRDashboard"));
 const RecruitmentTracker = lazy(() => import("./components/hrms/RecruitmentTracker"));
+const RecruitmentLogs = lazy(() => import("./components/hrms/RecruitmentLogs"));
 const InterviewApplicationForm = lazy(() => import("./components/recruitment/InterviewApplicationForm"));
 const InterviewFeedbackForm = lazy(() => import("./components/recruitment/InterviewFeedbackForm"));
 const OnboardingHrms = lazy(() => import("./components/hrms/OnboardingHrms"));
@@ -180,9 +181,10 @@ export const router = createBrowserRouter([
       { path: "/hrms/employees/:empNo/edit", Component: EmployeeEditPage },
       { path: "/hrms/dashboard", Component: HRDashboard },
       { path: "/hrms/recruitment", Component: RecruitmentTracker },
-      { path: "/hrms/recruitment/applications", element: <RecruitmentTracker key="applications" /> },
-      { path: "/hrms/recruitment/feedback", element: <RecruitmentTracker key="feedback" /> },
-      { path: "/hrms/recruitment/offer-letters", element: <RecruitmentTracker key="offer-letters" /> },
+      { path: "/hrms/recruitment-logs", Component: RecruitmentLogs },
+      { path: "/hrms/recruitment/applications", element: <Navigate to="/hrms/recruitment-logs" replace /> },
+      { path: "/hrms/recruitment/feedback", element: <Navigate to="/hrms/recruitment-logs" replace /> },
+      { path: "/hrms/recruitment/offer-letters", element: <Navigate to="/hrms/recruitment-logs" replace /> },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
       { path: "/hrms/agreements", Component: AgreementsHrms },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },

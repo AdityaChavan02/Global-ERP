@@ -57,6 +57,7 @@ import {
   RiUserFollowFill,
   RiBriefcase4Fill,
   RiLogoutCircleRFill,
+  RiInboxArchiveFill,
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -155,11 +156,10 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-recruitment-group",
     label: "",
     items: [
-      // The whole recruitment flow lives inside this one page as tabs -
-      // Roles, Forms log, Applications, Feedback, Offer Letters. The old
-      // /applications, /feedback and /offer-letters paths still resolve and
-      // deep-link to the matching tab.
+      // Recruitment Tracker is now just Roles + the role drawer. Every form,
+      // application, feedback and offer letter moved to Forms & Logs.
       { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: isHr },
+      { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: isHr },
     ]
   },
   {
