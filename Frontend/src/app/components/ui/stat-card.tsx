@@ -32,8 +32,13 @@ export function StatCard({
         <CardTitle className="text-body font-medium text-muted-foreground">{label}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className={cn("text-display font-bold", color)}>{value}</div>
-        {hint && <p className="mt-1 text-caption text-muted-foreground">{hint}</p>}
+        <div
+          className={cn("font-bold tabular leading-none tracking-tight", color)}
+          style={{ fontSize: "clamp(1.9rem, 1.5rem + 1.7vw, 2.9rem)" }}
+        >
+          {value}
+        </div>
+        {hint && <p className="mt-1.5 text-caption text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
   );

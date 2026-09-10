@@ -35,13 +35,15 @@ function DialogClose({
 function DialogOverlay({
   className,
   centered,
+  elevated,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay> & { centered?: boolean }) {
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & { centered?: boolean; elevated?: boolean }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0",
+        elevated ? "z-[205]" : "z-50",
         // Centered dialogs (EventDialog) keep the classic dim. The default
         // is now a right-side drawer with no dimming - the screen behind
         // stays visible, the panel is set off by its shadow.
@@ -92,12 +94,14 @@ function DrawerReservation({
  * `max-w-*` / `w-*` the caller passes (short forms stay narrow, long forms
  * get wider). Pass `centered` for a classic centre-screen dialog
  * (EventDialog does). Pass `resizable` (drawer only) for a drag-to-widen
- * left edge, remembered per `resizeKey`.
+ * left edge, remembered per `resizeKey`. Pass `elevated` to stack above a
+ * `ResizableDrawer` (z-[200]) - e.g. a centred form opened from inside one.
  */
 function DialogContent({
   className,
   children,
   centered = false,
+  elevated = false,
   resizable = false,
   resizeKey = "globalerp.dialog.width",
   defaultWidth = 420,
@@ -105,6 +109,7 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   centered?: boolean;
+  elevated?: boolean;
   resizable?: boolean;
   resizeKey?: string;
   defaultWidth?: number;
@@ -117,7 +122,7 @@ function DialogContent({
 
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay centered={centered} />
+      <DialogOverlay centered={centered} elevated={elevated} />
       <DialogPrimitive.Content
         ref={contentRef}
         data-slot="dialog-content"
@@ -136,7 +141,8 @@ function DialogContent({
             : undefined
         }
         className={cn(
-          "surface-glass z-50 border p-6 duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          "surface-glass border p-6 duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          elevated ? "z-[210]" : "z-50",
           centered
             ? "fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-card shadow-overlay data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg"
             : "fixed flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-md data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",

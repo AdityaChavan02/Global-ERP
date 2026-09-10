@@ -589,7 +589,7 @@ function SendOfferDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent centered elevated className="max-w-md">
         <DialogHeader><DialogTitle>{step === "form" ? "Offer letter" : "Preview"}</DialogTitle></DialogHeader>
         {step === "form" ? (
           <div className="space-y-3">
@@ -793,7 +793,7 @@ function AddCandidateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent centered elevated className="max-w-md">
         <DialogHeader><DialogTitle>Add candidate</DialogTitle></DialogHeader>
         <div className="space-y-3">
           {role && (
