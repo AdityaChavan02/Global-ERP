@@ -107,9 +107,28 @@ export async function listActivePolicyDocuments() {
     return prisma.policyDocument.findMany({ where: { isActive: true }, orderBy: { title: "asc" } });
 }
 
-/** HR manage view: every policy document, active and retired, newest first. */
+/**
+ * HR manage view: every policy document, active and retired, newest first,
+ * each carrying how many currently-active employees have signed it against
+ * how many are required to (every active employee) - drives the "signed X
+ * of Y" figure and the remind action.
+ */
 export async function listAllPolicyDocuments() {
-    return prisma.policyDocument.findMany({ orderBy: [{ title: "asc" }, { version: "desc" }] });
+    const [docs, totalRequired, signedCounts] = await Promise.all([
+        prisma.policyDocument.findMany({ orderBy: [{ title: "asc" }, { version: "desc" }] }),
+        prisma.employee.count({ where: { status: "ACTIVE" } }),
+        prisma.policyAcknowledgment.groupBy({
+            by: ["policyDocumentId"],
+            _count: { _all: true },
+            where: { employee: { status: "ACTIVE" } },
+        }),
+    ]);
+    const signedByDoc = new Map(signedCounts.map((s) => [s.policyDocumentId, s._count._all]));
+    return docs.map((doc) => ({
+        ...doc,
+        signedCount: signedByDoc.get(doc.id) ?? 0,
+        totalRequired,
+    }));
 }
 
 /**
@@ -202,6 +221,55 @@ export async function getMyAcknowledgmentStatus(employeeId: string) {
         acknowledged: ackByDocId.has(doc.id),
         acknowledgedAt: ackByDocId.get(doc.id)?.acknowledgedAt ?? null,
     }));
+}
+
+/**
+ * Nudge every currently-active employee who has not yet signed this policy.
+ * At most one reminder per employee per document per calendar day (the
+ * notification dedupeKey is day-bucketed) so repeat clicks the same day
+ * don't spam anyone; HR can send a fresh one the next day.
+ */
+export async function remindPolicyDocument(params: { policyDocumentId: string; actor?: string }) {
+    const doc = await prisma.policyDocument.findUnique({ where: { id: params.policyDocumentId } });
+    if (!doc) {
+        throw new PolicyDocumentError("Policy document not found.");
+    }
+    if (!doc.isActive) {
+        throw new PolicyDocumentError("This policy is retired - no one is required to sign it.");
+    }
+
+    const [activeEmployees, acks] = await Promise.all([
+        prisma.employee.findMany({ where: { status: "ACTIVE" }, select: { EMPNO: true } }),
+        prisma.policyAcknowledgment.findMany({ where: { policyDocumentId: doc.id }, select: { employeeId: true } }),
+    ]);
+    const signed = new Set(acks.map((a) => a.employeeId));
+    const unsigned = activeEmployees.filter((e) => !signed.has(e.EMPNO));
+
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const sent = await Promise.all(
+        unsigned.map((e) =>
+            NotificationService.send({
+                recipientEmployeeId: e.EMPNO,
+                type: "policy_reminder",
+                title: `Reminder: sign "${doc.title}"`,
+                body: `Version ${doc.version} is still awaiting your signature. Please read and acknowledge it.`,
+                relatedEntityType: "PolicyDocument",
+                relatedEntityId: doc.id,
+                severity: "warning",
+                requiresAction: true,
+                dedupeKey: `policy-reminder:${doc.id}:${e.EMPNO}:${dayKey}`,
+            })
+        )
+    );
+
+    await AuditService.logAction({
+        action: "Sent Policy Sign Reminder",
+        moduleName: "HRMS.CompanyPolicies",
+        recordId: doc.id,
+        newValue: { title: doc.title, version: doc.version, unsignedCount: unsigned.length, remindedNow: sent.filter(Boolean).length },
+    });
+
+    return { unsignedCount: unsigned.length, remindedNow: sent.filter(Boolean).length };
 }
 
 /**

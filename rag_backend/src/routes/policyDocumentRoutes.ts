@@ -7,6 +7,7 @@ import {
     getMyStatus,
     acknowledge,
     getAuditLog,
+    remind,
 } from "../controllers/policyDocumentController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
@@ -27,5 +28,6 @@ router.post("/policy-documents/upload", ...globalMiddlewares, requireHrDepartmen
 router.get("/policy-documents/all", ...globalMiddlewares, requireHrDepartment, listAllDocuments);
 router.get("/policy-documents/audit", ...globalMiddlewares, requireHrDepartment, getAuditLog);
 router.patch("/policy-documents/:id/active", ...globalMiddlewares, requireHrDepartment, setActive);
+router.post("/policy-documents/:id/remind", ...globalMiddlewares, requireHrDepartment, remind);
 
 export default router;

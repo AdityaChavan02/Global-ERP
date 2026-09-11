@@ -28,6 +28,8 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
       return "/hrms/grievance";
     case "OnboardingSubmission":
       return "/hrms/onboarding";
+    case "PolicyDocument":
+      return "/hrms/my-company-policies";
     case "RecruitmentCandidate":
       return id ? `/hrms/recruitment?candidate=${id}` : "/hrms/recruitment";
     case "RecruitmentRole":

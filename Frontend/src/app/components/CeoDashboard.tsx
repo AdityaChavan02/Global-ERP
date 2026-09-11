@@ -104,7 +104,7 @@ export default function CeoDashboard() {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="text-overline text-muted-foreground">Awaiting your signature</div>
-                <Button size="sm" variant="outline" onClick={() => navigate("/hrms/agreements")}>Open Agreements</Button>
+                <Button size="sm" variant="outline" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>Open Appointment Letters</Button>
               </div>
               {data.agreements.pending.length === 0 ? (
                 <div className="text-body text-good py-6 text-center">Nothing waiting. Every approved agreement has been signed.</div>
@@ -121,7 +121,7 @@ export default function CeoDashboard() {
                     </TableHeader>
                     <TableBody>
                       {data.agreements.pending.map((a) => (
-                        <TableRow key={a.id} className="hover:bg-muted cursor-pointer" onClick={() => navigate("/hrms/agreements")}>
+                        <TableRow key={a.id} className="hover:bg-muted cursor-pointer" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>
                           <TableCell className="font-medium text-foreground">{a.candidateName}</TableCell>
                           <TableCell className="text-muted-foreground">{a.designation || "-"}</TableCell>
                           <TableCell className="text-muted-foreground">{a.department || "-"}</TableCell>

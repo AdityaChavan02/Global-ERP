@@ -1082,7 +1082,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
           <h2 className="text-section text-foreground">Hiring pipeline</h2>
           <p className="text-caption text-muted-foreground mt-1">Candidates who accepted an offer, through to registration.</p>
         </div>
-        <Button variant="ghost" size="xs" onClick={() => navigate("/hrms/agreements")}>Open Agreements</Button>
+        <Button variant="ghost" size="xs" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>Open Appointment Letters</Button>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-caption">
@@ -1141,7 +1141,7 @@ function HiringPipelineStrip({ onChanged, onViewForms }: { onChanged: () => void
                       </div>
                     )}
                     {["HrApproved", "CeoSigned", "CandidateSigned"].includes(row.stage) && (
-                      <Button size="xs" variant="ghost" onClick={() => navigate("/hrms/agreements")}>View agreement</Button>
+                      <Button size="xs" variant="ghost" onClick={() => navigate("/hrms/recruitment-logs?tab=appointments")}>View appointment letter</Button>
                     )}
                   </td>
                 </tr>

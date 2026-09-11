@@ -28,7 +28,6 @@ import {
   RiTeamFill,
   RiUserSearchFill,
   RiUserAddFill,
-  RiFilePaper2Fill,
   RiMacbookFill,
   RiMoneyRupeeCircleFill,
   RiRefund2Fill,
@@ -169,7 +168,6 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     icon: RiUserFollowFill,
     items: [
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: isHr },
-      { id: "hr-agreements", label: "Agreements", path: "/hrms/agreements", icon: RiFilePaper2Fill, visible: (u) => isHr(u) || !!u?.is_ceo },
       // F8: IT Asset Issuance is a step at the end of onboarding, once the
       // joining date is confirmed - not a freestanding Employment tool.
       { id: "hr-it-asset", label: "IT Asset Issuance", path: "/hrms/it-assets", icon: RiMacbookFill, visible: isHr },

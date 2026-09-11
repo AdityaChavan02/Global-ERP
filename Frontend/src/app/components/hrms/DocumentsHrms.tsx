@@ -6,7 +6,6 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { ResizableDrawer } from "../ui/resizable-drawer";
@@ -520,14 +519,9 @@ export default function DocumentsHrms() {
   return (
     <PageContainer title="Documents">
       {hrOrAdmin ? (
-        <Tabs defaultValue="mine" className="w-full">
-          <TabsList>
-            <TabsTrigger value="mine">My Documents</TabsTrigger>
-            <TabsTrigger value="center">Document Center</TabsTrigger>
-          </TabsList>
-          <TabsContent value="mine" className="mt-4"><MyDocumentsSection /></TabsContent>
-          <TabsContent value="center" className="mt-4"><DocumentCenterSection /></TabsContent>
-        </Tabs>
+        // HR Portal: Document Center only - "My Documents" is a My HR page
+        // (/hrms/my-documents), not a tab here.
+        <DocumentCenterSection />
       ) : (
         <MyDocumentsSection />
       )}

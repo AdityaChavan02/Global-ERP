@@ -106,6 +106,7 @@ export default function ReimbursementHrms() {
   const [allReimbursements, setAllReimbursements] = useState<Reimbursement[]>([]);
   const [loadingAll, setLoadingAll] = useState(true);
   const [allStatusFilter, setAllStatusFilter] = useState<"ALL" | ReimbursementStatus>("ALL");
+  const [allSearch, setAllSearch] = useState("");
 
   // Apply form state
   const [billTo, setBillTo] = useState<ReimbursementBillTo>("OFFICE");
@@ -168,10 +169,15 @@ export default function ReimbursementHrms() {
   }
 
   useEffect(() => {
-    loadMine();
-    loadPendingForMe();
+    // The HR Portal view is a pure oversight table - it never renders
+    // myContent, so skip fetching the personal / approvals-awaiting-you data.
+    if (!hrOrAdmin) {
+      loadMine();
+      loadPendingForMe();
+    }
     hrmsApi.getReimbursementApprovers().then((res) => setApprovers(res.data ?? [])).catch(() => setApprovers([]));
     hrmsApi.listProjectsForBillTo().then((res) => setProjects(res.projects ?? [])).catch(() => setProjects([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -501,20 +507,37 @@ export default function ReimbursementHrms() {
     </div>
   );
 
+  const filteredAllReimbursements = allReimbursements.filter((r) => {
+    const q = allSearch.trim().toLowerCase();
+    if (!q) return true;
+    return [
+      r.employee?.name, r.employeeId, r.employee?.department,
+      REIMBURSEMENT_EXPENSE_CATEGORY_LABELS[r.expenseCategory], r.approverEmpno, r.description,
+    ].some((v) => v && v.toLowerCase().includes(q));
+  });
+
   const allContent = (
     <Card className="border-border">
       <CardContent className="pt-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 space-y-3">
           <div className="text-overline text-muted-foreground">Every Reimbursement</div>
-          <Select value={allStatusFilter} onValueChange={(v) => setAllStatusFilter(v as typeof allStatusFilter)}>
-            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Statuses</SelectItem>
-              <SelectItem value="PENDING_APPROVAL">Pending Approval</SelectItem>
-              <SelectItem value="APPROVED">Approved</SelectItem>
-              <SelectItem value="REJECTED">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              value={allSearch}
+              onChange={(e) => setAllSearch(e.target.value)}
+              placeholder="Search by employee, department, category..."
+              className="w-72"
+            />
+            <Select value={allStatusFilter} onValueChange={(v) => setAllStatusFilter(v as typeof allStatusFilter)}>
+              <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="PENDING_APPROVAL">Pending Approval</SelectItem>
+                <SelectItem value="APPROVED">Approved</SelectItem>
+                <SelectItem value="REJECTED">Rejected</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <div className="overflow-x-auto min-w-0">
           <Table>
@@ -533,10 +556,12 @@ export default function ReimbursementHrms() {
               {loadingAll && (
                 <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
               )}
-              {!loadingAll && allReimbursements.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No reimbursements found.</TableCell></TableRow>
+              {!loadingAll && filteredAllReimbursements.length === 0 && (
+                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                  {allReimbursements.length === 0 ? "No reimbursements found." : "No reimbursements match your search."}
+                </TableCell></TableRow>
               )}
-              {!loadingAll && allReimbursements.map((r) => (
+              {!loadingAll && filteredAllReimbursements.map((r) => (
                 <TableRow key={r.id} className="hover:bg-muted">
                   <TableCell>
                     <div className="font-medium text-foreground">{r.employee?.name ?? r.employeeId}</div>
@@ -559,7 +584,11 @@ export default function ReimbursementHrms() {
 
   return (
     <PageContainer title="Reimbursements">
-      {canBrowseAll ? (
+      {hrOrAdmin ? (
+        // HR Portal: pure oversight - the org-wide table only, no personal
+        // filing tab. HR/Admin file their own reimbursements from My HR.
+        allContent
+      ) : canBrowseAll ? (
         <Tabs defaultValue="mine" className="w-full">
           <TabsList>
             <TabsTrigger value="mine">My Reimbursements</TabsTrigger>

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
+import {
+  Trash2, ChevronLeft, ChevronRight, Sparkles, CalendarDays, Clock3, Landmark,
+  Wallet, DoorOpen, BellRing, AlertTriangle, SlidersHorizontal, type LucideIcon,
+} from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Input } from "../ui/input";
@@ -28,9 +31,22 @@ const CATEGORY_LABELS: Record<string, string> = {
   grievance: "Issue Resolution",
 };
 
-function categoryOf(key: string): string {
-  const prefix = key.split(".")[0];
-  return CATEGORY_LABELS[prefix] ?? prefix;
+const CATEGORY_ICON: Record<string, LucideIcon> = {
+  leave: CalendarDays,
+  attendance: Clock3,
+  statutory: Landmark,
+  ctc: Wallet,
+  notice_period: DoorOpen,
+  notification: BellRing,
+  grievance: AlertTriangle,
+};
+
+function categoryPrefixOf(key: string): string {
+  return key.split(".")[0];
+}
+
+function slugify(label: string): string {
+  return `cat-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
 type EditableValue = string | number | boolean | unknown[];
@@ -52,7 +68,7 @@ export default function PolicyConfigHrms() {
   const [rowError, setRowError] = useState<Record<string, string>>({});
 
   // F10: holiday calendar
-  const holidayYear = new Date().getFullYear();
+  const [holidayYear, setHolidayYear] = useState(new Date().getFullYear());
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [holidaysLoading, setHolidaysLoading] = useState(true);
   const [holidayName, setHolidayName] = useState("");
@@ -60,11 +76,12 @@ export default function PolicyConfigHrms() {
   const [holidayType, setHolidayType] = useState<HolidayType>("GOVT");
   const [addingHoliday, setAddingHoliday] = useState(false);
   const [holidayError, setHolidayError] = useState<string | null>(null);
+  const [bulkAdding, setBulkAdding] = useState(false);
 
-  async function loadHolidays() {
+  async function loadHolidays(year: number) {
     setHolidaysLoading(true);
     try {
-      const res = await hrmsApi.listHolidays(holidayYear);
+      const res = await hrmsApi.listHolidays(year);
       setHolidays((res.data ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)));
     } catch (e) {
       console.error("Failed to load holidays", e);
@@ -74,9 +91,45 @@ export default function PolicyConfigHrms() {
   }
 
   useEffect(() => {
-    loadHolidays();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    loadHolidays(holidayYear);
+  }, [holidayYear]);
+
+  // The handful of nationally-fixed holidays (same date every year) not yet
+  // on this year's calendar - one click each, or all of them at once, skips
+  // typing out the whole govt calendar by hand every January.
+  const missingFixedHolidays = useMemo(() => {
+    const existingDates = new Set(holidays.map((h) => h.date));
+    return INDIAN_HOLIDAY_SUGGESTIONS
+      .filter((s) => s.fixedMonthDay)
+      .map((s) => ({ suggestion: s, date: suggestedDateForYear(s, holidayYear)! }))
+      .filter(({ date }) => !existingDates.has(date));
+  }, [holidays, holidayYear]);
+
+  async function quickAddHoliday(name: string, date: string, type: HolidayType) {
+    setHolidayError(null);
+    try {
+      await hrmsApi.createHoliday({ date, name, type });
+      await loadHolidays(holidayYear);
+    } catch (e) {
+      setHolidayError(e instanceof Error ? e.message : `Failed to add ${name}.`);
+    }
+  }
+
+  async function addAllFixedHolidays() {
+    if (missingFixedHolidays.length === 0) return;
+    setBulkAdding(true);
+    setHolidayError(null);
+    try {
+      for (const { suggestion, date } of missingFixedHolidays) {
+        await hrmsApi.createHoliday({ date, name: suggestion.name, type: suggestion.type });
+      }
+      await loadHolidays(holidayYear);
+    } catch (e) {
+      setHolidayError(e instanceof Error ? e.message : "Failed to add the national holidays.");
+    } finally {
+      setBulkAdding(false);
+    }
+  }
 
   function pickHolidaySuggestion(name: string) {
     setHolidayName(name);
@@ -100,7 +153,7 @@ export default function PolicyConfigHrms() {
       setHolidayName("");
       setHolidayDate("");
       setHolidayType("GOVT");
-      await loadHolidays();
+      await loadHolidays(holidayYear);
     } catch (e) {
       setHolidayError(e instanceof Error ? e.message : "Failed to add holiday.");
     } finally {
@@ -114,7 +167,7 @@ export default function PolicyConfigHrms() {
       await hrmsApi.deleteHoliday(id);
     } catch (e) {
       console.error("Failed to delete holiday", e);
-      await loadHolidays();
+      await loadHolidays(holidayYear);
     }
   }
 
@@ -136,14 +189,15 @@ export default function PolicyConfigHrms() {
   }, []);
 
   const grouped = useMemo(() => {
-    const map = new Map<string, PolicyConfigRow[]>();
+    const map = new Map<string, { label: string; icon: LucideIcon; rows: PolicyConfigRow[] }>();
     for (const row of rows) {
-      const cat = categoryOf(row.key);
-      if (!map.has(cat)) map.set(cat, []);
-      map.get(cat)!.push(row);
+      const prefix = categoryPrefixOf(row.key);
+      const label = CATEGORY_LABELS[prefix] ?? prefix;
+      if (!map.has(prefix)) map.set(prefix, { label, icon: CATEGORY_ICON[prefix] ?? SlidersHorizontal, rows: [] });
+      map.get(prefix)!.rows.push(row);
     }
-    for (const list of map.values()) list.sort((a, b) => fieldMeta(a.key).label.localeCompare(fieldMeta(b.key).label));
-    return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
+    for (const group of map.values()) group.rows.sort((a, b) => fieldMeta(a.key).label.localeCompare(fieldMeta(b.key).label));
+    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
   }, [rows]);
 
   function draftFor(row: PolicyConfigRow): string {
@@ -214,94 +268,166 @@ export default function PolicyConfigHrms() {
         <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3 mb-4">{error}</div>
       )}
 
-      <Card className="border-border mb-6">
-        <CardContent className="pt-6 space-y-4">
-          <div>
-            <div className="text-section font-bold text-foreground">Holiday Calendar - {holidayYear}</div>
-            <p className="text-caption text-muted-foreground mt-1">
-              One edit here updates every employee's leave-container calendar and the events feed.
-            </p>
-          </div>
+      <div className="grid gap-6 lg:grid-cols-[220px_1fr] items-start">
+        {/* Settings nav - jumps to a section; sticky so it stays in view while reading a long list of rules. */}
+        <nav className="hidden lg:block lg:sticky lg:top-6 space-y-0.5">
+          <a
+            href="#holidays"
+            className="flex items-center gap-2.5 rounded-field px-2.5 py-2 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <CalendarDays className="h-4 w-4 shrink-0" /> Holiday Calendar
+          </a>
+          {grouped.map(({ label, icon: Icon }) => (
+            <a
+              key={label}
+              href={`#${slugify(label)}`}
+              className="flex items-center gap-2.5 rounded-field px-2.5 py-2 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Icon className="h-4 w-4 shrink-0" /> {label}
+            </a>
+          ))}
+        </nav>
 
-          <div className="flex flex-wrap items-end gap-3 bg-muted rounded-card p-4 border border-border">
-            <div className="min-w-[14rem]">
-              <label className="block text-caption font-bold text-muted-foreground mb-1">Festival / holiday name</label>
-              <Combobox
-                value={holidayName}
-                onChange={pickHolidaySuggestion}
-                options={INDIAN_HOLIDAY_SUGGESTIONS.map((s) => ({ value: s.name, hint: s.type }))}
-                placeholder="Select or type a name..."
-                searchPlaceholder="Search Indian festivals..."
-                allowCreate
-              />
-            </div>
-            <div>
-              <label className="block text-caption font-bold text-muted-foreground mb-1">Date</label>
-              <Input
-                type="date"
-                value={holidayDate}
-                onChange={(e) => setHolidayDate(e.target.value)}
-                className="w-40"
-              />
-            </div>
-            <div>
-              <label className="block text-caption font-bold text-muted-foreground mb-1">Type</label>
-              <Select value={holidayType} onValueChange={(v) => setHolidayType(v as HolidayType)}>
-                <SelectTrigger className="w-36 h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="GOVT">Govt holiday</SelectItem>
-                  <SelectItem value="OPTIONAL">Optional</SelectItem>
-                  <SelectItem value="COMPANY">Company</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button disabled={addingHoliday} onClick={addHoliday}>
-              {addingHoliday ? "Adding..." : "Add holiday"}
-            </Button>
-            {holidayError && <span className="text-caption text-destructive">{holidayError}</span>}
-          </div>
-
-          {holidaysLoading ? (
-            <div className="text-body text-muted-foreground py-6 text-center">Loading holidays...</div>
-          ) : holidays.length === 0 ? (
-            <div className="text-body text-muted-foreground py-6 text-center">No holidays added for {holidayYear} yet.</div>
-          ) : (
-            <div className="divide-y divide-border border border-border rounded-card overflow-hidden">
-              {holidays.map((h) => (
-                <div key={h.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40 transition-colors">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-caption font-mono text-muted-foreground whitespace-nowrap">
-                      {new Date(h.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
-                    </span>
-                    <span className="text-body font-medium text-foreground truncate">{h.name}</span>
-                    <Badge variant={HOLIDAY_TYPE_BADGE[h.type]}>{h.type}</Badge>
+        <div className="min-w-0 space-y-6">
+          <Card id="holidays" className="border-border scroll-mt-6">
+            <CardContent className="pt-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
+                    <CalendarDays className="h-4.5 w-4.5" />
                   </div>
+                  <div>
+                    <div className="text-section font-bold text-foreground">Holiday Calendar</div>
+                    <p className="text-caption text-muted-foreground mt-0.5">
+                      Updates every employee's leave calendar and the events feed.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 rounded-field border border-border">
                   <button
-                    onClick={() => removeHoliday(h.id)}
-                    className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-crit hover:bg-crit-soft transition-colors"
-                    aria-label={`Remove ${h.name}`}
+                    type="button"
+                    onClick={() => setHolidayYear((y) => y - 1)}
+                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-l-field transition-colors"
+                    aria-label="Previous year"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="w-14 text-center text-body font-semibold tabular text-foreground">{holidayYear}</span>
+                  <button
+                    type="button"
+                    onClick={() => setHolidayYear((y) => y + 1)}
+                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-r-field transition-colors"
+                    aria-label="Next year"
+                  >
+                    <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
 
-          <div className="text-caption text-muted-foreground border-t border-border pt-3">
-            Payroll working days (F1): computed automatically as the real calendar-day count for the
-            current month (28-31) - not a setting, nothing to configure here.
-          </div>
-        </CardContent>
-      </Card>
+              {missingFixedHolidays.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-primary/30 bg-primary/5 p-3">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span className="text-caption text-muted-foreground">
+                    {missingFixedHolidays.length} fixed national holiday{missingFixedHolidays.length === 1 ? "" : "s"} not on the {holidayYear} calendar yet:
+                  </span>
+                  {missingFixedHolidays.map(({ suggestion, date }) => (
+                    <button
+                      key={suggestion.name}
+                      type="button"
+                      onClick={() => quickAddHoliday(suggestion.name, date, suggestion.type)}
+                      className="rounded-field border border-primary/30 bg-card px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary/10"
+                    >
+                      + {suggestion.name}
+                    </button>
+                  ))}
+                  <Button size="xs" variant="secondary" disabled={bulkAdding} onClick={addAllFixedHolidays} className="ml-auto">
+                    {bulkAdding ? "Adding..." : "Add all"}
+                  </Button>
+                </div>
+              )}
 
-      {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
-      {!loading && (
-        <div className="space-y-6">
-          {grouped.map(([category, catRows]) => (
-            <Card key={category} className="border-border">
+              <div className="flex flex-wrap items-end gap-3 bg-muted rounded-card p-4 border border-border">
+                <div className="min-w-[14rem]">
+                  <label className="block text-caption font-bold text-muted-foreground mb-1">Festival / holiday name</label>
+                  <Combobox
+                    value={holidayName}
+                    onChange={pickHolidaySuggestion}
+                    options={INDIAN_HOLIDAY_SUGGESTIONS.map((s) => ({ value: s.name, hint: s.type }))}
+                    placeholder="Select or type a name..."
+                    searchPlaceholder="Search Indian festivals..."
+                    allowCreate
+                  />
+                </div>
+                <div>
+                  <label className="block text-caption font-bold text-muted-foreground mb-1">Date</label>
+                  <Input
+                    type="date"
+                    value={holidayDate}
+                    onChange={(e) => setHolidayDate(e.target.value)}
+                    className="w-40"
+                  />
+                </div>
+                <div>
+                  <label className="block text-caption font-bold text-muted-foreground mb-1">Type</label>
+                  <Select value={holidayType} onValueChange={(v) => setHolidayType(v as HolidayType)}>
+                    <SelectTrigger className="w-36 h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="GOVT">Govt holiday</SelectItem>
+                      <SelectItem value="OPTIONAL">Optional</SelectItem>
+                      <SelectItem value="COMPANY">Company</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button disabled={addingHoliday} onClick={addHoliday}>
+                  {addingHoliday ? "Adding..." : "Add holiday"}
+                </Button>
+                {holidayError && <span className="text-caption text-destructive">{holidayError}</span>}
+              </div>
+
+              {holidaysLoading ? (
+                <div className="text-body text-muted-foreground py-6 text-center">Loading holidays...</div>
+              ) : holidays.length === 0 ? (
+                <div className="text-body text-muted-foreground py-6 text-center">No holidays added for {holidayYear} yet.</div>
+              ) : (
+                <div className="divide-y divide-border border border-border rounded-card overflow-hidden">
+                  {holidays.map((h) => (
+                    <div key={h.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/40 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-caption font-mono text-muted-foreground whitespace-nowrap">
+                          {new Date(h.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+                        </span>
+                        <span className="text-body font-medium text-foreground truncate">{h.name}</span>
+                        <Badge variant={HOLIDAY_TYPE_BADGE[h.type]}>{h.type}</Badge>
+                      </div>
+                      <button
+                        onClick={() => removeHoliday(h.id)}
+                        className="shrink-0 p-1.5 rounded-field text-muted-foreground hover:text-crit hover:bg-crit-soft transition-colors"
+                        aria-label={`Remove ${h.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="text-caption text-muted-foreground border-t border-border pt-3">
+                Payroll working days (F1): computed automatically as the real calendar-day count for the
+                current month (28-31) - not a setting, nothing to configure here.
+              </div>
+            </CardContent>
+          </Card>
+
+          {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
+          {!loading && grouped.map(({ label, icon: Icon, rows: catRows }) => (
+            <Card key={label} id={slugify(label)} className="border-border scroll-mt-6">
               <CardContent className="pt-6">
-                <div className="text-overline text-muted-foreground mb-4">{category}</div>
+                <div className="flex items-center gap-2.5 mb-4">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-field bg-muted text-muted-foreground">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="text-section font-bold text-foreground">{label}</div>
+                </div>
                 <div className="space-y-4">
                   {catRows.map((row) => {
                     const meta = fieldMeta(row.key);
@@ -368,7 +494,7 @@ export default function PolicyConfigHrms() {
             </Card>
           ))}
         </div>
-      )}
+      </div>
     </PageContainer>
   );
 }

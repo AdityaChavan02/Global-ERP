@@ -9,6 +9,7 @@ import { Textarea } from "../ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { StatCard } from "../ui/stat-card";
 import { Search, Paperclip, X, Loader2 } from "lucide-react";
 import { hrmsApi, Grievance, GrievanceStatus, HrmsEmployee } from "../../services/hrmsApi";
 import { uploadFile as uploadFileToR2 } from "../../utils/supabaseStorage";
@@ -285,6 +286,10 @@ export default function GrievanceHrms() {
   const [loadingQueue, setLoadingQueue] = useState(true);
   const [statusFilter, setStatusFilter] = useState<GrievanceStatus | "ALL">("ALL");
 
+  // Metric tiles above the queue - independent of the queue's own status
+  // filter, so they always read the true totals.
+  const [allIssues, setAllIssues] = useState<Grievance[]>([]);
+
   const [drawerItem, setDrawerItem] = useState<Grievance | null>(null);
   const [drawerMode, setDrawerMode] = useState<"HR" | "ASSIGNEE">("ASSIGNEE");
 
@@ -325,9 +330,25 @@ export default function GrievanceHrms() {
     }
   }
 
+  async function loadMetrics() {
+    if (!isHrUser) return;
+    try {
+      const res = await hrmsApi.listAllGrievances();
+      setAllIssues(res.data ?? []);
+    } catch {
+      setAllIssues([]);
+    }
+  }
+
   useEffect(() => {
-    loadMine();
-    loadAssignedToMe();
+    // Issue Management (HR Portal) is queue + metrics only; the personal
+    // sections below only render outside it, at /hrms/my-grievance.
+    if (!isHrUser) {
+      loadMine();
+      loadAssignedToMe();
+    }
+    loadMetrics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -339,6 +360,7 @@ export default function GrievanceHrms() {
     loadMine();
     loadAssignedToMe();
     loadQueue();
+    loadMetrics();
   }
 
   async function handleAttach(files: FileList | null) {
@@ -395,6 +417,10 @@ export default function GrievanceHrms() {
     );
   });
 
+  const openIssues = allIssues.filter((g) => g.status !== "RESOLVED" && g.status !== "CLOSED");
+  const overdueIssues = openIssues.filter((g) => isOverdue(g));
+  const resolvedIssues = allIssues.filter((g) => g.status === "RESOLVED" || g.status === "CLOSED");
+
   if (!empno) {
     return (
       <PageContainer title="Raise an Issue">
@@ -407,223 +433,235 @@ export default function GrievanceHrms() {
     );
   }
 
-  return (
-    <PageContainer title="Raise an Issue">
-      <div className="space-y-6">
-          <div className="grid items-stretch gap-6 lg:grid-cols-[2fr_3fr]">
-          <Card className="border-border h-full">
-            <CardContent className="pt-6">
-              <div className="text-overline text-muted-foreground mb-4">Raise an Issue</div>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <Label className="mb-1.5">Subject</Label>
-                  <Input value={subject} onChange={(e) => setSubject(e.target.value)} required />
-                </div>
-                <div>
-                  <Label className="mb-1.5">Issue type</Label>
-                  <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger><SelectValue placeholder="Choose a type" /></SelectTrigger>
-                    <SelectContent>
-                      {ISSUE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="mb-1.5">Description</Label>
-                  <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} required />
-                </div>
-                <div>
-                  <Label className="mb-1.5">Proof / attachments <span className="text-muted-foreground font-normal">(optional)</span></Label>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-field border border-border px-3 py-1.5 text-caption font-medium text-foreground transition-colors hover:bg-muted">
-                    {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
-                    {uploading ? "Uploading..." : "Attach files"}
-                    <input type="file" multiple className="hidden" onChange={(e) => { handleAttach(e.target.files); e.target.value = ""; }} />
-                  </label>
-                  {attachments.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {attachments.map((a, i) => (
-                        <span key={a.url} className="inline-flex items-center gap-1 rounded-field bg-muted px-2 py-1 text-caption text-foreground">
-                          <span className="max-w-[160px] truncate">{a.name}</span>
-                          <button type="button" onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))} aria-label={`Remove ${a.name}`}>
-                            <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {submitError && (
-                  <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{submitError}</div>
-                )}
-                {submitSuccess && (
-                  <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
-                    {submitSuccess}
-                  </div>
-                )}
-                <Button type="submit" disabled={submitting || uploading}>{submitting ? "Submitting..." : "Submit Issue"}</Button>
-              </form>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border h-full">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between mb-3">
-                <div className="text-overline text-muted-foreground">My Issues</div>
-                <div className="relative sm:max-w-xs w-full">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search issues..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8"
-                  />
-                </div>
-              </div>
-              <div className="overflow-x-auto min-w-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Raised</TableHead>
-                      <TableHead>Resolution</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loadingMine && (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell>
-                      </TableRow>
-                    )}
-                    {!loadingMine && filteredGrievances.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No issues found.</TableCell>
-                      </TableRow>
-                    )}
-                    {!loadingMine &&
-                      filteredGrievances.map((g) => (
-                        <TableRow key={g.id} className="hover:bg-muted">
-                          <TableCell className="font-medium text-foreground">
-                            {g.subject}
-                            {g.attachmentUrls?.length > 0 && (
-                              <Paperclip className="ml-1.5 inline h-3 w-3 text-muted-foreground" />
-                            )}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">{g.category || "-"}</TableCell>
-                          <TableCell>
-                            <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">{fmt(g.createdAt)}</TableCell>
-                          <TableCell className="text-muted-foreground max-w-xs truncate">{g.resolution || "-"}</TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-          </div>
-
-          <Card className="border-border">
-            <CardContent className="pt-6">
-              <div className="text-overline text-muted-foreground mb-3">Issues Assigned To Me</div>
-              <div className="overflow-x-auto min-w-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Raised By</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Deadline</TableHead>
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loadingAssigned && (
-                      <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
-                    )}
-                    {!loadingAssigned && assignedToMe.length === 0 && (
-                      <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nothing assigned to you.</TableCell></TableRow>
-                    )}
-                    {!loadingAssigned && assignedToMe.map((g) => (
-                      <TableRow key={g.id} className="hover:bg-muted">
-                        <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
-                        <TableCell className="text-muted-foreground">{g.employee?.name ?? g.employeeId}</TableCell>
-                        <TableCell><Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge></TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {fmt(g.slaDeadline)}
-                          {isOverdue(g) && <span className="text-destructive font-medium"> (Overdue)</span>}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button size="sm" variant="outline" onClick={() => { setDrawerItem(g); setDrawerMode("ASSIGNEE"); }}>
-                            Review
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-
-        {isHrUser && (
-            <Card className="border-border">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="text-overline text-muted-foreground">Issue Queue</div>
-                  <div className="flex gap-1">
-                    {(["ALL", "OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => setStatusFilter(s)}
-                        className={`px-2.5 py-1 rounded-md text-caption font-medium transition-colors ${
-                          statusFilter === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
-                        }`}
-                      >
-                        {s.replace("_", " ")}
+  const personalContent = (
+    <div className="space-y-6">
+      <div className="grid items-stretch gap-6 lg:grid-cols-[2fr_3fr]">
+      <Card className="border-border h-full">
+        <CardContent className="pt-6">
+          <div className="text-overline text-muted-foreground mb-4">Raise an Issue</div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label className="mb-1.5">Subject</Label>
+              <Input value={subject} onChange={(e) => setSubject(e.target.value)} required />
+            </div>
+            <div>
+              <Label className="mb-1.5">Issue type</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger><SelectValue placeholder="Choose a type" /></SelectTrigger>
+                <SelectContent>
+                  {ISSUE_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="mb-1.5">Description</Label>
+              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} required />
+            </div>
+            <div>
+              <Label className="mb-1.5">Proof / attachments <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-field border border-border px-3 py-1.5 text-caption font-medium text-foreground transition-colors hover:bg-muted">
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
+                {uploading ? "Uploading..." : "Attach files"}
+                <input type="file" multiple className="hidden" onChange={(e) => { handleAttach(e.target.files); e.target.value = ""; }} />
+              </label>
+              {attachments.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {attachments.map((a, i) => (
+                    <span key={a.url} className="inline-flex items-center gap-1 rounded-field bg-muted px-2 py-1 text-caption text-foreground">
+                      <span className="max-w-[160px] truncate">{a.name}</span>
+                      <button type="button" onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))} aria-label={`Remove ${a.name}`}>
+                        <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
                       </button>
-                    ))}
-                  </div>
+                    </span>
+                  ))}
                 </div>
-                <div className="overflow-x-auto min-w-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Subject</TableHead>
-                        <TableHead>Raised By</TableHead>
-                        <TableHead>Assignee</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Deadline</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {loadingQueue && (
-                        <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
-                      )}
-                      {!loadingQueue && queue.length === 0 && (
-                        <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No issues in this view.</TableCell></TableRow>
-                      )}
-                      {!loadingQueue && queue.map((g) => (
-                        <TableRow key={g.id} className="hover:bg-muted cursor-pointer" onClick={() => { setDrawerItem(g); setDrawerMode("HR"); }}>
-                          <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
-                          <TableCell className="text-muted-foreground">{g.employee?.name ?? g.employeeId}</TableCell>
-                          <TableCell className="text-muted-foreground">{g.assignee?.name ?? "-"}</TableCell>
-                          <TableCell><Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge></TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {fmt(g.slaDeadline)}
-                            {isOverdue(g) && <span className="text-destructive font-medium"> (Overdue)</span>}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-        )}
+              )}
+            </div>
+            {submitError && (
+              <div className="text-body text-destructive bg-destructive/10 border border-destructive/20 rounded-field px-4 py-3">{submitError}</div>
+            )}
+            {submitSuccess && (
+              <div className="text-body text-good bg-good-soft border border-good/20 rounded-field px-4 py-3">
+                {submitSuccess}
+              </div>
+            )}
+            <Button type="submit" disabled={submitting || uploading}>{submitting ? "Submitting..." : "Submit Issue"}</Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border h-full">
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-overline text-muted-foreground">My Issues</div>
+            <div className="relative sm:max-w-xs w-full">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search issues..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+          </div>
+          <div className="overflow-x-auto min-w-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Raised</TableHead>
+                  <TableHead>Resolution</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loadingMine && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                  </TableRow>
+                )}
+                {!loadingMine && filteredGrievances.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No issues found.</TableCell>
+                  </TableRow>
+                )}
+                {!loadingMine &&
+                  filteredGrievances.map((g) => (
+                    <TableRow key={g.id} className="hover:bg-muted">
+                      <TableCell className="font-medium text-foreground">
+                        {g.subject}
+                        {g.attachmentUrls?.length > 0 && (
+                          <Paperclip className="ml-1.5 inline h-3 w-3 text-muted-foreground" />
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{g.category || "-"}</TableCell>
+                      <TableCell>
+                        <Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{fmt(g.createdAt)}</TableCell>
+                      <TableCell className="text-muted-foreground max-w-xs truncate">{g.resolution || "-"}</TableCell>
+                    </TableRow>
+                  ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
       </div>
+
+      <Card className="border-border">
+        <CardContent className="pt-6">
+          <div className="text-overline text-muted-foreground mb-3">Issues Assigned To Me</div>
+          <div className="overflow-x-auto min-w-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Raised By</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Deadline</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loadingAssigned && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                )}
+                {!loadingAssigned && assignedToMe.length === 0 && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nothing assigned to you.</TableCell></TableRow>
+                )}
+                {!loadingAssigned && assignedToMe.map((g) => (
+                  <TableRow key={g.id} className="hover:bg-muted">
+                    <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
+                    <TableCell className="text-muted-foreground">{g.employee?.name ?? g.employeeId}</TableCell>
+                    <TableCell><Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge></TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {fmt(g.slaDeadline)}
+                      {isOverdue(g) && <span className="text-destructive font-medium"> (Overdue)</span>}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button size="sm" variant="outline" onClick={() => { setDrawerItem(g); setDrawerMode("ASSIGNEE"); }}>
+                        Review
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const issueManagementContent = (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="Open issues" value={openIssues.length} tone="primary" hint="Not yet resolved" />
+        <StatCard label="Overdue" value={overdueIssues.length} tone={overdueIssues.length > 0 ? "crit" : "good"} hint="Past their SLA deadline" />
+        <StatCard label="Resolved" value={resolvedIssues.length} tone="good" hint="Resolved or closed" />
+      </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="text-overline text-muted-foreground">Issue Queue</div>
+            <div className="flex gap-1">
+              {(["ALL", "OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setStatusFilter(s)}
+                  className={`px-2.5 py-1 rounded-md text-caption font-medium transition-colors ${
+                    statusFilter === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
+                  }`}
+                >
+                  {s.replace("_", " ")}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="overflow-x-auto min-w-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Raised By</TableHead>
+                  <TableHead>Assignee</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Deadline</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loadingQueue && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                )}
+                {!loadingQueue && queue.length === 0 && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No issues in this view.</TableCell></TableRow>
+                )}
+                {!loadingQueue && queue.map((g) => (
+                  <TableRow key={g.id} className="hover:bg-muted cursor-pointer" onClick={() => { setDrawerItem(g); setDrawerMode("HR"); }}>
+                    <TableCell className="font-medium text-foreground">{g.subject}</TableCell>
+                    <TableCell className="text-muted-foreground">{g.employee?.name ?? g.employeeId}</TableCell>
+                    <TableCell className="text-muted-foreground">{g.assignee?.name ?? "-"}</TableCell>
+                    <TableCell><Badge variant={STATUS_VARIANTS[g.status]}>{g.status.replace("_", " ")}</Badge></TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {fmt(g.slaDeadline)}
+                      {isOverdue(g) && <span className="text-destructive font-medium"> (Overdue)</span>}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  return (
+    <PageContainer title={isHrUser ? "Issue Management" : "Raise an Issue"}>
+      {isHrUser ? issueManagementContent : personalContent}
 
       <GrievanceDrawer item={drawerItem} mode={drawerMode} onClose={() => setDrawerItem(null)} onChanged={handleDrawerChanged} />
     </PageContainer>

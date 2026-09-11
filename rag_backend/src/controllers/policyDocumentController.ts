@@ -8,6 +8,7 @@ import {
     acknowledgePolicyDocument,
     getMyAcknowledgmentStatus,
     listAcknowledgmentAudit,
+    remindPolicyDocument,
     PolicyDocumentError,
 } from "../services/policyDocument.service";
 
@@ -87,6 +88,20 @@ export const acknowledge = async (req: HrmsRequest, res: Response) => {
             return res.status(400).json({ success: false, message: error.message });
         }
         console.error("Acknowledge policy document error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const remind = async (req: HrmsRequest, res: Response) => {
+    try {
+        const { id } = req.params;
+        const result = await remindPolicyDocument({ policyDocumentId: id as string, actor: req.user?.email });
+        return res.status(200).json({ success: true, data: result });
+    } catch (error: any) {
+        if (error instanceof PolicyDocumentError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("Remind policy document error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

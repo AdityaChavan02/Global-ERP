@@ -28,6 +28,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     reimbursement_decided: "system",
     hr_document_assigned: "system",
     policy_published: "approvals",
+    policy_reminder: "approvals",
     pmg_project_created: "system",
     pmg_risk_added: "approvals",
     asset_health_reported: "approvals",

@@ -249,7 +249,7 @@ export default function PayslipGenerationHrms() {
 
   return (
     <PageContainer title="Salary & Payroll">
-      <div className="bg-card rounded-card border border-border p-6 space-y-6">
+      <div className="bg-card rounded-card p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="text-section font-bold text-foreground">

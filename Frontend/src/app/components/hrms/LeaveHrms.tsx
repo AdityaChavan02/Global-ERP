@@ -202,12 +202,17 @@ export default function LeaveHrms() {
   }
 
   useEffect(() => {
-    loadMyLeave();
-    loadCredits();
-    loadQueue();
+    // The HR Portal view is a pure oversight page (Org Overview + Every
+    // Application) - it never renders myLeaveContent, so skip the personal
+    // apply-for-leave data.
+    if (!hrOrAdmin) {
+      loadMyLeave();
+      loadCredits();
+      loadQueue();
+      loadMyGender();
+    }
     loadOrgOverview();
     loadOrgApplications();
-    loadMyGender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -704,9 +709,12 @@ export default function LeaveHrms() {
   const orgOverviewContent = (
     <Card className="border-border">
       <CardContent className="pt-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 space-y-3">
           <div className="text-overline text-muted-foreground">Every Employee's Leave Status</div>
-          <Input placeholder="Search by name, EMPNO, or department..." value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="w-72" />
+          <div className="relative w-72">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Search by name, EMPNO, or department..." value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} className="pl-8" />
+          </div>
         </div>
         <div className="overflow-x-auto min-w-0">
           <Table>
@@ -765,9 +773,18 @@ export default function LeaveHrms() {
   const orgApplicationsContent = (
     <Card className="border-border">
       <CardContent className="pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="mb-4 space-y-3">
           <div className="text-overline text-muted-foreground">Every Leave Application</div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-72">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, EMPNO, department, or type..."
+                value={orgAppSearch}
+                onChange={(e) => setOrgAppSearch(e.target.value)}
+                className="pl-8"
+              />
+            </div>
             <Select value={orgAppStatusFilter} onValueChange={(v) => setOrgAppStatusFilter(v as typeof orgAppStatusFilter)}>
               <SelectTrigger className="w-40">
                 <SelectValue />
@@ -780,15 +797,6 @@ export default function LeaveHrms() {
                 <SelectItem value="CANCELLED">Cancelled</SelectItem>
               </SelectContent>
             </Select>
-            <div className="relative w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by name, EMPNO, department, or type..."
-                value={orgAppSearch}
-                onChange={(e) => setOrgAppSearch(e.target.value)}
-                className="pl-8"
-              />
-            </div>
           </div>
         </div>
         <div className="overflow-x-auto min-w-0">
@@ -855,15 +863,14 @@ export default function LeaveHrms() {
   return (
     <PageContainer title="Leave & Comp-Off">
       {hrOrAdmin ? (
-        <Tabs defaultValue="apply" className="w-full">
+        // HR Portal: pure oversight - Org Overview + every application, no
+        // personal apply-for-leave tab. HR/Admin apply for their own leave
+        // from My HR.
+        <Tabs defaultValue="org" className="w-full">
           <TabsList>
-            <TabsTrigger value="apply">My Leave</TabsTrigger>
             <TabsTrigger value="org">Org Overview</TabsTrigger>
             <TabsTrigger value="applications">Applications</TabsTrigger>
           </TabsList>
-          <TabsContent value="apply" className="mt-4">
-            {myLeaveContent}
-          </TabsContent>
           <TabsContent value="org" className="mt-4">
             {orgOverviewContent}
           </TabsContent>

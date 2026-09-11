@@ -70,7 +70,6 @@ const EmployeeEditPage = lazy(() => import("./components/hrms/EmployeeEditPage")
 const MyDashboardHrms = lazy(() => import("./components/hrms/MyDashboardHrms"));
 const ExitProcessPage = lazy(() => import("./components/hrms/ExitProcessPage"));
 const ExitOverviewPage = lazy(() => import("./components/hrms/ExitOverviewPage"));
-const AgreementsHrms = lazy(() => import("./components/hrms/AgreementsHrms"));
 const OfferAcceptPage = lazy(() => import("./components/hiring/OfferAcceptPage"));
 const AgreementSignPage = lazy(() => import("./components/hiring/AgreementSignPage"));
 const ExitInterviewPublicPage = lazy(() => import("./components/hiring/ExitInterviewPublicPage"));
@@ -187,7 +186,8 @@ export const router = createBrowserRouter([
       { path: "/hrms/recruitment/feedback", element: <Navigate to="/hrms/recruitment-logs" replace /> },
       { path: "/hrms/recruitment/offer-letters", element: <Navigate to="/hrms/recruitment-logs" replace /> },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
-      { path: "/hrms/agreements", Component: AgreementsHrms },
+      // Agreements moved into Forms & Logs as the "Appointment Letters" tab.
+      { path: "/hrms/agreements", element: <Navigate to="/hrms/recruitment-logs?tab=appointments" replace /> },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/salary-payslips", Component: SalaryAndPayslips },

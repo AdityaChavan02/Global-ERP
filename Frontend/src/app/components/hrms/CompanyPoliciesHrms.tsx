@@ -8,7 +8,7 @@ import { Label } from "../ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { ShieldCheck, FileText, CheckCircle2, Eye } from "lucide-react";
+import { ShieldCheck, FileText, CheckCircle2, Eye, BellRing } from "lucide-react";
 import { hrmsApi, PolicyDocument, PolicyDocumentWithStatus, PolicyAcknowledgmentAuditRow } from "../../services/hrmsApi";
 import { getCurrentUser, isHr } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
@@ -52,6 +52,9 @@ export default function CompanyPoliciesHrms() {
   const [audit, setAudit] = useState<PolicyAcknowledgmentAuditRow[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(true);
 
+  const [remindingId, setRemindingId] = useState<string | null>(null);
+  const [remindNotice, setRemindNotice] = useState<{ id: string; text: string; isError: boolean } | null>(null);
+
   async function load(silent = false) {
     if (!silent) setLoading(true);
     try {
@@ -83,10 +86,33 @@ export default function CompanyPoliciesHrms() {
   }
 
   useEffect(() => {
-    void load();
+    // The HR Portal view is Manage + Audit Log only - the personal read &
+    // sign list is a My HR page (/hrms/my-company-policies), not a tab here.
+    if (!hrOrAdmin) void load();
     void loadManage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function handleRemind(doc: PolicyDocument) {
+    setRemindingId(doc.id);
+    setRemindNotice(null);
+    try {
+      const res = await hrmsApi.remindPolicyDocument(doc.id);
+      if (res.success && res.data) {
+        setRemindNotice({
+          id: doc.id,
+          text: res.data.unsignedCount === 0 ? "Everyone required has already signed." : `Reminded ${res.data.remindedNow} of ${res.data.unsignedCount} who haven't signed.`,
+          isError: false,
+        });
+      } else {
+        setRemindNotice({ id: doc.id, text: res.message ?? "Could not send reminders.", isError: true });
+      }
+    } catch (e) {
+      setRemindNotice({ id: doc.id, text: e instanceof Error ? e.message : "Could not reach the server.", isError: true });
+    } finally {
+      setRemindingId(null);
+    }
+  }
 
   function openSign(doc: PolicyDocumentWithStatus) {
     setSignDoc(doc);
@@ -210,14 +236,11 @@ export default function CompanyPoliciesHrms() {
   return (
     <PageContainer title="Company Policies">
       {hrOrAdmin ? (
-        <Tabs defaultValue="policies" className="w-full">
+        <Tabs defaultValue="manage" className="w-full">
           <TabsList>
-            <TabsTrigger value="policies">Policies</TabsTrigger>
             <TabsTrigger value="manage">Manage</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="policies" className="mt-4">{policyList}</TabsContent>
 
           <TabsContent value="manage" className="mt-4 space-y-6">
             <Card className="border-border max-w-2xl">
@@ -261,6 +284,7 @@ export default function CompanyPoliciesHrms() {
                         <TableHead>Version</TableHead>
                         <TableHead>Effective</TableHead>
                         <TableHead>Status</TableHead>
+                        <TableHead>Signed</TableHead>
                         <TableHead>Published</TableHead>
                         <TableHead className="text-right">Action</TableHead>
                       </TableRow>
@@ -268,11 +292,11 @@ export default function CompanyPoliciesHrms() {
                     <TableBody>
                       {allDocs.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No policy documents published yet.</TableCell>
+                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No policy documents published yet.</TableCell>
                         </TableRow>
                       )}
                       {allDocs.map((d) => (
-                        <TableRow key={d.id} className="hover:bg-muted">
+                        <TableRow key={d.id} className="hover:bg-muted align-top">
                           <TableCell className="text-foreground font-medium">
                             <a href={d.downloadURL} target="_blank" rel="noreferrer" className="hover:underline">{d.title}</a>
                           </TableCell>
@@ -283,6 +307,28 @@ export default function CompanyPoliciesHrms() {
                               <Badge variant="outline" className="bg-good-soft text-good border-good/20">Active</Badge>
                             ) : (
                               <Badge variant="outline" className="text-muted-foreground">Retired</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1.5">
+                              <span className={`tabular font-medium ${d.isActive && (d.signedCount ?? 0) < (d.totalRequired ?? 0) ? "text-warn" : "text-foreground"}`}>
+                                {d.signedCount ?? 0}/{d.totalRequired ?? 0}
+                              </span>
+                              {d.isActive && (d.signedCount ?? 0) < (d.totalRequired ?? 0) && (
+                                <button
+                                  type="button"
+                                  title="Remind everyone who hasn't signed"
+                                  aria-label="Remind everyone who hasn't signed"
+                                  disabled={remindingId === d.id}
+                                  onClick={() => handleRemind(d)}
+                                  className="rounded-field p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-primary disabled:opacity-50"
+                                >
+                                  <BellRing className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                            {remindNotice?.id === d.id && (
+                              <div className={`mt-1 text-caption ${remindNotice.isError ? "text-destructive" : "text-good"}`}>{remindNotice.text}</div>
                             )}
                           </TableCell>
                           <TableCell className="text-muted-foreground">{fmtDate(d.createdAt)}</TableCell>

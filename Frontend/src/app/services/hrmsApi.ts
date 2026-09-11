@@ -240,6 +240,10 @@ export interface PolicyDocument {
   effectiveDate: string | null;
   uploadedBy: string | null;
   createdAt: string;
+  /** Present on the HR "all documents" list: how many currently-active
+   *  employees have signed this version, out of how many are required to. */
+  signedCount?: number;
+  totalRequired?: number;
 }
 
 export interface PolicyDocumentWithStatus extends PolicyDocument {
@@ -581,6 +585,11 @@ export const hrmsApi = {
   },
 
   getPolicyAcknowledgmentAudit: () => request<ApiResponse<PolicyAcknowledgmentAuditRow[]>>(`/policy-documents/audit`),
+
+  remindPolicyDocument: (id: string) =>
+    request<ApiResponse<{ unsignedCount: number; remindedNow: number }>>(`/policy-documents/${encodeURIComponent(id)}/remind`, {
+      method: "POST",
+    }),
 
   // ── Policy Configuration (HRMS spec Section 2 / 5.17) ────────────
   listPolicyConfig: () => request<ApiResponse<PolicyConfigRow[]>>(`/policy-config`),
