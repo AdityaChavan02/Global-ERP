@@ -23,6 +23,7 @@ const CATEGORY_FOR_TYPE: Record<string, NotificationCategory> = {
     jd_submitted: "system",
     recruitment_application_review: "approvals",
     recruitment_application_decided: "system",
+    recruitment_final_approval: "approvals",
     agreement_signature: "approvals",
     reimbursement_pending: "approvals",
     reimbursement_decided: "system",

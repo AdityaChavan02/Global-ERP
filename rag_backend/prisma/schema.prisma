@@ -2451,6 +2451,11 @@ model RecruitmentCandidate {
   applicationDecisionNote String?
   applicationDecisionAt   DateTime?
 
+  // Final approval after interviews.
+  finalApprovalEmpno      String?   // CEO or Hiring Manager
+  finalApprovalStatus     String?   // Pending | Approved | Rejected
+  finalApprovalAt         DateTime?
+
   rounds      InterviewRound[]
   submissions RecruitmentFormSubmission[]
 

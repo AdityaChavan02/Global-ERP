@@ -693,9 +693,21 @@ function CandidateDetail({
             <span className="text-caption text-good font-medium inline-flex items-center gap-1">
               <Check className="w-3.5 h-3.5" /> All three rounds cleared
             </span>
-            <Button size="xs" variant="secondary" onClick={() => setOfferOpen(true)}>
-              <Mail className="w-3.5 h-3.5" /> Send offer letter
-            </Button>
+            
+            {!candidate.finalApprovalStatus ? (
+               <RequestFinalApproval candidate={candidate} onPatch={onPatch} />
+            ) : candidate.finalApprovalStatus === "Pending" ? (
+               <Badge variant="warning">Final approval requested</Badge>
+            ) : candidate.finalApprovalStatus === "Rejected" ? (
+               <Badge variant="critical">Final approval rejected</Badge>
+            ) : (
+               <>
+                 <Badge variant="success">Final approval granted</Badge>
+                 <Button size="xs" variant="secondary" onClick={() => setOfferOpen(true)}>
+                   <Mail className="w-3.5 h-3.5" /> Send offer letter
+                 </Button>
+               </>
+            )}
           </>
         )}
         {(candidate.stage === "Offer" || candidate.stage === "Onboarding") && (
@@ -713,12 +725,12 @@ function CandidateDetail({
                 },
                 (r) =>
                   r.emailed
-                    ? `Onboarding started. Forms emailed to ${candidate.name}.`
+                    ? `Appointment letter and onboarding forms emailed to ${candidate.name}.`
                     : "Onboarding started. Email could not be sent, portal link copied to clipboard.",
               )
             }
           >
-            <ArrowRight className="w-3.5 h-3.5" /> Start onboarding
+            <ArrowRight className="w-3.5 h-3.5" /> Send Appointment Letter
           </Button>
         )}
         {candidate.onboardingCandidateId && (
@@ -734,6 +746,62 @@ function CandidateDetail({
         />
       )}
     </div>
+  );
+}
+
+function RequestFinalApproval({ candidate, onPatch }: { candidate: RecruitmentCandidate; onPatch: (c: RecruitmentCandidate) => void }) {
+  const dir = useDirectory();
+  const [open, setOpen] = useState(false);
+  const [approverEmpno, setApproverEmpno] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!approverEmpno) return;
+    setBusy(true);
+    try {
+      const res = await recruitmentApi.requestFinalApproval(candidate.id, approverEmpno);
+      if (res.success) {
+        onPatch(res.candidate);
+        setOpen(false);
+        notify.success("Final approval requested.");
+      } else {
+        notify.error("Failed to request approval.");
+      }
+    } catch {
+      notify.error("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button size="xs" variant="secondary" onClick={() => setOpen(true)}>
+        Request Final Approval
+      </Button>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Request Final Approval</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <p className="text-body text-muted-foreground">Select the CEO or Hiring Manager to approve this candidate before the offer letter can be sent.</p>
+          <div className="space-y-1">
+            <Label>Approver</Label>
+            <Combobox
+              value={approverEmpno}
+              onChange={setApproverEmpno}
+              options={dirToOptions(dir)}
+              placeholder="Select approver..."
+              searchPlaceholder="Search people..."
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
+          <Button onClick={submit} disabled={busy || !approverEmpno}>Request Approval</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

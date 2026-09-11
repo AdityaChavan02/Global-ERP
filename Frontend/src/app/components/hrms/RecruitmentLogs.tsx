@@ -21,14 +21,16 @@ import { hiringApi, Agreement } from "../../services/hiringApi";
 import { approveOnboardingForm } from "../../services/adminApi";
 import { accountAccessApi, AccessEvent } from "../../services/accountAccessApi";
 import { getCurrentUser, isCeo, isHr } from "../../utils/auth";
+import { AssetRegisterSectionWrapper } from "./ITAssetsHrms";
 
-type LogTab = "applications" | "feedback" | "offers" | "appointments" | "access";
+type LogTab = "applications" | "feedback" | "offers" | "appointments" | "assets" | "access";
 
 const BASE_TABS: { id: LogTab; label: string }[] = [
   { id: "applications", label: "Interview Applications" },
   { id: "feedback", label: "Feedback" },
   { id: "offers", label: "Offer Letters" },
   { id: "appointments", label: "Appointment Letters" },
+  { id: "assets", label: "Asset Issuance" },
 ];
 const ACCESS_TAB: { id: LogTab; label: string } = { id: "access", label: "Account Access" };
 
@@ -90,6 +92,8 @@ export default function RecruitmentLogs() {
           <AppointmentLettersTable search={search} />
         ) : tab === "access" ? (
           <AccountAccessTable search={search} />
+        ) : tab === "assets" ? (
+          <AssetRegisterSectionWrapper />
         ) : (
           <FormsTable search={search} filter={tab === "applications" ? "interview_application" : "interview_feedback"} />
         )}

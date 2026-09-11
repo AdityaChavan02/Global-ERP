@@ -1,0 +1,1 @@
+import { PrismaClient } from '@prisma/client'; const prisma = new PrismaClient(); prisma.user.findFirst({ where: { is_ceo: true }, select: { email: true } }).then(u => console.log('CEO:', u)).finally(() => prisma.$disconnect());

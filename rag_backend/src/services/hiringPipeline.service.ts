@@ -315,5 +315,44 @@ export class HiringPipeline {
             orderBy: { updatedAt: "desc" },
         });
     }
+
+    static async submitNominationForm(candidateId: string, form: Record<string, unknown>) {
+        return prisma.recruitmentFormSubmission.updateMany({
+            where: { candidateId, formType: "nomination_form" },
+            data: { formData: form as any, submittedAt: new Date(), status: "Submitted" },
+        });
+    }
 }
+
+import { registerQuickDecider } from "./notificationActions";
+
+registerQuickDecider("recruitment_final_approval", async (entityId, ctx) => {
+    const candidate = await prisma.recruitmentCandidate.findUnique({ where: { id: entityId } });
+    if (!candidate) throw new Error("Candidate not found.");
+    if (candidate.finalApprovalStatus && candidate.finalApprovalStatus !== "Pending") {
+        throw new Error("This candidate has already been decided.");
+    }
+    
+    // We only want the requested approver to decide this.
+    if (candidate.finalApprovalEmpno !== ctx.empno) {
+        throw new Error("You are not the designated approver for this candidate.");
+    }
+
+    const updated = await prisma.recruitmentCandidate.update({
+        where: { id: entityId },
+        data: { finalApprovalStatus: ctx.decision === "APPROVED" ? "Approved" : "Rejected", finalApprovalAt: new Date() },
+    });
+
+    if (updated.createdBy) {
+        const { NotificationService } = await import("./notification.service");
+        await NotificationService.send({
+            recipientEmployeeId: updated.createdBy,
+            type: "general",
+            title: `Final Approval: ${updated.finalApprovalStatus}`,
+            body: `The final approval for ${updated.name} has been marked as ${updated.finalApprovalStatus} by ${ctx.empno}.`,
+            severity: updated.finalApprovalStatus === "Approved" ? "info" : "critical",
+            dedupeKey: `final_approval_decided:${updated.id}:${Date.now()}`,
+        });
+    }
+});
 

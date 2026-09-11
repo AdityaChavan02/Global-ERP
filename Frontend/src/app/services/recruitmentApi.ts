@@ -83,6 +83,9 @@ export interface RecruitmentCandidate {
   applicationDecision: "Approved" | "Rejected" | null;
   applicationDecisionNote: string | null;
   applicationDecisionAt: string | null;
+  finalApprovalEmpno: string | null;
+  finalApprovalStatus: "Pending" | "Approved" | "Rejected" | null;
+  finalApprovalAt: string | null;
   createdAt: string;
   updatedAt: string;
   rounds: InterviewRound[];
@@ -148,10 +151,12 @@ export const recruitmentApi = {
     request<{ success: boolean; submission: RecruitmentFormSubmission; emailed: boolean; url: string; error?: string }>(
       `/recruitment/candidates/${id}/rounds/${n}/feedback-form`, j(body),
     ),
-  startOnboarding: (id: string, body: { offeredCtc?: string } = {}) =>
-    request<{ success: boolean; candidate: RecruitmentCandidate; candidatePortalUrl: string; emailed: boolean }>(
-      `/recruitment/candidates/${id}/start-onboarding`, j(body),
-    ),
+  requestFinalApproval: (id: string, approverEmpno: string) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}/final-approval`, j({ approverEmpno })),
+  decideFinalApproval: (id: string, decision: "Approved" | "Rejected") =>
+    request<{ success: boolean; candidate: RecruitmentCandidate }>(`/recruitment/candidates/${id}/decide-final-approval`, j({ decision })),
+  startOnboarding: (id: string, body?: { offeredCtc?: string }) =>
+    request<{ success: boolean; candidate: RecruitmentCandidate; candidatePortalUrl: string; emailed: boolean }>(`/recruitment/candidates/${id}/start-onboarding`, j(body ?? {})),
   stats: () => request<{ success: boolean; stats: RecruitmentStats }>(`/recruitment/stats`),
   listSubmissions: (params: { formType?: string; status?: string } = {}) => {
     const qs = new URLSearchParams();

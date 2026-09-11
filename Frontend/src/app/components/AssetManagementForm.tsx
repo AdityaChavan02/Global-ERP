@@ -50,7 +50,7 @@ export default function AssetManagementForm() {
   const containerRef = useRef<HTMLFormElement>(null);
   useFormNavigation(containerRef);
   const navigate = useNavigate();
-  const [assetFormTab, setAssetFormTab] = useState<"Vendor Appliance" | "IT Asset">("IT Asset");
+  const [assetFormTab, setAssetFormTab] = useState<"Vendor Appliance" | "Asset Issuance">("Asset Issuance");
   const [itAssetFormData, setItAssetFormData] = useState(initialItAssetData);
   const [generalAssetFormData, setGeneralAssetFormData] = useState(initialGeneralAssetData);
   const [empLookup, setEmpLookup] = useState<{ status: EmpLookupStatus; message: string }>({
@@ -127,17 +127,17 @@ export default function AssetManagementForm() {
             </button>
             <button
               type="button"
-              onClick={() => setAssetFormTab("IT Asset")}
-              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "IT Asset" ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
+              onClick={() => setAssetFormTab("Asset Issuance")}
+              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors border ${assetFormTab === "Asset Issuance" ? "bg-brand-2 text-primary-foreground border-brand-2" : "bg-card text-foreground border-border hover:bg-muted"}`}
             >
-              IT Asset
+              Asset Issuance
             </button>
           </div>
 
           <form ref={containerRef} onSubmit={async (e) => {
             e.preventDefault();
             try {
-              if (assetFormTab === "IT Asset") {
+              if (assetFormTab === "Asset Issuance") {
                 const payload = {
                   employeeId: itAssetFormData.employeeId,
                   employeeName: itAssetFormData.employeeName,
@@ -210,7 +210,7 @@ export default function AssetManagementForm() {
             }
           }} className="space-y-4">
 
-            {assetFormTab === "IT Asset" && (
+            {assetFormTab === "Asset Issuance" && (
               <>
                 {/* Employee Details Section */}
                 <div className="bg-muted border border-border rounded-lg p-4 space-y-4">
@@ -730,12 +730,12 @@ export default function AssetManagementForm() {
               </button>
               <button
                 type="submit"
-                disabled={assetFormTab === "IT Asset" && empLookup.status !== 'found'}
+                disabled={assetFormTab === "Asset Issuance" && empLookup.status !== 'found'}
                 className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: "#010073" }}
-                title={assetFormTab === "IT Asset" && empLookup.status !== 'found' ? 'Enter a valid Employee No. first' : undefined}
+                title={assetFormTab === "Asset Issuance" && empLookup.status !== 'found' ? 'Enter a valid Employee No. first' : undefined}
               >
-                Assign {assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length} Asset{(assetFormTab === "IT Asset" ? itAssetFormData.assets.length : generalAssetFormData.assets.length) > 1 ? 's' : ''}
+                Assign {assetFormTab === "Asset Issuance" ? itAssetFormData.assets.length : generalAssetFormData.assets.length} Asset{(assetFormTab === "Asset Issuance" ? itAssetFormData.assets.length : generalAssetFormData.assets.length) > 1 ? 's' : ''}
               </button>
             </div>
           </form>

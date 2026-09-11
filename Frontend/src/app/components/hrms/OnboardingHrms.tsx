@@ -8,6 +8,8 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
+import { getAllAssetAssignments } from "../../services/assetApi";
+import { SharedLogo } from "../SharedLogo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Combobox } from "../ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
@@ -152,17 +154,21 @@ export default function OnboardingHrms() {
     }
   };
 
+  const [assetAssignments, setAssetAssignments] = useState<any[]>([]);
+
   const loadOnboardingData = async () => {
     try {
-      const [esiRes, epfRes, nomRes] = await Promise.all([
+      const [esiRes, epfRes, nomRes, assetRes] = await Promise.all([
         getAllESISubmissions(),
         getAllEPFSubmissions(),
         getAllNominationSubmissions(),
+        getAllAssetAssignments(),
       ]);
       await fetchOnboardingPage(onboardingPage, onboardingLimit);
       if (esiRes.success) setEsiForms(esiRes.data);
       if (epfRes.success) setEpfForms(epfRes.data);
       if (nomRes.success) setNomForms(nomRes.data);
+      if (assetRes.success) setAssetAssignments(assetRes.data);
     } catch (err) {
       console.error("Failed to load onboarding data:", err);
     }
@@ -186,6 +192,13 @@ export default function OnboardingHrms() {
       const nomForm = nomForms.find((e) => e.candidateId === cand.id);
 
       const isSubmitted = submission && Object.keys(submission.form || {}).length > 5;
+      
+      // employeeNumber might be null if not approved yet, but let's check assetAssignments via employeeId
+      // Sometimes assetAssignment uses candId if employee record is not made? No, it uses employeeId.
+      const empNo = submission?.form?.employeeNumber;
+      const hasAssets = !!empNo && assetAssignments.some(a => a.employeeId === empNo && a.assets?.length > 0);
+
+      const isFullyOnboarded = submission?.status === "Saved" && hasAssets;
 
       return {
         id: cand.id,
@@ -200,18 +213,27 @@ export default function OnboardingHrms() {
         hasEsi: !!esiForm,
         hasEpf: !!epfForm,
         hasNomination: !!nomForm,
+        hasAssets,
+        isFullyOnboarded,
       };
     });
-  }, [candidates, onboarding, esiForms, epfForms, nomForms]);
+  }, [candidates, onboarding, esiForms, epfForms, nomForms, assetAssignments]);
 
-  const filteredCandidateRows = useMemo(() => {
-    if (!candidateSearch) return candidateRows;
-    const lower = candidateSearch.toLowerCase();
-    return candidateRows.filter(r => 
-      r.name.toLowerCase().includes(lower) || 
-      (r.email && r.email.toLowerCase().includes(lower)) || 
-      (r.department && r.department.toLowerCase().includes(lower))
-    );
+  const { inProgressRows, completedRows } = useMemo(() => {
+    let rows = candidateRows;
+    if (candidateSearch) {
+      const lower = candidateSearch.toLowerCase();
+      rows = candidateRows.filter(r => 
+        r.name.toLowerCase().includes(lower) || 
+        (r.email && r.email.toLowerCase().includes(lower)) || 
+        (r.department && r.department.toLowerCase().includes(lower))
+      );
+    }
+    
+    return {
+      inProgressRows: rows.filter(r => !r.isFullyOnboarded),
+      completedRows: rows.filter(r => r.isFullyOnboarded),
+    };
   }, [candidateRows, candidateSearch]);
 
   const handleGenerateLinks = async (e: React.FormEvent) => {
@@ -666,7 +688,7 @@ export default function OnboardingHrms() {
               value={candidateSearch} 
               onChange={(e) => setCandidateSearch(e.target.value)} 
             />
-            <div className="text-caption text-muted-foreground mt-2">{filteredCandidateRows.length} candidates</div>
+            <div className="text-caption text-muted-foreground mt-2">{inProgressRows.length} in progress, {completedRows.length} completed</div>
           </div>
           <div className="overflow-x-auto min-w-0">
             <table className="w-full">
@@ -678,14 +700,14 @@ export default function OnboardingHrms() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filteredCandidateRows.length === 0 ? (
+                {inProgressRows.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-12 text-center text-caption text-muted-foreground">
                       No active onboarding workflows. Use the Generate &amp; send tab to start.
                     </td>
                   </tr>
                 ) : (
-                  filteredCandidateRows.map((row) => (
+                  inProgressRows.map((row) => (
                     <tr key={row.id} className="hover:bg-muted/40 transition-colors">
                       <td className="px-4 py-3">
                         <div className="text-label text-foreground">{row.name}</div>
@@ -937,6 +959,41 @@ export default function OnboardingHrms() {
               </tbody>
             </table>
           </div>
+
+          {completedRows.length > 0 && (
+            <div className="mt-8 border-t border-border pt-4 px-4">
+              <h3 className="text-section font-semibold text-good mb-4 flex items-center gap-2">
+                <Check className="w-5 h-5" /> Successfully Onboarded
+              </h3>
+              <div className="overflow-x-auto min-w-0 border border-border rounded-md">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/50">
+                      <th className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Candidate</th>
+                      <th className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Department</th>
+                      <th className="px-4 py-2.5 text-left text-caption font-bold text-foreground">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {completedRows.map((row) => (
+                      <tr key={row.id} className="hover:bg-muted/40 transition-colors">
+                        <td className="px-4 py-3">
+                          <div className="text-label text-foreground">{row.name}</div>
+                          <div className="text-caption text-muted-foreground mt-0.5">{row.email}</div>
+                        </td>
+                        <td className="px-4 py-3 text-caption text-muted-foreground">
+                          {row.department}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="success">Fully Onboarded & Assets Issued</Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           <div className="px-4 py-3 flex items-center justify-between bg-card">
             <div className="text-caption text-muted-foreground">

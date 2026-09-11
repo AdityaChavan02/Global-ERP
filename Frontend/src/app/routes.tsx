@@ -188,8 +188,8 @@ export const router = createBrowserRouter([
       { path: "/hrms/recruitment/feedback", element: <Navigate to="/hrms/recruitment-logs" replace /> },
       { path: "/hrms/recruitment/offer-letters", element: <Navigate to="/hrms/recruitment-logs" replace /> },
       { path: "/hrms/onboarding", Component: OnboardingHrms },
-      // Agreements moved into Forms & Logs as the "Appointment Letters" tab.
       { path: "/hrms/agreements", element: <Navigate to="/hrms/recruitment-logs?tab=appointments" replace /> },
+      { path: "/hrms/it-assets", element: <Navigate to="/hrms/recruitment-logs?tab=assets" replace /> },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
       { path: "/hrms/salary-payslips", Component: SalaryAndPayslips },

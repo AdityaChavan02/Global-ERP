@@ -369,7 +369,7 @@ export interface ComplianceDetail {
   redDays: number;
   halfDayPenalties: number;
   fullDayPenalties: number;
-  heatStrip: { date: string; status: "FUTURE" | "WEEKEND" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT" }[];
+  heatStrip: { date: string; status: "FUTURE" | "WEEKEND" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT"; punchIn?: string | null; punchOut?: string | null }[];
   barCounts: { present: number; late: number; absent: number };
   trend: { month: string; score: number }[];
 }

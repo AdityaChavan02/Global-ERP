@@ -21,6 +21,8 @@ import {
   listFormSubmissions,
   getFormSubmission,
   saveHrReview,
+  requestFinalApproval,
+  decideFinalApproval,
 } from "../controllers/recruitmentController";
 
 // Recruitment / Interview Tracker. HR department only; every query runs
@@ -45,6 +47,8 @@ router.patch("/candidates/:id", updateCandidate);
 router.post("/candidates/:id/rounds/:n/schedule", scheduleRound);
 router.post("/candidates/:id/rounds/:n/outcome", setRoundOutcome);
 router.post("/candidates/:id/rounds/:n/feedback-form", sendFeedbackForm);
+router.post("/candidates/:id/final-approval", requestFinalApproval);
+router.post("/candidates/:id/decide-final-approval", decideFinalApproval);
 router.post("/candidates/:id/start-onboarding", startOnboarding);
 
 export default router;

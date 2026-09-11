@@ -485,25 +485,14 @@ function AssetRegisterSection() {
   );
 }
 
-export default function ITAssetsHrms() {
-  const user = getCurrentUser();
-  const inMyHrPortal = useMyHrPortal();
-  const hrOrAdmin = (isHr(user) || isAdmin(user)) && !inMyHrPortal;
+export function AssetRegisterSectionWrapper() {
+  return <AssetRegisterSection />;
+}
 
+export default function ITAssetsHrms() {
   return (
-    <PageContainer title="IT Asset Issuance">
-      {hrOrAdmin ? (
-        <Tabs defaultValue="issue" className="w-full">
-          <TabsList>
-            <TabsTrigger value="issue">Issue Assets</TabsTrigger>
-            <TabsTrigger value="register">Asset Register</TabsTrigger>
-          </TabsList>
-          <TabsContent value="issue" className="mt-4"><IssueAssetsSection /></TabsContent>
-          <TabsContent value="register" className="mt-4"><AssetRegisterSection /></TabsContent>
-        </Tabs>
-      ) : (
-        <MyAssetsSection />
-      )}
+    <PageContainer title="My IT Assets">
+      <MyAssetsSection />
     </PageContainer>
   );
 }
