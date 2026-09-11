@@ -2,7 +2,7 @@ import { Response } from "express";
 import crypto from "crypto";
 import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
-import { sendEmail } from "../services/mailService";
+import { sendEmail, sendCandidateLinks } from "../services/mailService";
 import { fireAndForget } from "../utils/fireAndForget";
 
 // Recruitment / Interview Tracker. HR-department only (route guard +
@@ -570,7 +570,8 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
         },
       });
     }
-    const candidatePortalUrl = `${clientOrigin(req)}/candidate-portal?candidateId=${onboardingId}`;
+    const origin = clientOrigin(req);
+    const candidatePortalUrl = `${origin}/candidate-portal?candidateId=${onboardingId}`;
     const updated = await db(req).recruitmentCandidate.update({
       where: { id },
       data: {
@@ -580,7 +581,33 @@ export const startOnboarding = async (req: AuthRequest, res: Response) => {
       },
       include: { rounds: { orderBy: { roundNumber: "asc" } }, submissions: { orderBy: { sentAt: "desc" } } },
     });
-    return res.json({ success: true, candidate: updated, candidatePortalUrl });
+
+    // Email the candidate the onboarding pack - the same five secure links the
+    // Onboarding link generator sends (portal + the three statutory forms).
+    // Without this, "Start onboarding" silently did nothing the candidate could see.
+    const links = {
+      portal: candidatePortalUrl,
+      onboarding: candidatePortalUrl,
+      esi: `${origin}/esi-form?candidateId=${onboardingId}`,
+      epf: `${origin}/epf-form?candidateId=${onboardingId}`,
+      nomination: `${origin}/nomination-form?candidateId=${onboardingId}`,
+    };
+    const emailed = candidate.email
+      ? Boolean(
+          await sendCandidateLinks(
+            candidate.email,
+            candidate.name,
+            candidate.department || "HR/ADMIN",
+            links,
+            "HR",
+          ).catch((e) => {
+            console.error("[Recruitment] startOnboarding: candidate email failed:", e);
+            return false;
+          }),
+        )
+      : false;
+
+    return res.json({ success: true, candidate: updated, candidatePortalUrl, emailed });
   } catch (error: any) {
     console.error("[Recruitment] startOnboarding error:", error);
     return res.status(500).json({ success: false, error: error.message });

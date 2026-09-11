@@ -149,7 +149,7 @@ export const recruitmentApi = {
       `/recruitment/candidates/${id}/rounds/${n}/feedback-form`, j(body),
     ),
   startOnboarding: (id: string, body: { offeredCtc?: string } = {}) =>
-    request<{ success: boolean; candidate: RecruitmentCandidate; candidatePortalUrl: string }>(
+    request<{ success: boolean; candidate: RecruitmentCandidate; candidatePortalUrl: string; emailed: boolean }>(
       `/recruitment/candidates/${id}/start-onboarding`, j(body),
     ),
   stats: () => request<{ success: boolean; stats: RecruitmentStats }>(`/recruitment/stats`),

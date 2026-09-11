@@ -602,14 +602,17 @@ function CandidateDetail({
   const allCleared = candidate.rounds.length === TOTAL_ROUNDS && candidate.rounds.every((r) => r.status === "Cleared");
   const appSub = candidate.submissions.find((s) => s.formType === "interview_application");
 
-  const run = async (fn: () => Promise<{ success: boolean; candidate?: RecruitmentCandidate; error?: string }>, ok: string) => {
+  const run = async <T extends { success: boolean; candidate?: RecruitmentCandidate; error?: string }>(
+    fn: () => Promise<T>,
+    ok: string | ((res: T) => string),
+  ) => {
     setBusy(true);
     try {
       const res = await fn();
       if (res.success) {
         if (res.candidate) onPatch(res.candidate);
         onRefreshStats();
-        notify.success(ok);
+        notify.success(typeof ok === "function" ? ok(res) : ok);
       } else {
         notify.error(res.error || "That action was rejected.");
       }
@@ -700,14 +703,19 @@ function CandidateDetail({
             size="xs"
             disabled={busy}
             onClick={() =>
-              run(async () => {
-                const r = await recruitmentApi.startOnboarding(candidate.id);
-                if (r.success) {
-                  navigator.clipboard?.writeText(r.candidatePortalUrl).catch(() => {});
-                  notify.info("Candidate portal link copied to clipboard.");
-                }
-                return r;
-              }, "Onboarding started, portal link ready.")
+              run(
+                async () => {
+                  const r = await recruitmentApi.startOnboarding(candidate.id);
+                  if (r.success && !r.emailed) {
+                    navigator.clipboard?.writeText(r.candidatePortalUrl).catch(() => {});
+                  }
+                  return r;
+                },
+                (r) =>
+                  r.emailed
+                    ? `Onboarding started. Forms emailed to ${candidate.name}.`
+                    : "Onboarding started. Email could not be sent, portal link copied to clipboard.",
+              )
             }
           >
             <ArrowRight className="w-3.5 h-3.5" /> Start onboarding
