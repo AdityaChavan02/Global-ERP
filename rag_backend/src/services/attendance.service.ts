@@ -312,6 +312,12 @@ export async function getOrgAttendanceOverview() {
         const lateMinutesToday = isLateToday && todayRecord?.punchIn
             ? Math.max(0, Math.round((todayRecord.punchIn.getTime() - parseShiftTimeOn(todayRecord.punchIn, shiftStart).getTime()) / 60_000))
             : null;
+        // Signed minutes vs. shift start (negative = early, 0 = exact, positive
+        // = late) - the "Status" column bands on this directly rather than the
+        // grace-window isLate flag, so an early arrival reads as green too.
+        const minutesFromShiftStart = todayRecord?.punchIn
+            ? Math.round((todayRecord.punchIn.getTime() - parseShiftTimeOn(todayRecord.punchIn, shiftStart).getTime()) / 60_000)
+            : null;
 
         return {
             empNo: emp.EMPNO,
@@ -325,6 +331,7 @@ export async function getOrgAttendanceOverview() {
             isRedDayToday: todayRecord?.isRedDay ?? false,
             isLateToday,
             lateMinutesToday,
+            minutesFromShiftStart,
             redDaysThisMonth: monthForEmp.filter((r) => r.isRedDay).length,
             penaltiesThisMonth: monthForEmp.filter((r) => r.penalty !== "NONE").length,
             lateDaysThisMonth,

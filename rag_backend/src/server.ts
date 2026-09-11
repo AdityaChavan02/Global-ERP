@@ -9,6 +9,7 @@ import { registerCredentialDeliveryJob } from "./jobs/credentialDelivery.job";
 import { registerCelebrationsJob } from "./jobs/celebrations.job";
 import { startReminderWorker } from "./jobs/reminderWorker";
 import { initAutoTasksJob } from "./jobs/autoTasks.job";
+import { startBiometricDeviceHealthWorker } from "./jobs/biometricDeviceHealth.job";
 import { assertServerZoneIsIST } from "./services/biometricAttendance.service";
 
 const PORT = parseInt(process.env.PORT || "5000", 10);
@@ -53,4 +54,5 @@ app.listen(PORT, "0.0.0.0", () => {
     initAutoTasksJob();
     startDailyScheduler();
     startReminderWorker();
+    startBiometricDeviceHealthWorker();
 });

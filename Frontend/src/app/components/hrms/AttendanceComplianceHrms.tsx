@@ -27,6 +27,18 @@ function scoreVariant(score: number): "success" | "warning" | "critical" {
   return "critical";
 }
 
+/** Punch-in status band: on time or early is green, up to 15 min late is
+ * yellow, anything past that is red. */
+function punchStatus(minutesFromShiftStart: number): { variant: "success" | "warning" | "critical"; label: string } {
+  if (minutesFromShiftStart <= 0) {
+    return { variant: "success", label: minutesFromShiftStart === 0 ? "On Time" : `${Math.abs(minutesFromShiftStart)}m Early` };
+  }
+  if (minutesFromShiftStart <= 15) {
+    return { variant: "warning", label: `${minutesFromShiftStart}m Late` };
+  }
+  return { variant: "critical", label: `${minutesFromShiftStart}m Late` };
+}
+
 const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"], string> = {
   PRESENT: "bg-good text-white",
   LATE: "bg-warn text-white",
@@ -279,12 +291,12 @@ export default function AttendanceComplianceHrms() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Employee</TableHead>
+                    <TableHead>Employee ID</TableHead>
+                    <TableHead>Name</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Punch In</TableHead>
                     <TableHead>Punch Out</TableHead>
-                    <TableHead>Live Status</TableHead>
-                    <TableHead>Compliance Score</TableHead>
+                    <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -305,10 +317,8 @@ export default function AttendanceComplianceHrms() {
                         className="hover:bg-muted cursor-pointer"
                         onClick={() => setSelected({ empNo: row.empNo, name: row.name })}
                       >
-                        <TableCell>
-                          <div className="font-medium text-foreground">{row.name}</div>
-                          <div className="text-caption text-muted-foreground font-mono">{row.empNo}</div>
-                        </TableCell>
+                        <TableCell className="text-muted-foreground font-mono">{row.empNo}</TableCell>
+                        <TableCell className="font-medium text-foreground">{row.name}</TableCell>
                         <TableCell className="text-muted-foreground">{row.department ?? "-"}</TableCell>
                         <TableCell className="text-muted-foreground">
                           <span className="inline-flex items-center gap-1.5">
@@ -322,16 +332,10 @@ export default function AttendanceComplianceHrms() {
                         </TableCell>
                         <TableCell className="text-muted-foreground">{fmtTime(row.punchOutToday)}</TableCell>
                         <TableCell>
-                          {row.punchInToday ? (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Badge variant={row.isLateToday ? "critical" : "success"}>
-                                {row.isLateToday ? "Late" : "On Time"}
-                              </Badge>
-                              {row.isLateToday && row.lateMinutesToday != null && (
-                                <span className="text-caption text-muted-foreground">{row.lateMinutesToday} min late</span>
-                              )}
-                              {row.isRedDayToday && <Badge variant="warning">Red Day</Badge>}
-                            </span>
+                          {row.punchInToday && row.minutesFromShiftStart != null ? (
+                            <Badge variant={punchStatus(row.minutesFromShiftStart).variant}>
+                              {punchStatus(row.minutesFromShiftStart).label}
+                            </Badge>
                           ) : row.workMode !== "OFFICE" ? (
                             <Badge variant="outline" className="text-muted-foreground">
                               {WORK_MODE_LABELS[row.workMode]} - Not Tracked
@@ -339,9 +343,6 @@ export default function AttendanceComplianceHrms() {
                           ) : (
                             <Badge variant="outline" className="text-muted-foreground">Not Punched In</Badge>
                           )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={scoreVariant(row.complianceScore)}>{row.complianceScore}%</Badge>
                         </TableCell>
                       </TableRow>
                     ))}

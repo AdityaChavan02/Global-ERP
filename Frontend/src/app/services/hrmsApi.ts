@@ -286,6 +286,8 @@ export interface OrgAttendanceOverviewRow {
   isLateToday: boolean;
   /** Minutes past the shift start time (not the grace deadline) - null when not late / not punched in. */
   lateMinutesToday: number | null;
+  /** Signed minutes vs. shift start: negative = early, 0 = exact, positive = late. Null when not punched in. */
+  minutesFromShiftStart: number | null;
   redDaysThisMonth: number;
   penaltiesThisMonth: number;
   lateDaysThisMonth: number;
