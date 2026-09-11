@@ -55,7 +55,10 @@ export async function runCredentialDeliveryOnce(): Promise<{ delivered: number; 
     if (!user) { skipped++; continue; }
 
     const password = crypto.randomBytes(9).toString("base64url");
-    await prisma.user.update({ where: { id: user.id }, data: { password_hash: await bcrypt.hash(password, 10) } });
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password_hash: await bcrypt.hash(password, 10), mustChangePassword: true },
+    });
 
     const ok = await sendEmail({
       to: cd.personalEmail,
@@ -63,6 +66,10 @@ export async function runCredentialDeliveryOnce(): Promise<{ delivered: number; 
       html: credentialEmailHtml(user.username, cd.companyEmail, password),
       department: "HR",
     });
+
+    await prisma.accountAccessEvent.create({
+      data: { userId: user.id, type: "LOGIN_DETAILS_SENT", sentToEmail: cd.personalEmail },
+    }).catch((e) => console.error("[CredentialDelivery] access-event log failed:", e));
 
     await prisma.onboardingSubmission.update({
       where: { id: sub.id },
