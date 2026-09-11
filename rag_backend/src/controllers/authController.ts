@@ -38,9 +38,11 @@ const REFRESH_COOKIE = { ...AUTH_COOKIE_BASE, maxAge: 7 * 24 * 60 * 60 * 1000 };
 export const loginUser = async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body;
-        const user = await prisma.user.findUnique({ where: { email } });
+        const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : email;
+        const trimmedPassword = typeof password === "string" ? password.trim() : password;
+        const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
-        if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+        if (!user || !trimmedPassword || !(await bcrypt.compare(trimmedPassword, user.password_hash))) {
             return res.status(401).json({ message: "Invalid email or password" });
         }
 
@@ -123,7 +125,7 @@ export const setNewPassword = async (req: AuthRequest, res: Response) => {
         if (!newPassword || String(newPassword).length < 8) {
             return res.status(400).json({ message: "The new password must be at least 8 characters." });
         }
-        const password_hash = await bcrypt.hash(String(newPassword), 10);
+        const password_hash = await bcrypt.hash(String(newPassword).trim(), 10);
         await prisma.user.update({
             where: { id: req.user.id },
             data: { password_hash, mustChangePassword: false },

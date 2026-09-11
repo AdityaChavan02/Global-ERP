@@ -169,7 +169,7 @@ export async function completePasswordReset(params: { email: string; code: strin
   const match = await findOpenResetEvent(params.email, params.code);
   if (!match) throw new AccountAccessError("That code is invalid or has expired.");
 
-  const password_hash = await bcrypt.hash(params.newPassword, 10);
+  const password_hash = await bcrypt.hash(params.newPassword.trim(), 10);
   await prisma.$transaction([
     prisma.user.update({ where: { id: match.user.id }, data: { password_hash, mustChangePassword: false } }),
     prisma.accountAccessEvent.update({ where: { id: match.event.id }, data: { completedAt: new Date() } }),
