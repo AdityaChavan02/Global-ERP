@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | API Reference — Global-ERP |
 | **Document ID** | GLOBALERP-API |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering |
 | **Generated from** | `rag_backend/src/routes/*.ts` (mounted in `src/app.ts`) |
@@ -14,6 +14,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial. One pass per route module. |
+| 1.1 | 2026-09-10 | Engineering | Added the recruitment tracker, recruitment requests, hiring pipeline / agreements, and public candidate / interviewer token routes. |
 
 ---
 
@@ -84,6 +85,66 @@
 | GET | `/api/offer-letters` | cookie | list. |
 | POST | `/api/offer-letters` | cookie (HR) | generate (CTC from structure or entered) → PDF. |
 | PATCH | `/api/offer-letters/:id` | cookie (HR) | update / mark sent. |
+
+## Recruitment tracker — `recruitmentRoutes` (`/api/recruitment`)
+
+HR dept + RLS (`rls.is_hr()`) on every route.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/recruitment/roles` | roles + per-role candidate / stage counts. |
+| POST | `/api/recruitment/roles` | open a role (title, engagement, reporting manager, work mode + location, contract / intern fields; optional JD request). |
+| GET | `/api/recruitment/roles/:id` | one role + its candidates + rounds + submissions. |
+| PATCH | `/api/recruitment/roles/:id` | edit role fields / status. |
+| POST | `/api/recruitment/roles/:id/request-jd` | (re)request the JD from a person. |
+| GET | `/api/recruitment/candidates?stage=&search=&roleId=` | candidate list. |
+| POST | `/api/recruitment/candidates` | add a candidate (creates 3 `InterviewRound` rows). |
+| GET/PATCH | `/api/recruitment/candidates/:id` | one candidate / edit. |
+| POST | `/api/recruitment/candidates/application-form` | email the interview application form (token). |
+| POST | `/api/recruitment/candidates/:id/rounds` | append an interview round. |
+| DELETE | `/api/recruitment/candidates/:id/rounds/:n` | remove the last round (no outcome, ≥ 1 remains). |
+| POST | `/api/recruitment/candidates/:id/rounds/:n/schedule` | set interviewer / date-time / mode. |
+| POST | `/api/recruitment/candidates/:id/rounds/:n/outcome` | `Selected` / `Hold` / `Rejected` → stage transitions. |
+| POST | `/api/recruitment/candidates/:id/rounds/:n/feedback-form` | email the interviewer feedback form (token). |
+| POST | `/api/recruitment/candidates/:id/start-onboarding` | create the `OnboardingSubmission` + email the onboarding pack; returns `emailed`. |
+| GET | `/api/recruitment/stats` | pipeline counters. |
+| GET | `/api/recruitment/submissions`, `/submissions/:id` | the interview-form log. |
+| PATCH | `/api/recruitment/submissions/:id/hr-review` | HR-only block on a feedback submission. |
+
+## Recruitment requests (requester side) — `recruitmentRequestsRoutes` (`/api/recruitment-requests`)
+
+Any signed-in employee; not HR-guarded and not RLS-bound — every query is
+scoped in the controller to the caller's EMPNO.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/recruitment-requests/` | JD requests + applications assigned to me. |
+| POST | `/api/recruitment-requests/roles/:id/jd` | upload the JD file → role auto-opens. |
+| GET | `/api/recruitment-requests/candidates/:id` | an application awaiting my review. |
+| POST | `/api/recruitment-requests/candidates/:id/decision` | Approve / Reject the application. |
+
+## Hiring pipeline & agreements — `hiringPipelineRoutes` (`/api`)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/hiring/pipeline` | HR dept | offer / agreement / onboarding pipeline view. |
+| POST | `/api/hiring/candidates/:id/send-offer` | HR dept | send the offer letter (salary structure computed). |
+| POST | `/api/hiring/onboarding/:id/start` | HR dept | start onboarding for an accepted candidate. |
+| POST | `/api/hiring/agreements` | HR dept | draft the employment agreement. |
+| GET | `/api/hiring/agreements` | cookie | list (HR + the signing CEO). |
+| POST | `/api/hiring/agreements/:id/ceo-sign` | cookie (`User.is_ceo`) | CEO signs. |
+| POST | `/api/hiring/ceo` | cookie | set the CEO flag on a user. |
+| GET | `/api/ceo/overview` | cookie | CEO dashboard rollup. |
+
+## Public candidate / interviewer token pages — `publicHiringRoutes`, `publicRecruitmentFormRoutes` (`/api`)
+
+`token` auth (an unguessable path token; no login). Run on the bypass client.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET/POST | `/api/public/offer/:token`, `/api/public/offer/:token/accept` | view / accept the offer (typed-name e-signature). |
+| GET/POST | `/api/public/agreement/:token`, `/api/public/agreement/:token/sign` | view / sign the employment agreement. |
+| GET/POST | `/api/public/recruitment-form/:token` | fill the emailed interview application or feedback form. |
 
 ## Payroll — `payslipRoutes` (`/api`)
 

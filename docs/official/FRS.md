@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | Functional Requirements Specification — Global-ERP |
 | **Document ID** | GLOBALERP-FRS |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering / QA |
 | **Applies to** | Global-ERP — COMPANY internal ERP |
@@ -15,6 +15,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial. FR items for every module in the SRS tree. |
+| 1.1 | 2026-09-10 | Engineering | Added §11.1.A0 Recruitment & hiring pipeline, FR-11.1.50 to FR-11.1.78. |
 
 ---
 
@@ -32,6 +33,76 @@
 ---
 
 ## 11.1 Identity & Access Management
+
+### 11.1.A0 Recruitment & hiring pipeline
+
+SRS §9.1.A0. HR-department only unless noted `[requester]` (any signed-in
+employee, controller-scoped to their EMPNO) or `[token]` (public, no login).
+
+**Roles**
+
+| ID | Pri | Requirement |
+|---|---|---|
+| FR-11.1.50 | Must | HR SHALL open a `RecruitmentRole` with at least a title; optional department, headcount (default 1), `employmentType` in {`FullTime`, `Contract`, `Intern`} (default `FullTime`), reporting manager, `workMode` in {`InOffice`, `OnSite`, `Remote`, `Hybrid`}, office or site, and the engagement-specific fields (contract purpose / end date / rate; intern purpose / mentor / start / end / stipend). |
+| FR-11.1.51 | Must | Opening a role with a named JD requester SHALL create it at `status = "JD Pending"`, record `jdRequestedFrom` / `jdRequestedAt`, and notify that employee in-app and by email. |
+| FR-11.1.52 | Must | `[requester]` The named employee SHALL upload the JD file from `/hrms/recruitment-requests`; on upload `jdFileUrl` / `jdSubmittedAt` SHALL be set and the role SHALL auto-flip to `status = "Open"`. |
+| FR-11.1.53 | Must | A role at `status = "JD Pending"` SHALL NOT accept candidates. |
+| FR-11.1.54 | Should | HR SHALL edit a role's status among {`Open`, `On Hold`, `Filled`, `Closed`}; `JD Pending` SHALL NOT be a manual choice. |
+
+**Candidates & application**
+
+| ID | Pri | Requirement |
+|---|---|---|
+| FR-11.1.55 | Must | HR SHALL add a `RecruitmentCandidate` to a role (or with a free-typed title), created at `stage = "Applied"` with three `InterviewRound` rows (`kind` HR / Technical / Final; round 1 `Pending`, rounds 2-3 `Locked`). |
+| FR-11.1.56 | Should | HR SHALL email the candidate a tokenised interview-application form; a `RecruitmentFormSubmission` (`formType = "interview_application"`) SHALL track `Sent → Opened → Submitted`. |
+| FR-11.1.57 | Must | `[token]` The candidate SHALL open the link without login, complete the application, attach a CV, and submit; `cvUrl` / `cvFileName` SHALL be written to the candidate. |
+| FR-11.1.58 | Should | `[requester]` On application submit, the JD requester (or HR if none) SHALL Approve or Reject the application with a note; the decision SHALL be stored on the candidate (`applicationDecision*`) and SHALL NOT by itself change the candidate stage. |
+
+**Interview rounds**
+
+| ID | Pri | Requirement |
+|---|---|---|
+| FR-11.1.60 | Must | HR SHALL schedule a round with interviewer name / email, date-time and mode in {`In-person`, `Video`, `Phone`}; the round SHALL move `Pending → Scheduled` and the candidate `stage → Interviewing`. |
+| FR-11.1.61 | Should | HR SHALL email the interviewer a tokenised feedback form linked to the round (`formType = "interview_feedback"`); HR MAY attach an internal `hrReview` block to the submission. |
+| FR-11.1.62 | Must | HR SHALL record a round outcome in {`Selected`, `Hold`, `Rejected`}. `Rejected` → round `Rejected`, candidate `stage = "Rejected"`. `Hold` → round `Completed`, no advance. `Selected` before the last round → round `Cleared`, next round `Locked → Pending`. `Selected` on the last round → round `Cleared`, candidate `stage = "Offer"`. |
+| FR-11.1.63 | Should | HR SHALL append an interview round (`roundNumber = max + 1`) and SHALL remove the last round only while it has no outcome; a candidate SHALL always keep ≥ 1 round. |
+| FR-11.1.64 | Must | The candidate SHALL reach `stage = "Offer"` only when every one of its rounds is `Cleared`. |
+
+**Offer letter**
+
+| ID | Pri | Requirement |
+|---|---|---|
+| FR-11.1.70 | Must | HR SHALL send an offer with annual CTC, joining date and designation; the system SHALL create one `OfferLetter` with a unique `acceptance_token` and email the offer link. |
+| FR-11.1.71 | Must | The offer SHALL show a salary structure derived from the CTC and the `ctc.*` `PolicyConfig` constants: Basic + DA, HRA, allowances, **gross salary**, statutory deductions (professional tax, PF, ESI when applicable, TDS on the new regime), **net take-home**, and the employer-side cost (employer PF, gratuity, total cost to company). The same rows SHALL appear on the HR preview, the candidate acceptance page and the downloadable PDF. |
+| FR-11.1.72 | Must | A previously sent `OfferLetter` SHALL NOT be rewritten when the CTC is later revised; a revision is a new offer. |
+| FR-11.1.73 | Must | `[token]` The candidate SHALL accept by typing their full name and ticking the acceptance box; `accepted_at`, `acceptance_name` and `acceptance_ip` SHALL be recorded and SHALL NOT be editable. |
+| FR-11.1.74 | Must | On acceptance the system SHALL create an `OnboardingSubmission` (`status = "Pending"`), store its id on the offer and the candidate, move the candidate `stage → Onboarding`, and notify every HR employee. |
+| FR-11.1.75 | Should | Opening an offer link after acceptance SHALL render read-only; a second acceptance SHALL be a no-op. |
+
+**Start onboarding & agreement**
+
+| ID | Pri | Requirement |
+|---|---|---|
+| FR-11.1.76 | Must | HR's **Start onboarding** SHALL ensure an `OnboardingSubmission` exists, email the candidate the onboarding pack (portal + ESI + EPF + Nomination links), move the candidate `stage → Onboarding`, and return whether the mail was sent; on mail failure the portal link SHALL be copied to the HR user's clipboard. |
+| FR-11.1.77 | Should | HR SHALL draft an `Agreement` (`status = "HrApproved"`); the CEO (`User.is_ceo`, authenticated, not necessarily in `dept-hr`) SHALL sign it → `CeoSigned`; the candidate SHALL sign it on a tokenised page → `CandidateSigned` / `Completed`. |
+| FR-11.1.78 | Must | Both agreement signatures present SHALL be a pre-condition for the credential-delivery job creating the login on the joining date. |
+
+**Validation.** Role title: non-empty. Candidate email: RFC-valid, lowercased.
+CTC: a positive number. Joining date: a date, not in the far past. Interviewer
+email (for a feedback form): RFC-valid.
+
+**Errors.**
+- Add candidate to a `JD Pending` role → blocked, `"Add candidates once the
+  job description is in."`
+- Schedule a `Locked` round → `409 "Clear the previous round before
+  scheduling this one."`
+- Remove a non-last or already-decided round → `409` with the reason.
+- Remove the only round → `409 "A candidate must keep at least one interview
+  round."`
+- Feedback form with no interviewer email → `400 "No interviewer email for
+  this round."`
+- Offer / onboarding-pack email fails → the row is still written; the toast
+  states the mail failure.
 
 ### 11.1.A Onboarding
 

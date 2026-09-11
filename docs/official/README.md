@@ -19,10 +19,17 @@ does step by step, how it is built, and how it is run.
 
 ## Status
 
-All nine documents are **v1.0 draft, 2026-09-03**. They describe the system
-as built through Phase 2 (project-centric RBAC, the six-role model,
-department scope, task management with time tracking and calendar events,
-the clean-aesthetic UI redesign) and mark Phase 3+ items as backlog.
+Core set **v1.0, 2026-09-03**; a rolling **v1.1** catch-up is in progress
+(2026-09-10) bringing the docs level with what is built. Increment 1 (this
+pass): the Recruitment & hiring pipeline (SRS §9.1.A0). Still to fold in:
+biometric attendance (eSSL ADMS), attendance regularisation, compensatory-off,
+reimbursements, the offer/CTC breakdown detail, reminders, and the theme
+gallery. Each doc's change log lists what landed.
+
+The v1.0 baseline describes the system as built through Phase 2
+(project-centric RBAC, the six-role model, department scope, task management
+with time tracking and calendar events, the clean-aesthetic UI redesign) and
+marks Phase 3+ items as backlog.
 
 The living task list stays in
 [`../reference/rollout-backlog.md`](../reference/rollout-backlog.md); the

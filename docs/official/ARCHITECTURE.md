@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | Architecture & Data Model — Global-ERP |
 | **Document ID** | GLOBALERP-ARCH |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering |
 | **Applies to** | Global-ERP — COMPANY internal ERP |
@@ -14,6 +14,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial. Documents confirmed decisions from the codebase. |
+| 1.1 | 2026-09-10 | Engineering | Added ERD §5.2a Recruitment & hiring pipeline. |
 
 ---
 
@@ -253,6 +254,73 @@ erDiagram
     datetime punchOut
     boolean isRedDay
     AttendancePenalty penalty
+  }
+```
+
+### 5.2a Recruitment & hiring pipeline
+
+**Figure 5.2a** — feeds `OnboardingSubmission` (§5.2). No foreign keys between
+these tables and `Employee` / `OnboardingSubmission`; they are linked by id
+string, the same pattern as the other candidate-facing tables. `RecruitmentRole`
+carries the engagement fields (`employment_type`, `reporting_manager_empno`,
+`work_mode`, `office_location`, `site_project_id` / `site_name`, and the
+contract / intern extras).
+
+```mermaid
+erDiagram
+  RecruitmentRole ||--o{ RecruitmentCandidate : "candidates"
+  RecruitmentCandidate ||--o{ InterviewRound : "1..N rounds"
+  RecruitmentCandidate ||--o{ RecruitmentFormSubmission : "application + feedback"
+  InterviewRound ||--o| RecruitmentFormSubmission : "feedback"
+  RecruitmentCandidate ||--o| OfferLetter : "recruitment_candidate_id"
+  OfferLetter ||..|| OnboardingSubmission : "acceptance -> creates"
+  OnboardingSubmission ||--o| Agreement : "onboarding_id"
+
+  RecruitmentRole {
+    string id PK
+    string title
+    string status "JD Pending|Open|On Hold|Filled|Closed"
+    string employment_type "FullTime|Contract|Intern"
+    string work_mode "InOffice|OnSite|Remote|Hybrid"
+    string jd_requested_from
+    string jd_file_url
+  }
+  RecruitmentCandidate {
+    string id PK
+    string email
+    string stage "Applied|Screening|Interviewing|Offer|Onboarding|Hired|Rejected|Withdrawn"
+    string applicationDecision
+    string onboardingCandidateId
+    string cvUrl
+  }
+  InterviewRound {
+    string id PK
+    int roundNumber
+    string kind "HR|Technical|Final|..."
+    string status "Locked|Pending|Scheduled|Completed|Cleared|Rejected|Cancelled"
+    string outcome "Selected|Hold|Rejected"
+  }
+  RecruitmentFormSubmission {
+    string id PK
+    string formType "interview_application|interview_feedback"
+    string token UK
+    string status "Sent|Opened|Submitted|Expired"
+    json hrReview
+  }
+  OfferLetter {
+    int id PK
+    string annual_ctc
+    string acceptance_token UK
+    datetime accepted_at
+    string acceptance_name
+    string onboarding_id
+  }
+  Agreement {
+    string id PK
+    string status "HrApproved|CeoSigned|CandidateSigned|Completed|Cancelled"
+    string candidateToken UK
+    datetime ceoSignedAt
+    datetime candidateSignedAt
   }
 ```
 

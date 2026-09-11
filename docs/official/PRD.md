@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | Product Requirements Document — Global-ERP |
 | **Document ID** | GLOBALERP-PRD |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft — positioning & metrics sections need product-owner input |
 | **Owner** | Product |
 | **Applies to** | Global-ERP — COMPANY internal ERP |
@@ -14,6 +14,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial. Problem, personas, feature set (MoSCoW), success metrics, roadmap, risks. |
+| 1.1 | 2026-09-10 | Engineering | Added the recruitment & hiring pipeline to the Must feature set. |
 
 ---
 
@@ -128,6 +129,7 @@ flowchart LR
 | Design drawing registers (5) + revisions + deadline sync | G1 |
 | PMG delivery board / plan / scrum / WWW / premortem / billing | G1 |
 | HRMS: onboarding, employee master, CTC, payroll, leave, attendance, grievance, policies, exit | G3, G4 |
+| Recruitment & hiring pipeline: roles + JD requests, candidates + interview application, variable interview rounds + feedback forms, offer letter with salary structure, e-signature acceptance, agreement + CEO sign, hand-off to onboarding | G3 |
 | Approval engine (Manager → HR → Management-override) with SLAs | G4 |
 | Task management: List / Board / Calendar / Gantt, subtasks, checklists, comments, activity | G5 |
 | Task time tracking + estimates + tags | G5 |

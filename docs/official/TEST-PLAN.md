@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | Test Plan & Traceability Matrix — Global-ERP |
 | **Document ID** | GLOBALERP-TESTPLAN |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | QA / Engineering |
 | **Traces** | `FRS.md` FR-* · `SRS.md` §9 |
@@ -14,6 +14,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial. Strategy, per-module cases, RLS isolation suite, traceability matrix, release checklist. |
+| 1.1 | 2026-09-10 | Engineering | Added section 3.6a Recruitment & hiring test cases (TC-REC-1 to 8) and the FR-11.1.50 to 78 traceability row. |
 
 ---
 
@@ -145,6 +146,19 @@ Reference project: **1007** (M&M Nagpur) — Architecture 7 drawings, Structural
 | TC-HR-11 | employee reads another employee's payslip by id | denied |
 | TC-HR-12 | exit: generate relieving with `laptopReturned = false` | blocked |
 
+### 3.6a Recruitment & hiring (FR-11.1.50–78)
+
+| TC | Steps | Expected |
+|---|---|---|
+| TC-REC-1 | open a role with a JD requester | role `JD Pending`; requester notified; adding a candidate is blocked |
+| TC-REC-2 | requester uploads the JD | `jdFileUrl` set; role auto-flips to `Open` |
+| TC-REC-3 | add a candidate, send the application form, candidate submits with a CV | `cvUrl` set; submission `Submitted`; JD requester asked to review |
+| TC-REC-4 | clear rounds 1 and 2, add a 4th round, clear rounds 3 and 4 | candidate reaches `Offer` only after the **last** (4th) round clears |
+| TC-REC-5 | remove a round that already has an outcome / the only round | `409` with the reason |
+| TC-REC-6 | send an offer for CTC 12,00,000 | `OfferLetter` with a token; salary structure rows (gross, deductions, net take-home, total CTC) match `buildOfferSalaryRows`; email sent |
+| TC-REC-7 | candidate opens the offer link, types their name, accepts | `accepted_at` / `acceptance_name` set; an `OnboardingSubmission` (`Pending`) created; candidate `stage = Onboarding`; HR notified; a second accept is a no-op |
+| TC-REC-8 | HR clicks Start onboarding; mail transport down | `OnboardingSubmission` still created; response `emailed = false`; portal link on the clipboard |
+
 ### 3.7 Export / Procurement (FR-11.5.*, FR-11.6.*)
 
 | TC | Steps | Expected |
@@ -198,6 +212,7 @@ Reference project: **1007** (M&M Nagpur) — Architecture 7 drawings, Structural
 
 | FR | SRS § | API | Data | Test |
 |---|---|---|---|---|
+| FR-11.1.50–78 | §9.1.A0 | `/api/recruitment/*`, `/api/recruitment-requests/*`, `/api/hiring/*`, `/api/public/{offer,agreement,recruitment-form}/*` | `recruitment_roles`, `recruitment_candidates`, `interview_rounds`, `recruitment_form_submissions`, `OfferLetter`, `agreements`, `OnboardingSubmission` | TC-REC-1…8 |
 | FR-11.1.1–12 | §9.1.A | `/api/onboarding/*`, `/api/employees` | `OnboardingSubmission`, `Employee`, `User` | TC-HR-1, TC-HR-2 |
 | FR-11.1.20–28 | §8.1 / §9.1.B | `/api/login`, `/api/refresh`, `/api/logout` | `User`, `RefreshToken` | TC-AUTH-1…6 |
 | FR-11.1.30–38 | §9.1.C | all `/api/pmg/*`, `/api/tasks`, `/api/finance/*` | `pmg_project_access`, `pmg_project_assignments` | TC-PROJ-1…9 |

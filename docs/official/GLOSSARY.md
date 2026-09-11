@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | Glossary of Terms — Global-ERP |
 | **Document ID** | GLOBALERP-GLOSSARY |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering |
 
@@ -16,6 +16,7 @@ defined here. If a term is missing, add it here first.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial |
+| 1.1 | 2026-09-10 | Engineering | Added the Recruitment & hiring section. |
 
 ---
 
@@ -97,11 +98,25 @@ defined here. If a term is missing, add it here first.
 | **View** | One of List (Airtable-style, grouped), Board (Kanban), Calendar (month grid), Gantt (timeline). All four read the same task set; edits in one show in the others. |
 | **Master view / project view** | The Tasks screen with no project filter (all tasks the user can see) vs filtered to one project. |
 
+## Recruitment & hiring
+
+| Term | Definition |
+|---|---|
+| **Recruitment role** | A `recruitment_roles` row: a position being hired for. Carries `status` (`JD Pending` / `Open` / `On Hold` / `Filled` / `Closed`), `employment_type` (`FullTime` / `Contract` / `Intern`), reporting manager, `work_mode` (`InOffice` / `OnSite` / `Remote` / `Hybrid`) with office or site, and the contract / intern extras. |
+| **JD request** | HR asks a named employee for the job description. The role sits at `JD Pending`; the requester uploads the file from `/hrms/recruitment-requests` and the role auto-opens. |
+| **Recruitment candidate** | A `recruitment_candidates` row against a role. `stage`: `Applied` → `Screening` → `Interviewing` → `Offer` → `Onboarding` → `Hired`, or `Rejected` / `Withdrawn`. |
+| **Interview round** | An `interview_rounds` row. A candidate starts with three (`HR` / `Technical` / `Final`); HR can add or remove rounds. `status`: `Locked` → `Pending` → `Scheduled` → `Completed` / `Cleared` / `Rejected`. `outcome`: `Selected` / `Hold` / `Rejected`. |
+| **Recruitment form submission** | A `recruitment_form_submissions` row: a tokenised interview **application** (candidate, with CV) or **feedback** (interviewer, tied to a round) form. `hrReview` holds the internal "HR Use Only" block on a feedback form. |
+| **Offer letter** | An `OfferLetter` row. Sent by email as a token link; `acceptance_token`, `accepted_at`, `acceptance_name`, `acceptance_ip` record the candidate's typed-name e-signature. Acceptance creates the `OnboardingSubmission`. Never rewritten when CTC is revised. |
+| **Salary structure (offer)** | The earnings / gross / statutory-deductions / net-take-home / employer-cost table on an offer, computed from the CTC and the `ctc.*` policy constants (`buildOfferSalaryRows`). A facsimile for the letter, not a stored `hr_salary_structures` row. |
+| **Employment agreement** | An `agreements` row, drafted by HR after onboarding approval. `status`: `HrApproved` → `CeoSigned` → `CandidateSigned` → `Completed`. Both signatures gate the login creation on the joining date. |
+| **Start onboarding** | The HR action on an accepted (or offer-stage) candidate that ensures an `OnboardingSubmission` and emails the candidate the onboarding pack (portal + ESI + EPF + Nomination links). |
+
 ## HRMS
 
 | Term | Definition |
 |---|---|
-| **Onboarding submission** | An `OnboardingSubmission` (plus optional `ESISubmission` / `EPFSubmission` / `NominationSubmission`): the candidate-filled forms, `Pending` until HR approves and converts them into an `Employee` (+ optionally a `User`). |
+| **Onboarding submission** | An `OnboardingSubmission` (plus optional `ESISubmission` / `EPFSubmission` / `NominationSubmission`): the candidate-filled forms, `Pending` until HR approves and converts them into an `Employee` (+ optionally a `User`). Created automatically when a candidate accepts an offer, or manually by **Start onboarding**. |
 | **Salary structure** | A versioned `hr_salary_structures` row. Never updated in place: a CTC change inserts a new row and closes the previous `effectiveTo`. |
 | **CTC** | Cost To Company. Annual. Broken into basic / HRA / conveyance / medical / flexi / PF / gratuity / ESI / PT per the `ctc.*` `PolicyConfig` keys. |
 | **Payslip** | A `payslips` row, one per employee per month per year. |

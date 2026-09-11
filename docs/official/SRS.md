@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | Software Requirements Specification — Global-ERP |
 | **Document ID** | GLOBALERP-SRS |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering |
 | **Applies to** | Global-ERP — COMPANY internal ERP |
@@ -15,6 +15,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial draft, structured on the COMPANY reference SRS format (see `00-AUTHORING-GUIDE.md`). |
+| 1.1 | 2026-09-10 | Engineering | Added §9.1.A0 Recruitment & hiring pipeline (roles, JD requests, candidates, variable interview rounds, offer letter + salary structure, e-signature acceptance, agreement, onboarding hand-off). Updated §9.1.A and the §9.2.J summary row. |
 
 ### Table of contents
 1. Introduction to the domain
@@ -543,11 +544,193 @@ the same depth in `FRS.md` and summarised here.
 
 ### 9.1 Identity & Access Management
 
+#### 9.1.A0 Recruitment & hiring pipeline
+
+The HR-run flow that takes a hire from an open position to an accepted offer
+and hands the person to onboarding (§9.1.A). It covers the position itself, an
+optional request to a colleague for the job description, the candidate and
+their interviews, the offer letter with its salary structure, and the
+employment agreement. Candidates and interviewers never log in: every
+candidate-facing or interviewer-facing form is an unguessable token link sent
+by email, filled on the bypass client.
+
+**Actors:** HR user, JD requester (any employee), Candidate, Interviewer, CEO,
+System.
+**Pre-conditions:** the acting user is in `dept-hr` with role `HR`
+(`requireHrDepartment` + `rls.is_hr()`); the JD-requester and application-review
+routes are open to any signed-in employee, scoped in the controller to the
+caller's EMPNO.
+**Trigger:** HR opens a role in the Recruitment Tracker.
+
+**Process flow** — *Figure 9.1a*
+
+```mermaid
+flowchart TD
+  a["1. HR opens a role: title, department, headcount, engagement type, reporting manager, work mode + location"] --> b{"2. Request the JD from a person?"}
+  b -->|yes| c["2a. Role status = JD Pending · named employee notified"]
+  c --> d["2b. Requester uploads the JD in their Recruitment requests inbox"]
+  d --> e["3. Role status = Open"]
+  b -->|no| e
+  e --> f["4. HR adds a candidate to the role · optionally emails the interview application form (token)"]
+  f --> g["5. Candidate opens the link, fills the application, attaches a CV, submits"]
+  g --> h["6. JD requester reviews the application: Approve or Reject (reason)"]
+  h --> i["7. HR schedules interview round 1..N (interviewer, date/time, mode)"]
+  i --> j["8. HR emails the interviewer a feedback form (token) · interviewer submits"]
+  j --> k{"9. HR records the round outcome"}
+  k -->|Rejected| RJ(["Candidate stage = Rejected · closed"])
+  k -->|Selected, not the last round| l["9a. Next round unlocks"]
+  l --> i
+  k -->|Selected, last round| m["10. Candidate stage = Offer"]
+  m --> n["11. HR sends the offer letter: CTC, joining date, designation · salary structure computed · emailed (token)"]
+  n --> o["12. Candidate opens the offer, reviews the breakdown, types their name to accept"]
+  o --> p["13. OfferLetter.accepted_at set · an OnboardingSubmission (Pending) is created · candidate stage = Onboarding · HR notified"]
+  p --> q["14. HR clicks Start onboarding: candidate is emailed the onboarding pack (portal + ESI + EPF + Nomination links)"]
+  q --> r(["Hand off to §9.1.A onboarding"])
+  p -. in parallel .-> s["A. HR drafts the employment agreement · CEO signs · candidate signs (token)"]
+```
+
+**Description of flow**
+
+STEP 1 — HR opens a role. Required: `title`. Optional: `department`,
+`headcount` (default 1), `employmentType` (`FullTime` / `Contract` / `Intern`,
+default `FullTime`), `reportingManagerEmpno`, `workMode` (`InOffice` / `OnSite`
+/ `Remote` / `Hybrid`) with an office from the office list or, for on-site, a
+PMG project or a typed client-site name, and the type-specific fields
+(contract purpose / end date / rate; intern purpose / mentor / period /
+stipend). A `RecruitmentRole` row is created with `status = "Open"` and
+`createdBy = ` the HR EMPNO.
+STEP 2 — If HR names a person to request the job description from, the role is
+created with `status = "JD Pending"` instead, `jdRequestedFrom` /
+`jdRequestedAt` are set, and that employee gets an in-app notification plus a
+best-effort email pointing at their Recruitment requests inbox.
+STEP 2a-3 — The requester opens `/hrms/recruitment-requests`, uploads the JD
+file; `jdFileUrl` / `jdSubmittedAt` are set and the role auto-flips to
+`status = "Open"`. Candidates cannot be added while a role is `JD Pending`.
+STEP 4 — HR adds a candidate: `name`, `email`, and either the role (position
+title and department default from it) or a free-typed title. A
+`RecruitmentCandidate` is created at `stage = "Applied"` with three
+`InterviewRound` rows (`roundNumber` 1-3, `kind` HR / Technical / Final; round
+1 `Pending`, rounds 2-3 `Locked`). HR may tick "and send the application form",
+which emails the candidate a tokenised interview-application link and writes a
+`RecruitmentFormSubmission` (`formType = "interview_application"`).
+STEP 5 — The candidate opens the link (no login), fills the application form,
+attaches a CV, and submits. `cvUrl` / `cvFileName` land on the candidate row;
+the submission goes to `status = "Submitted"`.
+STEP 6 — On submit, the JD requester (or, if none, HR) is asked to review:
+Approve or Reject with a note. The decision is stored on the candidate
+(`applicationDecision`, `applicationDecisionBy`, `applicationDecisionNote`,
+`applicationDecisionAt`). A rejection here does not by itself close the
+candidate; HR still controls the interview schedule.
+STEP 7 — HR schedules a round: interviewer name / email, date and time, mode
+(`In-person` / `Video` / `Phone`). The round moves `Pending -> Scheduled` and
+the candidate stage moves to `Interviewing`. HR may add rounds beyond the
+default three ("Add interview round", appended as `roundNumber = max + 1`) or
+remove the last round while it has no outcome.
+STEP 8 — HR emails the interviewer a tokenised feedback form
+(`RecruitmentFormSubmission`, `formType = "interview_feedback"`, linked to the
+round). The interviewer submits their assessment; HR can add an internal
+"HR Use Only" review block (`hrReview`) on the submission.
+STEP 9 — HR records the round outcome: `Selected`, `Hold` or `Rejected`.
+  - `Rejected` -> round `status = "Rejected"`, candidate `stage = "Rejected"`.
+    Terminal.
+  - `Selected` on a round before the last -> round `status = "Cleared"`, the
+    next round unlocks (`Locked -> Pending`). Back to STEP 7.
+  - `Selected` on the last round -> round `status = "Cleared"`, candidate
+    `stage = "Offer"`.
+STEP 10 — With every round cleared, the Send-offer action is available.
+STEP 11 — HR sends the offer: annual CTC, joining date, designation. The
+system computes the salary structure from the CTC
+(`buildOfferSalaryRows` -> `calculateCTCBreakdown`, using the `ctc.*`
+`PolicyConfig` constants): Basic + DA, HRA, allowances, gross salary,
+statutory deductions (professional tax, PF, ESI, TDS on the new regime), net
+take-home, and the employer-side cost. An `OfferLetter` row is created with a
+unique `acceptance_token`, the candidate `stage` moves to `Offer`, and the
+offer link is emailed. A previously issued offer is never rewritten when the
+CTC is later revised (a new offer is sent).
+STEP 12 — The candidate opens `/offer/:token`, reads the terms and the
+salary-structure annexure, optionally downloads the PDF, types their full name
+to sign, ticks the acceptance box and submits.
+STEP 13 — `OfferLetter.accepted_at`, `acceptance_name` and `acceptance_ip` are
+set. An `OnboardingSubmission` (`status = "Pending"`) is created and its id
+stored on both the offer and the candidate; the candidate `stage` moves to
+`Onboarding`; every HR employee is notified to begin onboarding.
+STEP 14 — HR clicks **Start onboarding** on the candidate. If no
+`OnboardingSubmission` exists yet one is created. The candidate is emailed the
+onboarding pack: the portal link plus the ESI, EPF and Nomination form links
+(the same set the Onboarding link generator sends). The response reports
+whether the mail was sent; if it was not, the portal link is copied to the
+HR user's clipboard as a fallback. Control passes to §9.1.A.
+STEP A (parallel) — Independently of acceptance, HR can draft the **employment
+agreement** (`Agreement`, `status = "HrApproved"`). The CEO signs it
+(authenticated; the CEO check is `User.is_ceo`, so a CEO outside `dept-hr` can
+still sign) -> `CeoSigned`. The candidate signs it on a tokenised page
+(`/agreement/:token`) -> `CandidateSigned` / `Completed`. Both signatures
+present is the gate for creating the login on the joining date (the credential
+delivery job).
+
+**Alternate & exception flows**
+- **A1 — Role opened as JD Pending, JD never arrives:** the role stays
+  `JD Pending`; HR can re-request from the same or another person, or set the
+  status to `Open` manually to proceed without a filed JD.
+- **A2 — Candidate withdraws:** HR sets the candidate `stage = "Withdrawn"`;
+  scheduled rounds and any unsent forms are left as-is for the record.
+- **A3 — Application rejected by the reviewer but HR proceeds:** allowed; the
+  rejection note stays on the candidate as context, the interview schedule is
+  HR's call.
+- **A4 — Round outcome set to `Hold`:** the round is `Completed` (done,
+  pending); no next round unlocks and the candidate does not advance until HR
+  sets `Selected` or `Rejected`.
+- **A5 — HR removes an interview round:** allowed only for the highest-numbered
+  round and only while it has no outcome; a candidate always keeps at least
+  one round.
+- **E1 — Offer email fails:** the `OfferLetter` still exists; HR can resend or
+  give the candidate the link directly. Acceptance is unaffected.
+- **E2 — Onboarding-pack email fails on Start onboarding:** the
+  `OnboardingSubmission` is still created and the candidate still moves to
+  `Onboarding`; HR is told the mail failed and gets the portal link on the
+  clipboard.
+- **E3 — Candidate opens an offer link after acceptance:** the page shows the
+  accepted state read-only; a second acceptance is a no-op.
+
+**Business rules**
+- BR-9.1a.1 — Every recruitment write is HR-department only
+  (`requireHrDepartment` + `rls.is_hr()`); the JD-upload and
+  application-decision routes are open to any signed-in employee but each
+  query is scoped in the controller to `req.user` (EMPNO), not by RLS.
+- BR-9.1a.2 — A role at `JD Pending` accepts no candidates.
+- BR-9.1a.3 — A candidate starts with three interview rounds; the count is
+  editable afterwards. Only the last round is removable and only before it has
+  an outcome.
+- BR-9.1a.4 — The candidate reaches `Offer` only when every one of its
+  interview rounds is `Cleared`.
+- BR-9.1a.5 — The offer's salary structure is derived from the CTC and the
+  `ctc.*` policy constants at send time; it is a facsimile for the letter, not
+  a stored `hr_salary_structures` row (that is created later, at onboarding
+  approval / first payroll).
+- BR-9.1a.6 — Acceptance is an e-signature: typed full name + timestamp +
+  IP, recorded on the `OfferLetter` and never editable.
+- BR-9.1a.7 — Offer acceptance is the only automatic trigger that creates an
+  `OnboardingSubmission` from the pipeline; **Start onboarding** is the manual
+  equivalent and also sends the form pack.
+
+**Data touched:** `recruitment_roles` (insert / update),
+`recruitment_candidates` (insert / update, `stage`), `interview_rounds`
+(insert / update / delete), `recruitment_form_submissions` (insert / update),
+`OfferLetter` (insert / update), `agreements` (insert / update),
+`OnboardingSubmission` (insert), `hr_notifications` (insert), `audit_logs`
+(insert).
+**Related FRs:** FR-11.1.50 … FR-11.1.78.
+
+---
+
 #### 9.1.A Employee onboarding
 
 An HR-run flow that turns a candidate's submitted forms into a permanent
 `Employee` record and, when the person needs system access, a login `User`
-with a chosen system role.
+with a chosen system role. It is fed by the recruitment pipeline (§9.1.A0):
+the tokenised link in STEP 1 below is normally created by **Start onboarding**
+on an accepted candidate, and the onboarding form is pre-linked to that
+`OnboardingSubmission`.
 
 **Actors:** Candidate, HR user, System.
 **Pre-conditions:** HR has generated a tokenised onboarding link for the
@@ -661,7 +844,7 @@ key flows:
 | G. Grievance | employee raises | `RESOLVED` / `CLOSED` | SLA deadline fixed at submission; SLA breach notifies HR |
 | H. Exit process | resignation recorded | relieving letter generated | each clearance checkbox (ID card, laptop, email, dues, KT) must be true before relieving |
 | I. Policies & acknowledgement | HR uploads a version | tamper-evident acknowledgment row | acknowledgment snapshots the content hash; a new version re-prompts everyone |
-| J. Offer letters | HR generates | PDF + `sent_at` | CTC pulled from the structure or entered; re-send tracked |
+| J. Offer letters | HR sends an offer to a pipeline candidate (§9.1.A0 STEP 11) | `OfferLetter` + emailed token link; on acceptance an `OnboardingSubmission` | salary structure (earnings, gross, statutory deductions, net take-home, employer cost) computed from the CTC and `ctc.*` policy at send time and shown on the HR preview, the candidate page and the PDF; a sent offer is never rewritten when CTC is revised |
 
 ### 9.3 PMG — Project Management Group
 
@@ -1156,7 +1339,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   e((Employee))
-  e --> t1(See "my day" dashboard)
+  e --> t1["See the my-day dashboard"]
   e --> t2(Create / update task)
   e --> t3(Track time)
   e --> t4(Add calendar event)

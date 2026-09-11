@@ -4,8 +4,8 @@
 |---|---|
 | **Document** | Security, RBAC & RLS Specification — Global-ERP |
 | **Document ID** | GLOBALERP-SEC |
-| **Version** | 1.0 |
-| **Version date** | 2026-09-03 |
+| **Version** | 1.1 |
+| **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering / Security |
 | **Applies to** | Global-ERP — COMPANY internal ERP |
@@ -14,6 +14,7 @@
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-09-03 | — | Initial. Consolidates `docs/RBAC-implementation-plan.md`, `rag_backend/prisma/rls/*`, and the role rollout. |
+| 1.1 | 2026-09-10 | Engineering | Added the recruitment and offer / agreement table policy rows to section 7. |
 
 ---
 
@@ -63,7 +64,7 @@ sequenceDiagram
   end
   U->>API: 8. GET /api/... (cookie sent automatically)
   API->>API: 9. authMiddleware verifies JWT -> req.user
-  API->>DB: 10. attachRlsDb: BEGIN; set_config('request.jwt.claims', {empno,role,department_id,email}, true)
+  API->>DB: 10. attachRlsDb opens a txn and sets request.jwt.claims from empno / role / department_id / email
   API->>DB: 11. query on req.db  (RLS policies now apply)
   DB-->>API: 12. only rows the policies allow
   API-->>U: 13. 200 { data }
@@ -298,6 +299,8 @@ Tasks and `task_assignees` reference each other, so the checks run as
 | `hr_approval_requests` / `_steps` | applicant; any approver in the chain; HR (`rls.approval_visible()`) | approvers advance their own step; HR |
 | `hr_attendance_records` | self; manager; HR | self (punch); system (penalty); HR (correction) |
 | `hr_grievances` | self; HR | self (raise); HR (progress / resolve) |
+| `recruitment_roles`, `recruitment_candidates`, `interview_rounds`, `recruitment_form_submissions` | HR (`rls.is_hr()`, `FOR ALL`) | HR only. The requester-side routes (JD upload, application decision) run on the **bypass client** with a `WHERE` clause on the caller's EMPNO, not RLS. |
+| `OfferLetter`, `agreements` | HR | HR create / update; the candidate accept / sign routes run on the **bypass client**, gated by the unguessable `acceptance_token` / `candidateToken` and a deadline. `agreements` CEO-sign is gated by `User.is_ceo`. |
 | `hr_employee_documents` | self; HR | self; HR |
 | `hr_policy_documents` | all authenticated | HR upload only |
 | `hr_policy_acknowledgments` | self; HR | self, create-only (never update / delete) |
@@ -347,7 +350,7 @@ flowchart LR
   cfg[prisma/rls/config.ts<br/>rule table] --> gen[prisma/rls/generate.ts]
   helpers[prisma/rls/helpers.sql] --> gen
   gen --> out[generated/*.sql]
-  gen -.--check.-> chk{83 rules == 83 schema tables?}
+  gen -. check .-> chk{rule count matches schema table count}
   out --> apply[psql DIRECT_URL -1 -f RLS_apply.sql]
   apply --> prod[(Supabase Postgres)]
 ```
