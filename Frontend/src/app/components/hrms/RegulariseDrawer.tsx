@@ -30,12 +30,14 @@ export function RegulariseDrawer({
   open,
   onClose,
   onSubmitted,
+  initialDate,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmitted: () => void;
+  initialDate?: string | null;
 }) {
-  const [date, setDate] = useState<string | null>(null);
+  const [date, setDate] = useState<string | null>(initialDate ?? null);
   const [record, setRecord] = useState<AttendanceRecord | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [punchIn, setPunchIn] = useState<string | undefined>();
@@ -48,7 +50,7 @@ export function RegulariseDrawer({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setDate(null);
+      setDate(initialDate ?? null);
       setRecord(null);
       setLoadedFor(null);
       setPunchIn(undefined);

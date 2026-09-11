@@ -91,6 +91,7 @@ export default function LeaveHrms() {
   const [loadingCredits, setLoadingCredits] = useState(true);
 
   const [queue, setQueue] = useState<PendingApprovalItem[]>([]);
+  const [pendingRegs, setPendingRegs] = useState<AttendanceRegularisation[]>([]);
   const [loadingQueue, setLoadingQueue] = useState(true);
   const [queueError, setQueueError] = useState<string | null>(null);
 
@@ -156,8 +157,12 @@ export default function LeaveHrms() {
     setLoadingQueue(true);
     setQueueError(null);
     try {
-      const res = await hrmsApi.listPendingApprovalQueue();
-      setQueue(res.data ?? []);
+      const [qRes, rRes] = await Promise.all([
+        hrmsApi.listPendingApprovalQueue(),
+        hrmsApi.listPendingRegularisations(),
+      ]);
+      setQueue(qRes.data ?? []);
+      setPendingRegs(rRes.data ?? []);
     } catch (e: any) {
       setQueueError(e?.message ?? "Failed to load approval queue.");
     } finally {
@@ -329,6 +334,16 @@ export default function LeaveHrms() {
       setReviewError(e instanceof Error ? e.message : "Failed to record decision.");
     } finally {
       setReviewDeciding(false);
+    }
+  }
+
+  async function decideReg(id: string, decision: "APPROVED" | "REJECTED") {
+    try {
+      await hrmsApi.decideRegularisation(id, decision);
+      loadQueue();
+    } catch (e) {
+      // Could show toast here but simpler to just log/alert for now
+      alert(e instanceof Error ? e.message : "Failed to decide regularisation.");
     }
   }
 
@@ -680,6 +695,60 @@ export default function LeaveHrms() {
               </TableBody>
             </Table>
           </div>
+
+          {(loadingQueue || pendingRegs.length > 0) && (
+            <div className="mt-8">
+              <div className="text-overline text-muted-foreground mb-3">Pending Regularisation Requests</div>
+              <div className="overflow-x-auto min-w-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Requested Time</TableHead>
+                      <TableHead>Note</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loadingQueue && (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                      </TableRow>
+                    )}
+                    {!loadingQueue && pendingRegs.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No pending regularisations.</TableCell>
+                      </TableRow>
+                    )}
+                    {!loadingQueue &&
+                      pendingRegs.map((reg) => (
+                        <TableRow key={reg.id} className="hover:bg-muted align-top">
+                          <TableCell className="font-medium text-foreground">{reg.employee?.name} ({reg.employee?.EMPNO})</TableCell>
+                          <TableCell className="text-muted-foreground">{fmt(reg.date)}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {reg.requestedPunchIn ? new Date(reg.requestedPunchIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Missed"} 
+                            {" - "} 
+                            {reg.requestedPunchOut ? new Date(reg.requestedPunchOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Missed"}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground max-w-xs truncate" title={reg.note}>{reg.note}</TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button size="sm" variant="outline" className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(reg.id, "APPROVED")}>
+                                Approve
+                              </Button>
+                              <Button size="sm" variant="outline" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => decideReg(reg.id, "REJECTED")}>
+                                Reject
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
   );

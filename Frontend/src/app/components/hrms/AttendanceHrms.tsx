@@ -4,8 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { Button } from "../ui/button";
+import { MoreVertical } from "lucide-react";
 import { hrmsApi, AttendanceRecord, AttendanceSummary } from "../../services/hrmsApi";
 import { getCurrentUser } from "../../utils/auth";
+import { RegulariseDrawer } from "./RegulariseDrawer";
 
 const PENALTY_VARIANTS: Record<string, "secondary" | "warning" | "critical"> = {
   NONE: "secondary",
@@ -65,7 +69,7 @@ function SummaryRow({ summary }: { summary: AttendanceSummary | null }) {
   );
 }
 
-function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loading: boolean }) {
+function RecordsTable({ records, loading, onRegularise }: { records: AttendanceRecord[]; loading: boolean; onRegularise: (date: string) => void }) {
   return (
     <div className="overflow-x-auto min-w-0">
       <Table>
@@ -77,40 +81,59 @@ function RecordsTable({ records, loading }: { records: AttendanceRecord[]; loadi
             <TableHead>Hours</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Penalty</TableHead>
+            <TableHead className="w-12"></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {loading && (
             <TableRow>
-              <TableCell colSpan={6} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+              <TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell>
             </TableRow>
           )}
           {!loading && records.length === 0 && (
             <TableRow>
-              <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No attendance records for this month.</TableCell>
+              <TableCell colSpan={7} className="text-center text-muted-foreground py-8">No attendance records for this month.</TableCell>
             </TableRow>
           )}
           {!loading &&
-            records.map((r) => (
-              <TableRow key={r.id} className="hover:bg-muted">
-                <TableCell className="text-foreground">{fmtDate(r.date)}</TableCell>
-                <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}</TableCell>
-                <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}</TableCell>
-                <TableCell className="text-muted-foreground">{r.hoursWorked != null ? r.hoursWorked.toFixed(1) : "-"}</TableCell>
-                <TableCell>
-                  {r.punchOut ? (
-                    <Badge variant={r.isRedDay ? "warning" : "success"}>
-                      {r.isRedDay ? (r.isLate && r.isShortHours ? "Late + Short Hours" : r.isLate ? "Late" : "Short Hours") : "On Time"}
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-muted-foreground">In Progress</Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={PENALTY_VARIANTS[r.penalty]}>{r.penalty.replace("_", " ")}</Badge>
-                </TableCell>
-              </TableRow>
-            ))}
+            records.map((r) => {
+              // Extract the YYYY-MM-DD local date string
+              const localDateStr = r.date.slice(0, 10);
+              return (
+                <TableRow key={r.id} className="hover:bg-muted">
+                  <TableCell className="text-foreground">{fmtDate(r.date)}</TableCell>
+                  <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}</TableCell>
+                  <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}</TableCell>
+                  <TableCell className="text-muted-foreground">{r.hoursWorked != null ? r.hoursWorked.toFixed(1) : "-"}</TableCell>
+                  <TableCell>
+                    {r.punchOut ? (
+                      <Badge variant={r.isRedDay ? "warning" : "success"}>
+                        {r.isRedDay ? (r.isLate && r.isShortHours ? "Late + Short Hours" : r.isLate ? "Late" : "Short Hours") : "On Time"}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-muted-foreground">In Progress</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={PENALTY_VARIANTS[r.penalty]}>{r.penalty.replace("_", " ")}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => onRegularise(localDateStr)}>
+                          Regularise...
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
         </TableBody>
       </Table>
     </div>
@@ -125,6 +148,9 @@ export default function AttendanceHrms() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [summary, setSummary] = useState<AttendanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const [regOpen, setRegOpen] = useState(false);
+  const [regDate, setRegDate] = useState<string | null>(null);
 
   async function load(silent = false) {
     if (!silent) setLoading(true);
@@ -171,10 +197,27 @@ export default function AttendanceHrms() {
               <div className="text-overline text-muted-foreground">My Records</div>
               <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40 h-8 text-body" />
             </div>
-            <RecordsTable records={records} loading={loading} />
+            <RecordsTable
+              records={records}
+              loading={loading}
+              onRegularise={(date) => {
+                setRegDate(date);
+                setRegOpen(true);
+              }}
+            />
           </CardContent>
         </Card>
       </div>
+
+      <RegulariseDrawer
+        open={regOpen}
+        onClose={() => setRegOpen(false)}
+        initialDate={regDate}
+        onSubmitted={() => {
+          setRegOpen(false);
+          load(true);
+        }}
+      />
     </PageContainer>
   );
 }
