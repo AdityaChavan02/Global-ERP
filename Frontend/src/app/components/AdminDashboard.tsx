@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Eye, Download, Copy, Check, DollarSign, Edit3, Coins } from "lucide-react";
+import { FileText, Eye, Download, Copy, Check, DollarSign, Edit3, Coins, KeyRound } from "lucide-react";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import { notify } from "./ui/notify";
@@ -688,6 +688,20 @@ export default function AdminDashboard({
     })();
   };
 
+  const [sendingLoginFor, setSendingLoginFor] = useState<string | null>(null);
+  const handleSendLoginDetails = async (record: MasterRecord) => {
+    setSendingLoginFor(record.id);
+    try {
+      const res = await hrmsApi.sendLoginDetails(record.id);
+      if (res.success) notify.success(`Login details sent to ${record.form.name || record.id}'s official email.`);
+      else notify.error(res.message || "Could not send login details.");
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : "Could not send login details.");
+    } finally {
+      setSendingLoginFor(null);
+    }
+  };
+
   const handleDeleteEmployee = async (record: MasterRecord) => {
     if (!confirm(`Are you sure you want to delete employee ${record.form.name || record.id} (${record.id})? This action cannot be undone.`)) return;
     try {
@@ -993,6 +1007,7 @@ export default function AdminDashboard({
                                 { kind: "download", label: "Download", onClick: () => openDocDrawer(record, "download") },
                                 { kind: "custom", label: "Edit", icon: Edit3, iconClassName: "text-warn", onClick: () => setEditEmpNo(record.id) },
                                 { kind: "custom", label: "Payslips", icon: FileText, iconClassName: "text-primary", onClick: () => setPayslipsEmp({ empNo: record.id, name: record.form.name || record.id }) },
+                                { kind: "custom", label: sendingLoginFor === record.id ? "Sending..." : "Send login details", icon: KeyRound, iconClassName: "text-good", disabled: sendingLoginFor === record.id, onClick: () => handleSendLoginDetails(record) },
                                 { kind: "delete", label: "Delete", onClick: () => handleDeleteEmployee(record) },
                               ]}
                             />

@@ -59,6 +59,7 @@ const CompanyPoliciesHrms = lazy(() => import("./components/hrms/CompanyPolicies
 import AppShell from "./components/shell/AppShell";
 const DashboardHome = lazy(() => import("./components/shell/DashboardHome"));
 const CeoDashboard = lazy(() => import("./components/CeoDashboard"));
+const SystemAdminDashboard = lazy(() => import("./components/SystemAdminDashboard"));
 const SettingsPage = lazy(() => import("./components/shell/SettingsPage"));
 const TasksPage = lazy(() => import("./components/tasks/TasksPage"));
 const ChannelsPage = lazy(() => import("./components/channels/ChannelsPage"));
@@ -169,6 +170,7 @@ export const router = createBrowserRouter([
     children: [
       { path: "/dashboard", Component: DashboardHome },
       { path: "/ceo-overview", Component: CeoDashboard },
+      { path: "/system-admin", Component: SystemAdminDashboard },
       { path: "/settings", Component: SettingsPage },
       { path: "/inbox", Component: InboxPage },
       { path: "/audit", Component: AuditPage },

@@ -7,7 +7,11 @@ export type UserRole =
   | "SENIOR_MANAGER"
   | "MANAGEMENT"
   | "HR"
-  | "ADMIN";
+  | "ADMIN"
+  // Account-credential operations only (force a reset, read the access
+  // log) - never product data. Not offered on the onboarding role picker;
+  // granted deliberately, not as part of hiring someone in.
+  | "SYSTEM_ADMIN";
 
 /** The onboarding role choices, in order. EMPLOYEE is legacy-only. */
 export const ONBOARDING_ROLES: { value: Exclude<UserRole, "EMPLOYEE">; label: string }[] = [
@@ -27,6 +31,7 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   MANAGEMENT: "Management",
   HR: "HR",
   ADMIN: "Admin",
+  SYSTEM_ADMIN: "System Admin",
 };
 
 export interface CurrentUser {
@@ -71,6 +76,13 @@ export function isHr(user: CurrentUser | null): boolean {
 
 export function isAdmin(user: CurrentUser | null): boolean {
   return user?.role === "ADMIN" && user.department_id === "dept-admin";
+}
+
+/** Credential operations only (force a password reset, read the access
+ *  event log) - not gated on department, since the role itself is the
+ *  whole grant. */
+export function isSystemAdmin(user: CurrentUser | null): boolean {
+  return user?.role === "SYSTEM_ADMIN";
 }
 
 /** Employee Master is the only HRMS view shared with the Admin department. */

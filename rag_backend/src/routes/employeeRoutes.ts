@@ -18,6 +18,7 @@ import {
   getSalaryStructureForEmployee,
 } from "../controllers/salaryStructureController";
 import { importEmployees } from "../controllers/employeeImportController";
+import { sendLoginDetailsHandler } from "../controllers/accountAccessController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import {
   requireAuth,
@@ -58,6 +59,7 @@ router.get("/employee/:empNo", authMiddleware, requireAuth, loadEmployeeContext,
 router.put("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, updateEmployee);
 router.delete("/employee/:empNo", authMiddleware, requireAuth, requireHrDepartment, deleteEmployee);
 router.post("/employee/:empNo/reveal-pii", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeOwnership("empNo"), revealPiiRateLimit, revealEmployeePiiField);
+router.post("/employee/:empNo/send-login-details", authMiddleware, requireAuth, requireHrDepartment, sendLoginDetailsHandler);
 
 // Salary Structure / CTC Calculator (HRMS spec 5.3 / 6.2). Writes are
 // HR-only. Reads are self-or-HR ONLY - deliberately no

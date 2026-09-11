@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import authRoutes from "./routes/authRoutes";
 import personalizationRoutes from "./routes/personalizationRoutes";
 import employeeRoutes from "./routes/employeeRoutes";
+import accountAccessRoutes from "./routes/accountAccess.routes";
 import payslipRoutes from "./routes/payslipRoutes";
 import employeeQueryRoutes from "./routes/employeeQueryRoutes";
 import exportVendorRoutes from "./routes/exportVendorRoutes";
@@ -67,6 +68,7 @@ app.get("/api/test", (req, res) => {
 app.use("/api", authRoutes);
 app.use("/api", personalizationRoutes);
 app.use("/api", employeeRoutes);
+app.use("/api", accountAccessRoutes);
 app.use("/api", payslipRoutes);
 app.use("/api", employeeQueryRoutes);
 app.use("/api", exportVendorRoutes);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ArrowRight, Plus, Search, PenLine, Copy, Check, UserCheck } from "lucide-react";
+import { ArrowRight, Plus, Search, PenLine, Copy, Check, UserCheck, KeyRound, Mail } from "lucide-react";
 
 import PageContainer from "../shell/PageContainer";
 import { Badge } from "../ui/badge";
@@ -19,17 +19,18 @@ import { recruitmentApi, FormSubmissionLogRow } from "../../services/recruitment
 import { getOfferLetters, createOfferLetter, OfferLetterData } from "../../services/adminApi";
 import { hiringApi, Agreement } from "../../services/hiringApi";
 import { approveOnboardingForm } from "../../services/adminApi";
-import { getCurrentUser, isCeo } from "../../utils/auth";
+import { accountAccessApi, AccessEvent } from "../../services/accountAccessApi";
+import { getCurrentUser, isCeo, isHr } from "../../utils/auth";
 
-type LogTab = "applications" | "feedback" | "offers" | "appointments";
+type LogTab = "applications" | "feedback" | "offers" | "appointments" | "access";
 
-const TABS: { id: LogTab; label: string }[] = [
+const BASE_TABS: { id: LogTab; label: string }[] = [
   { id: "applications", label: "Interview Applications" },
   { id: "feedback", label: "Feedback" },
   { id: "offers", label: "Offer Letters" },
   { id: "appointments", label: "Appointment Letters" },
 ];
-const TAB_IDS = TABS.map((t) => t.id);
+const ACCESS_TAB: { id: LogTab; label: string } = { id: "access", label: "Account Access" };
 
 const formLabel = (t: string) => (t === "interview_application" ? "Application" : "Feedback");
 const formStatusVariant = (s: string) =>
@@ -43,9 +44,12 @@ const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(
  *  standalone Agreements page. */
 export default function RecruitmentLogs() {
   const [params] = useSearchParams();
+  // Account Access is a security log - only HR sees the tab at all.
+  const tabs = isHr(getCurrentUser()) ? [...BASE_TABS, ACCESS_TAB] : BASE_TABS;
+  const tabIds = tabs.map((t) => t.id);
   const initialTab = params.get("tab");
   const [tab, setTab] = useState<LogTab>(
-    initialTab && (TAB_IDS as string[]).includes(initialTab) ? (initialTab as LogTab) : "applications",
+    initialTab && (tabIds as string[]).includes(initialTab) ? (initialTab as LogTab) : "applications",
   );
   const [search, setSearch] = useState("");
 
@@ -54,7 +58,7 @@ export default function RecruitmentLogs() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-4 border-b border-border">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -84,6 +88,8 @@ export default function RecruitmentLogs() {
           <OfferLettersTable search={search} />
         ) : tab === "appointments" ? (
           <AppointmentLettersTable search={search} />
+        ) : tab === "access" ? (
+          <AccountAccessTable search={search} />
         ) : (
           <FormsTable search={search} filter={tab === "applications" ? "interview_application" : "interview_feedback"} />
         )}
@@ -506,5 +512,106 @@ function RegisterDialog({ agreement, onClose, onDone }: { agreement: Agreement; 
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/* ── account access log ──────────────────────────────────────────────────── */
+// HR-visible audit trail for every credential event: HR sending a new
+// login's first password, a self-service forgot-password request, or a
+// System Admin forcing a reset. Never a password or reset code - see
+// accountAccess.service.ts.
+
+const ACCESS_TYPE_LABEL: Record<string, string> = {
+  LOGIN_DETAILS_SENT: "Login details sent",
+  FORGOT_PASSWORD_REQUESTED: "Forgot-password request",
+  ADMIN_FORCE_RESET: "Forced reset (System Admin)",
+};
+const ACCESS_TYPE_ICON: Record<string, typeof Mail> = {
+  LOGIN_DETAILS_SENT: Mail,
+  FORGOT_PASSWORD_REQUESTED: KeyRound,
+  ADMIN_FORCE_RESET: KeyRound,
+};
+
+function AccountAccessTable({ search }: { search: string }) {
+  const [rows, setRows] = useState<AccessEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    accountAccessApi.listLog()
+      .then((r) => { if (alive && r.success) setRows(r.data); })
+      .catch(() => {})
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((r) =>
+      r.name.toLowerCase().includes(q) || r.empno.toLowerCase().includes(q) || r.sentToEmail.toLowerCase().includes(q),
+    );
+  }, [rows, search]);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-caption text-muted-foreground">
+        Every credential event - who it was for, when, and where it was sent. Passwords and reset codes are never stored or shown here.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-caption">
+          <thead>
+            <tr className="bg-muted/60 text-overline text-muted-foreground">
+              <th className="px-3 py-2 text-left font-medium">Event</th>
+              <th className="px-3 py-2 text-left font-medium">Employee</th>
+              <th className="px-3 py-2 text-left font-medium">Sent to</th>
+              <th className="px-3 py-2 text-left font-medium">Initiated by</th>
+              <th className="px-3 py-2 text-left font-medium">When</th>
+              <th className="px-3 py-2 text-left font-medium">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Loading...</td></tr>
+            ) : shown.length === 0 ? (
+              <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">No credential events match.</td></tr>
+            ) : (
+              shown.map((r) => {
+                const Icon = ACCESS_TYPE_ICON[r.type] ?? KeyRound;
+                return (
+                  <tr key={r.id} className="border-t border-border">
+                    <td className="px-3 py-2">
+                      <span className="inline-flex items-center gap-1.5 text-foreground">
+                        <Icon className="h-3.5 w-3.5 text-muted-foreground" /> {ACCESS_TYPE_LABEL[r.type] ?? r.type}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="text-foreground">{r.name}</div>
+                      <div className="text-muted-foreground">{r.empno}</div>
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.sentToEmail}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.initiatedByEmpno ?? "Self-service"}</td>
+                    <td className="px-3 py-2 tabular text-muted-foreground">{fmtDate(r.createdAt)}</td>
+                    <td className="px-3 py-2">
+                      {r.type === "FORGOT_PASSWORD_REQUESTED" ? (
+                        r.completedAt ? (
+                          <Badge variant="success">Completed</Badge>
+                        ) : r.expired ? (
+                          <Badge variant="critical">Expired, unused</Badge>
+                        ) : (
+                          <Badge variant="warning">Awaiting code</Badge>
+                        )
+                      ) : (
+                        <Badge variant="secondary">Sent</Badge>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

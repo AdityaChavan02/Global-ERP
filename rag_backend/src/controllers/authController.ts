@@ -4,6 +4,13 @@ import crypto from "crypto";
 import prisma from "../prisma/client";
 import { AuditService } from "../services/audit.service";
 import { signAccessToken } from "../auth/rlsClaims";
+import { AuthRequest } from "../middleware/authMiddleware";
+import {
+    AccountAccessError,
+    requestPasswordReset as requestPasswordResetSvc,
+    verifyResetCode as verifyResetCodeSvc,
+    completePasswordReset as completePasswordResetSvc,
+} from "../services/accountAccess.service";
 
 /* One source of truth for the auth cookie attributes.
  *
@@ -95,11 +102,85 @@ export const loginUser = async (req: Request, res: Response) => {
                 is_ceo: user.is_ceo,
                 email: user.email,
                 name: user.username || user.email.split('@')[0],
-                photo: employee?.photoDataUrl ?? null
+                photo: employee?.photoDataUrl ?? null,
+                must_change_password: user.mustChangePassword,
             }
         });
     } catch (error) {
         console.error("Login error:", error);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+/** Authenticated: the user just proved who they are by logging in with a
+ *  temp password (or chose to change it voluntarily) and sets a real one. */
+export const setNewPassword = async (req: AuthRequest, res: Response) => {
+    try {
+        if (!req.user?.id) {
+            return res.status(401).json({ message: "Authentication required" });
+        }
+        const { newPassword } = req.body ?? {};
+        if (!newPassword || String(newPassword).length < 8) {
+            return res.status(400).json({ message: "The new password must be at least 8 characters." });
+        }
+        const password_hash = await bcrypt.hash(String(newPassword), 10);
+        await prisma.user.update({
+            where: { id: req.user.id },
+            data: { password_hash, mustChangePassword: false },
+        });
+        await AuditService.logAction({
+            userId: req.user.id,
+            action: "Set a new password",
+            moduleName: "Auth.AccountAccess",
+            targetEmpno: req.user.employee_id,
+        });
+        return res.status(200).json({ message: "Password updated." });
+    } catch (error) {
+        console.error("Set new password error:", error);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+/** Public: request a 6-digit reset code by email. Always 200 - the response
+ *  can't be used to discover which emails have a login (see the service). */
+export const forgotPassword = async (req: Request, res: Response) => {
+    try {
+        const { email } = req.body ?? {};
+        if (!email) return res.status(400).json({ message: "Email is required." });
+        await requestPasswordResetSvc(String(email));
+        return res.status(200).json({ message: "If that email has an Global-ERP login, a code has been sent." });
+    } catch (error) {
+        console.error("Forgot password error:", error);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+export const verifyResetCode = async (req: Request, res: Response) => {
+    try {
+        const { email, code } = req.body ?? {};
+        if (!email || !code) return res.status(400).json({ message: "Email and code are required." });
+        const valid = await verifyResetCodeSvc(String(email), String(code));
+        if (!valid) return res.status(400).json({ message: "That code is invalid or has expired." });
+        return res.status(200).json({ message: "Code verified." });
+    } catch (error) {
+        console.error("Verify reset code error:", error);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+export const resetPassword = async (req: Request, res: Response) => {
+    try {
+        const { email, code, newPassword } = req.body ?? {};
+        if (!email || !code || !newPassword) {
+            return res.status(400).json({ message: "Email, code and new password are required." });
+        }
+        await completePasswordResetSvc({ email: String(email), code: String(code), newPassword: String(newPassword) });
+        return res.status(200).json({ message: "Password reset. Sign in with your new password." });
+    } catch (error) {
+        if (error instanceof AccountAccessError) {
+            return res.status(400).json({ message: error.message });
+        }
+        console.error("Reset password error:", error);
         return res.status(500).json({ message: "Server error" });
     }
 };

@@ -1,22 +1,37 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { Mail, Lock, ArrowLeft, KeyRound } from 'lucide-react';
-import { login } from '@/app/services/authApi';
+import { Mail, Lock, ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
+import { login, forgotPassword, verifyResetCode, resetPassword, setNewPassword as setNewPasswordApi } from '@/app/services/authApi';
 import { Input } from '@/app/components/ui/input';
 import { Label } from '@/app/components/ui/label';
 import { Button } from '@/app/components/ui/button';
 import { useForceLightTheme } from '@/theme/useForceLightTheme';
 
+type Mode = 'login' | 'forgot' | 'verify' | 'reset' | 'cooldown' | 'first-login';
+
+/** A stored session whose password change is still pending lands straight
+ *  on the first-login screen instead of flashing the login form first. */
+function initialModeFromStorage(): Mode {
+    try {
+        const raw = localStorage.getItem('user');
+        if (raw && JSON.parse(raw).must_change_password) return 'first-login';
+    } catch { /* fall through */ }
+    return 'login';
+}
+
 export default function Login() {
     useForceLightTheme();
-    const [mode, setMode] = useState<'login' | 'forgot' | 'verify' | 'reset' | 'cooldown'>('login');
-    
+    const [mode, setMode] = useState<Mode>(initialModeFromStorage);
+
     // Login State
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const navigate = useNavigate();
     const [error, setError] = useState('');
     const [signingIn, setSigningIn] = useState(false);
+    // Where a first-login password change should land once it's done -
+    // the same place login() would have sent them.
+    const [postLoginDestination, setPostLoginDestination] = useState('/dashboard');
 
     // Reset State
     const [resetEmail, setResetEmail] = useState('');
@@ -24,6 +39,7 @@ export default function Login() {
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [countdown, setCountdown] = useState(0);
+    const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
         const user = localStorage.getItem('user');
@@ -49,49 +65,107 @@ export default function Login() {
         try {
             const data = await login(email, password);
             localStorage.setItem('user', JSON.stringify(data.user));
-            navigate('/dashboard');
-        } catch (err: any) {
-            setError(err.message || 'Invalid email or password');
+            const destination = data.redirect_to || '/dashboard';
+            if (data.user.must_change_password) {
+                setPostLoginDestination(destination);
+                setMode('first-login');
+                return;
+            }
+            navigate(destination);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Invalid email or password');
             console.error('Login error:', err);
         } finally {
             setSigningIn(false);
         }
     };
 
-    const handleForgotSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-        if (!resetEmail) {
-            setError('Please enter your email address');
-            return;
-        }
-        // Mock sending code
-        setMode('verify');
-    };
-
-    const handleVerifySubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-        if (resetCode.length !== 6) {
-            setError('Please enter a valid 6-digit code');
-            return;
-        }
-        setMode('reset');
-    };
-
-    const handleResetSubmit = (e: React.FormEvent) => {
+    const handleFirstLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
         if (newPassword !== confirmPassword) {
             setError('Passwords do not match');
             return;
         }
-        if (newPassword.length < 6) {
-            setError('Password must be at least 6 characters');
+        if (newPassword.length < 8) {
+            setError('Password must be at least 8 characters');
             return;
         }
-        setCountdown(10);
-        setMode('cooldown');
+        setSubmitting(true);
+        try {
+            await setNewPasswordApi(newPassword);
+            const raw = localStorage.getItem('user');
+            if (raw) {
+                try {
+                    const user = JSON.parse(raw);
+                    localStorage.setItem('user', JSON.stringify({ ...user, must_change_password: false }));
+                } catch { /* leave as-is */ }
+            }
+            navigate(postLoginDestination);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not update your password');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleForgotSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        if (!resetEmail) {
+            setError('Please enter your email address');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            await forgotPassword(resetEmail);
+            setMode('verify');
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not send the code');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleVerifySubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        if (resetCode.length !== 6) {
+            setError('Please enter a valid 6-digit code');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            await verifyResetCode(resetEmail, resetCode);
+            setMode('reset');
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'That code is invalid or has expired');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleResetSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        if (newPassword !== confirmPassword) {
+            setError('Passwords do not match');
+            return;
+        }
+        if (newPassword.length < 8) {
+            setError('Password must be at least 8 characters');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            await resetPassword(resetEmail, resetCode, newPassword);
+            setCountdown(5);
+            setMode('cooldown');
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not reset your password');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     return (
@@ -208,8 +282,8 @@ export default function Login() {
                                         </div>
                                     </div>
 
-                                    <Button type="submit" className="w-full">
-                                        Send Code
+                                    <Button type="submit" className="w-full" disabled={submitting}>
+                                        {submitting ? 'Sending...' : 'Send Code'}
                                     </Button>
                                 </form>
                             </>
@@ -248,8 +322,8 @@ export default function Login() {
                                         </div>
                                     </div>
 
-                                    <Button type="submit" className="w-full">
-                                        Verify Code
+                                    <Button type="submit" className="w-full" disabled={submitting}>
+                                        {submitting ? 'Verifying...' : 'Verify Code'}
                                     </Button>
                                 </form>
                             </>
@@ -304,8 +378,67 @@ export default function Login() {
                                         </div>
                                     </div>
 
-                                    <Button type="submit" className="w-full">
-                                        Save Password
+                                    <Button type="submit" className="w-full" disabled={submitting}>
+                                        {submitting ? 'Saving...' : 'Save Password'}
+                                    </Button>
+                                </form>
+                            </>
+                        )}
+
+                        {mode === 'first-login' && (
+                            <>
+                                <div className="mb-6 flex flex-col items-center text-center">
+                                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+                                        <ShieldCheck className="w-6 h-6 text-primary" />
+                                    </div>
+                                    <h1 className="text-page-title text-foreground">Set your password</h1>
+                                    <p className="text-caption text-muted-foreground mt-1">
+                                        This is your first sign-in. Choose a password only you know before continuing.
+                                    </p>
+                                </div>
+
+                                <form onSubmit={handleFirstLoginSubmit} className="space-y-6">
+                                    {error && (
+                                        <div className="bg-crit-soft border border-crit/20 text-crit px-3 py-2.5 rounded-field text-caption">
+                                            {error}
+                                        </div>
+                                    )}
+
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="firstLoginPassword">New Password</Label>
+                                        <div className="relative">
+                                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                                            <Input
+                                                id="firstLoginPassword"
+                                                type="password"
+                                                value={newPassword}
+                                                onChange={(e) => setNewPassword(e.target.value)}
+                                                placeholder="At least 8 characters"
+                                                className="pl-9"
+                                                required
+                                                autoFocus
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="firstLoginConfirm">Confirm Password</Label>
+                                        <div className="relative">
+                                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                                            <Input
+                                                id="firstLoginConfirm"
+                                                type="password"
+                                                value={confirmPassword}
+                                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                                placeholder="Re-enter your password"
+                                                className="pl-9"
+                                                required
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <Button type="submit" className="w-full" disabled={submitting}>
+                                        {submitting ? 'Saving...' : 'Continue'}
                                     </Button>
                                 </form>
                             </>
@@ -318,7 +451,7 @@ export default function Login() {
                                 </div>
                                 <h1 className="text-page-title text-foreground mb-2">Password Updated</h1>
                                 <p className="text-body text-muted-foreground mb-6">
-                                    Your password has been successfully saved. It is currently syncing across servers.
+                                    Your password has been reset. Sign in with your new password.
                                 </p>
                                 <div className="text-2xl font-mono text-primary font-semibold mb-4">
                                     00:{countdown.toString().padStart(2, '0')}

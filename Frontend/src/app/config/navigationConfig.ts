@@ -58,6 +58,7 @@ import {
   RiLogoutCircleRFill,
   RiInboxArchiveFill,
   RiFileUserFill,
+  RiShieldKeyholeFill,
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
@@ -92,6 +93,7 @@ const always = () => true;
 export const OVERVIEW_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: RiDashboardHorizontalFill, visible: always },
   { id: "ceo-overview", label: "CEO Overview", path: "/ceo-overview", icon: RiVipCrownFill, visible: (u) => !!u?.is_ceo },
+  { id: "system-admin", label: "System Admin", path: "/system-admin", icon: RiShieldKeyholeFill, visible: (u) => u?.role === "SYSTEM_ADMIN" },
   { id: "inbox", label: "Inbox", path: "/inbox", icon: RiInboxFill, visible: always },
   { id: "audit", label: "Audit Log", path: "/audit", icon: RiFileHistoryFill, visible: always },
   { id: "ai-chat", label: "AI Chat", path: "/chat", icon: RiRobot2Fill, visible: always },

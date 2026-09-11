@@ -625,6 +625,13 @@ export const hrmsApi = {
       body: JSON.stringify({ field }),
     }),
 
+  /** HR: a new login's first password, emailed straight to them - HR never
+   *  sees the password itself. */
+  sendLoginDetails: (empNo: string) =>
+    request<ApiResponse<{ emailed: boolean }>>(`/employee/${encodeURIComponent(empNo)}/send-login-details`, {
+      method: "POST",
+    }),
+
   getSalaryStructure: (empNo: string, history = false) =>
     request<{ success: boolean; data: SalaryStructure | SalaryStructure[] }>(
       `/employee/${encodeURIComponent(empNo)}/salary-structure${history ? "?history=true" : ""}`

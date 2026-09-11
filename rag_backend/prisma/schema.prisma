@@ -45,6 +45,10 @@ enum Role {
   TEAM_LEADER
   SENIOR_MANAGER
   MANAGEMENT
+  // Distinct from ADMIN: owns account-credential operations (force a reset,
+  // read the access-event log) and nothing else product-side. Can never see
+  // a password - password_hash is one-way, there is nothing to show.
+  SYSTEM_ADMIN
 }
 
 enum EmployeeStatus {
@@ -213,11 +217,40 @@ model User {
   // A MANAGEMENT user flagged as the CEO: signs employment agreements,
   // gets the CEO dashboard, company-wide visibility. See rls.is_ceo().
   is_ceo          Boolean          @default(false)
+  // Set whenever a temp password is issued (new login, or a forced reset);
+  // the next login must set a real password before anything else works.
+  mustChangePassword Boolean       @default(false) @map("must_change_password")
   created_at      DateTime         @default(now())
   updated_at      DateTime         @updatedAt
   personalization Personalization?
   refreshTokens   RefreshToken[]
   chat_sessions   ChatSession[]
+  accessEvents    AccountAccessEvent[]
+}
+
+// One row per credential event on a login: HR sending a new employee their
+// first password, a self-service forgot-password request + its 6-digit
+// code, or a System Admin forcing a reset. This *is* the audit trail HR/the
+// System Admin see - never the password or code itself, only their hashes.
+model AccountAccessEvent {
+  id               String    @id @default(uuid())
+  userId           Int       @map("user_id")
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type             String    // LOGIN_DETAILS_SENT | FORGOT_PASSWORD_REQUESTED | FORGOT_PASSWORD_COMPLETED | ADMIN_FORCE_RESET
+  sentToEmail      String    @map("sent_to_email")
+  // Self-service forgot-password only: the 6-digit code, hashed, never the
+  // code itself. Null for the two "someone sent a new password" event types.
+  codeHash         String?   @map("code_hash")
+  codeExpiresAt    DateTime? @map("code_expires_at")
+  // EMPNO of the HR / System Admin who triggered this; null for a
+  // self-service forgot-password request.
+  initiatedByEmpno String?   @map("initiated_by_empno")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  completedAt      DateTime? @map("completed_at")
+
+  @@index([userId])
+  @@index([type])
+  @@map("account_access_events")
 }
 
 model RefreshToken {
@@ -307,6 +340,10 @@ model Employee {
   panNo                  String?
   bloodGroup             String?
   aadhaar                String?
+  bankName               String?
+  bankAccountNumber      String?
+  bankIfscCode           String?
+  uanNumber              String?
   weddingAnniversary     String?
   presentAddress         String?
   presentTelephone       String?

@@ -1,0 +1,206 @@
+import crypto from "crypto";
+import * as bcrypt from "bcrypt";
+import prisma from "../prisma/client";
+import { sendEmail } from "./mailService";
+import { AuditService } from "./audit.service";
+
+/**
+ * Everything to do with a login's credential lifecycle: HR handing a new
+ * employee their first password, a self-service forgot-password flow, and a
+ * System Admin forcing a reset. None of this ever stores or exposes a
+ * password or reset code in the clear once it has been sent - password_hash
+ * and AccountAccessEvent.codeHash are one-way, and stay that way. What HR
+ * and the System Admin see is the event log (who, when, which address),
+ * never the credential itself.
+ */
+
+export class AccountAccessError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AccountAccessError";
+  }
+}
+
+const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const CLIENT_URL = () => process.env.CLIENT_URL || "http://localhost:5173";
+
+function generateTempPassword(): string {
+  // 16 random bytes, base64url - long enough to be a real credential, short
+  // enough to read out over the phone if it ever has to be.
+  return crypto.randomBytes(12).toString("base64url");
+}
+
+function generateResetCode(): string {
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+function credentialEmailHtml(opts: { name: string; email: string; password?: string; code?: string }): string {
+  const bodyRows = opts.password
+    ? `<p style="margin:20px 0"><strong>Email:</strong> ${opts.email}<br><strong>Temporary password:</strong> <code style="background:#f3f4f6;padding:2px 8px;border-radius:4px;font-size:15px">${opts.password}</code></p>
+       <p>You'll be asked to set your own password the first time you sign in.</p>`
+    : `<p style="margin:20px 0;font-size:28px;letter-spacing:0.2em;font-weight:700">${opts.code}</p>
+       <p>This code expires in 15 minutes. If you didn't request it, you can ignore this email.</p>`;
+  return `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
+      <h2 style="color:#010073">[Company Name]</h2>
+      <p>Hello ${opts.name || "there"},</p>
+      ${bodyRows}
+      <p style="margin:24px 0">
+        <a href="${CLIENT_URL()}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">
+          Open Global-ERP
+        </a>
+      </p>
+    </div>`;
+}
+
+/** Issue a fresh temp password for `userId` and email it. Used both for a
+ *  brand-new login (HR's "send login details") and a System-Admin-forced
+ *  reset - the only difference is the event `type` and who gets credited. */
+async function issueTempPassword(params: {
+  userId: number;
+  type: "LOGIN_DETAILS_SENT" | "ADMIN_FORCE_RESET";
+  initiatedByEmpno?: string;
+}) {
+  const user = await prisma.user.findUnique({ where: { id: params.userId } });
+  if (!user) throw new AccountAccessError("Login not found.");
+
+  const password = generateTempPassword();
+  const password_hash = await bcrypt.hash(password, 10);
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { password_hash, mustChangePassword: true },
+  });
+
+  const event = await prisma.accountAccessEvent.create({
+    data: {
+      userId: user.id,
+      type: params.type,
+      sentToEmail: user.email,
+      initiatedByEmpno: params.initiatedByEmpno,
+    },
+  });
+
+  const emailed = await sendEmail({
+    to: user.email,
+    subject: "COMPANY - Your Global-ERP login",
+    html: credentialEmailHtml({ name: user.username, email: user.email, password }),
+    department: "HR",
+  }).catch(() => false);
+
+  await AuditService.logAction({
+    action: params.type === "LOGIN_DETAILS_SENT" ? "Sent login details" : "Forced a password reset",
+    moduleName: "Auth.AccountAccess",
+    recordId: event.id,
+    targetEmpno: user.employee_id,
+    newValue: { email: user.email, emailed },
+  });
+
+  return { emailed, eventId: event.id };
+}
+
+/** HR: an employee's first password, sent straight to their official inbox
+ *  - HR sets it in motion but never sees the password itself. */
+export async function sendLoginDetails(params: { empno: string; initiatedByEmpno?: string }) {
+  const user = await prisma.user.findUnique({ where: { employee_id: params.empno } });
+  if (!user) throw new AccountAccessError("This employee has no login yet.");
+  return issueTempPassword({ userId: user.id, type: "LOGIN_DETAILS_SENT", initiatedByEmpno: params.initiatedByEmpno });
+}
+
+/** System Admin: force a reset for any login without ever seeing the old
+ *  (impossible - it's hashed) or the new password. */
+export async function forceReset(params: { empno: string; initiatedByEmpno: string }) {
+  const user = await prisma.user.findUnique({ where: { employee_id: params.empno } });
+  if (!user) throw new AccountAccessError("Login not found for this employee.");
+  return issueTempPassword({ userId: user.id, type: "ADMIN_FORCE_RESET", initiatedByEmpno: params.initiatedByEmpno });
+}
+
+/** Self-service: request a 6-digit code by email. Always reports success
+ *  (even for an unknown email) so the endpoint can't be used to discover
+ *  which addresses have an Global-ERP login. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  if (!user) return; // silent no-op - see above
+
+  const code = generateResetCode();
+  const codeHash = await bcrypt.hash(code, 10);
+  await prisma.accountAccessEvent.create({
+    data: {
+      userId: user.id,
+      type: "FORGOT_PASSWORD_REQUESTED",
+      sentToEmail: user.email,
+      codeHash,
+      codeExpiresAt: new Date(Date.now() + RESET_CODE_TTL_MS),
+    },
+  });
+
+  await sendEmail({
+    to: user.email,
+    subject: "COMPANY - Your password reset code",
+    html: credentialEmailHtml({ name: user.username, email: user.email, code }),
+    department: "HR",
+  }).catch(() => false);
+}
+
+/** Find the most recent still-open reset request for this email and check
+ *  the code against it. Does not consume it - consumption happens in
+ *  completePasswordReset so a "verify then reset" UI flow can check the
+ *  code before asking for the new password. */
+async function findOpenResetEvent(email: string, code: string) {
+  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  if (!user) return null;
+  const event = await prisma.accountAccessEvent.findFirst({
+    where: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", completedAt: null, codeExpiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!event?.codeHash) return null;
+  const ok = await bcrypt.compare(code, event.codeHash);
+  return ok ? { user, event } : null;
+}
+
+export async function verifyResetCode(email: string, code: string): Promise<boolean> {
+  return !!(await findOpenResetEvent(email, code));
+}
+
+export async function completePasswordReset(params: { email: string; code: string; newPassword: string }): Promise<void> {
+  if (!params.newPassword || params.newPassword.length < 8) {
+    throw new AccountAccessError("The new password must be at least 8 characters.");
+  }
+  const match = await findOpenResetEvent(params.email, params.code);
+  if (!match) throw new AccountAccessError("That code is invalid or has expired.");
+
+  const password_hash = await bcrypt.hash(params.newPassword, 10);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: match.user.id }, data: { password_hash, mustChangePassword: false } }),
+    prisma.accountAccessEvent.update({ where: { id: match.event.id }, data: { completedAt: new Date() } }),
+  ]);
+
+  await AuditService.logAction({
+    action: "Completed a self-service password reset",
+    moduleName: "Auth.AccountAccess",
+    recordId: match.event.id,
+    targetEmpno: match.user.employee_id,
+    newValue: { email: match.user.email },
+  });
+}
+
+/** The credential-event log HR and the System Admin see - who, when, which
+ *  address, whether it's been completed. Never a password or a code. */
+export async function listAccessEvents() {
+  const rows = await prisma.accountAccessEvent.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 500,
+    include: { user: { select: { employee_id: true, username: true, email: true } } },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    type: r.type,
+    empno: r.user.employee_id,
+    name: r.user.username,
+    sentToEmail: r.sentToEmail,
+    initiatedByEmpno: r.initiatedByEmpno,
+    createdAt: r.createdAt,
+    completedAt: r.completedAt,
+    expired: r.codeExpiresAt ? r.codeExpiresAt < new Date() && !r.completedAt : false,
+  }));
+}
