@@ -917,6 +917,9 @@ export default function AdminDashboard({
 
         {tab === "master" && (
           <div className="space-y-4">
+            <div className="text-caption text-muted-foreground">
+              {masterTotal === null ? "Loading total..." : <><strong className="text-foreground">{masterTotal}</strong> employee{masterTotal === 1 ? "" : "s"} registered</>}
+            </div>
             <TableToolbar
               search={masterSearch}
               onSearch={(v) => { setMasterSearch(v); setMasterPage(0); }}
@@ -948,6 +951,7 @@ export default function AdminDashboard({
                 <table className="w-full text-sm">
                   <thead className="bg-muted">
                     <tr>
+                      <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">S.No</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee No.</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Employee Name</th>
                       <th className="px-4 py-3 text-left text-muted-foreground font-medium text-caption">Designation</th>
@@ -960,19 +964,20 @@ export default function AdminDashboard({
                   <tbody className="divide-y divide-border">
                     {masterLoading ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           Loading employees...
                         </td>
                       </tr>
                     ) : filteredMasterData.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted-foreground">
                           {masterData.length === 0 ? "No employees saved yet" : "No employees match these filters"}
                         </td>
                       </tr>
                     ) : (
-                      filteredMasterData.map((record) => (
+                      filteredMasterData.map((record, idx) => (
                         <tr key={record.id} className="hover:bg-muted">
+                          <td className="px-4 py-3 text-muted-foreground tabular">{masterPage * masterLimit + idx + 1}</td>
                           <td className="px-4 py-3 text-foreground">{record.form.employeeNumber || "-"}</td>
                           <td className="px-4 py-3 text-foreground font-medium">
                             <Link
