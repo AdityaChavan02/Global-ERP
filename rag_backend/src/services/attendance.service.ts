@@ -262,6 +262,13 @@ export async function getOrgAttendanceOverview() {
     if (employees.length === 0) return [];
 
     const empnos = employees.map((e) => e.EMPNO);
+
+    const users = await prisma.user.findMany({
+        where: { employee_id: { in: empnos } },
+        select: { employee_id: true, role: true },
+    });
+    const roleByEmpno = new Map(users.map((u) => [u.employee_id, u.role]));
+
     const [todayRecords, monthRecords, approvedLeaves, latePenaltyPoints, absentPenaltyPoints, shiftStart] = await Promise.all([
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: monthDateRange } }),
@@ -325,6 +332,7 @@ export async function getOrgAttendanceOverview() {
             department: emp.department,
             designation: emp.designation,
             workMode: emp.workMode,
+            role: roleByEmpno.get(emp.EMPNO) ?? null,
             punchInToday: todayRecord?.punchIn ?? null,
             punchOutToday: todayRecord?.punchOut ?? null,
             attendanceSourceToday: todayRecord?.source ?? null,

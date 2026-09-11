@@ -8,8 +8,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
-import { Search } from "lucide-react";
-import { hrmsApi, OrgAttendanceOverviewRow, ComplianceDetail, WorkMode, WORK_MODE_LABELS } from "../../services/hrmsApi";
+import { Search, Loader2 } from "lucide-react";
+import { hrmsApi, OrgAttendanceOverviewRow, ComplianceDetail, WorkMode, WORK_MODE_LABELS, SystemRole, ROLE_LABELS, AttendanceSource, ATTENDANCE_SOURCE_LABELS } from "../../services/hrmsApi";
+import { DateTimePicker } from "../ui/date-time-picker";
+import { Button } from "../ui/button";
+import { Label } from "../ui/label";
+import { notify } from "../ui/notify";
+
+/** ISO-Z instant -> the "YYYY-MM-DDTHH:mm" local string DateTimePicker wants. */
+function toLocalInput(iso: string | null | undefined): string | undefined {
+  if (!iso) return undefined;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
 function currentMonth(): string {
   const d = new Date();
@@ -48,7 +60,7 @@ const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"
   FUTURE: "border border-dashed border-border text-muted-foreground",
 };
 
-function ComplianceHeatStrip({ heatStrip }: { heatStrip: ComplianceDetail["heatStrip"] }) {
+function ComplianceHeatStrip({ heatStrip, onDayClick }: { heatStrip: ComplianceDetail["heatStrip"]; onDayClick?: (date: string) => void }) {
   if (heatStrip.length === 0) return null;
   const firstDow = new Date(heatStrip[0].date).getDay();
   const leadingBlanks = Array.from({ length: firstDow });
@@ -61,15 +73,19 @@ function ComplianceHeatStrip({ heatStrip }: { heatStrip: ComplianceDetail["heatS
       </div>
       <div className="grid grid-cols-7 gap-1">
         {leadingBlanks.map((_, i) => <div key={`b${i}`} />)}
-        {heatStrip.map((h) => (
-          <div
-            key={h.date}
-            title={`${h.date}: ${h.status.replace("_", " ")}`}
-            className={`aspect-square rounded-sm flex items-center justify-center text-caption ${HEAT_STATUS_CLASSES[h.status]}`}
-          >
-            {new Date(h.date).getDate()}
-          </div>
-        ))}
+        {heatStrip.map((h) => {
+          const isClickable = onDayClick && h.status !== "FUTURE" && h.status !== "WEEKEND";
+          return (
+            <div
+              key={h.date}
+              title={`${h.date}: ${h.status.replace("_", " ")}`}
+              onClick={() => isClickable && onDayClick(h.date)}
+              className={`aspect-square rounded-sm flex items-center justify-center text-caption ${HEAT_STATUS_CLASSES[h.status]} ${isClickable ? "cursor-pointer hover:ring-2 hover:ring-primary hover:ring-offset-1" : ""}`}
+            >
+              {new Date(h.date).getDate()}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -80,7 +96,14 @@ function ComplianceDrawer({ empNo, name, onClose }: { empNo: string; name: strin
   const [detail, setDetail] = useState<ComplianceDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  // HR regularisation form state
+  const [regDate, setRegDate] = useState<string | null>(null);
+  const [regPunchIn, setRegPunchIn] = useState<string | undefined>();
+  const [regPunchOut, setRegPunchOut] = useState<string | undefined>();
+  const [regNote, setRegNote] = useState("");
+  const [regSubmitting, setRegSubmitting] = useState(false);
+
+  const loadData = () => {
     let cancelled = false;
     setLoading(true);
     hrmsApi.getEmployeeComplianceDetail(empNo, month)
@@ -88,7 +111,43 @@ function ComplianceDrawer({ empNo, name, onClose }: { empNo: string; name: strin
       .catch(() => { if (!cancelled) setDetail(null); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [empNo, month]);
+  };
+
+  useEffect(() => loadData(), [empNo, month]);
+
+  const handleDayClick = (date: string) => {
+    if (regDate === date) {
+      setRegDate(null); // toggle off
+      return;
+    }
+    const dayData = detail?.heatStrip.find((h) => h.date === date);
+    setRegDate(date);
+    setRegPunchIn(toLocalInput(dayData?.punchIn) ?? `${date}T09:30`);
+    setRegPunchOut(toLocalInput(dayData?.punchOut) ?? `${date}T18:30`);
+    setRegNote("");
+  };
+
+  const submitReg = async () => {
+    if (!regDate) return;
+    if (!regNote.trim()) { notify.error("Add a note explaining the correction."); return; }
+    if (!regPunchIn && !regPunchOut) { notify.error("Set at least one of the times."); return; }
+    setRegSubmitting(true);
+    try {
+      await hrmsApi.createHrRegularisation(empNo, {
+        date: regDate,
+        requestedPunchIn: regPunchIn ?? null,
+        requestedPunchOut: regPunchOut ?? null,
+        note: regNote.trim(),
+      });
+      notify.success("Attendance corrected successfully.");
+      setRegDate(null);
+      loadData(); // refresh the calendar
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Could not correct attendance.");
+    } finally {
+      setRegSubmitting(false);
+    }
+  };
 
   const barData = detail ? [
     { name: "Present", value: detail.barCounts.present },
@@ -136,7 +195,40 @@ function ComplianceDrawer({ empNo, name, onClose }: { empNo: string; name: strin
 
               <div>
                 <div className="text-overline text-muted-foreground mb-2">Calendar</div>
-                <ComplianceHeatStrip heatStrip={detail.heatStrip} />
+                <ComplianceHeatStrip heatStrip={detail.heatStrip} onDayClick={handleDayClick} />
+                {regDate && (
+                  <div className="mt-4 rounded-field border border-border bg-muted/30 p-4 space-y-4">
+                    <div className="text-body font-medium flex justify-between items-center">
+                      <span>Correct attendance for {regDate}</span>
+                      {regSubmitting && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label className="mb-1.5 text-caption">Punch in</Label>
+                        <DateTimePicker value={regPunchIn ?? null} onChange={setRegPunchIn} className="w-full" />
+                      </div>
+                      <div>
+                        <Label className="mb-1.5 text-caption">Punch out</Label>
+                        <DateTimePicker value={regPunchOut ?? null} onChange={setRegPunchOut} className="w-full" />
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="mb-1.5 text-caption">Correction note</Label>
+                      <Input
+                        value={regNote}
+                        onChange={(e) => setRegNote(e.target.value)}
+                        placeholder="Reason for HR correction"
+                        className="w-full bg-input-background"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button variant="outline" size="sm" onClick={() => setRegDate(null)}>Cancel</Button>
+                      <Button size="sm" onClick={submitReg} disabled={regSubmitting || !regNote.trim()}>
+                        Save Correction
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -177,6 +269,8 @@ export default function AttendanceComplianceHrms() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [workModeFilter, setWorkModeFilter] = useState<WorkMode | "ALL">("ALL");
+  const [roleFilter, setRoleFilter] = useState<SystemRole | "ALL">("ALL");
+  const [sourceFilter, setSourceFilter] = useState<AttendanceSource | "ALL" | "NOT_PUNCHED_IN">("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "NOT_PUNCHED_IN" | "PUNCHED_IN" | "LATE" | "ON_TIME">("ALL");
   const [selected, setSelected] = useState<{ empNo: string; name: string } | null>(null);
 
@@ -198,6 +292,9 @@ export default function AttendanceComplianceHrms() {
 
   const filtered = orgOverview.filter((row) => {
     if (workModeFilter !== "ALL" && row.workMode !== workModeFilter) return false;
+    if (roleFilter !== "ALL" && row.role !== roleFilter) return false;
+    if (sourceFilter === "NOT_PUNCHED_IN" && row.attendanceSourceToday !== null) return false;
+    if (sourceFilter !== "ALL" && sourceFilter !== "NOT_PUNCHED_IN" && row.attendanceSourceToday !== sourceFilter) return false;
     if (statusFilter === "NOT_PUNCHED_IN" && row.punchInToday) return false;
     if (statusFilter === "PUNCHED_IN" && !row.punchInToday) return false;
     if (statusFilter === "LATE" && !(row.punchInToday && row.isLateToday)) return false;
@@ -256,7 +353,7 @@ export default function AttendanceComplianceHrms() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
               <div className="text-overline text-muted-foreground">Every Employee</div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Select value={workModeFilter} onValueChange={(v) => setWorkModeFilter(v as WorkMode | "ALL")}>
                   <SelectTrigger className="w-36"><SelectValue placeholder="Work mode" /></SelectTrigger>
                   <SelectContent>
@@ -264,6 +361,25 @@ export default function AttendanceComplianceHrms() {
                     <SelectItem value="OFFICE">{WORK_MODE_LABELS.OFFICE}</SelectItem>
                     <SelectItem value="ONSITE">{WORK_MODE_LABELS.ONSITE}</SelectItem>
                     <SelectItem value="REMOTE">{WORK_MODE_LABELS.REMOTE}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as SystemRole | "ALL")}>
+                  <SelectTrigger className="w-36"><SelectValue placeholder="Role" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Roles</SelectItem>
+                    {Object.entries(ROLE_LABELS).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={sourceFilter} onValueChange={(v) => setSourceFilter(v as AttendanceSource | "ALL" | "NOT_PUNCHED_IN")}>
+                  <SelectTrigger className="w-36"><SelectValue placeholder="Source" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Sources</SelectItem>
+                    <SelectItem value="device">Device</SelectItem>
+                    <SelectItem value="manual">Manual</SelectItem>
+                    <SelectItem value="mixed">Mixed</SelectItem>
+                    <SelectItem value="NOT_PUNCHED_IN">Not Punched In</SelectItem>
                   </SelectContent>
                 </Select>
                 <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>

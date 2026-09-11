@@ -271,16 +271,36 @@ export interface PolicyAcknowledgmentAuditRow extends PolicyAcknowledgment {
 export type WorkMode = "OFFICE" | "ONSITE" | "REMOTE";
 export const WORK_MODE_LABELS: Record<WorkMode, string> = { OFFICE: "Office", ONSITE: "Onsite", REMOTE: "Remote" };
 
+export type SystemRole = "EMPLOYEE" | "HR" | "ADMIN" | "JUNIOR" | "TEAM_LEADER" | "SENIOR_MANAGER" | "MANAGEMENT" | "SYSTEM_ADMIN";
+export const ROLE_LABELS: Record<SystemRole, string> = {
+  EMPLOYEE: "Employee",
+  HR: "HR",
+  ADMIN: "Admin",
+  JUNIOR: "Junior",
+  TEAM_LEADER: "Team Leader",
+  SENIOR_MANAGER: "Senior Manager",
+  MANAGEMENT: "Management",
+  SYSTEM_ADMIN: "System Admin",
+};
+
+export type AttendanceSource = "manual" | "device" | "mixed";
+export const ATTENDANCE_SOURCE_LABELS: Record<AttendanceSource, string> = {
+  manual: "Manual",
+  device: "Device",
+  mixed: "Mixed",
+};
+
 export interface OrgAttendanceOverviewRow {
   empNo: string;
   name: string;
   department: string | null;
   designation: string | null;
   workMode: WorkMode;
+  role: SystemRole | null;
   punchInToday: string | null;
   punchOutToday: string | null;
   /** "manual" | "device" | "mixed" | null - how today's punch was recorded. */
-  attendanceSourceToday: "manual" | "device" | "mixed" | null;
+  attendanceSourceToday: AttendanceSource | null;
   isRedDayToday: boolean;
   /** True if punched in today after the shift start + grace window. */
   isLateToday: boolean;
@@ -561,6 +581,8 @@ export const hrmsApi = {
       method: "PATCH",
       body: JSON.stringify({ decision, remark }),
     }),
+  createHrRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
+    request<ApiResponse<AttendanceRegularisation>>(`/employee/${encodeURIComponent(empNo)}/attendance/regularise`, { method: "POST", body: JSON.stringify(input) }),
 
   getEmployeeComplianceDetail: (empNo: string, month?: string) =>
     request<ApiResponse<ComplianceDetail>>(`/employee/${encodeURIComponent(empNo)}/attendance-compliance${month ? `?month=${encodeURIComponent(month)}` : ""}`),

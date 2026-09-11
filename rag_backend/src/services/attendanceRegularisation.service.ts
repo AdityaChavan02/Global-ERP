@@ -147,3 +147,84 @@ export async function decideRegularisation(
 
     return updated;
 }
+
+/**
+ * HR-initiated attendance correction: creates the regularisation record as
+ * APPROVED and applies the punch update in one transaction. HR is the
+ * authority, so no approval loop is needed.
+ */
+export async function createHrRegularisation(
+    hrEmpno: string,
+    targetEmpno: string,
+    input: CreateRegularisationInput,
+) {
+    const note = (input.note ?? "").trim();
+    if (!note) throw new RegularisationError("A note explaining the correction is required.");
+    if (!input.requestedPunchIn && !input.requestedPunchOut) {
+        throw new RegularisationError("Set at least one of the punch-in / punch-out times.");
+    }
+    const day = toDay(input.date);
+    if (day.getTime() > Date.now()) throw new RegularisationError("You cannot regularise a future day.");
+
+    const emp = await prisma.employee.findUnique({
+        where: { EMPNO: targetEmpno },
+        select: { name: true },
+    });
+    if (!emp) throw new RegularisationError("Employee not found.");
+
+    const row = await prisma.$transaction(async (tx) => {
+        const reg = await tx.attendanceRegularisation.create({
+            data: {
+                employeeId: targetEmpno,
+                date: day,
+                requestedPunchIn: input.requestedPunchIn ? new Date(input.requestedPunchIn) : null,
+                requestedPunchOut: input.requestedPunchOut ? new Date(input.requestedPunchOut) : null,
+                note: `[HR correction] ${note}`,
+                approverEmpno: hrEmpno,
+                status: "APPROVED",
+                decidedAt: new Date(),
+            },
+        });
+
+        const existing = await tx.attendanceRecord.findUnique({
+            where: { employeeId_date: { employeeId: targetEmpno, date: day } },
+        });
+        const punchIn = reg.requestedPunchIn ?? existing?.punchIn ?? null;
+        const punchOut = reg.requestedPunchOut ?? existing?.punchOut ?? null;
+        const hoursWorked = punchIn && punchOut
+            ? (punchOut.getTime() - punchIn.getTime()) / 3_600_000
+            : existing?.hoursWorked ?? null;
+        await tx.attendanceRecord.upsert({
+            where: { employeeId_date: { employeeId: targetEmpno, date: day } },
+            create: {
+                employeeId: targetEmpno,
+                date: day,
+                punchIn,
+                punchOut,
+                hoursWorked,
+                source: "manual",
+            },
+            update: {
+                punchIn,
+                punchOut,
+                hoursWorked,
+                source: existing?.source === "device" ? "mixed" : existing?.source ?? "manual",
+                needsReview: false,
+            },
+        });
+
+        return reg;
+    });
+
+    await NotificationService.send({
+        recipientEmployeeId: targetEmpno,
+        type: "attendance_regularisation_decided",
+        title: "HR corrected your attendance",
+        body: `Your attendance for ${ymd(day)} was corrected by HR: ${note}`,
+        relatedEntityType: "AttendanceRegularisation",
+        relatedEntityId: row.id,
+        dedupeKey: `regularisation-hr:${row.id}`,
+    }).catch(() => { /* correction stands regardless */ });
+
+    return row;
+}

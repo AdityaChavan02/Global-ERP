@@ -3,6 +3,7 @@ import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
 import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, getComplianceDetail, AttendanceValidationError } from "../services/attendance.service";
 import {
     createRegularisation,
+    createHrRegularisation,
     listMine as listMyRegularisations,
     listForManager as listManagerRegularisations,
     decideRegularisation,
@@ -176,6 +177,29 @@ export const decideRegularisationController = async (req: HrmsRequest, res: Resp
             return res.status(400).json({ success: false, message: error.message });
         }
         console.error("Decide regularisation error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+export const createHrRegularisationController = async (req: HrmsRequest, res: Response) => {
+    try {
+        if (!req.employee?.EMPNO) {
+            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        }
+        const targetEmpno = req.params.empNo as string;
+        const { date, requestedPunchIn, requestedPunchOut, note } = req.body as {
+            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; note?: string;
+        };
+        if (!date) return res.status(400).json({ success: false, message: "date is required." });
+        const row = await createHrRegularisation(req.employee.EMPNO, targetEmpno, {
+            date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, note: note ?? "",
+        });
+        return res.status(201).json({ success: true, data: row });
+    } catch (error) {
+        if (error instanceof RegularisationError) {
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        console.error("HR regularisation error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

@@ -13,6 +13,7 @@ import {
     listMyRegularisationsController,
     listManagerRegularisationsController,
     decideRegularisationController,
+    createHrRegularisationController,
 } from "../controllers/attendanceController";
 import {
     listDevices, createDevice, updateDevice,
@@ -66,5 +67,7 @@ router.get("/attendance/org-overview", ...globalMiddlewares, requireHrDepartment
 router.get("/attendance/org-dashboard", ...globalMiddlewares, requireHrDepartment, getOrgDashboardStatsController);
 // HR only: F5 compliance drawer detail for one employee.
 router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, requireHrDepartment, getComplianceDetailController);
+// HR only: directly correct an employee's attendance for a specific day.
+router.post("/employee/:empNo/attendance/regularise", ...globalMiddlewares, requireHrDepartment, createHrRegularisationController);
 
 export default router;
