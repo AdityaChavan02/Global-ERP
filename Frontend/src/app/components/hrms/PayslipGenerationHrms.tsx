@@ -137,8 +137,8 @@ export default function PayslipGenerationHrms() {
       workingDays: result.totalDays,
       lopDays: result.lopDays,
       bankName: (record.form as any)?.bankName || "-",
-      bankAccount: (record.form as any)?.accountNumber || "-",
-      uan: (record.form as any)?.uanNo || "-",
+      bankAccount: (record.form as any)?.bankAccountNumber || "-",
+      uan: (record.form as any)?.uanNumber || "-",
       pan: (record.form as any)?.panNo || "-",
       payMonth: formatPayMonth(result.payMonth, result.payYear),
       earnings: [

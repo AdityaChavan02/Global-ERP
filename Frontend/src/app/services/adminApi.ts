@@ -48,10 +48,11 @@ export interface EmployeeData {
   emergencyMobile?: string;
   emergencyAddress?: string;
   bankName?: string;
-  accountNumber?: string;
-  ifscCode?: string;
-  uanNo?: string;
+  bankAccountNumber?: string;
+  bankIfscCode?: string;
+  uanNumber?: string;
   insuranceNo?: string;
+  workMode?: "OFFICE" | "ONSITE" | "REMOTE";
   family?: any;
   education?: any;
   training?: any;

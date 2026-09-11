@@ -57,6 +57,17 @@ enum EmployeeStatus {
   EXITED
 }
 
+// Where this person actually works, not what their designation implies.
+// Drives attendance: OFFICE is the only mode the eSSL device can ever see -
+// ONSITE (a project site) and REMOTE never punch the office device, so a
+// blank "Not Punched In" for one of them does not mean absent the way it
+// does for OFFICE.
+enum WorkMode {
+  OFFICE
+  ONSITE
+  REMOTE
+}
+
 // --- Approval Workflow Engine (Section 7) ---
 // Generic, reused by leave, comp-off, and reimbursements rather than each
 // feature reimplementing its own approve/reject state machine.
@@ -331,6 +342,7 @@ model Employee {
   dateOfJoining          DateTime?
   gender                 Gender?
   employmentType         EmploymentType @default(PERMANENT)
+  workMode               WorkMode       @default(OFFICE)
   status                 EmployeeStatus @default(ACTIVE)
   probationEndDate       DateTime?
   exitDate               DateTime?

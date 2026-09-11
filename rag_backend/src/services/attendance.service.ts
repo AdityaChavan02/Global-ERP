@@ -256,13 +256,13 @@ export async function getOrgAttendanceOverview() {
 
     const employees = await prisma.employee.findMany({
         where: { status: "ACTIVE" },
-        select: { EMPNO: true, name: true, department: true, designation: true },
+        select: { EMPNO: true, name: true, department: true, designation: true, workMode: true },
         orderBy: { name: "asc" },
     });
     if (employees.length === 0) return [];
 
     const empnos = employees.map((e) => e.EMPNO);
-    const [todayRecords, monthRecords, approvedLeaves, latePenaltyPoints, absentPenaltyPoints] = await Promise.all([
+    const [todayRecords, monthRecords, approvedLeaves, latePenaltyPoints, absentPenaltyPoints, shiftStart] = await Promise.all([
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: monthDateRange } }),
         prisma.leaveApplication.findMany({
@@ -271,6 +271,7 @@ export async function getOrgAttendanceOverview() {
         }),
         PolicyConfigService.get<number>("attendance.compliance.late_penalty_points"),
         PolicyConfigService.get<number>("attendance.compliance.absent_penalty_points"),
+        PolicyConfigService.get<string>("attendance.shift.start_time"),
     ]);
 
     const todayByEmployee = new Map(todayRecords.map((r) => [r.employeeId, r]));
@@ -305,15 +306,25 @@ export async function getOrgAttendanceOverview() {
         const rawScore = 100 - lateDaysThisMonth * latePenaltyPoints - absentDaysThisMonth * absentPenaltyPoints;
         const complianceScore = Math.max(0, Math.min(100, rawScore));
 
+        // Minutes past the shift start time (not the grace deadline) - the
+        // figure HR actually wants when they ask "how late were they".
+        const isLateToday = todayRecord?.isLate ?? false;
+        const lateMinutesToday = isLateToday && todayRecord?.punchIn
+            ? Math.max(0, Math.round((todayRecord.punchIn.getTime() - parseShiftTimeOn(todayRecord.punchIn, shiftStart).getTime()) / 60_000))
+            : null;
+
         return {
             empNo: emp.EMPNO,
             name: emp.name,
             department: emp.department,
             designation: emp.designation,
+            workMode: emp.workMode,
             punchInToday: todayRecord?.punchIn ?? null,
             punchOutToday: todayRecord?.punchOut ?? null,
             attendanceSourceToday: todayRecord?.source ?? null,
             isRedDayToday: todayRecord?.isRedDay ?? false,
+            isLateToday,
+            lateMinutesToday,
             redDaysThisMonth: monthForEmp.filter((r) => r.isRedDay).length,
             penaltiesThisMonth: monthForEmp.filter((r) => r.penalty !== "NONE").length,
             lateDaysThisMonth,

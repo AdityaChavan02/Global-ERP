@@ -4,11 +4,12 @@ import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 import { Search } from "lucide-react";
-import { hrmsApi, OrgAttendanceOverviewRow, ComplianceDetail } from "../../services/hrmsApi";
+import { hrmsApi, OrgAttendanceOverviewRow, ComplianceDetail, WorkMode, WORK_MODE_LABELS } from "../../services/hrmsApi";
 
 function currentMonth(): string {
   const d = new Date();
@@ -163,6 +164,7 @@ export default function AttendanceComplianceHrms() {
   const [orgOverview, setOrgOverview] = useState<OrgAttendanceOverviewRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [workModeFilter, setWorkModeFilter] = useState<WorkMode | "ALL">("ALL");
   const [selected, setSelected] = useState<{ empNo: string; name: string } | null>(null);
 
   async function load() {
@@ -182,6 +184,7 @@ export default function AttendanceComplianceHrms() {
   }, []);
 
   const filtered = orgOverview.filter((row) => {
+    if (workModeFilter !== "ALL" && row.workMode !== workModeFilter) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return row.name.toLowerCase().includes(q) || row.empNo.toLowerCase().includes(q) || (row.department ?? "").toLowerCase().includes(q);
@@ -236,14 +239,25 @@ export default function AttendanceComplianceHrms() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-4">
               <div className="text-overline text-muted-foreground">Every Employee</div>
-              <div className="relative w-72">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by name, EMPNO, or department..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-8"
-                />
+              <div className="flex items-center gap-2">
+                <Select value={workModeFilter} onValueChange={(v) => setWorkModeFilter(v as WorkMode | "ALL")}>
+                  <SelectTrigger className="w-36"><SelectValue placeholder="Work mode" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Work Modes</SelectItem>
+                    <SelectItem value="OFFICE">{WORK_MODE_LABELS.OFFICE}</SelectItem>
+                    <SelectItem value="ONSITE">{WORK_MODE_LABELS.ONSITE}</SelectItem>
+                    <SelectItem value="REMOTE">{WORK_MODE_LABELS.REMOTE}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <div className="relative w-72">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by name, EMPNO, or department..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
               </div>
             </div>
             <div className="overflow-x-auto min-w-0">
@@ -294,8 +308,18 @@ export default function AttendanceComplianceHrms() {
                         <TableCell className="text-muted-foreground">{fmtTime(row.punchOutToday)}</TableCell>
                         <TableCell>
                           {row.punchInToday ? (
-                            <Badge variant={row.isRedDayToday ? "warning" : "success"}>
-                              {row.isRedDayToday ? "Red Day" : "Present"}
+                            <span className="inline-flex items-center gap-1.5">
+                              <Badge variant={row.isLateToday ? "critical" : "success"}>
+                                {row.isLateToday ? "Late" : "On Time"}
+                              </Badge>
+                              {row.isLateToday && row.lateMinutesToday != null && (
+                                <span className="text-caption text-muted-foreground">{row.lateMinutesToday} min late</span>
+                              )}
+                              {row.isRedDayToday && <Badge variant="warning">Red Day</Badge>}
+                            </span>
+                          ) : row.workMode !== "OFFICE" ? (
+                            <Badge variant="outline" className="text-muted-foreground">
+                              {WORK_MODE_LABELS[row.workMode]} - Not Tracked
                             </Badge>
                           ) : (
                             <Badge variant="outline" className="text-muted-foreground">Not Punched In</Badge>

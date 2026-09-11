@@ -160,7 +160,7 @@ export default function EmployeeProfile() {
     const employeeDesignation = employee?.designation || "Employee";
 
     // ESI and EPF derived data
-    const uanValue = employee?.uanNo || epfData?.formData?.uan || "Not available";
+    const uanValue = employee?.uanNumber || epfData?.formData?.uan || "Not available";
     const bankAccountStr = epfData?.formData?.bankAccount || "Not available";
     const esiNoValue = esiData?.formData?.insuranceNo || esiData?.formData?.esiNo || "Not available";
     const [isEditing, setIsEditing] = useState(false);
@@ -232,8 +232,8 @@ export default function EmployeeProfile() {
                                                 emergencyContactPerson: employee?.emergencyContactPerson,
                                                 emergencyMobile: employee?.emergencyMobile,
                                                 bankName: employee?.bankName,
-                                                accountNumber: employee?.accountNumber,
-                                                uanNo: employee?.uanNo,
+                                                bankAccountNumber: employee?.bankAccountNumber,
+                                                uanNumber: employee?.uanNumber,
                                                 insuranceNo: employee?.insuranceNo,
                                                 presentAddress: employee?.presentAddress,
                                             });
@@ -408,19 +408,19 @@ export default function EmployeeProfile() {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                                     <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">IFSC</Label>
-                                    <div className="col-span-2"><Input value={form.ifscCode || employee.ifscCode || ""} onChange={e => setForm(s => ({ ...s, ifscCode: e.target.value }))} /></div>
+                                    <div className="col-span-2"><Input value={form.bankIfscCode || employee.bankIfscCode || ""} onChange={e => setForm(s => ({ ...s, bankIfscCode: e.target.value }))} /></div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                                     <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<CreditCard className="w-4 h-4" />}Account Number</Label>
-                                    <div className="col-span-2"><Input value={form.accountNumber || employee.accountNumber || ""} onChange={e => setForm(s => ({ ...s, accountNumber: e.target.value }))} /></div>
+                                    <div className="col-span-2"><Input value={form.bankAccountNumber || employee.bankAccountNumber || ""} onChange={e => setForm(s => ({ ...s, bankAccountNumber: e.target.value }))} /></div>
                                 </div>
                             </div>
                         ) : (
                             <>
                                 <DetailRow label="Bank Name" value={employee.bankName || "See Account Details"} icon={<Building className="w-4 h-4" />} />
                                 <DetailRow label="Branch" value={(employee as any).bankBranch || "Not available"} />
-                                <DetailRow label="IFSC" value={employee.ifscCode || "Not available"} />
-                                <DetailRow label="Account Number" value={employee.accountNumber || bankAccountStr} icon={<CreditCard className="w-4 h-4" />} />
+                                <DetailRow label="IFSC" value={employee.bankIfscCode || "Not available"} />
+                                <DetailRow label="Account Number" value={employee.bankAccountNumber || bankAccountStr} icon={<CreditCard className="w-4 h-4" />} />
                             </>
                         )}
                     </Section>
@@ -434,7 +434,7 @@ export default function EmployeeProfile() {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                                     <Label className="text-label text-muted-foreground col-span-1 flex items-center gap-2">{<Hash className="w-4 h-4" />}UAN Number</Label>
-                                    <div className="col-span-2"><Input value={form.uanNo || employee.uanNo || ""} onChange={e => setForm(s => ({ ...s, uanNo: e.target.value }))} /></div>
+                                    <div className="col-span-2"><Input value={form.uanNumber || employee.uanNumber || ""} onChange={e => setForm(s => ({ ...s, uanNumber: e.target.value }))} /></div>
                                 </div>
                             </div>
                         ) : (

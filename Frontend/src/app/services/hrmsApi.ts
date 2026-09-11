@@ -10,6 +10,7 @@ export interface HrmsEmployee {
   dateOfJoining?: string | null;
   status?: "ACTIVE" | "ON_LEAVE" | "EXITED";
   employmentType?: "PERMANENT" | "PROBATION" | "INTERN" | "CONTRACT";
+  workMode?: "OFFICE" | "ONSITE" | "REMOTE";
   presentEmail?: string | null;
   presentMobile?: string | null;
   reportingManagerId?: string | null;
@@ -267,16 +268,24 @@ export interface PolicyAcknowledgmentAuditRow extends PolicyAcknowledgment {
   policyDocument: { title: string; version: number; contentHash: string };
 }
 
+export type WorkMode = "OFFICE" | "ONSITE" | "REMOTE";
+export const WORK_MODE_LABELS: Record<WorkMode, string> = { OFFICE: "Office", ONSITE: "Onsite", REMOTE: "Remote" };
+
 export interface OrgAttendanceOverviewRow {
   empNo: string;
   name: string;
   department: string | null;
   designation: string | null;
+  workMode: WorkMode;
   punchInToday: string | null;
   punchOutToday: string | null;
   /** "manual" | "device" | "mixed" | null - how today's punch was recorded. */
   attendanceSourceToday: "manual" | "device" | "mixed" | null;
   isRedDayToday: boolean;
+  /** True if punched in today after the shift start + grace window. */
+  isLateToday: boolean;
+  /** Minutes past the shift start time (not the grace deadline) - null when not late / not punched in. */
+  lateMinutesToday: number | null;
   redDaysThisMonth: number;
   penaltiesThisMonth: number;
   lateDaysThisMonth: number;

@@ -6,6 +6,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { DatePicker } from "../ui/date-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { notify } from "../ui/notify";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
@@ -106,8 +107,8 @@ export function EmployeeEditDrawer({
         workingDays: 26,
         lopDays: 0,
         bankName: data.bankName || "-",
-        bankAccount: data.accountNumber || "-",
-        uan: data.uanNo || "-",
+        bankAccount: data.bankAccountNumber || "-",
+        uan: data.uanNumber || "-",
         pan: data.panNo || "-",
         payMonth: now.toLocaleString("default", { month: "long", year: "numeric" }),
         earnings: [
@@ -184,6 +185,18 @@ export function EmployeeEditDrawer({
                   <Field label="Department" value={data.department} onChange={(v) => set("department", v)} />
                   <Field label="Grade" value={data.grade} onChange={(v) => set("grade", v)} />
                   <Field label="Reporting Manager" value={data.reportingManager} onChange={(v) => set("reportingManager", v)} />
+                  <div>
+                    <Label className="text-label">Work Mode</Label>
+                    <Select value={data.workMode ?? "OFFICE"} onValueChange={(v) => setData((p) => ({ ...p, workMode: v as EmployeeData["workMode"] }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="OFFICE">Office</SelectItem>
+                        <SelectItem value="ONSITE">Onsite</SelectItem>
+                        <SelectItem value="REMOTE">Remote</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="mt-1 text-caption text-muted-foreground">Onsite/Remote never punch the office device - attendance treats them differently.</p>
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="contact" className="grid grid-cols-2 gap-4">
@@ -198,9 +211,10 @@ export function EmployeeEditDrawer({
                 <TabsContent value="statutory" className="grid grid-cols-2 gap-4">
                   <Field label="PAN" value={data.panNo} onChange={(v) => set("panNo", v)} />
                   <Field label="Aadhaar" value={data.aadhaar} onChange={(v) => set("aadhaar", v)} />
-                  <Field label="UAN" value={data.uanNo} onChange={(v) => set("uanNo", v)} />
-                  <Field label="Bank Account" value={data.accountNumber} onChange={(v) => set("accountNumber", v)} />
-                  <Field label="IFSC" value={data.ifscCode} onChange={(v) => set("ifscCode", v)} />
+                  <Field label="Bank Name" value={data.bankName} onChange={(v) => set("bankName", v)} />
+                  <Field label="Bank Account" value={data.bankAccountNumber} onChange={(v) => set("bankAccountNumber", v)} />
+                  <Field label="IFSC" value={data.bankIfscCode} onChange={(v) => set("bankIfscCode", v)} />
+                  <Field label="UAN" value={data.uanNumber} onChange={(v) => set("uanNumber", v)} />
                   <Field label="Passport No" value={data.passportNo} onChange={(v) => set("passportNo", v)} />
                 </TabsContent>
 
