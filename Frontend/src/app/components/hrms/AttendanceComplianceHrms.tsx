@@ -165,6 +165,7 @@ export default function AttendanceComplianceHrms() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [workModeFilter, setWorkModeFilter] = useState<WorkMode | "ALL">("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "NOT_PUNCHED_IN" | "PUNCHED_IN" | "LATE" | "ON_TIME">("ALL");
   const [selected, setSelected] = useState<{ empNo: string; name: string } | null>(null);
 
   async function load() {
@@ -185,6 +186,10 @@ export default function AttendanceComplianceHrms() {
 
   const filtered = orgOverview.filter((row) => {
     if (workModeFilter !== "ALL" && row.workMode !== workModeFilter) return false;
+    if (statusFilter === "NOT_PUNCHED_IN" && row.punchInToday) return false;
+    if (statusFilter === "PUNCHED_IN" && !row.punchInToday) return false;
+    if (statusFilter === "LATE" && !(row.punchInToday && row.isLateToday)) return false;
+    if (statusFilter === "ON_TIME" && !(row.punchInToday && !row.isLateToday)) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return row.name.toLowerCase().includes(q) || row.empNo.toLowerCase().includes(q) || (row.department ?? "").toLowerCase().includes(q);
@@ -247,6 +252,16 @@ export default function AttendanceComplianceHrms() {
                     <SelectItem value="OFFICE">{WORK_MODE_LABELS.OFFICE}</SelectItem>
                     <SelectItem value="ONSITE">{WORK_MODE_LABELS.ONSITE}</SelectItem>
                     <SelectItem value="REMOTE">{WORK_MODE_LABELS.REMOTE}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+                  <SelectTrigger className="w-40"><SelectValue placeholder="Punch status" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Statuses</SelectItem>
+                    <SelectItem value="NOT_PUNCHED_IN">Not Punched In</SelectItem>
+                    <SelectItem value="PUNCHED_IN">Punched In</SelectItem>
+                    <SelectItem value="LATE">Late</SelectItem>
+                    <SelectItem value="ON_TIME">On Time</SelectItem>
                   </SelectContent>
                 </Select>
                 <div className="relative w-72">
