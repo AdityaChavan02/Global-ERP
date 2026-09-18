@@ -1,7 +1,7 @@
 # GlobalERP — Master Implementation Plan
 **Status:** Living document. This is the governing plan for the product going forward — the one referenced above every future "build feature X" session.
 **Supersedes-in-spirit, does not delete:** `PRD.md`, `SRS.md`, `FRS.md`, `ARCHITECTURE.md` etc. in this folder document the *original single-tenant build* this codebase started from (built for one architecture/construction firm client), frozen as of the private-fork split (see `IMPLEMENTATION_PROMPT.md` at repo root). They remain useful as historical reference and as a working example of the existing HRMS/PMG UI, but they describe a single-tenant product built for one company. All identifying references to that original client are being removed from the codebase and documentation as a standing rule (see Section 0.3) — this product has no client name baked into it anywhere. This document describes the **go-forward product**: a modular, multi-tenant SaaS ERP, sold module-by-module, controllable by CLI and voice, starting from the same codebase.
-**Created:** 2026-09-18 · **Last revised:** 2026-09-18 (added AI/Hardware pillar, design-freeze execution model, diagramming tool decisions)
+**Created:** 2026-09-18 · **Last revised:** 2026-09-18 (audit pass: Action Registry / Dynamic View Composer, final Supabase-vs-Appwrite call, prebuilt-tools ledger, license policy, git/GitHub status, two-track split)
 
 **Architecture review artifact (Gate 0 — read this first):** [GlobalERP Architecture Map](https://claude.ai/artifact/2AedhqZxsBQtHB59TxPHAt) — whole-system ER diagram, request-flow diagram, module map, and the design-tool decisions from Section 2.6/2.7 below, rendered visually. Walk through this before reading the rest of this document.
 
@@ -30,7 +30,7 @@ This document keeps the rigor and redirects it: instead of "what does Frappe's `
 
 ### 0.2 What already exists and is reusable right now
 
-Your actual codebase (`Frontend/` React+Vite+TS, `rag_backend/` Node+Prisma+Postgres) already has a working HRMS with attendance, leave, employee master, and a PMG (Project Management Group) cluster for the architecture-firm workflow. The Frappe HR inventory in Section 5.1 is your checklist of what a *complete* HR module looks like — cross it against what you've already built, module by module, rather than re-deriving it from scratch. Do not rebuild what you already have; use the inventory to find gaps.
+Your actual codebase (`Frontend/` React+Vite+TS, `rag_backend/` Node+Prisma+Postgres) already has a working HRMS with attendance, leave, employee master, and a PMG (Project Management Group) cluster for the architecture-firm workflow. The Frappe HR inventory in Section 6 is your checklist of what a *complete* HR module looks like — cross it against what you've already built, module by module, rather than re-deriving it from scratch. Do not rebuild what you already have; use the inventory to find gaps.
 
 ### 0.3 Design-first execution model (supersedes the simple "one feature at a time" framing above)
 
@@ -50,6 +50,15 @@ This runs in two passes, not one:
 Only after all three exist and are reviewed does subsection M's task list get executed. See Section 2.7 for which tool does which job and why.
 
 This means the per-feature template in Section 4 gains a new subsection between H (UI specification) and J (Security checklist): **H.1 — Design gate artifacts (ER diagram, flow diagram, Penpot wireframe link, reviewer sign-off date)**. No feature is "ready to build" without it filled in.
+
+### 0.4 Two tracks — read this before picking any next action
+
+Everything in this conversation ladders up to exactly two goals, and they should not be treated as one queue:
+
+- **Track A — Get your father's company running.** Urgent, real, blocking nothing else. Uses the *current, already-working, de-branded* codebase as-is. Needs almost none of the architecture below — it needs the branding cleanup (done, see Section 8), a company-identity decision, and a hosting decision for that one instance. Status and open items: **Section 9**.
+- **Track B — The GlobalERP SaaS rebuild.** Everything else in this document: modular entitlements, the Action Registry, voice/CLI control, the Manufacturing/AI-Hardware roadmap. Not urgent in the sense that no real business is waiting on it today. This is the roadmap.
+
+**Working rule going forward (added 2026-09-18 after explicit feedback):** before starting nontrivial research or execution, name which track it serves. If it doesn't visibly serve either, say so before doing it rather than after. Track A does not need Track B's open architecture questions resolved to ship — don't let Track B research block Track A action.
 
 ---
 
@@ -93,6 +102,38 @@ Every feature spec in Section 4 must map its "Implementation notes" subsection o
 - Every module-specific API route is wrapped in a single shared middleware, `requireModule("manufacturing")`, checked **before** the RBAC role check, not instead of it. Two failure modes must both return the correct error: no entitlement (403 `MODULE_NOT_LICENSED`) vs. entitlement present but role lacks permission (403 `FORBIDDEN`).
 - Every module-specific Prisma model is still just a normal table with `organizationId` — modules are an **authorization concept**, not a separate schema/database. This avoids the trap of "manufacturing schema" vs "architecture schema" diverging over time.
 - The CLI and voice layers (2.4/2.5) call the exact same API, so entitlement is enforced once, centrally — a voice command "create a work order" for a non-manufacturing org gets the same 403 a browser click would.
+
+### 2.2.1 The Action Registry (Unified Execution Kernel) — the mechanism that makes everything above real
+
+This is the single most important architectural addition in this document. It directly answers "how do we ensure modularity/build-once-use-everywhere is actually followed" and "how do we reduce layers and unify logic between functions, data, and the user" — both raised explicitly, and both solved by the same pattern:
+
+**Every capability the product has — every button, every CLI command, every thing a user or agent can do — is registered exactly once, in one place, as a typed Action:**
+
+```
+{
+  name: "workorder.create",
+  description: "Create a manufacturing work order for a given item and quantity",
+  params: { itemId, quantity, plannedStartDate, plannedEndDate, machineId? },
+  requiresModule: "manufacturing",
+  requiresRole: ["Production Planner", "OrgAdmin"],
+  handler: createWorkOrder   // the one real implementation
+}
+```
+
+- The **web UI** button calls `handler` directly.
+- The **CLI** command (2.4) calls the same registry entry.
+- The **voice agent** (2.5) is handed the entire registry as its function-calling tool list — no per-feature voice work, ever. Add a feature to the registry and it is automatically voice- and CLI-controllable.
+- **No separate API layer → service layer → repository layer → ORM chain.** One function per Action, talking to Prisma directly. This is the literal mechanism behind "minimum friction between functions and data" — fewer hops, not a slogan.
+- **Modularity is enforced structurally, not by discipline.** A feature cannot exist without going through the registry, so there is no way to build a one-off UI button whose logic isn't also CLI- and voice-reachable. "Build once, use everywhere" stops being a rule people have to remember.
+- This is also why a full ground-up rewrite was not adopted (see the discussion in this document's history): the Kernel is a layer added on top of the existing HRMS/PMG code, not a replacement of it. Existing service functions become registry handlers with minimal rework; new Manufacturing/AI-Hardware features are built registry-first from day one.
+
+### 2.2.2 Dynamic View Composer — voice-reactive UI (scope confirmed 2026-09-18)
+
+**Scope, exactly as clarified:** the icon sidebar and the top navbar stay structurally fixed — always visible, never regenerated. What dynamically composes based on voice/typed intent is the **main content area, the right-hand drawer, and popups/modals only**. Both the sidebar and navbar remain reachable by voice/AI too, just as fixed navigation Actions in the registry (`nav.openModule`, `nav.openNotifications`) rather than as dynamically-composed Views — clicking them is an Action; what appears in the content area is a View.
+
+**Mechanism:** a **View** in the registry isn't a fixed screen — it's a spec: what data, what visual shape (table/chart/card/timeline), what filters. When a user says "show me overdue work orders and today's attendance," the voice agent doesn't navigate to a pre-built page — it composes the main content area on the fly from two registered View definitions and renders them together. Every screen becomes reachable this way, including combinations nobody explicitly designed.
+
+This is the product's most differentiating feature and the hardest one to build — it gets its own full Section 3.1 spec (including the H.1 design gate) in its own turn on the roadmap; it is not assumed to work by just being described here.
 
 ### 2.3 Multi-tenant model
 
@@ -165,6 +206,51 @@ Three tools, three jobs, no overlap:
 
 No paid design tool seat is required anywhere in this plan.
 
+### 2.8 Backend platform — final decision: stay on Supabase
+
+This was reopened mid-conversation (Appwrite added native PostgreSQL at their Init 2026 event, which removed the original objection to it) and then closed again. Recording the full reasoning so it isn't re-litigated per feature:
+
+- **Supabase's license is confirmed clean:** Apache 2.0 for the core, MIT for GoTrue (auth) and PostgREST, Apache 2.0 for Realtime and Storage — fully compliant with the license policy in 2.10.
+- **Appwrite is a real, legitimate platform** — single cohesive self-hosted stack (one Docker Compose vs. Supabase's multiple containers), and self-hosting either one on an India-region VPS solves the "single service, data-in-India" goal equally well.
+- **The deciding factor: maturity, given "no problem later on" was the explicit priority.** Appwrite's native-Postgres option is brand new (launched this year, Init 2026). Supabase's Postgres+Auth+RLS stack is what's **already running in production** with your actual schema and actual RLS policies. Migrating a live business system onto another platform's newest, least-battle-tested feature is the opposite of "no problems later."
+- **Decision: keep Supabase.** If India data residency becomes a hard requirement, self-host Supabase on an India-region VPS rather than migrate platforms — this achieves single-vendor control and residency without touching a working Prisma schema.
+- Appwrite's specific good ideas (unified Messaging system, dead-simple single-container deploy) are noted as reference, not adopted as infrastructure.
+
+### 2.9 Prebuilt components & tools ledger
+
+Every third-party platform/tool evaluated during this planning pass, so nobody re-researches the same thing twice:
+
+| Tool | Verdict | Why | Where it's used |
+|---|---|---|---|
+| **Supabase** | **Adopted** (already in use) | See 2.8. Apache 2.0/MIT, mature, already in production. | Core data/auth/storage layer |
+| **Appwrite** | Evaluated, not adopted | See 2.8. Good platform, but native-Postgres is too new to bet a live business system on yet. | Reference only |
+| **Activepieces** | **Adopted** for embeddable workflow automation | MIT license — freely embeddable/resellable in a SaaS. n8n's "Sustainable Use License" explicitly forbids reselling as SaaS; Windmill is AGPLv3 (see 2.10, not safe to embed as a running service). | Business-rule automations (e.g. "Work Order completes → notify → update") |
+| **oclif** | **Adopted** | See 2.4. | CLI |
+| **Gemini Live API** | **Adopted** as default voice provider | See 2.5. ~10-30x cheaper than OpenAI Realtime, free dev tier. | Voice control layer |
+| **OfficeCLI** (`iOfficeAI/OfficeCLI`) | **Adopted** for document generation | Apache 2.0, 30.8k stars, actively developed. AI-agent-native control of Word/Excel/PowerPoint — real editable Office files instead of hand-rolled PDF/HTML-to-doc generators. Has MCP server integration, so it can be called directly as a tool, not just used inside another app. | Replaces the jsPDF/HTML-to-PDF generators in offer letters, NDAs, exit forms, vendor forms, and Excel-style table exports |
+| **browser-use** (`browser-use/browser-use`) | **Adopted, narrow use only** | Apache-family license, 97k+ stars, lets an AI agent literally drive a browser. **Not used for the product's own voice control** (the Action Registry is faster and doesn't depend on screen-scraping code we already own) — used only for controlling *third-party* web apps that have no API, e.g. driving Penpot's own web UI to build a wireframe on the user's behalf. | Operating Penpot (2.7) when a wireframe needs to physically exist in the user's own Penpot account |
+| **AionUi** (`iOfficeAI/AionUi`) | Evaluated, not pursued further | Apache 2.0, 32.9k stars — a genuinely good open-source "Cowork" desktop app wrapping OfficeCLI with 30+ AI-model support. Does have voice **input** (mic button, live-streaming STT via Deepgram/OpenAI presets, Cmd/Ctrl+M shortcut) but no spoken output and no full-duplex live conversation. Fixing that gap was assessed and explicitly deprioritized by the user ("leave the live document editing, it's a waste of time — I'll just use NotebookLM"). Real validation, though: even a well-funded, actively-developed competitor hasn't closed the voice-conversation gap — that's the Dynamic View Composer's actual market opening. | Not integrated; noted as competitive validation only |
+| **Feynman** (`advaitpaliwal/feynman`) / **LangChain `open_deep_research`** | Evaluated, pattern validated, not adopted as a framework | Both are real open-source multi-agent research pipelines (researcher/reviewer/writer/verifier roles, source-grounded citations) — exactly the "research team" pattern requested. Not installed separately because the same pattern is already available directly via this session's Agent tool and its specialist personas (software-architect, security-engineer, ai-engineer, database-optimizer, etc.) — see 2.12. | Validates the research protocol in 2.12 |
+| n8n | Rejected for embedding | Fair-code "Sustainable Use License" explicitly prohibits reselling as part of a hosted SaaS. | Reference/UX ideas only |
+| Windmill | Rejected for embedding | AGPLv3 — see the license policy in 2.10; legally risky to run as an embedded service in a closed-source product. | Reference/UX ideas only |
+
+### 2.10 License policy (standing rule, every future tool/reference decision)
+
+- **MIT / BSD / Apache-2.0 projects:** freely copy, adapt, or embed. Keep the license/attribution file as required. This covers Activepieces, InvenTree, most of the Frappe HR/CRM ecosystem, Ever Gauzy, Twenty CRM, OfficeCLI, AionUi, browser-use, Supabase's components.
+- **AGPL / GPL projects (Carbon, Windmill, most self-hosted MES tools):** **do not read their source and port "similar" functions** — this was the original instinct and it had to be corrected. AGPL specifically closes the "SaaS loophole": serving a *modified* AGPL work over a network obligates releasing the modified source. Worse, legal reviewers are explicitly skeptical of "clean-room reimplementation" claims when an AI did the reading, because the model was very likely trained on that same source — undermining the clean-room defense entirely. **The safe version:** study only the project's published docs, README, blog posts, and the observed behavior of the running app — never its source files — and design an independent implementation from that behavioral understanding. Same rigor as the Frappe reverse-engineering research, but the "ground truth" for an AGPL project must be its behavior and docs, not its code, or the clean-room claim doesn't hold.
+- Every feature's Section 3.1 spec should note which bucket any reference material came from when it cites prior art.
+
+### 2.11 Fast tooling (deployment ease + dev speed)
+
+- **Bun** as the JS runtime/package manager for the eventual monorepo — faster installs and cold starts, drop-in compatible with existing Node code.
+- **Turborepo** once the Action Registry implies a real monorepo (shared registry package, UI package, CLI package) — caches builds instead of rebuilding everything every change.
+- Vite already uses esbuild in dev — effectively free, no action needed.
+- Deployment ease itself is mostly already solved by the existing Cloudflare Pages + Render + Supabase choice (2.1/2.8); the remaining win is CI (GitHub Actions) auto-deploying on push to `main` so "deploy" stops being a manual step.
+
+### 2.12 Research protocol for open architecture questions
+
+For any future open question big enough to deserve more than one web search: dispatch multiple specialized agents in parallel (e.g. software-architect, security-engineer, ai-engineer, database-optimizer, performance-benchmarker — real available personas) at the same question, each producing an independent opinion, then synthesize. This mirrors the exact pattern validated by Feynman and LangChain's `open_deep_research` (2.9) without needing to install either — the capability already exists in-session. Reserve this for genuinely high-stakes/high-ambiguity questions (e.g. the Dynamic View Composer's internal architecture), not routine lookups.
+
 ---
 
 ## 3. The Atomic Feature Methodology (house standard, every feature from now on)
@@ -220,6 +306,10 @@ For every step: who/what triggers it → what the user/CLI/voice caller sees →
 - [ ] No secrets/PII in logs; no raw SQL string concatenation (Prisma parameterized queries only)
 - [ ] Rate limiting or idempotency key on any endpoint that creates a financial/inventory-affecting record (prevent double-submit)
 - [ ] File uploads (CAD/CAM, documents) scanned/validated for type and size, stored outside the web root, served via signed URLs
+- [ ] **Voice is a client, not a trust boundary** — this Action's registry entry (2.2.1) runs through the exact same auth/RBAC/module-entitlement check whether invoked by click, CLI, or spoken command; no voice-only bypass exists
+- [ ] Every agent/voice-triggered call to this Action writes an audit log entry including a transcript/text of the triggering command and the authenticated session it came from
+- [ ] If this Action is destructive or bulk (delete, mass update, payment), it requires an explicit confirmation step before executing when triggered by voice/agent, not a single ambiguous utterance
+- [ ] Any prebuilt package/library newly introduced for this feature is checked against the license policy (2.10) and for supply-chain risk (maintained, no unexpected postinstall/telemetry) before being added
 
 **K. Test plan**
 - One test per validation, one per formula, one per edge case, one per job, from Section C/E/F. Include at least one test that deliberately tries to violate the security checklist (e.g. org A user hitting org B's record ID).
@@ -505,17 +595,49 @@ When a Core HR gap needs filling (Section 4.1, item 3), pull the relevant DocTyp
 4. **CLI distribution** — decide npm-publish-private vs. a signed standalone binary before Section 4.1 item 4 is built, since that affects the oclif project setup.
 5. **CV model accuracy on ARC's actual parts (Section 2.6)** — the self-hosted-model default is a cost decision, not an accuracy guarantee; needs a real trial against ARC's parts and tolerances before Section 4.3 item 6 is scheduled.
 
-## 8. Branding removal — in progress
+## 8. Branding removal — status
 
-A repo-wide sweep for the previous single-tenant client's name is running (grep found 286 occurrences across 91 files as of 2026-09-18: official docs, HR letterhead templates, PDF/email generators, and a handful of code-level identifiers). Safe cosmetic references (docs, UI strings, letterhead documents — including renaming the `docs/reference/hr-forms/` files that carried the old name) are being fixed directly. Any occurrence that turns out to be a functional identifier (a Postgres role name in an RLS migration, for instance) is being left in place and flagged in a separate report rather than renamed blind, since that class of change needs a coordinated migration, not a text edit. Check the report from that pass before assuming this is fully closed — "no mention anywhere" is the target, verify it rather than trust this paragraph.
+**Client name ("COMPANY") — done.** 313 occurrences across 94 files → down to 38, and every remaining one is a deliberate, categorized exception, not a miss:
+- `Agreement.companyData` — a real Prisma field mapped to a live migration column; left alone because renaming it needs a coordinated new migration (schema + 4 call sites together), not a text edit. Tracked as its own future small task.
+- `docs/COMPANY-MoM-MoM.pdf` — binary historical meeting-minutes file, can't be text-scrubbed; owner's call whether to delete it.
+- `IMPLEMENTATION_PROMPT.md` — deliberately left untouched; it documents real safety-critical facts (which files hold live prod credentials, the real GSTIN, the remote to never push to) and scrubbing it risks losing that context.
+- `rag_backend/.env.company-reference.DO-NOT-USE` — correctly preserved, quarantined on purpose per an earlier explicit instruction, not a miss.
+- All 7 `docs/reference/hr-forms/COMPANY_*.md` letterhead files renamed (client name dropped from filenames) and content scrubbed.
+- Verified: committed as `8037b02` on the `main` branch, confirmed via the GitHub API to show `Aditya Chavan <chavanadityawork@gmail.com>` as the author — no client-identity trace in the commit itself.
+
+**Old product name ("Global-ERP" / "Global-ERP") — in progress.** A second, related sweep (same discipline: safe cosmetic renames done directly, real external repo references like `github.com/company/Global-ERP.git` left alone since that's a factual reference to someone else's actual repository, not our own branding) is running as this document is being written. Check `git status`/`git diff` for the result before assuming this is closed.
+
+---
+
+## 9. Repository & deployment status
+
+**Track B (SaaS rebuild) repository:**
+- `https://github.com/AdityaChavan02/Global-ERP.git` — created, `origin` remote set, first commit (`8037b02`, branding cleanup + this plan) pushed to `main`.
+- Git identity resolved cleanly: this repo's local config uses `Aditya Chavan <chavanadityawork@gmail.com>`; the `globalerp` folder (the real, still-active COMPANY client work) correctly keeps its own isolated `company`/`ai@company.in` identity and remote — untouched, as intended.
+- `gh` CLI now defaults to the `AdityaChavan02` account (confirmed active); the `company` and `amodchavan1104` accounts remain logged in on this machine but are no longer the default for any new operation.
+- Open, low-priority: the machine's **global** git config (`~/.gitconfig`) default identity is still `amodchavan1104` — only matters for a brand-new repo that never sets its own local override. Not fixed yet; flag if it should be.
+
+**Track A (father's company deployment) — blocked on real-world facts only the owner can supply, not on any architecture work above:**
+1. What should the deployed instance's `{{ORGANIZATION_NAME}}` / `{{ORGANIZATION_GSTIN}}` actually be — the father's company's real legal name/GSTIN? (Distinct from "Global-ERP," which is the fixed *product* name across every deployment, confirmed 2026-09-18.)
+2. Where should this copy live — a new folder/repo separate from both `globalerp` and the `Global-ERP` SaaS repo?
+3. Hosting for this specific instance — same Supabase project as the SaaS rebuild, or a fresh one dedicated to this deployment?
+
+None of Track B's open architecture questions (Action Registry build-out, Dynamic View Composer, Manufacturing roadmap) block this — Track A can ship on the current, already-working, de-branded codebase as soon as the three answers above exist.
+
+---
+
+## 10. Documentation review workflow (interim, until the Dynamic View Composer exists)
+
+Decided 2026-09-18: live voice discussion of this document happens in **NotebookLM** (upload this file + `IMPLEMENTATION_PROMPT.md` as sources, use its voice/audio mode to discuss section by section), and the resulting decisions are brought back here for Claude Code to actually apply as edits — a two-step loop, not a connected one, until Section 2.2.2's own Dynamic View Composer eventually closes that gap for real. AionUi and ChatGPT Canvas were both evaluated and explicitly not pursued for this (2.9) — NotebookLM plus this manual reconciliation step is the standing process.
 
 ---
 
 ## Next step
 
-The execution discipline changed (Section 0.3): **implementation does not come next.** Per the two-pass gate model:
+The execution discipline changed (Section 0.3): **implementation does not come next.** Per the two-pass gate model, and per the Track A/B split in Section 0.4:
 
-1. **Gate 0 (do this first):** review the [Architecture Map artifact](https://claude.ai/artifact/2AedhqZxsBQtHB59TxPHAt) — the whole-system ER diagram, request-flow diagram, and module map — and confirm it's right before anything else proceeds. Flag anything missing or wrong now, while it's cheap to fix.
+**Track A (do this first — it's simpler and a real business is waiting):** answer the three questions in Section 9 (company identity, deployment location, hosting target) so the father's-company copy can actually be created and deployed.
+
+**Track B, once Track A is handled:**
+1. **Gate 0:** review the [Architecture Map artifact](https://claude.ai/artifact/2AedhqZxsBQtHB59TxPHAt) — the whole-system ER diagram, request-flow diagram, and module map — and confirm it's right before anything else proceeds.
 2. **Then, per feature, starting with Item Master (Section 4.2, item 1):** produce that feature's own ER diagram + flow diagram + Penpot wireframe (the H.1 gate), get it reviewed, and only then move to its Section M implementation tasks.
-
-Say "go" once the Architecture Map is reviewed, or flag corrections to it first.
