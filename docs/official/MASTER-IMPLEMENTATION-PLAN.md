@@ -666,6 +666,167 @@ Plus the module gate from 2.2: every row above additionally requires the org to 
 
 ---
 
+## 5A. Feature spec — Item Master (Manufacturing Pack, Order 1 — the actual next feature to build)
+
+*(This is the first feature to go through the full H.1 gate as it's meant to work — diagrams produced alongside the spec, not retrofitted after. Penpot wireframe is still a manual/separate step — see the end of this section.)*
+
+### A. Identity
+- **Module:** Manufacturing (entitlement: `manufacturing.itemmaster`, per the two-level catalog in 1.1)
+- **Feature:** Item Master — the record of every raw material and finished/sellable part the organization tracks, with the classification (raw vs. manufactured), unit of measure, and reorder threshold that every downstream Manufacturing feature reads.
+- **User story:** As a Production Planner or Inventory Manager, before I can create a BOM or a Work Order, I need every material and part the shop uses to exist as one authoritative record — so "Flange-204" means the same thing everywhere it's referenced, instead of being retyped and potentially misspelled in five different places.
+- **Actors:** Production Planner / Inventory Manager (creates/edits), Org Admin (deactivates), System (reads it constantly — every Manufacturing feature depends on this table existing first).
+- **Entry points:** Web UI (`/manufacturing/items`), CLI (`gerp item create`), Voice ("create a raw material item called Aluminum 6061 Bar, unit kilograms"), API (`POST /api/manufacturing/items`).
+
+### B. Why
+- **Problem:** without one shared Item record, "what is Flange-204 made of" and "how much aluminum do we have" have no single source of truth — every BOM, every stock count, every Work Order would otherwise carry its own free-text material name, guaranteeing drift and typos.
+- **Success metric:** zero duplicate/near-duplicate Item rows (e.g. "Aluminium 6061" and "Aluminum 6061 Bar" both existing for the same real material); every BOM/Work Order/Stock Ledger reference resolves to exactly one Item.
+- **Priority:** Must (v1) — it's the dependency root for the entire Manufacturing pack (Section 4.2).
+
+### C. Process flow
+
+**Happy path — create:**
+
+```
+STEP 1 — [Planner] Open "New Item"
+Trigger: click "New" on Item Master list, `gerp item create`, or voice intent `item.create`
+UI: form — Name, Item Type (Raw Material / Manufactured, radio), SKU (auto-suggested from name, editable),
+    Unit of Measure (kg/pcs/m/L, searchable select), Reorder Point (numeric, optional), Default Warehouse
+Reads: SELECT id FROM "Item" WHERE organizationId = $org AND lower(sku) = lower($sku) -- uniqueness precheck
+Validations (in order):
+  V-IM-001: name is required, 2-200 chars → else 400 "Name is required"
+  V-IM-002: SKU must be unique within the organization (case-insensitive) → else 409 "SKU {sku} already exists"
+  V-IM-003: itemType must be one of Raw Material / Manufactured → else 400 "Invalid item type"
+  V-IM-004: unitOfMeasure must be a recognized UOM code → else 400 "Unknown unit of measure"
+  V-IM-005: reorderPoint, if set, must be >= 0 → else 400 "Reorder point cannot be negative"
+Writes: INSERT INTO "Item" (id, organizationId, name, sku, itemType, unitOfMeasure, reorderPoint,
+        defaultWarehouseId, isActive, createdBy, createdAt) VALUES (gen, $org, $name, $sku, $type,
+        $uom, $reorder, $wh, true, $user, now())
+Side effects: none (Item Master creation has no cascading writes — it's a leaf/root master, not a transaction)
+Failure: SKU collision → 409 with the exact colliding SKU named, so the planner can search for the existing one instead of guessing a new SKU
+Observability: row appears in Item list immediately; audit trail shows createdBy/createdAt
+Why this step exists: this is the one gate that prevents duplicate materials from ever entering the system.
+
+STEP 2 — [Planner or Org Admin] Deactivate an Item (soft-delete, never hard-delete)
+Trigger: "Deactivate" button / `gerp item deactivate <id>`
+Validations:
+  V-IM-006: item must have no open (non-Cancelled) Work Order or BOM referencing it as active → else 409
+            "Cannot deactivate: referenced by {n} active BOM(s)/Work Order(s)" -- lists the blockers
+Writes: UPDATE "Item" SET isActive = false, deactivatedAt = now(), deactivatedBy = $user WHERE id = $id
+Side effects: item disappears from the "active items" pickers used by BOM/Work Order creation (Section 5's
+  Step 1 query already filters `is_active = true`) but remains fully visible/queryable in historical records
+Why this step exists: a raw material an organization stopped stocking still needs to exist for every
+  historical BOM/Work Order that already references it — deleting the row would corrupt that history.
+```
+
+**State machine:**
+
+| From | To | Trigger | Role | Guard | Reversible? |
+|---|---|---|---|---|---|
+| (none) | Active | Create | Planner/Admin | V-IM-001..005 pass | N/A |
+| Active | Inactive | Deactivate | Admin | No active BOM/Work Order references it (V-IM-006) | Yes — "Reactivate" action, no guard needed |
+| Inactive | Active | Reactivate | Admin | none | Yes, symmetric |
+
+**Edge cases:** SKU case-collision ("FLG-204" vs "flg-204" — must be treated as the same SKU, V-IM-002 is case-insensitive); an org with zero items yet (empty state must not block BOM/Work Order screens from loading, just show "no items yet, create one"); renaming an Item after it's referenced by existing BOMs/Work Orders (name change is fine, SKU change should warn since exports/labels may already reference the old SKU); bulk import (a CSV of 500 items — each row still runs V-IM-001..005, partial success reported per-row, not all-or-nothing); org-boundary check (org A must never see or reference org B's Item by guessing an ID).
+
+### D. Data model
+
+**`Item`**
+| field | type | required | notes |
+|---|---|---|---|
+| id | uuid | yes | PK |
+| organizationId | uuid | yes | FK → Organization, indexed |
+| name | text | yes | 2-200 chars |
+| sku | text | yes | unique per org (case-insensitive), indexed |
+| itemType | enum | yes | `RawMaterial` \| `Manufactured` |
+| unitOfMeasure | text | yes | UOM code (kg, pcs, m, L, ...) |
+| reorderPoint | decimal | no | triggers a future low-stock alert (not in this feature's scope) |
+| defaultWarehouseId | uuid | no | FK → Warehouse |
+| isActive | boolean | yes | default true |
+| createdBy / createdAt / deactivatedBy / deactivatedAt | uuid/timestamp | mixed | audit trail |
+
+Sample rows: `RM-AL6061` (Aluminum 6061 Bar, Raw Material, kg), `FLG-204` (Flange-204, Manufactured, pcs).
+
+### E. Business logic — V-IM-001..006 stated inline in Section C above (no formula catalog — Item Master has no calculations, only validations).
+
+### F. Automations — N/A. Item Master has no scheduled jobs of its own; the reorder-point threshold feeds a future Inventory-feature job, not this one.
+
+### G. API / CLI / voice
+
+| Endpoint | Method | Module gate | CLI | Voice intent |
+|---|---|---|---|---|
+| `/api/manufacturing/items` | POST | `manufacturing.itemmaster` | `gerp item create` | "create a raw material item called..." |
+| `/api/manufacturing/items/:id/deactivate` | POST | `manufacturing.itemmaster` | `gerp item deactivate <id>` | "deactivate item Flange-204" |
+| `/api/manufacturing/items/:id/reactivate` | POST | `manufacturing.itemmaster` | `gerp item reactivate <id>` | "reactivate item Flange-204" |
+| `/api/manufacturing/items` | GET | `manufacturing.itemmaster` | `gerp item list --type --active` | "list all raw materials" |
+
+### H. UI
+- **List view:** columns Name, SKU, Type (chip), UOM, Reorder Point, Status (Active/Inactive); filters by type/status; search by name/SKU.
+- **Form:** Name, Type (radio, disabled after creation — changing an Item's type after BOMs reference it is out of scope for v1), SKU (auto-suggested, editable, live uniqueness check), UOM (searchable), Reorder Point, Default Warehouse.
+- **Deactivate confirmation dialog:** if V-IM-006 blocks it, the dialog lists the exact blocking BOM/Work Order names, not just a generic "can't deactivate."
+
+### H.1 — Design gate artifacts
+
+**ER diagram:**
+```mermaid
+erDiagram
+    ORGANIZATION ||--o{ ITEM : "owns"
+    ITEM ||--o{ BOM_LINE : "referenced as raw material"
+    ITEM ||--o{ BILL_OF_MATERIAL : "has version(s), when Manufactured"
+    ITEM ||--o{ WORK_ORDER : "produced by"
+    ITEM ||--o{ STOCK_LEDGER_ENTRY : "quantity tracked in"
+    ITEM }o--o| WAREHOUSE : "default location"
+```
+
+**Flow diagram:**
+```mermaid
+flowchart TD
+    A[Planner opens New Item] --> B{SKU already exists?}
+    B -- yes --> C["409: SKU {sku} already exists"]
+    B -- no --> D{V-IM-001..005 pass?}
+    D -- no --> E[Field-level validation error, redisplay form]
+    D -- yes --> F[INSERT Item, isActive=true]
+    F --> G[Item appears in active pickers for BOM/Work Order]
+    G --> H{Deactivate requested later?}
+    H -- yes --> I{Referenced by an active BOM/Work Order?}
+    I -- yes --> J["409: blocked, lists the referencing records"]
+    I -- no --> K[isActive=false, item hidden from pickers, history intact]
+```
+
+- [x] ER diagram — done, above
+- [x] Flow diagram — done, above
+- [ ] Penpot wireframe — **not produced in this pass.** Diagrams can be authored directly; a wireframe needs either manual work in Penpot or a browser-use-driven session (2.9) to build it in the user's own Penpot account. Flagging rather than skipping silently, per the plan's own rule against declaring H.1 satisfied when it isn't (3.1.1).
+- [ ] Reviewer + sign-off date — pending your review of this section.
+
+**Implementation task breakdown (M) is not started — correctly blocked until the Penpot box above is checked, per Section 0.3.**
+
+### I. Permissions
+| Role | Create | Deactivate | Reactivate | Read |
+|---|---|---|---|---|
+| Production Planner | Yes | No | No | Yes |
+| Inventory Manager | Yes | Yes | Yes | Yes |
+| Org Admin | Yes | Yes | Yes | Yes |
+| Machine Operator | No | No | No | Yes |
+
+### J. Security checklist — same template as Work Order's (Section 3.1.J); all boxes apply identically (organizationId scoping, role checks, `requireModule` gate, server-side validation, no raw SQL, plus the voice/agent rules added in the audit pass).
+
+### K. Test plan (representative)
+| T-id | Given | When | Then |
+|---|---|---|---|
+| T-IM-001 | No existing item with SKU "FLG-204" | create with that SKU | Item created, Active |
+| T-IM-002 | Existing item with SKU "flg-204" | create new item with SKU "FLG-204" | 409, case-insensitive collision caught |
+| T-IM-003 | Item referenced by an active BOM | deactivate | 409, lists the referencing BOM |
+| T-IM-004 | Item with no active references | deactivate | isActive=false, disappears from active pickers, still readable by ID |
+| T-IM-005 | Org A user, Org B's item ID | GET by id | 404, not 403 |
+
+### L. Deployment checklist
+- [ ] Migration: create `Item` table (additive)
+- [ ] Feature flag: `manufacturing.itemMaster` — off by default
+- [ ] Staging smoke test: create → appears in a BOM's material picker → deactivate blocked while referenced → deactivate succeeds once unreferenced
+- [ ] Rollback: additive-only migration, safe to leave in place
+- [ ] Observability: log line `item.created { orgId, itemId, sku, itemType }`
+
+---
+
 ## 6. Frappe HR reference inventory (use as a gap-check, not a rebuild target)
 
 Full 143-DocType inventory lives in `~/Downloads/FRAPPE-HR-Phase-1-Complete-Feature-Inventory.md`. The 15 functional module codes for cross-reference against your existing HRMS:
