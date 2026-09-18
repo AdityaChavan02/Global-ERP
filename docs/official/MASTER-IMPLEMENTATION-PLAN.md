@@ -1,7 +1,7 @@
 # GlobalERP — Master Implementation Plan
 **Status:** Living document. This is the governing plan for the product going forward — the one referenced above every future "build feature X" session.
 **Supersedes-in-spirit, does not delete:** `PRD.md`, `SRS.md`, `FRS.md`, `ARCHITECTURE.md` etc. in this folder document the *original single-tenant build* this codebase started from (built for one architecture/construction firm client), frozen as of the private-fork split (see `IMPLEMENTATION_PROMPT.md` at repo root). They remain useful as historical reference and as a working example of the existing HRMS/PMG UI, but they describe a single-tenant product built for one company. All identifying references to that original client are being removed from the codebase and documentation as a standing rule (see Section 0.3) — this product has no client name baked into it anywhere. This document describes the **go-forward product**: a modular, multi-tenant SaaS ERP, sold module-by-module, controllable by CLI and voice, starting from the same codebase.
-**Created:** 2026-09-18 · **Last revised:** 2026-09-18 (audit pass: Action Registry / Dynamic View Composer, final Supabase-vs-Appwrite call, prebuilt-tools ledger, license policy, git/GitHub status, two-track split)
+**Created:** 2026-09-18 · **Last revised:** 2026-09-19 (two-level Module Catalog — hundreds of Module Systems, thousands of Sub-Modules; AI Agents & Teams architecture adapted from Colossal's already-validated agentic-team plan; honest H.1 diagram-gate compliance status)
 
 **Architecture review artifact (Gate 0 — read this first):** [GlobalERP Architecture Map](https://claude.ai/artifact/2AedhqZxsBQtHB59TxPHAt) — whole-system ER diagram, request-flow diagram, module map, and the design-tool decisions from Section 2.6/2.7 below, rendered visually. Walk through this before reading the rest of this document.
 
@@ -66,17 +66,41 @@ Everything in this conversation ladders up to exactly two goals, and they should
 
 **Vision:** one system where every kind of company data — people, money, sales, decisions, defects, blockages, everything currently tracked in someone's head, a spreadsheet, or not tracked at all — lives centrally, so a manager can see the real state of the business and decide faster, with better information, than competitors running on spreadsheets and phone calls.
 
-**Business model:** modular SaaS.
+**Business model:** modular SaaS, at two levels of granularity, not one — revised 2026-09-19 per explicit direction to make this "so comprehensive people don't need to go anywhere."
 
-- **Core (every client gets this, always on):** Organization/tenant management, Auth/RBAC, Employee master, basic HR (attendance, leave), basic Finance (invoicing, expenses), Notifications, the CLI, the voice-control layer, the BI/dashboard shell.
-- **Industry packs (sold separately, toggled per organization):**
-  - **Manufacturing Pack** — Work Orders, BOM, Raw Material Inventory, Machine & Tooling, Quality/NCR, CAD/CAM library. (This is ARC Enterprises' pack.)
-  - **Architecture/Construction Pack** — the existing PMG/design-department cluster, already built (the pack this codebase originated from, now a reusable template for "how a pack looks").
-  - Future packs (Trading, Retail, etc.) follow the same shape.
-- **AI & Hardware layer (cross-cutting, independent of industry — see Section 2.6):** computer vision (QC inspection, part counting), hardware/device connectivity (machines, sensors, scanners, biometric terminals), predictive maintenance. Any pack can use it; no pack requires it to function.
-- **Other cross-cutting add-ons (sold independently of industry):** advanced BI/analytics, voice-control seats, API/integration access, extra storage/retention tiers.
+### 1.1 The Module Catalog — two-level, not flat
 
-**How "modules" become real, not just a marketing phrase:** every feature build in this plan must declare which module it belongs to (Section 4.1) and must be gated by an entitlement check server-side (Section 3.2) — never a client-side "if industry === manufacturing" that a browser dev-tools edit could bypass. This is a security requirement, not a nice-to-have: an org without the Manufacturing entitlement must get a 403 from the API, not just a hidden menu item.
+**Level 1 — Module Systems.** A complete product area someone could plausibly buy as its own thing: `HRMS`, `Manufacturing ERP`, `Billing`, `Collections`, `CRM`, `Procurement`, `Fleet Management`, and so on. Realistically hundreds over time, each independently purchasable, each its own entry in Section 4's roadmap.
+
+**Level 2 — Sub-Modules.** Inside a Module System, the individual chargeable pieces: `HRMS` breaks into `hrms.attendance`, `hrms.payroll`, `hrms.recruitment`, `hrms.leave`, `hrms.performance`, etc. — a customer can license `hrms.attendance` alone without `hrms.payroll`. Realistically thousands across the whole catalog over time.
+
+**This is a real data model, not a marketing tier list:**
+
+```
+ModuleCatalog(id, key /* e.g. "hrms" or "hrms.payroll" */, parentKey /* null for a top-level
+              Module System, the parent key for a Sub-Module */, displayName, description,
+              defaultPriceModel, isActive)
+
+Organization.entitlements: string[]   // e.g. ["hrms", "hrms.attendance", "manufacturing.workorder"]
+```
+
+- Holding a parent key (`"hrms"`) does **not** automatically grant every child (`"hrms.payroll"`) unless the pricing plan explicitly bundles them — a customer can buy the Module System as an all-in bundle, or à la carte by Sub-Module. Both are just different entries landing in the same `entitlements` array; the entitlement check (2.2) doesn't care which purchase path produced the array.
+- The Action Registry's `requiresModule` (2.2.1) becomes `requiresModule: "hrms.payroll"` — a dotted key checked directly against `Organization.entitlements`, no special-casing needed for the hierarchy at the enforcement layer. The hierarchy lives in the catalog (for pricing/bundling logic), not in the runtime check.
+- Existing Section 4 roadmap items become the first entries in this catalog: `manufacturing` (Module System) with `manufacturing.workorder`, `manufacturing.bom`, `manufacturing.quality`, etc. as its Sub-Modules; `hrms` (Module System, mostly already built) with `hrms.attendance`, `hrms.leave`, etc.
+
+**Full catalog, revised:**
+
+- **Core (every client gets this, always on, not separately priced):** Organization/tenant management, Auth/RBAC, base Employee record, Notifications, the CLI, the voice-control layer, the BI/dashboard shell, the AI Agents & Teams layer (2.13).
+- **HRMS** (Module System) — Attendance, Leave, Payroll, Recruitment, Performance, Employee Lifecycle, etc. as independently chargeable Sub-Modules. Largely already built; audit against Section 6's Frappe inventory Sub-Module-by-Sub-Module.
+- **Manufacturing ERP** (Module System) — Work Orders, BOM, Raw Material Inventory, Machine & Tooling, Quality/NCR, CAD/CAM Library as Sub-Modules (Section 4.2). (ARC Enterprises' pack.)
+- **Billing** (Module System) — invoicing, recurring billing, dunning, tax calculation. Not yet speced; joins the roadmap in dependency order once Core is stable.
+- **Collections** (Module System) — AR aging, follow-up workflows, payment-plan tracking. Same status as Billing.
+- **Architecture/Construction** (Module System) — the existing PMG/design-department cluster, already built (the pack this codebase originated from — the reusable template for "how a Module System looks" end to end).
+- **Future Module Systems** (CRM, Procurement, Fleet, Trading, Retail, etc.) — follow the same shape, added as demand justifies building them; the catalog structure doesn't change per addition.
+- **AI & Hardware layer** (cross-cutting, independent of any one Module System — 2.6): computer vision, device connectivity, predictive maintenance. Any Module System can reference it; none require it.
+- **Other cross-cutting add-ons:** advanced BI/analytics, extra voice-control seats, API/integration access, extra storage/retention tiers.
+
+**How this becomes real, not a marketing phrase:** every feature build declares which `ModuleCatalog` key it belongs to (Section 4.1) and is gated by `requireModule(key)` server-side (2.2) — never a client-side check a browser dev-tools edit could bypass. An org without `hrms.payroll` gets a 403 from the API, not just a hidden menu item, even if it does hold `hrms.attendance`.
 
 ---
 
@@ -251,6 +275,59 @@ Every third-party platform/tool evaluated during this planning pass, so nobody r
 
 For any future open question big enough to deserve more than one web search: dispatch multiple specialized agents in parallel (e.g. software-architect, security-engineer, ai-engineer, database-optimizer, performance-benchmarker — real available personas) at the same question, each producing an independent opinion, then synthesize. This mirrors the exact pattern validated by Feynman and LangChain's `open_deep_research` (2.9) without needing to install either — the capability already exists in-session. Reserve this for genuinely high-stakes/high-ambiguity questions (e.g. the Dynamic View Composer's internal architecture), not routine lookups.
 
+### 2.13 AI Agents & Teams — "give them agents and teams inside it"
+
+Requested directly: agents/teams as a real product capability, not just the voice layer talking to the Action Registry. Rather than design this from zero, this is adapted from **Colossal** (`Colossal_Agentic_Team_Implementation_Plan.md`, a separate prior project of the owner's, already planned and partially built/audited) — a genuinely-thought-through, already-validated agentic-team architecture. Provenance matters here: this is the owner's own prior work being reused across their own products, not a license question (2.10 doesn't apply to reusing your own IP).
+
+**Core principle carried over unchanged, and it should govern every future agent feature here too:** don't claim an agent capability exists because something superficially similar is in the codebase — check whether it actually achieves the same goal, and if it doesn't, say so and design the real thing. Applied here: a `User` row is not an `Agent` (see below); an approval checkbox is not a review chain; a chat log is not cost governance.
+
+**Data model (Prisma/Postgres terms, `organizationId`-scoped like every other table, per 2.3):**
+
+```
+Agent(id, organizationId, name, roleTitle, personaPrompt,
+      reportsToAgentId → Agent [nullable, self-referencing — the real org chart],
+      trustScore, status[active|probation|suspended], modelProfile, createdAt)
+
+AgentSkill(id, agentId → Agent, skillKey /* aligns with the Module Catalog's key
+           namespace, 2.1 — a licensed Sub-Module can ship an installable "skill"
+           its org's agents can activate */, activatedAt, activatedBy → User)
+           UNIQUE(agentId, skillKey)
+
+AgentTask(id, organizationId, agentId → Agent, actionName /* the Action Registry entry
+          this task is executing, 2.2.1 */, status[queued|in_progress|awaiting_review|
+          approved|rejected|failed], startedAt, lastHeartbeatAt, dueAt, outputSummary,
+          riskTier[low|high], riskReasons, createdAt)
+          INDEX(organizationId, status)
+
+AgentTaskReview(id, agentTaskId → AgentTask, reviewerAgentId → Agent [nullable —
+                null means a human reviewer], verdict[approve|flag|request_changes],
+                reasoning, createdAt)
+
+AgentBudget(id, organizationId, agentId → Agent [nullable — null means an
+            org-wide default], periodType[daily|weekly|monthly], limitUsd,
+            currentSpendUsd, resetAt)
+```
+
+**Why `Agent` is its own table, not a flag on `User`:** a human and an AI agent share almost nothing once reporting lines, trust scores, and model profiles exist — cramming them into one table means every `User` query needs an `isAgent` filter and every human-only feature (password reset, login) has to remember to exclude agents. This exact mistake was caught and corrected in Colossal's own planning; inherit the correction, don't re-make the mistake.
+
+**Deterministic task routing — a rules lookup, never an LLM's judgment call.** A task's required skill tags (drawn from its Action Registry entry) are matched against an agent's *activated* skills (`AgentSkill`); an agent is eligible only if it holds every required tag. Among eligible agents, tie-break by `trustScore`, falling through if over budget (`AgentBudget`) or at capacity. Routing must be structurally incapable of sending a task to the wrong specialist — this is a plain SQL query with an `ORDER BY`, never a model call, for the same reason blueprint/checklist selection is never LLM-freeform elsewhere in this plan.
+
+**Heartbeat monitoring — the concrete fix for "how do we know an agent didn't just hang."** `lastHeartbeatAt` is written on a short interval while an agent is actively working; a scheduled sweep (same job-runner pattern as 4.1's other scheduled jobs) flags a task whose heartbeat has gone stale as hung rather than leaving it silently `in_progress` forever.
+
+**Cost governance — directly serves the standing "keep cost minimum" priority:**
+- Every AI call already flows through one place (per 2.1's stack); log `promptTokens`/`completionTokens`/`costUsd` there — a small, safe addition, not a new subsystem.
+- `AgentBudget` enforces a real spend ceiling per agent or per org, per period; a sweep suspends an agent's `status` to `suspended` on overspend rather than letting cost run unbounded.
+- **Cost tiering by role:** cheap models handle the routine leaf-level work; an expensive/more-capable model is used only on escalation (a review tier, or a flagged/rejected retry) — most calls resolve at the cheapest tier.
+- **Sampled review, not blanket review:** every high-risk `AgentTask` (destructive action, low trust score, a prior rejection on that agent, or a human-forced flag) gets full review; routine low-risk work is sampled (e.g. 1-in-4) rather than reviewed every time — this is the single largest cost lever available and is adopted as-is from Colossal's own measured approach.
+
+**Review chain — generalizes the security checklist's "confirm before destructive voice actions" rule (Section 3.1.J) into a real escalation pipeline** rather than one blocking dialog: an `AgentTask` walks its agent's `reportsToAgentId` chain upward, each tier logging a real `AgentTaskReview` verdict, before `status` can reach `approved`. **Escalation compression** keeps this affordable as the chain gets deeper: a direct-manager tier reads the actual proposed work; a higher tier reads a compressed summary of prior verdicts, not the raw work again; the top tier reads a compressed trust/rejection-pattern summary, not verdicts. Any `flag`/`request_changes` at any tier sends it back to the originating agent, visible as a real, logged rework loop.
+
+**Council pattern — the concrete mechanics behind Section 2.12's research protocol.** For a genuinely ambiguous decision (not a routine task), multiple agent personas independently produce a structured, typed verdict (not free-form prose — a fixed schema makes disagreement mechanically detectable rather than requiring a second LLM call to "summarize the disagreement"), with **isolated fan-out** (no advisor sees another's output before all land, preventing one opinion wearing five hats) and a synthesis step. This is the exact mechanism 2.12 gestures at; it's now specified concretely enough to build.
+
+**Skills marketplace tie-in:** a Sub-Module in the Module Catalog (1.1) can ship one or more installable `AgentSkill` entries — buying `manufacturing.quality` could mean an org's agents can activate a "QC triage" skill, tying the licensing model and the agent architecture into one purchase, not two separate systems that happen to coexist.
+
+**Not adopted from Colossal, and explicitly out of scope for now:** the workspace cross-project memory/learning-loop mechanism (Colossal §9/L4) — genuinely novel and valuable, but it's the least load-bearing piece and the most speculative; revisit only once the core agent/task/review/cost machinery above is real and in use.
+
 ---
 
 ## 3. The Atomic Feature Methodology (house standard, every feature from now on)
@@ -323,6 +400,10 @@ For every step: who/what triggers it → what the user/CLI/voice caller sees →
 
 **M. Implementation task breakdown**
 - Ordered task list (schema → business logic functions → jobs → API → UI → CLI → voice intent → tests), each small enough to build in one sitting, each with a "definition of done."
+
+### 3.1.1 Honest current SOP compliance status (as of 2026-09-19)
+
+Checked directly rather than assumed: **zero features have completed the H.1 gate.** Only Gate 0 exists — the whole-system [Architecture Map artifact](https://claude.ai/artifact/2AedhqZxsBQtHB59TxPHAt) (ER diagram + request-flow diagram at the system level). The Work Order feature in Section 5 has a full prose spec (steps, validations, formulas, state machine) but **no actual Mermaid ER diagram, no actual Mermaid flow diagram, and no Penpot wireframe have been produced for it** — Section 3.2 already flagged this explicitly when Section 5 was written, before H.1 existed as a rule. Do not read Section 5's existing prose as satisfying H.1; it doesn't. The next real action against this plan is producing Item Master's H.1 artifacts from scratch, and then retroactively producing Work Order's.
 
 ### 3.2 Execution discipline
 
