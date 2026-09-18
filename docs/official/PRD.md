@@ -8,7 +8,7 @@
 | **Version date** | 2026-09-10 |
 | **Status** | Draft — positioning & metrics sections need product-owner input |
 | **Owner** | Product |
-| **Applies to** | Global-ERP — COMPANY internal ERP |
+| **Applies to** | Global-ERP — the organization's internal ERP |
 
 ### Change log
 | Version | Date | Author | Change |
@@ -20,7 +20,7 @@
 
 ## 1. Problem statement
 
-COMPANY runs a project-based engineering business on a patchwork of
+The organization runs a project-based engineering business on a patchwork of
 spreadsheets, shared drives and email threads. The concrete pains:
 
 1. **No single source of project truth.** Each design discipline keeps its
@@ -213,7 +213,7 @@ timeline
 
 ## 10. Business case (outline — needs product-owner input)
 
-- **Build vs buy:** an off-the-shelf ERP would not model COMPANY's
+- **Build vs buy:** an off-the-shelf ERP would not model the organization's
   discipline-scoped drawing registers or the Mechanical band structure
   without heavy customisation, and would not give database-enforced
   project-centric RLS. The bespoke build keeps the data model exactly the

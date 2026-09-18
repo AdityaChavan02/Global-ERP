@@ -6,11 +6,12 @@ batch, then one merge to `main`. Interview Tracker gets new tables, built on
 the local scratch DB (`:55432`, `prisma db push`), handed to the user as one
 PowerShell block to apply to prod per `docs/official/RUNBOOK.md` §5.
 
-Source forms supplied by the user (in `docs/reference/hr-forms/`):
-`COMPANY Interview Application Form`, `COMPANY Interview Feedback`,
-`COMPANY_Employee_Exit_Checklist`, `COMPANY_Employee_Exit_Interview`,
-`COMPANY_Employee_Handover`, `COMPANY_Employee_No_Dues_Clearance`,
-`COMPANY_Official_Full_and_Final_Settlement_Form`, `Employee_IT_Asset_Issuance`.
+Source forms supplied by the user (in `docs/reference/hr-forms/`, later renamed to drop the
+old company prefix):
+`Interview Application Form`, `Interview Feedback`,
+`Employee_Exit_Checklist`, `Employee_Exit_Interview`,
+`Employee_Handover`, `Employee_No_Dues_Clearance`,
+`Official_Full_and_Final_Settlement_Form`, `Employee_IT_Asset_Issuance`.
 
 ## What already exists (build on, do not rebuild)
 
@@ -211,7 +212,7 @@ application form log — a tab on the Onboarding page is acceptable too.)
    interviewer email, send; log table of feedback submissions.
 4. Public pages: `/interview-application?token=` and
    `/interview-feedback?token=` — render the two forms (fields transcribed
-   from the COMPANY docs), submit to the public endpoint, show a done state.
+   from the organization's docs), submit to the public endpoint, show a done state.
    Always light (same rule as Login).
 5. All list views: surgical updates, no full-table reload on a mutation
    (the Phase E pattern, applied here from the start).

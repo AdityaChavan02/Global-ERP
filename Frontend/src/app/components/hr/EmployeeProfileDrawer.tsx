@@ -69,14 +69,7 @@ export function EmployeeProfileDrawer({
       >
         <DialogHeader className="border-b border-border px-5 py-3.5 shrink-0 space-y-0 flex-row items-center justify-between">
           <DialogTitle className="text-section">Employee Profile</DialogTitle>
-          {employee && (
-            <Link
-              to={`/hrms/employees/${encodeURIComponent(employee.EMPNO)}/edit`}
-              className="inline-flex items-center gap-1.5 rounded-field border border-border px-2.5 py-1 text-caption text-foreground hover:bg-muted"
-            >
-              <Pencil className="w-3.5 h-3.5" /> Full editor
-            </Link>
-          )}
+
         </DialogHeader>
 
         {loading ? (

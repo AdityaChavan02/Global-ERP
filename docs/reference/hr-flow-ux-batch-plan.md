@@ -62,7 +62,7 @@ dead token, get 401, and `apiClient` logs the user out.
 ### A4. "Get the old structured offer-letter generation code back."
 
 It is **not lost.** `Frontend/src/app/components/OfferLetterOutput.tsx`
-(920 lines) is the rich generator: `buildPdfBase64()` with the COMPANY logo,
+(920 lines) is the rich generator: `buildPdfBase64()` with the organization's logo,
 signature image, full-time **and** consultant modes, and the salary /
 fee-structure annexure table. `OfferLetterForm.tsx` is its input form. The
 "Create Offer Letter" button on the Offer Letters page uses this and it

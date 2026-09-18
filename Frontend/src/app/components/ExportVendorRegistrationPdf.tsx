@@ -1,6 +1,6 @@
 /**
  * VendorRegistrationPDF
- * Renders the COMPANY Vendor Registration Form (VRF/EXP/01) as a printable HTML page
+ * Renders the {{ORGANIZATION_NAME}} Vendor Registration Form (VRF/EXP/01) as a printable HTML page
  * that exactly matches the official form layout shown in the design screenshots.
  *
  * Usage:
@@ -163,10 +163,10 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
   <table style="margin-bottom:10px;">
     <tr>
       <td style="width:120px;vertical-align:top;">
-        <img src="${logoSrc}" alt="COMPANY Logo" style="width:100px;height:auto;display:block;object-fit:contain;" />
+        <img src="${logoSrc}" alt="{{ORGANIZATION_NAME}} Logo" style="width:100px;height:auto;display:block;object-fit:contain;" />
       </td>
       <td style="text-align:center;vertical-align:middle;">
-        <div style="font-size:14px;font-weight:400;color:#010073;text-transform:uppercase;letter-spacing:0.5px;">[Company Name]</div>
+        <div style="font-size:14px;font-weight:400;color:#010073;text-transform:uppercase;letter-spacing:0.5px;">{{ORGANIZATION_NAME}}</div>
         <div style="font-size:16px;font-weight:400;color:#010073;text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Vendor Registration Form</div>
         <div style="font-size:9px;color:#666;margin-top:4px;">Export Module - Vendor Onboarding Portal</div>
       </td>
@@ -413,7 +413,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
         <td style="padding:14px 16px;font-size:10.5px;color:#333;line-height:1.9;border:1px solid #c8cfe0;background:#fafbfc;">
           I / We hereby declare that the information provided in this Vendor Registration Form is <strong>true, complete and correct</strong> to the best of my/our knowledge.
           I / We understand that any false or misleading information may lead to <strong>disqualification or termination</strong> of the vendor relationship.
-          I / We agree to abide by the terms and conditions of <strong>[Company Name]</strong>
+          I / We agree to abide by the terms and conditions of <strong>{{ORGANIZATION_NAME}}</strong>
         </td>
       </tr>
     </table>
@@ -437,7 +437,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
       </td>
       <td style="width:36%;text-align:right;vertical-align:bottom;padding-bottom:8px;">
         <div style="border-top:1.5px solid #333;padding-top:10px;font-size:10px;color:#333;text-align:right;line-height:1.9;">
-          <strong style="font-size:10.5px;">For [Company Name]</strong><br/>
+          <strong style="font-size:10.5px;">For {{ORGANIZATION_NAME}}</strong><br/>
           Procurement Officer: <span style="display:inline-block;width:120px;border-bottom:1px solid #999;margin-left:6px;">&nbsp;</span><br/>
           Date: <span style="display:inline-block;width:130px;border-bottom:1px solid #999;margin-left:6px;">&nbsp;</span>
         </div>
@@ -447,7 +447,7 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
 
   <!-- FOOTER -->
   <div class="footer-bar">
-    <span>[Company Name] | Vendor Onboarding Portal - Export Module</span>
+    <span>{{ORGANIZATION_NAME}} | Vendor Onboarding Portal - Export Module</span>
     <span>Form No. VRF/EXP/01 | Rev 00 | Confidential</span>
     <span>Page 1 of 1</span>
   </div>

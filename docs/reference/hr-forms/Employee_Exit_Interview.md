@@ -1,6 +1,6 @@
 # 
 
-# [Company Name]
+# {{ORGANIZATION_NAME}}
 
 **EMPLOYEE EXIT INTERVIEW FORM**
 
@@ -37,7 +37,7 @@
 
 ### Feedback & Suggestions
 
-What did you enjoy most about working at COMPANY?
+What did you enjoy most about working at {{ORGANIZATION_NAME}}?
 
 \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
@@ -49,11 +49,11 @@ What improvements would you recommend?
 
 \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Would you consider rejoining COMPANY? Yes ☐ No ☐ Maybe ☐
+Would you consider rejoining {{ORGANIZATION_NAME}}? Yes ☐ No ☐ Maybe ☐
 
 \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Would you recommend COMPANY as a workplace? Yes ☐ No ☐
+Would you recommend {{ORGANIZATION_NAME}} as a workplace? Yes ☐ No ☐
 
 \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 

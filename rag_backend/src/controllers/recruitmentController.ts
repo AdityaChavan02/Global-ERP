@@ -31,7 +31,7 @@ async function emailForm(opts: {
 }) {
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-      <h2 style="color:#010073">[Company Name]</h2>
+      <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
       <p>Hello ${opts.candidateName || "there"},</p>
       <p>${opts.extra || `Please complete the <strong>${opts.formLabel}</strong> using the secure link below.`}</p>
       <p style="margin:24px 0">
@@ -41,7 +41,7 @@ async function emailForm(opts: {
       </p>
       <p style="font-size:12px;color:#6b7280">If the button does not work, paste this link into your browser:<br>${opts.url}</p>
     </div>`;
-  return sendEmail({ to: opts.to, subject: `COMPANY ${opts.formLabel}`, html, department: "HR" });
+  return sendEmail({ to: opts.to, subject: `{{ORGANIZATION_NAME}} ${opts.formLabel}`, html, department: "HR" });
 }
 
 // ── Roles ────────────────────────────────────────────────────────────────
@@ -76,9 +76,9 @@ async function notifyJdRequest(role: { id: string; title: string; department: st
   if (to) {
     fireAndForget(() => sendEmail({
       to,
-      subject: `COMPANY - Job description requested: ${role.title}`,
+      subject: `{{ORGANIZATION_NAME}} - Job description requested: ${role.title}`,
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-        <h2 style="color:#010073">[Company Name]</h2>
+        <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
         <p>HR has asked you for the job description for <strong>${role.title}</strong>${role.department ? ` (${role.department})` : ""}.</p>
         ${note ? `<p style="color:#374151">Note from HR: ${note}</p>` : ""}
         <p style="margin:24px 0"><a href="${origin}/hrms/recruitment-requests" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Open Recruitment requests</a></p>
@@ -404,7 +404,7 @@ export const sendApplicationForm = async (req: AuthRequest, res: Response) => {
       candidateName: candidate.name,
       formLabel: "Interview Application Form",
       url,
-      extra: `You are being considered for the role of <strong>${candidate.positionTitle}</strong> at [Company Name]. Please complete the interview application form using the secure link below.`,
+      extra: `You are being considered for the role of <strong>${candidate.positionTitle}</strong> at {{ORGANIZATION_NAME}}. Please complete the interview application form using the secure link below.`,
     });
 
     if (candidate.stage === "Applied") {

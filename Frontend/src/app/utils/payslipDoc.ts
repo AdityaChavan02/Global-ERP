@@ -37,8 +37,8 @@ export function buildPayslipHtml(p: Payslip): string {
         <div class="subtitle">${formatPayMonth(p.payMonth, p.payYear)}</div>
       </div>
       <div style="text-align:right;">
-        <div class="brand">company</div>
-        <div class="brand-sub">globalerp by company.ai</div>
+        <div class="brand">{{ORGANIZATION_NAME}}</div>
+        <div class="brand-sub">globalerp</div>
       </div>
     </div>
     <div class="grid">
@@ -71,7 +71,7 @@ export function buildPayslipHtml(p: Payslip): string {
       </div>
     </div>
     <div class="net"><span>Net Payable</span><span>${inr(p.netPayable)}</span></div>
-    <div class="footer">[Company Name] &middot; Generated ${new Date().toLocaleDateString("en-GB")}. This is a system-generated payslip.</div>
+    <div class="footer">{{ORGANIZATION_NAME}} &middot; Generated ${new Date().toLocaleDateString("en-GB")}. This is a system-generated payslip.</div>
   </body></html>`;
 }
 

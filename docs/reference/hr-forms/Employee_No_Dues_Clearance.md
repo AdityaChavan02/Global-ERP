@@ -1,6 +1,6 @@
 # 
 
-# [Company Name]
+# {{ORGANIZATION_NAME}}
 
 **EMPLOYEE NO DUES CLEARANCE FORM**
 
@@ -56,7 +56,7 @@
 ### Employee Declaration
 
 I hereby confirm that I have returned all company property, documents,
-confidential information, and other assets belonging to COMPANY Design &
+confidential information, and other assets belonging to {{ORGANIZATION_NAME}} Design &
 Build Pvt. Ltd. I further declare that there are no outstanding dues
 payable by me to the Company, except those mentioned above.\
 \

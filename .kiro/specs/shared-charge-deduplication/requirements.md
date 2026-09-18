@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The COMPANY Export Vertical sends "inquiry packages" to logistics vendors — bundles of multiple inquiry forms (e.g. FRM-007 Shipping Line + FRM-004 CFS + FRM-005 Warehouse) dispatched together in a single vendor portal link. Because each form is independently defined with its own charge schedule, certain charge heads (THC, Documentation Fee, ISPS, Demurrage, Detention, etc.) appear in more than one form. A vendor filling a multi-form package is currently asked to enter the same charge value multiple times, causing confusion, data inconsistency, and broken cost comparison on the COMPANY side.
+The the organization Export Vertical sends "inquiry packages" to logistics vendors — bundles of multiple inquiry forms (e.g. FRM-007 Shipping Line + FRM-004 CFS + FRM-005 Warehouse) dispatched together in a single vendor portal link. Because each form is independently defined with its own charge schedule, certain charge heads (THC, Documentation Fee, ISPS, Demurrage, Detention, etc.) appear in more than one form. A vendor filling a multi-form package is currently asked to enter the same charge value multiple times, causing confusion, data inconsistency, and broken cost comparison on the the organization side.
 
 This feature introduces a **shared charge deduplication layer** — a rendering and data-merging mechanism that identifies charge rows shared across two or more forms in a package, presents them once in a dedicated "Shared Charges" section at the top of the vendor portal, and automatically merges the filled values back into every relevant form's charge array before submission. The backend receives complete, self-contained per-form data and requires no changes.
 
@@ -142,7 +142,7 @@ This feature introduces a **shared charge deduplication layer** — a rendering 
 
 ### Requirement 6: Merge-back of Shared Charge Values on Submit
 
-**User Story:** As the COMPANY backend system, I want each submitted form's charge array to be complete and self-contained, so that downstream processing in ExportDashboard does not need to understand the shared charges concept.
+**User Story:** As the the organization backend system, I want each submitted form's charge array to be complete and self-contained, so that downstream processing in ExportDashboard does not need to understand the shared charges concept.
 
 #### Acceptance Criteria
 

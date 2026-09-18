@@ -227,12 +227,12 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
     tableData: {
       headers: ["Name", "Role", "Level", "Responsibilities", "Email"],
       rows: [
-        ["Sarah Johnson", "HR Manager", "Senior", "Recruitment, Policy, Compliance", "s.johnson@company.com"],
-        ["Ahmed Al-Rashid", "HR Business Partner", "Mid", "Employee Relations, Strategy", "a.rashid@company.com"],
-        ["Maria Santos", "Talent Acquisition Lead", "Mid", "Sourcing, Interviews, Offers", "m.santos@company.com"],
-        ["David Chen", "HR Coordinator", "Junior", "Onboarding, Document Control", "d.chen@company.com"],
-        ["Fatima Al-Zahra", "Payroll Specialist", "Mid", "Payroll Processing, Benefits", "f.alzahra@company.com"],
-        ["Lina Hassan", "Training & Dev. Officer", "Junior", "L&D Programs, Inductions", "l.hassan@company.com"],
+        ["Sarah Johnson", "HR Manager", "Senior", "Recruitment, Policy, Compliance", "s.johnson@example.com"],
+        ["Ahmed Al-Rashid", "HR Business Partner", "Mid", "Employee Relations, Strategy", "a.rashid@example.com"],
+        ["Maria Santos", "Talent Acquisition Lead", "Mid", "Sourcing, Interviews, Offers", "m.santos@example.com"],
+        ["David Chen", "HR Coordinator", "Junior", "Onboarding, Document Control", "d.chen@example.com"],
+        ["Fatima Al-Zahra", "Payroll Specialist", "Mid", "Payroll Processing, Benefits", "f.alzahra@example.com"],
+        ["Lina Hassan", "Training & Dev. Officer", "Junior", "L&D Programs, Inductions", "l.hassan@example.com"],
       ],
     },
   },
@@ -289,14 +289,14 @@ const predefinedResponses: Record<string, { intro: string; tableData: TableData 
     },
   },
   "Show AI team members and specializations": {
-    intro: "Here is the current Artificial Intelligence vertical team at Company:",
+    intro: "Here is the current Artificial Intelligence vertical team at {{ORGANIZATION_NAME}}:",
     tableData: {
       headers: ["Name", "Role", "Level", "Specialization", "Email"],
       rows: [
-        ["Aditya Chavan", "AI Engineer", "Lead", "AI / ML Development", "aditya.c@company.ai"],
-        ["contributor Kumar", "AI Intern", "Intern", "AI / ML Development", "contributor@company.ai"],
-        ["Siddharth Jana", "AI Intern", "Intern", "AI / ML Development", "sidhart.j@company.ai"],
-        ["contributor Raj", "AI Intern", "Intern", "AI / ML Development", "contributor@company.ai"],
+        ["Aditya Chavan", "AI Engineer", "Lead", "AI / ML Development", "aditya.c@example.ai"],
+        ["contributor Kumar", "AI Intern", "Intern", "AI / ML Development", "contributor@example.ai"],
+        ["Siddharth Jana", "AI Intern", "Intern", "AI / ML Development", "sidhart.j@example.ai"],
+        ["contributor Raj", "AI Intern", "Intern", "AI / ML Development", "contributor@example.ai"],
       ],
     },
   },
@@ -1257,7 +1257,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
 
       // HS Code queries
       if (lowerTrimmed.includes("hs code") || lowerTrimmed.includes("harmonized") || lowerTrimmed.includes("customs code") || lowerTrimmed.includes("duty code"))
-        return { text: "Here is the HS Code reference table for construction and MEP materials commonly exported by COMPANY:", tableData: hsCodeData };
+        return { text: "Here is the HS Code reference table for construction and MEP materials commonly exported by {{ORGANIZATION_NAME}}:", tableData: hsCodeData };
 
       // Compliance checklist
       if (lowerTrimmed.includes("compliance") || lowerTrimmed.includes("checklist") || lowerTrimmed.includes("export doc") || lowerTrimmed.includes("lut") || lowerTrimmed.includes("iec") || lowerTrimmed.includes("shipping bill"))
@@ -1296,7 +1296,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
         return { text: "Here are all employees sorted by joining date (most recent first):", tableData: { headers: ["Sr.No", "Emp ID", "Employee Name", "Designation", "DOJ", "Contact No"], rows: sorted.map((e) => [e.srNo, e.empId, e.empName, e.designation, e.doj, e.contactNo]) }, employeeTable: true };
       }
       if (lowerTrimmed.includes("department") || lowerTrimmed.includes("designation"))
-        return { text: "Here is the employee data with designation information:", tableData: { headers: ["Emp ID", "Employee Name", "Designation", "DOJ", "Contact No", "Email (inferred)"], rows: employeeData.map((e) => [e.empId, e.empName, e.designation, e.doj, e.contactNo, `${e.empName.toLowerCase().replace(/\s+/g, ".")}@company.ai`]) }, employeeTable: true };
+        return { text: "Here is the employee data with designation information:", tableData: { headers: ["Emp ID", "Employee Name", "Designation", "DOJ", "Contact No", "Email (inferred)"], rows: employeeData.map((e) => [e.empId, e.empName, e.designation, e.doj, e.contactNo, `${e.empName.toLowerCase().replace(/\s+/g, ".")}@example.ai`]) }, employeeTable: true };
       if (lowerTrimmed.includes("complete") || lowerTrimmed.includes("details") || lowerTrimmed.includes("employee detail"))
         return { text: "Here are the complete employee details including bank and identification information:", tableData: { headers: ["Emp ID", "Name", "Designation", "DOJ", "Contact", "PAN", "Aadhar", "Bank", "Account No", "IFSC"], rows: employeeData.map((e) => [e.empId, e.empName, e.designation, e.doj, e.contactNo, e.pan, e.aadharNo, e.bankName, e.accountNumber, e.ifscCode]) }, employeeTable: true };
     }
@@ -2562,7 +2562,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
             <div className="h-full flex flex-col items-center justify-center px-6 py-12">
               <div className="flex flex-col items-center mb-8">
                 <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>globalerp</span>
-                <span style={{ fontFamily: "var(--font-sans)", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by company.ai</span>
+                <span style={{ fontFamily: "var(--font-sans)", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by {"{{ORGANIZATION_NAME}}"}</span>
               </div>
               <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>
                 {(() => {
@@ -2761,11 +2761,13 @@ export default function Chat({ variant = "page" }: ChatProps) {
                                               type="button"
                                               className="font-medium hover:underline cursor-pointer transition-colors text-primary text-left"
                                               style={{ textDecoration: "underline" }}
-                                              onClick={() =>
-                                                navigate(`/employee/${encodeURIComponent(safeEmpId)}`, {
+                                              onClick={() => {
+                                                const sp = new URLSearchParams(location.search);
+                                                sp.set("empProfile", safeEmpId);
+                                                navigate(`?${sp.toString()}`, {
                                                   state: { fromChat: true, chatId: currentChatId ?? chatSessionId ?? null },
-                                                })
-                                              }
+                                                });
+                                              }}
                                             >
                                               {formatCellData(formatCellData(cell))}
                                             </button>
@@ -3032,7 +3034,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
               </div>
             </div>
             </GlowField>
-            <p className="text-center text-caption text-muted-foreground/70 mt-2">Company AI can make mistakes. Please verify important information.</p>
+            <p className="text-center text-caption text-muted-foreground/70 mt-2">{"{{ORGANIZATION_NAME}}"} AI can make mistakes. Please verify important information.</p>
           </form>
         </div>
       </div>

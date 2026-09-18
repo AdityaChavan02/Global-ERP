@@ -1,4 +1,4 @@
-**[Company Name]**
+**{{ORGANIZATION_NAME}}**
 
 [registered office address]\
 **IT ASSET (LAPTOP & MOBILE) ISSUANCE FORM**

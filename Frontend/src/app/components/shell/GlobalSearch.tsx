@@ -81,7 +81,11 @@ export default function GlobalSearch() {
             {employeeResults.length > 0 && (
               <CommandGroup heading="Employees">
                 {employeeResults.map((emp) => (
-                  <CommandItem key={emp.EMPNO} value={`emp ${emp.name} ${emp.EMPNO}`} onSelect={() => go(`/employee/${encodeURIComponent(emp.EMPNO)}`)}>
+                  <CommandItem key={emp.EMPNO} value={`emp ${emp.name} ${emp.EMPNO}`} onSelect={() => {
+                    const sp = new URLSearchParams(window.location.search);
+                    sp.set("empProfile", emp.EMPNO);
+                    go(`?${sp.toString()}`);
+                  }}>
                     <UserIcon className="w-3.5 h-3.5" />
                     <span>{emp.name}</span>
                     <span className="ml-auto text-caption text-muted-foreground font-mono">{emp.EMPNO}</span>

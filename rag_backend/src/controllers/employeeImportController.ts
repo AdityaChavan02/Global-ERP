@@ -10,7 +10,7 @@ import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 
 /**
- * Bulk employee import - the mechanism for loading the real COMPANY roster
+ * Bulk employee import - the mechanism for loading the real {{ORGANIZATION_NAME}} roster
  * (a DigiSME export) into the Employee master in one shot, and the basis
  * for biometric attendance: EMPNO is the key the eSSL device enrolls
  * against, so every imported EMPNO immediately resolves any punches that

@@ -3,7 +3,7 @@
 **Document Version**: 1.0  
 **Date**: June 2025  
 **Project**: Global-ERP - Personal AI Assistant (Enterprise Scale)  
-**Repository**: company/Global-ERP  
+**Repository**: {{ORGANIZATION_NAME}}/Global-ERP (historical — this fork now lives in its own private repo, see `IMPLEMENTATION_PROMPT.md`)  
 
 ---
 

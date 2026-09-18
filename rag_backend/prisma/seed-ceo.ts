@@ -15,7 +15,7 @@
 //   npx tsx prisma/seed-ceo.ts
 //
 // Idempotent: safe to re-run. Login after seeding:
-//   email    ceo@company.in
+//   email    ceo@example.com
 //   password Ceo@12345
 
 import { PrismaClient } from "@prisma/client";
@@ -23,7 +23,7 @@ import * as bcrypt from "bcrypt";
 
 const prisma = new PrismaClient();
 
-const CEO_EMAIL = "ceo@company.in";
+const CEO_EMAIL = "ceo@example.com";
 const CEO_EMPNO = "EMP_CEO_01";
 const CEO_PASSWORD = "Ceo@12345";
 

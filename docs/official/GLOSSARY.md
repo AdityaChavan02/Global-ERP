@@ -24,9 +24,9 @@ defined here. If a term is missing, add it here first.
 
 | Term | Definition |
 |---|---|
-| **COMPANY** | The company that owns and uses Global-ERP. An MEP (Mechanical / Electrical / Plumbing) engineering consultancy that also runs project management, procurement and export-logistics functions. |
+| **Organization** | The company that owns and uses Global-ERP. Historically a single MEP (Mechanical / Electrical / Plumbing) engineering consultancy that also ran project management, procurement and export-logistics functions; under the multi-tenant direction (see `MASTER-IMPLEMENTATION-PLAN.md`) this becomes a first-class `Organization` table row rather than a hardcoded identity. |
 | **Global-ERP** / **Global-ERP** | The internal ERP web application described by this documentation set. One system covering HR, project management, design registers, procurement, export, finance, tasks and an AI assistant. |
-| **Employee** | A person on COMPANY's payroll. Identified by `EMPNO`. Has an `Employee` record (HR data). May or may not have a login. |
+| **Employee** | A person on the organization's payroll. Identified by `EMPNO`. Has an `Employee` record (HR data). May or may not have a login. |
 | **User** | A login account. Has an email, a password hash, a `Role`, and a `department_id`. Created from an `Employee` during onboarding when that person needs system access. One `Employee` maps to at most one `User` (by `employee_id`). |
 | **Department** | An organisational unit (`dept-hr`, `dept-pmg`, `dept-fin`, `dept-architecture`, `dept-structural`, `dept-mechanical`, `dept-electrical`, `dept-plumbing`, `dept-admin`, `dept-delivery`, `dept-export`, `dept-procurement`, …). A `User` belongs to one. Drives most access rules. |
 | **HOD / Head** | Head of Department. In Global-ERP's role model, any `User` whose `Role` is `TEAM_LEADER`, `SENIOR_MANAGER`, or `MANAGEMENT` and whose department is not HR. A head sees every project. |
@@ -68,7 +68,7 @@ defined here. If a term is missing, add it here first.
 | **Revision** | A `pmg_drawing_revisions` row. `family` (`TENDER` / `SCHEMATIC` / `GFC`), `code` (`T1`, `S2`, `R0`, …), `plannedDate`, `issuedDate`, `isActual`. |
 | **Deadline cache** | `PmgDeliverable.deadline`: a denormalised value (earliest planned-unissued revision, else latest issued) kept fresh by `syncDrawingDeadline()` so PMG's existing 30/90/weekly views read one column, not a join. |
 | **GFC** | "Good For Construction" — the final issued revision family. |
-| **COMPANY doc number** | The composed drawing number produced by `constants/documentNumberStandard.ts`. |
+| **Organization doc number** | The composed drawing number produced by `constants/documentNumberStandard.ts`. |
 
 ## PMG War Room
 

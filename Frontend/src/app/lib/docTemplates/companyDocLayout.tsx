@@ -17,7 +17,7 @@ const A4_PAGE_STYLE: React.CSSProperties = {
 
 /**
  * One physical A4 page of a company-format document: letterhead (logo +
- * company name + address, COMPANY blue rule) + a title + the template's body.
+ * company name + address, {{ORGANIZATION_NAME}} blue rule) + a title + the template's body.
  * A document with more content than fits one page renders multiple
  * `CompanyDocPage`s in sequence - `exportPagesToPdf` paginates each one.
  */
@@ -47,7 +47,7 @@ export function CompanyDocPage({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <img src={logo} alt="COMPANY" style={{ height: "12mm" }} />
+            <img src={logo} alt="{{ORGANIZATION_NAME}}" style={{ height: "12mm" }} />
             <div>
               <div style={{ fontWeight: 700, fontSize: "13pt", color: "#010073" }}>
                 {COMPANY_INFO.name}

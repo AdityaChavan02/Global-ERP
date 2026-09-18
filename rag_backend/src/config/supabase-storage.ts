@@ -7,7 +7,7 @@
  *
  * Buckets:
  *   - documents-received-via-form        (department form docs)
- *   - images-for-embedded-files-company1   (RAG extracted images)
+ *   - images-for-embedded-files   (RAG extracted images)
  */
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 import dotenv from 'dotenv';

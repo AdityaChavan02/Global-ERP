@@ -1025,11 +1025,11 @@ export default function VendorRegistrationForm({
             onClick={async () => {
               try {
                 const html = buildNdaHtml();
-                const pdfFile = await generatePdfFromHtml(html, "COMPANY_NDA.pdf");
+                const pdfFile = await generatePdfFromHtml(html, "NDA.pdf");
                 const url = URL.createObjectURL(pdfFile);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = "COMPANY_NDA.pdf";
+                a.download = "NDA.pdf";
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
@@ -1139,7 +1139,7 @@ export default function VendorRegistrationForm({
               <Building2 className="w-4 h-4 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-caption text-primary-foreground/60 font-semibold tracking-widest uppercase">[Company Name]</p>
+              <p className="text-caption text-primary-foreground/60 font-semibold tracking-widest uppercase">{"{{ORGANIZATION_NAME}}"}</p>
               <p className="text-xs font-semibold text-primary-foreground">Vendor Onboarding</p>
             </div>
           </div>

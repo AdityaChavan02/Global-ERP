@@ -283,8 +283,8 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
 
     // Optionally provision a login. Users were previously only created by
     // seed scripts; when HR picks a System Role at approval time we create
-    // the User here. The login is the generated COMPANY company email
-    // (<first>.<surname-initial>@company.in, flipped on collision); HR can
+    // the User here. The login is the generated {{ORGANIZATION_NAME}} company email
+    // (<first>.<surname-initial>@example.com, flipped on collision); HR can
     // override with an explicit loginEmail. The temporary password is
     // returned once so HR can hand it over; the joining-day credential
     // email is a separate scheduled step.

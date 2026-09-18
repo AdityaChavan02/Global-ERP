@@ -100,7 +100,7 @@ reflecting `CeoSigned` promptly.
 
 ### IT asset issuance (data model there, flow not)
 - `AssetAssignment` (schema ~394): one per employee (`employeeId @unique`),
-  `status` (Active/Inactive/Returned), `issuanceForm Json` (the whole COMPANY
+  `status` (Active/Inactive/Returned), `issuanceForm Json` (the whole the organization
   IT Asset Issuance form as JSON, "evolves without a migration"),
   `assignedAt` / `submittedAt` / `updatedAt`. Has `itAssets
   ITAssetDetail[]`.
@@ -176,7 +176,7 @@ Each phase is independently shippable. Phases 3-6 wait for `feat/ux-refresh`.
 ### Phase 4 - "Issue IT assets" + Assign Asset drawer  (wait: right-drawer primitive is shared)
 - Onboarding screen (post-account): an **"Issue IT assets"** button per
   onboarded employee.
-- New `Frontend/.../assets/AssignAssetDrawer.tsx` - the COMPANY IT Asset
+- New `Frontend/.../assets/AssignAssetDrawer.tsx` - the organization's IT Asset
   Issuance form as a right-side `DialogContent resizable` drawer
   (`resizeKey="globalerp.asset.assign.width"`, default ~60vw). Same
   drag-to-resize primitive the PMG project drawer now uses
@@ -290,7 +290,7 @@ schema base is stable.
 1. Seed CEO (`seed-ceo.ts`) + demo HR/Admin (`seed.ts`).
 2. HR (`hr@example.com`): create candidate, send offer, mark accepted,
    start onboarding, send agreement.
-3. CEO (`ceo@company.in`): open `/hrms/agreements`, sign. -> HR notification.
+3. CEO (`ceo@example.com`): open `/hrms/agreements`, sign. -> HR notification.
 4. HR: send policy pack. Candidate opens the link, types name to sign each
    policy. -> account auto-created, `onboarding_account_created` to HR.
 5. HR: open the onboarded employee, "Issue IT assets", drawer prefilled,

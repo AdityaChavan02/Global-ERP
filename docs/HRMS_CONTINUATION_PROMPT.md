@@ -4,7 +4,7 @@ Paste everything below into a new Claude Code session in `C:\Users\Aditya\Deskto
 
 ---
 
-I'm continuing development of the HRMS module inside Global-ERP (repo: company/Global-ERP). Read `HRMS_Implementation_Plan.md` in the repo root first if it exists, then read this whole prompt before making changes.
+I'm continuing development of the HRMS module inside Global-ERP (repo: {{ORGANIZATION_NAME}}/Global-ERP, historical — this fork now lives in its own private repo). Read `HRMS_Implementation_Plan.md` in the repo root first if it exists, then read this whole prompt before making changes.
 
 ## Where things stand right now
 
@@ -45,7 +45,7 @@ I'm continuing development of the HRMS module inside Global-ERP (repo: company/G
 
 4. **Commit messages must never contain em dashes.** Use periods, commas, or separate sentences instead.
 
-5. Git identity for commits: `company <ai@company.in>`.
+5. Git identity for commits: `{{ORGANIZATION_NAME}} <ai@example.com>`.
 
 ## What to do next
 

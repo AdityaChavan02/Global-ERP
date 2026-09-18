@@ -115,25 +115,8 @@ export const DEPARTMENT_ITEMS: NavItem[] = [
     ],
   },
   { id: "pmg-projects", label: "Projects", path: "/pmg-projects", icon: RiBuilding4Fill, visible: (u) => departmentLabel(u?.department_id) === "PMG" },
-  { id: "structural-dashboard", label: "Structural Dashboard", path: "/structural-dashboard", icon: RiScales3Fill, visible: (u) => departmentLabel(u?.department_id) === "Structural" },
-  { id: "architecture-dashboard", label: "Architecture Dashboard", path: "/architecture-dashboard", icon: RiCompasses2Fill, visible: (u) => departmentLabel(u?.department_id) === "Architecture" },
   { id: "mechanical-dashboard", label: "Mechanical Dashboard", path: "/mechanical-dashboard", icon: RiToolsFill, visible: (u) => departmentLabel(u?.department_id) === "Mechanical" },
-  { id: "electrical-dashboard", label: "Electrical Dashboard", path: "/electrical-dashboard", icon: RiFlashlightFill, visible: (u) => departmentLabel(u?.department_id) === "Electrical" },
-  { id: "plumbing-dashboard", label: "Plumbing Dashboard", path: "/plumbing-dashboard", icon: RiDropFill, visible: (u) => departmentLabel(u?.department_id) === "Plumbing" },
   { id: "delivery-head-dashboard", label: "Delivery Head Dashboard", path: "/delivery-head-dashboard", icon: RiTruckFill, visible: (u) => u?.department_id === "dept-delivery" },
-];
-
-// Design Department: a "Projects" entry for the 5 drawing-register
-// sub-departments. Opens the project list -> a project's Drawing Register.
-const DESIGN_DEPT_LABELS = ["Architecture", "Structural", "Mechanical", "Electrical", "Plumbing"];
-export const DESIGN_ITEMS: NavItem[] = [
-  {
-    id: "design-projects",
-    label: "Projects",
-    path: "/design/projects",
-    icon: RiPencilRulerFill,
-    visible: (u) => DESIGN_DEPT_LABELS.includes(departmentLabel(u?.department_id)),
-  },
 ];
 
 export const FINANCE_ITEMS: NavItem[] = [

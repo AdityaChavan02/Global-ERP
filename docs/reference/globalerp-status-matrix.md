@@ -47,7 +47,7 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 2.1 | Drawing Register + 5 sub-departments + Mechanical sub-disciplines | DONE + prod | "Add revision column" UX polish. |
-| 2.2 | Editable spreadsheet register, revision sub-cols, section bands, COMPANY doc-number composer, mark-complete, deadline cache | DONE + prod | - |
+| 2.2 | Editable spreadsheet register, revision sub-cols, section bands, the organization doc-number composer, mark-complete, deadline cache | DONE + prod | - |
 | 2.3 | RLS ownership (design dept owns its rows on every project) | DONE + prod | - |
 | 2.4 | DesignProjects "items pending" panel | DONE | - |
 | 2.5 | C13 DatePicker adoption in remaining `<input type=date>` | PARTIAL | Bundled with each file's Track A pass. |
@@ -97,14 +97,14 @@ Legend: **DONE** shipped to prod - **PROD?** in code, prod state unverified -
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
-| 3.20 | IT Asset Issuance form | PARTIAL | Migration `20260904120000_asset_issuance_form` applied to prod (0.1a). Backend endpoints (`/api/assets/issuance/:empNo`) + `assetIssuanceApi` exist. But the current `ITAssetsHrms` `IssueAssetsSection` is a **simple** name/model/serial/tag form - the full COMPANY laptop+mobile+T&C+acknowledgement+return capture was retired in F8 and nothing writes `issuanceForm` today. Rebuild that capture (or a dedicated issuance flow) to feed `buildAssetIssuanceDoc` for 3.22. |
+| 3.20 | IT Asset Issuance form | PARTIAL | Migration `20260904120000_asset_issuance_form` applied to prod (0.1a). Backend endpoints (`/api/assets/issuance/:empNo`) + `assetIssuanceApi` exist. But the current `ITAssetsHrms` `IssueAssetsSection` is a **simple** name/model/serial/tag form - the full the organization laptop+mobile+T&C+acknowledgement+return capture was retired in F8 and nothing writes `issuanceForm` today. Rebuild that capture (or a dedicated issuance flow) to feed `buildAssetIssuanceDoc` for 3.22. |
 
 ### 3e. Cross-cutting HR
 
 | # | Feature | Status | Left to do |
 |---|---------|--------|------------|
 | 3.21 | Form prefill from the Employee record | DONE (PR #109) | `hooks/useEmployeePrefill.ts` - `toEmployeePrefill()` pure mapper + `useEmployeePrefill()` imperative lookup. `ITAssetsHrms` `IssueAssetsSection` and `ExitProcessPage` both use it. `approveOnboarding` upserts an empty `AssetAssignment` shell for the new EMPNO. Office location stays manual (no Employee column). |
-| 3.22 | PDF / print for the HR forms | PARTIAL | Done: exit slices (F12), onboarding ESI/EPF/Nomination (F9), offer letter + agreement, payslip, reimbursement expense sheet, interview application/feedback (HR side + PR #107 candidate side). Left: IT Asset Issuance (needs the full COMPANY `issuanceForm` capture first - see 3.20; `buildAssetIssuanceDoc` already written, unused). |
+| 3.22 | PDF / print for the HR forms | PARTIAL | Done: exit slices (F12), onboarding ESI/EPF/Nomination (F9), offer letter + agreement, payslip, reimbursement expense sheet, interview application/feedback (HR side + PR #107 candidate side). Left: IT Asset Issuance (needs the full the organization `issuanceForm` capture first - see 3.20; `buildAssetIssuanceDoc` already written, unused). |
 | 3.25 | Biometric device management (HR screen) | DONE (PR #104) | `/hrms/attendance/biometric`, HR-only. Devices + health + re-pull roster; device-user classification; unmapped-punch queue; unenrolled staff; reconcile; map-code dialog. Frontend for the #90 endpoints. Biometric go-live (roster import + demo purge) still waits on the DigiSME export. |
 | 3.23 | Sidebar IA - forms grouped by lifecycle stage | DONE (`076e83d`, `8ff641e`) | Recruitment: + Interview Applications + Interview Feedback. Separation group with Exit Interview. IT Asset Issuance rebuilt in Employment. Legacy items dropped. |
 | 3.24 | Salary/Payroll, Reimbursements, Leave, Attendance, Document Center, Issue Management, Policy Config | DONE + prod | Operational HRMS, not part of this audit. |
@@ -278,7 +278,7 @@ theme. This is Block D2 (typography enforcement) applied HR-first.
   scripts removed.
 - **Phase 2 mostly done** (local commits `2f562a5` .. `39c26d3`, not pushed):
   Exit Interview form; Separation rename + legacy screens retired; all four
-  exit forms completed against the COMPANY docs (approvals, arithmetic,
+  exit forms completed against the organization's docs (approvals, arithmetic,
   missing columns); recruitment submissions now readable + Applications /
   Feedback nav; structured education / employment on the application form;
   Extend offer pre-fills the offer letter; real IT Asset Issuance form.

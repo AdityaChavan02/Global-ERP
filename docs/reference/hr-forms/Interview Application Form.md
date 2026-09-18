@@ -68,7 +68,7 @@ Major Projects / Achievements:
 |-------------------------------------------------------------|-----|
 | **Areas for Development:**                                  |     |
 | **Career Objective (Next 3–5 Years):**                      |     |
-| **Why do you want to join [Company Name]?** |     |
+| **Why do you want to join {{ORGANIZATION_NAME}}?** |     |
 
 | **8. INTERVIEW OUTCOME** |
 |--------------------------|
@@ -91,4 +91,4 @@ with the Company.
 |--------------------------|-----|-----------|-----|
 
 *\
-[Company Name] \| Confidential Recruitment Document*
+{{ORGANIZATION_NAME}} | Confidential Recruitment Document*| Confidential Recruitment Document*

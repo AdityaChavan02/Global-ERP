@@ -1,7 +1,6 @@
 import {
   HomeIcon,
   WorkIcon,
-  DesignIcon,
   FinanceIcon,
   HrIcon,
   PersonalIcon,
@@ -11,7 +10,6 @@ import { CurrentUser } from "../utils/auth";
 import {
   OVERVIEW_ITEMS,
   DEPARTMENT_ITEMS,
-  DESIGN_ITEMS,
   FINANCE_ITEMS,
   HR_MANAGEMENT_GROUPS,
   MY_HR_ITEMS,
@@ -39,7 +37,6 @@ export interface ShellSection {
 export const SPACE_COLORS: Record<string, string> = {
   home: "#64748b",
   department: "#3b82f6",
-  design: "#b45cff",
   finance: "#0fcfbb",
   hr: "#ffb020",
   personal: "#7c83ff",
@@ -60,7 +57,6 @@ const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) =>
 export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
   const overview = visibleItems(OVERVIEW_ITEMS, user);
   const department = visibleItems(DEPARTMENT_ITEMS, user);
-  const design = visibleItems(DESIGN_ITEMS, user);
   const finance = visibleItems(FINANCE_ITEMS, user);
   const hrGroups = HR_MANAGEMENT_GROUPS
     .map((g) => ({ label: g.label || undefined, icon: g.icon, items: visibleItems(g.items, user) }))
@@ -78,7 +74,7 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
     sections: [{ items: overview }],
   });
 
-  if (department.length > 0 || design.length > 0) {
+  if (department.length > 0) {
     spaces.push({
       id: "department",
       label: "Work",
@@ -87,21 +83,10 @@ export function shellSpaces(user: CurrentUser | null): ShellSpace[] {
       match: (p) =>
         startsWithAny(p, [
           "/admin-dashboard", "/export-dashboard", "/procurement-dashboard", "/pmg-dashboard",
-          "/pmg-projects", "/pmg/", "/structural-dashboard", "/architecture-dashboard", "/mechanical-dashboard",
-          "/electrical-dashboard", "/plumbing-dashboard", "/delivery-head-dashboard",
+          "/pmg-projects", "/pmg/", "/mechanical-dashboard",
+          "/delivery-head-dashboard",
         ]),
-      sections: [{ items: [...department, ...design] }],
-    });
-  }
-
-  if (design.length > 0) {
-    spaces.push({
-      id: "design",
-      label: "Design",
-      Icon: DesignIcon,
-      color: SPACE_COLORS.design,
-      match: (p) => p.startsWith("/design/"),
-      sections: [{ items: design }],
+      sections: [{ items: department }],
     });
   }
 

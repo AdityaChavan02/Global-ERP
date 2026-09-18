@@ -1,12 +1,12 @@
-// COMPANY company-email generation.
+// {{ORGANIZATION_NAME}} company-email generation.
 //
-// Primary format:  <firstname>.<surname-initial>@company.in
-// On collision:    <surname-initial>.<firstname>@company.in
+// Primary format:  <firstname>.<surname-initial>@example.com
+// On collision:    <surname-initial>.<firstname>@example.com
 // Still colliding:  a numeric suffix on the primary form.
 //
 // `isTaken` is an async predicate (usually a User.email lookup).
 
-const DOMAIN = "company.in";
+const DOMAIN = "example.com";
 
 function slug(s: string): string {
   return s

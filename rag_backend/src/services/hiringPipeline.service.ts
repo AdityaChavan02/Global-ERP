@@ -26,7 +26,7 @@ const origin = (req: { get(h: string): string | undefined }) =>
 function emailShell(title: string, intro: string, buttonLabel: string, url: string) {
     return `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-      <h2 style="color:#010073">[Company Name]</h2>
+      <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
       <p>${intro}</p>
       <p style="margin:24px 0">
         <a href="${url}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">${buttonLabel}</a>
@@ -68,10 +68,10 @@ export class HiringPipeline {
         const url = `${origin(req)}/offer/${acceptToken}`;
         const emailed = await sendEmail({
             to: candidate.email,
-            subject: `COMPANY - Offer of Employment`,
+            subject: `{{ORGANIZATION_NAME}} - Offer of Employment`,
             html: emailShell(
                 "Offer of Employment",
-                `Dear ${candidate.name}, we are pleased to extend an offer for the role of <strong>${offer.designation}</strong> at [Company Name]. Please review and accept the offer letter using the secure link below.`,
+                `Dear ${candidate.name}, we are pleased to extend an offer for the role of <strong>${offer.designation}</strong> at {{ORGANIZATION_NAME}}. Please review and accept the offer letter using the secure link below.`,
                 "Review and accept the offer",
                 url,
             ),
@@ -156,10 +156,10 @@ export class HiringPipeline {
         };
         const emailed = await sendEmail({
             to: sub.email,
-            subject: "COMPANY - Complete your onboarding",
+            subject: "{{ORGANIZATION_NAME}} - Complete your onboarding",
             html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-        <h2 style="color:#010073">[Company Name]</h2>
+        <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
         <p>Dear ${sub.name}, welcome aboard. Please complete your onboarding forms using the links below.</p>
         <p style="margin:20px 0"><a href="${links.portal}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Open the onboarding portal</a></p>
         <p style="font-size:13px">Individual forms: <a href="${links.esi}">ESI</a> &middot; <a href="${links.epf}">EPF</a> &middot; <a href="${links.nomination}">Nomination</a></p>
@@ -223,7 +223,7 @@ export class HiringPipeline {
         for (const ceo of ceos) {
             await sendEmail({
                 to: ceo.email,
-                subject: "COMPANY - Employment agreement awaiting your signature",
+                subject: "{{ORGANIZATION_NAME}} - Employment agreement awaiting your signature",
                 html: emailShell(
                     "Agreement awaiting signature",
                     `An employment agreement for <strong>${sub.name}</strong> (${agreement.designation || "role"}) has been approved by HR and needs your signature.`,
@@ -269,7 +269,7 @@ export class HiringPipeline {
         const url = `${origin(req)}/agreement/${candidateToken}`;
         await sendEmail({
             to: a.candidateEmail,
-            subject: "COMPANY - Your employment agreement is ready to sign",
+            subject: "{{ORGANIZATION_NAME}} - Your employment agreement is ready to sign",
             html: emailShell(
                 "Employment agreement",
                 `Dear ${a.candidateName}, your employment agreement has been signed by the CEO and is ready for your signature.`,

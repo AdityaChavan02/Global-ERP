@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useSearchParams } from "react-router";
 import TopNavbar from "./TopNavbar";
 import LeftSidebar from "./LeftSidebar";
 import CopilotPanel from "./CopilotPanel";
@@ -8,6 +8,7 @@ import IdleTimeoutProvider from "./IdleTimeoutProvider";
 import { RightPanelProvider } from "./RightPanelProvider";
 import { useRightPanelReservation } from "./rightPanel";
 import { useAccountThemeSync } from "../../../theme/useAccountThemeSync";
+import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
 
 const PANEL_KEY = "globalerp.shell.panelOpen";
 
@@ -22,6 +23,7 @@ export default function AppShell() {
 function AppShellInner() {
   const [copilotOpen, setCopilotOpen] = useState(false);
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const rightPanel = useRightPanelReservation();
   useAccountThemeSync();
 
@@ -111,6 +113,17 @@ function AppShellInner() {
 
       <NotificationToaster />
       <IdleTimeoutProvider />
+
+      {searchParams.get("empProfile") && (
+        <EmployeeProfileDrawer
+          empNo={searchParams.get("empProfile")}
+          onClose={() => {
+            const sp = new URLSearchParams(searchParams);
+            sp.delete("empProfile");
+            setSearchParams(sp, { replace: true });
+          }}
+        />
+      )}
     </div>
   );
 }

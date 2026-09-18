@@ -175,9 +175,9 @@ export const buildPayslipHtml = (data: {
 </head>
 <body>
   <div class="header">
-    <img class="logo" src="${logo}" alt="COMPANY Logo">
+    <img class="logo" src="${logo}" alt="{{ORGANIZATION_NAME}} Logo">
     <div class="company-info">
-      <div class="company-name">[Company Name] PRIVATE LIMITED</div>
+      <div class="company-name">{{ORGANIZATION_NAME}}</div>
       <div class="company-address">[registered office address]</div>
     </div>
   </div>
@@ -338,7 +338,7 @@ export const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>COMPANY Design Pvt Ltd - Employee Information Form</title>
+<title>{{ORGANIZATION_NAME}} - Employee Information Form</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, sans-serif; font-size: 12.5px; color: #000; background: #fff; }
@@ -430,10 +430,10 @@ export const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
   <div class="page" id="page1">
     <div class="header-row">
       <div class="logo-area">
-        <img src="${logo}" alt="COMPANY logo"/>
+        <img src="${logo}" alt="{{ORGANIZATION_NAME}} logo"/>
       </div>
       <div class="company-center">
-        <div class="company-name">[Company Name]</div>
+        <div class="company-name">{{ORGANIZATION_NAME}}</div>
         <div class="form-title">EMPLOYEE INFORMATION FORM</div>
       </div>
       <div class="photo-box">${photoHtml}</div>

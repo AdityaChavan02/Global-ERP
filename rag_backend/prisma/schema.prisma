@@ -203,10 +203,170 @@ enum Gender {
   OTHER
 }
 
+enum OrgPlanTier {
+  TRIAL
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+// The root of the multi-tenant model. Every tenant-scoped table below carries
+// an organizationId FK back to this. Company identity for documents/branding
+// is a row lookup against this table now, not the old hardcoded COMPANY_INFO
+// constant in companyInfo.ts.
+model Organization {
+  id               String      @id @default(uuid())
+  name             String
+  slug             String      @unique
+  gstin            String?
+  address          String?
+  logoUrl          String?     @map("logo_url")
+  planTier         OrgPlanTier @default(TRIAL) @map("plan_tier")
+  // Placeholder for future billing wiring - not used until billing exists.
+  stripeCustomerId String?     @map("stripe_customer_id")
+  // Region the org's data is pinned to (matches its Supabase project region).
+  dataResidency    String      @default("ap-south-1") @map("data_residency")
+  isActive         Boolean     @default(true) @map("is_active")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  departmentRows                     Department[]
+  userRows                           User[]
+  accountAccessEventRows             AccountAccessEvent[]
+  refreshTokenRows                   RefreshToken[]
+  personalizationRows                Personalization[]
+  chatSessionRows                    ChatSession[]
+  messageRows                        Message[]
+  employeeRows                       Employee[]
+  onboardingSubmissionRows           OnboardingSubmission[]
+  eSISubmissionRows                  ESISubmission[]
+  ePFSubmissionRows                  EPFSubmission[]
+  nominationSubmissionRows           NominationSubmission[]
+  assetAssignmentRows                AssetAssignment[]
+  iTAssetDetailRows                  ITAssetDetail[]
+  vendorAssetRecordRows              VendorAssetRecord[]
+  generalAssetDetailRows             GeneralAssetDetail[]
+  exportVendorSubmissionRows         ExportVendorSubmission[]
+  exportVendorSubmissionRevisionRows ExportVendorSubmissionRevision[]
+  exportVendorRows                   ExportVendor[]
+  vendorRegistrationRequestRows      VendorRegistrationRequest[]
+  vendorRegistrationDataRows         VendorRegistrationData[]
+  vendorDocumentTypeRows             VendorDocumentType[]
+  vendorDocumentRows                 VendorDocument[]
+  vendorEscalationContactRows        VendorEscalationContact[]
+  vendorSequenceRows                 VendorSequence[]
+  vendorRows                         Vendor[]
+  inquiryReferenceSequenceRows       InquiryReferenceSequence[]
+  exportInquiryRows                  ExportInquiry[]
+  inquiryVendorAssignmentRows        InquiryVendorAssignment[]
+  inquirySubmissionRows              InquirySubmission[]
+  approvedInquiryArchiveRows         ApprovedInquiryArchive[]
+  inquiryAuditLogRows                InquiryAuditLog[]
+  offerLetterRows                    OfferLetter[]
+  agreementRows                      Agreement[]
+  auditLogRows                       AuditLog[]
+  policyConfigRows                   PolicyConfig[]
+  holidayRows                        Holiday[]
+  notificationRows                   Notification[]
+  salaryStructureRows                SalaryStructure[]
+  approvalRequestRows                ApprovalRequest[]
+  approvalStepRows                   ApprovalStep[]
+  leaveBalanceRows                   LeaveBalance[]
+  leaveAccrualLogRows                LeaveAccrualLog[]
+  leaveApplicationRows               LeaveApplication[]
+  compOffCreditRows                  CompOffCredit[]
+  reimbursementRows                  Reimbursement[]
+  reimbursementFileRows              ReimbursementFile[]
+  attendanceRecordRows               AttendanceRecord[]
+  attendanceRegularisationRows       AttendanceRegularisation[]
+  biometricDeviceRows                BiometricDevice[]
+  biometricDeviceUserRows            BiometricDeviceUser[]
+  biometricEnrollmentRows            BiometricEnrollment[]
+  biometricPunchRows                 BiometricPunch[]
+  employeeDocumentRows               EmployeeDocument[]
+  hrDocumentRows                     HrDocument[]
+  policyDocumentRows                 PolicyDocument[]
+  policyAcknowledgmentRows           PolicyAcknowledgment[]
+  grievanceRows                      Grievance[]
+  travelClaimRows                    TravelClaim[]
+  pmgProjectRows                     PmgProject[]
+  pmgProjectAccessRows               PmgProjectAccess[]
+  pmgProjectDepartmentScopeRows      PmgProjectDepartmentScope[]
+  pmgProjectAssignmentRows           PmgProjectAssignment[]
+  pmgScrumTaskRows                   PmgScrumTask[]
+  pmgPremortemRows                   PmgPremortem[]
+  pmgWwwItemRows                     PmgWwwItem[]
+  taskRows                           Task[]
+  taskAssigneeRows                   TaskAssignee[]
+  taskChecklistItemRows              TaskChecklistItem[]
+  taskCommentRows                    TaskComment[]
+  taskActivityRows                   TaskActivity[]
+  taskTimeEntryRows                  TaskTimeEntry[]
+  calendarEventRows                  CalendarEvent[]
+  calendarEventAttendeeRows          CalendarEventAttendee[]
+  pmgDeliverableRows                 PmgDeliverable[]
+  pmgDrawingRevisionRows             PmgDrawingRevision[]
+  designSubDepartmentRows            DesignSubDepartment[]
+  pmgDesignInspectionRows            PmgDesignInspection[]
+  pmgDesignMaterialRows              PmgDesignMaterial[]
+  pmgDesignBimModelRows              PmgDesignBimModel[]
+  pmgDesignSpecRows                  PmgDesignSpec[]
+  pmgBillingCollectionEntryRows      PmgBillingCollectionEntry[]
+  pmgBillingCollectionMonthRows      PmgBillingCollectionMonth[]
+  vendorAuditLogRows                 VendorAuditLog[]
+  pmgHodWeeklyUpdateRows             PmgHodWeeklyUpdate[]
+  pmgDeliveryHeadRemarkRows          PmgDeliveryHeadRemark[]
+  projectFinanceRecordRows           ProjectFinanceRecord[]
+  payslipRows                        Payslip[]
+  dataFlagRows                       DataFlag[]
+  exitClearanceRows                  ExitClearance[]
+  exitFeedbackRows                   ExitFeedback[]
+  recruitmentRoleRows                RecruitmentRole[]
+  recruitmentCandidateRows           RecruitmentCandidate[]
+  interviewRoundRows                 InterviewRound[]
+  recruitmentFormSubmissionRows      RecruitmentFormSubmission[]
+  channelRows                        Channel[]
+  channelMemberRows                  ChannelMember[]
+  channelMessageRows                 ChannelMessage[]
+  messageAttachmentRows              MessageAttachment[]
+  exitCaseRows                       ExitCase[]
+  reminderRows                       Reminder[]
+
+  @@map("organizations")
+}
+
+enum PlatformRole {
+  PLATFORM_OWNER
+  PLATFORM_SUPPORT
+}
+
+// Platform-team identity - separate from the in-org User/Role system above.
+// Not scoped to any organizationId: a platform user manages *all* customer
+// organizations (billing, support access), which is a different dimension
+// from the per-org RBAC (HR/ADMIN/etc.) and must never be derived from it.
+model PlatformUser {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  name         String?
+  role         PlatformRole @default(PLATFORM_SUPPORT)
+  isActive     Boolean      @default(true) @map("is_active")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@map("platform_users")
+}
+
+// id/name/code are deliberately NOT globally unique: every org seeds its own
+// "dept-hr"/"dept-pmg" style slugs independently at onboarding, so a global
+// unique constraint here would block onboarding a second tenant outright.
+// Scoped to (organizationId, id) instead - the same fix applies wherever a
+// human/seed-assigned slug (vs. a uuid) is the natural key; see the similar
+// note on DesignSubDepartment.id below.
 model Department {
-  id         String   @id
-  name       String   @unique
-  code       String?  @unique
+  id         String
+  name       String
+  code       String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -214,29 +374,48 @@ model Department {
   chat_sessions        ChatSession[]
   vendors              Vendor[]
   designSubDepartments DesignSubDepartment[]
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, id])
+  @@unique([organizationId, name])
+  @@unique([organizationId, code])
 }
 
 model User {
-  id              Int              @id @default(autoincrement())
-  employee_id     String           @unique @map("employee_id")
-  department_id   String?
-  department      Department?      @relation(fields: [department_id], references: [id], onDelete: SetNull)
-  username        String
-  email           String           @unique
-  password_hash   String
-  role            Role             @default(JUNIOR)
+  id                 Int                  @id @default(autoincrement())
+  // Not globally unique - see Department's note above; two independent
+  // tenants' HR systems will very plausibly both mint "ORG-001"-shaped
+  // employee_id/email values from their own numbering schemes.
+  employee_id        String               @map("employee_id")
+  department_id      String?
+  // Restrict, not SetNull: a composite (organizationId, department_id) FK
+  // can't null out only one column while organizationId stays required.
+  department         Department?          @relation(fields: [organizationId, department_id], references: [organizationId, id], onDelete: Restrict)
+  username           String
+  email              String
+  password_hash      String
+  role               Role                 @default(JUNIOR)
   // A MANAGEMENT user flagged as the CEO: signs employment agreements,
   // gets the CEO dashboard, company-wide visibility. See rls.is_ceo().
-  is_ceo          Boolean          @default(false)
+  is_ceo             Boolean              @default(false)
   // Set whenever a temp password is issued (new login, or a forced reset);
   // the next login must set a real password before anything else works.
-  mustChangePassword Boolean       @default(false) @map("must_change_password")
-  created_at      DateTime         @default(now())
-  updated_at      DateTime         @updatedAt
-  personalization Personalization?
-  refreshTokens   RefreshToken[]
-  chat_sessions   ChatSession[]
-  accessEvents    AccountAccessEvent[]
+  mustChangePassword Boolean              @default(false) @map("must_change_password")
+  created_at         DateTime             @default(now())
+  updated_at         DateTime             @updatedAt
+  personalization    Personalization?
+  refreshTokens      RefreshToken[]
+  chat_sessions      ChatSession[]
+  accessEvents       AccountAccessEvent[]
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, employee_id])
+  @@unique([organizationId, email])
+  @@index([organizationId])
 }
 
 // One row per credential event on a login: HR sending a new employee their
@@ -247,7 +426,7 @@ model AccountAccessEvent {
   id               String    @id @default(uuid())
   userId           Int       @map("user_id")
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type             String    // LOGIN_DETAILS_SENT | FORGOT_PASSWORD_REQUESTED | FORGOT_PASSWORD_COMPLETED | ADMIN_FORCE_RESET
+  type             String // LOGIN_DETAILS_SENT | FORGOT_PASSWORD_REQUESTED | FORGOT_PASSWORD_COMPLETED | ADMIN_FORCE_RESET
   sentToEmail      String    @map("sent_to_email")
   // Self-service forgot-password only: the 6-digit code, hashed, never the
   // code itself. Null for the two "someone sent a new password" event types.
@@ -259,8 +438,12 @@ model AccountAccessEvent {
   createdAt        DateTime  @default(now()) @map("created_at")
   completedAt      DateTime? @map("completed_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([type])
+  @@index([organizationId])
   @@map("account_access_events")
 }
 
@@ -271,6 +454,11 @@ model RefreshToken {
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   expires_at DateTime
   created_at DateTime @default(now())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model Personalization {
@@ -292,6 +480,11 @@ model Personalization {
   // Selected full-product UI theme id (Frontend theme/themes.ts). "globalerp" =
   // the built-in default. Kept here so a theme choice follows the account.
   ui_theme            String  @default("globalerp")
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model ChatSession {
@@ -306,11 +499,15 @@ model ChatSession {
   updated_at    DateTime      @updatedAt
 
   user       User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  department Department? @relation(fields: [department_id], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [organizationId, department_id], references: [organizationId, id], onDelete: Restrict)
   messages   Message[]
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([user_id, created_at])
   @@index([department_id])
+  @@index([organizationId])
 }
 
 model Message {
@@ -322,9 +519,22 @@ model Message {
 
   session ChatSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([session_id, created_at])
+  @@index([organizationId])
 }
 
+// TODO(multi-tenant): EMPNO stays a GLOBAL unique key for now, unlike
+// Department.id/ExportVendor.vendorId/Vendor.vendorId above - 19 other models
+// hold a Prisma @relation(references: [EMPNO]) to this field, so composite-
+// keying it (organizationId, EMPNO) means rewiring every one of those relations
+// to a two-column FK in the same pass. Deferred as a follow-up: until then,
+// the EMPNO-generation code (onboarding/offer-letter flow) MUST derive new
+// EMPNOs from the target Organization's own slug/sequence, not a shared
+// "ORG-NNN" counter, or two tenants' HR systems can collide on this PK.
+// Same reasoning applies to PmgProject.projectId further down (17 relations).
 model Employee {
   EMPNO                  String         @id
   candidateId            String?        @unique
@@ -416,32 +626,36 @@ model Employee {
   deletedBy  String?
   deletedAt  DateTime?
 
-  created_at            DateTime               @default(now())
-  updated_at            DateTime               @updatedAt
+  created_at                DateTime                   @default(now())
+  updated_at                DateTime                   @updatedAt
   // Relation to asset assignments
-  assetAssignments      AssetAssignment[]
-  notifications         Notification[]
-  salaryStructures      SalaryStructure[]
-  approvalRequests      ApprovalRequest[]
-  leaveBalances         LeaveBalance[]
-  leaveAccrualLogs      LeaveAccrualLog[]
-  leaveApplications     LeaveApplication[]
-  compOffCredits        CompOffCredit[]
-  reimbursementsFiled   Reimbursement[]        @relation("ReimbursementSubmitter")
-  reimbursementsToApprove Reimbursement[]      @relation("ReimbursementApprover")
-  attendanceRecords     AttendanceRecord[]
+  assetAssignments          AssetAssignment[]
+  notifications             Notification[]
+  salaryStructures          SalaryStructure[]
+  approvalRequests          ApprovalRequest[]
+  leaveBalances             LeaveBalance[]
+  leaveAccrualLogs          LeaveAccrualLog[]
+  leaveApplications         LeaveApplication[]
+  compOffCredits            CompOffCredit[]
+  reimbursementsFiled       Reimbursement[]            @relation("ReimbursementSubmitter")
+  reimbursementsToApprove   Reimbursement[]            @relation("ReimbursementApprover")
+  attendanceRecords         AttendanceRecord[]
   attendanceRegularisations AttendanceRegularisation[]
-  employeeDocuments     EmployeeDocument[]
-  grievances            Grievance[]            @relation("GrievanceRaisedBy")
-  grievancesAssigned    Grievance[]            @relation("GrievanceAssignee")
-  pmgProjectAssignments PmgProjectAssignment[]
-  policyAcknowledgments PolicyAcknowledgment[]
-  biometricEnrollments  BiometricEnrollment[]
-  biometricPunches      BiometricPunch[]
+  employeeDocuments         EmployeeDocument[]
+  grievances                Grievance[]                @relation("GrievanceRaisedBy")
+  grievancesAssigned        Grievance[]                @relation("GrievanceAssignee")
+  pmgProjectAssignments     PmgProjectAssignment[]
+  policyAcknowledgments     PolicyAcknowledgment[]
+  biometricEnrollments      BiometricEnrollment[]
+  biometricPunches          BiometricPunch[]
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([reportingManagerId])
   @@index([status])
   @@index([department])
+  @@index([organizationId])
 }
 
 model OnboardingSubmission {
@@ -453,6 +667,11 @@ model OnboardingSubmission {
   status      String   @default("Pending") // Pending, Approved, Rejected
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model ESISubmission {
@@ -466,6 +685,11 @@ model ESISubmission {
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model EPFSubmission {
@@ -479,6 +703,11 @@ model EPFSubmission {
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model NominationSubmission {
@@ -492,6 +721,11 @@ model NominationSubmission {
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model AssetAssignment {
@@ -501,7 +735,7 @@ model AssetAssignment {
   employeeName  String
   employeeEmail String?
   status        String   @default("Active") // Active, Inactive, Returned
-  // The COMPANY IT Asset (Laptop & Mobile) Issuance form: employee block,
+  // The IT Asset (Laptop & Mobile) Issuance form: employee block,
   // laptop + mobile spec, T&C acknowledgement, HR return block. One per
   // employee, kept as JSON so the form can evolve without a migration.
   issuanceForm  Json?    @map("issuance_form")
@@ -511,12 +745,17 @@ model AssetAssignment {
   createdAt     DateTime @default(now())
 
   itAssets ITAssetDetail[]
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model ITAssetDetail {
-  id                String          @id @default(uuid())
+  id                String            @id @default(uuid())
   assetAssignmentId String
-  assetAssignment   AssetAssignment @relation(fields: [assetAssignmentId], references: [id], onDelete: Cascade)
+  assetAssignment   AssetAssignment   @relation(fields: [assetAssignmentId], references: [id], onDelete: Cascade)
   assetName         String
   modelName         String
   serialNumber      String?
@@ -536,6 +775,11 @@ model ITAssetDetail {
   // a signed URL, same pattern as reimbursement receipts.
   photoUrl          String?           @map("photo_url")
   serialPlateUrl    String?           @map("serial_plate_url")
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model VendorAssetRecord {
@@ -549,6 +793,11 @@ model VendorAssetRecord {
   createdAt     DateTime @default(now())
 
   generalAssets GeneralAssetDetail[]
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model GeneralAssetDetail {
@@ -565,6 +814,11 @@ model GeneralAssetDetail {
   warrantyDate        String?
   maintenanceDate     String?
   description         String?
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 // Master record for pending export vendor submissions
@@ -596,6 +850,10 @@ model ExportVendorSubmission {
   createdAt     DateTime                         @default(now())
   updatedAt     DateTime                         @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("export_vendor_submissions")
 }
 
@@ -624,18 +882,25 @@ model ExportVendorSubmissionRevision {
 
   submission ExportVendorSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([submissionId])
+  @@index([organizationId])
   @@map("export_vendor_submission_revisions")
 }
 
 // Master record for approved export vendors
 model ExportVendor {
   id               String    @id @default(uuid())
-  vendorId         String    @unique
+  // Not globally unique - scoped per org below (zero incoming relations
+  // reference these fields, so this is a free fix, unlike Employee.EMPNO /
+  // PmgProject.projectId further down).
+  vendorId         String
   vendorName       String
   companyName      String?
   contactPerson    String?
-  email            String    @unique
+  email            String
   phone            String?
   logisticsModes   String[]  @default([])
   approvedAt       DateTime?
@@ -652,6 +917,12 @@ model ExportVendor {
   deletedBy        String?
   deletedAt        DateTime?
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, vendorId])
+  @@unique([organizationId, email])
+  @@index([organizationId])
   @@map("export_vendors")
 }
 
@@ -682,6 +953,10 @@ model VendorRegistrationRequest {
   approvedAt         DateTime?                 @map("approved_at")
   auditLogs          VendorAuditLog[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("vendor_registration_requests")
 }
 
@@ -694,7 +969,11 @@ model VendorRegistrationData {
 
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([registrationRequestId])
+  @@index([organizationId])
   @@map("vendor_registration_data")
 }
 
@@ -706,6 +985,10 @@ model VendorDocumentType {
 
   documents VendorDocument[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("vendor_document_types")
 }
 
@@ -719,8 +1002,12 @@ model VendorDocument {
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
   documentType        VendorDocumentType        @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([registrationRequestId])
   @@index([documentTypeId])
+  @@index([organizationId])
   @@map("vendor_documents")
 }
 
@@ -739,20 +1026,31 @@ model VendorEscalationContact {
 
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([registrationRequestId])
+  @@index([organizationId])
   @@map("vendor_escalation_contacts")
 }
 
+// One counter row per org (was a single global singleton) - app code must
+// find-or-create by organizationId rather than assuming one row exists.
 model VendorSequence {
   id        String   @id @default(uuid())
   lastNum   Int      @default(0) @map("last_num")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
+  organizationId String       @unique @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@map("vendor_sequence")
 }
 
+// vendorId is not globally unique - zero incoming relations reference it, so
+// scoping it per-org here is a free fix (same category as ExportVendor above).
 model Vendor {
-  vendorId             String   @id @map("vendor_id")
+  vendorId             String   @map("vendor_id")
   departmentId         String?  @map("department_id")
   companyName          String   @map("company_name")
   vendorCategory       String   @map("vendor_category")
@@ -763,9 +1061,13 @@ model Vendor {
   createdFromRequestId String?  @unique @map("created_from_request_id") @db.Uuid
   createdAt            DateTime @default(now()) @map("created_at")
 
-  department         Department?                @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department         Department?                @relation(fields: [organizationId, departmentId], references: [organizationId, id], onDelete: Restrict)
   createdFromRequest VendorRegistrationRequest? @relation(fields: [createdFromRequestId], references: [id], onDelete: SetNull)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, vendorId])
   @@index([departmentId])
   @@index([createdFromRequestId])
   @@map("vendors")
@@ -796,7 +1098,10 @@ model InquiryReferenceSequence {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([year])
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, year])
   @@map("inquiry_reference_sequences")
 }
 
@@ -831,10 +1136,14 @@ model ExportInquiry {
   archives          ApprovedInquiryArchive[]
   auditLogs         InquiryAuditLog[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([referenceNumber])
   @@index([formType])
   @@index([status])
   @@index([deletedAt])
+  @@index([organizationId])
   @@map("export_inquiries")
 }
 
@@ -851,9 +1160,13 @@ model InquiryVendorAssignment {
   inquiry    ExportInquiry      @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
   submission InquirySubmission?
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([inquiryId, vendorId])
   @@index([accessToken])
   @@index([vendorEmail])
+  @@index([organizationId])
   @@map("inquiry_vendor_assignments")
 }
 
@@ -891,9 +1204,13 @@ model InquirySubmission {
   assignment InquiryVendorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   archive    ApprovedInquiryArchive?
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([inquiryId])
   @@index([vendorEmail])
   @@index([status])
+  @@index([organizationId])
   @@map("inquiry_submissions")
 }
 
@@ -916,10 +1233,14 @@ model ApprovedInquiryArchive {
   inquiry    ExportInquiry     @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
   submission InquirySubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([referenceNumber])
   @@index([formType])
   @@index([vendorEmail])
   @@index([approvedAt])
+  @@index([organizationId])
   @@map("approved_inquiry_archives")
 }
 
@@ -935,10 +1256,14 @@ model InquiryAuditLog {
 
   inquiry ExportInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([inquiryId])
   @@index([submissionId])
   @@index([action])
   @@index([createdAt])
+  @@index([organizationId])
   @@map("inquiry_audit_logs")
 }
 
@@ -990,28 +1315,33 @@ model IngestionJob {
 }
 
 model OfferLetter {
-  id                  Int       @id @default(autoincrement())
-  candidate_name      String
-  candidate_email     String
-  department          String
-  designation         String
-  annual_ctc          String
-  joining_date        String
-  offer_letter_number String?
-  generated_pdf_url   String?
-  sent_status         Boolean   @default(false)
-  sent_at             DateTime?
-  created_by          String?
+  id                       Int       @id @default(autoincrement())
+  candidate_name           String
+  candidate_email          String
+  department               String
+  designation              String
+  annual_ctc               String
+  joining_date             String
+  offer_letter_number      String?
+  generated_pdf_url        String?
+  sent_status              Boolean   @default(false)
+  sent_at                  DateTime?
+  created_by               String?
   // Candidate acceptance (typed-name e-signature). On acceptance an
   // OnboardingSubmission is created and its id stored here.
-  acceptance_token    String?   @unique
-  accepted_at         DateTime?
-  acceptance_name     String?
-  acceptance_ip       String?
-  onboarding_id       String?
+  acceptance_token         String?   @unique
+  accepted_at              DateTime?
+  acceptance_name          String?
+  acceptance_ip            String?
+  onboarding_id            String?
   recruitment_candidate_id String?
-  created_at          DateTime  @default(now())
-  updated_at          DateTime  @updatedAt
+  created_at               DateTime  @default(now())
+  updated_at               DateTime  @updatedAt
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 // The employment agreement, generated once HR approves onboarding. Signed
@@ -1042,8 +1372,12 @@ model Agreement {
   createdAt              DateTime  @default(now()) @map("created_at")
   updatedAt              DateTime  @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([status])
   @@index([onboardingId])
+  @@index([organizationId])
   @@map("agreements")
 }
 
@@ -1069,12 +1403,16 @@ model AuditLog {
   entityId      String?
   fieldName     String?
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([action])
   @@index([moduleName])
   @@index([recordId])
   @@index([createdAt])
   @@index([targetEmpno, createdAt])
+  @@index([organizationId])
   @@map("audit_logs")
 }
 
@@ -1093,6 +1431,10 @@ model PolicyConfig {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("hr_policy_config")
 }
 
@@ -1114,8 +1456,12 @@ model Holiday {
   createdAt DateTime    @default(now()) @map("created_at")
   updatedAt DateTime    @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([date, name])
   @@index([date])
+  @@index([organizationId])
   @@map("hr_holidays")
 }
 
@@ -1151,10 +1497,14 @@ model Notification {
   actionTakenAt       DateTime? @map("action_taken_at")
   deletedAt           DateTime? @map("deleted_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([recipientEmployeeId, dedupeKey])
   @@index([recipientEmployeeId, readAt])
   @@index([type])
   @@index([createdAt])
+  @@index([organizationId])
   @@map("hr_notifications")
 }
 
@@ -1193,7 +1543,11 @@ model SalaryStructure {
   createdBy      String?   @map("created_by")
   createdAt      DateTime  @default(now()) @map("created_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([employeeId, effectiveFrom])
+  @@index([organizationId])
   @@map("hr_salary_structures")
 }
 
@@ -1213,9 +1567,13 @@ model ApprovalRequest {
 
   steps ApprovalStep[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([entityType, entityId])
   @@index([applicantId])
   @@index([status])
+  @@index([organizationId])
   @@map("hr_approval_requests")
 }
 
@@ -1230,8 +1588,12 @@ model ApprovalStep {
   reason             String?
   createdAt          DateTime        @default(now()) @map("created_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([approvalRequestId])
   @@index([status])
+  @@index([organizationId])
   @@map("hr_approval_steps")
 }
 
@@ -1250,7 +1612,11 @@ model LeaveBalance {
   expiryDate     DateTime? @map("expiry_date")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([employeeId, leaveType])
+  @@index([organizationId])
   @@map("hr_leave_balances")
 }
 
@@ -1266,7 +1632,11 @@ model LeaveAccrualLog {
   balanceAfter Float     @map("balance_after")
   createdAt    DateTime  @default(now()) @map("created_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([employeeId, leaveType, createdAt])
+  @@index([organizationId])
   @@map("hr_leave_accrual_logs")
 }
 
@@ -1287,9 +1657,13 @@ model LeaveApplication {
   decidedAt         DateTime?              @map("decided_at")
   createdBy         String?                @map("created_by")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([employeeId, leaveType])
   @@index([employeeId, startDate, endDate])
   @@index([status])
+  @@index([organizationId])
   @@map("hr_leave_applications")
 }
 
@@ -1305,37 +1679,45 @@ model CompOffCredit {
   createdAt             DateTime            @default(now()) @map("created_at")
   updatedAt             DateTime            @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([employeeId, status])
+  @@index([organizationId])
   @@map("hr_comp_off_credits")
 }
 
 model Reimbursement {
-  id               String                        @id @default(uuid())
-  employeeId       String                        @map("employee_id")
-  employee         Employee                      @relation("ReimbursementSubmitter", fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  id               String                       @id @default(uuid())
+  employeeId       String                       @map("employee_id")
+  employee         Employee                     @relation("ReimbursementSubmitter", fields: [employeeId], references: [EMPNO], onDelete: Cascade)
   // The employee's own Role at submission time, snapshotted - not derived
   // live, so a later role change doesn't rewrite reporting history.
-  submittedByRole  String                        @map("submitted_by_role")
-  billTo           ReimbursementBillTo           @map("bill_to")
-  projectId        String?                       @map("project_id")
-  expenseCategory  ReimbursementExpenseCategory  @default(OTHER) @map("expense_category")
+  submittedByRole  String                       @map("submitted_by_role")
+  billTo           ReimbursementBillTo          @map("bill_to")
+  projectId        String?                      @map("project_id")
+  expenseCategory  ReimbursementExpenseCategory @default(OTHER) @map("expense_category")
   description      String
   amount           Float
-  status           ReimbursementStatus           @default(PENDING_APPROVAL)
-  approverEmpno    String                        @map("approver_empno")
-  approver         Employee                      @relation("ReimbursementApprover", fields: [approverEmpno], references: [EMPNO])
-  employeeSignedAt DateTime?                     @map("employee_signed_at")
-  approverSignedAt DateTime?                     @map("approver_signed_at")
-  rejectReason     String?                       @map("reject_reason")
-  pdfUrl           String?                       @map("pdf_url")
-  createdAt        DateTime                      @default(now()) @map("created_at")
-  decidedAt        DateTime?                     @map("decided_at")
+  status           ReimbursementStatus          @default(PENDING_APPROVAL)
+  approverEmpno    String                       @map("approver_empno")
+  approver         Employee                     @relation("ReimbursementApprover", fields: [approverEmpno], references: [EMPNO])
+  employeeSignedAt DateTime?                    @map("employee_signed_at")
+  approverSignedAt DateTime?                    @map("approver_signed_at")
+  rejectReason     String?                      @map("reject_reason")
+  pdfUrl           String?                      @map("pdf_url")
+  createdAt        DateTime                     @default(now()) @map("created_at")
+  decidedAt        DateTime?                    @map("decided_at")
 
   files ReimbursementFile[]
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
   @@index([approverEmpno])
   @@index([status])
+  @@index([organizationId])
   @@map("hr_reimbursements")
 }
 
@@ -1351,7 +1733,11 @@ model ReimbursementFile {
   kind            String        @default("RECEIPT")
   createdAt       DateTime      @default(now()) @map("created_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([reimbursementId])
+  @@index([organizationId])
   @@map("hr_reimbursement_files")
 }
 
@@ -1365,36 +1751,40 @@ model ReimbursementFile {
 // month (attendance.late_escalation.free_days_per_month / day4 / day5 /
 // day6_plus_penalty).
 model AttendanceRecord {
-  id           String            @id @default(uuid())
-  employeeId   String            @map("employee_id")
-  employee     Employee          @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
-  date         DateTime          @map("date")
-  punchIn      DateTime?         @map("punch_in")
-  punchOut     DateTime?         @map("punch_out")
-  hoursWorked  Float?            @map("hours_worked")
-  isLate       Boolean           @default(false) @map("is_late")
-  isShortHours Boolean           @default(false) @map("is_short_hours")
-  isRedDay     Boolean           @default(false) @map("is_red_day")
-  penalty      AttendancePenalty @default(NONE)
+  id             String            @id @default(uuid())
+  employeeId     String            @map("employee_id")
+  employee       Employee          @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  date           DateTime          @map("date")
+  punchIn        DateTime?         @map("punch_in")
+  punchOut       DateTime?         @map("punch_out")
+  hoursWorked    Float?            @map("hours_worked")
+  isLate         Boolean           @default(false) @map("is_late")
+  isShortHours   Boolean           @default(false) @map("is_short_hours")
+  isRedDay       Boolean           @default(false) @map("is_red_day")
+  penalty        AttendancePenalty @default(NONE)
   // Where the punch times came from: "manual" (self-service punch in/out),
   // "device" (folded from biometric punches), or "mixed" (one of each).
-  source       String            @default("manual")
+  source         String            @default("manual")
   // Last time a biometric device event updated this row (null = never).
-  deviceSyncedAt DateTime?        @map("device_synced_at")
+  deviceSyncedAt DateTime?         @map("device_synced_at")
   // Set by the device fold when the day looks off (missing punch-out, a
   // single scan, an implausible >16h span, a punch after the employee's
   // exit date). HR resolves these in the attendance review queue.
-  needsReview  Boolean           @default(false) @map("needs_review")
-  reviewReason String?           @map("review_reason")
+  needsReview    Boolean           @default(false) @map("needs_review")
+  reviewReason   String?           @map("review_reason")
   // The row was folded from historical data (device backlog or an import)
   // for a day more than two days old - late/red-day penalties are skipped
   // so an import cannot retroactively penalise anyone.
-  backfilled   Boolean           @default(false)
-  createdAt    DateTime          @default(now()) @map("created_at")
-  updatedAt    DateTime          @updatedAt @map("updated_at")
+  backfilled     Boolean           @default(false)
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([employeeId, date])
   @@index([employeeId, date])
+  @@index([organizationId])
   @@map("hr_attendance_records")
 }
 
@@ -1422,8 +1812,12 @@ model AttendanceRegularisation {
   createdAt         DateTime             @default(now()) @map("created_at")
   updatedAt         DateTime             @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([employeeId, date])
   @@index([approverEmpno, status])
+  @@index([organizationId])
   @@map("hr_attendance_regularisations")
 }
 
@@ -1432,23 +1826,27 @@ model AttendanceRegularisation {
 // protocol). Each device is registered here so an unknown serial number is
 // rejected rather than silently trusted.
 model BiometricDevice {
-  id           String    @id @default(uuid())
-  serialNumber String    @unique @map("serial_number")
-  name         String
-  location     String?
+  id               String    @id @default(uuid())
+  serialNumber     String    @unique @map("serial_number")
+  name             String
+  location         String?
   // Bumped every time the device successfully pushes; lets HR see a device
   // that has gone quiet.
-  lastSeenAt   DateTime? @map("last_seen_at")
-  isActive     Boolean   @default(true) @map("is_active")
+  lastSeenAt       DateTime? @map("last_seen_at")
+  isActive         Boolean   @default(true) @map("is_active")
   // Difference between the device clock and the server at the last push
   // (device ahead = positive). Surfaced to HR; a large skew makes every
   // late/short-hours calc wrong.
-  clockSkewSeconds Int?   @map("clock_skew_seconds")
+  clockSkewSeconds Int?      @map("clock_skew_seconds")
   clockCheckedAt   DateTime? @map("clock_checked_at")
-  createdBy    String?   @map("created_by")
-  created_at   DateTime  @default(now())
-  updated_at   DateTime  @updatedAt
+  createdBy        String?   @map("created_by")
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("hr_biometric_devices")
 }
 
@@ -1457,20 +1855,24 @@ model BiometricDevice {
 // knows; HR maps each row to an Employee via BiometricEnrollment. Purely
 // informational - it never resolves punches on its own.
 model BiometricDeviceUser {
-  id           String    @id @default(uuid())
-  deviceSerial String    @map("device_serial")
-  deviceUserId String    @map("device_user_id")
+  id           String   @id @default(uuid())
+  deviceSerial String   @map("device_serial")
+  deviceUserId String   @map("device_user_id")
   name         String?
   // Device privilege level: 0 = normal user, 14 = super admin, others are
   // enroller / manager tiers. Kept as the raw string the device sends.
   privilege    String?
-  cardNo       String?   @map("card_no")
-  rawLine      String    @map("raw_line")
-  firstSeenAt  DateTime  @default(now()) @map("first_seen_at")
-  lastSeenAt   DateTime  @default(now()) @map("last_seen_at")
+  cardNo       String?  @map("card_no")
+  rawLine      String   @map("raw_line")
+  firstSeenAt  DateTime @default(now()) @map("first_seen_at")
+  lastSeenAt   DateTime @default(now()) @map("last_seen_at")
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([deviceSerial, deviceUserId])
   @@index([deviceUserId])
+  @@index([organizationId])
   @@map("hr_biometric_device_users")
 }
 
@@ -1488,8 +1890,12 @@ model BiometricEnrollment {
   created_at   DateTime @default(now())
   updated_at   DateTime @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([deviceSerial, deviceUserId])
   @@index([employeeId])
+  @@index([organizationId])
   @@map("hr_biometric_enrollments")
 }
 
@@ -1514,9 +1920,13 @@ model BiometricPunch {
   processedAt  DateTime? @map("processed_at")
   created_at   DateTime  @default(now())
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([deviceSerial, deviceUserId, punchAt])
   @@index([employeeId, punchAt])
   @@index([processedAt])
+  @@index([organizationId])
   @@map("hr_biometric_punches")
 }
 
@@ -1528,17 +1938,17 @@ model BiometricPunch {
 // call the same uploadToStorage/deleteFromStorage functions underneath but
 // track who the document belongs to and who uploaded it.
 model EmployeeDocument {
-  id           String               @id @default(uuid())
-  employeeId   String               @map("employee_id")
-  employee     Employee             @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
-  documentType EmployeeDocumentType @default(OTHER) @map("document_type")
-  filename     String
-  storagePath  String               @map("storage_path")
-  downloadURL  String               @map("download_url")
-  size         Int
-  mimeType     String               @map("mime_type")
-  uploadedBy   String?              @map("uploaded_by")
-  createdAt    DateTime             @default(now()) @map("created_at")
+  id                 String                  @id @default(uuid())
+  employeeId         String                  @map("employee_id")
+  employee           Employee                @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  documentType       EmployeeDocumentType    @default(OTHER) @map("document_type")
+  filename           String
+  storagePath        String                  @map("storage_path")
+  downloadURL        String                  @map("download_url")
+  size               Int
+  mimeType           String                  @map("mime_type")
+  uploadedBy         String?                 @map("uploaded_by")
+  createdAt          DateTime                @default(now()) @map("created_at")
   // F6: employee's own Company/Personal tag on this copy - null until the
   // employee classifies it (their choice, not HR's, even for an HR-assigned
   // copy). NULL for a row this employee hasn't classified yet.
@@ -1551,7 +1961,11 @@ model EmployeeDocument {
   sourceHrDocumentId String?                 @map("source_hr_document_id")
   sourceHrDocument   HrDocument?             @relation(fields: [sourceHrDocumentId], references: [id], onDelete: SetNull)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([employeeId])
+  @@index([organizationId])
   @@map("hr_employee_documents")
 }
 
@@ -1577,6 +1991,10 @@ model HrDocument {
 
   copies EmployeeDocument[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("hr_documents")
 }
 
@@ -1586,13 +2004,13 @@ model HrDocument {
 // contentHash is a SHA-256 of the uploaded file bytes, computed once at
 // upload time.
 model PolicyDocument {
-  id          String   @id @default(uuid())
-  title       String
-  version     Int      @default(1)
-  filename    String
-  storagePath String   @map("storage_path")
-  downloadURL String   @map("download_url")
-  contentHash String   @map("content_hash")
+  id            String    @id @default(uuid())
+  title         String
+  version       Int       @default(1)
+  filename      String
+  storagePath   String    @map("storage_path")
+  downloadURL   String    @map("download_url")
+  contentHash   String    @map("content_hash")
   isActive      Boolean   @default(true) @map("is_active")
   effectiveDate DateTime? @map("effective_date") // when the policy takes effect (F11)
   uploadedBy    String?   @map("uploaded_by")
@@ -1600,7 +2018,11 @@ model PolicyDocument {
 
   acknowledgments PolicyAcknowledgment[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([title, isActive])
+  @@index([organizationId])
   @@map("hr_policy_documents")
 }
 
@@ -1621,8 +2043,12 @@ model PolicyAcknowledgment {
   userAgent               String?        @map("user_agent")
   signatureName           String?        @map("signature_name") // typed full name at signing (F11)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([policyDocumentId, employeeId])
   @@index([employeeId])
+  @@index([organizationId])
   @@map("hr_policy_acknowledgments")
 }
 
@@ -1632,31 +2058,35 @@ model PolicyAcknowledgment {
 // recomputed on every read, so changing the policy later doesn't silently
 // change the deadline on grievances already in flight.
 model Grievance {
-  id          String          @id @default(uuid())
-  employeeId  String          @map("employee_id")
-  employee    Employee        @relation("GrievanceRaisedBy", fields: [employeeId], references: [EMPNO], onDelete: Cascade)
-  subject     String
-  description String
+  id             String          @id @default(uuid())
+  employeeId     String          @map("employee_id")
+  employee       Employee        @relation("GrievanceRaisedBy", fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  subject        String
+  description    String
   // #10b: a coarse issue type chosen by the employee (Harassment, Payroll,
   // Facilities, ...). Free-ish text so the list can grow without a migration.
-  category    String?
+  category       String?
   // #10b: URLs of proof files the employee attached (uploaded to storage
   // client-side, so this is just the resulting links).
-  attachmentUrls String[]     @default([]) @map("attachment_urls")
-  status      GrievanceStatus @default(OPEN)
-  resolution  String?
-  slaDeadline DateTime        @map("sla_deadline")
-  createdAt   DateTime        @default(now()) @map("created_at")
-  updatedAt   DateTime        @updatedAt @map("updated_at")
-  resolvedAt  DateTime?       @map("resolved_at")
+  attachmentUrls String[]        @default([]) @map("attachment_urls")
+  status         GrievanceStatus @default(OPEN)
+  resolution     String?
+  slaDeadline    DateTime        @map("sla_deadline")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  resolvedAt     DateTime?       @map("resolved_at")
   // F7: HR assigns the issue to whoever owns fixing it - not necessarily
   // HR itself. NULL until assigned.
-  assigneeEmpno String?       @map("assignee_empno")
-  assignee      Employee?     @relation("GrievanceAssignee", fields: [assigneeEmpno], references: [EMPNO], onDelete: SetNull)
+  assigneeEmpno  String?         @map("assignee_empno")
+  assignee       Employee?       @relation("GrievanceAssignee", fields: [assigneeEmpno], references: [EMPNO], onDelete: SetNull)
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
   @@index([status])
   @@index([assigneeEmpno])
+  @@index([organizationId])
   @@map("hr_grievances")
 }
 
@@ -1678,9 +2108,17 @@ model TravelClaim {
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("travel_claims")
 }
 
+// TODO(multi-tenant): projectId stays GLOBALLY unique for now - see the
+// Employee.EMPNO note above, same reasoning, 17 relations reference it here.
+// The project-id generator (PMG "new project" flow) must be made org-aware
+// (e.g. derive from the org's own sequence) before onboarding a second tenant.
 model PmgProject {
   id               String   @id @default(uuid())
   srNo             Int      @default(1)
@@ -1721,6 +2159,10 @@ model PmgProject {
   tasks               Task[]
   calendarEvents      CalendarEvent[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("pmg_projects")
 }
 
@@ -1736,8 +2178,12 @@ model PmgProjectAccess {
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([projectId, employeeId])
   @@index([employeeId, projectId, isActive])
+  @@index([organizationId])
   @@map("pmg_project_access")
 }
 
@@ -1760,8 +2206,12 @@ model PmgProjectDepartmentScope {
   created_at     DateTime   @default(now())
   updated_at     DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([projectId, department])
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_project_department_scope")
 }
 
@@ -1780,8 +2230,12 @@ model PmgProjectAssignment {
   role       String?
   created_at DateTime   @default(now())
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([employeeId, projectId])
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_project_assignments")
 }
 
@@ -1801,7 +2255,11 @@ model PmgScrumTask {
   created_at    DateTime   @default(now())
   updated_at    DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_scrum_tasks")
 }
 
@@ -1820,7 +2278,11 @@ model PmgPremortem {
   created_at           DateTime   @default(now())
   updated_at           DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_premortems")
 }
 
@@ -1837,7 +2299,11 @@ model PmgWwwItem {
   created_at  DateTime   @default(now())
   updated_at  DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_www_items")
 }
 
@@ -1899,10 +2365,14 @@ model Task {
   activity    TaskActivity[]
   timeEntries TaskTimeEntry[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
   @@index([parentTaskId])
   @@index([status])
   @@index([createdBy])
+  @@index([organizationId])
   @@map("tasks")
 }
 
@@ -1912,8 +2382,12 @@ model TaskAssignee {
   employeeId String   @map("employee_id") // EMPNO
   assignedAt DateTime @default(now()) @map("assigned_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@id([taskId, employeeId])
   @@index([employeeId])
+  @@index([organizationId])
   @@map("task_assignees")
 }
 
@@ -1933,7 +2407,11 @@ model TaskChecklistItem {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([taskId])
+  @@index([organizationId])
   @@map("task_checklist_items")
 }
 
@@ -1946,7 +2424,11 @@ model TaskComment {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([taskId])
+  @@index([organizationId])
   @@map("task_comments")
 }
 
@@ -1960,7 +2442,11 @@ model TaskActivity {
   toValue    String?  @map("to_value")
   created_at DateTime @default(now())
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([taskId])
+  @@index([organizationId])
   @@map("task_activity")
 }
 
@@ -1977,8 +2463,12 @@ model TaskTimeEntry {
   note            String?
   created_at      DateTime  @default(now())
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([taskId])
   @@index([employeeId, endedAt])
+  @@index([organizationId])
   @@map("task_time_entries")
 }
 
@@ -2000,8 +2490,12 @@ model CalendarEvent {
   created_at  DateTime                @default(now())
   updated_at  DateTime                @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([date])
   @@index([createdBy])
+  @@index([organizationId])
   @@map("calendar_events")
 }
 
@@ -2010,8 +2504,12 @@ model CalendarEventAttendee {
   event      CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
   employeeId String        @map("employee_id")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@id([eventId, employeeId])
   @@index([employeeId])
+  @@index([organizationId])
   @@map("calendar_event_attendees")
 }
 
@@ -2046,8 +2544,12 @@ model PmgDeliverable {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
   @@index([department, subDiscipline])
+  @@index([organizationId])
   @@map("pmg_deliverables")
 }
 
@@ -2068,8 +2570,12 @@ model PmgDrawingRevision {
   created_at  DateTime       @default(now())
   updated_at  DateTime       @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([drawingId, family, code])
   @@index([drawingId])
+  @@index([organizationId])
   @@map("pmg_drawing_revisions")
 }
 
@@ -2081,17 +2587,24 @@ model PmgDrawingRevision {
 
 // Registry: the 5 register sub-departments. Mechanical's 5 sub-discipline
 // bands stay a code constant (they never change). PMG/ADMIN configurable.
+// id is a fixed, deterministic slug ("architecture" | "structural" | ...),
+// not a uuid - every org's schema will mint the identical 5 rows, so the key
+// has to be scoped to (organizationId, id), same reasoning as Department above.
 model DesignSubDepartment {
-  id             String     @id // "architecture" | "structural" | "mechanical" | "electrical" | "plumbing"
+  id             String // "architecture" | "structural" | "mechanical" | "electrical" | "plumbing"
   label          String
   departmentId   String     @map("department_id")
-  department     Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  department     Department @relation(fields: [organizationId, departmentId], references: [organizationId, id], onDelete: Restrict)
   registerLayout String     @default("GFC") @map("register_layout") // "ARCH" | "GFC"
   sortOrder      Int        @default(0) @map("sort_order")
   isActive       Boolean    @default(true) @map("is_active")
   created_at     DateTime   @default(now())
   updated_at     DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, id])
   @@map("design_sub_departments")
 }
 
@@ -2113,8 +2626,12 @@ model PmgDesignInspection {
   created_at     DateTime   @default(now())
   updated_at     DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
   @@index([department, subDiscipline])
+  @@index([organizationId])
   @@map("pmg_design_inspections")
 }
 
@@ -2139,7 +2656,11 @@ model PmgDesignMaterial {
   created_at    DateTime   @default(now())
   updated_at    DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_design_materials")
 }
 
@@ -2162,7 +2683,11 @@ model PmgDesignBimModel {
   created_at DateTime   @default(now())
   updated_at DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_design_bim_models")
 }
 
@@ -2180,7 +2705,11 @@ model PmgDesignSpec {
   created_at DateTime   @default(now())
   updated_at DateTime   @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_design_specs")
 }
 
@@ -2200,7 +2729,11 @@ model PmgBillingCollectionEntry {
   created_at       DateTime                    @default(now())
   updated_at       DateTime                    @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId])
+  @@index([organizationId])
   @@map("pmg_billing_collection_entries")
 }
 
@@ -2215,7 +2748,11 @@ model PmgBillingCollectionMonth {
   created_at DateTime                  @default(now())
   updated_at DateTime                  @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([entryId, metric, month])
+  @@index([organizationId])
   @@map("pmg_billing_collection_months")
 }
 
@@ -2230,6 +2767,10 @@ model VendorAuditLog {
 
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("vendor_audit_logs")
 }
 
@@ -2244,7 +2785,11 @@ model PmgHodWeeklyUpdate {
   updatedAt      DateTime   @updatedAt @map("updated_at")
   createdAt      DateTime   @default(now()) @map("created_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([projectId, department, weekIdentifier])
+  @@index([organizationId])
   @@map("pmg_hod_weekly_updates")
 }
 
@@ -2257,7 +2802,11 @@ model PmgDeliveryHeadRemark {
   updatedAt      DateTime   @updatedAt @map("updated_at")
   createdAt      DateTime   @default(now()) @map("created_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([projectId, weekIdentifier])
+  @@index([organizationId])
   @@map("pmg_delivery_head_remarks")
 }
 
@@ -2280,7 +2829,11 @@ model ProjectFinanceRecord {
   createdAt         DateTime   @default(now()) @map("created_at")
   updatedAt         DateTime   @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([projectId, recordType])
+  @@index([organizationId])
   @@map("project_finance_records")
 }
 
@@ -2315,9 +2868,13 @@ model Payslip {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([empNo, payMonth, payYear])
   @@index([empNo])
   @@index([payMonth, payYear])
+  @@index([organizationId])
   @@map("payslips")
 }
 
@@ -2335,6 +2892,10 @@ model DataFlag {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("data_flags")
 }
 
@@ -2360,6 +2921,11 @@ model ExitClearance {
   processedBy        String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model ExitFeedback {
@@ -2378,6 +2944,11 @@ model ExitFeedback {
   conductedBy           String?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 // ─── Recruitment / Interview Tracker ─────────────────────────────────────
@@ -2409,13 +2980,17 @@ model RecruitmentRole {
   jdRequestedFromName String?   @map("jd_requested_from_name")
   jdRequestNote       String?   @map("jd_request_note")
   jdRequestedAt       DateTime? @map("jd_requested_at")
-  jdFileUrl          String?   @map("jd_file_url")
-  jdFileName         String?   @map("jd_file_name")
-  jdSubmittedAt      DateTime? @map("jd_submitted_at")
+  jdFileUrl           String?   @map("jd_file_url")
+  jdFileName          String?   @map("jd_file_name")
+  jdSubmittedAt       DateTime? @map("jd_submitted_at")
 
   candidates RecruitmentCandidate[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([status])
+  @@index([organizationId])
   @@map("recruitment_roles")
 }
 
@@ -2429,7 +3004,7 @@ model RecruitmentCandidate {
   positionTitle         String
   department            String?
   source                String? // Referral | Job Portal | Consultant | Walk-in | Other
-  stage                 String   @default("Applied")
+  stage                 String           @default("Applied")
   // Applied | Screening | Interviewing | Offer | Onboarding | Hired | Rejected | Withdrawn
   expectedCtc           String?
   offeredCtc            String?
@@ -2437,8 +3012,8 @@ model RecruitmentCandidate {
   createdBy             String // HR EMPNO
   onboardingCandidateId String? // -> OnboardingSubmission.id once onboarding starts
   employeeId            String? // -> Employee.EMPNO once hired
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   // CV attached by the candidate on the interview application form.
   cvUrl      String?
@@ -2446,22 +3021,26 @@ model RecruitmentCandidate {
 
   // The JD requester's yes/no on the submitted application (they review,
   // HR still schedules the interviews).
-  applicationDecision     String?   // Approved | Rejected
-  applicationDecisionBy   String?   // EMPNO of the reviewer
+  applicationDecision     String? // Approved | Rejected
+  applicationDecisionBy   String? // EMPNO of the reviewer
   applicationDecisionNote String?
   applicationDecisionAt   DateTime?
 
   // Final approval after interviews.
-  finalApprovalEmpno      String?   // CEO or Hiring Manager
-  finalApprovalStatus     String?   // Pending | Approved | Rejected
-  finalApprovalAt         DateTime?
+  finalApprovalEmpno  String? // CEO or Hiring Manager
+  finalApprovalStatus String? // Pending | Approved | Rejected
+  finalApprovalAt     DateTime?
 
   rounds      InterviewRound[]
   submissions RecruitmentFormSubmission[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([stage])
   @@index([email])
   @@index([roleId])
+  @@index([organizationId])
   @@map("recruitment_candidates")
 }
 
@@ -2483,7 +3062,11 @@ model InterviewRound {
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([candidateId, roundNumber])
+  @@index([organizationId])
   @@map("interview_rounds")
 }
 
@@ -2505,8 +3088,12 @@ model RecruitmentFormSubmission {
   submittedAt    DateTime?
   expiresAt      DateTime?
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([candidateId])
   @@index([token])
+  @@index([organizationId])
   @@map("recruitment_form_submissions")
 }
 
@@ -2529,7 +3116,11 @@ model Channel {
   members  ChannelMember[]
   messages ChannelMessage[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([kind])
+  @@index([organizationId])
   @@map("channels")
 }
 
@@ -2541,8 +3132,12 @@ model ChannelMember {
   lastReadAt DateTime? @map("last_read_at")
   joinedAt   DateTime  @default(now()) @map("joined_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@id([channelId, employeeId])
   @@index([employeeId])
+  @@index([organizationId])
   @@map("channel_members")
 }
 
@@ -2559,7 +3154,11 @@ model ChannelMessage {
 
   attachments MessageAttachment[]
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([channelId, createdAt])
+  @@index([organizationId])
   @@map("channel_messages")
 }
 
@@ -2572,38 +3171,46 @@ model MessageAttachment {
   mimeType  String?        @map("mime_type")
   sizeBytes Int?           @map("size_bytes")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([messageId])
+  @@index([organizationId])
   @@map("message_attachments")
 }
 
 // ─── Exit process ───────────────────────────────────────────────────────
-// One umbrella record per separating employee. The four COMPANY exit forms
+// One umbrella record per separating employee. The four exit forms
 // (checklist, handover, no-dues clearance, full & final settlement) plus the
 // exit interview each live as a JSON slice so the sub-forms can evolve
 // without a migration each time. ExitClearance / ExitFeedback stay as-is.
 
 model ExitCase {
-  id             String   @id @default(uuid())
-  employeeId     String   @unique // EMPNO
-  employeeName   String
-  designation    String?
-  department     String?
-  dateOfJoining  String?
-  lastWorkingDay String?
-  reason         String?
-  status         String   @default("Open") // Open | InProgress | Cleared | Settled | Closed
-  checklist      Json? // the 8 oversight activities {activity, owner, done, remarks}
-  handover       Json? // project / task / document / system-access handover tables
-  noDues         Json? // departmental clearance + assets returned + finance clearance
-  settlement     Json? // F&F earnings / deductions + net + mode of payment
-  exitInterview  Json? // reason for leaving + feedback ratings + comments
+  id                      String    @id @default(uuid())
+  employeeId              String    @unique // EMPNO
+  employeeName            String
+  designation             String?
+  department              String?
+  dateOfJoining           String?
+  lastWorkingDay          String?
+  reason                  String?
+  status                  String    @default("Open") // Open | InProgress | Cleared | Settled | Closed
+  checklist               Json? // the 8 oversight activities {activity, owner, done, remarks}
+  handover                Json? // project / task / document / system-access handover tables
+  noDues                  Json? // departmental clearance + assets returned + finance clearance
+  settlement              Json? // F&F earnings / deductions + net + mode of payment
+  exitInterview           Json? // reason for leaving + feedback ratings + comments
   // Token for the public exit-interview page the departing employee fills.
   interviewToken          String?   @unique @map("interview_token")
   interviewTokenExpiresAt DateTime? @map("interview_token_expires_at")
-  createdBy      String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdBy               String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
   @@map("exit_cases")
 }
 
@@ -2629,8 +3236,12 @@ model Reminder {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([ownerEmpno, status])
   @@index([nextFireAt, status])
   @@index([entityType, entityId])
+  @@index([organizationId])
   @@map("reminders")
 }

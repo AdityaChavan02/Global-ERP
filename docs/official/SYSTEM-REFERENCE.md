@@ -22,7 +22,7 @@ dashes, one fact one place, cite the file that enforces a rule.
 
 ## 1. What Global-ERP is
 
-COMPANY is an MEP (mechanical / electrical / plumbing) engineering consultancy
+The organization is an MEP (mechanical / electrical / plumbing) engineering consultancy
 that also runs project management, procurement and export-logistics work.
 Global-ERP is its internal ERP: one web app replacing spreadsheets, email threads
 and half a dozen point tools with a single system where **every row is

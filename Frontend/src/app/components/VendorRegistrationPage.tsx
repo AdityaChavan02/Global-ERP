@@ -73,7 +73,7 @@ export default function VendorRegistrationPage() {
             </div>
             <div>
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
-                [Company Name]
+                {"{{ORGANIZATION_NAME}}"}
               </p>
               <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
@@ -108,7 +108,7 @@ export default function VendorRegistrationPage() {
             </div>
             <div>
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
-                [Company Name]
+                {"{{ORGANIZATION_NAME}}"}
               </p>
               <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>
@@ -162,7 +162,7 @@ export default function VendorRegistrationPage() {
             </div>
             <div>
               <p className="text-caption text-primary-foreground/60 font-medium tracking-widest uppercase">
-                [Company Name]
+                {"{{ORGANIZATION_NAME}}"}
               </p>
               <h1 className="text-sm font-bold text-primary-foreground tracking-wide">Vendor Onboarding Portal</h1>
             </div>

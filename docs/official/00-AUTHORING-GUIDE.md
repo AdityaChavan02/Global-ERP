@@ -5,7 +5,7 @@
 This guide defines *how* the Global-ERP official documentation set is written:
 the house format, the section-by-section method, the "account for every step and
 every possibility" discipline, the diagram standards, and the review gates. It is
-modelled on the reference SRS supplied by COMPANY (`SRS LM Phase II Ver III`, a
+modelled on the reference SRS supplied by the organization (`SRS LM Phase II Ver III`, a
 Government of India Legal-Metrology system) and adapted to a modern
 React + Node + Postgres product.
 
@@ -46,7 +46,7 @@ drop the parts that are government-form ceremony.
    so `FR-` items and test cases can cite them forever.
 3. **A domain introduction before any software talk.** The reference SRS spends
    four pages on what the Weights & Measures division *is* before mentioning a
-   screen. We do the same for COMPANY: what the company does, how a project runs,
+   screen. We do the same for the organization: what the company does, how a project runs,
    who the departments are — so the software sections have a place to stand.
 4. **Purpose / Scope / Objective / Overview** as distinct short sections. Purpose
    = why we are building it. Scope = the boundary (what is in, what is explicitly
@@ -73,7 +73,7 @@ drop the parts that are government-form ceremony.
 ### Drop / adapt
 
 - Per-page Word headers and footers → a single identity block + a footer note.
-- "Company Name / Xxxxxxxxx" placeholders → real names (COMPANY, the actual
+- "Company Name / Xxxxxxxxx" placeholders → real names (the organization, the actual
   departments).
 - Figures as embedded images we cannot diff → **Mermaid diagrams in fenced code
   blocks** (see §5). Every "Figure 1.x" becomes a named Mermaid block.
@@ -95,7 +95,7 @@ drop the parts that are government-form ceremony.
 | **Version date** | 2026-09-03 |
 | **Status** | Draft \| In review \| Approved |
 | **Owner** | Engineering |
-| **Applies to** | Global-ERP — COMPANY internal ERP |
+| **Applies to** | Global-ERP — the organization's internal ERP |
 
 ### Change log
 | Version | Date | Author | Change |
@@ -293,7 +293,7 @@ stateDiagram-v2
 
 | SRS § | What goes in it | Source material in this repo |
 |---|---|---|
-| 1. Introduction to COMPANY | What the company does (MEP consulting, design, project management, procurement, export), how a project flows from award to delivery, the departments and their roles | `docs/reference/*`, `CLAUDE.md`, domain knowledge from the team |
+| 1. Introduction to the organization | What the company does (MEP consulting, design, project management, procurement, export), how a project flows from award to delivery, the departments and their roles | `docs/reference/*`, `CLAUDE.md`, domain knowledge from the team |
 | 2. Purpose | Why Global-ERP exists — replace spreadsheets + email + siloed tools with one RBAC-scoped ERP | rollout-backlog, RBAC plan |
 | 3. Scope | In: HRMS, PMG, Design, Export, Procurement, Finance, Tasks, AI Chat/RAG. Out (for now): external client portal, mobile native apps, accounting-package integration | — |
 | 4. Objective | The concrete automations: onboarding, payroll, leave/attendance, project war-room, drawing registers, vendor onboarding + inquiry comparison, travel claims, billing/collections, task management | route list, module specs |

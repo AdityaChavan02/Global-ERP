@@ -12,10 +12,10 @@ Every RLS-scoped query runs inside a transaction that first executes
 
 | key | source | example |
 |---|---|---|
-| `empno` | `User.employee_id` | `COMPANY-001` |
+| `empno` | `User.employee_id` | `ORG-001` |
 | `role` | `User.role` | `EMPLOYEE` \| `HR` \| `ADMIN` |
 | `department_id` | `User.department_id` | `dept-pmg`, `dept-hr`, `dept-fin` |
-| `email` | `User.email` | `x@company.in` |
+| `email` | `User.email` | `x@example.com` |
 
 A helper SQL function set is emitted once and reused by every policy:
 

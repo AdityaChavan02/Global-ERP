@@ -1,11 +1,7 @@
 /* Canonical department_id -> human label mapping, shared across the app shell. */
 
 export const departmentIdMap: Record<string, string> = {
-  "dept-architecture": "Architecture",
-  "dept-structural": "Structural",
   "dept-mechanical": "Mechanical",
-  "dept-electrical": "Electrical",
-  "dept-plumbing": "Plumbing",
   "dept-hr": "HR",
   "dept-admin": "Admin",
   "dept-fin": "Finance",

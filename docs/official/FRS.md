@@ -8,7 +8,7 @@
 | **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering / QA |
-| **Applies to** | Global-ERP — COMPANY internal ERP |
+| **Applies to** | Global-ERP — the organization's internal ERP |
 | **Traces to** | `SRS.md` §9 modules · `TEST-PLAN.md` traceability matrix |
 
 ### Change log

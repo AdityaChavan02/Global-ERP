@@ -8,7 +8,7 @@
 | **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering |
-| **Applies to** | Global-ERP — COMPANY internal ERP |
+| **Applies to** | Global-ERP — the organization's internal ERP |
 
 ### Change log
 | Version | Date | Author | Change |
@@ -24,7 +24,7 @@
 
 ```mermaid
 flowchart TD
-  emp["COMPANY employee<br/>(junior / head / HR / admin / PMG / Finance / EXIM / Procurement / Design)"]
+  emp["the organization employee<br/>(junior / head / HR / admin / PMG / Finance / EXIM / Procurement / Design)"]
   vendorL["External logistics vendor<br/>(freight / packing / warehouse)"]
   vendorG["External goods/services vendor"]
   cand["Job candidate"]

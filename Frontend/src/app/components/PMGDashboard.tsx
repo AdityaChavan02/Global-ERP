@@ -1054,7 +1054,7 @@ const generatePresentation = async () => {
 
       // Shared decoration helper
       const addHeaderDecorations = (slide: any, pageNoStr: string) => {
-        // Top left COMPANY logo (image-1.png)
+        // Top left {{ORGANIZATION_NAME}} logo (image-1.png)
         slide.addImage({ path: companyLogoImage, x: 0.3, y: 0.15, w: 1.4, h: 0.55 });
 
         // Top right accent block
@@ -1466,7 +1466,7 @@ const generatePresentation = async () => {
         slide.addText(blockageObjects, { x: 5.0, y: 3.75, w: 4.5, h: 1.6 });
       });
 
-      pptx.writeFile({ fileName: `COMPANY_Weekly_Project_Progress_${new Date().toISOString().split("T")[0]}.pptx` });
+      pptx.writeFile({ fileName: `Weekly_Project_Progress_${new Date().toISOString().split("T")[0]}.pptx` });
     } catch (err) {
       console.error("Error generating presentation:", err);
       alert("Error generating PPT presentation. Check console for details.");

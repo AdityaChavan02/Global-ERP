@@ -433,7 +433,7 @@ For issues or questions:
 
 ## License
 
-Part of Global-ERP ([Company Name])
+Part of Global-ERP ({{ORGANIZATION_NAME}} Pvt. Ltd)
 
 ## References
 

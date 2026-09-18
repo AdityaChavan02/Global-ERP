@@ -422,7 +422,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
                     <div className="flex items-center gap-3">
                         <img
                             src={companyLogo}
-                            alt="COMPANY Logo"
+                            alt="{{ORGANIZATION_NAME}} Logo"
                             className="h-10 w-auto object-contain"
                         />
                         <h1 className="text-base font-bold tracking-wide text-primary-foreground">Vendor Onboarding Portal</h1>

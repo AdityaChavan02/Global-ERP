@@ -26,7 +26,7 @@ interview: 3 rounds cleared
   -> HR reviews and approves
        -> row moves to the new AGREEMENTS tab (sidebar item inside Onboarding,
           same search + table layout)
-       -> employment agreement generated in the COMPANY format (downloadable)
+       -> employment agreement generated in the organization's format (downloadable)
   -> agreement routed to the CEO for signature
        -> CEO approves: digitally signed with CEO name + signature line + timestamp
   -> agreement sent to the candidate for signature

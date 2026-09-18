@@ -65,7 +65,7 @@ function getContentType(filePath: string): string {
  * @returns              Public HTTPS URL of the uploaded image
  */
 export async function uploadImageToStorage(localFilePath: string, folder: string): Promise<string> {
-  const bucketName = process.env.R2_BUCKET_NAME || 'images-for-embedded-files-company1';
+  const bucketName = process.env.R2_BUCKET_NAME || 'images-for-embedded-files';
   const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 
   const client = getSupabaseClient();

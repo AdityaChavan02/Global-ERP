@@ -8,13 +8,13 @@
 | **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering |
-| **Applies to** | Global-ERP — COMPANY internal ERP |
+| **Applies to** | Global-ERP — the organization's internal ERP |
 | **Companion documents** | `PRD.md`, `FRS.md`, `ARCHITECTURE.md`, `SECURITY-RLS.md`, `API-REFERENCE.md`, `RUNBOOK.md`, `TEST-PLAN.md`, `GLOSSARY.md` |
 
 ### Change log
 | Version | Date | Author | Change |
 |---|---|---|---|
-| 1.0 | 2026-09-03 | — | Initial draft, structured on the COMPANY reference SRS format (see `00-AUTHORING-GUIDE.md`). |
+| 1.0 | 2026-09-03 | — | Initial draft, structured on the organization's reference SRS format (see `00-AUTHORING-GUIDE.md`). |
 | 1.1 | 2026-09-10 | Engineering | Added §9.1.A0 Recruitment & hiring pipeline (roles, JD requests, candidates, variable interview rounds, offer letter + salary structure, e-signature acceptance, agreement, onboarding hand-off). Updated §9.1.A and the §9.2.J summary row. |
 
 ### Table of contents
@@ -38,8 +38,8 @@
 
 ## 1. Introduction to the domain
 
-COMPANY is an engineering consultancy. Its work is organised around **projects**
-— a client commissions a building or plant, and COMPANY produces the
+The organization is an engineering consultancy. Its work is organised around **projects**
+— a client commissions a building or plant, and the organization produces the
 engineering design for it across five disciplines:
 
 - **Architecture** — layouts, elevations, BIM models, finishes.
@@ -104,7 +104,7 @@ the source.
 
 ### 2.2 Purpose of the system
 
-To replace COMPANY's spreadsheet-and-email operating model with one
+To replace the organization's spreadsheet-and-email operating model with one
 role-secured ERP that:
 
 - makes the current state of every project visible to exactly the people who
@@ -142,7 +142,7 @@ role-secured ERP that:
 - Statutory e-filing (the ESI / EPF / Nomination PDFs are produced as
   facsimiles for manual filing, not transmitted).
 - Government identity integrations (Aadhaar / DigiLocker / e-Sign) — present
-  in the reference SRS, not required by COMPANY's internal use.
+  in the reference SRS, not required by the organization's internal use.
 
 ---
 
@@ -430,7 +430,7 @@ object is removed by `deleteFromStorage`. Terminal.
 
 ### 8.4 LLM + embeddings (AI chat / RAG)
 
-**Purpose.** Answer questions over COMPANY's own documents.
+**Purpose.** Answer questions over the organization's own documents.
 
 **Process flow** — *Figure 8.2*
 

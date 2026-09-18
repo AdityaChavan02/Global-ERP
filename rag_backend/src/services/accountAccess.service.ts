@@ -42,7 +42,7 @@ function credentialEmailHtml(opts: { name: string; email: string; password?: str
        <p>This code expires in 15 minutes. If you didn't request it, you can ignore this email.</p>`;
   return `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-      <h2 style="color:#010073">[Company Name]</h2>
+      <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
       <p>Hello ${opts.name || "there"},</p>
       ${bodyRows}
       <p style="margin:24px 0">
@@ -83,7 +83,7 @@ async function issueTempPassword(params: {
 
   const emailed = await sendEmail({
     to: user.email,
-    subject: "COMPANY - Your Global-ERP login",
+    subject: "{{ORGANIZATION_NAME}} - Your Global-ERP login",
     html: credentialEmailHtml({ name: user.username, email: user.email, password }),
     department: "HR",
   }).catch(() => false);
@@ -136,7 +136,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 
   await sendEmail({
     to: user.email,
-    subject: "COMPANY - Your password reset code",
+    subject: "{{ORGANIZATION_NAME}} - Your password reset code",
     html: credentialEmailHtml({ name: user.username, email: user.email, code }),
     department: "HR",
   }).catch(() => false);

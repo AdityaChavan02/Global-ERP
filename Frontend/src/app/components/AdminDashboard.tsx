@@ -980,12 +980,12 @@ export default function AdminDashboard({
                           <td className="px-4 py-3 text-muted-foreground tabular">{masterPage * masterLimit + idx + 1}</td>
                           <td className="px-4 py-3 text-foreground">{record.form.employeeNumber || "-"}</td>
                           <td className="px-4 py-3 text-foreground font-medium">
-                            <Link
-                              to={`/employee/${record.id}`}
-                              className="hover:text-primary/90 hover:underline"
+                            <button
+                              onClick={() => setEditEmpNo(record.id)}
+                              className="hover:text-primary hover:underline text-left"
                             >
                               {record.form.name || "N/A"}
-                            </Link>
+                            </button>
                           </td>
                           <td className="px-4 py-3 text-foreground">{record.form.designation || "-"}</td>
                           <td className="px-4 py-3 text-foreground">{record.form.department || "-"}</td>

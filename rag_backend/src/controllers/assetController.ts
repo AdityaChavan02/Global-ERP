@@ -314,7 +314,7 @@ export const deleteAssetAssignment = async (req: Request, res: Response) => {
 
 // ─────────────────────────────────────────────────────────────────
 // IT ASSET (LAPTOP & MOBILE) ISSUANCE FORM
-// The COMPANY issuance-and-liability form. One per employee, stored as
+// The {{ORGANIZATION_NAME}} issuance-and-liability form. One per employee, stored as
 // AssetAssignment.issuanceForm JSON. HR department only (route guard).
 // ─────────────────────────────────────────────────────────────────
 

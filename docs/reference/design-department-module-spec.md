@@ -14,7 +14,7 @@ Related: `design-department-register-format.md`, `sample-drawing-register.xlsx`,
 |---|---|---|
 | `PmgDeliverable` (`pmg_deliverables`) | `schema.prisma:1367` | one row per drawing: `drawingNo`, `description`, `department` (`Architecture`\|`Structural`\|`Mechanical`\|`Electrical`\|`PHE&FF`), `projectId` (FK→`pmg_projects.projectId`), `deadline` (single string date), `deadlineSetBy`, `status`, `srNo`. |
 | `/api/pmg/deliverables` (+ `/30-day`, `/90-day`, `/weekly`, `/deliverables/:id`, `/:id/deadline`) | `pmg.routes.ts:684+` | list / create / patch / set-deadline. All on `req.db` (RLS-bound) except the scrum housekeeping job. 30/90/weekly views **filter `pmg_deliverables` by `deadline` within N days** — nothing is entered PMG-side. |
-| `DepartmentDeliverablesSchedule.tsx` | Frontend | the dept-dashboard "Deliverables" tab. Already has the **COMPANY doc-number composer** modal (`composeDocNumber`, ORG/AREA/DISCIPLINE/DOC_TYPE/REVISION) — "contributor's feature". Adds/edits/deletes a `pmg_deliverables` row, sets one `deadline`, and PATCHes the project's per-department count. |
+| `DepartmentDeliverablesSchedule.tsx` | Frontend | the dept-dashboard "Deliverables" tab. Already has the **the organization doc-number composer** modal (`composeDocNumber`, ORG/AREA/DISCIPLINE/DOC_TYPE/REVISION) — "contributor's feature". Adds/edits/deletes a `pmg_deliverables` row, sets one `deadline`, and PATCHes the project's per-department count. |
 | `DepartmentScrumBoard.tsx`, `PmgScrumTask`, `PmgHodWeeklyUpdate` | Frontend + schema | weekly scrum matrix; auto-tasks from deliverables whose deadline is in the current week. |
 | `hod/HodAccessToggle.tsx`, `DeliveryHeadDashboard.tsx` | Frontend | HOD toggles `pmg_project_access.is_active` for their reports; delivery head sees all + writes `pmg_delivery_head_remarks`. |
 | RLS | `prisma/rls/config.ts` + `generated/*.sql` | `pmg_deliverables` is `category: PROJECT`, `write: PROJECT_EDIT` — **project-scoped only** (visible if you hold an active `pmg_project_access` grant, or you're PMG/ADMIN). No department or sub-discipline predicate yet. |
@@ -208,7 +208,7 @@ upsert a GFC `R0` revision.
    click → **Drawing Register**.
 4. `DrawingRegisterTable.tsx` — both layouts (ARCH vs GFC-only), dynamic
    revision sub-columns, section-header rows, Mechanical sub-discipline bands,
-   "add a sheet" via the **reused COMPANY composer modal** from
+   "add a sheet" via the **reused the organization composer modal** from
    `DepartmentDeliverablesSchedule`, one-click "mark complete".
 5. Sub-department dashboard: analytics + "items pending" (overdue / unissued
    revisions, next deadlines) — all derived from `pmg_drawing_revisions`.

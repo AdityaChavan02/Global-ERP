@@ -39,7 +39,7 @@ Hard rules (from user memory + standing prompt):
 
 ### Exact steps for the user to see the preview
 
-1. Claude pushes branch `feat/ux-refresh` to `github.com/company/Global-ERP`.
+1. Claude pushes branch `feat/ux-refresh` to `github.com/{{ORGANIZATION_NAME}}/Global-ERP` (historical — this fork now lives in its own private repo, see `IMPLEMENTATION_PROMPT.md`).
 2. Claude opens a PR from `feat/ux-refresh` into `main`.
 3. On the PR, the **Cloudflare Pages bot posts a comment** within a few
    minutes with:

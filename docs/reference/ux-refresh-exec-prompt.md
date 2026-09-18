@@ -4,7 +4,7 @@ Paste everything below into a fresh Claude Code session at the repo root.
 
 ---
 
-You are continuing **Global-ERP**, the internal ERP for COMPANY Design &
+You are continuing **Global-ERP**, the internal ERP for the organization Design &
 Build. Stack: React 18 + Vite + TypeScript + Tailwind v4 + shadcn/ui
 frontend (`Frontend/`), Node + Express + Prisma backend (`rag_backend/`),
 Postgres on Supabase, frontend on Cloudflare Pages, API on Render.

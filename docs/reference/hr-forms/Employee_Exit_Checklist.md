@@ -1,6 +1,6 @@
 # 
 
-# [Company Name]
+# {{ORGANIZATION_NAME}}
 
 **EMPLOYEE EXIT CHECKLIST**
 

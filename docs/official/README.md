@@ -1,6 +1,6 @@
 # Global-ERP — Official Documentation
 
-The stable blueprint of Global-ERP (COMPANY internal ERP). Read these in
+The stable blueprint of Global-ERP (the organization's internal ERP). Read these in
 order and you have the product end to end: why it exists, what every part
 does step by step, how it is built, and how it is run.
 

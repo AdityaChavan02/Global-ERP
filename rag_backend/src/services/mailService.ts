@@ -81,7 +81,7 @@ interface EmailOptions {
  * Reads MAIL_FROM_<DEPT> env vars, with MAIL_FROM as the global fallback.
  */
 export const getSenderEmailForDepartment = (department?: string): string => {
-    const fallback = process.env.MAIL_FROM || "company@company.in";
+    const fallback = process.env.MAIL_FROM || "no-reply@example.com";
 
     if (!department) return fallback;
 
@@ -800,7 +800,7 @@ export const sendInquiryFormEmail = async (
       </div>
 
       <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
-        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+        <p style="margin: 0;">{{ORGANIZATION_NAME}} - ${meta.footer} - Confidential</p>
       </div>
     </div>
   `;
@@ -855,7 +855,7 @@ export const sendInquirySubmissionNotification = async (
       </div>
 
       <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
-        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+        <p style="margin: 0;">{{ORGANIZATION_NAME}} - ${meta.footer} - Confidential</p>
       </div>
     </div>
   `;
@@ -899,7 +899,7 @@ export const sendInquiryApprovalEmail = async (
       </div>
 
       <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
-        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+        <p style="margin: 0;">{{ORGANIZATION_NAME}} - ${meta.footer} - Confidential</p>
       </div>
     </div>
   `;
@@ -958,7 +958,7 @@ export const sendInquiryRejectionEmail = async (
       </div>
 
       <div style="background-color: #f5f5f5; padding: 15px; border-radius: 0 0 5px 5px; color: #666; font-size: 12px; text-align: center;">
-        <p style="margin: 0;">[Company Name] - ${meta.footer} - Confidential</p>
+        <p style="margin: 0;">{{ORGANIZATION_NAME}} - ${meta.footer} - Confidential</p>
       </div>
     </div>
   `;

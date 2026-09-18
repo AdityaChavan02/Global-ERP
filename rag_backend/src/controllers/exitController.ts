@@ -402,9 +402,9 @@ export const createExitInterviewToken = async (req: AuthRequest, res: Response) 
     if (to) {
       emailed = await sendEmail({
         to,
-        subject: "COMPANY - Exit interview",
+        subject: "{{ORGANIZATION_NAME}} - Exit interview",
         html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#111827">
-          <h2 style="color:#010073">[Company Name]</h2>
+          <h2 style="color:#010073">{{ORGANIZATION_NAME}}</h2>
           <p>Dear ${xcase.employeeName}, please take a few minutes to complete your exit interview using the secure link below. Your feedback is confidential.</p>
           <p style="margin:22px 0"><a href="${url}" style="background:#010073;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Open the exit interview</a></p>
           <p style="font-size:12px;color:#6b7280">${url}</p></div>`,

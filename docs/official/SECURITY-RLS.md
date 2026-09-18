@@ -8,7 +8,7 @@
 | **Version date** | 2026-09-10 |
 | **Status** | Draft |
 | **Owner** | Engineering / Security |
-| **Applies to** | Global-ERP — COMPANY internal ERP |
+| **Applies to** | Global-ERP — the organization's internal ERP |
 
 ### Change log
 | Version | Date | Author | Change |
@@ -93,7 +93,7 @@ Set once per request, inside the transaction, by `attachRlsDb`
 
 ```sql
 SELECT set_config('request.jwt.claims',
-  '{"empno":"EMP123","role":"JUNIOR","department_id":"dept-mechanical","email":"a@company..."}',
+  '{"empno":"EMP123","role":"JUNIOR","department_id":"dept-mechanical","email":"a@example.com"}',
   true);   -- true = transaction-local
 ```
 

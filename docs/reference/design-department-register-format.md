@@ -41,7 +41,7 @@ with the user whether FF is its own sub-department, a Mechanical sub-discipline,
 
 ## Drawing-number format
 
-Drawing numbers follow the COMPANY standard already implemented in
+Drawing numbers follow the organization's standard already implemented in
 `Frontend/src/app/constants/documentNumberStandard.ts` (`composeDocNumber`,
 ORG/AREA/DISCIPLINE/DOC_TYPE/REVISION code tables). Sample: `1007-CLT-00-AR-001`
 = `<projectId>-<org>-<area>-<discipline>-<seq>`. The "add a sheet to the register"

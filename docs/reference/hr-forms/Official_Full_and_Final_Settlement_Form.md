@@ -1,6 +1,6 @@
 # 
 
-# [Company Name]
+# {{ORGANIZATION_NAME}}
 
 **FULL & FINAL SETTLEMENT FORM**
 
@@ -40,7 +40,7 @@
 
 I hereby confirm that I have received my Full & Final Settlement as per
 the details mentioned above and have no further dues or claims against
-[Company Name]
+{{ORGANIZATION_NAME}}.
 
 | Employee Signature | Prepared By (HR) | Approved By |
 |--------------------|------------------|-------------|

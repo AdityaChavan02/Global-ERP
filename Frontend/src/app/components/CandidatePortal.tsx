@@ -192,10 +192,10 @@ export default function CandidatePortal() {
         <div className="bg-card rounded-card shadow-flat border border-border p-6 mb-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-full border-2 border-border flex items-center justify-center shrink-0 bg-primary/5">
-              <img src={logo} alt="COMPANY Logo" className="max-w-full max-h-full object-contain p-2" />
+              <img src={logo} alt="{{ORGANIZATION_NAME}} Logo" className="max-w-full max-h-full object-contain p-2" />
             </div>
             <div>
-              <h1 className="text-section font-semibold text-primary">[Company Name]</h1>
+              <h1 className="text-section font-semibold text-primary">{"{{ORGANIZATION_NAME}}"}</h1>
               <p className="text-caption text-muted-foreground mt-0.5">Candidate Onboarding Portal</p>
             </div>
           </div>

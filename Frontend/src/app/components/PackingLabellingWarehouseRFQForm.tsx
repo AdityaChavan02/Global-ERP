@@ -389,7 +389,7 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                 <div className="bg-primary text-primary-foreground rounded-t-lg flex items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-5">
                         <div className="rounded bg-card p-2">
-                            <img src={logoSrc} alt="COMPANY Logo" className="h-12 w-24 object-contain" />
+                            <img src={logoSrc} alt="{{ORGANIZATION_NAME}} Logo" className="h-12 w-24 object-contain" />
                         </div>
                         <div className="border-l border-card/30 pl-5">
                             <h1 className="text-xl font-bold">Packing, Labelling &amp; Warehouse RFQ</h1>

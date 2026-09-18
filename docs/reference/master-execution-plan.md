@@ -164,7 +164,7 @@ Large. Needs product decisions before the big pieces start.
 
 ### Employee provisioning (partly done)
 - ✅ **P.1** Company-email login generated at approval:
-  `<first>.<surname-initial>@company.in`, flipped on collision, numeric
+  `<first>.<surname-initial>@example.com`, flipped on collision, numeric
   suffix as fallback. Personal email carried through. (`08b0db5`)
 - ✅ **P.2** (`f883ccc`) daily job resets the password and mails company email + password to the personal address on the joining date. Verified on scratch.
 - ~~old P.2~~ Joining-day credential email: a scheduled job (extend

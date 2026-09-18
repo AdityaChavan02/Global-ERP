@@ -6,10 +6,10 @@
  * yet; leave it blank rather than guess it for a statutory form (ESI/EPF).
  */
 export const COMPANY_INFO = {
-  name: "[Company Name]",
-  gstin: "[GSTIN]",
+  name: "{{ORGANIZATION_NAME}}",
+  gstin: "{{ORGANIZATION_GSTIN}}",
   addressLines: [
     "Office: [registered office address]",
-    "Phone: +91-9019265551  |  Email: company@company.in  |  Website: www.company.in",
+    "Phone: +91-9019265551  |  Email: no-reply@example.com  |  Website: www.example.com",
   ],
 };

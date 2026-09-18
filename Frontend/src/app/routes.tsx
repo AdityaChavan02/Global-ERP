@@ -4,7 +4,7 @@ import { lazy, Suspense } from "react";
 import { createBrowserRouter, Outlet, Navigate, useRouteError, isRouteErrorResponse } from "react-router";
 import Login from "./components/Login";
 const Chat = lazy(() => import("./components/chat"));
-const EmployeeProfile = lazy(() => import("./components/EmployeeProfile"));
+
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 const AssetManagementForm = lazy(() => import("./components/AssetManagementForm"));
 const AssetProfile = lazy(() => import("./components/AssetProfile"));
@@ -24,15 +24,11 @@ const EPFForm2 = lazy(() => import("./components/NominationandDeclarationForm"))
 const VendorRegistrationSuccess = lazy(() => import("./components/VendorRegistrationSuccess"));
 const ExportInquiryForms = lazy(() => import("./components/exportInquiryForms"));
 const ExportInquiryFormPage = lazy(() => import("./components/ExportInquiryForm").then((m) => ({ default: m.ExportInquiryForm })));
-const StructuralDashboard = lazy(() => import("./components/StructuralDashboard"));
 const FinanceProjectBilling = lazy(() => import("./components/FinanceProjectBilling"));
 const FinanceProjectCollections = lazy(() => import("./components/FinanceProjectCollections"));
 const FinanceTravelAnalytics = lazy(() => import("./components/FinanceTravelAnalytics"));
 const FinanceTravelClaims = lazy(() => import("./components/FinanceTravelClaims"));
-const ArchitectureDashboard = lazy(() => import("./components/ArchitectureDashboard"));
 const MechanicalDashboard = lazy(() => import("./components/MechanicalDashboard"));
-const ElectricalDashboard = lazy(() => import("./components/ElectricalDashboard"));
-const PlumbingDashboard = lazy(() => import("./components/PlumbingDashboard"));
 const DeliveryHeadDashboard = lazy(() => import("./components/DeliveryHeadDashboard"));
 const DesignProjects = lazy(() => import("./components/design/DesignProjects"));
 const DrawingRegister = lazy(() => import("./components/design/DrawingRegister"));
@@ -224,10 +220,6 @@ export const router = createBrowserRouter([
       { path: "/hrms/my-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/company-policies", Component: CompanyPoliciesHrms },
       { path: "/mechanical-dashboard", Component: MechanicalDashboard },
-      { path: "/electrical-dashboard", Component: ElectricalDashboard },
-      { path: "/plumbing-dashboard", Component: PlumbingDashboard },
-      { path: "/architecture-dashboard", Component: ArchitectureDashboard },
-      { path: "/structural-dashboard", Component: StructuralDashboard },
       { path: "/design/projects", Component: DesignProjects },
       { path: "/design/register/:projectId", Component: DrawingRegister },
       { path: "/finance/travel-analytics", Component: FinanceTravelAnalytics },
@@ -251,7 +243,7 @@ export const router = createBrowserRouter([
   { path: "/asset-management", Component: AssetManagementForm },
   { path: "/asset-profile/:employeeId", Component: AssetProfile },
   { path: "/vendor-profile/:recordId", Component: VendorAssetProfile },
-  { path: "/employee/:id", Component: EmployeeProfile },
+
   { path: "/candidate-portal", Component: CandidatePortal },
   // Recruitment - candidate / interviewer token forms
   { path: "/interview-application", Component: InterviewApplicationForm },

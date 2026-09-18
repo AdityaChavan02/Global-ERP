@@ -1,4 +1,4 @@
-// ─── COMPANY Document Numbering Standard ─────────────────────────────────────
+// ─── {{ORGANIZATION_NAME}} Document Numbering Standard ─────────────────────────────────────
 // Format: XXXX-ORG-AA-DD-SSS-TTT-RR
 
 // ── Organization Codes (ORG) ────────────────────────────────────────────────

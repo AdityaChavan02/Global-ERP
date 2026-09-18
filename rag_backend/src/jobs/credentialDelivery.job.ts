@@ -4,7 +4,7 @@ import prisma from "../prisma/client";
 import { registerDailyJob } from "../services/scheduler";
 import { sendEmail } from "../services/mailService";
 
-// On a new hire's joining date, mail their login (COMPANY company email) plus a
+// On a new hire's joining date, mail their login ({{ORGANIZATION_NAME}} company email) plus a
 // fresh random password to their personal address, and reset the User's
 // password to that value. The pending item is stashed on the onboarding
 // submission's formData.credentialDelivery by approveOnboarding, so this job
@@ -21,7 +21,7 @@ interface Pending {
 function credentialEmailHtml(name: string, companyEmail: string, password: string) {
   return `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#111827">
-      <h2 style="color:#010073">Welcome to [Company Name]</h2>
+      <h2 style="color:#010073">Welcome to {{ORGANIZATION_NAME}}</h2>
       <p>Hello ${name || "there"},</p>
       <p>Your Global-ERP account is ready. Sign in with:</p>
       <table style="border-collapse:collapse;margin:16px 0">
@@ -62,7 +62,7 @@ export async function runCredentialDeliveryOnce(): Promise<{ delivered: number; 
 
     const ok = await sendEmail({
       to: cd.personalEmail,
-      subject: "Your COMPANY Global-ERP login",
+      subject: "Your {{ORGANIZATION_NAME}} Global-ERP login",
       html: credentialEmailHtml(user.username, cd.companyEmail, password),
       department: "HR",
     });

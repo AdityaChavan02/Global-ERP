@@ -4,7 +4,7 @@ Copy everything below the line into a new session. Self-contained.
 
 ---
 
-You are picking up **Global-ERP**, the internal ERP for [Company Name].
+You are picking up **Global-ERP**, the internal ERP for {{ORGANIZATION_NAME}}.
 Repo: `C:\Users\Aditya\Desktop\globalerp`. Windows, PowerShell primary shell,
 Bash tool also available.
 
@@ -129,7 +129,7 @@ DLL - kill servers first.
 - `076e83d` "Exit Process" group -> "Separation"; deleted `ExitFormHrms` +
   `ExitFeedbackHrms` (broken always-succeeds fetches); dropped the two legacy
   nav items.
-- `954813c` completed all 4 exit forms vs the COMPANY docs: shared
+- `954813c` completed all 4 exit forms vs the organization's docs: shared
   `ApprovalRows` sign-off block, F&F A/B/net maths, No Dues N/A + signatory
   columns, Handover Location/Remarks/notes. Checklist slice shape is now
   `{ items, approvals }` (bare array still read as legacy).
@@ -142,7 +142,7 @@ DLL - kill servers first.
   dialog in `5d7cbdb`.
 - `39c26d3` real IT Asset Issuance form (`ITAssetFormHrms` rebuilt;
   `AssetAssignment.issuance_form` JSON; HR-only `GET/PUT /api/assets/issuance/:empNo`).
-- `0bd7a33` `utils/exitFormDocs.ts` - printable COMPANY PDFs for all the exit
+- `0bd7a33` `utils/exitFormDocs.ts` - printable the organization PDFs for all the exit
   forms + IT asset + interview submissions; `ui/download-pdf-button.tsx`.
 
 **Notifications + Reminders** (Phase 3):
@@ -277,7 +277,7 @@ into the plan, report back before Phase 1.
   route to CEO -> log in as `flow.ceo@test.local` -> `/hrms/agreements` Sign ->
   `/agreement/:token` sign -> Register in master. Fix whatever breaks.
 - B2. **Agreement document**: the public `/agreement/:token` page shows a stub
-  paragraph. Build a real COMPANY employment-agreement HTML (reuse
+  paragraph. Build a real the organization employment-agreement HTML (reuse
   `OfferLetterOutput.tsx` / the `exitFormDocs.ts` doc shell) + a Download PDF
   on both the candidate page and the Agreements tab.
 - B3. **Offer letter document**: `send-offer` does not attach/generate the

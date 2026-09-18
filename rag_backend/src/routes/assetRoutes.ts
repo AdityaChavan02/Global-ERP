@@ -25,7 +25,7 @@ import {
 
 const router = express.Router();
 
-// IT Asset Issuance form (COMPANY laptop + mobile issuance). HR department only.
+// IT Asset Issuance form ({{ORGANIZATION_NAME}} laptop + mobile issuance). HR department only.
 const hrOnly = [authMiddleware, requireAuth, requireHrDepartment, attachRlsDb];
 router.get("/assets/issuance/:empNo", ...hrOnly, getAssetIssuance);
 router.put("/assets/issuance/:empNo", ...hrOnly, upsertAssetIssuance);

@@ -5,7 +5,7 @@ repo root. Self-contained.
 
 ---
 
-You are continuing **Global-ERP**, the internal ERP for COMPANY Design &
+You are continuing **Global-ERP**, the internal ERP for the organization Design &
 Build. Repo: `C:\Users\Aditya\Desktop\globalerp` (Windows, PowerShell
 primary, Bash tool also available).
 
@@ -53,7 +53,7 @@ behaviour and the design-system polish are what is missing.
   forms, and the IT asset issuance format. F9 / F12 / F0.7 templates come
   from studying these.
 - The reimbursement expense-sheet format was shown to the user as an image
-  (company logo + address block + COMPANY blue + Travel/Conveyance and
+  (company logo + address block + the organization blue + Travel/Conveyance and
   Accommodation/Refreshment tables + subtotals + grand total + a signature
   row). Match it.
 

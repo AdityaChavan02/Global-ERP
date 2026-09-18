@@ -209,7 +209,7 @@ only). `useIdleTimeout` hook + `AppShell` provider.
 
 ### F0.7 Company-format document generator  - State: DONE (engine shipped; consumed by F2's Monthly Expense Sheet template and F9's `formPdf.ts` capture path; exit docs deliberately kept on their `buildXDoc` builders - see F12)
 One engine that takes structured data + a template id and renders the
-exact company-format document (logo, address block, COMPANY blue, aligned
+exact company-format document (logo, address block, the organization blue, aligned
 tables) for **preview + download**, HR side and employee/candidate side.
 Templates needed: reimbursement expense sheet, ESI form 1, EPF form 11,
 nomination form 2, exit checklist, exit interview, handover, no-dues,
@@ -347,7 +347,7 @@ parties digitally sign, company-format PDF after approval.
 - [x] CEO is in the senior-management pool and can be the approver
       (pool = Users with role SENIOR_MANAGER/MANAGEMENT, or `is_ceo`)
 - [x] After approval: generate the **Monthly Expense Sheet** PDF (F0.7
-      engine, company logo + address + COMPANY blue, Travel/Conveyance +
+      engine, company logo + address + the organization blue, Travel/Conveyance +
       Accommodation/Refreshment tables - the one populated matches the
       request's own expense category - subtotals + grand total, signature
       row). Preview + download for employee and HR; blank sign box until
@@ -575,7 +575,7 @@ Repeated data is entered once.
       is the single source of truth for the field set - not rebuilt
 - [x] PDF is captured from the already-rendered form via the F0.7
       capture-and-slice engine (`exportPagesToPdf`), NOT `renderCompanyDoc`
-      (its COMPANY letterhead must not appear on a government form). New
+      (its the organization letterhead must not appear on a government form). New
       `Frontend/src/app/lib/formPdf.ts` wraps capture + download + store.
       Replaces the old `window.print()` and the hand-maintained
       `buildESIFormHtml`/... string builders as the fidelity path.

@@ -5,7 +5,7 @@ Copy everything below the line into a fresh Claude Code session in
 
 ---
 
-You are continuing **Global-ERP** (internal ERP for [Company Name]).
+You are continuing **Global-ERP** (internal ERP for {{ORGANIZATION_NAME}}).
 Windows, PowerShell primary shell, Bash tool also available.
 
 - Frontend: React 18 + Vite + TypeScript + Tailwind + shadcn/ui, in `Frontend/`.

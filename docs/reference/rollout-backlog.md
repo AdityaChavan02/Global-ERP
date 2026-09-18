@@ -78,7 +78,7 @@ Ran a live-API smoke test against `https://example.invalid`
 Committed `16bd470` on `feat/project-centric-rbac`: `docs/official/` — the
 full end-to-end blueprint (00-AUTHORING-GUIDE, SRS, FRS, PRD, ARCHITECTURE,
 SECURITY-RLS, API-REFERENCE, RUNBOOK, TEST-PLAN, GLOSSARY, README), modelled
-on the COMPANY reference SRS. v1.0 draft, covers the system through Phase 2.
+on the organization's reference SRS. v1.0 draft, covers the system through Phase 2.
 When a module changes, update its SRS §9 flow + FRS FR-* + TEST-PLAN
 traceability row together.
 
@@ -150,7 +150,7 @@ PMG project department-scope — SHIPPED + VERIFIED IN PROD (2026-09-02).
 ### Existing foundation to BUILD ON (do not rebuild)
 Commit **`44cf087` "Pmg" — contributor (contributor), 2026-08-11** is the design-
 department base: the 5 dept dashboards, `DepartmentDeliverablesSchedule.tsx`
-(drawing register + COMPANY doc-number composer + add/edit/delete + set-deadline),
+(drawing register + the organization doc-number composer + add/edit/delete + set-deadline),
 `DepartmentScrumBoard.tsx`, `pmg.routes.ts`, `pmg_deliverables`,
 `constants/documentNumberStandard.ts`, `rag_backend/seed-test-drawings.ts`.
 Verified 2026-09-02: **nothing has been lost** — all of it is live, only
@@ -186,11 +186,11 @@ section bands, both layouts) + extend its backend, NOT a new component.
 - [x] **C7** ✅ — nav + DesignProjects (now with an "items pending" panel:
       overdue revisions / drawings with no plan / next deadlines, from
       GET /api/pmg/design/pending) + DrawingRegister — nav + DesignProjects + DrawingRegister (both layouts,
-      revision sub-cols, section/sub-discipline bands, COMPANY add-sheet,
+      revision sub-cols, section/sub-discipline bands, the organization add-sheet,
       mark-complete, inline remarks) DONE. Still: sub-dept dashboard "items
       pending" panel, and 'add revision column' UX polish. Frontend: sub-department shell wiring + nav config + Projects cards +
       `DrawingRegisterTable.tsx` (both layouts, dynamic revision sub-cols,
-      section-header rows, Mechanical sub-discipline bands, reused COMPANY composer
+      section-header rows, Mechanical sub-discipline bands, reused the organization composer
       modal, one-click mark-complete) + sub-dept dashboard (analytics + items
       pending).
 - [x] **C8** ✅ APPLIED TO PROD 2026-09-02 (`c8_prod_seed.sql`). Project 1007

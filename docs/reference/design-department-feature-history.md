@@ -38,7 +38,7 @@ Feed** (live event stream), and a **Structural Team** roster.
   `PlumbingDashboard` as **siblings** of Structural (~460 lines each,
   near-clones of one template).
 - Added the **backend-connected** register: `DepartmentDeliverablesSchedule.tsx`
-  (COMPANY doc-number composer + `/api/pmg/deliverables` CRUD + set-deadline),
+  (the organization doc-number composer + `/api/pmg/deliverables` CRUD + set-deadline),
   `DepartmentScrumBoard.tsx`, `pmg.routes.ts`, the `PmgDeliverable` /
   `PmgScrumTask` models, `seed-test-drawings.ts`.
 - **Restructured every discipline dashboard** to three OUTER tabs:
@@ -71,7 +71,7 @@ only in Structural (as demo data).
 | **Inspections / QA-QC log** per discipline | **Gone** (orphaned demo data in Structural only) | not in scope — decide: restore now, or separate backlog item |
 | **Materials procurement pipeline** per discipline | **Gone** (orphaned demo data in Structural only) | not in scope — decide: restore now, or separate backlog item |
 | **Site Activity Feed + Team roster** | Demo-only, Structural only | cosmetic; fold into the C7 dashboard or drop |
-| **COMPANY doc-number composer** (`documentNumberStandard.ts`) | Live in `DepartmentDeliverablesSchedule` | reused as-is in C7 |
+| **the organization doc-number composer** (`documentNumberStandard.ts`) | Live in `DepartmentDeliverablesSchedule` | reused as-is in C7 |
 | **Backend `pmg_deliverables` + `/api/pmg/deliverables`** | Live | extended in C3–C6 |
 
 **Net:** the register-with-revisions feature the user remembers is exactly
