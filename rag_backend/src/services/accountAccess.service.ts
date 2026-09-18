@@ -117,7 +117,7 @@ export async function forceReset(params: { empno: string; initiatedByEmpno: stri
 
 /** Self-service: request a 6-digit code by email. Always reports success
  *  (even for an unknown email) so the endpoint can't be used to discover
- *  which addresses have an Global-ERP login. */
+ *  which addresses have a Global-ERP login. */
 export async function requestPasswordReset(email: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
   if (!user) return; // silent no-op - see above

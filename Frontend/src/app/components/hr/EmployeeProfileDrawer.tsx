@@ -62,7 +62,7 @@ export function EmployeeProfileDrawer({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         resizable
-        resizeKey="globalerp.employeeProfile.width"
+        resizeKey="global-erp.employeeProfile.width"
         defaultWidth={defaultWidth}
         minWidth={420}
         className="flex flex-col p-0 gap-0"

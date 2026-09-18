@@ -602,7 +602,7 @@ export default function ReimbursementHrms() {
       )}
 
       <Dialog open={!!reviewItem} onOpenChange={(open) => !open && closeReview()}>
-        <DialogContent resizable resizeKey="globalerp.reimbursement.review.width" defaultWidth={460} minWidth={380}>
+        <DialogContent resizable resizeKey="global-erp.reimbursement.review.width" defaultWidth={460} minWidth={380}>
           {reviewItem && (
             <>
               <DialogHeader>

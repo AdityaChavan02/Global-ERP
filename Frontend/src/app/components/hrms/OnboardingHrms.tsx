@@ -1042,7 +1042,7 @@ export default function OnboardingHrms() {
       <Dialog open={!!loginPromptData} onOpenChange={(open) => !open && skipLoginCreation()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create an Global-ERP login for this person?</DialogTitle>
+            <DialogTitle>Create a Global-ERP login for this person?</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-1">

@@ -5,7 +5,7 @@ import * as React from "react";
  * remembered per `storageKey`. Returns the current width and the props to
  * spread onto a thin grab strip on the panel's LEFT edge.
  *
- *   const { width, dragHandleProps } = useHorizontalResize({ storageKey: "globalerp.copilot.width", defaultWidth: 420 });
+ *   const { width, dragHandleProps } = useHorizontalResize({ storageKey: "global-erp.copilot.width", defaultWidth: 420 });
  *   <aside style={{ width }}>
  *     <div {...dragHandleProps} className="absolute left-0 inset-y-0 w-1.5 -ml-0.5 cursor-col-resize ..." />
  *   </aside>

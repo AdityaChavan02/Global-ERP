@@ -120,7 +120,7 @@ rounded hit areas, a little warmth.
      database** (the `/api` proxy in `Frontend/functions/api/[[catchall]].ts`
      is hard-wired to the Render API), so any records they create while
      testing are real - use disposable data.
-4. Do NOT merge. Update `docs/reference/globalerp-status-matrix.md` and
+4. Do NOT merge. Update `docs/reference/global-erp-status-matrix.md` and
    `docs/reference/next-session-prompt.md` to note the branch is open and
    awaiting review.
 

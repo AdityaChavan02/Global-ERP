@@ -178,7 +178,7 @@ Each phase is independently shippable. Phases 3-6 wait for `feat/ux-refresh`.
   onboarded employee.
 - New `Frontend/.../assets/AssignAssetDrawer.tsx` - the organization's IT Asset
   Issuance form as a right-side `DialogContent resizable` drawer
-  (`resizeKey="globalerp.asset.assign.width"`, default ~60vw). Same
+  (`resizeKey="global-erp.asset.assign.width"`, default ~60vw). Same
   drag-to-resize primitive the PMG project drawer now uses
   (`ui/dialog.tsx`).
 - Prefill from `GET /api/employees/:empNo`: name, email, EMPNO,

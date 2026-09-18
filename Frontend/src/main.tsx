@@ -69,7 +69,7 @@ class RootErrorBoundary extends React.Component<
 
 createRoot(document.getElementById("root")!).render(
   <RootErrorBoundary>
-    <ThemeProvider defaultTheme="light" storageKey="globalerp-ui-theme">
+    <ThemeProvider defaultTheme="light" storageKey="global-erp-ui-theme">
       <App />
     </ThemeProvider>
   </RootErrorBoundary>,

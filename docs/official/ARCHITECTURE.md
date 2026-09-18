@@ -29,7 +29,7 @@ flowchart TD
   vendorG["External goods/services vendor"]
   cand["Job candidate"]
 
-  subgraph globalerp["Global-ERP"]
+  subgraph global-erp["Global-ERP"]
     fe["Web app (React SPA)"]
     be["API (Node / Express)"]
     db[("PostgreSQL + RLS<br/>(Supabase)")]

@@ -75,7 +75,7 @@ CMD ["sh", "-c", "timeout 210 npx prisma migrate deploy || echo '[startup] prism
 
 ```bash
 # 1. clone + LFS
-git clone <repo> && cd globalerp
+git clone <repo> && cd global-erp
 git lfs install && git lfs pull        # materialises pca_model.json
 
 # 2. scratch database (never prod)

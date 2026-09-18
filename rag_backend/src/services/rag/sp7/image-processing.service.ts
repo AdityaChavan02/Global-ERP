@@ -51,8 +51,8 @@ export class ImageProcessingService {
           headers: {
             'Authorization': `Bearer ${this.apiKey}`,
             'Content-Type': 'application/json',
-            'HTTP-Referer': 'https://globalerp.erp', 
-            'X-Title': 'Global-ERP ERP'
+            'HTTP-Referer': 'https://global-erp.app', 
+            'X-Title': 'Global-ERP'
           }
         }
       );

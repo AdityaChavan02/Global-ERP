@@ -412,7 +412,7 @@ active branch):
 - [ ] Resizable drag-borders on every left/right panel. `dialog.tsx`
       already supports `resizable` for right drawers (used by the new PMG
       project drawer, NotificationBell, TaskDrawer). Extend to: the left
-      nav sidebar (`LeftSidebar.tsx`, persist to `globalerp.sidebar.width`),
+      nav sidebar (`LeftSidebar.tsx`, persist to `global-erp.sidebar.width`),
       the Copilot panel, and any other drawer not yet passing `resizable`.
 - [ ] App-wide clickable entities. Wherever an entity with a detail view is
       only text (not a link), make it open that view. Audit list, not

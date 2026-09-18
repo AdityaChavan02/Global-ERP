@@ -94,8 +94,8 @@ export function ThemeGallery() {
 
   useEffect(() => {
     const onChange = () => setThemes(allThemes());
-    window.addEventListener("globalerp:themes-changed", onChange);
-    return () => window.removeEventListener("globalerp:themes-changed", onChange);
+    window.addEventListener("global-erp:themes-changed", onChange);
+    return () => window.removeEventListener("global-erp:themes-changed", onChange);
   }, []);
 
   // ── Add a theme (paste CSS / build from colours) ──

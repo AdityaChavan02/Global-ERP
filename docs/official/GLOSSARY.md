@@ -25,7 +25,7 @@ defined here. If a term is missing, add it here first.
 | Term | Definition |
 |---|---|
 | **Organization** | The company that owns and uses Global-ERP. Historically a single MEP (Mechanical / Electrical / Plumbing) engineering consultancy that also ran project management, procurement and export-logistics functions; under the multi-tenant direction (see `MASTER-IMPLEMENTATION-PLAN.md`) this becomes a first-class `Organization` table row rather than a hardcoded identity. |
-| **Global-ERP** / **Global-ERP** | The internal ERP web application described by this documentation set. One system covering HR, project management, design registers, procurement, export, finance, tasks and an AI assistant. |
+| **Global-ERP** | The internal ERP web application described by this documentation set. One system covering HR, project management, design registers, procurement, export, finance, tasks and an AI assistant. |
 | **Employee** | A person on the organization's payroll. Identified by `EMPNO`. Has an `Employee` record (HR data). May or may not have a login. |
 | **User** | A login account. Has an email, a password hash, a `Role`, and a `department_id`. Created from an `Employee` during onboarding when that person needs system access. One `Employee` maps to at most one `User` (by `employee_id`). |
 | **Department** | An organisational unit (`dept-hr`, `dept-pmg`, `dept-fin`, `dept-architecture`, `dept-structural`, `dept-mechanical`, `dept-electrical`, `dept-plumbing`, `dept-admin`, `dept-delivery`, `dept-export`, `dept-procurement`, …). A `User` belongs to one. Drives most access rules. |

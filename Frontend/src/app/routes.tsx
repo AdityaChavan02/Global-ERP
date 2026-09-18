@@ -96,7 +96,7 @@ function RouteError() {
 
   let autoReloading = false;
   if (isChunkError && typeof window !== "undefined") {
-    const KEY = "globalerp:chunk-reload-at";
+    const KEY = "global-erp:chunk-reload-at";
     let last = 0;
     try { last = Number(sessionStorage.getItem(KEY) ?? 0); } catch { /* ignore */ }
     if (Date.now() - last > 15_000) {

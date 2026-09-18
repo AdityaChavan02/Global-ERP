@@ -53,7 +53,7 @@ export default function TaskDrawer({
   const [desc, setDesc] = useState("");
   const [activityWidth, setActivityWidth] = useState(() => {
     try {
-      const saved = localStorage.getItem("globalerp-activity-width");
+      const saved = localStorage.getItem("global-erp-activity-width");
       return saved ? parseInt(saved, 10) : 320;
     } catch {
       return 320;
@@ -71,7 +71,7 @@ export default function TaskDrawer({
     const onMouseUp = () => {
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseup", onMouseUp);
-      try { localStorage.setItem("globalerp-activity-width", String(latest)); } catch { /* ignore */ }
+      try { localStorage.setItem("global-erp-activity-width", String(latest)); } catch { /* ignore */ }
     };
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener("mouseup", onMouseUp);
@@ -204,7 +204,7 @@ export default function TaskDrawer({
     <ResizableDrawer
       open={!!taskId}
       onClose={onClose}
-      storageKey="globalerp.taskDrawer.width"
+      storageKey="global-erp.taskDrawer.width"
       size="wide"
       bodyScroll={false}
       title={task ? (

@@ -24,7 +24,7 @@ AS2111<TAB>2026-09-08 16:56:10<TAB>255<TAB>4<TAB>0<TAB>0<TAB>0<TAB>0<TAB>0<TAB>0
 
 | Pos | Example | Meaning | Notes |
 |----:|---------|---------|-------|
-| 1 | `AS2124` | Enroll number ("PIN" / user id on the device) | This is the device's own code, **not** an Global-ERP `EMPNO` yet. Maps to an employee via `hr_biometric_enrollments`. |
+| 1 | `AS2124` | Enroll number ("PIN" / user id on the device) | This is the device's own code, **not** a Global-ERP `EMPNO` yet. Maps to an employee via `hr_biometric_enrollments`. |
 | 2 | `2026-09-08 16:50:19` | Punch timestamp | Device **local wall-clock** (IST), no zone. |
 | 3 | `255` | Device status code | `0`–`5` = check-in / check-out / break etc. **`255` = no state set** — this device has no in/out keys, every scan is a plain punch. We ignore it for the fold. |
 | 4 | `15` | Verify mode | `15` = face, `4` = card/other, `1` = fingerprint, `3` = password. Informational. |

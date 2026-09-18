@@ -952,7 +952,7 @@ export default function LeaveHrms() {
       )}
 
       <Dialog open={!!reviewItem} onOpenChange={(open) => !open && closeReview()}>
-        <DialogContent resizable resizeKey="globalerp.leave.review.width" defaultWidth={460} minWidth={380}>
+        <DialogContent resizable resizeKey="global-erp.leave.review.width" defaultWidth={460} minWidth={380}>
           {reviewItem && (
             <>
               <DialogHeader>

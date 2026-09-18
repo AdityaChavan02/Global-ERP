@@ -23,7 +23,7 @@ export default function PublicFormShell({
           <span
             style={{ fontFamily: "Squada One, sans-serif", color: "#010073", fontSize: "2.25rem", letterSpacing: "0.04em", lineHeight: 1 }}
           >
-            globalerp
+            global-erp
           </span>
           <span className="text-caption text-muted-foreground mt-1">{"{{ORGANIZATION_NAME}}"}</span>
         </div>

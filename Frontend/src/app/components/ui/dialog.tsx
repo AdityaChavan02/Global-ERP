@@ -103,7 +103,7 @@ function DialogContent({
   centered = false,
   elevated = false,
   resizable = false,
-  resizeKey = "globalerp.dialog.width",
+  resizeKey = "global-erp.dialog.width",
   defaultWidth = 420,
   minWidth = 360,
   ...props

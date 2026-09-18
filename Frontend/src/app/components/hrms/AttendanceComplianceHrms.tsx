@@ -157,7 +157,7 @@ function ComplianceDrawer({ empNo, name, onClose }: { empNo: string; name: strin
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent resizable resizeKey="globalerp.attendance.compliance.width" defaultWidth={520} minWidth={420}>
+      <DialogContent resizable resizeKey="global-erp.attendance.compliance.width" defaultWidth={520} minWidth={420}>
         <DialogHeader>
           <DialogTitle>{name} <span className="text-caption text-muted-foreground font-mono">({empNo})</span></DialogTitle>
         </DialogHeader>

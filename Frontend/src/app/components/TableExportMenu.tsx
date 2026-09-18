@@ -277,7 +277,7 @@ export default function TableExportMenu({ tableData, title = "Export", className
             </div>
             <div style="text-align:right;">
               <div class="brand">{{ORGANIZATION_NAME}}</div>
-              <div class="brand-sub">globalerp</div>
+              <div class="brand-sub">global-erp</div>
             </div>
           </div>
           <table>

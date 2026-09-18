@@ -483,23 +483,23 @@ html:not(.dark) [data-shell-navbar]::after {
   .transition-slow { transition-duration: var(--dur-slow); transition-timing-function: var(--ease-out); }
 }
 
-@keyframes globalerp-rise {
+@keyframes global-erp-rise {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes globalerp-fade {
+@keyframes global-erp-fade {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes globalerp-settle {
+@keyframes global-erp-settle {
   from { opacity: 0; transform: translateY(4px) scale(0.995); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes globalerp-overlay-in {
+@keyframes global-erp-overlay-in {
   from { opacity: 0; transform: translateY(4px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes globalerp-overlay-out {
+@keyframes global-erp-overlay-out {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(4px) scale(0.97); }
 }
@@ -507,22 +507,22 @@ html:not(.dark) [data-shell-navbar]::after {
 /* A soft expanding ring - for the handful of genuinely LIVE things (a running
    timer, an unread badge). Colour comes from --pulse-color. Kept slow and
    low-contrast; the global reduced-motion block stops it. */
-@keyframes globalerp-pulse-ring {
+@keyframes global-erp-pulse-ring {
   0%   { box-shadow: 0 0 0 0 var(--pulse-color, color-mix(in srgb, var(--glow-accent-color) 45%, transparent)); }
   70%  { box-shadow: 0 0 0 6px transparent; }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 .pulse-live {
   --pulse-color: color-mix(in srgb, var(--glow-accent-color) 45%, transparent);
-  animation: globalerp-pulse-ring 2.2s var(--ease-out) infinite;
+  animation: global-erp-pulse-ring 2.2s var(--ease-out) infinite;
 }
 .pulse-attention {
   --pulse-color: color-mix(in srgb, var(--crit) 55%, transparent);
-  animation: globalerp-pulse-ring 2s var(--ease-out) infinite;
+  animation: global-erp-pulse-ring 2s var(--ease-out) infinite;
 }
 
 .animate-in-rise {
-  animation: globalerp-rise var(--dur-slow) var(--ease-out) both;
+  animation: global-erp-rise var(--dur-slow) var(--ease-out) both;
 }
 /* stagger helper: set --i on the element (0..n) */
 .animate-in-rise[style*="--i"] {
@@ -531,7 +531,7 @@ html:not(.dark) [data-shell-navbar]::after {
 /* Route swap: the shell stays put, the incoming screen fades in as one piece.
    Any per-section settling is done by .flow-children inside the page. */
 .route-enter {
-  animation: globalerp-fade var(--dur-base) var(--ease-out) both;
+  animation: global-erp-fade var(--dur-base) var(--ease-out) both;
 }
 
 /* The rail's "open sidebar" double-arrow: a gentle rightward nudge so the
@@ -572,7 +572,7 @@ html:not(.dark) [data-shell-navbar]::after {
    the page content wrapper - one shot on mount, capped so a long list does
    not keep animating. Only transform + opacity, so it is cheap. */
 .flow-children > * {
-  animation: globalerp-settle var(--dur-base) var(--ease-out) both;
+  animation: global-erp-settle var(--dur-base) var(--ease-out) both;
 }
 .flow-children > *:nth-child(1) { animation-delay: 0ms; }
 .flow-children > *:nth-child(2) { animation-delay: 40ms; }
@@ -587,7 +587,7 @@ html:not(.dark) [data-shell-navbar]::after {
   .animate-in-rise,
   .route-enter,
   .flow-children > * {
-    animation: globalerp-fade var(--dur-fast) linear both !important;
+    animation: global-erp-fade var(--dur-fast) linear both !important;
     animation-delay: 0ms !important;
   }
   *,

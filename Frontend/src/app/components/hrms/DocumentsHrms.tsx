@@ -457,7 +457,7 @@ function DocumentCenterSection() {
       </div>
 
       <Dialog open={!!selectedDoc || loadingDetail} onOpenChange={(open) => !open && setSelectedDoc(null)}>
-        <DialogContent resizable resizeKey="globalerp.hrdocument.width" defaultWidth={420} minWidth={360}>
+        <DialogContent resizable resizeKey="global-erp.hrdocument.width" defaultWidth={420} minWidth={360}>
           <DialogHeader><DialogTitle>Document Preview</DialogTitle></DialogHeader>
           {loadingDetail && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
           {!loadingDetail && selectedDoc && (

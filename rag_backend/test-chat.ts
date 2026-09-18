@@ -41,8 +41,8 @@ Answer in a clear, concise, and structured format. Cite the page numbers or sect
         headers: {
           'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://globalerp.erp',
-          'X-Title': 'Global-ERP ERP'
+          'HTTP-Referer': 'https://global-erp.app',
+          'X-Title': 'Global-ERP'
         }
       }
     );
@@ -56,7 +56,7 @@ Answer in a clear, concise, and structured format. Cite the page numbers or sect
 
 async function startChat() {
   console.log("=========================================");
-  console.log("🤖 GLOBALERP IS-CODE RAG CHATBOT (CLI TESTER)");
+  console.log("🤖 GLOBAL-ERP IS-CODE RAG CHATBOT (CLI TESTER)");
   console.log("=========================================");
   console.log("Type 'exit' to quit.\n");
 

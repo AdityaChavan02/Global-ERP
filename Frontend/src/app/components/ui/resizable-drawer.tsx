@@ -28,7 +28,7 @@ export function ResizableDrawer({
   subtitle,
   headerAction,
   children,
-  storageKey = "globalerp.drawer.width",
+  storageKey = "global-erp.drawer.width",
   minWidth = 380,
   defaultWidth,
   size = "regular",

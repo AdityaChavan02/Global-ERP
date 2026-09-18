@@ -153,7 +153,7 @@ function GrievanceDrawer({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent resizable resizeKey="globalerp.grievance.width" defaultWidth={460} minWidth={380}>
+      <DialogContent resizable resizeKey="global-erp.grievance.width" defaultWidth={460} minWidth={380}>
         <DialogHeader><DialogTitle>{item.subject}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="flex items-center gap-2">

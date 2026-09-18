@@ -23,7 +23,7 @@ const TOKEN_MAP: Record<string, Exclude<keyof ThemePalette, "chart">> = {
   "--ring": "ring",
 };
 
-const GLOBALERP = BUILTIN_THEMES[0];
+const GLOBAL_ERP = BUILTIN_THEMES[0];
 
 /** A bare `H S% L%` triple (older shadcn) -> `hsl(...)`. Anything already a
  *  function / hex / named colour is passed through untouched. */
@@ -84,8 +84,8 @@ export function parseThemeCss(css: string): ParsedTheme | null {
   if (matched === 0) return null;
 
   return {
-    light: fill(lightPartial, GLOBALERP.light),
-    dark: fill(Object.keys(darkPartial).length ? darkPartial : lightPartial, GLOBALERP.dark),
+    light: fill(lightPartial, GLOBAL_ERP.light),
+    dark: fill(Object.keys(darkPartial).length ? darkPartial : lightPartial, GLOBAL_ERP.dark),
     matched,
   };
 }

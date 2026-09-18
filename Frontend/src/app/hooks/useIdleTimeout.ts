@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * and "how long before I get logged out on this browser" is a reasonable
  * thing to differ by device anyway.
  */
-const STORAGE_KEY = "globalerp.idleTimeout.windowHours";
+const STORAGE_KEY = "global-erp.idleTimeout.windowHours";
 const GRACE_SECONDS = 60;
 const CHECK_INTERVAL_MS = 15_000;
 const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = ["mousedown", "mousemove", "keydown", "wheel", "touchstart"];

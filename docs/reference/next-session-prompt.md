@@ -17,7 +17,7 @@ Bash tool also available.
   are stale - user may delete them.
 
 Read first, in order:
-1. `docs/reference/globalerp-status-matrix.md` - the living tracker.
+1. `docs/reference/global-erp-status-matrix.md` - the living tracker.
 2. `docs/reference/frontend-performance-plan.md` + `frontend-performance-exec-prompt.md`
    - the NEXT major epic (responsive + render perf + cinematic motion). Not started.
 3. `docs/reference/audit-2026-09-03.md` - security/robustness audit of the

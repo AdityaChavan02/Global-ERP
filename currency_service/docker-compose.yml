@@ -16,11 +16,11 @@ services:
     volumes:
       - ./logs:/app/logs
     networks:
-      - globalerp-network
+      - global-erp-network
     restart: unless-stopped
     depends_on:
       - rag_backend
 
 networks:
-  globalerp-network:
+  global-erp-network:
     driver: bridge

@@ -10,7 +10,7 @@ import { useRightPanelReservation } from "./rightPanel";
 import { useAccountThemeSync } from "../../../theme/useAccountThemeSync";
 import { EmployeeProfileDrawer } from "../hr/EmployeeProfileDrawer";
 
-const PANEL_KEY = "globalerp.shell.panelOpen";
+const PANEL_KEY = "global-erp.shell.panelOpen";
 
 export default function AppShell() {
   return (

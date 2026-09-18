@@ -1740,7 +1740,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                     <div className="flex items-start justify-between">
                       <div className="space-y-1 max-w-[80%]">
                         <label className="font-medium text-foreground">Fast answers</label>
-                        <p className="text-sm text-muted-foreground">globalerp can sometimes use its general knowledge to give fast, in-depth answers.</p>
+                        <p className="text-sm text-muted-foreground">global-erp can sometimes use its general knowledge to give fast, in-depth answers.</p>
                       </div>
                       <Switch.Root
                         checked={personalization.fastAnswers}
@@ -1761,7 +1761,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                         value={personalization.aboutMe.nickname}
                         onChange={(e) => updatePersonalizationState({ aboutMe: { ...personalization.aboutMe, nickname: e.target.value } })}
                         className="w-full border border-border rounded-card p-3 text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-ring"
-                        placeholder="What should globalerp call you?"
+                        placeholder="What should global-erp call you?"
                       />
                     </div>
                     <div className="space-y-2">
@@ -1794,7 +1794,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                     </div>
                     <div className="space-y-6 border-b border-border pb-6">
                       <div className="flex items-start justify-between">
-                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference saved memories</label><p className="text-sm text-muted-foreground">Let globalerp save and use memories when responding.</p></div>
+                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference saved memories</label><p className="text-sm text-muted-foreground">Let global-erp save and use memories when responding.</p></div>
                         <Switch.Root
                           checked={personalization.memory.saveMemories}
                           onCheckedChange={(checked) => updatePersonalizationState({ memory: { ...personalization.memory, saveMemories: checked } })}
@@ -1804,7 +1804,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                         </Switch.Root>
                       </div>
                       <div className="flex items-start justify-between">
-                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference chat history</label><p className="text-sm text-muted-foreground">Let globalerp reference all previous conversations when responding.</p></div>
+                        <div className="space-y-1 max-w-[80%]"><label className="text-foreground">Reference chat history</label><p className="text-sm text-muted-foreground">Let global-erp reference all previous conversations when responding.</p></div>
                         <Switch.Root
                           checked={personalization.memory.referenceHistory}
                           onCheckedChange={(checked) => updatePersonalizationState({ memory: { ...personalization.memory, referenceHistory: checked } })}
@@ -1814,7 +1814,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
                         </Switch.Root>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">globalerp may use Memory to personalize queries to search providers, such as Bing. <a href="#" className="underline hover:text-foreground">Learn more</a></p>
+                    <p className="text-sm text-muted-foreground">global-erp may use Memory to personalize queries to search providers, such as Bing. <a href="#" className="underline hover:text-foreground">Learn more</a></p>
                   </div>
                 </div>
               </Dialog.Content>
@@ -2561,7 +2561,7 @@ export default function Chat({ variant = "page" }: ChatProps) {
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center px-6 py-12">
               <div className="flex flex-col items-center mb-8">
-                <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>globalerp</span>
+                <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "2.5rem", letterSpacing: "0.05em", lineHeight: 1 }}>global-erp</span>
                 <span style={{ fontFamily: "var(--font-sans)", color: "#0dc74b", fontSize: "0.85rem", letterSpacing: "0.1em", marginTop: "4px", fontWeight: 600 }}>by {"{{ORGANIZATION_NAME}}"}</span>
               </div>
               <h1 className="text-4xl text-center mb-3" style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)" }}>

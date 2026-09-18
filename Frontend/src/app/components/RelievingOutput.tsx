@@ -17,7 +17,7 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
         <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
             <DialogContent
                 resizable
-                resizeKey="globalerp.relievingletter.width"
+                resizeKey="global-erp.relievingletter.width"
                 defaultWidth={896}
                 minWidth={640}
                 className="max-h-[92vh] flex flex-col p-0 gap-0"
@@ -62,7 +62,7 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
 
                         <div className="mt-12">
                             <p>Regards,</p>
-                            <p className="mt-10 font-semibold">For Global-ERP</p>
+                            <p className="mt-10 font-semibold">For {"{{ORGANIZATION_NAME}}"}</p>
                         </div>
                     </div>
                 </div>

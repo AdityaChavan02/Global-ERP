@@ -161,7 +161,7 @@ Dark palette (`theme.css` `.dark`, lines 45-75) is a separate set and is
 
 - `.flow-children > *` - staggered settle-in for direct children of a page
   wrapper (`PageContainer`, some pages). Delays 0..205ms, capped.
-- `.route-enter` - `globalerp-fade` on route swap (`AppShell.tsx:24`).
+- `.route-enter` - `global-erp-fade` on route swap (`AppShell.tsx:24`).
 - `prefers-reduced-motion` block at 287 kills all of it.
 - Transitions are targeted (theme.css:141-148): only interactive elements
   and `[data-slot]` transition, not `*`. Keep it that way (a universal
@@ -261,7 +261,7 @@ role, forgets, approves a different candidate with the wrong role.
      exposes a footer/extra-fields slot. If yes, render the two fields
      there. If not, add a small **confirm step**: after "Save to Master"
      succeeds, show an inline panel on that row (or a tiny dialog) - "Create
-     an Global-ERP login for this person? Role: [select]  Email: [input]
+     a Global-ERP login for this person? Role: [select]  Email: [input]
      [Skip] [Create login]" - calling the same `approveOnboardingForm`
      path. Keep the existing `createdLogin` banner behaviour.
    - Default the role `Select` to "No login" (unchanged default).

@@ -9,7 +9,7 @@ const Chat = lazy(() => import("../chat"));
 
 export default function CopilotPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { width, dragHandleProps } = useHorizontalResize({
-    storageKey: "globalerp.copilot.width",
+    storageKey: "global-erp.copilot.width",
     defaultWidth: 420,
     minWidth: 340,
   });

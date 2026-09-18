@@ -12,7 +12,7 @@
  * broken deploy cannot put the tab in a reload loop - a second failure
  * within the window is left to surface through the router error boundary.
  */
-const KEY = "globalerp:chunk-reload-at";
+const KEY = "global-erp:chunk-reload-at";
 const WINDOW_MS = 15_000;
 
 export function installChunkReload(): void {

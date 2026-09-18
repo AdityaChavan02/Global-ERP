@@ -38,7 +38,7 @@ export function buildPayslipHtml(p: Payslip): string {
       </div>
       <div style="text-align:right;">
         <div class="brand">{{ORGANIZATION_NAME}}</div>
-        <div class="brand-sub">globalerp</div>
+        <div class="brand-sub">global-erp</div>
       </div>
     </div>
     <div class="grid">

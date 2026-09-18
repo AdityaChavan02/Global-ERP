@@ -790,7 +790,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent
         resizable
-        resizeKey="globalerp.offerletter.width"
+        resizeKey="global-erp.offerletter.width"
         defaultWidth={896}
         minWidth={640}
         className="max-h-[92vh] flex flex-col p-0 gap-0"

@@ -1,6 +1,6 @@
 """
 =======================================================================
-  PROJECT GLOBALERP -- LOCUST LOAD TEST SUITE
+  GLOBAL-ERP -- LOCUST LOAD TEST SUITE
 
   Target : http://localhost:5001
   Auth   : JWT via POST /api/login  (cookie-based)
@@ -715,7 +715,7 @@ class RagQueryTasks(TaskSet):
 # USER PROFILES
 # ─────────────────────────────────────────────────────────────────────────────
 
-class Global-ERPUser(HttpUser):
+class GlobalErpUser(HttpUser):
     host = "http://localhost:5001"
     wait_time = between(0.5, 1.5)
 
@@ -881,19 +881,19 @@ class PublicUser(HttpUser):
 @events.test_start.add_listener
 def on_test_start(environment, **kwargs):
     print("\n" + "=" * 60)
-    print("  PROJECT GLOBALERP -- Load Test Starting")
+    print("  GLOBAL-ERP -- Load Test Starting")
     print(f"  Target        : {environment.host or 'http://localhost:3001'}")
     print(f"  Internal user : {TEST_USER_EMAIL}")
     print(f"  EXIM user     : {EXIM_USER_EMAIL}")
     print(f"  Admin user    : {ADMIN_USER_EMAIL}")
-    print(f"  User profiles : Global-ERPUser | EXIMUser | AdminUser | PublicUser")
+    print(f"  User profiles : GlobalErpUser | EXIMUser | AdminUser | PublicUser")
     print("=" * 60 + "\n")
 
 
 @events.test_stop.add_listener
 def on_test_stop(environment, **kwargs):
     print("\n" + "=" * 60)
-    print("  PROJECT GLOBALERP -- Load Test Complete")
+    print("  GLOBAL-ERP -- Load Test Complete")
     stats = environment.runner.stats.total
     print(f"  Total requests : {stats.num_requests}")
     print(f"  Failures       : {stats.num_failures}")

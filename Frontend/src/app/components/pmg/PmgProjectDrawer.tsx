@@ -65,7 +65,7 @@ function DrawerBody({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         resizable
-        resizeKey="globalerp.pmg.project.width"
+        resizeKey="global-erp.pmg.project.width"
         defaultWidth={defaultWidth}
         minWidth={480}
         className="p-0"

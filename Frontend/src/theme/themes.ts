@@ -463,9 +463,9 @@ export const BUILTIN_THEMES: AppTheme[] = [
   },
 ];
 
-const STORAGE_KEY = "globalerp.theme.id";
-const CUSTOM_KEY = "globalerp.theme.custom";
-const STYLE_EL_ID = "globalerp-theme-vars";
+const STORAGE_KEY = "global-erp.theme.id";
+const CUSTOM_KEY = "global-erp.theme.custom";
+const STYLE_EL_ID = "global-erp-theme-vars";
 
 export function getCustomThemes(): AppTheme[] {
   try {
@@ -494,13 +494,13 @@ export function allThemes(): AppTheme[] {
 export function upsertCustomTheme(theme: AppTheme): string {
   const others = getCustomThemes().filter((t) => t.id !== theme.id);
   saveCustomThemes([...others, { ...theme, custom: true }]);
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("globalerp:themes-changed"));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("global-erp:themes-changed"));
   return theme.id;
 }
 
 export function removeCustomTheme(id: string): void {
   saveCustomThemes(getCustomThemes().filter((t) => t.id !== id));
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("globalerp:themes-changed"));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("global-erp:themes-changed"));
 }
 
 export function slugifyThemeId(name: string): string {

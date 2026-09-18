@@ -97,8 +97,8 @@ export async function extractInvoiceFields(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://globalerp.erp",
-        "X-Title": "Global-ERP ERP",
+        "HTTP-Referer": "https://global-erp.app",
+        "X-Title": "Global-ERP",
       },
       timeout: 60000,
     }

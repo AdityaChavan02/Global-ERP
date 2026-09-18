@@ -182,7 +182,7 @@ export default function Login() {
                                 lineHeight: 1,
                             }}
                         >
-                            globalerp
+                            global-erp
                         </span>
                     </div>
 

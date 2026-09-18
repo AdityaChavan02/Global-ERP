@@ -13,8 +13,8 @@ import { notificationHref } from "../../utils/notificationLink";
 
 const POLL_MS = 20_000;
 const SHOW_MS = 8_000;
-const SEEN_KEY = "globalerp.notif.seen";
-const REMINDED_KEY = "globalerp.reminder.notified";
+const SEEN_KEY = "global-erp.notif.seen";
+const REMINDED_KEY = "global-erp.reminder.notified";
 
 function readSet(key: string): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); }

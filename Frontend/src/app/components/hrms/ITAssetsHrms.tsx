@@ -423,7 +423,7 @@ function AssetRegisterSection() {
       </CardContent>
 
       <Dialog open={!!detail || loadingDetail} onOpenChange={(open) => !open && setDetail(null)}>
-        <DialogContent resizable resizeKey="globalerp.asset.register.width" defaultWidth={440} minWidth={360}>
+        <DialogContent resizable resizeKey="global-erp.asset.register.width" defaultWidth={440} minWidth={360}>
           <DialogHeader>
             <DialogTitle>Asset Detail</DialogTitle>
           </DialogHeader>

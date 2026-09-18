@@ -19,7 +19,7 @@ Windows, PowerShell primary shell, Bash tool also available.
    is the spec.
 2. `docs/reference/next-session-prompt.md` sections 1-3 - standing rules,
    design tokens, code conventions. **All 10 standing rules apply.**
-3. `docs/reference/globalerp-status-matrix.md` section 6 (icons + typography).
+3. `docs/reference/global-erp-status-matrix.md` section 6 (icons + typography).
 
 ## What the user asked for (verbatim intent)
 - The site must be **responsive** (usable at phone width).

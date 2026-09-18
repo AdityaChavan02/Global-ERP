@@ -300,7 +300,7 @@ export default function PmgProjectOverview({
 
       {/* drill-in sidebar */}
       <Dialog open={!!drill} onOpenChange={(o) => { if (!o) setDrill(null); }}>
-        <DialogContent resizable resizeKey="globalerp.pmg.overview.drill.width" defaultWidth={440} minWidth={340}>
+        <DialogContent resizable resizeKey="global-erp.pmg.overview.drill.width" defaultWidth={440} minWidth={340}>
           <DialogHeader>
             {/* DialogContent renders its own close (X); no second one here. */}
             <DialogTitle className="pr-6">{drill?.title}</DialogTitle>
