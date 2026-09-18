@@ -693,7 +693,7 @@ When a Core HR gap needs filling (Section 4.1, item 3), pull the relevant DocTyp
 - All 7 `docs/reference/hr-forms/COMPANY_*.md` letterhead files renamed (client name dropped from filenames) and content scrubbed.
 - Verified: committed as `8037b02` on the `main` branch, confirmed via the GitHub API to show `Aditya Chavan <chavanadityawork@gmail.com>` as the author — no client-identity trace in the commit itself.
 
-**Old product name ("Global-ERP" / "Global-ERP") — in progress.** A second, related sweep (same discipline: safe cosmetic renames done directly, real external repo references like `github.com/company/Global-ERP.git` left alone since that's a factual reference to someone else's actual repository, not our own branding) is running as this document is being written. Check `git status`/`git diff` for the result before assuming this is closed.
+**Old product name ("Global-ERP" / "Global-ERP") — done.** 496 occurrences across 93 files → 230 remaining, all deliberate exceptions: real external/infra identifiers needing a coordinated migration rather than a text edit (the `erp_app` Postgres role, the persisted `"globalerp"` theme id/DB default, seeded `@globalerp.com` demo emails, real deployed hostnames, the real `company/Global-ERP` GitHub repo, historical backup filenames/folders), plus this document and the audit log itself (which correctly quote the old name as the literal thing being described). Coincidental non-branding matches were correctly left alone too — a demo vendor named "Global-ERP Car Mix" and a Finance-module example project named "Global-ERP" are not the software's name. Verified (keyframe/localStorage/event-name consistency, no orphaned references, no secrets touched) and committed as `4588f0f`.
 
 ---
 
