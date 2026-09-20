@@ -29,6 +29,7 @@ const FinanceProjectCollections = lazy(() => import("./components/FinanceProject
 const FinanceTravelAnalytics = lazy(() => import("./components/FinanceTravelAnalytics"));
 const FinanceTravelClaims = lazy(() => import("./components/FinanceTravelClaims"));
 const MechanicalDashboard = lazy(() => import("./components/MechanicalDashboard"));
+const FinanceDashboard = lazy(() => import("./components/FinanceDashboard"));
 const DeliveryHeadDashboard = lazy(() => import("./components/DeliveryHeadDashboard"));
 const DesignProjects = lazy(() => import("./components/design/DesignProjects"));
 const DrawingRegister = lazy(() => import("./components/design/DrawingRegister"));
@@ -220,6 +221,12 @@ export const router = createBrowserRouter([
       { path: "/hrms/my-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/company-policies", Component: CompanyPoliciesHrms },
       { path: "/mechanical-dashboard", Component: MechanicalDashboard },
+      // No dedicated StructuralDashboard component exists yet (unlike Mechanical) -
+      // this used to be a dead link (login redirect + a chat.tsx link both pointed
+      // here with nothing registered, giving a 404 on direct nav). Routing to the
+      // Design module is the closest existing equivalent until one is built.
+      { path: "/structural-dashboard", element: <Navigate to="/design/projects" replace /> },
+      { path: "/finance-dashboard", Component: FinanceDashboard },
       { path: "/design/projects", Component: DesignProjects },
       { path: "/design/register/:projectId", Component: DrawingRegister },
       { path: "/finance/travel-analytics", Component: FinanceTravelAnalytics },

@@ -1,10 +1,12 @@
-/* Montserrat is the product typeface - the face our people know the app by.
-   Self-hosted as a variable font (@fontsource-variable), so there is no
-   render-blocking round-trip to a font CDN and no flash of the fallback,
-   the way the old Google Fonts @import had. Montserrat Variable for all UI
-   text; Geist Mono for drawing numbers, IDs and other tabular strings
-   (Tailwind `font-mono`). Squada One stays as the "global-erp" wordmark
-   display face only. */
-@import '@fontsource-variable/montserrat/index.css';
+/* Inter is the product typeface - chosen for legibility across the dense
+   tables, forms and small-text dashboards this ERP is full of (it's the
+   standard choice for exactly that: tall x-height, unambiguous digits/1Il,
+   real tabular-figure support). Self-hosted as a variable font
+   (@fontsource-variable), so there is no render-blocking round-trip to a
+   font CDN and no flash of the fallback, the way a Google Fonts @import
+   would. Inter Variable for all UI text; Geist Mono for drawing numbers,
+   IDs and other tabular strings (Tailwind `font-mono`). Squada One stays as
+   the "global-erp" wordmark display face only. */
+@import '@fontsource-variable/inter/index.css';
 @import '@fontsource-variable/geist-mono/index.css';
 @import url('https://fonts.googleapis.com/css2?family=Squada+One&display=swap');

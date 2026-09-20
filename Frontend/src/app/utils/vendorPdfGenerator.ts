@@ -1,10 +1,10 @@
 /**
  * VendorRegistrationPDF
- * Renders the {{ORGANIZATION_NAME}} Vendor Registration Form as a printable HTML page
+ * Renders the company's Vendor Registration Form as a printable HTML page
  * matching the fields from the React form state.
  */
 
-import logoSrc from "../../imports/image-1.png";
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 export interface VendorPDFData {
   vendorId?: string;
@@ -137,11 +137,9 @@ export function buildVendorRegistrationPDFHtml(vendor: VendorPDFData): string {
 
   <table style="margin-bottom:10px;">
     <tr>
-      <td style="width:120px;vertical-align:top;">
-        <img src="${logoSrc}" alt="{{ORGANIZATION_NAME}} Logo" style="width:100px;height:auto;display:block;object-fit:contain;" />
-      </td>
+      <td style="width:120px;vertical-align:top;font-family:'Squada One',sans-serif;font-size:20px;color:#010073;">global-erp</td>
       <td style="text-align:center;vertical-align:middle;">
-        <div style="font-size:14px;font-weight:400;color:#010073;text-transform:uppercase;letter-spacing:0.5px;">{{ORGANIZATION_NAME}}</div>
+        <div style="font-size:14px;font-weight:400;color:#010073;text-transform:uppercase;letter-spacing:0.5px;">${COMPANY_INFO.name}</div>
         <div style="font-size:16px;font-weight:400;color:#010073;text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Vendor Registration Form</div>
       </td>
       <td style="width:160px;text-align:right;vertical-align:top;font-size:10px;color:#333;line-height:1.8;">

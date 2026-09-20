@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { inquiryApi } from "../services/apiClient";
-import logoSrc from "../../imports/image-1.png";
 import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
@@ -388,8 +387,8 @@ export const PackingLabellingWarehouseRFQForm: React.FC<PackingLabellingWarehous
                 {/* HEADER */}
                 <div className="bg-primary text-primary-foreground rounded-t-lg flex items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-5">
-                        <div className="rounded bg-card p-2">
-                            <img src={logoSrc} alt="{{ORGANIZATION_NAME}} Logo" className="h-12 w-24 object-contain" />
+                        <div className="rounded bg-card px-3 py-2" style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.1rem" }}>
+                            global-erp
                         </div>
                         <div className="border-l border-card/30 pl-5">
                             <h1 className="text-xl font-bold">Packing, Labelling &amp; Warehouse RFQ</h1>

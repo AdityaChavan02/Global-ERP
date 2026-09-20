@@ -6,7 +6,6 @@ import { vendorRegistrationApi } from "../services/apiClient";
 import { uploadFile as uploadFileToR2 } from "../utils/supabaseStorage";
 import { useFormNavigation } from "../hooks/useFormNavigation";
 import { PaymentTermSelect } from "./PaymentTermSelect";
-import companyLogo from "../../imports/Image-11.png";
 
 interface VendorRegistrationFormProps {
     onClose?: () => void;
@@ -420,11 +419,7 @@ export default function VendorRegistrationForm({ onClose, vendorEmail, vendorCom
             <header className="sticky top-0 z-40 border-b border-card/10 bg-primary shadow-raised">
                 <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-3">
-                        <img
-                            src={companyLogo}
-                            alt="{{ORGANIZATION_NAME}} Logo"
-                            className="h-10 w-auto object-contain"
-                        />
+                        <span style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.5rem", color: "inherit" }}>global-erp</span>
                         <h1 className="text-base font-bold tracking-wide text-primary-foreground">Vendor Onboarding Portal</h1>
                     </div>
                     <div className="hidden md:flex items-center gap-2 text-xs text-primary-foreground/70">

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { Prisma, Role } from "@prisma/client";
 import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { HrmsRequest, getEmployeeAccessLevel, isHrDepartmentUser, isAdminDepartmentUser } from "../middleware/rbac";
@@ -293,9 +294,9 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
       const fullName = form.name || submission.name || EMPNO;
       const personalEmail = (form.presentEmail || submission.email || "").trim().toLowerCase() || null;
       const email = loginEmail?.trim().toLowerCase()
-        || await generateCompanyEmail(fullName, async (e) => !!(await prisma.user.findUnique({ where: { email: e } })));
+        || await generateCompanyEmail(fullName, async (e) => !!(await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: e } } })));
 
-      const emailTaken = await prisma.user.findUnique({ where: { email } });
+      const emailTaken = await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email } } });
       if (emailTaken) {
         return res.status(400).json({ message: `A login already exists for '${email}'.` });
       }

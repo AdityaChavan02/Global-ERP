@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import * as bcrypt from "bcrypt";
 import crypto from "crypto";
 import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
 import { signAccessToken } from "../auth/rlsClaims";
 import { AuthRequest } from "../middleware/authMiddleware";
@@ -40,7 +41,7 @@ export const loginUser = async (req: Request, res: Response) => {
         const { email, password } = req.body;
         const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : email;
         const trimmedPassword = typeof password === "string" ? password.trim() : password;
-        const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+        const user = await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: normalizedEmail } } });
 
         if (!user || !trimmedPassword || !(await bcrypt.compare(trimmedPassword, user.password_hash))) {
             return res.status(401).json({ message: "Invalid email or password" });

@@ -32,7 +32,7 @@ export default function Breadcrumb() {
     <nav className="flex items-center gap-1.5 min-w-0 text-label">
       <button onClick={() => navigate("/dashboard")} className={`flex items-center gap-1.5 ${seg}`} title="Home">
         <span className="w-[18px] h-[18px] rounded-md bg-primary text-primary-foreground text-overline font-bold flex items-center justify-center shrink-0">A</span>
-        <span className="text-muted-foreground hidden sm:inline">{"{{ORGANIZATION_NAME}}"}</span>
+        <span className="text-muted-foreground hidden sm:inline">Global-ERP</span>
       </button>
       {sep}
       <button

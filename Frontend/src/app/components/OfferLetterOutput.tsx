@@ -3,11 +3,11 @@ import { Mail, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-import logo from "../../imports/image-1.png";
 import signatureImage from "../../imports/image-18.png";
 import jsPDF from "jspdf";
 import { exportPagesToPdf } from "../lib/docTemplates";
 import { sendOfferLetterEmail, updateOfferLetterStatus } from "../services/adminApi";
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 interface OfferLetterOutputProps {
   data: any;
@@ -44,7 +44,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(18);
       pdf.setTextColor(1, 0, 115);
-      pdf.text("{{ORGANIZATION_NAME}}", W - margin, y + 10, { align: "right" });
+      pdf.text(COMPANY_INFO.name, W - margin, y + 10, { align: "right" });
       pdf.setFontSize(8);
       pdf.setFont("helvetica", "normal");
       pdf.setTextColor(100, 100, 100);
@@ -66,7 +66,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       pdf.setFontSize(7.5);
       pdf.setFont("helvetica", "bold");
       pdf.setTextColor(0, 0, 0);
-      pdf.text("{{ORGANIZATION_NAME}} (GST: {{ORGANIZATION_GSTIN}})", margin, y);
+      pdf.text(COMPANY_INFO.name + (COMPANY_INFO.gstin ? ` (GST: ${COMPANY_INFO.gstin})` : ""), margin, y);
       y += 4;
       pdf.setDrawColor(1, 0, 115);
       pdf.setLineWidth(0.6);
@@ -74,9 +74,9 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       y += 3;
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(7);
-      pdf.text("Office: [registered office address]", margin, y);
+      pdf.text(COMPANY_INFO.addressLines[0], margin, y);
       y += 3;
-      pdf.text("Phone: +91-9019265551  |  Email: no-reply@example.com  |  Website: www.example.com", margin, y);
+      pdf.text(COMPANY_INFO.addressLines[1] ?? "", margin, y);
     };
 
     // ── PAGE 1: OFFER LETTER ────────────────────────────────────────────────
@@ -89,7 +89,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
     pdf.text(data.name, margin, y); y += 6;
     pdf.setFont("helvetica", "normal");
     pdf.text("Mumbai", margin, y); y += 5;
-    pdf.text("Ref: {{ORGANIZATION_NAME}}/HRD/Offer/2026-27", margin, y); y += 5;
+    pdf.text(`Ref: ${COMPANY_INFO.name}/HRD/Offer/2026-27`, margin, y); y += 5;
     pdf.text("Sub: Letter of Offer", margin, y); y += 5;
     pdf.setFont("helvetica", "bold");
     pdf.text(`Dear ${data.name},`, margin, y); y += 8;
@@ -105,8 +105,8 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         ? `Your monthly gross fees (Cost to company) will be of Rs. ${fmt(data.monthlyGrossFee)} /- (a breakup of which is enclosed in Annexure A).`
         : `Your initial compensation package includes an Annual CTC of Rs. ${fmt(data.ctc)} /- (a breakup of which is enclosed in Annexure A).`,
       `You will be joining on or before ${formatDate(data.doj)}, only beyond which it stands cancelled, unless either party communicates or mutually agrees to the said delay beforehand, in writing.`,
-      "{{ORGANIZATION_NAME}} Private Limited, is a global EPC firm in India, renowned for delivering innovative, integrated, and reliable engineering & construction solutions.",
-      "This journey at {{ORGANIZATION_NAME}} is going to be challenging, rewarding, and exciting. It is our pleasure to have a talent like you come on board.",
+      `${COMPANY_INFO.name} Private Limited, is a global EPC firm in India, renowned for delivering innovative, integrated, and reliable engineering & construction solutions.`,
+      `This journey at ${COMPANY_INFO.name} is going to be challenging, rewarding, and exciting. It is our pleasure to have a talent like you come on board.`,
       "We look forward to your joining our organization. Your detailed appointment letter will be issued to you at the time of your joining.",
       `Please sign a copy of this letter (in duplicate) and return it to us by ${formatDate(data.signByDate)}, as a sign of acceptance.`,
       "1. On acceptance of this letter, your appointment at our organization will be subject to clearance of Background Verification else the letter stands null and void.",
@@ -143,14 +143,14 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
     y += 6;
     pdf.text("Yours truly,", margin, y); y += 5;
     pdf.setFont("helvetica", "bold");
-    pdf.text("For {{ORGANIZATION_NAME}} Private Limited,", margin, y); y += 5;
+    pdf.text(`For ${COMPANY_INFO.name} Private Limited,`, margin, y); y += 5;
     // Signature as underline text (no image to avoid PDF corruption)
     pdf.setFont("helvetica", "italic");
     pdf.setFontSize(10);
     pdf.text("[Authorized Signatory]", margin, y + 15); y += 20;
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(10);
-    pdf.text("[authorised representative]", margin, y); y += 5;
+    pdf.text("[Authorized Signatory Name]", margin, y); y += 5;
     pdf.setFont("helvetica", "normal");
     pdf.text("CEO", margin, y);
 
@@ -356,9 +356,6 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   // ── shared header ──────────────────────────────────────────────────────────
   const PageHeader = () => (
     <>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}>
-        <img src={logo} alt="{{ORGANIZATION_NAME}}" style={{ height: "82px", width: "auto" }} />
-      </div>
       <div style={{ borderTop: "3px solid #010073", marginBottom: "4px" }} />
       <div style={{ borderTop: "1px solid #aaa", marginBottom: "24px" }} />
     </>
@@ -367,17 +364,13 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
   // ── shared footer ──────────────────────────────────────────────────────────
   const PageFooter = () => (
     <div style={{ marginTop: "auto", fontSize: "10px", pageBreakInside: "avoid" }}>
-      <p style={{ fontWeight: "bold", marginBottom: "6px", marginTop: "12px" }}>{"{{ORGANIZATION_NAME}}"} (GST: {"{{ORGANIZATION_GSTIN}}"})</p>
+      <p style={{ fontWeight: "bold", marginBottom: "6px", marginTop: "12px" }}>{COMPANY_INFO.name}{COMPANY_INFO.gstin ? ` (GST: ${COMPANY_INFO.gstin})` : ""}</p>
       <div style={{ borderTop: "3px solid #010073", paddingTop: "8px", marginBottom: "6px" }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <div>
-            <p style={{ margin: "2px 0" }}>Office: [business park], </p>
-            <p style={{ margin: "2px 0" }}>[locality], [registered office address]</p>
-          </div>
-          <div style={{ textAlign: "right" }}>
-            <p style={{ margin: "2px 0" }}>Phone: +91-9019265551</p>
-            <p style={{ margin: "2px 0" }}>Email: no-reply@example.com</p>
-            <p style={{ margin: "2px 0" }}>Website: www.example.com</p>
+            {COMPANY_INFO.addressLines.map((line) => (
+              <p key={line} style={{ margin: "2px 0" }}>{line}</p>
+            ))}
           </div>
         </div>
       </div>
@@ -400,7 +393,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
       </div>
       <div style={{ marginTop: "6px" }}>
         <p><strong>Mumbai</strong></p>
-        <p><strong>Ref: {"{{ORGANIZATION_NAME}}"}/HRD/Offer/2026-27</strong></p>
+        <p><strong>Ref: {COMPANY_INFO.name}/HRD/Offer/2026-27</strong></p>
         <p><strong>Sub: Letter of Offer</strong></p>
         <p><strong>Dear {data.name},</strong></p>
       </div>
@@ -437,7 +430,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         </p>
 
         <p>
-          {"{{ORGANIZATION_NAME}}"} Private Limited, is a global EPC firm in India,
+          {COMPANY_INFO.name} Private Limited, is a global EPC firm in India,
           renowned for delivering innovative, integrated, and reliable engineering &amp;
           construction solutions. As a trusted partner, we pride ourselves on bringing
           fresh perspectives and agile approaches to the industry offering end-to-end
@@ -445,7 +438,7 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
         </p>
 
         <p>
-          This journey at {"{{ORGANIZATION_NAME}}"} is going to be challenging, rewarding, and exciting. It is
+          This journey at {COMPANY_INFO.name} is going to be challenging, rewarding, and exciting. It is
           our pleasure to have a talent like you come on board and contribute with a passion
           for making this cherished dream come true.
         </p>
@@ -501,12 +494,12 @@ export default function OfferLetterOutput({ data, onClose }: OfferLetterOutputPr
 
       <div style={{ marginTop: "24px" }}>
         <p style={{ margin: "0 0 8px 0" }}>Yours truly,</p>
-        <p style={{ marginBottom: "8px" }}><strong>For {"{{ORGANIZATION_NAME}}"} Private Limited,</strong></p>
+        <p style={{ marginBottom: "8px" }}><strong>For {COMPANY_INFO.name} Private Limited,</strong></p>
         <div style={{ height: "100px", marginBottom: "8px", display: "flex", alignItems: "center" }}>
           <img src={signatureImage} alt="Signature" style={{ height: "100%", width: "auto" }} />
         </div>
         <div>
-          <p style={{ margin: "0 0 2px 0" }}><strong>[authorised representative]</strong></p>
+          <p style={{ margin: "0 0 2px 0" }}><strong>[Authorized Signatory Name]</strong></p>
           <p style={{ margin: "0" }}>CEO</p>
         </div>
       </div>

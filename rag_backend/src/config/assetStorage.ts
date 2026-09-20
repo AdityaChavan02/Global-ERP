@@ -1,48 +1,51 @@
 /**
  * assetStorage.ts
  *
- * F0.8 - a dedicated, private Supabase Storage bucket for asset photos and
+ * F0.8 - a dedicated, PRIVATE local storage area for asset photos and
  * serial-plate images. Unlike `supabase-storage.ts` (the department-forms
- * bucket, public), this bucket is never public - every read goes through a
- * short-lived signed URL. F8 (IT Asset Issuance, Phase 3) is the actual
- * consumer: it links a photo's storage path to `AssetAssignment` /
- * `ITAssetDetail` when it adds the photoUrl/serialPlateUrl columns.
+ * bucket, publicly served as static files), this bucket is never served
+ * statically - every read goes through `getSignedAssetUrl`, a short-lived
+ * HMAC-signed URL served by the `/storage-private/:bucket/*` route in
+ * app.ts, which checks the signature + expiry before streaming the file.
+ * This replaces Supabase Storage's private-bucket + signed-URL feature for
+ * the fully-offline deployment, keeping the same "never public without a
+ * signature" property. F8 (IT Asset Issuance, Phase 3) is the actual
+ * consumer.
  */
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-
-let _client: SupabaseClient | null = null;
-let _bucketEnsured = false;
+import * as fs from 'fs';
+import * as path from 'path';
+import * as crypto from 'crypto';
 
 export const assetsBucket = process.env.SUPABASE_ASSETS_BUCKET || 'assets';
 
-function getClient(): SupabaseClient {
-  if (!_client) {
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_KEY;
-    if (!url || !key) {
-      throw new Error('[AssetStorage] Missing required env vars: SUPABASE_URL, SUPABASE_SERVICE_KEY');
-    }
-    _client = createClient(url, key, { auth: { persistSession: false } });
-  }
-  return _client;
+const LOCAL_STORAGE_ROOT =
+  process.env.LOCAL_STORAGE_ROOT || path.join(process.cwd(), 'uploads', 'storage');
+
+function bucketDir(bucket: string): string {
+  const dir = path.join(LOCAL_STORAGE_ROOT, bucket);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
 }
 
-/** Idempotent: create the bucket once, on first use, if it does not already exist. */
-async function ensureBucket(): Promise<void> {
-  if (_bucketEnsured) return;
-  const supabase = getClient();
-  const { data: buckets, error: listError } = await supabase.storage.listBuckets();
-  if (listError) {
-    throw new Error(`[AssetStorage] listBuckets failed: ${listError.message}`);
-  }
-  if (!buckets?.some((b) => b.name === assetsBucket)) {
-    const { error } = await supabase.storage.createBucket(assetsBucket, { public: false });
-    if (error && !/already exists/i.test(error.message)) {
-      throw new Error(`[AssetStorage] createBucket failed: ${error.message}`);
-    }
-  }
-  _bucketEnsured = true;
+function signingSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('[AssetStorage] JWT_SECRET is required to sign private asset URLs.');
+  return secret;
+}
+
+/** HMAC over "<bucket>/<storagePath>:<expiresAt>" - same shape a real signed URL protects. */
+function sign(storagePath: string, bucket: string, expiresAt: number): string {
+  return crypto
+    .createHmac('sha256', signingSecret())
+    .update(`${bucket}/${storagePath}:${expiresAt}`)
+    .digest('hex');
+}
+
+/** Used by the `/storage-private/*` route in app.ts to verify an incoming request. */
+export function verifyAssetSignature(storagePath: string, bucket: string, expiresAt: number, sig: string): boolean {
+  if (Date.now() > expiresAt) return false;
+  const expected = sign(storagePath, bucket, expiresAt);
+  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 }
 
 export async function uploadAssetImage(
@@ -51,38 +54,25 @@ export async function uploadAssetImage(
   mimeType: string,
   folder: string,
 ): Promise<{ storagePath: string; bucket: string; filename: string; size: number }> {
-  await ensureBucket();
-  const supabase = getClient();
   const timestamp = Date.now();
   const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
   const storagePath = `${folder}/${timestamp}_${safeName}`;
-
-  const { error } = await supabase.storage.from(assetsBucket).upload(storagePath, fileBuffer, {
-    contentType: mimeType,
-    upsert: false,
-  });
-  if (error) {
-    throw new Error(`[AssetStorage] Upload failed: ${error.message}`);
-  }
+  const absPath = path.join(bucketDir(assetsBucket), storagePath);
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, fileBuffer);
 
   return { storagePath, bucket: assetsBucket, filename: originalName, size: fileBuffer.length };
 }
 
 /** A time-limited read URL - the bucket is private, so this is the only way to view a stored image. */
 export async function getSignedAssetUrl(storagePath: string, expiresInSeconds = 3600): Promise<string> {
-  await ensureBucket();
-  const supabase = getClient();
-  const { data, error } = await supabase.storage.from(assetsBucket).createSignedUrl(storagePath, expiresInSeconds);
-  if (error || !data) {
-    throw new Error(`[AssetStorage] Signed URL failed: ${error?.message ?? 'unknown error'}`);
-  }
-  return data.signedUrl;
+  const expiresAt = Date.now() + expiresInSeconds * 1000;
+  const sig = sign(storagePath, assetsBucket, expiresAt);
+  const query = new URLSearchParams({ expires: String(expiresAt), sig }).toString();
+  return `/storage-private/${assetsBucket}/${storagePath}?${query}`;
 }
 
 export async function deleteAssetImage(storagePath: string): Promise<void> {
-  const supabase = getClient();
-  const { error } = await supabase.storage.from(assetsBucket).remove([storagePath]);
-  if (error) {
-    throw new Error(`[AssetStorage] Delete failed: ${error.message}`);
-  }
+  const absPath = path.join(bucketDir(assetsBucket), storagePath);
+  fs.rmSync(absPath, { force: true });
 }

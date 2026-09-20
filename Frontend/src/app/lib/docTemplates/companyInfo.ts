@@ -5,11 +5,13 @@
  * existed in the product before this module. CIN is not recorded anywhere
  * yet; leave it blank rather than guess it for a statutory form (ESI/EPF).
  */
+// Edit these with your own company's real details - they print on every
+// generated offer letter, NDA, and vendor/export document.
 export const COMPANY_INFO = {
-  name: "{{ORGANIZATION_NAME}}",
-  gstin: "{{ORGANIZATION_GSTIN}}",
+  name: "Your Company Name",
+  gstin: "",
   addressLines: [
-    "Office: [registered office address]",
-    "Phone: +91-9019265551  |  Email: no-reply@example.com  |  Website: www.example.com",
+    "Your company address",
+    "Phone: +91-XXXXXXXXXX  |  Email: your-email@example.com  |  Website: www.example.com",
   ],
 };

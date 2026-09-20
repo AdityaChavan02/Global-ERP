@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { sendEmail } from "./mailService";
 import { AuditService } from "./audit.service";
 import { AutoTasks } from "./autoTasks.service";
@@ -247,7 +248,7 @@ export class HiringPipeline {
         signatureName: string,
     ) {
         const signer = req.user?.employee_id
-            ? await prisma.user.findUnique({ where: { employee_id: req.user.employee_id }, select: { is_ceo: true } })
+            ? await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: req.user.employee_id } }, select: { is_ceo: true } })
             : null;
         if (!signer?.is_ceo) throw new Error("Only the CEO can sign employment agreements.");
 

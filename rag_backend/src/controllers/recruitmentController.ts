@@ -1,6 +1,7 @@
 import { Response } from "express";
 import crypto from "crypto";
 import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { sendEmail, sendCandidateLinks } from "../services/mailService";
 import { fireAndForget } from "../utils/fireAndForget";
@@ -52,7 +53,7 @@ const ROLE_EDITABLE = ["title", "department", "headcount", "status", "targetStar
 async function employeeEmail(empno: string): Promise<string | null> {
   if (!empno) return null;
   const [user, emp] = await Promise.all([
-    prisma.user.findUnique({ where: { employee_id: empno }, select: { email: true } }),
+    prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: empno } }, select: { email: true } }),
     prisma.employee.findUnique({ where: { EMPNO: empno }, select: { presentEmail: true, permanentEmail: true } }),
   ]);
   return user?.email || emp?.presentEmail || emp?.permanentEmail || null;

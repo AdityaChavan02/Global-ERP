@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuditService } from "../services/audit.service";
 import { validateNomineeSharesSum100 } from "../utils/nomineeShareValidation";
 
@@ -550,7 +551,7 @@ export const approveExportVendorSubmission = async (req: Request, res: Response)
 
         // Create or update master exportVendor
         const p: any = prisma as any;
-        const existingVendor = await p.exportVendor.findUnique({ where: { email: submission.vendorEmail } }).catch(() => null);
+        const existingVendor = await p.exportVendor.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: submission.vendorEmail } } }).catch(() => null);
         const registrationData = buildRegistrationData(submission);
         const logisticsModes = extractLogisticsModes(submission.serviceCapabilities);
         let vendor;
@@ -573,7 +574,7 @@ export const approveExportVendorSubmission = async (req: Request, res: Response)
             });
         } else {
             vendor = await p.exportVendor.update({
-                where: { email: submission.vendorEmail },
+                where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: submission.vendorEmail } },
                 data: {
                     vendorName: submission.vendorName,
                     companyName: submission.companyName || existingVendor.companyName,

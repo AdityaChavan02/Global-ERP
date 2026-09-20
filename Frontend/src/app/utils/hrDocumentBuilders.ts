@@ -6,9 +6,9 @@
  * consumed via openPrintableWindow()/generatePdfFromHtml() by callers.
  */
 import { StoredOnboardingForm, FormState } from "../components/OnboardingFormModal";
-import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
 import sharedLogo from "../../imports/image-16.png";
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 export const buildPayslipHtml = (data: {
   employeeCode: string;
@@ -175,10 +175,9 @@ export const buildPayslipHtml = (data: {
 </head>
 <body>
   <div class="header">
-    <img class="logo" src="${logo}" alt="{{ORGANIZATION_NAME}} Logo">
     <div class="company-info">
-      <div class="company-name">{{ORGANIZATION_NAME}}</div>
-      <div class="company-address">[registered office address]</div>
+      <div class="company-name">${COMPANY_INFO.name}</div>
+      <div class="company-address">${COMPANY_INFO.addressLines[0]}</div>
     </div>
   </div>
 
@@ -338,7 +337,7 @@ export const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>{{ORGANIZATION_NAME}} - Employee Information Form</title>
+<title>${COMPANY_INFO.name} - Employee Information Form</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Arial, sans-serif; font-size: 12.5px; color: #000; background: #fff; }
@@ -429,11 +428,9 @@ export const buildEmployeeFormHtml = (form: StoredOnboardingForm) => {
 <div class="screen-wrapper">
   <div class="page" id="page1">
     <div class="header-row">
-      <div class="logo-area">
-        <img src="${logo}" alt="{{ORGANIZATION_NAME}} logo"/>
-      </div>
+      <div class="logo-area"></div>
       <div class="company-center">
-        <div class="company-name">{{ORGANIZATION_NAME}}</div>
+        <div class="company-name">${COMPANY_INFO.name}</div>
         <div class="form-title">EMPLOYEE INFORMATION FORM</div>
       </div>
       <div class="photo-box">${photoHtml}</div>

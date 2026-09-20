@@ -47,7 +47,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import PMGFinancialTracker from "./PMGFinancialTracker";
 import KanbanBoard, { KanbanColumn } from "./tasks/KanbanBoard";
 import { STATUS_META } from "./tasks/taskMeta";
-import companyLogoImage from "../../imports/image-1.png";
 
 // ─── Data Types ───────────────────────────────────────────────────────────────
 
@@ -1039,23 +1038,25 @@ const generatePresentation = async () => {
       console.warn("Error fetching delivery remarks for PPT:", err);
     }
 
-    // pptxgenjs (~1 MB) and the cover image load only when an export actually runs.
+    // pptxgenjs (~1 MB) loads only when an export actually runs.
     const { default: pptxgen } = await import("pptxgenjs");
-    const { default: coverSlideImage } = await import("../../imports/image-19.jpg");
 
     const pptx = new pptxgen();
 
       // Set to 16:9 widescreen layout
       pptx.layout = "LAYOUT_16x9";
 
-      // ── SLIDE 1: COVER SLIDE (branded cover image) ──
+      // ── SLIDE 1: COVER SLIDE ──
       const slide1 = pptx.addSlide();
-      slide1.addImage({ path: coverSlideImage, x: 0, y: 0, w: 10, h: 5.625 });
+      slide1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 5.625, fill: { color: "010073" } });
+      slide1.addText("Global-ERP", { x: 0.5, y: 2.1, w: 9, h: 0.9, fontFace: "Arial", fontSize: 40, bold: true, color: "FFFFFF" });
+      slide1.addText("PMG Weekly Report", { x: 0.5, y: 2.9, w: 9, h: 0.6, fontFace: "Arial", fontSize: 20, color: "FFFFFF" });
+      slide1.addText(weekRange, { x: 0.5, y: 3.5, w: 9, h: 0.5, fontFace: "Arial", fontSize: 14, color: "CBD5E1" });
 
       // Shared decoration helper
       const addHeaderDecorations = (slide: any, pageNoStr: string) => {
-        // Top left {{ORGANIZATION_NAME}} logo (image-1.png)
-        slide.addImage({ path: companyLogoImage, x: 0.3, y: 0.15, w: 1.4, h: 0.55 });
+        // Top left wordmark (was: company logo image-1.png)
+        slide.addText("global-erp", { x: 0.3, y: 0.15, w: 1.4, h: 0.55, fontFace: "Arial", fontSize: 14, bold: true, color: "010073", valign: "middle" });
 
         // Top right accent block
         slide.addShape(pptx.ShapeType.rect, { x: 9.3, y: 0, w: 0.7, h: 0.7, fill: { color: "010073" } });

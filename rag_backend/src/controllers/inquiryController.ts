@@ -3,6 +3,7 @@ import { PrismaClient, InquiryFormType } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { AuditService } from "../services/audit.service";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import {
   sendInquiryFormEmail,
   sendInquirySubmissionNotification,
@@ -16,12 +17,14 @@ const prisma = new PrismaClient();
 
 const generateInquiryReference = async (): Promise<string> => {
   const currentYear = new Date().getFullYear();
-  let sequence = await prisma.inquiryReferenceSequence.findUnique({ where: { year: currentYear } });
+  let sequence = await prisma.inquiryReferenceSequence.findUnique({
+    where: { organizationId_year: { organizationId: DEFAULT_ORG_ID, year: currentYear } },
+  });
   if (!sequence) {
     sequence = await prisma.inquiryReferenceSequence.create({ data: { year: currentYear, sequence: 1 } });
   } else {
     sequence = await prisma.inquiryReferenceSequence.update({
-      where: { year: currentYear },
+      where: { organizationId_year: { organizationId: DEFAULT_ORG_ID, year: currentYear } },
       data: { sequence: sequence.sequence + 1 },
     });
   }

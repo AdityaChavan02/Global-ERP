@@ -1,7 +1,10 @@
 import "dotenv/config";
+import path from "path";
+import fs from "fs";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { verifyAssetSignature } from "./config/assetStorage";
 import authRoutes from "./routes/authRoutes";
 import personalizationRoutes from "./routes/personalizationRoutes";
 import employeeRoutes from "./routes/employeeRoutes";
@@ -65,6 +68,36 @@ app.get("/api/test", (req, res) => {
   res.json({ message: "Backend is connected and working perfectly!" });
 });
 
+// Local-disk storage (replaces Cloudflare R2 / Supabase Storage for the
+// offline self-hosted deployment - see config/supabase-storage.ts).
+// Public bucket: department form documents + RAG-extracted images.
+const localStorageRoot =
+  process.env.LOCAL_STORAGE_ROOT || path.join(process.cwd(), "uploads", "storage");
+app.use("/storage", express.static(localStorageRoot));
+
+// Private bucket (asset/serial-plate photos): never served statically,
+// only via an HMAC-signed, time-limited URL - see config/assetStorage.ts.
+app.get("/storage-private/:bucket/*splat", (req, res) => {
+  const { bucket } = req.params;
+  const storagePath = ((req.params as any).splat as string[]).join("/");
+  const expires = Number(req.query.expires);
+  const sig = String(req.query.sig || "");
+  if (!storagePath || !expires || !sig) {
+    return res.status(400).json({ message: "Missing signature" });
+  }
+  if (!verifyAssetSignature(storagePath, bucket, expires, sig)) {
+    return res.status(403).json({ message: "Invalid or expired signature" });
+  }
+  const absPath = path.join(localStorageRoot, bucket, storagePath);
+  if (!absPath.startsWith(path.join(localStorageRoot, bucket))) {
+    return res.status(400).json({ message: "Invalid path" });
+  }
+  if (!fs.existsSync(absPath)) {
+    return res.status(404).json({ message: "Not found" });
+  }
+  return res.sendFile(absPath);
+});
+
 app.use("/api", authRoutes);
 app.use("/api", personalizationRoutes);
 app.use("/api", employeeRoutes);
@@ -114,5 +147,17 @@ app.use("/api", pmgUploadRoutes);
 // because the device firmware uses fixed /iclock/* paths and cannot send
 // auth; the router validates the device serial itself.
 app.use(iclockRoutes);
+
+// Single-box LAN deployment: when FRONTEND_DIST_PATH is set, this API
+// process also serves the built React SPA so the whole app is reachable on
+// one port with no separate Vite process or CORS hop. Unset on Render,
+// where Cloudflare Pages serves the frontend instead.
+const frontendDistPath = process.env.FRONTEND_DIST_PATH;
+if (frontendDistPath && fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get(/^(?!\/api\/|\/iclock).*$/, (_req, res) => {
+    res.sendFile(path.join(frontendDistPath, "index.html"));
+  });
+}
 
 export default app;

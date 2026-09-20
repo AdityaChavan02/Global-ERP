@@ -1,11 +1,15 @@
 import { embeddingService } from './embedding.service';
 import { qdrantService } from './qdrant.service';
+import { hybridSearchTrack } from '../shared/pgVectorStore.service';
 import prisma from '../../../prisma/client';
 import axios from 'axios';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || 'YOUR_OPENROUTER_API_KEY';
 const GENERATION_MODEL = process.env.OPENROUTER_GENERATION_MODEL || 'meta-llama/llama-3.1-8b-instruct:free';
 
+// This is the single shared query path for ALL 5 tracks (sp7, isCode,
+// bsCodes, euroCodes, aci) - each track's own qdrant.service.ts hybridSearch
+// is only reachable now as the error/empty-result fallback below.
 const TABLE_MAP: Record<string, string> = {
   'sp_7': 'rag_vectors_sp7',
   'sp7': 'rag_vectors_sp7',
@@ -18,8 +22,10 @@ const TABLE_MAP: Record<string, string> = {
   'BS Codes_Str': 'rag_vectors_bs_codes',
   'euro_codes': 'rag_vectors_euro_codes',
   'Euro Codes': 'rag_vectors_euro_codes',
-  'aci': 'rag_vectors_is_code',
-  'ACI': 'rag_vectors_is_code',
+  // Previously mapped to rag_vectors_is_code (bug from before ACI had its
+  // own pgvector table) - ACI now gets its own table.
+  'aci': 'rag_vectors_aci',
+  'ACI': 'rag_vectors_aci',
 };
 
 export class RetrievalService {
@@ -32,33 +38,28 @@ export class RetrievalService {
     try {
       const vector = await embeddingService.embedText(userQuery);
       const tableName = TABLE_MAP[collectionName] || 'rag_vectors_is_code';
-      const vecStr = `[${vector.join(',')}]`;
 
-      const pgvectorResults: any[] = await prisma.$queryRawUnsafe(`
-        SELECT point_id, source, section_path, text, page_number, cloudinary_url, 
-               1 - (embedding <=> '${vecStr}'::vector) as score
-        FROM "${tableName}"
-        ORDER BY embedding <=> '${vecStr}'::vector
-        LIMIT ${topK};
-      `);
+      // Dense search + ILIKE keyword search merged via RRF - the pgvector
+      // equivalent of qdrantService.hybridSearch (same RRF math, see
+      // shared/pgVectorStore.service.ts).
+      const pgvectorResults = await hybridSearchTrack(prisma, tableName, vector, userQuery, topK);
 
       if (pgvectorResults && pgvectorResults.length > 0) {
-        console.log(`[RetrievalService] Retrieved ${pgvectorResults.length} chunks from Supabase pgvector (${tableName})`);
-        return pgvectorResults.map((r: any) => ({
-          chunkId: r.point_id,
+        console.log(`[RetrievalService] Retrieved ${pgvectorResults.length} chunks from local pgvector (${tableName})`);
+        return pgvectorResults.map((r) => ({
+          chunkId: r.chunk_id,
           text: r.text || '',
-          source: r.source || collectionName,
+          source: collectionName,
           pageNumber: r.page_number || 1,
-          chapter: '',
-          section: r.section_path || '',
-          subsection: '',
-          contentType: 'TEXT',
+          chapter: r.chapter || '',
+          section: r.section || '',
+          subsection: r.subsection || '',
+          contentType: r.content_type || 'TEXT',
           cloudinary_url: r.cloudinary_url || null,
-          score: Number(r.score || 0)
         }));
       }
     } catch (pgErr) {
-      console.warn(`[RetrievalService] Supabase pgvector search failed for ${collectionName}, falling back to Qdrant:`, pgErr);
+      console.warn(`[RetrievalService] pgvector search failed for ${collectionName}, falling back to Qdrant:`, pgErr);
     }
 
     // Fallback to Qdrant if pgvector returned empty or errored

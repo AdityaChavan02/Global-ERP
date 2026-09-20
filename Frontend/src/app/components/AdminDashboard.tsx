@@ -12,7 +12,6 @@ import { EmployeeDocumentDownloadDrawer } from "./hrms/EmployeeDocumentDownloadD
 import { EmployeeEditDrawer } from "./hrms/EmployeeEditDrawer";
 import { EmployeePayslipsDrawer } from "./hrms/EmployeePayslipsDrawer";
 import { hrmsApi, DOCUMENT_TYPE_LABELS } from "../services/hrmsApi";
-import logo from "../../imports/image-1.png";
 import esicLogo from "../../imports/image-17.jpg";
 import sharedLogo from "../../imports/image-16.png";
 import {

@@ -1,5 +1,5 @@
-import logoSrc from "../../imports/image-1.png";
 import { formatFinancialOrWeightValue, formatIntegerWithTwoDecimals } from "../utils/numberFormatting";
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 export interface InquiryPrintData {
   id?: string;
@@ -390,9 +390,9 @@ export function buildInquiryResponsePDFHtml(data: InquiryPrintData): string {
   </div>
   <table style="margin-bottom:10px;">
     <tr>
-      <td style="width:120px;vertical-align:top;"><img src="${logoSrc}" alt="{{ORGANIZATION_NAME}} Logo" style="width:100px;height:auto;display:block;object-fit:contain;" /></td>
+      <td style="width:120px;vertical-align:top;font-family:'Squada One',sans-serif;font-size:20px;color:#010073;">global-erp</td>
       <td style="text-align:center;vertical-align:middle;">
-        <div style="font-size:14px;font-weight:400;color:#010073;text-transform:uppercase;">{{ORGANIZATION_NAME}}</div>
+        <div style="font-size:14px;font-weight:400;color:#010073;text-transform:uppercase;">${COMPANY_INFO.name}</div>
         <div style="font-size:16px;font-weight:400;color:#010073;text-transform:uppercase;letter-spacing:1px;margin-top:2px;">${formTypeLabel(formType)}</div>
         <div style="font-size:9px;color:#666;margin-top:4px;">Approved Vendor Response Print</div>
       </td>
@@ -407,7 +407,7 @@ export function buildInquiryResponsePDFHtml(data: InquiryPrintData): string {
   <hr style="border:none;border-top:2px solid #010073;margin-bottom:12px;"/>
   <div class="section-wrap"><table>${sectionHeader("Approval Information")}<tr>${labelCell("Approved By")}${valueCell(data.reviewedBy || submission.reviewedBy)}${labelCell("Approval Date")}${valueCell(fmt(approvedAt))}</tr><tr>${labelCell("Remarks")}${valueCell(data.remarks || submission.remarks)}${labelCell("Submission Date")}${valueCell(fmt(data.submittedAt || submission.submittedAt))}</tr></table></div>
   ${sections.map((section) => section.chargeTitle ? chargeRows(section.chargeTitle, section.chargeData, formType) : renderFieldSection(section)).join("")}
-  <div class="footer-bar"><span>{{ORGANIZATION_NAME}} | Export Inquiry Archive</span><span>Generated ${fmt(new Date().toISOString())}</span></div>
+  <div class="footer-bar"><span>${COMPANY_INFO.name} | Export Inquiry Archive</span><span>Generated ${fmt(new Date().toISOString())}</span></div>
 </div>
 </body>
 </html>`;

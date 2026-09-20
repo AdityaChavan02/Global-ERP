@@ -1,109 +1,109 @@
+# Docker path for Global-ERP. Requires WSL2 (or Hyper-V) working, which requires
+# VT-x enabled in BIOS first - see docs/reference/local-server-setup.md.
+#
+# This wires up each service's EXISTING Dockerfile as-is (no Dockerfile changes).
+# It does NOT touch rag_backend/.env or currency_service/.env - those stay valid
+# for the native (non-Docker) setup in scripts/windows/setup-server.ps1. Instead,
+# the container-network hostnames (postgres/currency-service) are injected
+# here via `environment:`, which overrides whatever dotenv loads from the .env
+# file baked into the image (dotenv does not override already-set process.env
+# values, and Compose sets these before the process starts).
+#
+# Database + vectors + object storage are ALL Supabase-flavored / self-hosted -
+# no external cloud service anywhere in this stack:
+#   - postgres: the `supabase/postgres` image (Postgres + pgvector preinstalled)
+#   - vectors: pgvector tables in that same Postgres (rag_vectors_* - see
+#     docs/reference/local-server-setup.md), not Qdrant - nothing in this
+#     compose file or in rag_backend's live code path talks to Qdrant.
+#   - object storage: local disk, served by rag_backend itself at /storage
+#     and /storage-private (see rag_backend/src/config/supabase-storage.ts) -
+#     not Cloudflare R2, not a hosted Supabase Storage bucket.
+#
+# Only the frontend port (5173) needs to reach the LAN: the Vite dev server's
+# own /api proxy (Frontend/vite.config.ts) forwards API calls server-side to
+# rag-backend over the Docker network, so browsers never need to reach 5000
+# directly - same "one port for LAN clients" shape as the native setup.
+#
+# Usage once Docker actually works:
+#   docker compose up -d --build
+#   docker compose logs -f rag-backend
+
 services:
-  qdrant:
-    image: qdrant/qdrant:latest
-    container_name: qdrant
-    ports:
-      - "6333:6333"
-      - "6334:6334"
-    volumes:
-      - qdrant_storage:/qdrant/storage
+  # Supabase's own Postgres distribution (not vanilla postgres:17) - same
+  # connection string shape, but ships pgvector/pg_graphql/pgjwt etc.
+  # preinstalled, matching "how we did it in Supabase" for embeddings.
+  postgres:
+    image: supabase/postgres:17.6.1.173
     restart: unless-stopped
-
-  db:
-    image: postgres:15
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password123
-      POSTGRES_DB: rag_db
-    ports:
-      - "5433:5432"
+      POSTGRES_USER: erp_app
+      POSTGRES_PASSWORD: yqZHsbqaLDxXxkRIqcb1uRRu
+      POSTGRES_DB: global_erp
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - pg-data:/var/lib/postgresql/data
+      # A single FILE mount, not a directory mount: `supabase/postgres` ships
+      # its own set of bootstrap scripts already sitting in
+      # /docker-entrypoint-initdb.d/ (they create its supabase_admin role,
+      # auth/storage schemas, extensions, etc.) - mounting a directory here
+      # instead REPLACES that whole folder and silently deletes all of them,
+      # which is exactly what broke `prisma db push` (it needs supabase_admin
+      # to exist to install the vector extension). Mounting just this one
+      # file adds to the folder instead of replacing it.
+      - ./scripts/postgres/init/01-extensions.sql:/docker-entrypoint-initdb.d/99-extensions.sql
+    networks: [global-erp]
+    # Not published to the host on purpose - only rag-backend needs it, over
+    # the internal Docker network.
 
-  backend:
-    build:
-      context: ./rag_backend
-    ports:
-      - "5001:5001"
-    env_file:
-      - ./rag_backend/.env
-    environment:
-      # Uncomment below to use isolated local Postgres instead of Supabase:
-      # - DATABASE_URL=postgresql://postgres:password123@db:5432/rag_db?schema=public
-      # - DIRECT_URL=postgresql://postgres:password123@db:5432/rag_db?schema=public
-      - QDRANT_URL=http://qdrant:6333
-      - CURRENCY_SERVICE_URL=http://currency_service:5001
-    volumes:
-      - ./rag_backend:/app
-      # Exclude node_modules so it uses the container's installed modules
-      - /app/node_modules
-    command: npm run dev
-    depends_on:
-      - currency_service
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5001/api/test', (r) => { if (r.statusCode === 200) process.exit(0); else process.exit(1); }).on('error', () => process.exit(1))"]
-      interval: 5s
-      timeout: 5s
-      retries: 15
-      start_period: 10s
-  gst_service:
-    build:
-      context: ./gst_service
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./gst_service:/app
+  gst-service:
+    build: ./gst_service
     restart: unless-stopped
+    networks: [global-erp]
+    # Not currently called by anything live (see docs/reference/local-server-setup.md)
+    # but kept running per the user's request - loopback-only, no host port.
 
-  currency_service:
-    build:
-      context: ./currency_service
-    ports:
-      - "5002:5001"
-    environment:
-      - FLASK_ENV=production
-      - PORT=5001
-      - HOST=0.0.0.0
-      - CACHE_DURATION=3600
-      - LOG_LEVEL=INFO
-      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost:5000,http://rag_backend:5000
-    volumes:
-      - ./currency_service/logs:/app/logs
+  currency-service:
+    build: ./currency_service
     restart: unless-stopped
+    environment:
+      FLASK_ENV: production
+      PORT: 5001
+      HOST: 0.0.0.0
+      ALLOWED_ORIGINS: http://localhost:5173,http://frontend:5173
+    networks: [global-erp]
+
+  rag-backend:
+    build: ./rag_backend
+    restart: unless-stopped
+    depends_on: [postgres, currency-service]
+    environment:
+      DATABASE_URL: postgresql://erp_app:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
+      DIRECT_URL: postgresql://erp_app:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
+      JWT_SECRET: b4a7eeb2df822a6fa87f2b4dd7d477c43e3d3159f73f0db79da83ff6a1fb1823fc42266df3283ef831fe6449acffc927
+      CURRENCY_SERVICE_URL: http://currency-service:5001
+      PORT: "5000"
+      NODE_ENV: development # keep off "production" - see note in rag_backend/.env about the cookie `secure` flag
+    ports:
+      - "127.0.0.1:5000:5000" # host-loopback only, for your own debugging; LAN goes through the frontend proxy
+    volumes:
+      # Local-disk file storage (replaces R2/Supabase Storage) - persists
+      # uploaded documents/images/assets across rebuilds.
+      - storage-data:/app/uploads/storage
+    networks: [global-erp]
 
   frontend:
-    build:
-      context: ./Frontend
-    ports:
-      - "5173:5173"
+    build: ./Frontend
+    restart: unless-stopped
+    depends_on: [rag-backend]
     environment:
-      - VITE_API_PROXY_TARGET=http://backend:5001
-    volumes:
-      - ./Frontend:/app
-      # Exclude node_modules so it uses the container's installed modules
-      - /app/node_modules
-    depends_on:
-      backend:
-        condition: service_healthy
-
-  prisma-studio:
-    build:
-      context: ./rag_backend
+      VITE_API_PROXY_TARGET: http://rag-backend:5000
     ports:
-      - "5555:5555"
-    env_file:
-      - ./rag_backend/.env
-    # Uncomment below (and remove env_file) to use isolated local Postgres:
-    # environment:
-    #   - DATABASE_URL=postgresql://postgres:password123@db:5432/rag_db?schema=public
-    #   - DIRECT_URL=postgresql://postgres:password123@db:5432/rag_db?schema=public
-    # depends_on:
-    #   - db
-    volumes:
-      - ./rag_backend:/app
-      - /app/node_modules
-    command: [ "npx", "prisma", "studio", "--port", "5555", "--hostname", "0.0.0.0" ]
+      - "5173:5173" # this is the one port the LAN needs
+    networks: [global-erp]
+
+networks:
+  global-erp:
+    driver: bridge
 
 volumes:
-  postgres_data:
-  qdrant_storage:
+  pg-data:
+  storage-data:

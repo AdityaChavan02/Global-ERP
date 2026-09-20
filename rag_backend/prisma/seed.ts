@@ -1,8 +1,18 @@
 import { PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcrypt";
+import { DEFAULT_ORG_ID } from "../src/config/defaultOrg";
 
 const prisma = new PrismaClient();
 
+// Every department gets one full-access login: the department's own name,
+// lowercased, as both email local-part and username (e.g. HR -> hr@erp.local
+// / "hr"), password 123456. This covers the original department list plus
+// the extra design sub-department HODs (architecture/structural/mechanical/
+// electrical/plumbing) and "delivery" (referenced by authController's
+// post-login redirect but never actually seeded before) so every department
+// has a real, working login - see docs/reference/local-server-setup.md for
+// why this schema needs an explicit Organization row at all (single-tenant
+// deployment of a multi-tenant-shaped schema).
 const departmentsData = [
   { id: "dept-admin", name: "Admin", code: "ADMIN" },
   { id: "dept-hr", name: "HR", code: "HR" },
@@ -18,24 +28,48 @@ const departmentsData = [
   { id: "dept-procurement", name: "Procurement", code: "PROC" },
   { id: "dept-structural", name: "Structural", code: "STRUCT" },
   { id: "dept-pmg", name: "PMG", code: "PMG" },
+  { id: "dept-delivery", name: "Delivery", code: "DELIVERY" },
+  { id: "dept-architecture", name: "Architecture", code: "ARCH" },
+  { id: "dept-mechanical", name: "Mechanical", code: "MECH" },
+  { id: "dept-electrical", name: "Electrical", code: "ELEC" },
+  { id: "dept-plumbing", name: "Plumbing", code: "PLUMB" },
 ];
 
-const usersData = [
-  { email: "test@example.com", username: "Admin User", employee_id: "EMP001", departmentIndex: 0, role: "ADMIN" as const },
-  { email: "hr@example.com", username: "HR Manager", employee_id: "EMP002", departmentIndex: 1, role: "HR" as const },
-  { email: "export@example.com", username: "Export Manager", employee_id: "EMP003", departmentIndex: 2 },
-  { email: "eng1@example.com", username: "Engineer One", employee_id: "EMP004", departmentIndex: 3 },
-  { email: "fin1@example.com", username: "Finance One", employee_id: "EMP005", departmentIndex: 4 },
-  { email: "sales1@example.com", username: "Sales One", employee_id: "EMP006", departmentIndex: 5 },
-  { email: "mkt1@example.com", username: "Marketing One", employee_id: "EMP007", departmentIndex: 6 },
-  { email: "ops1@example.com", username: "Operations One", employee_id: "EMP008", departmentIndex: 7 },
-  { email: "support1@example.com", username: "Support One", employee_id: "EMP009", departmentIndex: 8 },
-  { email: "legal1@example.com", username: "Legal One", employee_id: "EMP010", departmentIndex: 9 },
-  { email: "it1@example.com", username: "IT One", employee_id: "EMP011", departmentIndex: 10 },
-  { email: "procurement@example.com", username: "Procurement Admin", employee_id: "EMP012", departmentIndex: 11 },
-  { email: "structural@example.com", username: "Structural Engineer", employee_id: "EMP013", departmentIndex: 12 },
-  { email: "pmg@example.com", username: "PMG Manager", employee_id: "EMP_PMG_01", departmentIndex: 13 },
-];
+function loginSlug(deptName: string): string {
+  return deptName.toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+// Role.HR is a real, checked role (see Frontend's isHr(): role === "HR" &&
+// department_id === "dept-hr") that unlocks the actual HR admin portal -
+// Recruitment Tracker, Forms & Logs, etc. Giving the hr@erp.local account
+// role: "ADMIN" instead (as every other department got, for broad test
+// access) meant it satisfied no HR-gated check and only ever saw the
+// generic "My HR" self-service section every login sees regardless of role.
+const ROLE_OVERRIDE_BY_DEPT: Record<string, "HR"> = {
+  "dept-hr": "HR",
+};
+
+const usersData = departmentsData.map((dept, departmentIndex) => ({
+  email: `${loginSlug(dept.name)}@erp.local`,
+  username: loginSlug(dept.name),
+  employee_id: `ADM-${dept.code}`,
+  departmentIndex,
+  role: (ROLE_OVERRIDE_BY_DEPT[dept.id] ?? "ADMIN") as "HR" | "ADMIN",
+  is_ceo: false,
+}));
+
+// The director / CEO-equivalent login - see the Role.DIRECTOR comment in
+// schema.prisma for how this interacts with role === MANAGEMENT checks
+// elsewhere. Attached to dept-admin so a normal department dashboard is
+// still available; CEO-gated views key off is_ceo, not department_id.
+const directorUser = {
+  email: "director@erp.local",
+  username: "director",
+  employee_id: "DIRECTOR-01",
+  departmentIndex: 0, // dept-admin
+  role: "DIRECTOR" as const,
+  is_ceo: true,
+};
 
 const designationByDepartment: Record<string, string> = {
   Admin: "Admin Executive",
@@ -52,9 +86,16 @@ const designationByDepartment: Record<string, string> = {
   Procurement: "Procurement Manager",
   Structural: "Structural Engineer",
   PMG: "PMG Manager",
+  Delivery: "Delivery Head",
+  Architecture: "Architecture HOD",
+  Mechanical: "Mechanical HOD",
+  Electrical: "Electrical HOD",
+  Plumbing: "Plumbing & FF HOD",
 };
 
-const employeeData = usersData.map((user) => {
+const allUsersData = [...usersData, directorUser];
+
+const employeeData = allUsersData.map((user) => {
   const departmentName = departmentsData[user.departmentIndex].name;
   return {
     EMPNO: user.employee_id,
@@ -107,10 +148,22 @@ function buildOnboardingSubmission(index: number) {
 async function main() {
   console.log("Start seeding...");
 
+  // Must exist before ANY other model's organizationId default("default-org")
+  // FK can resolve - see docs/reference/local-server-setup.md.
+  await prisma.organization.upsert({
+    where: { id: DEFAULT_ORG_ID },
+    update: {},
+    create: {
+      id: DEFAULT_ORG_ID,
+      name: "Default Organization",
+      slug: "default",
+    },
+  });
+
   const departments = await Promise.all(
     departmentsData.map((department) =>
       prisma.department.upsert({
-        where: { name: department.name },
+        where: { organizationId_id: { organizationId: DEFAULT_ORG_ID, id: department.id } },
         update: {},
         create: department,
       })
@@ -120,14 +173,15 @@ async function main() {
   const passwordHash = await bcrypt.hash("123456", 10);
 
   const users = await Promise.all(
-    usersData.map((user) =>
+    allUsersData.map((user) =>
       prisma.user.upsert({
-        where: { email: user.email },
+        where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: user.email } },
         update: {
           employee_id: user.employee_id,
           department_id: departmentsData[user.departmentIndex]?.id,
           password_hash: passwordHash,
-          role: user.role ?? "EMPLOYEE",
+          role: user.role,
+          is_ceo: user.is_ceo,
         },
         create: {
           email: user.email,
@@ -135,7 +189,8 @@ async function main() {
           employee_id: user.employee_id,
           department_id: departmentsData[user.departmentIndex]?.id,
           password_hash: passwordHash,
-          role: user.role ?? "EMPLOYEE",
+          role: user.role,
+          is_ceo: user.is_ceo,
         },
       })
     )
@@ -296,31 +351,6 @@ async function main() {
     });
   }
 
-  // Ensure HOD users exist
-  const hodUsers = [
-    { email: "pmg@globalerp.com", username: "PMG Manager", employee_id: "HOD_PMG", department_id: "dept-pmg" },
-    { email: "arch@globalerp.com", username: "Architecture HOD", employee_id: "HOD_ARCH", department_id: "dept-architecture" },
-    { email: "structural@globalerp.com", username: "Structural HOD", employee_id: "HOD_STRUCT", department_id: "dept-structural" },
-    { email: "mechanical@globalerp.com", username: "Mechanical HOD", employee_id: "HOD_MECH", department_id: "dept-mechanical" },
-    { email: "electrical@globalerp.com", username: "Electrical HOD", employee_id: "HOD_ELEC", department_id: "dept-electrical" },
-    { email: "plumbing@globalerp.com", username: "Plumbing & FF HOD", employee_id: "HOD_PHE", department_id: "dept-plumbing" },
-  ];
-
-  for (const u of hodUsers) {
-    await prisma.user.upsert({
-      where: { email: u.email },
-      update: {},
-      create: {
-        email: u.email,
-        username: u.username,
-        employee_id: u.employee_id,
-        department_id: u.department_id,
-        password_hash: passwordHash,
-      },
-    });
-  }
-
-
   console.log("Resetting auto-increment sequences for ChatSession and Message...");
   await prisma.$executeRawUnsafe(
     `SELECT setval(pg_get_serial_sequence('\"ChatSession\"', 'id'), coalesce(max(id), 0) + 1, false) FROM \"ChatSession\"`
@@ -330,6 +360,11 @@ async function main() {
   );
 
   console.log("Seeding finished.");
+  console.log("");
+  console.log("Logins (all password 123456):");
+  for (const u of allUsersData) {
+    console.log(`  ${u.email}${u.is_ceo ? "  (director / CEO)" : ""}`);
+  }
 }
 
 

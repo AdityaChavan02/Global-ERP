@@ -1,11 +1,13 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [vector]
 }
 
 enum SessionStatus {
@@ -49,6 +51,15 @@ enum Role {
   // read the access-event log) and nothing else product-side. Can never see
   // a password - password_hash is one-way, there is nothing to show.
   SYSTEM_ADMIN
+  // Company director / CEO-equivalent login. The actual "is this the CEO"
+  // gate most controllers check is the User.is_ceo boolean (see
+  // hiringPipelineController.ts's isCeoOrAdmin/isHrAdminOrCeo), not this
+  // enum value - a handful of places instead gate on role === MANAGEMENT
+  // specifically (e.g. setCeo's own guard). A DIRECTOR-role user has
+  // is_ceo=true so the is_ceo-gated CEO dashboard/signing flows work, but
+  // may not match every role === MANAGEMENT check elsewhere; widen those
+  // checks to include DIRECTOR if you find one that should.
+  DIRECTOR
 }
 
 enum EmployeeStatus {
@@ -375,7 +386,7 @@ model Department {
   vendors              Vendor[]
   designSubDepartments DesignSubDepartment[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@id([organizationId, id])
@@ -410,7 +421,7 @@ model User {
   chat_sessions      ChatSession[]
   accessEvents       AccountAccessEvent[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, employee_id])
@@ -438,7 +449,7 @@ model AccountAccessEvent {
   createdAt        DateTime  @default(now()) @map("created_at")
   completedAt      DateTime? @map("completed_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -455,7 +466,7 @@ model RefreshToken {
   expires_at DateTime
   created_at DateTime @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -481,7 +492,7 @@ model Personalization {
   // the built-in default. Kept here so a theme choice follows the account.
   ui_theme            String  @default("globalerp")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -502,7 +513,7 @@ model ChatSession {
   department Department? @relation(fields: [organizationId, department_id], references: [organizationId, id], onDelete: Restrict)
   messages   Message[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([user_id, created_at])
@@ -519,7 +530,7 @@ model Message {
 
   session ChatSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([session_id, created_at])
@@ -649,7 +660,7 @@ model Employee {
   biometricEnrollments      BiometricEnrollment[]
   biometricPunches          BiometricPunch[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([reportingManagerId])
@@ -668,7 +679,7 @@ model OnboardingSubmission {
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -686,7 +697,7 @@ model ESISubmission {
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -704,7 +715,7 @@ model EPFSubmission {
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -722,7 +733,7 @@ model NominationSubmission {
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -746,7 +757,7 @@ model AssetAssignment {
 
   itAssets ITAssetDetail[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -776,7 +787,7 @@ model ITAssetDetail {
   photoUrl          String?           @map("photo_url")
   serialPlateUrl    String?           @map("serial_plate_url")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -794,7 +805,7 @@ model VendorAssetRecord {
 
   generalAssets GeneralAssetDetail[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -815,7 +826,7 @@ model GeneralAssetDetail {
   maintenanceDate     String?
   description         String?
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -850,7 +861,7 @@ model ExportVendorSubmission {
   createdAt     DateTime                         @default(now())
   updatedAt     DateTime                         @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -882,7 +893,7 @@ model ExportVendorSubmissionRevision {
 
   submission ExportVendorSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([submissionId])
@@ -917,7 +928,7 @@ model ExportVendor {
   deletedBy        String?
   deletedAt        DateTime?
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, vendorId])
@@ -953,7 +964,7 @@ model VendorRegistrationRequest {
   approvedAt         DateTime?                 @map("approved_at")
   auditLogs          VendorAuditLog[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -969,7 +980,7 @@ model VendorRegistrationData {
 
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([registrationRequestId])
@@ -985,7 +996,7 @@ model VendorDocumentType {
 
   documents VendorDocument[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -1002,7 +1013,7 @@ model VendorDocument {
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
   documentType        VendorDocumentType        @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([registrationRequestId])
@@ -1026,7 +1037,7 @@ model VendorEscalationContact {
 
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([registrationRequestId])
@@ -1064,7 +1075,7 @@ model Vendor {
   department         Department?                @relation(fields: [organizationId, departmentId], references: [organizationId, id], onDelete: Restrict)
   createdFromRequest VendorRegistrationRequest? @relation(fields: [createdFromRequestId], references: [id], onDelete: SetNull)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@id([organizationId, vendorId])
@@ -1098,7 +1109,7 @@ model InquiryReferenceSequence {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, year])
@@ -1136,7 +1147,7 @@ model ExportInquiry {
   archives          ApprovedInquiryArchive[]
   auditLogs         InquiryAuditLog[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([referenceNumber])
@@ -1160,7 +1171,7 @@ model InquiryVendorAssignment {
   inquiry    ExportInquiry      @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
   submission InquirySubmission?
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([inquiryId, vendorId])
@@ -1204,7 +1215,7 @@ model InquirySubmission {
   assignment InquiryVendorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   archive    ApprovedInquiryArchive?
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([inquiryId])
@@ -1233,7 +1244,7 @@ model ApprovedInquiryArchive {
   inquiry    ExportInquiry     @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
   submission InquirySubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([referenceNumber])
@@ -1256,7 +1267,7 @@ model InquiryAuditLog {
 
   inquiry ExportInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([inquiryId])
@@ -1338,7 +1349,7 @@ model OfferLetter {
   created_at               DateTime  @default(now())
   updated_at               DateTime  @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -1372,7 +1383,7 @@ model Agreement {
   createdAt              DateTime  @default(now()) @map("created_at")
   updatedAt              DateTime  @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([status])
@@ -1403,7 +1414,7 @@ model AuditLog {
   entityId      String?
   fieldName     String?
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -1431,7 +1442,7 @@ model PolicyConfig {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -1456,7 +1467,7 @@ model Holiday {
   createdAt DateTime    @default(now()) @map("created_at")
   updatedAt DateTime    @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([date, name])
@@ -1497,7 +1508,7 @@ model Notification {
   actionTakenAt       DateTime? @map("action_taken_at")
   deletedAt           DateTime? @map("deleted_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([recipientEmployeeId, dedupeKey])
@@ -1543,7 +1554,7 @@ model SalaryStructure {
   createdBy      String?   @map("created_by")
   createdAt      DateTime  @default(now()) @map("created_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId, effectiveFrom])
@@ -1567,7 +1578,7 @@ model ApprovalRequest {
 
   steps ApprovalStep[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([entityType, entityId])
@@ -1588,7 +1599,7 @@ model ApprovalStep {
   reason             String?
   createdAt          DateTime        @default(now()) @map("created_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([approvalRequestId])
@@ -1612,7 +1623,7 @@ model LeaveBalance {
   expiryDate     DateTime? @map("expiry_date")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([employeeId, leaveType])
@@ -1632,7 +1643,7 @@ model LeaveAccrualLog {
   balanceAfter Float     @map("balance_after")
   createdAt    DateTime  @default(now()) @map("created_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId, leaveType, createdAt])
@@ -1657,7 +1668,7 @@ model LeaveApplication {
   decidedAt         DateTime?              @map("decided_at")
   createdBy         String?                @map("created_by")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId, leaveType])
@@ -1679,7 +1690,7 @@ model CompOffCredit {
   createdAt             DateTime            @default(now()) @map("created_at")
   updatedAt             DateTime            @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId, status])
@@ -1711,7 +1722,7 @@ model Reimbursement {
 
   files ReimbursementFile[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
@@ -1733,7 +1744,7 @@ model ReimbursementFile {
   kind            String        @default("RECEIPT")
   createdAt       DateTime      @default(now()) @map("created_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([reimbursementId])
@@ -1779,7 +1790,7 @@ model AttendanceRecord {
   createdAt      DateTime          @default(now()) @map("created_at")
   updatedAt      DateTime          @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([employeeId, date])
@@ -1812,7 +1823,7 @@ model AttendanceRegularisation {
   createdAt         DateTime             @default(now()) @map("created_at")
   updatedAt         DateTime             @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId, date])
@@ -1843,7 +1854,7 @@ model BiometricDevice {
   created_at       DateTime  @default(now())
   updated_at       DateTime  @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -1867,7 +1878,7 @@ model BiometricDeviceUser {
   firstSeenAt  DateTime @default(now()) @map("first_seen_at")
   lastSeenAt   DateTime @default(now()) @map("last_seen_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([deviceSerial, deviceUserId])
@@ -1890,7 +1901,7 @@ model BiometricEnrollment {
   created_at   DateTime @default(now())
   updated_at   DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([deviceSerial, deviceUserId])
@@ -1920,7 +1931,7 @@ model BiometricPunch {
   processedAt  DateTime? @map("processed_at")
   created_at   DateTime  @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([deviceSerial, deviceUserId, punchAt])
@@ -1961,7 +1972,7 @@ model EmployeeDocument {
   sourceHrDocumentId String?                 @map("source_hr_document_id")
   sourceHrDocument   HrDocument?             @relation(fields: [sourceHrDocumentId], references: [id], onDelete: SetNull)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
@@ -1991,7 +2002,7 @@ model HrDocument {
 
   copies EmployeeDocument[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -2018,7 +2029,7 @@ model PolicyDocument {
 
   acknowledgments PolicyAcknowledgment[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([title, isActive])
@@ -2043,7 +2054,7 @@ model PolicyAcknowledgment {
   userAgent               String?        @map("user_agent")
   signatureName           String?        @map("signature_name") // typed full name at signing (F11)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([policyDocumentId, employeeId])
@@ -2080,7 +2091,7 @@ model Grievance {
   assigneeEmpno  String?         @map("assignee_empno")
   assignee       Employee?       @relation("GrievanceAssignee", fields: [assigneeEmpno], references: [EMPNO], onDelete: SetNull)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
@@ -2108,7 +2119,7 @@ model TravelClaim {
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -2159,7 +2170,7 @@ model PmgProject {
   tasks               Task[]
   calendarEvents      CalendarEvent[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -2178,7 +2189,7 @@ model PmgProjectAccess {
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, employeeId])
@@ -2206,7 +2217,7 @@ model PmgProjectDepartmentScope {
   created_at     DateTime   @default(now())
   updated_at     DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, department])
@@ -2230,7 +2241,7 @@ model PmgProjectAssignment {
   role       String?
   created_at DateTime   @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([employeeId, projectId])
@@ -2255,7 +2266,7 @@ model PmgScrumTask {
   created_at    DateTime   @default(now())
   updated_at    DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2278,7 +2289,7 @@ model PmgPremortem {
   created_at           DateTime   @default(now())
   updated_at           DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2299,7 +2310,7 @@ model PmgWwwItem {
   created_at  DateTime   @default(now())
   updated_at  DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2365,7 +2376,7 @@ model Task {
   activity    TaskActivity[]
   timeEntries TaskTimeEntry[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2382,7 +2393,7 @@ model TaskAssignee {
   employeeId String   @map("employee_id") // EMPNO
   assignedAt DateTime @default(now()) @map("assigned_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@id([taskId, employeeId])
@@ -2407,7 +2418,7 @@ model TaskChecklistItem {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
@@ -2424,7 +2435,7 @@ model TaskComment {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
@@ -2442,7 +2453,7 @@ model TaskActivity {
   toValue    String?  @map("to_value")
   created_at DateTime @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
@@ -2463,7 +2474,7 @@ model TaskTimeEntry {
   note            String?
   created_at      DateTime  @default(now())
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
@@ -2490,7 +2501,7 @@ model CalendarEvent {
   created_at  DateTime                @default(now())
   updated_at  DateTime                @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([date])
@@ -2504,7 +2515,7 @@ model CalendarEventAttendee {
   event      CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
   employeeId String        @map("employee_id")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@id([eventId, employeeId])
@@ -2544,7 +2555,7 @@ model PmgDeliverable {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2570,7 +2581,7 @@ model PmgDrawingRevision {
   created_at  DateTime       @default(now())
   updated_at  DateTime       @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([drawingId, family, code])
@@ -2601,7 +2612,7 @@ model DesignSubDepartment {
   created_at     DateTime   @default(now())
   updated_at     DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@id([organizationId, id])
@@ -2626,7 +2637,7 @@ model PmgDesignInspection {
   created_at     DateTime   @default(now())
   updated_at     DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2656,7 +2667,7 @@ model PmgDesignMaterial {
   created_at    DateTime   @default(now())
   updated_at    DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2683,7 +2694,7 @@ model PmgDesignBimModel {
   created_at DateTime   @default(now())
   updated_at DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2705,7 +2716,7 @@ model PmgDesignSpec {
   created_at DateTime   @default(now())
   updated_at DateTime   @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2729,7 +2740,7 @@ model PmgBillingCollectionEntry {
   created_at       DateTime                    @default(now())
   updated_at       DateTime                    @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
@@ -2748,7 +2759,7 @@ model PmgBillingCollectionMonth {
   created_at DateTime                  @default(now())
   updated_at DateTime                  @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([entryId, metric, month])
@@ -2767,7 +2778,7 @@ model VendorAuditLog {
 
   registrationRequest VendorRegistrationRequest @relation(fields: [registrationRequestId], references: [id], onDelete: Cascade)
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -2785,7 +2796,7 @@ model PmgHodWeeklyUpdate {
   updatedAt      DateTime   @updatedAt @map("updated_at")
   createdAt      DateTime   @default(now()) @map("created_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, department, weekIdentifier])
@@ -2802,7 +2813,7 @@ model PmgDeliveryHeadRemark {
   updatedAt      DateTime   @updatedAt @map("updated_at")
   createdAt      DateTime   @default(now()) @map("created_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, weekIdentifier])
@@ -2829,7 +2840,7 @@ model ProjectFinanceRecord {
   createdAt         DateTime   @default(now()) @map("created_at")
   updatedAt         DateTime   @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([projectId, recordType])
@@ -2868,7 +2879,7 @@ model Payslip {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([empNo, payMonth, payYear])
@@ -2892,7 +2903,7 @@ model DataFlag {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -2922,7 +2933,7 @@ model ExitClearance {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -2945,7 +2956,7 @@ model ExitFeedback {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -2986,7 +2997,7 @@ model RecruitmentRole {
 
   candidates RecruitmentCandidate[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([status])
@@ -3034,7 +3045,7 @@ model RecruitmentCandidate {
   rounds      InterviewRound[]
   submissions RecruitmentFormSubmission[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([stage])
@@ -3062,7 +3073,7 @@ model InterviewRound {
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([candidateId, roundNumber])
@@ -3088,7 +3099,7 @@ model RecruitmentFormSubmission {
   submittedAt    DateTime?
   expiresAt      DateTime?
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([candidateId])
@@ -3116,7 +3127,7 @@ model Channel {
   members  ChannelMember[]
   messages ChannelMessage[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([kind])
@@ -3132,7 +3143,7 @@ model ChannelMember {
   lastReadAt DateTime? @map("last_read_at")
   joinedAt   DateTime  @default(now()) @map("joined_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@id([channelId, employeeId])
@@ -3154,7 +3165,7 @@ model ChannelMessage {
 
   attachments MessageAttachment[]
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([channelId, createdAt])
@@ -3171,7 +3182,7 @@ model MessageAttachment {
   mimeType  String?        @map("mime_type")
   sizeBytes Int?           @map("size_bytes")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([messageId])
@@ -3207,7 +3218,7 @@ model ExitCase {
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
@@ -3236,7 +3247,7 @@ model Reminder {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  organizationId String       @map("organization_id")
+  organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([ownerEmpno, status])
@@ -3244,4 +3255,130 @@ model Reminder {
   @@index([entityType, entityId])
   @@index([organizationId])
   @@map("reminders")
+}
+
+// ─── RAG pgvector stores (replaces Qdrant) ─────────────────────────────────
+// One table per RAG "track" (self-hosted equivalent of a Qdrant collection),
+// plus one for the general/default document-chat pipeline. All access goes
+// through raw SQL ($queryRawUnsafe/$executeRawUnsafe) via
+// src/services/rag/shared/pgVectorStore.service.ts (tracks) and
+// src/services/rag/databaseService/pgVectorGeneralService.ts (general) -
+// Prisma Client cannot select/filter an Unsupported("vector") column itself.
+// embedding dimension is 2048 to match the currently-effective embedding
+// size (PCA_ENABLED=false, PCA_ORIGINAL_DIMENSIONS=2048 in .env).
+//
+// chunkId reuses whatever id scheme each track's ingestion pipeline already
+// mints for its Qdrant point id (a uuidv4 string), so ingestion is a
+// drop-in replacement rather than a new id scheme.
+
+model RagVectorSp7 {
+  id            String                       @id @default(uuid())
+  chunkId       String                       @unique @map("chunk_id")
+  pageNumber    Int                          @map("page_number")
+  contentType   String                       @map("content_type")
+  text          String
+  cloudinaryUrl String?                      @map("cloudinary_url")
+  chapter       String?
+  section       String?
+  subsection    String?
+  embedding     Unsupported("vector(2048)")?
+  createdAt     DateTime                     @default(now()) @map("created_at")
+
+  @@map("rag_vectors_sp7")
+}
+
+model RagVectorIsCode {
+  id            String                       @id @default(uuid())
+  chunkId       String                       @unique @map("chunk_id")
+  pageNumber    Int                          @map("page_number")
+  contentType   String                       @map("content_type")
+  text          String
+  cloudinaryUrl String?                      @map("cloudinary_url")
+  chapter       String?
+  section       String?
+  subsection    String?
+  embedding     Unsupported("vector(2048)")?
+  createdAt     DateTime                     @default(now()) @map("created_at")
+
+  @@map("rag_vectors_is_code")
+}
+
+model RagVectorBsCodes {
+  id            String                       @id @default(uuid())
+  chunkId       String                       @unique @map("chunk_id")
+  pageNumber    Int                          @map("page_number")
+  contentType   String                       @map("content_type")
+  text          String
+  cloudinaryUrl String?                      @map("cloudinary_url")
+  chapter       String?
+  section       String?
+  subsection    String?
+  embedding     Unsupported("vector(2048)")?
+  createdAt     DateTime                     @default(now()) @map("created_at")
+
+  @@map("rag_vectors_bs_codes")
+}
+
+model RagVectorEuroCodes {
+  id            String                       @id @default(uuid())
+  chunkId       String                       @unique @map("chunk_id")
+  pageNumber    Int                          @map("page_number")
+  contentType   String                       @map("content_type")
+  text          String
+  cloudinaryUrl String?                      @map("cloudinary_url")
+  chapter       String?
+  section       String?
+  subsection    String?
+  embedding     Unsupported("vector(2048)")?
+  createdAt     DateTime                     @default(now()) @map("created_at")
+
+  @@map("rag_vectors_euro_codes")
+}
+
+model RagVectorAci {
+  id            String                       @id @default(uuid())
+  chunkId       String                       @unique @map("chunk_id")
+  pageNumber    Int                          @map("page_number")
+  contentType   String                       @map("content_type")
+  text          String
+  cloudinaryUrl String?                      @map("cloudinary_url")
+  chapter       String?
+  section       String?
+  subsection    String?
+  embedding     Unsupported("vector(2048)")?
+  createdAt     DateTime                     @default(now()) @map("created_at")
+
+  @@map("rag_vectors_aci")
+}
+
+// General/default document-chat pipeline (documentIngestionService.ts /
+// vectorRetrievalService.ts). Columns mirror the Qdrant payload fields that
+// are actually used as filters (department_id for the search path,
+// document_id + chunk_index for neighbor-chunk expansion, document_id +
+// is_image_entry for the image-chunk fetch, source for get/list/delete by
+// source) as real, indexable columns rather than a Json blob.
+model RagVectorGeneral {
+  id            String                       @id @default(uuid())
+  chunkId       String                       @unique @map("chunk_id")
+  text          String
+  source        String?
+  documentId    String?                      @map("document_id")
+  departmentId  String?                      @map("department_id")
+  chunkIndex    Int?                         @map("chunk_index")
+  ingestId      String?                      @map("ingest_id")
+  sectionPath   String?                      @map("section_path")
+  contentTypes  String[]                     @map("content_types")
+  cloudinaryUrl String?                      @map("cloudinary_url")
+  images        Json?
+  pageNumber    Int?                         @map("page_number")
+  isImageEntry  Boolean                      @default(false) @map("is_image_entry")
+  embedding     Unsupported("vector(2048)")?
+  createdAt     DateTime                     @default(now()) @map("created_at")
+
+  @@index([departmentId])
+  @@index([documentId, chunkIndex])
+  @@index([documentId, isImageEntry])
+  @@index([source])
+  @@index([ingestId])
+  @@map("rag_vectors_general")
 }

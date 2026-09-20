@@ -34,6 +34,19 @@ export default defineConfig({
           });
         },
       },
+      // Local-disk file storage served by rag_backend itself (replaces
+      // Cloudflare R2 / Supabase Storage - see rag_backend/src/app.ts and
+      // config/supabase-storage.ts). Same target as /api so uploaded
+      // documents/images resolve when the frontend runs as its own
+      // container (Docker) instead of being served by rag_backend directly.
+      '/storage': {
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001',
+        changeOrigin: true,
+      },
+      '/storage-private': {
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001',
+        changeOrigin: true,
+      },
     },
   },
 

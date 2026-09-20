@@ -6,21 +6,16 @@ import NotificationBell from "./NotificationBell";
 import Breadcrumb from "./Breadcrumb";
 import UserMenu from "./UserMenu";
 import { Avatar } from "../ui/avatar";
-import { useTheme } from "../../../theme/use-theme";
 import { getCurrentUser } from "../../utils/auth";
-import logo from "../../../imports/image-1.png";
-import logoDark from "../../../imports/Image-11.png";
 
 /**
- * Full-width top bar, above the rail. Left: the Global-ERP logo in its own
- * bordered cell, then the workspace / space / page breadcrumb. Centre:
+ * Full-width top bar, above the rail. Left: the Global-ERP wordmark in its
+ * own bordered cell, then the workspace / space / page breadcrumb. Centre:
  * global search. Right: the shell actions, then the account menu in its
  * own bordered cell.
  */
 export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpen: boolean; onToggleCopilot: () => void }) {
   const navigate = useNavigate();
-  const { theme } = useTheme();
-  const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   const user = getCurrentUser();
 
   return (
@@ -30,7 +25,9 @@ export default function TopNavbar({ copilotOpen, onToggleCopilot }: { copilotOpe
         title="Global-ERP"
         className="h-full shrink-0 flex items-center px-4 border-r border-border hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
       >
-        <img src={isDark ? logoDark : logo} alt="Global-ERP" className="h-6 w-auto" />
+        <span style={{ fontFamily: "Squada One, sans-serif", color: "var(--primary)", fontSize: "1.35rem", letterSpacing: "0.03em", lineHeight: 1 }}>
+          global-erp
+        </span>
       </button>
 
       <div className="shrink-0 max-w-[34%] overflow-hidden">

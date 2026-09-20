@@ -1,5 +1,5 @@
 // F9: company-format PDF for the statutory onboarding forms (ESI / EPF /
-// Nomination). These are government forms, so they must NOT get the {{ORGANIZATION_NAME}}
+// Nomination). These are government forms, so they must NOT get the company
 // letterhead that renderCompanyDoc adds. Instead we capture the already
 // rendered, faithful form layout straight from the DOM using the shared
 // F0.7 capture-and-slice engine - what the candidate sees is exactly what

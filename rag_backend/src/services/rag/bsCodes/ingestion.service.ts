@@ -4,13 +4,16 @@ import { r2DocumentService } from './r2-document.service';
 import { pdfParserService } from './pdf-parser.service';
 import { chunkingService } from './chunking.service';
 import { embeddingService } from './embedding.service';
-import { qdrantService } from './qdrant.service';
+import { upsertTrackChunks } from '../shared/pgVectorStore.service';
 import { imageProcessingService } from './image-processing.service';
 import { ocrFilteringService } from '../shared/ocr-filtering.service';
 import { uploadImageToStorage as uploadImageToR2 } from '../shared/r2-storage.service';
 import * as path from 'path';
 
 const prisma = new PrismaClient();
+// Self-hosted pgvector table for this track (replaces the Qdrant collection).
+// qdrant.service.ts is left in place, untouched and unused, for reference.
+const TRACK_TABLE = 'rag_vectors_bs_codes';
 
 export class IngestionService {
 
@@ -107,10 +110,9 @@ export class IngestionService {
       const vectors = await embeddingService.embedTexts(textsToEmbed);
       await this.updateJobStatus(jobId, 'IN_PROGRESS', 85);
 
-      // 6. Store Vectors in Qdrant
+      // 6. Store Vectors in Postgres/pgvector (was: Qdrant)
       if (vectors.length > 0) {
-        await qdrantService.ensureCollection(collectionName, vectors[0].length);
-        await qdrantService.upsertChunks(collectionName, chunks, vectors);
+        await upsertTrackChunks(prisma, TRACK_TABLE, chunks, vectors);
       }
       
       // Update Document record with final chunk count

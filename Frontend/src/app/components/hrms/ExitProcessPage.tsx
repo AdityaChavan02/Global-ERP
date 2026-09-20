@@ -756,12 +756,12 @@ function ExitInterviewForm({ value, onChange }: { value: unknown; onChange: (v: 
 
       <div className="space-y-3">
         <h3 className="text-label text-foreground">Feedback and suggestions</h3>
-        {text("enjoyedMost", "What did you enjoy most about working at {{ORGANIZATION_NAME}}?")}
+        {text("enjoyedMost", "What did you enjoy most about working at Your Company Name?")}
         {text("factorsInfluencing", "What factors influenced your decision to leave?")}
         {text("improvements", "What improvements would you recommend?")}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label className="text-caption">Would you consider rejoining {"{{ORGANIZATION_NAME}}"}?</Label>
+            <Label className="text-caption">Would you consider rejoining Your Company Name?</Label>
             <div className="flex gap-4 text-caption pt-1">
               {["Yes", "No", "Maybe"].map((o) => (
                 <label key={o} className="flex items-center gap-1.5">
@@ -772,7 +772,7 @@ function ExitInterviewForm({ value, onChange }: { value: unknown; onChange: (v: 
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-caption">Would you recommend {"{{ORGANIZATION_NAME}}"} as a workplace?</Label>
+            <Label className="text-caption">Would you recommend Your Company Name as a workplace?</Label>
             <div className="flex gap-4 text-caption pt-1">
               {["Yes", "No"].map((o) => (
                 <label key={o} className="flex items-center gap-1.5">

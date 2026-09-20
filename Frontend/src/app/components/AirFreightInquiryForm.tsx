@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { inquiryApi } from "../services/apiClient";
-import logoSrc from "../../imports/image-1.png";
 import { AirportSearchInput } from "./AirportSearchInput";
 import { CurrencySelect } from "./CurrencySelect";
 import { PaymentTermSelect } from "./PaymentTermSelect";
@@ -372,13 +371,13 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
                 {/* ══ HEADER ════════════════════════════════════════════════════ */}
                 <div className="bg-primary text-primary-foreground rounded-t-lg flex items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-5">
-                        <div className="rounded bg-card p-2">
-                            <img src={logoSrc} alt="{{ORGANIZATION_NAME}} Logo" className="h-12 w-24 object-contain" />
+                        <div className="rounded bg-card px-3 py-2" style={{ fontFamily: "Squada One, sans-serif", fontSize: "1.1rem" }}>
+                            global-erp
                         </div>
                         <div className="border-l border-card/30 pl-5">
                             <h1 className="text-xl font-bold">Air Freight Inquiry Form</h1>
                             <p className="text-xs opacity-70">
-                                {"{{ORGANIZATION_NAME}}"} &nbsp;|&nbsp; EPC &amp; Merchandise Exporter &nbsp;|&nbsp; Export-Import &amp; Logistics Supply Chain Division
+                                Your Company Name &nbsp;|&nbsp; EPC &amp; Merchandise Exporter &nbsp;|&nbsp; Export-Import &amp; Logistics Supply Chain Division
                             </p>
                         </div>
                     </div>
@@ -893,7 +892,7 @@ export const AirFreightInquiryForm: React.FC<AirFreightInquiryFormProps> = ({ to
 
                 {/* Footer */}
                 <div className="text-center py-4 text-xs text-muted-foreground/70 uppercase tracking-wider">
-                    Confidential - {"{{ORGANIZATION_NAME}}"} | Mumbai, India
+                    Confidential - Your Company Name | Mumbai, India
                 </div>
             </div>
         </div>

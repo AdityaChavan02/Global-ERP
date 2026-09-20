@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 
 const prisma = new PrismaClient();
 
@@ -19,6 +20,7 @@ export async function generateNextVendorId(): Promise<string> {
       sequence = await tx.vendorSequence.create({
         data: {
           lastNum: 0,
+          organizationId: DEFAULT_ORG_ID,
         },
       });
     }

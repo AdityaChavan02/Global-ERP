@@ -1,5 +1,6 @@
 import { PrismaClient, Role } from "@prisma/client";
 import * as bcrypt from "bcrypt";
+import { DEFAULT_ORG_ID } from "./config/defaultOrg";
 
 const prisma = new PrismaClient();
 
@@ -7,13 +8,13 @@ async function main() {
   const hashedPassword = await bcrypt.hash("password123", 10);
 
   await prisma.department.upsert({
-    where: { id: "dept-admin" },
+    where: { organizationId_id: { organizationId: DEFAULT_ORG_ID, id: "dept-admin" } },
     update: { name: "Admin", code: "ADM" },
     create: { id: "dept-admin", name: "Admin", code: "ADM" },
   });
 
   await prisma.department.upsert({
-    where: { id: "dept-hr" },
+    where: { organizationId_id: { organizationId: DEFAULT_ORG_ID, id: "dept-hr" } },
     update: { name: "HR", code: "HR" },
     create: { id: "dept-hr", name: "HR", code: "HR" },
   });
@@ -92,7 +93,7 @@ async function main() {
   });
 
   const hrUser = await prisma.user.upsert({
-    where: { email: "hr@example.com" },
+    where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: "hr@example.com" } },
     update: { password_hash: hashedPassword, role: Role.HR, department_id: "dept-hr" },
     create: {
       email: "hr@example.com",
@@ -105,7 +106,7 @@ async function main() {
   });
 
   const managerUser = await prisma.user.upsert({
-    where: { email: "manager@example.com" },
+    where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: "manager@example.com" } },
     update: { password_hash: hashedPassword, role: Role.EMPLOYEE },
     create: {
       email: "manager@example.com",

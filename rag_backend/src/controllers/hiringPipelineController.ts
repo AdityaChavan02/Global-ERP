@@ -1,5 +1,6 @@
 import { Response } from "express";
 import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { AuthRequest } from "../middleware/authMiddleware";
 import { HiringPipeline } from "../services/hiringPipeline.service";
 
@@ -12,7 +13,7 @@ async function isHrAdminOrCeo(req: AuthRequest): Promise<boolean> {
     if (u.role === "ADMIN") return true;
     if (u.role === "HR" && u.department_id === "dept-hr") return true;
     if (u.employee_id) {
-        const row = await prisma.user.findUnique({ where: { employee_id: u.employee_id }, select: { is_ceo: true } });
+        const row = await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: u.employee_id } }, select: { is_ceo: true } });
         if (row?.is_ceo) return true;
     }
     return false;
@@ -24,7 +25,7 @@ async function isCeoOrAdmin(req: AuthRequest): Promise<boolean> {
     if (!u) return false;
     if (u.role === "ADMIN") return true;
     if (!u.employee_id) return false;
-    const row = await prisma.user.findUnique({ where: { employee_id: u.employee_id }, select: { is_ceo: true } });
+    const row = await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: u.employee_id } }, select: { is_ceo: true } });
     return !!row?.is_ceo;
 }
 
@@ -217,12 +218,12 @@ export const setCeo = async (req: AuthRequest, res: Response) => {
         if (req.user?.role !== "ADMIN") return res.status(403).json({ success: false, message: "Admin only." });
         const { empNo, isCeo } = req.body ?? {};
         if (!empNo) return res.status(400).json({ success: false, message: "empNo is required." });
-        const user = await prisma.user.findUnique({ where: { employee_id: String(empNo) } });
+        const user = await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: String(empNo) } } });
         if (!user) return res.status(404).json({ success: false, message: "No login for that employee number." });
         if (isCeo && user.role !== "MANAGEMENT") {
             return res.status(400).json({ success: false, message: "The CEO must hold the MANAGEMENT system role." });
         }
-        const updated = await prisma.user.update({ where: { employee_id: String(empNo) }, data: { is_ceo: !!isCeo } });
+        const updated = await prisma.user.update({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: String(empNo) } }, data: { is_ceo: !!isCeo } });
         return res.json({ success: true, empNo, isCeo: updated.is_ceo });
     } catch (e: any) {
         return res.status(400).json({ success: false, message: e.message });

@@ -1,5 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 interface RelievingOutputProps {
     data: any;
@@ -62,7 +63,7 @@ export default function RelievingOutput({ data, onClose }: RelievingOutputProps)
 
                         <div className="mt-12">
                             <p>Regards,</p>
-                            <p className="mt-10 font-semibold">For {"{{ORGANIZATION_NAME}}"}</p>
+                            <p className="mt-10 font-semibold">For {COMPANY_INFO.name}</p>
                         </div>
                     </div>
                 </div>

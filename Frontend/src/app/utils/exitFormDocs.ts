@@ -1,7 +1,9 @@
-// Printable {{ORGANIZATION_NAME}} documents for the HR forms - exit checklist / handover /
+// Printable company documents for the HR forms - exit checklist / handover /
 // no dues / full & final settlement / exit interview, and IT asset issuance.
 // Kept separate from hrDocumentBuilders.ts (the statutory facsimiles).
 // Consumed by generatePdfFromHtml() via the DownloadPdfButton.
+
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 type Val = string | number | boolean | null | undefined;
 type Obj = Record<string, unknown>;
@@ -20,8 +22,8 @@ export interface DocSection {
   text?: string;
 }
 
-const CO = "{{ORGANIZATION_NAME}}";
-const ADDR = "[registered office address]";
+const CO = COMPANY_INFO.name;
+const ADDR = COMPANY_INFO.addressLines[0];
 
 export function buildFormDoc(title: string, sections: DocSection[]): string {
   const cell = (c: Val) => (c === true ? "Yes" : c === false ? "No" : esc(c));
@@ -183,7 +185,7 @@ export function buildExitInterviewDoc(c: Obj): string {
         { label: "Factors influencing the decision", value: g(s, "factorsInfluencing") },
         { label: "Recommended improvements", value: g(s, "improvements") },
         { label: "Would consider rejoining", value: g(s, "wouldRejoin") },
-        { label: "Would recommend {{ORGANIZATION_NAME}}", value: g(s, "wouldRecommend") },
+        { label: `Would recommend ${CO}`, value: g(s, "wouldRecommend") },
         { label: "Additional comments", value: g(s, "additionalComments") },
       ],
     },
@@ -200,7 +202,7 @@ const APP_LABELS: Record<string, string> = {
   currentCtc: "Current CTC", expectedCtc: "Expected CTC", availableToJoin: "Available to join",
   willingToRelocate: "Willing to relocate", keySkills: "Key skills", certifications: "Certifications",
   majorProjects: "Major projects", keyStrengths: "Key strengths", areasForDevelopment: "Areas for development",
-  careerObjective: "Career objective", whyJoin: "Why join {{ORGANIZATION_NAME}}", interviewerName: "Interviewer",
+  careerObjective: "Career objective", whyJoin: `Why join ${CO}`, interviewerName: "Interviewer",
   recommendation: "Recommendation", recommendedPosition: "Recommended position", recommendedCtc: "Recommended CTC",
   expectedJoiningDate: "Expected joining date", strengths: "Strengths observed", concerns: "Concerns / gaps",
   comments: "Additional comments",
@@ -251,7 +253,7 @@ const AGREEMENT_CLAUSES: { h: string; t: string }[] = [
   { h: "1. Position and reporting", t: "You are appointed to the position stated above and will report as directed by the Company. You may be assigned duties consistent with your role and may be transferred between locations, departments or projects as the Company requires." },
   { h: "2. Commencement and probation", t: "Your employment begins on the date of joining stated above. The first six months are a probation period, during which either party may end the employment with seven days notice. On confirmation, the notice period is sixty days." },
   { h: "3. Remuneration", t: "Your remuneration is the annual cost to company stated above, payable monthly after statutory deductions (PF, ESI, professional tax, TDS). The full salary structure is set out in Annexure 1 and may be revised by the Company from time to time." },
-  { h: "4. Working hours and leave", t: "You will observe the Company's working hours, attendance and leave policy as amended from time to time. Leave is governed by the {{ORGANIZATION_NAME}} leave policy." },
+  { h: "4. Working hours and leave", t: `You will observe the Company's working hours, attendance and leave policy as amended from time to time. Leave is governed by the ${CO} leave policy.` },
   { h: "5. Confidentiality and intellectual property", t: "You will keep confidential all Company and client information during and after your employment. All work product, designs, drawings and inventions made in the course of your employment are the sole property of the Company." },
   { h: "6. Company property", t: "Any assets issued to you (laptop, mobile, access cards, documents) remain Company property and must be returned in good condition on separation. Loss or damage due to negligence is recoverable from you." },
   { h: "7. Conduct", t: "You will comply with the Company's code of conduct, anti-harassment policy and all applicable law. Misconduct may lead to disciplinary action up to termination without notice." },
@@ -267,7 +269,7 @@ export function buildOfferLetterDoc(o: {
     { text: `Date: ${new Date().toLocaleDateString("en-IN")}${o.offerLetterNumber ? `   Ref: ${o.offerLetterNumber}` : ""}` },
     { text: `Dear ${o.candidateName},` },
     {
-      text: `We are pleased to offer you employment with {{ORGANIZATION_NAME}} in the position of ${o.designation || "the role discussed"}${o.department ? `, ${o.department} department` : ""}, with a proposed date of joining of ${o.joiningDate || "a date to be confirmed"}.`,
+      text: `We are pleased to offer you employment with ${CO} in the position of ${o.designation || "the role discussed"}${o.department ? `, ${o.department} department` : ""}, with a proposed date of joining of ${o.joiningDate || "a date to be confirmed"}.`,
     },
     {
       heading: "Offer summary",
@@ -298,14 +300,14 @@ export function buildOfferLetterDoc(o: {
   sections.push({
     text: "This offer is subject to satisfactory reference and background checks and to your acceptance below. On acceptance you will receive the onboarding pack and, following completion, your employment agreement. We look forward to welcoming you to the team.",
   });
-  sections.push({ text: "For {{ORGANIZATION_NAME}}\nHuman Resources" });
+  sections.push({ text: `For ${CO}\nHuman Resources` });
   return buildFormDoc("Offer of Employment", sections);
 }
 
 export function buildAgreementDoc(a: Obj): string {
   const g2 = (k: string) => g(a, k) as Val;
   const sections: DocSection[] = [
-    { text: `This employment agreement is made between {{ORGANIZATION_NAME}} ("the Company") and ${g2("candidateName")} ("the Employee").` },
+    { text: `This employment agreement is made between ${CO} ("the Company") and ${g2("candidateName")} ("the Employee").` },
     {
       heading: "Particulars",
       rows: [
@@ -335,7 +337,7 @@ export function buildAgreementDoc(a: Obj): string {
 /**
  * IT Asset Issuance Record - built from what the issuance form / asset
  * register actually capture today (employee block + one asset's make /
- * model / serial / tag + current health), not the full {{ORGANIZATION_NAME}} laptop+mobile
+ * model / serial / tag + current health), not the full company laptop+mobile
  * form. Pass a flat object with the keys below; missing ones render "-".
  */
 export function buildAssetRecordDoc(rec: Obj): string {

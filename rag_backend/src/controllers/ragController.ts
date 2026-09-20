@@ -2,8 +2,11 @@ import { Request, Response } from "express";
 import { orchestrateHybridQuery } from "../services/rag/databaseService/queryOrchestratorService";
 import { ingestDocument } from "../services/rag/databaseService/documentIngestionService";
 import { listSources } from "../services/rag/databaseService/vectorRetrievalService";
+import { countGeneralAll } from "../services/rag/databaseService/pgVectorGeneralService";
 import { QdrantClient } from "@qdrant/js-client-rest";
 
+// Left in place, unused, for reference - stats now come from Postgres/pgvector
+// (see pgVectorGeneralService.ts) instead of Qdrant.
 const qdrantUrl = process.env.QDRANT_URL || "http://localhost:6333";
 const qdrantCollection = process.env.QDRANT_COLLECTION || "rag_documents_v3";
 const qdrantApiKey = process.env.QDRANT_API_KEY || "";
@@ -209,15 +212,14 @@ export const getRagSources = async (_req: Request, res: Response) => {
 
 export const getRagStats = async (_req: Request, res: Response) => {
   try {
-    const targetCollection = process.env.QDRANT_COLLECTION || "vault_rag_openrouter";
-    const collectionInfo = await qdrant.getCollection(targetCollection);
+    const pointsCount = await countGeneralAll();
     res.status(200).json({
       success: true,
       data: {
-        points_count: collectionInfo.points_count ?? 0,
-        status: collectionInfo.status,
-        vectors_count: (collectionInfo as any).vectors_count || (collectionInfo as any).indexed_vectors_count || 0,
-        segments_count: (collectionInfo as any).segments_count || 0
+        points_count: pointsCount,
+        status: "green",
+        vectors_count: pointsCount,
+        segments_count: 0
       }
     });
   } catch (error: unknown) {

@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import * as bcrypt from "bcrypt";
 import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { sendEmail } from "./mailService";
 import { AuditService } from "./audit.service";
 
@@ -102,7 +103,7 @@ async function issueTempPassword(params: {
 /** HR: an employee's first password, sent straight to their official inbox
  *  - HR sets it in motion but never sees the password itself. */
 export async function sendLoginDetails(params: { empno: string; initiatedByEmpno?: string }) {
-  const user = await prisma.user.findUnique({ where: { employee_id: params.empno } });
+  const user = await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: params.empno } } });
   if (!user) throw new AccountAccessError("This employee has no login yet.");
   return issueTempPassword({ userId: user.id, type: "LOGIN_DETAILS_SENT", initiatedByEmpno: params.initiatedByEmpno });
 }
@@ -110,7 +111,7 @@ export async function sendLoginDetails(params: { empno: string; initiatedByEmpno
 /** System Admin: force a reset for any login without ever seeing the old
  *  (impossible - it's hashed) or the new password. */
 export async function forceReset(params: { empno: string; initiatedByEmpno: string }) {
-  const user = await prisma.user.findUnique({ where: { employee_id: params.empno } });
+  const user = await prisma.user.findUnique({ where: { organizationId_employee_id: { organizationId: DEFAULT_ORG_ID, employee_id: params.empno } } });
   if (!user) throw new AccountAccessError("Login not found for this employee.");
   return issueTempPassword({ userId: user.id, type: "ADMIN_FORCE_RESET", initiatedByEmpno: params.initiatedByEmpno });
 }
@@ -119,7 +120,7 @@ export async function forceReset(params: { empno: string; initiatedByEmpno: stri
  *  (even for an unknown email) so the endpoint can't be used to discover
  *  which addresses have a Global-ERP login. */
 export async function requestPasswordReset(email: string): Promise<void> {
-  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  const user = await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: email.trim().toLowerCase() } } });
   if (!user) return; // silent no-op - see above
 
   const code = generateResetCode();
@@ -147,7 +148,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
  *  completePasswordReset so a "verify then reset" UI flow can check the
  *  code before asking for the new password. */
 async function findOpenResetEvent(email: string, code: string) {
-  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  const user = await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: email.trim().toLowerCase() } } });
   if (!user) return null;
   const event = await prisma.accountAccessEvent.findFirst({
     where: { userId: user.id, type: "FORGOT_PASSWORD_REQUESTED", completedAt: null, codeExpiresAt: { gt: new Date() } },

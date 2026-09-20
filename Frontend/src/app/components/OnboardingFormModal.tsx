@@ -844,7 +844,7 @@ export default function OnboardingFormModal({
         <div className="flex items-center justify-between px-8 py-6 border-b border-border flex-shrink-0">
           <div>
             <h2 className="text-section text-foreground">
-              {"{{ORGANIZATION_NAME}}"}
+              Your Company Name
             </h2>
             <p className="text-caption text-muted-foreground mt-0.5">Employee Information Form</p>
           </div>

@@ -105,7 +105,7 @@ export default function ExitInterviewPublicPage() {
         <section className="space-y-3">
           <h2 className="text-overline text-primary">Feedback and suggestions</h2>
           {[
-            ["enjoyedMost", "What did you enjoy most about working at {{ORGANIZATION_NAME}}?"],
+            ["enjoyedMost", "What did you enjoy most about working at Your Company Name?"],
             ["factorsInfluencing", "What factors influenced your decision to leave?"],
             ["improvements", "What improvements would you recommend?"],
             ["additionalComments", "Additional comments"],
@@ -117,7 +117,7 @@ export default function ExitInterviewPublicPage() {
           ))}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label className="text-caption">Would you consider rejoining {"{{ORGANIZATION_NAME}}"}?</Label>
+              <Label className="text-caption">Would you consider rejoining Your Company Name?</Label>
               <div className="flex gap-4 text-caption pt-1">
                 {["Yes", "No", "Maybe"].map((o) => (
                   <label key={o} className="flex items-center gap-1.5">
@@ -127,7 +127,7 @@ export default function ExitInterviewPublicPage() {
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-caption">Would you recommend {"{{ORGANIZATION_NAME}}"} as a workplace?</Label>
+              <Label className="text-caption">Would you recommend Your Company Name as a workplace?</Label>
               <div className="flex gap-4 text-caption pt-1">
                 {["Yes", "No"].map((o) => (
                   <label key={o} className="flex items-center gap-1.5">

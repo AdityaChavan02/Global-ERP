@@ -8,7 +8,10 @@ import { v4 as uuidv4 } from "uuid";
 
 import { extractPdfImages, ExtractedPdfImage } from "./pdfImageExtractor";
 import { pcaService } from "./pcaService";
+import { upsertGeneralPoints, countGeneralByIngestId, GeneralPointInput } from "./pgVectorGeneralService";
 
+// Left in place, unused, for reference - the general pipeline now stores/queries
+// vectors via Postgres/pgvector (see pgVectorGeneralService.ts) instead of Qdrant.
 const qdrantUrl = process.env.QDRANT_URL || "http://localhost:6333";
 const qdrantCollection = process.env.QDRANT_COLLECTION || "rag_documents_v3";
 const qdrantApiKey = process.env.QDRANT_API_KEY || "";
@@ -270,28 +273,29 @@ export async function ingestDocument(
 
     console.log(`[DocumentIngestionService] Total points to upsert: ${points.length} (${chunks.length} text + ${extractedImages.length} images)`);
 
-    // ── Step 8: Batch upsert into Qdrant ──────────────────────────
-    const batchSize = 50;
-    for (let i = 0; i < points.length; i += batchSize) {
-      const batch = points.slice(i, i + batchSize);
-      await qdrant.upsert(qdrantCollection, {
-        wait: true,
-        points: batch
-      });
-    }
+    // ── Step 8: Batch upsert into Postgres/pgvector (was: Qdrant) ──
+    const generalPoints: GeneralPointInput[] = points.map((point) => ({
+      chunkId: point.id,
+      text: point.payload.text,
+      source: point.payload.source,
+      documentId: point.payload.document_id,
+      departmentId: point.payload.department_id ?? null,
+      chunkIndex: point.payload.chunk_index,
+      ingestId: point.payload.ingest_id,
+      sectionPath: point.payload.section_path ?? null,
+      contentTypes: point.payload.content_types ?? [],
+      cloudinaryUrl: point.payload.cloudinary_url ?? null,
+      images: point.payload.images ?? null,
+      pageNumber: point.payload.page_number ?? null,
+      isImageEntry: point.payload.is_image_entry ?? false,
+      vector: point.vector,
+    }));
+    await upsertGeneralPoints(generalPoints);
 
     // ── Step 9: Post-index validation ─────────────────────────────
     let storedCount = 0;
     try {
-      const countRes = await qdrant.count(qdrantCollection, {
-        exact: true,
-        filter: {
-          must: [
-            { key: "ingest_id", match: { value: ingestId } }
-          ]
-        }
-      });
-      storedCount = countRes.count;
+      storedCount = await countGeneralByIngestId(ingestId);
       const expectedCount = chunks.length + extractedImages.length;
       if (storedCount !== expectedCount) {
         console.warn(`[DocumentIngestionService] Warning: Count mismatch. Expected ${expectedCount}, got ${storedCount}`);

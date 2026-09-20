@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcrypt";
+import { DEFAULT_ORG_ID } from "./config/defaultOrg";
 
 const prisma = new PrismaClient();
 
@@ -8,14 +9,14 @@ async function main() {
 
   // Ensure dept-fin exists
   await prisma.department.upsert({
-    where: { id: "dept-fin" },
+    where: { organizationId_id: { organizationId: DEFAULT_ORG_ID, id: "dept-fin" } },
     update: { name: "Finance", code: "FIN" },
     create: { id: "dept-fin", name: "Finance", code: "FIN" },
   });
 
   // Upsert finance@example.com user
   const financeUser = await prisma.user.upsert({
-    where: { email: "finance@example.com" },
+    where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: "finance@example.com" } },
     update: {
       department_id: "dept-fin",
       password_hash: hashedPassword,

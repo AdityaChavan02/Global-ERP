@@ -73,7 +73,7 @@ export default function DepartmentDeliverablesSchedule({
 
   const [dwgDeadline, setDwgDeadline] = useState("");
 
-  // {{ORGANIZATION_NAME}} Document Numbering State
+  // Company Document Numbering State
   const [orgCode, setOrgCode] = useState("");
   const [areaCode, setAreaCode] = useState("00");
   const [disciplineCode, setDisciplineCode] = useState(DEPARTMENT_TO_DISCIPLINE[department] || "AR");
@@ -495,7 +495,7 @@ export default function DepartmentDeliverablesSchedule({
         </div>
       </div>
 
-      {/* Modal for Adding / Editing Drawing Deliverable - {{ORGANIZATION_NAME}} Standard */}
+      {/* Modal for Adding / Editing Drawing Deliverable - Company Standard */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -509,7 +509,7 @@ export default function DepartmentDeliverablesSchedule({
           <div className="bg-primary/5 border border-primary/20 rounded-card px-4 py-3">
             <div className="flex items-center gap-2 mb-1">
               <Hash className="w-4 h-4 text-primary" />
-              <span className="text-overline text-primary">{"{{ORGANIZATION_NAME}}"} Document Number (Auto-Composed)</span>
+              <span className="text-overline text-primary">Your Company Name Document Number (Auto-Composed)</span>
             </div>
             <div className="font-mono text-body font-semibold text-primary bg-card px-3 py-2 rounded-field border border-primary/20 tracking-wider">
               {editingItem ? dwgNo : composedDocNo}

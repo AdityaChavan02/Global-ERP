@@ -1,11 +1,11 @@
 /**
  * ndaPdfGenerator.ts
  *
- * Generates the {{ORGANIZATION_NAME}} Non-Disclosure Agreement as a PDF
+ * Generates the company's Non-Disclosure Agreement as a PDF
  * using the existing generatePdfFromHtml pipeline (jsPDF + html2canvas).
  */
 
-import logoSrc from "../../imports/image-1.png";
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 export function buildNdaHtml(): string {
   return `<!DOCTYPE html>
@@ -117,10 +117,9 @@ export function buildNdaHtml(): string {
 <!-- Page 1 -->
 <div class="page">
   <div class="header">
-    <img src="${logoSrc}" alt="{{ORGANIZATION_NAME}} Logo"/>
     <div class="header-text">
-      <h1>{{ORGANIZATION_NAME}}</h1>
-      <p>[registered office address]</p>
+      <h1>${COMPANY_INFO.name}</h1>
+      <p>${COMPANY_INFO.addressLines[0]}</p>
     </div>
   </div>
 
@@ -136,7 +135,7 @@ export function buildNdaHtml(): string {
 
     <p><span class="bold">And</span></p>
 
-    <p><span class="bold">{{ORGANIZATION_NAME}}</span>, a company incorporated under the Companies Act 1956, having its registered office at [registered office address] (hereinafter referred to "<span class="bold">{{ORGANIZATION_NAME}}</span>", which expression shall where the context so admits include its successors and permitted assigns) represented by its authorized representative <span class="bold">[authorised representative]</span>, of the other part.</p>
+    <p><span class="bold">${COMPANY_INFO.name}</span>, a company incorporated under the Companies Act 1956, having its registered office at ${COMPANY_INFO.addressLines[0]} (hereinafter referred to "<span class="bold">${COMPANY_INFO.name}</span>", which expression shall where the context so admits include its successors and permitted assigns) represented by its authorized representative <span class="bold">[Authorized Representative Name]</span>, of the other part.</p>
 
     <p>... and shall hereinafter be collectively referred to as the "<span class="bold">Parties</span>" and individually, the "<span class="bold">Party</span>".</p>
 
@@ -144,7 +143,7 @@ export function buildNdaHtml(): string {
 
     <p><span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> is engaged in the business of <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
 
-    <p>{{ORGANIZATION_NAME}} is engaged in the business of EPC (Engineering, Procurement and Construction) and design consultancy with expertise across Architecture, Structural Engineering, Mechanical, Electrical, HVAC, firefighting and Plumbing services.</p>
+    <p>${COMPANY_INFO.name} is engaged in the business of EPC (Engineering, Procurement and Construction) and design consultancy with expertise across Architecture, Structural Engineering, Mechanical, Electrical, HVAC, firefighting and Plumbing services.</p>
 
     <p><span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> wishes to <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> (the "purpose") for which each of the Parties (Disclosing Party) anticipates and acknowledges that it or its affiliates will be disclosing Confidential Information (defined below) on the terms herein to the other Party or its affiliates ("Receiving Party").</p>
 
@@ -159,7 +158,7 @@ export function buildNdaHtml(): string {
     <p>"<span class="bold">Confidential Information</span>" means any and all technical and non-technical information provided by the Disclosing Party to the Receiving Party, including but not limited to (a) patent and patent applications, (b) trade secrets, and (c) proprietary information, ideas, techniques, sketches, drawings, work of authorship, models, inventions, know-how, processes, apparatuses, equipment, algorithms, software programs, software source documents and formulae related to the current, future and proposed services of the Consultant, and including, without limitation, information concerning research, experimental work, developments, design details and specifications, engineering, financial information, procurement requirements, purchasing, customer lists, investors, employees, business and contractual relationships (actual or prospective), business forecasts, sales and merchandising, marketing plans and information that is not readily available to the public shall be considered as Confidential Information.</p>
   </div>
 
-  <div class="footer">{{ORGANIZATION_NAME}} - Confidential - Page 1 of 3</div>
+  <div class="footer">${COMPANY_INFO.name} - Confidential - Page 1 of 3</div>
 </div>
 
 <!-- Page 2 -->
@@ -205,7 +204,7 @@ export function buildNdaHtml(): string {
     <p>The Parties recognize and acknowledge that Confidential Information is of a special, unique and extraordinary character and that unauthorized disclosure, misappropriation or unauthorized use of such Confidential Information shall cause irreparable injury to the Disclosing Party. The Receiving Party expressly agrees, that in the event of any unauthorized disclosure, the Disclosing Party shall be entitled to injunctive relief and any other rights and remedies available under laws of India.</p>
   </div>
 
-  <div class="footer">{{ORGANIZATION_NAME}} - Confidential - Page 2 of 3</div>
+  <div class="footer">${COMPANY_INFO.name} - Confidential - Page 2 of 3</div>
 </div>
 
 <!-- Page 3 -->
@@ -222,7 +221,7 @@ export function buildNdaHtml(): string {
     <div class="section-head">Notices</div>
 
     <p>Notices given under this Agreement shall be in writing and delivered by first class, certified mail to each signatory at the address set forth below unless changed by written notice.</p>
-    <p>Notices to {{ORGANIZATION_NAME}} shall be sent to: [registered office address].</p>
+    <p>Notices to ${COMPANY_INFO.name} shall be sent to: ${COMPANY_INFO.addressLines[0]}.</p>
     <p>Notices to <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> shall be sent to: <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
 
     <div class="section-head">Waivers</div>
@@ -249,7 +248,7 @@ export function buildNdaHtml(): string {
         <div class="sig-line"></div>
       </div>
       <div class="sig-col">
-        <p class="bold">For {{ORGANIZATION_NAME}}</p>
+        <p class="bold">For ${COMPANY_INFO.name}</p>
         <p>Name: <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
         <p>Title: <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
         <p style="margin-top:8px;"><span class="sig-label">Signature</span></p>
@@ -258,7 +257,7 @@ export function buildNdaHtml(): string {
     </div>
   </div>
 
-  <div class="footer">{{ORGANIZATION_NAME}} - Confidential - Page 3 of 3</div>
+  <div class="footer">${COMPANY_INFO.name} - Confidential - Page 3 of 3</div>
 </div>
 
 </body>

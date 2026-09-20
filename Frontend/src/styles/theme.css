@@ -2,7 +2,7 @@
 
 :root {
   --font-size: 16px;
-  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   /* Light palette in OKLCH. Perceptually even, so tints and gradients built
      off these interpolate cleanly instead of going muddy through sRGB.

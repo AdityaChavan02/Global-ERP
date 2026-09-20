@@ -25,7 +25,7 @@ export default function PublicFormShell({
           >
             global-erp
           </span>
-          <span className="text-caption text-muted-foreground mt-1">{"{{ORGANIZATION_NAME}}"}</span>
+          <span className="text-caption text-muted-foreground mt-1">Your Company Name</span>
         </div>
 
         <div className="bg-card border border-border rounded-card shadow-raised p-6 sm:p-8">

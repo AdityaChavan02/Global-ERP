@@ -1,5 +1,13 @@
 import { QdrantClient } from "@qdrant/js-client-rest";
 import { embedQuery } from "./embeddingService";
+import {
+  searchGeneralDense,
+  scrollGeneralNeighbors,
+  scrollGeneralImages,
+  getGeneralChunksBySource,
+  listGeneralSources,
+  deleteGeneralBySource,
+} from "./pgVectorGeneralService";
 
 export interface VectorChunk {
   content: string;
@@ -26,6 +34,8 @@ export interface VectorChunk {
   }[];
 }
 
+// Left in place, unused, for reference - this service now stores/queries
+// vectors via Postgres/pgvector (see pgVectorGeneralService.ts) instead of Qdrant.
 const qdrantUrl = process.env.QDRANT_URL || "http://localhost:6333";
 const qdrantCollection = process.env.QDRANT_COLLECTION || "vault_rag_openrouter";
 const qdrantApiKey = process.env.QDRANT_API_KEY || "";
@@ -53,42 +63,28 @@ export async function retrieveVectorContext(
     }
 
     const queryVector = await embedQuery(contextualQuery);
-    
-    let filter;
-    if (departmentId) {
-      filter = {
-        must: [
-          { key: "department_id", match: { value: departmentId } }
-        ]
-      };
-    }
 
-    // 2. Initial Semantic Retrieval
-    const searchResult = await qdrant.search(qdrantCollection, {
-      vector: queryVector,
-      limit: RETRIEVAL_CANDIDATES,
-      filter: filter,
-      with_payload: true
-    });
+    // 2. Initial Semantic Retrieval (Postgres/pgvector - was: Qdrant dense search)
+    const searchResult = await searchGeneralDense(queryVector, departmentId, RETRIEVAL_CANDIDATES);
 
     let candidates: VectorChunk[] = searchResult.map(result => {
-      const text = (result.payload?.text as string) || "";
-      const semanticScore = result.score;
-      
+      const text = result.text || "";
+      const semanticScore = result.score ?? 0;
+
       // Native semantic score only (hybrid lexical removed per user request)
       const finalScore = semanticScore;
 
       return {
         content: text,
-        source: (result.payload?.source as string) || "Unknown",
+        source: result.source || "Unknown",
         score: finalScore,
         semantic_score: semanticScore,
         lexical_score: 0,
-        section_path: (result.payload?.section_path as string) || "",
-        content_types: (result.payload?.content_types as string[]) || ["text"],
-        chunk_index: (result.payload?.chunk_index as number) || 0,
-        document_id: (result.payload?.document_id as string) || "",
-        images: (result.payload?.images as any[]) || undefined
+        section_path: result.section_path || "",
+        content_types: (result.content_types as string[]) || ["text"],
+        chunk_index: result.chunk_index ?? 0,
+        document_id: result.document_id || "",
+        images: (result.images as any[]) || undefined
       };
     });
 
@@ -108,34 +104,30 @@ export async function retrieveVectorContext(
         seenChunkIds.add(chunkId);
       }
 
-      // Fetch neighbors if needed
+      // Fetch neighbors if needed (Postgres/pgvector - was: Qdrant scroll)
       if (NEIGHBOR_WINDOW > 0 && chunk.document_id) {
-        const neighborsResult = await qdrant.scroll(qdrantCollection, {
-          filter: {
-            must: [
-              { key: "document_id", match: { value: chunk.document_id } },
-              { key: "chunk_index", range: { gte: Math.max(0, chunk.chunk_index - NEIGHBOR_WINDOW), lte: chunk.chunk_index + NEIGHBOR_WINDOW } }
-            ]
-          },
-          limit: NEIGHBOR_WINDOW * 2 + 1,
-          with_payload: true
-        });
+        const neighborRows = await scrollGeneralNeighbors(
+          chunk.document_id,
+          Math.max(0, chunk.chunk_index - NEIGHBOR_WINDOW),
+          chunk.chunk_index + NEIGHBOR_WINDOW,
+          NEIGHBOR_WINDOW * 2 + 1
+        );
 
-        for (const pt of neighborsResult.points) {
-          const nIndex = pt.payload?.chunk_index as number;
+        for (const pt of neighborRows) {
+          const nIndex = pt.chunk_index as number;
           const nId = `${chunk.document_id}_${nIndex}`;
           if (!seenChunkIds.has(nId)) {
             expandedChunks.push({
-              content: (pt.payload?.text as string) || "",
-              source: (pt.payload?.source as string) || "Unknown",
+              content: pt.text || "",
+              source: pt.source || "Unknown",
               score: chunk.score * 0.9, // neighbors get slightly lower score
               semantic_score: chunk.semantic_score,
               lexical_score: 0,
-              section_path: (pt.payload?.section_path as string) || "",
-              content_types: (pt.payload?.content_types as string[]) || ["text"],
+              section_path: pt.section_path || "",
+              content_types: (pt.content_types as string[]) || ["text"],
               chunk_index: nIndex,
               document_id: chunk.document_id,
-              images: (pt.payload?.images as any[]) || undefined
+              images: (pt.images as any[]) || undefined
             });
             seenChunkIds.add(nId);
           }
@@ -148,31 +140,22 @@ export async function retrieveVectorContext(
     for (const docId of seenDocumentIds) {
       if (docId) {
         try {
-          const imgResult = await qdrant.scroll(qdrantCollection, {
-            filter: {
-              must: [
-                { key: "document_id", match: { value: docId } },
-                { key: "is_image_entry", match: { value: true } }
-              ]
-            },
-            limit: 20,
-            with_payload: true
-          });
+          const imgRows = await scrollGeneralImages(docId, 20);
 
-          for (const pt of imgResult.points) {
-            const nId = `${docId}_image_${pt.id}`;
+          for (const pt of imgRows) {
+            const nId = `${docId}_image_${pt.chunk_id}`;
             if (!seenChunkIds.has(nId)) {
               expandedChunks.push({
-                content: (pt.payload?.text as string) || "",
-                source: (pt.payload?.source as string) || "Unknown",
+                content: pt.text || "",
+                source: pt.source || "Unknown",
                 score: 1.0, // Image chunks get high score so they aren't filtered out
                 semantic_score: 1.0,
                 lexical_score: 0,
-                section_path: (pt.payload?.section_path as string) || "",
-                content_types: (pt.payload?.content_types as string[]) || ["image"],
+                section_path: pt.section_path || "",
+                content_types: (pt.content_types as string[]) || ["image"],
                 chunk_index: -1,
                 document_id: docId,
-                images: (pt.payload?.images as any[]) || undefined
+                images: (pt.images as any[]) || undefined
               });
               seenChunkIds.add(nId);
             }
@@ -200,26 +183,18 @@ export async function retrieveVectorContext(
 
 export async function getChunksBySource(sourceName: string): Promise<VectorChunk[]> {
   try {
-    const result = await qdrant.scroll(qdrantCollection, {
-      filter: {
-        must: [
-          { key: "source", match: { value: sourceName } }
-        ]
-      },
-      limit: 1000,
-      with_payload: true
-    });
+    const rows = await getGeneralChunksBySource(sourceName, 1000);
 
-    return result.points.map(pt => ({
-      content: (pt.payload?.text as string) || "",
-      source: (pt.payload?.source as string) || "Unknown",
+    return rows.map(pt => ({
+      content: pt.text || "",
+      source: pt.source || "Unknown",
       score: 1.0,
       semantic_score: 1.0,
       lexical_score: 1.0,
-      section_path: (pt.payload?.section_path as string) || "",
-      content_types: (pt.payload?.content_types as string[]) || ["text"],
-      chunk_index: (pt.payload?.chunk_index as number) || 0,
-      document_id: (pt.payload?.document_id as string) || ""
+      section_path: pt.section_path || "",
+      content_types: (pt.content_types as string[]) || ["text"],
+      chunk_index: pt.chunk_index ?? 0,
+      document_id: pt.document_id || ""
     })).sort((a, b) => a.chunk_index - b.chunk_index);
   } catch (err) {
     console.error(`[VectorRetrievalService] Failed to get chunks for source ${sourceName}:`, err);
@@ -229,22 +204,7 @@ export async function getChunksBySource(sourceName: string): Promise<VectorChunk
 
 export async function listSources(): Promise<string[]> {
   try {
-    // A simplified way to get unique sources if Qdrant doesn't support distinct aggregates directly
-    // Usually, we keep a separate metadata collection or rely on small scroll limits.
-    // For this rewrite, we'll scroll and extract unique sources.
-    const result = await qdrant.scroll(qdrantCollection, {
-      limit: 10000,
-      with_payload: true
-    });
-    
-    const sources = new Set<string>();
-    for (const pt of result.points) {
-      if (pt.payload?.source) {
-        sources.add(pt.payload.source as string);
-      }
-    }
-    
-    return Array.from(sources);
+    return await listGeneralSources();
   } catch (err) {
     console.error("[VectorRetrievalService] Failed to list sources:", err);
     return [];
@@ -253,15 +213,7 @@ export async function listSources(): Promise<string[]> {
 
 export async function deleteSource(sourceName: string): Promise<boolean> {
   try {
-    await qdrant.delete(qdrantCollection, {
-      wait: true,
-      filter: {
-        must: [
-          { key: "source", match: { value: sourceName } }
-        ]
-      }
-    });
-    return true;
+    return await deleteGeneralBySource(sourceName);
   } catch (err) {
     console.error(`[VectorRetrievalService] Failed to delete source ${sourceName}:`, err);
     return false;

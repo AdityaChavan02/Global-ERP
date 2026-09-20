@@ -6,6 +6,7 @@
 import type { Payslip } from "../services/payslipApi";
 import { formatPayMonth } from "./payslipCalculator";
 import { generatePdfFromHtml } from "./pdfGenerator";
+import { COMPANY_INFO } from "../lib/docTemplates/companyInfo";
 
 const inr = (n: number) =>
   `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -37,7 +38,7 @@ export function buildPayslipHtml(p: Payslip): string {
         <div class="subtitle">${formatPayMonth(p.payMonth, p.payYear)}</div>
       </div>
       <div style="text-align:right;">
-        <div class="brand">{{ORGANIZATION_NAME}}</div>
+        <div class="brand">${COMPANY_INFO.name}</div>
         <div class="brand-sub">global-erp</div>
       </div>
     </div>
@@ -71,7 +72,7 @@ export function buildPayslipHtml(p: Payslip): string {
       </div>
     </div>
     <div class="net"><span>Net Payable</span><span>${inr(p.netPayable)}</span></div>
-    <div class="footer">{{ORGANIZATION_NAME}} &middot; Generated ${new Date().toLocaleDateString("en-GB")}. This is a system-generated payslip.</div>
+    <div class="footer">${COMPANY_INFO.name} &middot; Generated ${new Date().toLocaleDateString("en-GB")}. This is a system-generated payslip.</div>
   </body></html>`;
 }
 
