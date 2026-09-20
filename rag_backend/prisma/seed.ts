@@ -68,42 +68,21 @@ const directorUser = {
   is_ceo: true,
 };
 
-const designationByDepartment: Record<string, string> = {
-  Admin: "Admin Executive",
-  HR: "HR Manager",
-  Finance: "Finance Manager",
-  Accounts: "Accountant",
-  Procurement: "Procurement Manager",
-  PMG: "PMG Manager",
-  Marketing: "Marketing Specialist",
-  Laser: "Laser Operator",
-  "Machine Shop": "Machine Shop Supervisor",
-  Lab: "Lab Technician",
-  Cleaning: "Housekeeping Staff",
-};
-
 const allUsersData = [...usersData, directorUser];
 
-const employeeData = allUsersData.map((user) => {
-  const departmentName = departmentsData[user.departmentIndex].name;
-  return {
-    EMPNO: user.employee_id,
-    name: user.username,
-    nationality: "Indian",
-    department: departmentName,
-    designation: designationByDepartment[departmentName] ?? "Employee",
-    presentEmail: user.email,
-    emergencyContactPerson: "Family Member",
-    emergencyMobile: "9999999999",
-    family: [{ name: "Spouse", relation: "Spouse" }],
-    education: [{ qualification: "Bachelor's Degree", year: "2022" }],
-    training: [{ course: "Orientation", year: "2024" }],
-    employment: [{ organisation: "Previous Co", role: "Intern" }],
-    languages: [{ language: "English", fluency: "Fluent" }],
-    references: [{ name: "Ref One", contact: "ref@example.com" }],
-    created_at: new Date(),
-  };
-});
+// NOTE: department-login accounts (admin@erp.local, hr@erp.local, ...) are
+// portal-ACCESS accounts, not employees. A department is not a person, and
+// giving each login a matching fake Employee row ("hr", "finance",
+// "admin"...) used to leak them into Employee Master and the attendance
+// dashboard as if they were real staff who punch in/out. They deliberately
+// have NO Employee row: loadEmployeeContext() resolves req.employee to null
+// for them (rbac.ts handles this by design - "HR accounts frequently have
+// no Employee row at all"), so self-service features correctly report "no
+// employee record" instead of a fabricated one. The real access model is:
+// a real Employee is onboarded, then tagged with a role + department (e.g.
+// role=HR, department_id=dept-hr), and THAT is what grants them the HR
+// portal - not a shared department account. See factoryWorkersData below
+// for what a real employee row looks like.
 
 function buildSubmission(type: string, index: number, candidateId: string) {
   return {
@@ -352,15 +331,12 @@ async function main() {
     )
   );
 
-  await Promise.all(
-    employeeData.map((employee) =>
-      prisma.employee.upsert({
-        where: { EMPNO: employee.EMPNO },
-        update: {},
-        create: employee,
-      })
-    )
-  );
+  // One-time cleanup: earlier seed runs created a fake Employee row for
+  // every department-login account (EMPNO like "ADM-HR", "DIRECTOR-01") -
+  // that pattern is unique to this now-removed seed step (no real onboarded
+  // employee ever gets an EMPNO in this shape), so it's safe to remove on
+  // sight. Cascades to any test attendance/leave data recorded against them.
+  await prisma.employee.deleteMany({ where: { OR: [{ EMPNO: { startsWith: "ADM-" } }, { EMPNO: "DIRECTOR-01" }] } });
 
   // Sample factory-floor workers demonstrating the day/night roster and
   // contractor billing: one direct Machine Shop employee on a rotating
