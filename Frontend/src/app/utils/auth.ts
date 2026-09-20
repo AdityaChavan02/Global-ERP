@@ -8,6 +8,9 @@ export type UserRole =
   | "MANAGEMENT"
   | "HR"
   | "ADMIN"
+  // Company-wide tenant configuration (Company Settings) alongside ADMIN.
+  // Not tied to a department_id on the backend.
+  | "DIRECTOR"
   // Account-credential operations only (force a reset, read the access
   // log) - never product data. Not offered on the onboarding role picker;
   // granted deliberately, not as part of hiring someone in.
@@ -31,6 +34,7 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   MANAGEMENT: "Management",
   HR: "HR",
   ADMIN: "Admin",
+  DIRECTOR: "Director",
   SYSTEM_ADMIN: "System Admin",
 };
 
@@ -88,6 +92,13 @@ export function isSystemAdmin(user: CurrentUser | null): boolean {
 /** Employee Master is the only HRMS view shared with the Admin department. */
 export function canReadEmployeeMaster(user: CurrentUser | null): boolean {
   return isHr(user) || isAdmin(user);
+}
+
+/** Company Settings (tenant-onboarding configuration) - Admin or Director.
+ *  No department_id check for the DIRECTOR branch: DIRECTOR isn't tied to a
+ *  department on the backend. */
+export function canManageCompanySettings(user: CurrentUser | null): boolean {
+  return isAdmin(user) || user?.role === "DIRECTOR";
 }
 
 export function getUserInitials(name?: string): string {

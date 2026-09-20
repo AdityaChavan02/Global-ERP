@@ -59,9 +59,10 @@ import {
   RiInboxArchiveFill,
   RiFileUserFill,
   RiShieldKeyholeFill,
+  RiSettings4Fill,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import { CurrentUser, canReadEmployeeMaster, isHr } from "../utils/auth";
+import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 /** A nav glyph. Solid (filled) icons from Remix Icon - one distinct glyph
@@ -169,6 +170,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: RiErrorWarningFill, visible: isHr },
       { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: RiBookletFill, visible: isHr },
       { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: isHr },
+      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: canManageCompanySettings },
     ]
   },
   {

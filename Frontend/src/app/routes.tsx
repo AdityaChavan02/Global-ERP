@@ -47,6 +47,7 @@ const SalaryAndPayslips = lazy(() => import("./components/hrms/SalaryAndPayslips
 const EmployeeSalaryDetail = lazy(() => import("./components/hrms/EmployeeSalaryDetail"));
 const LeaveHrms = lazy(() => import("./components/hrms/LeaveHrms"));
 const PolicyConfigHrms = lazy(() => import("./components/hrms/PolicyConfigHrms"));
+const CompanySettingsHrms = lazy(() => import("./components/hrms/CompanySettingsHrms"));
 const AttendanceHrms = lazy(() => import("./components/hrms/AttendanceHrms"));
 const AttendanceComplianceHrms = lazy(() => import("./components/hrms/AttendanceComplianceHrms"));
 const BiometricDevicesHrms = lazy(() => import("./components/hrms/BiometricDevicesHrms"));
@@ -213,6 +214,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/employees/:empNo/salary", Component: EmployeeSalaryDetail },
       { path: "/hrms/leave", Component: LeaveHrms },
       { path: "/hrms/policy", Component: PolicyConfigHrms },
+      { path: "/hrms/company-settings", Component: CompanySettingsHrms },
       { path: "/hrms/attendance", Component: AttendanceHrms },
       { path: "/hrms/attendance/compliance", Component: AttendanceComplianceHrms },
       { path: "/hrms/attendance/biometric", Component: BiometricDevicesHrms },

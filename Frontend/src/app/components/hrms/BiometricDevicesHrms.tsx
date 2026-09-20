@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX } from "lucide-react";
+import { RefreshCw, Plus, RotateCw, Link2, Trash2, Users, AlertTriangle, UserX, Wifi, PlugZap } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
@@ -7,6 +7,7 @@ import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Combobox } from "../ui/combobox";
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "../ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
@@ -16,6 +17,7 @@ import {
   BiometricDevice,
   BiometricDeviceUser,
   BiometricEnrollment,
+  DeviceConnectionMode,
   DeviceUserStatus,
   UnenrolledEmployee,
   UnmappedPunchGroup,
@@ -46,9 +48,11 @@ export default function BiometricDevicesHrms() {
   const [unenrolled, setUnenrolled] = useState<UnenrolledEmployee[] | null>(null);
 
   const [addDevice, setAddDevice] = useState(false);
+  const [editDevice, setEditDevice] = useState<BiometricDevice | null>(null);
   const [mapTarget, setMapTarget] = useState<{ code: string; deviceSerial: string; deviceName?: string | null } | null>(null);
   const [reconciling, setReconciling] = useState(false);
   const [busyDevice, setBusyDevice] = useState<string | null>(null);
+  const [testingDevice, setTestingDevice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     biometricApi.listDevices().then((r) => setDevices(r.success ? r.data ?? [] : [])).catch(() => setDevices([]));
@@ -88,6 +92,16 @@ export default function BiometricDevicesHrms() {
       if (r.success) notify.success(r.message || "Roster re-pull queued.");
       else notify.error(r.message || "Could not queue the re-pull.");
     } catch { notify.error("Could not reach the server."); } finally { setBusyDevice(null); }
+  };
+
+  const testPoll = async (d: BiometricDevice) => {
+    setTestingDevice(d.id);
+    try {
+      const r = await biometricApi.testPollDevice(d.id);
+      if (r.success) notify.success(`Connected. ${r.ingested ?? 0} new punch(es) pulled from ${d.name}.`);
+      else notify.error(r.error || r.message || "Could not connect to the device.");
+      load();
+    } catch { notify.error("Could not reach the server."); } finally { setTestingDevice(null); }
   };
 
   const toggleActive = async (d: BiometricDevice) => {
@@ -147,6 +161,7 @@ export default function BiometricDevicesHrms() {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Serial</TableHead>
+                      <TableHead>Connection</TableHead>
                       <TableHead>Location</TableHead>
                       <TableHead>Last seen</TableHead>
                       <TableHead>Clock skew</TableHead>
@@ -156,18 +171,34 @@ export default function BiometricDevicesHrms() {
                   </TableHeader>
                   <TableBody>
                     {devices === null && (
-                      <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Loading...</TableCell></TableRow>
                     )}
                     {devices?.length === 0 && (
-                      <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No devices registered. Add the office eSSL device by its serial number.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">No devices registered. Add the office eSSL device by its serial number.</TableCell></TableRow>
                     )}
                     {devices?.map((d) => {
                       const skew = d.clockSkewSeconds;
                       const skewBad = skew != null && Math.abs(skew) > 300;
+                      const isPull = d.connectionMode === "PULL_TCP";
                       return (
                         <TableRow key={d.id} className="hover:bg-muted">
                           <TableCell className="font-medium text-foreground">{d.name}</TableCell>
                           <TableCell className="font-mono text-caption text-muted-foreground">{d.serialNumber}</TableCell>
+                          <TableCell>
+                            {isPull ? (
+                              <div className="flex flex-col gap-0.5">
+                                <Badge variant="secondary" className="w-fit"><Wifi className="w-3 h-3" /> LAN pull</Badge>
+                                <span className="font-mono text-caption text-muted-foreground">{d.ipAddress}:{d.port}</span>
+                                {d.lastPollError && (
+                                  <span className="text-caption text-destructive max-w-[220px] truncate" title={d.lastPollError}>
+                                    {d.lastPollError}
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <Badge variant="secondary">ADMS push</Badge>
+                            )}
+                          </TableCell>
                           <TableCell className="text-muted-foreground">{d.location || "-"}</TableCell>
                           <TableCell className="text-muted-foreground">{fmtWhen(d.lastSeenAt)}</TableCell>
                           <TableCell className={skewBad ? "text-destructive" : "text-muted-foreground"}>
@@ -178,9 +209,17 @@ export default function BiometricDevicesHrms() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <Button size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => repull(d)}>
-                                <RotateCw className="w-3 h-3" /> Re-pull roster
-                              </Button>
+                              {isPull && (
+                                <Button size="xs" variant="ghost" disabled={testingDevice === d.id} onClick={() => testPoll(d)}>
+                                  <PlugZap className="w-3 h-3" /> {testingDevice === d.id ? "Connecting." : "Test connection"}
+                                </Button>
+                              )}
+                              <Button size="xs" variant="ghost" onClick={() => setEditDevice(d)}>Edit</Button>
+                              {!isPull && (
+                                <Button size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => repull(d)}>
+                                  <RotateCw className="w-3 h-3" /> Re-pull roster
+                                </Button>
+                              )}
                               <Button size="xs" variant="ghost" disabled={busyDevice === d.id} onClick={() => toggleActive(d)}>
                                 {d.isActive ? "Deactivate" : "Activate"}
                               </Button>
@@ -385,6 +424,13 @@ export default function BiometricDevicesHrms() {
       </Tabs>
 
       {addDevice && <AddDeviceDialog onClose={() => setAddDevice(false)} onSaved={() => { setAddDevice(false); load(); }} />}
+      {editDevice && (
+        <AddDeviceDialog
+          device={editDevice}
+          onClose={() => setEditDevice(null)}
+          onSaved={() => { setEditDevice(null); load(); }}
+        />
+      )}
       {mapTarget && (
         <MapCodeDialog
           target={mapTarget}
@@ -397,37 +443,85 @@ export default function BiometricDevicesHrms() {
   );
 }
 
-function AddDeviceDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const [serialNumber, setSerial] = useState("");
-  const [name, setName] = useState("");
-  const [location, setLocation] = useState("");
+function AddDeviceDialog({ device, onClose, onSaved }: { device?: BiometricDevice; onClose: () => void; onSaved: () => void }) {
+  const isEdit = !!device;
+  const [serialNumber, setSerial] = useState(device?.serialNumber ?? "");
+  const [name, setName] = useState(device?.name ?? "");
+  const [location, setLocation] = useState(device?.location ?? "");
+  const [connectionMode, setConnectionMode] = useState<DeviceConnectionMode>(device?.connectionMode ?? "PUSH");
+  const [ipAddress, setIpAddress] = useState(device?.ipAddress ?? "");
+  const [port, setPort] = useState(String(device?.port ?? 4370));
+  const [pollIntervalSec, setPollIntervalSec] = useState(String(device?.pollIntervalSec ?? 60));
   const [busy, setBusy] = useState(false);
+
   const save = async () => {
     if (!serialNumber.trim() || !name.trim()) { notify.error("Serial number and name are required."); return; }
+    if (connectionMode === "PULL_TCP" && !ipAddress.trim()) { notify.error("IP address is required for a LAN-pull device."); return; }
     setBusy(true);
     try {
-      const r = await biometricApi.saveDevice({ serialNumber: serialNumber.trim(), name: name.trim(), location: location.trim() || null });
+      const body = {
+        serialNumber: serialNumber.trim(),
+        name: name.trim(),
+        location: location.trim() || null,
+        connectionMode,
+        ipAddress: connectionMode === "PULL_TCP" ? ipAddress.trim() : null,
+        port: Number(port) || 4370,
+        pollIntervalSec: Number(pollIntervalSec) || 60,
+      };
+      const r = isEdit
+        ? await biometricApi.updateDevice(device!.id, body)
+        : await biometricApi.saveDevice(body);
       if (r.success) { notify.success("Device saved."); onSaved(); }
       else notify.error(r.message || "Could not save the device.");
     } catch { notify.error("Could not reach the server."); } finally { setBusy(false); }
   };
+
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-md" centered>
-        <DialogHeader><DialogTitle>Add a biometric device</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{isEdit ? `Edit ${device!.name}` : "Add a biometric device"}</DialogTitle></DialogHeader>
         <div className="space-y-3 mt-2">
           <div className="space-y-1">
             <Label className="text-caption">Serial number</Label>
-            <Input value={serialNumber} onChange={(e) => setSerial(e.target.value)} placeholder="e.g. NYU7260400654" autoFocus />
+            <Input value={serialNumber} onChange={(e) => setSerial(e.target.value)} placeholder="e.g. NYU7260400654 (any stable, unique id is fine)" autoFocus disabled={isEdit} />
           </div>
           <div className="space-y-1">
             <Label className="text-caption">Name</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Reception eSSL" />
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Factory floor MB160" />
           </div>
           <div className="space-y-1">
             <Label className="text-caption">Location (optional)</Label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Head office" />
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Shop floor" />
           </div>
+          <div className="space-y-1">
+            <Label className="text-caption">Connection</Label>
+            <Select value={connectionMode} onValueChange={(v) => setConnectionMode(v as DeviceConnectionMode)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PUSH">Device pushes to us (ADMS, needs a reachable server)</SelectItem>
+                <SelectItem value="PULL_TCP">We connect to it on the LAN (eTimeTrackLite / older devices)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {connectionMode === "PULL_TCP" && (
+            <div className="grid grid-cols-2 gap-3 rounded-field border border-border p-3 bg-muted/30">
+              <div className="space-y-1 col-span-2">
+                <Label className="text-caption">Device IP address</Label>
+                <Input value={ipAddress} onChange={(e) => setIpAddress(e.target.value)} placeholder="e.g. 192.168.1.201" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-caption">Port</Label>
+                <Input value={port} onChange={(e) => setPort(e.target.value)} placeholder="4370" inputMode="numeric" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-caption">Poll every (seconds)</Label>
+                <Input value={pollIntervalSec} onChange={(e) => setPollIntervalSec(e.target.value)} placeholder="60" inputMode="numeric" />
+              </div>
+              <p className="text-caption text-muted-foreground col-span-2">
+                Save first, then use "Test connection" on the device row to confirm it can actually reach the device before relying on it.
+              </p>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>

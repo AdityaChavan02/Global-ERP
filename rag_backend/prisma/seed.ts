@@ -145,20 +145,22 @@ async function main() {
   // Thursday off, 09:30-18:00 office hours) - editable later through
   // Company Settings, not hardcoded product behaviour. A different
   // customer onboarded through that same screen gets their own values.
+  const orgConfig = {
+    name: "Sukhakarta Engineering",
+    employeeCodePrefix: "SK",
+    weekOffDays: [4], // Thursday (ISO weekday: 1=Mon..7=Sun)
+    defaultShiftStartTime: "09:30",
+    defaultShiftEndTime: "18:00",
+    defaultGraceMinutes: 15,
+    defaultMinDailyHours: 8,
+  };
   await prisma.organization.upsert({
     where: { id: DEFAULT_ORG_ID },
-    update: {},
-    create: {
-      id: DEFAULT_ORG_ID,
-      name: "Sukhakarta Engineering",
-      slug: "default",
-      employeeCodePrefix: "SK",
-      weekOffDays: [4], // Thursday (ISO weekday: 1=Mon..7=Sun)
-      defaultShiftStartTime: "09:30",
-      defaultShiftEndTime: "18:00",
-      defaultGraceMinutes: 15,
-      defaultMinDailyHours: 8,
-    },
+    // update, not {}: this org row already existed before this config was
+    // added to the schema, so a plain upsert would silently no-op on an
+    // existing install and leave it stuck on schema defaults forever.
+    update: orgConfig,
+    create: { id: DEFAULT_ORG_ID, slug: "default", ...orgConfig },
   });
 
   // Factory-floor shift profiles (Laser / Machine Shop run two 12h shifts;

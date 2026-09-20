@@ -7,6 +7,8 @@
  */
 import { request, ApiResponse } from "./apiClient";
 
+export type DeviceConnectionMode = "PUSH" | "PULL_TCP";
+
 export interface BiometricDevice {
   id: string;
   serialNumber: string;
@@ -16,6 +18,14 @@ export interface BiometricDevice {
   isActive: boolean;
   clockSkewSeconds: number | null;
   clockCheckedAt: string | null;
+  // PULL_TCP: Global-ERP connects out to the device on its own LAN (ZKTeco
+  // TCP SDK, e.g. eTimeTrackLite/MB160) instead of the device pushing to us.
+  connectionMode: DeviceConnectionMode;
+  ipAddress: string | null;
+  port: number;
+  pollIntervalSec: number;
+  lastPolledAt: string | null;
+  lastPollError: string | null;
   createdBy: string | null;
   created_at: string;
   updated_at: string;
@@ -70,13 +80,19 @@ export const biometricApi = {
   listDevices: () =>
     request<ApiResponse<BiometricDevice[]>>("/attendance/biometric/devices"),
 
-  saveDevice: (body: { serialNumber: string; name: string; location?: string | null; isActive?: boolean }) =>
+  saveDevice: (body: {
+    serialNumber: string; name: string; location?: string | null; isActive?: boolean;
+    connectionMode?: DeviceConnectionMode; ipAddress?: string | null; port?: number; pollIntervalSec?: number;
+  }) =>
     request<ApiResponse<BiometricDevice>>("/attendance/biometric/devices", {
       method: "POST",
       body: JSON.stringify(body),
     }),
 
-  updateDevice: (id: string, body: { name?: string; location?: string | null; isActive?: boolean }) =>
+  updateDevice: (id: string, body: {
+    name?: string; location?: string | null; isActive?: boolean;
+    connectionMode?: DeviceConnectionMode; ipAddress?: string | null; port?: number; pollIntervalSec?: number;
+  }) =>
     request<ApiResponse<BiometricDevice>>(`/attendance/biometric/devices/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify(body),
@@ -84,6 +100,11 @@ export const biometricApi = {
 
   repullRoster: (id: string) =>
     request<ApiResponse>(`/attendance/biometric/devices/${encodeURIComponent(id)}/repull-roster`, {
+      method: "POST",
+    }),
+
+  testPollDevice: (id: string) =>
+    request<ApiResponse & { ingested?: number; error?: string }>(`/attendance/biometric/devices/${encodeURIComponent(id)}/test-poll`, {
       method: "POST",
     }),
 
