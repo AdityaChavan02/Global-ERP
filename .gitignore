@@ -9,6 +9,8 @@ service-err.log
 /*.log
 /build.exitcode
 /build.pid
+/commit_msg*.txt
+/verify*.sql
 
 # Python virtualenvs created by scripts/windows/setup-server.ps1
 currency_service/venv/
