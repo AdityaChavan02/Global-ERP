@@ -206,6 +206,21 @@ enum EmploymentType {
   PROBATION
   INTERN
   CONTRACT
+  // Supplied by a labor Contractor (see Employee.contractorId) - the company
+  // pays the contractor a lump sum, not this person directly, so payroll
+  // treats them differently even though attendance is tracked the same way.
+  CONTRACTOR_LABOR
+}
+
+enum ShiftType {
+  DAY
+  NIGHT
+  GENERAL
+}
+
+enum ContractorBillingType {
+  // Billing = (present man-days x ratePerManDay) + (OT hours x otRatePerHour).
+  MAN_DAY_PLUS_OT
 }
 
 enum Gender {
@@ -238,6 +253,23 @@ model Organization {
   // Region the org's data is pinned to (matches its Supabase project region).
   dataResidency    String      @default("ap-south-1") @map("data_residency")
   isActive         Boolean     @default(true) @map("is_active")
+
+  // --- Per-tenant configuration (set at company onboarding, editable by ADMIN) ---
+  // Prefix/pattern for auto-generated employee codes, e.g. "AS" -> AS2124.
+  employeeCodePrefix     String   @default("EMP") @map("employee_code_prefix")
+  // ISO weekday numbers (1=Monday..7=Sunday) this org treats as the weekly off.
+  // Default is Sunday-only; Sukhakarta (tenant #1) uses [4] (Thursday) with a
+  // Mon-Sun 6-day week - set per org, never hardcoded in business logic.
+  weekOffDays            Int[]    @default([7]) @map("week_off_days")
+  // Default office/general-shift window for employees with no ShiftProfile
+  // assignment (e.g. admin/HR/finance staff who don't rotate shifts).
+  defaultShiftStartTime  String   @default("09:30") @map("default_shift_start_time")
+  defaultShiftEndTime    String   @default("18:00") @map("default_shift_end_time")
+  defaultGraceMinutes    Int      @default(15) @map("default_grace_minutes")
+  defaultMinDailyHours   Float    @default(9) @map("default_min_daily_hours")
+  // Hour (0-23) at which one attendance "day" rolls into the next, used to
+  // fold a shift that crosses midnight onto the day it started. 5 = 05:00.
+  attendanceDayCutoffHour Int     @default(5) @map("attendance_day_cutoff_hour")
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
 
@@ -327,6 +359,9 @@ model Organization {
   vendorAuditLogRows                 VendorAuditLog[]
   pmgHodWeeklyUpdateRows             PmgHodWeeklyUpdate[]
   pmgDeliveryHeadRemarkRows          PmgDeliveryHeadRemark[]
+  shiftProfileRows                   ShiftProfile[]
+  shiftAssignmentRows                ShiftAssignment[]
+  contractorRows                     Contractor[]
   projectFinanceRecordRows           ProjectFinanceRecord[]
   payslipRows                        Payslip[]
   dataFlagRows                       DataFlag[]
@@ -563,6 +598,8 @@ model Employee {
   dateOfJoining          DateTime?
   gender                 Gender?
   employmentType         EmploymentType @default(PERMANENT)
+  contractorId           String?        @map("contractor_id")
+  contractor             Contractor?    @relation(fields: [contractorId], references: [id], onDelete: SetNull)
   workMode               WorkMode       @default(OFFICE)
   status                 EmployeeStatus @default(ACTIVE)
   probationEndDate       DateTime?
@@ -659,6 +696,7 @@ model Employee {
   policyAcknowledgments     PolicyAcknowledgment[]
   biometricEnrollments      BiometricEnrollment[]
   biometricPunches          BiometricPunch[]
+  shiftAssignments          ShiftAssignment[]
 
   organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -666,6 +704,7 @@ model Employee {
   @@index([reportingManagerId])
   @@index([status])
   @@index([department])
+  @@index([contractorId])
   @@index([organizationId])
 }
 
@@ -1434,7 +1473,12 @@ model AuditLog {
 // never hardcode a number that HR could plausibly need to change. Every
 // write is also recorded to AuditLog(moduleName: "PolicyConfig").
 model PolicyConfig {
-  key           String   @id
+  // NOTE: key used to be the sole @id (a global primary key). That was a
+  // multi-tenancy bug - it meant two different customer companies could
+  // never both have a row for the same key (e.g. "attendance.shift.start_time")
+  // with different values, because the second org's insert would collide on
+  // the first org's key. Fixed by making the id composite per-org.
+  key           String
   value         Json
   description   String?
   effectiveFrom DateTime @default(now()) @map("effective_from")
@@ -1445,6 +1489,7 @@ model PolicyConfig {
   organizationId String       @default("default-org") @map("organization_id")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  @@id([organizationId, key])
   @@index([organizationId])
   @@map("hr_policy_config")
 }
@@ -1787,6 +1832,14 @@ model AttendanceRecord {
   // for a day more than two days old - late/red-day penalties are skipped
   // so an import cannot retroactively penalise anyone.
   backfilled     Boolean           @default(false)
+  // Which ShiftProfile was in effect for this employee-day when the device
+  // fold ran (from ShiftAssignment, or the employee's default). Snapshotted
+  // here - not a live lookup - so a later roster edit never rewrites a
+  // day's already-computed late/short-hours/OT numbers.
+  shiftProfileId String?           @map("shift_profile_id")
+  shiftProfile   ShiftProfile?     @relation(fields: [shiftProfileId], references: [id], onDelete: SetNull)
+  // Hours worked beyond the shift's min_daily_hours, for contractor OT billing.
+  overtimeHours  Float             @default(0) @map("overtime_hours")
   createdAt      DateTime          @default(now()) @map("created_at")
   updatedAt      DateTime          @updatedAt @map("updated_at")
 
@@ -1796,7 +1849,102 @@ model AttendanceRecord {
   @@unique([employeeId, date])
   @@index([employeeId, date])
   @@index([organizationId])
+  @@index([shiftProfileId])
   @@map("hr_attendance_records")
+}
+
+// A configurable shift window for one company (HRMS Company Settings).
+// Office staff typically just use the org's defaultShiftStartTime/EndTime
+// and never need a ShiftProfile at all; factory/floor employees who rotate
+// between e.g. a day and a night shift get one ShiftProfile per shift type,
+// and a ShiftAssignment row saying which one applies to them on which date.
+model ShiftProfile {
+  id                String    @id @default(uuid())
+  name              String                          // e.g. "Day Shift", "Night Shift"
+  type              ShiftType @default(GENERAL)
+  startTime         String    @map("start_time")     // "HH:mm", local wall-clock
+  endTime           String    @map("end_time")       // "HH:mm"; may be < startTime (crosses midnight)
+  // True when endTime is on the calendar day after startTime (e.g. 20:00-08:00).
+  // Attendance folding uses this instead of a single global cutoff hour, so a
+  // day-shift punch-out can never be mistaken for the next night shift's
+  // punch-in even when the two shifts' windows sit close together.
+  crossesMidnight   Boolean   @default(false) @map("crosses_midnight")
+  graceMinutes      Int       @default(15) @map("grace_minutes")
+  minDailyHours     Float     @default(9) @map("min_daily_hours")
+  isActive          Boolean   @default(true) @map("is_active")
+  createdBy         String?   @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  shiftAssignments  ShiftAssignment[]
+  attendanceRecords AttendanceRecord[]
+
+  organizationId String       @default("default-org") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("hr_shift_profiles")
+}
+
+// The roster: which ShiftProfile an employee is on for a given date. One row
+// per employee per date - a change for a single day ("impromptu" reassignment)
+// is just a new/updated row for that date, it doesn't touch any other day.
+// Attendance folding looks up the row for (employeeId, date) first, falling
+// back to the org's default office shift when the employee has no roster
+// entry for that day at all (i.e. they're not on a rotating shift).
+model ShiftAssignment {
+  id             String       @id @default(uuid())
+  employeeId     String       @map("employee_id")
+  employee       Employee     @relation(fields: [employeeId], references: [EMPNO], onDelete: Cascade)
+  date           DateTime     @map("date") @db.Date
+  shiftProfileId String       @map("shift_profile_id")
+  shiftProfile   ShiftProfile @relation(fields: [shiftProfileId], references: [id], onDelete: Restrict)
+  // True when this row was created as a short-notice change rather than the
+  // planned roster (surfaced distinctly in the roster UI/audit trail).
+  isException    Boolean      @default(false) @map("is_exception")
+  assignedBy     String?      @map("assigned_by")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organizationId String       @default("default-org") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date])
+  @@index([organizationId, date])
+  @@map("hr_shift_assignments")
+}
+
+// A manpower contractor (e.g. Shivanya, Swami at Sukhakarta): supplies workers
+// whose attendance the company tracks for billing purposes, but who are paid
+// by the contractor, not on this company's direct payroll. Employees linked
+// via Employee.contractorId (employmentType = CONTRACTOR_LABOR) still punch
+// in/out and get an AttendanceRecord like anyone else - only the billing and
+// payroll treatment differs.
+model Contractor {
+  id            String                @id @default(uuid())
+  name          String
+  contactPerson String?               @map("contact_person")
+  phone         String?
+  email         String?
+  gstin         String?
+  address       String?
+  billingType   ContractorBillingType @default(MAN_DAY_PLUS_OT) @map("billing_type")
+  ratePerManDay Float                 @map("rate_per_man_day")
+  otRatePerHour Float                 @map("ot_rate_per_hour")
+  isActive      Boolean               @default(true) @map("is_active")
+  createdBy     String?               @map("created_by")
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+
+  employees Employee[]
+
+  organizationId String       @default("default-org") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("hr_contractors")
 }
 
 // #7b: an employee's request to correct a working day's punch in / out
@@ -1841,8 +1989,8 @@ model BiometricDevice {
   serialNumber     String    @unique @map("serial_number")
   name             String
   location         String?
-  // Bumped every time the device successfully pushes; lets HR see a device
-  // that has gone quiet.
+  // Bumped every time the device successfully pushes (or is successfully
+  // polled, for PULL_TCP); lets HR see a device that has gone quiet.
   lastSeenAt       DateTime? @map("last_seen_at")
   isActive         Boolean   @default(true) @map("is_active")
   // Difference between the device clock and the server at the last push
@@ -1850,6 +1998,21 @@ model BiometricDevice {
   // late/short-hours calc wrong.
   clockSkewSeconds Int?      @map("clock_skew_seconds")
   clockCheckedAt   DateTime? @map("clock_checked_at")
+  // "PUSH" (default): the device calls out over ADMS HTTP, as documented in
+  // biometric-data-format.md - nothing below is used.
+  // "PULL_TCP": Global-ERP connects OUT to the device on its own LAN over
+  // the ZKTeco TCP SDK protocol (port 4370) and polls it on an interval -
+  // for older devices/software (e.g. eTimeTrackLite) that only support being
+  // dialed into, not pushing to a server themselves. See zktecoPoller.service.ts.
+  connectionMode   String    @default("PUSH") @map("connection_mode")
+  ipAddress        String?   @map("ip_address")
+  port             Int       @default(4370)
+  // Optional device "comm key" (ZKTeco COMM_KEY / password) if one was set
+  // on the device - most LAN-only devices leave this at 0/unset.
+  commKey          Int       @default(0) @map("comm_key")
+  pollIntervalSec  Int       @default(60) @map("poll_interval_sec")
+  lastPolledAt     DateTime? @map("last_polled_at")
+  lastPollError    String?   @map("last_poll_error")
   createdBy        String?   @map("created_by")
   created_at       DateTime  @default(now())
   updated_at       DateTime  @updatedAt

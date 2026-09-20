@@ -16,7 +16,7 @@ import {
     createHrRegularisationController,
 } from "../controllers/attendanceController";
 import {
-    listDevices, createDevice, updateDevice,
+    listDevices, createDevice, updateDevice, testPollDevice,
     listEnrollments, createEnrollment, deleteEnrollment,
     ingestDeviceEvents, listUnmappedPunches, reconcileNow,
     listDeviceUsers, listUnenrolledEmployees, repullDeviceRoster, remapPunchCode,
@@ -51,6 +51,7 @@ router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireE
 router.get("/attendance/biometric/devices", ...globalMiddlewares, requireHrDepartment, listDevices);
 router.post("/attendance/biometric/devices", ...globalMiddlewares, requireHrDepartment, createDevice);
 router.patch("/attendance/biometric/devices/:id", ...globalMiddlewares, requireHrDepartment, updateDevice);
+router.post("/attendance/biometric/devices/:id/test-poll", ...globalMiddlewares, requireHrDepartment, testPollDevice);
 router.get("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrDepartment, listEnrollments);
 router.post("/attendance/biometric/enrollments", ...globalMiddlewares, requireHrDepartment, createEnrollment);
 router.delete("/attendance/biometric/enrollments/:id", ...globalMiddlewares, requireHrDepartment, deleteEnrollment);

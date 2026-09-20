@@ -6,33 +6,30 @@ const prisma = new PrismaClient();
 
 // Every department gets one full-access login: the department's own name,
 // lowercased, as both email local-part and username (e.g. HR -> hr@erp.local
-// / "hr"), password 123456. This covers the original department list plus
-// the extra design sub-department HODs (architecture/structural/mechanical/
-// electrical/plumbing) and "delivery" (referenced by authController's
-// post-login redirect but never actually seeded before) so every department
-// has a real, working login - see docs/reference/local-server-setup.md for
-// why this schema needs an explicit Organization row at all (single-tenant
-// deployment of a multi-tenant-shaped schema).
+// / "hr"), password 123456, so every department has a real, working login.
+//
+// This department list is tenant #1's (Sukhakarta, a mechanical fabrication
+// shop) real structure, not the product's fixed structure - Global-ERP is a
+// multi-tenant product sold across industries, and the next customer (e.g.
+// a law firm) will have a completely different department list configured
+// through Company Settings at onboarding, not by editing this file. The
+// old EPC/construction-consulting department list (Architecture, Structural,
+// Mechanical HOD, Electrical, Plumbing, Delivery, PMG-as-a-department, etc.)
+// was specific to the ORIGINAL company this app was forked from and has been
+// removed entirely per the decision to strip all EPC-specific assumptions
+// out of the product.
 const departmentsData = [
   { id: "dept-admin", name: "Admin", code: "ADMIN" },
   { id: "dept-hr", name: "HR", code: "HR" },
-  { id: "dept-export", name: "Export", code: "EXPORT" },
-  { id: "dept-eng", name: "Engineering", code: "ENG" },
-  { id: "dept-fin", name: "Finance", code: "FIN" },
-  { id: "dept-sales", name: "Sales", code: "SALES" },
-  { id: "dept-marketing", name: "Marketing", code: "MKT" },
-  { id: "dept-ops", name: "Operations", code: "OPS" },
-  { id: "dept-support", name: "Support", code: "SUP" },
-  { id: "dept-legal", name: "Legal", code: "LEGAL" },
-  { id: "dept-it", name: "IT", code: "IT" },
+  { id: "dept-finance", name: "Finance", code: "FIN" },
+  { id: "dept-accounts", name: "Accounts", code: "ACC" },
   { id: "dept-procurement", name: "Procurement", code: "PROC" },
-  { id: "dept-structural", name: "Structural", code: "STRUCT" },
   { id: "dept-pmg", name: "PMG", code: "PMG" },
-  { id: "dept-delivery", name: "Delivery", code: "DELIVERY" },
-  { id: "dept-architecture", name: "Architecture", code: "ARCH" },
-  { id: "dept-mechanical", name: "Mechanical", code: "MECH" },
-  { id: "dept-electrical", name: "Electrical", code: "ELEC" },
-  { id: "dept-plumbing", name: "Plumbing", code: "PLUMB" },
+  { id: "dept-marketing", name: "Marketing", code: "MKT" },
+  { id: "dept-laser", name: "Laser", code: "LASER" },
+  { id: "dept-machine-shop", name: "Machine Shop", code: "MACH" },
+  { id: "dept-lab", name: "Lab", code: "LAB" },
+  { id: "dept-cleaning", name: "Cleaning", code: "CLEAN" },
 ];
 
 function loginSlug(deptName: string): string {
@@ -74,23 +71,15 @@ const directorUser = {
 const designationByDepartment: Record<string, string> = {
   Admin: "Admin Executive",
   HR: "HR Manager",
-  Export: "Export Manager",
-  Engineering: "Software Engineer",
-  Finance: "Accountant",
-  Sales: "Sales Executive",
-  Marketing: "Marketing Specialist",
-  Operations: "Operations Specialist",
-  Support: "Support Engineer",
-  Legal: "Legal Counsel",
-  IT: "IT Specialist",
+  Finance: "Finance Manager",
+  Accounts: "Accountant",
   Procurement: "Procurement Manager",
-  Structural: "Structural Engineer",
   PMG: "PMG Manager",
-  Delivery: "Delivery Head",
-  Architecture: "Architecture HOD",
-  Mechanical: "Mechanical HOD",
-  Electrical: "Electrical HOD",
-  Plumbing: "Plumbing & FF HOD",
+  Marketing: "Marketing Specialist",
+  Laser: "Laser Operator",
+  "Machine Shop": "Machine Shop Supervisor",
+  Lab: "Lab Technician",
+  Cleaning: "Housekeeping Staff",
 };
 
 const allUsersData = [...usersData, directorUser];
@@ -150,15 +139,110 @@ async function main() {
 
   // Must exist before ANY other model's organizationId default("default-org")
   // FK can resolve - see docs/reference/local-server-setup.md.
+  //
+  // The config fields below (employeeCodePrefix, weekOffDays, shift
+  // defaults) are tenant #1's real settings (Sukhakarta: 6-day week,
+  // Thursday off, 09:30-18:00 office hours) - editable later through
+  // Company Settings, not hardcoded product behaviour. A different
+  // customer onboarded through that same screen gets their own values.
   await prisma.organization.upsert({
     where: { id: DEFAULT_ORG_ID },
     update: {},
     create: {
       id: DEFAULT_ORG_ID,
-      name: "Default Organization",
+      name: "Sukhakarta Engineering",
       slug: "default",
+      employeeCodePrefix: "SK",
+      weekOffDays: [4], // Thursday (ISO weekday: 1=Mon..7=Sun)
+      defaultShiftStartTime: "09:30",
+      defaultShiftEndTime: "18:00",
+      defaultGraceMinutes: 15,
+      defaultMinDailyHours: 8,
     },
   });
+
+  // Factory-floor shift profiles (Laser / Machine Shop run two 12h shifts;
+  // Admin/HR/Finance/etc staff just use the org's default office shift
+  // above and never need a ShiftProfile at all). The night shift's
+  // crossesMidnight flag is what fixes the original day/night boundary
+  // bug - see the comment above resolveShiftForDay() in
+  // biometricAttendance.service.ts.
+  const dayShift = await prisma.shiftProfile.upsert({
+    where: { organizationId_name: { organizationId: DEFAULT_ORG_ID, name: "Day Shift" } },
+    update: {},
+    create: {
+      organizationId: DEFAULT_ORG_ID,
+      name: "Day Shift",
+      type: "DAY",
+      startTime: "08:00",
+      endTime: "20:00",
+      crossesMidnight: false,
+      graceMinutes: 15,
+      minDailyHours: 11,
+    },
+  });
+  const nightShift = await prisma.shiftProfile.upsert({
+    where: { organizationId_name: { organizationId: DEFAULT_ORG_ID, name: "Night Shift" } },
+    update: {},
+    create: {
+      organizationId: DEFAULT_ORG_ID,
+      name: "Night Shift",
+      type: "NIGHT",
+      startTime: "20:00",
+      endTime: "08:00",
+      crossesMidnight: true,
+      graceMinutes: 15,
+      minDailyHours: 11,
+    },
+  });
+
+  // Manpower contractors: Sukhakarta tracks their workers' attendance for
+  // billing (man-days present + OT hours) but pays the contractor a lump
+  // sum, never the individual worker - see Contractor model comment.
+  // Rates below are placeholders; edit the real figures in Company Settings.
+  const shivanya = await prisma.contractor.upsert({
+    where: { organizationId_name: { organizationId: DEFAULT_ORG_ID, name: "Shivanya Enterprises" } },
+    update: {},
+    create: {
+      organizationId: DEFAULT_ORG_ID,
+      name: "Shivanya Enterprises",
+      billingType: "MAN_DAY_PLUS_OT",
+      ratePerManDay: 700,
+      otRatePerHour: 100,
+    },
+  });
+  const swami = await prisma.contractor.upsert({
+    where: { organizationId_name: { organizationId: DEFAULT_ORG_ID, name: "Swami Manpower" } },
+    update: {},
+    create: {
+      organizationId: DEFAULT_ORG_ID,
+      name: "Swami Manpower",
+      billingType: "MAN_DAY_PLUS_OT",
+      ratePerManDay: 700,
+      otRatePerHour: 100,
+    },
+  });
+
+  // One-time migration off the old EPC department list: delete any
+  // department (and the seeded admin login that belonged to it) that isn't
+  // in the current list, so a renamed-but-same-name department (e.g. the
+  // old "dept-fin"/Finance -> new "dept-finance"/Finance) doesn't collide
+  // with the @@unique([organizationId, name]) constraint on create.
+  const currentDeptIds = new Set(departmentsData.map((d) => d.id));
+  const staleDepartments = await prisma.department.findMany({
+    where: { organizationId: DEFAULT_ORG_ID, id: { notIn: [...currentDeptIds] } },
+  });
+  if (staleDepartments.length > 0) {
+    const staleIds = staleDepartments.map((d) => d.id);
+    console.log(`Removing ${staleIds.length} department(s) from the old EPC list: ${staleIds.join(", ")}`);
+    const staleUsers = await prisma.user.findMany({ where: { organizationId: DEFAULT_ORG_ID, department_id: { in: staleIds } }, select: { id: true } });
+    const staleUserIds = staleUsers.map((u) => u.id);
+    // Personalization has no cascade from User (onDelete defaults to
+    // Restrict) - must go first or the user delete below fails.
+    await prisma.personalization.deleteMany({ where: { user_id: { in: staleUserIds } } });
+    await prisma.user.deleteMany({ where: { organizationId: DEFAULT_ORG_ID, department_id: { in: staleIds } } });
+    await prisma.department.deleteMany({ where: { organizationId: DEFAULT_ORG_ID, id: { in: staleIds } } });
+  }
 
   const departments = await Promise.all(
     departmentsData.map((department) =>
@@ -276,6 +360,64 @@ async function main() {
     )
   );
 
+  // Sample factory-floor workers demonstrating the day/night roster and
+  // contractor billing: one direct Machine Shop employee on a rotating
+  // shift, one Laser operator supplied by a contractor. Their EMPNOs use
+  // the org's configured employeeCodePrefix ("SK"), not a hardcoded "AS".
+  const factoryWorkersData = [
+    {
+      EMPNO: "SK3001",
+      name: "Ramesh Kadam",
+      department: "Machine Shop",
+      designation: "Machine Operator",
+      employmentType: "PERMANENT" as const,
+      contractorId: null as string | null,
+    },
+    {
+      EMPNO: "SK3002",
+      name: "Suresh Jadhav",
+      department: "Laser",
+      designation: "Laser Operator",
+      employmentType: "CONTRACTOR_LABOR" as const,
+      contractorId: shivanya.id,
+    },
+  ];
+  await Promise.all(
+    factoryWorkersData.map((w) =>
+      prisma.employee.upsert({
+        where: { EMPNO: w.EMPNO },
+        update: {},
+        create: {
+          EMPNO: w.EMPNO,
+          name: w.name,
+          nationality: "Indian",
+          department: w.department,
+          designation: w.designation,
+          employmentType: w.employmentType,
+          contractorId: w.contractorId,
+          presentEmail: `${w.EMPNO.toLowerCase()}@erp.local`,
+          created_at: new Date(),
+        },
+      })
+    )
+  );
+
+  // Today's roster: Ramesh on the day shift, Suresh on the night shift -
+  // the exact scenario that used to straddle the old fixed 05:00 cutoff.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  await prisma.shiftAssignment.upsert({
+    where: { employeeId_date: { employeeId: "SK3001", date: today } },
+    update: {},
+    create: { organizationId: DEFAULT_ORG_ID, employeeId: "SK3001", date: today, shiftProfileId: dayShift.id },
+  });
+  await prisma.shiftAssignment.upsert({
+    where: { employeeId_date: { employeeId: "SK3002", date: today } },
+    update: {},
+    create: { organizationId: DEFAULT_ORG_ID, employeeId: "SK3002", date: today, shiftProfileId: nightShift.id },
+  });
+  void swami; // seeded for Company Settings' contractor list even though no sample employee uses it yet
+
   await Promise.all(
     Array.from({ length: 10 }, (_, index) =>
       prisma.onboardingSubmission.upsert({
@@ -335,20 +477,17 @@ async function main() {
     )
   );
 
-  const initialProjects = [
-    { srNo: 1, projectId: "1002", projectName: "CEAT Nagpur", architecture: 51, structural: 164, mechanical: 141, electrical: 74, pheFf: 15, totalDrawings: 445 },
-    { srNo: 2, projectId: "1007", projectName: "M&M Nagpur", architecture: 27, structural: 39, mechanical: 30, electrical: 75, pheFf: 20, totalDrawings: 191 },
-    { srNo: 3, projectId: "1006", projectName: "M&M Chakan", architecture: 16, structural: 28, mechanical: 7, electrical: 35, pheFf: 16, totalDrawings: 102 },
-    { srNo: 4, projectId: "1008", projectName: "Prologis KV", architecture: 22, structural: 45, mechanical: 18, electrical: 30, pheFf: 12, totalDrawings: 127 },
-  ];
-
-  console.log("Seeding PMG Projects...");
-  for (const p of initialProjects) {
-    await prisma.pmgProject.upsert({
-      where: { projectId: p.projectId },
-      update: {},
-      create: p,
-    });
+  // No PMG projects are seeded: the old EPC company's actual named client
+  // projects (CEAT Nagpur, M&M Nagpur/Chakan, Prologis KV) used to be
+  // hardcoded here, which is exactly the kind of one-customer-specific data
+  // this product must never carry into a new tenant. Any customer that uses
+  // the PMG module creates their own real projects through the app. Best
+  // effort: some other table may still reference these old rows (Restrict
+  // FKs) from earlier manual testing - don't fail the whole seed over it.
+  try {
+    await prisma.pmgProject.deleteMany({ where: { projectId: { in: ["1002", "1007", "1006", "1008"] } } });
+  } catch (err) {
+    console.warn("Could not remove old EPC-client PMG projects (likely still referenced elsewhere) - leaving them:", (err as Error).message);
   }
 
   console.log("Resetting auto-increment sequences for ChatSession and Message...");

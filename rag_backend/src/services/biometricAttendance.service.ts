@@ -2,10 +2,9 @@ import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
 import {
     startOfDay,
-    isPunchInLate,
-    isShortDay,
     computePenaltyForRedDay,
 } from "./attendance.service";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 
 /**
  * Biometric attendance ingestion (eSSL / ZKTeco ADMS "push" protocol).
@@ -165,21 +164,36 @@ export async function ingestDeviceUsers(params: {
 }
 
 /**
- * An attendance day runs 05:00 -> 05:00 India time, not midnight to
- * midnight. A punch before 05:00 counts toward the previous calendar day,
- * so an evening shift that clocks out at 02:00-03:00 stays on the day it
- * started rather than opening a phantom next-day record. Normal daytime
- * attendance is unaffected. Occasional overtime only; permanent night
- * shifts would need a per-employee shift profile.
+ * An attendance day's punch window is anchored to whatever shift the
+ * employee is actually on that day, not a single fixed clock hour - that
+ * fixed-hour design (05:00 -> 05:00 for everyone) is exactly what caused
+ * the original day/night shift boundary bug: a night shift's punch-in
+ * (e.g. 20:00) and punch-out (e.g. 08:00 the next morning) straddled the
+ * old fixed cutoff and landed in two different "days", so the punch-out
+ * was mistaken for a stray new punch-in instead of closing out the shift.
  *
- * All the wall-clock reasoning here (this, the fold window, isPunchInLate)
- * runs in the server's local zone, which MUST be Asia/Kolkata - the same
- * assumption parseDeviceTimestamp() makes when it turns the device's
- * zone-less string into a Date. assertServerZoneIsIST() checks this at
- * startup so a mis-configured deployment fails loudly instead of silently
- * bucketing punches on the wrong day.
+ * Fix: resolveShiftForDay() looks up the employee's ShiftProfile for that
+ * date (via ShiftAssignment, falling back to the org's default office
+ * shift). The window is then anchored to THAT shift's own start hour when
+ * it crosses midnight (so the full overnight span sits in one window), or
+ * to the org's configurable attendanceDayCutoffHour otherwise (preserving
+ * the old grace-period behaviour for day/office shifts with occasional
+ * late-night overtime).
+ *
+ * Because grouping raw punches into a bucket has to happen before we know
+ * which shift applies (chicken-and-egg), ingestPunches()/reconcile() mark
+ * BOTH the punch's own calendar date and the day before as candidates to
+ * (re)fold; foldEmployeeDay() then independently resolves the correct
+ * window for each candidate date and only pulls punches that actually fall
+ * inside it. Folding is an idempotent upsert, so refolding a date with no
+ * punches in its real window is a no-op.
+ *
+ * All the wall-clock reasoning here runs in the server's local zone, which
+ * MUST be Asia/Kolkata - the same assumption parseDeviceTimestamp() makes
+ * when it turns the device's zone-less string into a Date.
+ * assertServerZoneIsIST() checks this at startup so a mis-configured
+ * deployment fails loudly instead of silently bucketing punches wrong.
  */
-export const ATTENDANCE_DAY_CUTOFF_HOUR = 5;
 
 /** Warn hard if the server is not on India time - every day-boundary and
  *  late calc below would be wrong. Called from server bootstrap. */
@@ -193,18 +207,97 @@ export function assertServerZoneIsIST(): void {
     }
 }
 
-/** Midnight of the attendance day this punch belongs to (05:00 cutoff). */
-function attendanceDayStart(d: Date): Date {
-    const s = new Date(d);
-    s.setHours(0, 0, 0, 0);
-    if (d.getHours() < ATTENDANCE_DAY_CUTOFF_HOUR) s.setDate(s.getDate() - 1);
-    return s;
+interface EffectiveShift {
+    /** Real ShiftProfile.id, or null when falling back to the org's default office shift. */
+    shiftProfileId: string | null;
+    startTime: string; // "HH:mm"
+    endTime: string;
+    crossesMidnight: boolean;
+    graceMinutes: number;
+    minDailyHours: number;
 }
 
-/** ISO key (attendance day) for grouping punches. */
-function dateKey(d: Date): string {
-    const s = attendanceDayStart(d);
-    return `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
+/** The employee's shift for `date` (calendar day the shift is considered to
+ *  start on): an explicit roster entry (ShiftAssignment) if one exists,
+ *  otherwise the org's configured default office shift. */
+async function resolveShiftForDay(employeeId: string, date: Date, organizationId: string): Promise<EffectiveShift> {
+    const assignment = await prisma.shiftAssignment.findUnique({
+        where: { employeeId_date: { employeeId, date } },
+        include: { shiftProfile: true },
+    });
+    if (assignment && assignment.shiftProfile.isActive) {
+        const p = assignment.shiftProfile;
+        return {
+            shiftProfileId: p.id,
+            startTime: p.startTime,
+            endTime: p.endTime,
+            crossesMidnight: p.crossesMidnight,
+            graceMinutes: p.graceMinutes,
+            minDailyHours: p.minDailyHours,
+        };
+    }
+    const org = await prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: {
+            defaultShiftStartTime: true,
+            defaultShiftEndTime: true,
+            defaultGraceMinutes: true,
+            defaultMinDailyHours: true,
+        },
+    });
+    return {
+        shiftProfileId: null,
+        startTime: org?.defaultShiftStartTime ?? "09:30",
+        endTime: org?.defaultShiftEndTime ?? "18:00",
+        crossesMidnight: false,
+        graceMinutes: org?.defaultGraceMinutes ?? 15,
+        minDailyHours: org?.defaultMinDailyHours ?? 9,
+    };
+}
+
+/** Hour-of-day (0-23) a "HH:mm" string starts at. */
+function hourOf(hhmm: string): number {
+    return Number(hhmm.split(":")[0]) || 0;
+}
+
+/** The attendance-day window [start, end) for `date`, anchored to the
+ *  resolved shift's own start hour when it crosses midnight, or to the
+ *  org's configurable cutoff hour otherwise. */
+async function windowForDay(date: Date, shift: EffectiveShift, organizationId: string): Promise<{ start: Date; end: Date }> {
+    const anchorHour = shift.crossesMidnight
+        ? hourOf(shift.startTime)
+        : await getAttendanceDayCutoffHour(organizationId);
+    const start = new Date(date);
+    start.setHours(anchorHour, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    return { start, end };
+}
+
+const cutoffHourCache = new Map<string, number>();
+async function getAttendanceDayCutoffHour(organizationId: string): Promise<number> {
+    if (cutoffHourCache.has(organizationId)) return cutoffHourCache.get(organizationId)!;
+    const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { attendanceDayCutoffHour: true } });
+    const hour = org?.attendanceDayCutoffHour ?? 5;
+    cutoffHourCache.set(organizationId, hour);
+    return hour;
+}
+
+/** ISO key for a plain calendar date (no shift/cutoff reasoning - just
+ *  grouping candidate dates for the refold pass). */
+function calendarDateKey(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Late = punched in after the shift's own start time + its grace period.
+ *  The shift always starts on `dayStart`'s calendar date, whether or not
+ *  it crosses midnight (only the END spills into the next day). */
+function isPunchInLateForShift(punchIn: Date, dayStart: Date, shift: EffectiveShift): boolean {
+    const [h, m] = shift.startTime.split(":").map(Number);
+    const shiftStartMoment = new Date(dayStart);
+    shiftStartMoment.setHours(h, m, 0, 0);
+    const graceDeadline = new Date(shiftStartMoment.getTime() + shift.graceMinutes * 60_000);
+    return punchIn > graceDeadline;
 }
 
 export type ResolveClass = "matched" | "matched-inactive" | "unmatched";
@@ -271,6 +364,16 @@ export async function ingestPunches(params: {
     let duplicates = 0;
     let unmapped = 0;
     const affected = new Map<string, { employeeId: string; date: Date }>();
+    const markCandidates = (employeeId: string, punchAt: Date) => {
+        // The punch's own calendar day, and the day before - one of the two
+        // is guaranteed to be the real attendance day regardless of which
+        // shift the employee turns out to be on (see comment above resolveShiftForDay).
+        const today = startOfDay(punchAt);
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        affected.set(`${employeeId}|${calendarDateKey(today)}`, { employeeId, date: today });
+        affected.set(`${employeeId}|${calendarDateKey(yesterday)}`, { employeeId, date: yesterday });
+    };
 
     for (const ev of events) {
         // Canonicalise the code here too - not every caller comes through
@@ -290,7 +393,7 @@ export async function ingestPunches(params: {
             // A late enrollment can retro-resolve a previously unmapped punch.
             if (!existing.employeeId && employeeId) {
                 await prisma.biometricPunch.update({ where: { id: existing.id }, data: { employeeId } });
-                affected.set(`${employeeId}|${dateKey(ev.punchAt)}`, { employeeId, date: attendanceDayStart(ev.punchAt) });
+                markCandidates(employeeId, ev.punchAt);
             }
             continue;
         }
@@ -308,7 +411,7 @@ export async function ingestPunches(params: {
         });
         stored++;
         if (employeeId) {
-            affected.set(`${employeeId}|${dateKey(ev.punchAt)}`, { employeeId, date: attendanceDayStart(ev.punchAt) });
+            markCandidates(employeeId, ev.punchAt);
         }
     }
 
@@ -368,11 +471,10 @@ const FUTURE_SKEW_MS = 2 * 60 * 1000;
 export async function foldEmployeeDay(employeeId: string, day: Date): Promise<void> {
     const dayStart = startOfDay(day); // attendance-day midnight (the record's `date`)
 
-    // Punch window for this attendance day: 05:00 that day -> 05:00 the next.
-    const windowStart = new Date(dayStart);
-    windowStart.setHours(ATTENDANCE_DAY_CUTOFF_HOUR, 0, 0, 0);
-    const windowEnd = new Date(windowStart);
-    windowEnd.setDate(windowEnd.getDate() + 1);
+    const empForOrg = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { organizationId: true } });
+    const organizationId = empForOrg?.organizationId ?? DEFAULT_ORG_ID;
+    const shift = await resolveShiftForDay(employeeId, dayStart, organizationId);
+    const { start: windowStart, end: windowEnd } = await windowForDay(dayStart, shift, organizationId);
 
     const all = await prisma.biometricPunch.findMany({
         where: { employeeId, punchAt: { gte: windowStart, lt: windowEnd } },
@@ -410,15 +512,16 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // retroactive late / red-day penalty.
     const backfilled = dayStart.getTime() < now - BACKFILL_AGE_MS;
 
-    const isLate = backfilled ? false : await safe(() => isPunchInLate(punchIn), false, "isPunchInLate");
+    const isLate = backfilled ? false : isPunchInLateForShift(punchIn, dayStart, shift);
     const isShortHours = backfilled || hoursWorked === null
         ? false
-        : await safe(() => isShortDay(hoursWorked), false, "isShortDay");
+        : hoursWorked < shift.minDailyHours;
     const isRedDay = isLate || isShortHours;
     const penalty = isRedDay
         ? await safe(() => computePenaltyForRedDay(employeeId, dayStart), "NONE" as const, "computePenaltyForRedDay")
         : "NONE";
     const source = manualHadData ? "mixed" : "device";
+    const overtimeHours = hoursWorked !== null ? Math.max(0, hoursWorked - shift.minDailyHours) : 0;
 
     // Flag the day for HR when it does not look like a clean in/out.
     const reasons: string[] = [];
@@ -435,6 +538,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const common = {
         punchIn, punchOut, hoursWorked, isLate, isShortHours, isRedDay, penalty,
         source, backfilled, needsReview, reviewReason, deviceSyncedAt: new Date(),
+        overtimeHours, shiftProfileId: shift.shiftProfileId,
     };
     const saved = await prisma.attendanceRecord.upsert({
         where: { employeeId_date: { employeeId, date: dayStart } },
@@ -465,17 +569,17 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
     const where: { punchAt?: { gte?: Date; lt?: Date } } = {};
     if (params.from || params.to) {
         where.punchAt = {};
-        // Widen by the day cutoff so a pre-05:00 punch that belongs to the
-        // boundary attendance day is still picked up.
+        // Widen by a full day on each side so a punch that belongs to a
+        // boundary attendance day (whatever shift window applies to it) is
+        // still picked up, regardless of which clock hour that shift starts at.
         if (params.from) {
             const start = startOfDay(params.from);
-            start.setHours(ATTENDANCE_DAY_CUTOFF_HOUR, 0, 0, 0);
+            start.setDate(start.getDate() - 1);
             where.punchAt.gte = start;
         }
         if (params.to) {
             const end = startOfDay(params.to);
-            end.setDate(end.getDate() + 1);
-            end.setHours(ATTENDANCE_DAY_CUTOFF_HOUR, 0, 0, 0);
+            end.setDate(end.getDate() + 2);
             where.punchAt.lt = end;
         }
     }
@@ -497,7 +601,11 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
     const days = new Map<string, { employeeId: string; date: Date }>();
     for (const r of rows) {
         if (!r.employeeId) continue;
-        days.set(`${r.employeeId}|${dateKey(r.punchAt)}`, { employeeId: r.employeeId, date: attendanceDayStart(r.punchAt) });
+        const today = startOfDay(r.punchAt);
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        days.set(`${r.employeeId}|${calendarDateKey(today)}`, { employeeId: r.employeeId, date: today });
+        days.set(`${r.employeeId}|${calendarDateKey(yesterday)}`, { employeeId: r.employeeId, date: yesterday });
     }
     let foldedDays = 0;
     for (const { employeeId, date } of days.values()) {
@@ -505,7 +613,7 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
             await foldEmployeeDay(employeeId, date);
             foldedDays++;
         } catch (err) {
-            console.error(`[biometric] reconcile fold failed for ${employeeId} ${dateKey(date)}:`, err);
+            console.error(`[biometric] reconcile fold failed for ${employeeId} ${calendarDateKey(date)}:`, err);
         }
     }
 

@@ -78,39 +78,31 @@ interface ExamplePrompt {
 // ─── Departments ─────────────────────────────────────────────────────────────
 
 const departments = [
-  "Architecture",
-  "Structural",
-  "Mechanical",
-  "Electrical",
-  "Plumbing",
+  "Admin",
   "HR",
   "Finance",
-  "Accounting",
+  "Accounts",
   "Procurement",
-  "Export",
   "PMG",
-  "Construction",
-  "Artificial Intelligence",
-
+  "Marketing",
+  "Laser",
+  "Machine Shop",
+  "Lab",
+  "Cleaning",
 ];
 
 export const departmentIdMap: Record<string, string> = {
-  "dept-architecture": "Architecture",
-  "dept-structural": "Structural",
-  "dept-mechanical": "Mechanical",
-  "dept-electrical": "Electrical",
-  "dept-plumbing": "Plumbing",
-  "dept-hr": "HR",
   "dept-admin": "Admin",
-  "dept-fin": "Finance",
+  "dept-hr": "HR",
   "dept-finance": "Finance",
-  "dept-accounting": "Accounting",
+  "dept-accounts": "Accounts",
   "dept-procurement": "Procurement",
-  "dept-export": "Export",
   "dept-pmg": "PMG",
-  "dept-construction": "Construction",
-  "dept-ai": "Artificial Intelligence",
-
+  "dept-marketing": "Marketing",
+  "dept-laser": "Laser",
+  "dept-machine-shop": "Machine Shop",
+  "dept-lab": "Lab",
+  "dept-cleaning": "Cleaning",
 };
 
 // ─── Resume Data ─────────────────────────────────────────────────────────────

@@ -11,6 +11,7 @@ import { startReminderWorker } from "./jobs/reminderWorker";
 import { initAutoTasksJob } from "./jobs/autoTasks.job";
 import { startBiometricDeviceHealthWorker } from "./jobs/biometricDeviceHealth.job";
 import { assertServerZoneIsIST } from "./services/biometricAttendance.service";
+import { startZkTecoPollers } from "./services/zktecoPoller.service";
 import { initPgVectorIndexes } from "./services/rag/shared/pgVectorIndexInit.service";
 
 const PORT = parseInt(process.env.PORT || "5000", 10);
@@ -56,5 +57,6 @@ app.listen(PORT, "0.0.0.0", () => {
     startDailyScheduler();
     startReminderWorker();
     startBiometricDeviceHealthWorker();
+    startZkTecoPollers().catch((err) => console.error("[zkteco-poller] failed to start:", err));
     initPgVectorIndexes().catch((err) => console.error("[PgVectorInit] Unexpected failure:", err));
 });

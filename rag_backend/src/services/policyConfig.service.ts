@@ -1,5 +1,6 @@
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 
 /**
  * Central registry of every policy constant the HRMS business rules read
@@ -89,8 +90,11 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
 };
 
 export class PolicyConfigService {
-    static async get<T = unknown>(key: string): Promise<T> {
-        const row = await prisma.policyConfig.findUnique({ where: { key } });
+    // organizationId defaults to DEFAULT_ORG_ID everywhere so the 30+ existing
+    // call sites (leave/attendance/payroll jobs) keep working unchanged; pass
+    // it explicitly from any new per-tenant surface (Company Settings UI).
+    static async get<T = unknown>(key: string, organizationId: string = DEFAULT_ORG_ID): Promise<T> {
+        const row = await prisma.policyConfig.findUnique({ where: { organizationId_key: { organizationId, key } } });
         if (row) return row.value as T;
 
         if (!(key in POLICY_DEFAULTS)) {
@@ -98,7 +102,7 @@ export class PolicyConfigService {
         }
         const defaultValue = POLICY_DEFAULTS[key];
         try {
-            await prisma.policyConfig.create({ data: { key, value: defaultValue as any } });
+            await prisma.policyConfig.create({ data: { key, value: defaultValue as any, organizationId } });
         } catch (error: any) {
             // Race: another request seeded it first - fine, just re-read.
             if (error?.code !== "P2002") throw error;
@@ -106,23 +110,24 @@ export class PolicyConfigService {
         return defaultValue as T;
     }
 
-    static async getMany(keys: string[]): Promise<Record<string, unknown>> {
-        const entries = await Promise.all(keys.map(async (k) => [k, await this.get(k)] as const));
+    static async getMany(keys: string[], organizationId: string = DEFAULT_ORG_ID): Promise<Record<string, unknown>> {
+        const entries = await Promise.all(keys.map(async (k) => [k, await this.get(k, organizationId)] as const));
         return Object.fromEntries(entries);
     }
 
     static async set(
         key: string,
         value: unknown,
-        actor: { userId?: number; actorLabel?: string }
+        actor: { userId?: number; actorLabel?: string },
+        organizationId: string = DEFAULT_ORG_ID
     ): Promise<void> {
         if (!(key in POLICY_DEFAULTS)) {
             throw new Error(`Unknown policy key: ${key}`);
         }
-        const existing = await prisma.policyConfig.findUnique({ where: { key } });
+        const existing = await prisma.policyConfig.findUnique({ where: { organizationId_key: { organizationId, key } } });
         await prisma.policyConfig.upsert({
-            where: { key },
-            create: { key, value: value as any, updatedBy: actor.actorLabel },
+            where: { organizationId_key: { organizationId, key } },
+            create: { key, value: value as any, updatedBy: actor.actorLabel, organizationId },
             update: { value: value as any, updatedBy: actor.actorLabel },
         });
         await AuditService.logAction({
@@ -135,17 +140,17 @@ export class PolicyConfigService {
         });
     }
 
-    static async listAll() {
+    static async listAll(organizationId: string = DEFAULT_ORG_ID) {
         const existingKeys = new Set(
-            (await prisma.policyConfig.findMany({ select: { key: true } })).map((r) => r.key)
+            (await prisma.policyConfig.findMany({ where: { organizationId }, select: { key: true } })).map((r) => r.key)
         );
         const missing = Object.keys(POLICY_DEFAULTS).filter((k) => !existingKeys.has(k));
         if (missing.length > 0) {
             await prisma.policyConfig.createMany({
-                data: missing.map((key) => ({ key, value: POLICY_DEFAULTS[key] as any })),
+                data: missing.map((key) => ({ key, value: POLICY_DEFAULTS[key] as any, organizationId })),
                 skipDuplicates: true,
             });
         }
-        return prisma.policyConfig.findMany({ orderBy: { key: "asc" } });
+        return prisma.policyConfig.findMany({ where: { organizationId }, orderBy: { key: "asc" } });
     }
 }

@@ -143,7 +143,7 @@ export function buildNdaHtml(): string {
 
     <p><span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> is engaged in the business of <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
 
-    <p>${COMPANY_INFO.name} is engaged in the business of EPC (Engineering, Procurement and Construction) and design consultancy with expertise across Architecture, Structural Engineering, Mechanical, Electrical, HVAC, firefighting and Plumbing services.</p>
+    <p>${COMPANY_INFO.name} is engaged in the business of <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></p>
 
     <p><span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> wishes to <span class="fill-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> (the "purpose") for which each of the Parties (Disclosing Party) anticipates and acknowledges that it or its affiliates will be disclosing Confidential Information (defined below) on the terms herein to the other Party or its affiliates ("Receiving Party").</p>
 

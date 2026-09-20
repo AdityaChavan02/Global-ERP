@@ -4,6 +4,7 @@ import prisma from "../prisma/client";
 import { ingestPunches, reconcile, normalizeCode, ParsedPunch } from "../services/biometricAttendance.service";
 import { forceRosterRepull } from "../services/biometricRosterGuard";
 import { AuditService } from "../services/audit.service";
+import { pollDevice, startZkTecoPollers } from "../services/zktecoPoller.service";
 
 /**
  * HR-facing biometric-attendance management: device registry, the enroll
@@ -25,31 +26,55 @@ export const listDevices = async (_req: HrmsRequest, res: Response) => {
 };
 
 export const createDevice = async (req: HrmsRequest, res: Response) => {
-    const { serialNumber, name, location, isActive } = req.body ?? {};
+    const { serialNumber, name, location, isActive, connectionMode, ipAddress, port, pollIntervalSec } = req.body ?? {};
     if (!serialNumber || !name) {
         return res.status(400).json({ success: false, message: "serialNumber and name are required." });
     }
+    if (connectionMode === "PULL_TCP" && !ipAddress) {
+        return res.status(400).json({ success: false, message: "ipAddress is required for a PULL_TCP device." });
+    }
+    const shared = {
+        name, location: location ?? null, isActive: isActive ?? true,
+        connectionMode: connectionMode ?? "PUSH",
+        ipAddress: ipAddress ?? null,
+        port: port ?? 4370,
+        pollIntervalSec: pollIntervalSec ?? 60,
+    };
     const device = await prisma.biometricDevice.upsert({
         where: { serialNumber: String(serialNumber).trim() },
-        create: { serialNumber: String(serialNumber).trim(), name, location: location ?? null, isActive: isActive ?? true, createdBy: req.employee?.EMPNO },
-        update: { name, location: location ?? null, isActive: isActive ?? true },
+        create: { serialNumber: String(serialNumber).trim(), ...shared, createdBy: req.employee?.EMPNO },
+        update: shared,
     });
     await AuditService.logAction({ action: "Biometric device saved", moduleName: "HRMS.Attendance", recordId: device.id, newValue: device });
+    if (device.connectionMode === "PULL_TCP") await startZkTecoPollers();
     return res.status(201).json({ success: true, data: device });
 };
 
 export const updateDevice = async (req: HrmsRequest, res: Response) => {
     const { id } = req.params;
-    const { name, location, isActive } = req.body ?? {};
+    const { name, location, isActive, connectionMode, ipAddress, port, pollIntervalSec } = req.body ?? {};
     const device = await prisma.biometricDevice.update({
         where: { id: id as string },
         data: {
             ...(name !== undefined ? { name } : {}),
             ...(location !== undefined ? { location } : {}),
             ...(isActive !== undefined ? { isActive } : {}),
+            ...(connectionMode !== undefined ? { connectionMode } : {}),
+            ...(ipAddress !== undefined ? { ipAddress } : {}),
+            ...(port !== undefined ? { port } : {}),
+            ...(pollIntervalSec !== undefined ? { pollIntervalSec } : {}),
         },
     });
+    await startZkTecoPollers(); // reschedule in case mode/interval/active changed
     return res.json({ success: true, data: device });
+};
+
+/** HR-triggered "test connection now" for a PULL_TCP device - runs one poll
+ *  immediately and returns its result instead of waiting for the interval. */
+export const testPollDevice = async (req: HrmsRequest, res: Response) => {
+    const { id } = req.params;
+    const result = await pollDevice(id as string);
+    return res.status(result.ok ? 200 : 502).json({ success: result.ok, ...result });
 };
 
 // ── Enrollments (enroll number -> employee) ──────────────────────────────
