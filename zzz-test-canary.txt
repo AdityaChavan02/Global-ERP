@@ -1,1 +1,0 @@
-canary file to test whether something is deleting root-level files

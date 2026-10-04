@@ -19,7 +19,7 @@ gst_service/venv/
 # DEV NOTE: ./data/ is temporarily committed so both dev laptop and i3 PC
 # share a starting database state for testing. Remove the comment below and
 # run `git rm -r --cached data/` before any public release or production go-live.
-# /data/
+/data/
 
 # Node modules
 node_modules/
