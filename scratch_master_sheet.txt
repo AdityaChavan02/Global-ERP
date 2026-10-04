@@ -1,0 +1,6 @@
+<USER_REQUEST>
+This is the master sheet that I was talking about, in this in the master sheet you will see all the employeed that are currently on the payroll of the company not the contratcors, like we have bifurcated in our product. so seed these users in the system, also in the same sheet there is previous attendance for the employees whether that employee is permanent or under the contractor all detaails you will find inside the sheet, source and fill in the db in the appropriate place. also the i3 pc is actually a server pc on which the essl is connected i think we have already amde it, I want to confirm if all the previous and the current data upto today is being fetched and stored in the system, also for every new update we make to the system, the data that si currently present in the system, there shouldnt be any loss, so even if I add new features the existing data in the i3 pc must not be affected, I can add new rows new columns, tables etc, but the existing ones shouldnt be affected. 
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-10-04T18:32:19+05:30.
+</ADDITIONAL_METADATA>
