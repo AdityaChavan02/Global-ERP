@@ -1,7 +1,9 @@
 import { Router } from 'express';
-import { uploadToStorage, deleteFromStorage, listStorageFiles, documentsBucket, documentsPublicUrl } from '../config/supabase-storage';
+import { uploadToStorage, deleteFromStorage, listStorageFiles, documentsBucket, documentsPublicUrl, safeFolder } from '../config/supabase-storage';
 import { PrismaClient } from '@prisma/client';
 import { uploadDocumentMiddleware } from '../middleware/documentUpload';
+import { authMiddleware } from '../middleware/authMiddleware';
+import { requireAuth } from '../middleware/rbac';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -16,7 +18,9 @@ router.post('/storage-only/upload', uploadDocumentMiddleware, async (req, res) =
         }
 
         const file = req.file;
-        const folder = req.body.folder || 'documents';
+        // Upload stays open on purpose (candidates upload before they have a login), so the
+        // folder name is confined to a strict pattern.
+        const folder = safeFolder(req.body.folder || 'documents');
 
         console.log(`📤 Uploading file to Supabase Storage: ${file.originalname} (folder: ${folder})`);
 
@@ -42,14 +46,14 @@ router.post('/storage-only/upload', uploadDocumentMiddleware, async (req, res) =
         });
     } catch (error: any) {
         console.error('❌ Supabase Storage Upload error:', error);
-        res.status(500).json({ error: error.message });
+        res.status(error?.code === 'INVALID_PATH' ? 400 : 500).json({ error: error.message });
     }
 });
 
 /**
  * Test Cloudflare R2 Storage Connection
  */
-router.get('/storage-only/test', async (req, res) => {
+router.get('/storage-only/test', authMiddleware, requireAuth, async (req, res) => {
     try {
         console.log('⚡ Testing Supabase Storage connection...');
 
@@ -62,14 +66,14 @@ router.get('/storage-only/test', async (req, res) => {
         });
     } catch (error: any) {
         console.error('❌ Supabase Storage test failed:', error);
-        res.status(500).json({ error: error.message });
+        res.status(error?.code === 'INVALID_PATH' ? 400 : 500).json({ error: error.message });
     }
 });
 
 /**
  * List files from Cloudflare R2
  */
-router.get('/storage-only/files', async (req, res) => {
+router.get('/storage-only/files', authMiddleware, requireAuth, async (req, res) => {
     try {
         const folder = (req.query.folder as string) || '';
         const files = await listStorageFiles(folder);
@@ -81,14 +85,14 @@ router.get('/storage-only/files', async (req, res) => {
         });
     } catch (error: any) {
         console.error('❌ Error listing Supabase files:', error);
-        res.status(500).json({ error: error.message });
+        res.status(error?.code === 'INVALID_PATH' ? 400 : 500).json({ error: error.message });
     }
 });
 
 /**
  * Delete file from Cloudflare R2 Storage
  */
-router.delete('/storage-only/files/*path', async (req, res) => {
+router.delete('/storage-only/files/*path', authMiddleware, requireAuth, async (req, res) => {
     try {
         const rawPath = (req.params as any).path || (req.params as any)[0] || '';
         const storagePath = decodeURIComponent(rawPath);
@@ -102,7 +106,7 @@ router.delete('/storage-only/files/*path', async (req, res) => {
         });
     } catch (error: any) {
         console.error('❌ Error deleting file from Supabase:', error);
-        res.status(500).json({ error: error.message });
+        res.status(error?.code === 'INVALID_PATH' ? 400 : 500).json({ error: error.message });
     }
 });
 

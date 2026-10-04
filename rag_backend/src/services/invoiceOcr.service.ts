@@ -1,5 +1,6 @@
 import axios from "axios";
 
+import { assertExternalAiAllowed } from "../config/externalAi";
 /**
  * Invoice OCR: extract billing fields from an uploaded invoice / billing
  * document using the OpenRouter vision model already configured for the
@@ -85,6 +86,8 @@ export async function extractInvoiceFields(
   } else {
     content.push({ type: "image_url", image_url: { url: dataUri } });
   }
+
+  assertExternalAiAllowed("invoiceOcr.service.ts");
 
   const resp = await axios.post(
     OPENROUTER_URL,

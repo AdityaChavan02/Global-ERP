@@ -1,6 +1,9 @@
 # Use Node.js image
 FROM node:20
 
+# Attendance, late flags and scheduled jobs are all in Indian time; the base image defaults to UTC.
+ENV TZ=Asia/Kolkata
+
 # Create app directory
 WORKDIR /app
 

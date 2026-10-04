@@ -28,6 +28,14 @@
 #   docker compose up -d --build
 #   docker compose logs -f rag-backend
 
+# Container logs are capped. Docker's default driver keeps every line forever, and an unrotated
+# log is a classic silent disk-full (see docs/official/RUNBOOKS-AND-SELF-REPAIR.md section 5).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # Supabase's own Postgres distribution (not vanilla postgres:17) - same
   # connection string shape, but ships pgvector/pg_graphql/pgjwt etc.
@@ -36,30 +44,19 @@ services:
     image: supabase/postgres:17.6.1.173
     restart: unless-stopped
     environment:
-      POSTGRES_USER: erp_app
       POSTGRES_PASSWORD: yqZHsbqaLDxXxkRIqcb1uRRu
       POSTGRES_DB: global_erp
     volumes:
-      - pg-data:/var/lib/postgresql/data
-      # A single FILE mount, not a directory mount: `supabase/postgres` ships
-      # its own set of bootstrap scripts already sitting in
-      # /docker-entrypoint-initdb.d/ (they create its supabase_admin role,
-      # auth/storage schemas, extensions, etc.) - mounting a directory here
-      # instead REPLACES that whole folder and silently deletes all of them,
-      # which is exactly what broke `prisma db push` (it needs supabase_admin
-      # to exist to install the vector extension). Mounting just this one
-      # file adds to the folder instead of replacing it.
+      - ./data/postgres:/var/lib/postgresql/data
       - ./scripts/postgres/init/01-extensions.sql:/docker-entrypoint-initdb.d/99-extensions.sql
     networks: [global-erp]
-    # Not published to the host on purpose - only rag-backend needs it, over
-    # the internal Docker network.
+    logging: *default-logging
 
   gst-service:
     build: ./gst_service
     restart: unless-stopped
     networks: [global-erp]
-    # Not currently called by anything live (see docs/reference/local-server-setup.md)
-    # but kept running per the user's request - loopback-only, no host port.
+    logging: *default-logging
 
   currency-service:
     build: ./currency_service
@@ -70,25 +67,36 @@ services:
       HOST: 0.0.0.0
       ALLOWED_ORIGINS: http://localhost:5173,http://frontend:5173
     networks: [global-erp]
+    logging: *default-logging
 
   rag-backend:
     build: ./rag_backend
     restart: unless-stopped
-    depends_on: [postgres, currency-service]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      currency-service:
+        condition: service_started
     environment:
-      DATABASE_URL: postgresql://erp_app:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
-      DIRECT_URL: postgresql://erp_app:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
+      DATABASE_URL: postgresql://postgres:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
+      DIRECT_URL: postgresql://postgres:yqZHsbqaLDxXxkRIqcb1uRRu@postgres:5432/global_erp?schema=public
       JWT_SECRET: b4a7eeb2df822a6fa87f2b4dd7d477c43e3d3159f73f0db79da83ff6a1fb1823fc42266df3283ef831fe6449acffc927
       CURRENCY_SERVICE_URL: http://currency-service:5001
+      TZ: Asia/Kolkata
       PORT: "5000"
-      NODE_ENV: development # keep off "production" - see note in rag_backend/.env about the cookie `secure` flag
+      NODE_ENV: development
     ports:
-      - "127.0.0.1:5000:5000" # host-loopback only, for your own debugging; LAN goes through the frontend proxy
+      - "127.0.0.1:5005:5000"
     volumes:
-      # Local-disk file storage (replaces R2/Supabase Storage) - persists
-      # uploaded documents/images/assets across rebuilds.
-      - storage-data:/app/uploads/storage
+      - ./data/storage:/app/uploads/storage
     networks: [global-erp]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:5000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   frontend:
     build: ./Frontend
@@ -97,13 +105,10 @@ services:
     environment:
       VITE_API_PROXY_TARGET: http://rag-backend:5000
     ports:
-      - "5173:5173" # this is the one port the LAN needs
+      - "5173:5173"
     networks: [global-erp]
+    logging: *default-logging
 
 networks:
   global-erp:
     driver: bridge
-
-volumes:
-  pg-data:
-  storage-data:

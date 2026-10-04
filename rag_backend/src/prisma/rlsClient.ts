@@ -63,6 +63,10 @@ const getBaseRlsClient = (): PrismaClient => {
 
     const url = process.env.RLS_DATABASE_URL;
     if (!url) {
+        // Fail closed in production: never serve tenant requests on a BYPASSRLS connection.
+        if (process.env.NODE_ENV === "production") {
+            throw new Error("[RLS] RLS_DATABASE_URL is required in production; refusing to fall back to the BYPASSRLS connection.");
+        }
         if (!warnedNoRlsUrl) {
             warnedNoRlsUrl = true;
             console.warn(

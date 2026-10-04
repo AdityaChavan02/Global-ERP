@@ -23,6 +23,11 @@ export function validateAndSanitizeSQL(sql: string): { isValid: boolean, sanitiz
     }
   }
 
+  // Credentials and session secrets are never readable through generated SQL.
+  if (/password|refresh_?token|"?RefreshToken"?|api_?key|secret|pg_read|pg_ls|lo_import|dblink|copy\s/i.test(sql)) {
+    return { isValid: false, sanitizedSql: sql, error: "Query touches restricted data." };
+  }
+
   return {
     isValid: true,
     sanitizedSql: sql,
@@ -31,7 +36,12 @@ export function validateAndSanitizeSQL(sql: string): { isValid: boolean, sanitiz
 
 export async function executeSQL(sql: string): Promise<any[]> {
   try {
-    const result = await prisma.$queryRawUnsafe(sql);
+    // Generated SQL runs read-only with a hard time limit, whatever the keyword filter missed.
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
+      await tx.$executeRawUnsafe("SET LOCAL statement_timeout = '5s'");
+      return tx.$queryRawUnsafe(sql);
+    });
     if (Array.isArray(result)) {
       return result;
     }

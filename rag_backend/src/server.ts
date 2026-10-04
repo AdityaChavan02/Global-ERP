@@ -42,7 +42,7 @@ async function runVrfExpirySweep() {
     }
 }
 
-app.listen(PORT, "0.0.0.0", () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
     assertServerZoneIsIST();
     runVrfExpirySweep();
@@ -60,3 +60,23 @@ app.listen(PORT, "0.0.0.0", () => {
     startZkTecoPollers().catch((err) => console.error("[zkteco-poller] failed to start:", err));
     initPgVectorIndexes().catch((err) => console.error("[PgVectorInit] Unexpected failure:", err));
 });
+
+// Graceful shutdown. On a deploy or `docker stop` the process gets SIGTERM; as the container's
+// first process Node ignores it unless a handler exists, so Docker waits and then kills it,
+// dropping in-flight requests. Stop taking new connections, let current requests finish, exit.
+let shuttingDown = false;
+function shutdown(signal: string) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[shutdown] ${signal} received, finishing in-flight requests`);
+    server.close(() => {
+        console.log("[shutdown] clean exit");
+        process.exit(0);
+    });
+    setTimeout(() => {
+        console.error("[shutdown] forced exit after 10s");
+        process.exit(0);
+    }, 10_000).unref();
+}
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

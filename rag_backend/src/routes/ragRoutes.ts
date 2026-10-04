@@ -9,6 +9,7 @@ import {
 } from "../controllers/ragController";
 
 import { authMiddleware } from "../middleware/authMiddleware";
+import { requireAuth } from "../middleware/rbac";
 
 const router = express.Router();
 
@@ -20,10 +21,10 @@ const upload = multer({
 });
 
 // ── Hybrid RAG Query ────────────────────────────────────────────────────────
-router.post("/rag/query", authMiddleware, handleRagQuery);
+router.post("/rag/query", authMiddleware, requireAuth, handleRagQuery);
 
 // ── Document Upload & Ingestion ─────────────────────────────────────────────
-router.post("/rag/upload", authMiddleware, upload.single("file"), handleDocumentUpload);
+router.post("/rag/upload", authMiddleware, requireAuth, upload.single("file"), handleDocumentUpload);
 
 // ── Health Check ────────────────────────────────────────────────────────────
 router.get("/rag/health", getRagHealth);

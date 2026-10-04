@@ -82,10 +82,10 @@ export async function computeCtcBreakup(ctcAnnual: number): Promise<CtcBreakup> 
     const grossAnnual = basicAnnual + hraAnnual + conveyanceAnnual + medicalAnnual + flexiAnnual;
     const grossMonthly = grossAnnual / 12;
 
-    const basicMonthly = basicAnnual / 12;
-    const esiApplicable = basicMonthly > policy["statutory.esi_wage_ceiling_monthly"];
-    const esiEmployeeAnnual = esiApplicable ? round(basicAnnual * policy["ctc.esi_employee_percent_of_gross"]) : 0;
-    const esiEmployerAnnual = esiApplicable ? round(basicAnnual * policy["ctc.esi_employer_percent_of_gross"]) : 0;
+    // ESI covers employees whose gross wages are at or below the ceiling, and is charged on gross wages.
+    const esiApplicable = grossMonthly <= policy["statutory.esi_wage_ceiling_monthly"];
+    const esiEmployeeAnnual = esiApplicable ? round(grossAnnual * policy["ctc.esi_employee_percent_of_gross"]) : 0;
+    const esiEmployerAnnual = esiApplicable ? round(grossAnnual * policy["ctc.esi_employer_percent_of_gross"]) : 0;
 
     const netAnnual = grossAnnual - ptAnnual - pfEmployeeAnnual - esiEmployeeAnnual;
 

@@ -15,3 +15,12 @@ service-err.log
 # Python virtualenvs created by scripts/windows/setup-server.ps1
 currency_service/venv/
 gst_service/venv/
+
+# Local database data and file storage - NEVER commit these
+# All data lives in ./data/ (bind-mounted into Docker containers)
+/data/
+
+# Node modules
+node_modules/
+Frontend/node_modules/
+rag_backend/node_modules/

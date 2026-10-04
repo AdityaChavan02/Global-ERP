@@ -18,7 +18,7 @@ const qdrant = new QdrantClient({ url: qdrantUrl, apiKey: qdrantApiKey });
 
 export const handleRagQuery = async (req: Request, res: Response) => {
   try {
-    const { query, department_id, user_id, top_k, chat_history, collection_name } = req.body;
+    const { query, user_id, top_k, chat_history, collection_name } = req.body;
 
     if (!query || typeof query !== "string" || query.trim().length === 0) {
       res.status(400).json({
@@ -36,7 +36,8 @@ export const handleRagQuery = async (req: Request, res: Response) => {
 
     const reqUser = (req as any).user;
     const authDepartmentId = reqUser?.department_id;
-    const finalDepartmentId = authDepartmentId || (typeof department_id === "string" ? department_id : undefined);
+    // Department (which also decides admin/HR access) comes only from the login, never from the request body.
+    const finalDepartmentId = authDepartmentId;
 
     const result = await orchestrateHybridQuery({
       query: query.trim(),
@@ -136,7 +137,7 @@ export const handleDocumentUpload = async (req: Request, res: Response) => {
 
     const reqUser = (req as any).user;
     const authDepartmentId = reqUser?.department_id;
-    const departmentId = authDepartmentId || (typeof req.body.department_id === "string" ? req.body.department_id : undefined);
+    const departmentId = authDepartmentId;
 
     const result = await ingestDocument(
       file.buffer,

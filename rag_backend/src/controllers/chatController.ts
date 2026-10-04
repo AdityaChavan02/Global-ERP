@@ -1,25 +1,38 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import prisma from "../prisma/client";
+import { AuthRequest } from "../middleware/authMiddleware";
 
-// Create a new chat session
-export const createChatSession = async (req: Request, res: Response) => {
+// Never return password_hash or other credential fields with a chat session.
+const SAFE_USER = { select: { id: true, username: true, email: true, employee_id: true, department_id: true, role: true } };
+
+const isAdmin = (req: AuthRequest) => req.user?.role === "ADMIN";
+
+// Returns the session only if the caller owns it (or is an admin); otherwise null, so callers answer 404.
+const findOwnedSession = async (req: AuthRequest, sessionId: number) => {
+  const session = await prisma.chatSession.findUnique({ where: { id: sessionId }, select: { id: true, user_id: true } });
+  if (!session) return null;
+  return session.user_id === req.user.id || isAdmin(req) ? session : null;
+};
+
+const parseId = (value: unknown) => {
+  const id = parseInt(String(value), 10);
+  return Number.isNaN(id) || id <= 0 ? null : id;
+};
+
+// Create a new chat session for the logged-in user
+export const createChatSession = async (req: AuthRequest, res: Response) => {
   try {
-    const { user_id, department_id, title } = req.body;
-
-    if (!user_id) {
-      res.status(400).json({ error: "user_id is required" });
-      return;
-    }
+    const { department_id, title } = req.body;
 
     const session = await prisma.chatSession.create({
       data: {
-        user_id,
+        user_id: req.user.id,
         department_id: department_id || null,
         title: title || `Chat - ${new Date().toLocaleDateString()}`,
         status: "active",
       },
       include: {
-        user: true,
+        user: SAFE_USER,
         messages: true,
       },
     });
@@ -31,13 +44,17 @@ export const createChatSession = async (req: Request, res: Response) => {
   }
 };
 
-// Get all chat sessions for a user
-export const getUserChatSessions = async (req: Request, res: Response) => {
+// Get all chat sessions for a user (only your own, unless admin)
+export const getUserChatSessions = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = parseInt(req.params.user_id as string, 10);
+    const userId = parseId(req.params.user_id);
 
-    if (!userId || isNaN(userId)) {
+    if (!userId) {
       res.status(400).json({ error: "valid user_id is required" });
+      return;
+    }
+    if (userId !== req.user.id && !isAdmin(req)) {
+      res.status(403).json({ error: "You can only view your own chat sessions" });
       return;
     }
 
@@ -62,12 +79,16 @@ export const getUserChatSessions = async (req: Request, res: Response) => {
 };
 
 // Get a specific chat session with messages
-export const getChatSession = async (req: Request, res: Response) => {
+export const getChatSession = async (req: AuthRequest, res: Response) => {
   try {
-    const sessionId = parseInt(req.params.session_id as string, 10);
+    const sessionId = parseId(req.params.session_id);
 
-    if (!sessionId || isNaN(sessionId)) {
+    if (!sessionId) {
       res.status(400).json({ error: "valid session_id is required" });
+      return;
+    }
+    if (!(await findOwnedSession(req, sessionId))) {
+      res.status(404).json({ error: "Chat session not found" });
       return;
     }
 
@@ -81,15 +102,10 @@ export const getChatSession = async (req: Request, res: Response) => {
             created_at: "asc",
           },
         },
-        user: true,
+        user: SAFE_USER,
         department: true,
       },
     });
-
-    if (!session) {
-      res.status(404).json({ error: "Chat session not found" });
-      return;
-    }
 
     res.json(session);
   } catch (error) {
@@ -98,19 +114,24 @@ export const getChatSession = async (req: Request, res: Response) => {
   }
 };
 
-// Add a message to a chat session
-export const addMessage = async (req: Request, res: Response) => {
+// Add a message to a chat session you own
+export const addMessage = async (req: AuthRequest, res: Response) => {
   try {
     const { session_id, role, content } = req.body;
+    const sessionId = parseId(session_id);
 
-    if (!session_id || !role || !content) {
+    if (!sessionId || !role || !content) {
       res.status(400).json({ error: "session_id, role, and content are required" });
+      return;
+    }
+    if (!(await findOwnedSession(req, sessionId))) {
+      res.status(404).json({ error: "Chat session not found" });
       return;
     }
 
     const message = await prisma.message.create({
       data: {
-        session_id: parseInt(session_id, 10),
+        session_id: sessionId,
         role,
         content: typeof content === "string" ? { text: content } : content,
       },
@@ -124,12 +145,16 @@ export const addMessage = async (req: Request, res: Response) => {
 };
 
 // Update chat session (title, status)
-export const updateChatSession = async (req: Request, res: Response) => {
+export const updateChatSession = async (req: AuthRequest, res: Response) => {
   try {
-    const sessionId = parseInt(req.params.session_id as string, 10);
+    const sessionId = parseId(req.params.session_id);
 
-    if (!sessionId || isNaN(sessionId)) {
+    if (!sessionId) {
       res.status(400).json({ error: "valid session_id is required" });
+      return;
+    }
+    if (!(await findOwnedSession(req, sessionId))) {
+      res.status(404).json({ error: "Chat session not found" });
       return;
     }
 
@@ -156,12 +181,16 @@ export const updateChatSession = async (req: Request, res: Response) => {
 };
 
 // Close a chat session
-export const closeChatSession = async (req: Request, res: Response) => {
+export const closeChatSession = async (req: AuthRequest, res: Response) => {
   try {
-    const sessionId = parseInt(req.params.session_id as string, 10);
+    const sessionId = parseId(req.params.session_id);
 
-    if (!sessionId || isNaN(sessionId)) {
+    if (!sessionId) {
       res.status(400).json({ error: "valid session_id is required" });
+      return;
+    }
+    if (!(await findOwnedSession(req, sessionId))) {
+      res.status(404).json({ error: "Chat session not found" });
       return;
     }
 
@@ -183,12 +212,16 @@ export const closeChatSession = async (req: Request, res: Response) => {
 };
 
 // Delete a chat session and all its messages
-export const deleteChatSession = async (req: Request, res: Response) => {
+export const deleteChatSession = async (req: AuthRequest, res: Response) => {
   try {
-    const sessionId = parseInt(req.params.session_id as string, 10);
+    const sessionId = parseId(req.params.session_id);
 
-    if (!sessionId || isNaN(sessionId)) {
+    if (!sessionId) {
       res.status(400).json({ error: "valid session_id is required" });
+      return;
+    }
+    if (!(await findOwnedSession(req, sessionId))) {
+      res.status(404).json({ error: "Chat session not found" });
       return;
     }
 
@@ -206,13 +239,17 @@ export const deleteChatSession = async (req: Request, res: Response) => {
   }
 };
 
-// Get chat history for department
-export const getDepartmentChatHistory = async (req: Request, res: Response) => {
+// Get chat history for a department (your own department, unless admin)
+export const getDepartmentChatHistory = async (req: AuthRequest, res: Response) => {
   try {
     const departmentId = req.params.department_id as string;
 
     if (!departmentId) {
       res.status(400).json({ error: "department_id is required" });
+      return;
+    }
+    if (departmentId !== req.user.department_id && !isAdmin(req)) {
+      res.status(403).json({ error: "You can only view your own department's chat history" });
       return;
     }
 
@@ -222,7 +259,7 @@ export const getDepartmentChatHistory = async (req: Request, res: Response) => {
       },
       include: {
         messages: true,
-        user: true,
+        user: SAFE_USER,
       },
       orderBy: {
         created_at: "desc",

@@ -38,6 +38,29 @@ function bucketDir(bucket: string): string {
   return dir;
 }
 
+/**
+ * Resolve a caller-supplied relative path inside a bucket directory. Throws if
+ * the result would leave the bucket (for example `../../etc`), so no route can
+ * read, write or delete outside the storage folder.
+ */
+export function resolveInside(baseDir: string, relPath: string): string {
+  const base = path.resolve(baseDir);
+  const abs = path.resolve(base, relPath);
+  if (abs !== base && !abs.startsWith(base + path.sep)) {
+    throw Object.assign(new Error('Invalid storage path'), { code: 'INVALID_PATH' });
+  }
+  return abs;
+}
+
+/** A folder name is letters, digits, dash and underscore, with single slashes between parts. */
+export function safeFolder(folder: string): string {
+  const cleaned = String(folder ?? '').replace(/^\/+|\/+$/g, '');
+  if (!/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.test(cleaned)) {
+    throw Object.assign(new Error('Invalid folder name'), { code: 'INVALID_PATH' });
+  }
+  return cleaned;
+}
+
 // ── Upload ───────────────────────────────────────────────────────────────────
 
 /**
@@ -52,7 +75,7 @@ export async function uploadToStorage(
   const timestamp = Date.now();
   const safeOriginalName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
   const storagePath = `${folder}/${timestamp}_${safeOriginalName}`;
-  const absPath = path.join(bucketDir(documentsBucket), storagePath);
+  const absPath = resolveInside(bucketDir(documentsBucket), storagePath);
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
   fs.writeFileSync(absPath, fileBuffer);
 
@@ -78,7 +101,7 @@ export const uploadToR2 = uploadToStorage;
  * Delete a document from local disk by path.
  */
 export async function deleteFromStorage(storagePath: string) {
-  const absPath = path.join(bucketDir(documentsBucket), storagePath);
+  const absPath = resolveInside(bucketDir(documentsBucket), storagePath);
   fs.rmSync(absPath, { force: true });
   return true;
 }
@@ -97,7 +120,7 @@ export async function listStorageFiles(
 ) {
   const bucket = bucketName || documentsBucket;
   const folder = prefix || '';
-  const dir = path.join(bucketDir(bucket), folder);
+  const dir = resolveInside(bucketDir(bucket), folder);
   if (!fs.existsSync(dir)) return [];
 
   const bucketPublicUrl = `/storage/${bucket}`;
@@ -131,7 +154,7 @@ export async function downloadFromStorage(
   bucketName?: string
 ): Promise<void> {
   const bucket = bucketName || documentsBucket;
-  const absPath = path.join(bucketDir(bucket), storagePath);
+  const absPath = resolveInside(bucketDir(bucket), storagePath);
   if (!fs.existsSync(absPath)) {
     throw new Error(`[LocalStorage] Not found: ${storagePath} in bucket ${bucket}`);
   }

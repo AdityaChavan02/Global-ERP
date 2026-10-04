@@ -30,9 +30,9 @@ const CHECKLIST_ACTIVITIES = [
   { activity: "No dues clearance completed", owner: "HR / Finance" },
   { activity: "Company assets returned", owner: "Admin / IT" },
   { activity: "Email and system access disabled", owner: "IT" },
-  { activity: "Full and final settlement processed", owner: "Finance" },
+  { activity: "Full and final settlement processed (wages due within 2 working days of exit)", owner: "Finance" },
   { activity: "Experience and relieving letter issued", owner: "HR" },
-  { activity: "Form 16 issued (if applicable)", owner: "HR / Finance" },
+  { activity: "Form 130 (formerly Form 16) issued (if applicable)", owner: "HR / Finance" },
 ];
 const NODUES_DEPTS = ["Reporting Manager", "HR Department", "Finance & Accounts", "Administration / IT"];
 const NODUES_ASSETS = [
@@ -56,7 +56,7 @@ const EXIT_RATINGS = ["Excellent", "Good", "Average", "Poor"];
 const SETTLEMENT_EARNINGS = ["Salary payable (days)", "Leave encashment", "Reimbursement", "Bonus / incentive", "Other earnings"];
 const SETTLEMENT_DEDUCTIONS = ["Notice period recovery", "Advance / loan recovery", "Other deductions"];
 const NODUES_OFFICE_USE = [
-  "Full and final settlement completed", "Experience letter issued", "Relieving letter issued", "Form 16 issued (if applicable)",
+  "Full and final settlement completed", "Experience letter issued", "Relieving letter issued", "Form 130 (formerly Form 16) issued (if applicable)",
 ];
 const CHECKLIST_APPROVERS: ApproverRow[] = [
   { role: "Reporting Manager", fields: ["name", "date"] },

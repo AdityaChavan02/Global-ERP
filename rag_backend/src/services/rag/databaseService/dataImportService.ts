@@ -3,19 +3,23 @@ import * as xlsx from "xlsx";
 import { getSchemaAsPromptContext } from "./databaseSchemaProvider";
 import { executeSQL } from "./sqlValidatorService";
 
+import { externalAiFetch } from "../../../config/externalAi";
 const primaryClient = new OpenAI({
+  fetch: externalAiFetch,
   apiKey: process.env.GROQ_API_KEY || "YOUR_GROQ_API_KEY",
   baseURL: "https://api.groq.com/openai/v1"
 });
 const PRIMARY_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
 const secondaryClient = new OpenAI({
+  fetch: externalAiFetch,
   apiKey: process.env.CEREBRAS_API_KEY || "YOUR_CEREBRAS_API_KEY",
   baseURL: "https://api.cerebras.ai/v1"
 });
 const SECONDARY_MODEL = process.env.CEREBRAS_MODEL || "gpt-oss-120b";
 
 const fallbackClient = new OpenAI({
+  fetch: externalAiFetch,
   apiKey: process.env.OPENROUTER_API_KEY || "YOUR_OPENROUTER_API_KEY",
   baseURL: "https://openrouter.ai/api/v1"
 });

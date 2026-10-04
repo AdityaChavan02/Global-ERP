@@ -71,15 +71,15 @@ export function calculateCTCBreakdown(
 
   const grossSalary =
     basicPlusDa + hra + conveyanceAllowance + medicalAllowance + flexiAllowance;
-  const basicMonthly = basicPlusDa / 12;
+  const grossMonthly = grossSalary / 12;
 
-  // ESI condition: must not be CONTRACT, and Basic Salary > 21000
+  // ESI covers employees whose gross wages are at or below 21,000/month, charged on gross wages
+  // (0.75% employee, 3.25% employer). CONTRACT staff are covered through their contractor.
   let esi = 0;
   let esiEmployer = 0;
-  if (options.employmentType !== "CONTRACT" && basicMonthly > 21000) {
-    // 0.75% for employee, 3.25% for employer
-    esi = basicMonthly * 0.0075 * 12;
-    esiEmployer = basicMonthly * 0.0325 * 12;
+  if (options.employmentType !== "CONTRACT" && grossMonthly <= 21000) {
+    esi = grossSalary * 0.0075;
+    esiEmployer = grossSalary * 0.0325;
   }
   const autoTds = calculateNewRegimeTDS(grossSalary);
   const tds =

@@ -14,7 +14,8 @@ import { requireAuth, requireHrDepartment } from "../middleware/rbac";
 const router = express.Router();
 
 // Route to send general email
-router.post("/mail/send", sendGeneralEmail);
+// Staff only: this sends arbitrary mail from the company account, so an open route is a spam relay.
+router.post("/mail/send", authMiddleware, requireAuth, sendGeneralEmail);
 
 // Route to send welcome email
 router.post("/mail/welcome", sendWelcome);

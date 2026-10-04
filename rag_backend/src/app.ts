@@ -2,6 +2,7 @@ import "dotenv/config";
 import path from "path";
 import fs from "fs";
 import express from "express";
+import prisma from "./prisma/client";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { verifyAssetSignature } from "./config/assetStorage";
@@ -67,6 +68,20 @@ app.use(cookieParser());
 // Add a simple test route so we can verify the backend is running
 app.get("/api/test", (req, res) => {
   res.json({ message: "Backend is connected and working perfectly!" });
+});
+
+// Health for Docker, load balancers and uptime monitors. 200 only if the database answers, 503
+// otherwise. Public on purpose and reveals nothing beyond "ok" or "degraded".
+app.get("/api/health", async (_req, res) => {
+  try {
+    await Promise.race([
+      prisma.$queryRaw`SELECT 1`,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("health check timeout")), 3000)),
+    ]);
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "degraded" });
+  }
 });
 
 // Local-disk storage (replaces Cloudflare R2 / Supabase Storage for the
@@ -161,5 +176,14 @@ if (frontendDistPath && fs.existsSync(frontendDistPath)) {
     res.sendFile(path.join(frontendDistPath, "index.html"));
   });
 }
+
+// Last in the chain: any error that reaches here is answered with a plain message. Express's
+// default handler sends the stack trace to the browser whenever NODE_ENV is not "production".
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  console.error("[error]", req.method, req.path, status, err?.message || err);
+  res.status(status).json({ message: status < 500 ? "Invalid request" : "Something went wrong. Please try again." });
+});
 
 export default app;

@@ -1,8 +1,7 @@
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
 import axios from "axios";
 import { pcaService } from "./pcaService";
 
+import { assertExternalAiAllowed } from "../../../config/externalAi";
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "YOUR_OPENROUTER_API_KEY";
 const OPENROUTER_EMBEDDING_MODEL = process.env.OPENROUTER_EMBEDDING_MODEL || "nvidia/llama-nemotron-embed-vl-1b-v2:free";
 const MAX_RETRIES = 5;
@@ -17,6 +16,7 @@ async function embedWithRetry(text: string): Promise<number[]> {
   let attempt = 0;
   while (attempt < MAX_RETRIES) {
     try {
+      assertExternalAiAllowed("embeddingService.ts");
       const response = await axios.post(
         "https://openrouter.ai/api/v1/embeddings",
         {

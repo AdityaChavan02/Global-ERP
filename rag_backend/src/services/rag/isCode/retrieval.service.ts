@@ -4,6 +4,7 @@ import { hybridSearchTrack } from '../shared/pgVectorStore.service';
 import prisma from '../../../prisma/client';
 import axios from 'axios';
 
+import { assertExternalAiAllowed } from "../../../config/externalAi";
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || 'YOUR_OPENROUTER_API_KEY';
 const GENERATION_MODEL = process.env.OPENROUTER_GENERATION_MODEL || 'meta-llama/llama-3.1-8b-instruct:free';
 
@@ -85,6 +86,7 @@ export class RetrievalService {
 
   private async generateQueryVariations(query: string): Promise<string[]> {
     try {
+      assertExternalAiAllowed("retrieval.service.ts");
       const response = await axios.post(
         'https://openrouter.ai/api/v1/chat/completions',
         {

@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { assertExternalAiAllowed } from "../../../config/externalAi";
 export class ImageProcessingService {
   private apiKey: string;
   private baseURL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -24,6 +25,8 @@ export class ImageProcessingService {
       const fileData = fs.readFileSync(imagePath);
       const base64Image = fileData.toString('base64');
       const dataUri = `data:${mimeType};base64,${base64Image}`;
+
+      assertExternalAiAllowed("image-processing.service.ts");
 
       const response = await axios.post(
         this.baseURL,

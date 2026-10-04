@@ -4,10 +4,12 @@ import OpenAI from 'openai';
 import fs from 'fs';
 import path from 'path';
 
+import { externalAiFetch } from "../config/externalAi";
 const upload = multer({ dest: 'uploads/' });
 const router = express.Router();
 
 const groqClient = new OpenAI({
+  fetch: externalAiFetch,
   apiKey: process.env.GROQ_API_KEY || "YOUR_GROQ_API_KEY",
   baseURL: "https://api.groq.com/openai/v1"
 });

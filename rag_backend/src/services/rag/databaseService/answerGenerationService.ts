@@ -1,22 +1,24 @@
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
 import OpenAI from "openai";
 import axios from "axios";
 import { MergedContext } from "./contextMergerService";
 
+import { externalAiFetch, assertExternalAiAllowed } from "../../../config/externalAi";
 const primaryClient = new OpenAI({
+  fetch: externalAiFetch,
   apiKey: process.env.GROQ_API_KEY || "YOUR_GROQ_API_KEY",
   baseURL: "https://api.groq.com/openai/v1"
 });
 const PRIMARY_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
 const secondaryClient = new OpenAI({
+  fetch: externalAiFetch,
   apiKey: process.env.CEREBRAS_API_KEY || "YOUR_CEREBRAS_API_KEY",
   baseURL: "https://api.cerebras.ai/v1"
 });
 const SECONDARY_MODEL = process.env.CEREBRAS_MODEL || "gpt-oss-120b";
 
 const fallbackClient = new OpenAI({
+  fetch: externalAiFetch,
   apiKey: process.env.OPENROUTER_API_KEY || "YOUR_OPENROUTER_API_KEY",
   baseURL: "https://openrouter.ai/api/v1",
   defaultHeaders: {
@@ -189,6 +191,7 @@ export async function* generateAnswerStream(
             console.warn(`[AnswerGeneration] Secondary Cerebras API failed (${secondaryErr.status || secondaryErr.message}). Falling back to OpenRouter...`);
             
             const apiKey = (process.env.OPENROUTER_API_KEY || "").trim();
+            assertExternalAiAllowed("answerGenerationService.ts");
             const openRouterRes = await axios.post(
               "https://openrouter.ai/api/v1/chat/completions",
               {
