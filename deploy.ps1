@@ -46,6 +46,12 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "  OK: Containers are running." -ForegroundColor Green
 
+Write-Host "[2/3a] Running Database Migrations..." -ForegroundColor Yellow
+docker compose exec rag-backend npx prisma migrate deploy
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "WARNING: Migrations failed. Check logs." -ForegroundColor Yellow
+}
+
 # ── 3. Wait for health check ─────────────────────────────────────────────────
 Write-Host ""
 Write-Host "[3/3] Waiting for backend health check..." -ForegroundColor Yellow
@@ -80,3 +86,4 @@ if ($Healthy) {
     Write-Host "    docker compose logs -f rag-backend"
     exit 1
 }
+
