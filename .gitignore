@@ -16,9 +16,10 @@ service-err.log
 currency_service/venv/
 gst_service/venv/
 
-# Local database data and file storage - NEVER commit these
-# All data lives in ./data/ (bind-mounted into Docker containers)
-/data/
+# DEV NOTE: ./data/ is temporarily committed so both dev laptop and i3 PC
+# share a starting database state for testing. Remove the comment below and
+# run `git rm -r --cached data/` before any public release or production go-live.
+# /data/
 
 # Node modules
 node_modules/
