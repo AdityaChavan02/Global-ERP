@@ -25,3 +25,8 @@ gst_service/venv/
 node_modules/
 Frontend/node_modules/
 rag_backend/node_modules/
+
+# Local secrets: real env files stay on the machine. Templates (*.example) stay tracked.
+.env
+.env.*
+!.env.example

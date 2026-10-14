@@ -42,9 +42,17 @@ const CMD_DATA = 1501;
 const CMD_FREE_DATA = 1502;
 const CMD_PREPARE_BUFFER = 1503;
 const CMD_READ_BUFFER = 1504;
+const CMD_PREPARE_DATA = 1500;
 const CMD_ATTLOG_RRQ = 13;
 const CMD_AUTH = 1102;
-const FCT_ATTLOG = 1;
+const CMD_OPTIONS_RRQ = 11;
+/** Attendance-log function code. pyzk passes 0 for the attendance log; the
+ *  MB160 firmware refuses 1 with "code 4989" (found 2026-10-14). */
+const FCT_ATTLOG = 0;
+/** Re-read this far before the newest stored punch, so a device clock that
+ *  was briefly wrong, or punches buffered on the device, still get picked up.
+ *  Re-sent rows are harmless: the (serial, user, punchAt) key de-duplicates. */
+const INGEST_OVERLAP_MS = 7 * 24 * 60 * 60 * 1000;
 
 function createChecksum(buf: Buffer): number {
     let checksum = 0;
@@ -94,6 +102,24 @@ function createTcpTop(packet: Buffer): Buffer {
     return Buffer.concat([top, packet]);
 }
 
+/** The 4-byte comm-key token sent in CMD_AUTH. A transcription of pyzk's
+ *  make_commkey(key, session_id, ticks=50) (zk/base.py in github.com/
+ *  fananimi/pyzk, read directly from the source, not from memory). Every
+ *  step packs little-endian, as the device expects. Exported for the unit
+ *  test, which pins one hand-computed vector. */
+export function makeCommKey(key: number, sessionId: number, ticks = 50): Buffer {
+    let k = 0;
+    for (let i = 0; i < 32; i++) k = ((k << 1) | ((key >>> i) & 1)) >>> 0;
+    k = (k + sessionId) >>> 0;
+    let b = [k & 0xff, (k >>> 8) & 0xff, (k >>> 16) & 0xff, (k >>> 24) & 0xff];
+    b = [b[0] ^ 0x5a, b[1] ^ 0x4b, b[2] ^ 0x53, b[3] ^ 0x4f]; // 'Z' 'K' 'S' 'O'
+    const h0 = b[0] | (b[1] << 8);
+    const h1 = b[2] | (b[3] << 8);
+    b = [h1 & 0xff, (h1 >>> 8) & 0xff, h0 & 0xff, (h0 >>> 8) & 0xff]; // pack('HH', k[1], k[0])
+    const B = 0xff & ticks;
+    return Buffer.from([b[0] ^ B, b[1] ^ B, B, b[3] ^ B]);
+}
+
 /** ZKTeco's encoded timestamp -> JS Date, per pyzk's __decode_time. */
 function decodeZkTime(encoded: number): Date {
     let t = encoded;
@@ -119,7 +145,7 @@ class ZKTecoTcpClient {
     private sessionId = 0;
     private replyId = USHRT_MAX - 1;
 
-    constructor(private host: string, private port: number, private timeoutMs = 8000) {}
+    constructor(private host: string, private port: number, private commKey = 0, private timeoutMs = 8000) {}
 
     async connect(): Promise<void> {
         await new Promise<void>((resolve, reject) => {
@@ -140,16 +166,30 @@ class ZKTecoTcpClient {
         const { code, sessionId } = await this.sendCommand(CMD_CONNECT, Buffer.alloc(0));
         this.sessionId = sessionId;
         if (code === CMD_ACK_UNAUTH) {
-            // Device has a comm key set - not supported by most LAN-only
-            // installs (including the one this was built against), so we
-            // only implement the unauthenticated path for now. Surface a
-            // clear error rather than silently failing auth.
-            throw new Error("device requires authentication (comm key) - not yet supported");
+            // The device asks for its comm key before it serves any data. An
+            // unset device still asks, and its key is 0 (pyzk's default), so
+            // this same handshake covers both cases. Verified against the
+            // MB160 on 2026-10-14: key 0 is accepted and the serial reads back.
+            const auth = await this.sendCommand(CMD_AUTH, makeCommKey(this.commKey, sessionId));
+            if (auth.code !== CMD_ACK_OK) {
+                throw new Error("device rejected the comm key - check the Comm Key on the HR device record matches the device");
+            }
+            return;
         }
         if (code !== CMD_ACK_OK) {
             throw new Error(`unexpected CMD_CONNECT response code ${code}`);
         }
-        void CMD_AUTH; // reserved for when comm-key auth is implemented
+    }
+
+    /** The device's own serial number (CMD_OPTIONS_RRQ "~SerialNumber", as pyzk
+     *  does). Used as an identity check: punches are keyed by serial, so a
+     *  mismatch must stop ingestion rather than file punches under the wrong
+     *  device. */
+    async getSerialNumber(): Promise<string | null> {
+        const { code, payload } = await this.sendCommand(CMD_OPTIONS_RRQ, Buffer.from("~SerialNumber\0", "latin1"));
+        if (code !== CMD_ACK_OK) return null;
+        const m = /~SerialNumber=([^\0]*)/.exec(payload.toString("latin1"));
+        return m ? m[1].trim() || null : null;
     }
 
     private onData(chunk: Buffer) {
@@ -191,7 +231,12 @@ class ZKTecoTcpClient {
         const { packet, nextReplyId } = createHeader(command, this.sessionId, this.replyId, payload);
         this.replyId = nextReplyId;
         this.socket!.write(createTcpTop(packet));
+        return this.readReply();
+    }
 
+    /** Read one TCP-wrapped reply without sending anything (used while the
+     *  device streams a chunk as a series of packets). */
+    private async readReply(): Promise<{ code: number; sessionId: number; replyId: number; payload: Buffer }> {
         const top = await this.readExact(8);
         const magic1 = top.readUInt16LE(0);
         const magic2 = top.readUInt16LE(2);
@@ -209,11 +254,42 @@ class ZKTecoTcpClient {
         };
     }
 
+    /** One chunk of a buffered read. The device answers CMD_READ_BUFFER either
+     *  with a single CMD_DATA packet, or with CMD_PREPARE_DATA followed by a
+     *  stream of CMD_DATA packets that ends with CMD_ACK_OK (pyzk's
+     *  __recieve_chunk). Reading only one reply here silently truncates big logs. */
+    private async readChunk(start: number, size: number): Promise<Buffer> {
+        const readReq = Buffer.alloc(8);
+        readReq.writeInt32LE(start, 0);
+        readReq.writeInt32LE(size, 4);
+        const first = await this.sendCommand(CMD_READ_BUFFER, readReq);
+        let data: Buffer;
+        if (first.code === CMD_DATA) {
+            data = first.payload;
+        } else if (first.code === CMD_PREPARE_DATA) {
+            const parts: Buffer[] = [];
+            for (;;) {
+                const p = await this.readReply();
+                if (p.code === CMD_DATA) parts.push(p.payload);
+                else if (p.code === CMD_ACK_OK) break;
+                else throw new Error(`unexpected packet code ${p.code} streaming buffer chunk at ${start}`);
+            }
+            data = Buffer.concat(parts);
+        } else {
+            throw new Error(`unexpected reply code ${first.code} reading buffer chunk at ${start}`);
+        }
+        if (data.length !== size) {
+            throw new Error(`buffer chunk at ${start} returned ${data.length} of ${size} bytes`);
+        }
+        return data;
+    }
+
     /**
-     * The "buffered read" flow used for potentially-large data like the
-     * attendance log: request a buffer (CMD_PREPARE_BUFFER) for a given
-     * device function (FCT_ATTLOG etc), then either get the data back
-     * inline (small logs) or read it back in CMD_READ_BUFFER chunks.
+     * The buffered read used for the attendance log, as pyzk does it: a
+     * prepare request with fct 0 and ext 0 (the values pyzk passes for the
+     * attendance log; fct 1 is refused by this firmware), then the size from
+     * the prepare reply and the data in chunks. The returned buffer starts
+     * with a 4-byte total size, followed by the records.
      */
     private async readWithBuffer(command: number, fct: number): Promise<Buffer> {
         const MAX_CHUNK = 0xffc0;
@@ -241,14 +317,7 @@ class ZKTecoTcpClient {
         let start = 0;
         while (start < totalSize) {
             const size = Math.min(MAX_CHUNK, totalSize - start);
-            const readReq = Buffer.alloc(8);
-            readReq.writeInt32LE(start, 0);
-            readReq.writeInt32LE(size, 4);
-            const resp = await this.sendCommand(CMD_READ_BUFFER, readReq);
-            if (resp.code !== CMD_DATA) {
-                throw new Error(`expected CMD_DATA reading buffer chunk at ${start}, got code ${resp.code}`);
-            }
-            chunks.push(resp.payload);
+            chunks.push(await this.readChunk(start, size));
             start += size;
         }
         try {
@@ -264,7 +333,9 @@ class ZKTecoTcpClient {
      *  (most common for these OEM devices); falls back to 16-byte if the
      *  buffer length is an exact multiple of 16 instead. */
     async getAttendanceLogs(): Promise<RawZkAttendanceRecord[]> {
-        const data = await this.readWithBuffer(CMD_ATTLOG_RRQ, FCT_ATTLOG);
+        const buffer = await this.readWithBuffer(CMD_ATTLOG_RRQ, FCT_ATTLOG);
+        // The first 4 bytes are the buffer's total size; the records follow.
+        const data = buffer.length >= 4 ? buffer.subarray(4) : Buffer.alloc(0);
         if (data.length === 0) return [];
 
         const records: RawZkAttendanceRecord[] = [];
@@ -308,23 +379,64 @@ class ZKTecoTcpClient {
  *  through the same fold/shift pipeline the ADMS push path uses, then
  *  disconnect. Never throws - callers run this on an interval per device
  *  and a single bad poll must not stop the next one. */
+/** Devices with a poll in flight. A poll that outlives its interval must not
+ *  start a second session on the device (the device serves one at a time),
+ *  so an overlapping tick is skipped rather than queued. */
+const pollsInFlight = new Set<string>();
+
 export async function pollDevice(deviceId: string): Promise<{ ok: boolean; ingested?: number; error?: string }> {
+    if (pollsInFlight.has(deviceId)) {
+        return { ok: false, error: "the previous poll of this device is still running" };
+    }
+    pollsInFlight.add(deviceId);
+    try {
+        return await pollDeviceOnce(deviceId);
+    } finally {
+        pollsInFlight.delete(deviceId);
+    }
+}
+
+async function pollDeviceOnce(deviceId: string): Promise<{ ok: boolean; ingested?: number; error?: string }> {
     const device = await prisma.biometricDevice.findUnique({ where: { id: deviceId } });
     if (!device || device.connectionMode !== "PULL_TCP" || !device.ipAddress) {
         return { ok: false, error: "device not found, not in PULL_TCP mode, or missing an ipAddress" };
     }
 
-    const client = new ZKTecoTcpClient(device.ipAddress, device.port);
+    const client = new ZKTecoTcpClient(device.ipAddress, device.port, device.commKey);
     try {
         await client.connect();
+
+        // Identity check before any punch is stored: punches are filed under
+        // the HR serial, so a wrong serial would mix this device's punches
+        // with another device's. Fail closed when the device disagrees.
+        const deviceSerial = await client.getSerialNumber();
+        if (deviceSerial !== device.serialNumber.trim()) {
+            throw new Error(
+                `device reports serial ${deviceSerial ?? "(none)"} but the HR record says ${device.serialNumber}; ` +
+                "not ingesting until the record is corrected",
+            );
+        }
+
         const logs = await client.getAttendanceLogs();
-        const events: ParsedPunch[] = logs.map((r) => ({
-            deviceUserId: r.deviceUserId,
-            punchAt: r.punchAt,
-            deviceStatus: null,
-            verifyMode: String(r.verifyMode),
-            rawLine: `zkteco-tcp-pull:${r.deviceUserId}:${r.punchAt.toISOString()}`,
-        }));
+
+        // Only punches at or after the newest stored one (less an overlap
+        // window) are sent to the ingest. The first poll of a new device
+        // takes the whole log, which is the historical backfill.
+        const newest = await prisma.biometricPunch.aggregate({
+            where: { deviceSerial: device.serialNumber },
+            _max: { punchAt: true },
+        });
+        const since = newest._max.punchAt ? new Date(newest._max.punchAt.getTime() - INGEST_OVERLAP_MS) : null;
+
+        const events: ParsedPunch[] = logs
+            .filter((r) => !since || r.punchAt >= since)
+            .map((r) => ({
+                deviceUserId: r.deviceUserId,
+                punchAt: r.punchAt,
+                deviceStatus: null,
+                verifyMode: String(r.verifyMode),
+                rawLine: `zkteco-tcp-pull:${r.deviceUserId}:${r.punchAt.toISOString()}`,
+            }));
         const result = await ingestPunches({ deviceSerial: device.serialNumber, events });
         await client.disconnect();
 
