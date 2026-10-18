@@ -5,6 +5,7 @@ import {
     computePenaltyForRedDay,
 } from "./attendance.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { PolicyConfigService } from "./policyConfig.service";
 
 /**
  * Biometric attendance ingestion (eSSL / ZKTeco ADMS "push" protocol).
@@ -221,8 +222,11 @@ interface EffectiveShift {
  *  start on): an explicit roster entry (ShiftAssignment) if one exists,
  *  otherwise the org's configured default office shift. */
 async function resolveShiftForDay(employeeId: string, date: Date, organizationId: string): Promise<EffectiveShift> {
+    // Roster dates are calendar dates (DATE). `date` is India-midnight, which is the
+    // previous day in UTC, so take its calendar day before looking up the roster.
+    const rosterDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
     const assignment = await prisma.shiftAssignment.findUnique({
-        where: { employeeId_date: { employeeId, date } },
+        where: { employeeId_date: { employeeId, date: rosterDate } },
         include: { shiftProfile: true },
     });
     if (assignment && assignment.shiftProfile.isActive) {
@@ -260,15 +264,73 @@ function hourOf(hhmm: string): number {
     return Number(hhmm.split(":")[0]) || 0;
 }
 
-/** The attendance-day window [start, end) for `date`, anchored to the
- *  resolved shift's own start hour when it crosses midnight, or to the
- *  org's configurable cutoff hour otherwise. */
+/** How long before a night shift's start its attendance day opens. Six hours
+ *  (20:00 start -> window opens 14:00) keeps an early arrival and the morning
+ *  punch-out inside the same attendance day. */
+export const NIGHT_SHIFT_LEAD_MINUTES = 6 * 60;
+
+/** Start of the attendance-day window for the calendar day `day` (its midnight).
+ *  A night shift (crosses midnight) opens NIGHT_SHIFT_LEAD_MINUTES before its
+ *  start, so 20:00-08:00 covers 14:00 on the day to 14:00 the next day. A day
+ *  shift opens at the org's cutoff hour. Pure: no database access. */
+export function attendanceWindowStart(day: Date, shift: { startTime: string; crossesMidnight: boolean }, cutoffHour: number): Date {
+    const start = new Date(day);
+    if (!shift.crossesMidnight) {
+        start.setHours(cutoffHour, 0, 0, 0);
+        return start;
+    }
+    const [h, m] = shift.startTime.split(":").map(Number);
+    let minutes = h * 60 + m - NIGHT_SHIFT_LEAD_MINUTES;
+    if (minutes < 0) {
+        minutes += 24 * 60;
+        start.setDate(start.getDate() - 1);
+    }
+    start.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+    return start;
+}
+
+/** The attendance-day window [start, end) for `date`: attendanceWindowStart
+ *  plus exactly one day. */
+/** A day that no longer has any punch in its window must not keep a device-made
+ *  record from an earlier fold (it would show punches that now belong to another day).
+ *  Manual and mixed records are never removed here. */
+async function clearDeviceOnlyRecord(employeeId: string, dayStart: Date): Promise<void> {
+    const existing = await prisma.attendanceRecord.findUnique({
+        where: { employeeId_date: { employeeId, date: dayStart } },
+    });
+    if (existing && existing.source === "device") {
+        await prisma.attendanceRecord.delete({ where: { id: existing.id } });
+    }
+}
+
+/** True when the employee has an explicit roster row for this calendar day on a night shift. */
+async function isNightRosterDay(employeeId: string, day: Date): Promise<boolean> {
+    const rosterDate = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()));
+    const row = await prisma.shiftAssignment.findUnique({
+        where: { employeeId_date: { employeeId, date: rosterDate } },
+        include: { shiftProfile: true },
+    });
+    return !!row && row.shiftProfile.crossesMidnight;
+}
+
+/** Where an attendance day starts for this employee:
+ *  - a night-shift day opens NIGHT_SHIFT_LEAD_MINUTES before its 20:00 start (14:00);
+ *  - a day after a night-shift day opens at 12:00, so the morning punch-out is the night's;
+ *  - any other day opens at the org cutoff hour (05:00). */
+async function dayStartFor(employeeId: string, day: Date, cutoffHour: number): Promise<Date> {
+    if (await isNightRosterDay(employeeId, day)) {
+        return attendanceWindowStart(day, { startTime: "20:00", crossesMidnight: true }, cutoffHour);
+    }
+    const prev = new Date(day);
+    prev.setDate(prev.getDate() - 1);
+    const start = new Date(day);
+    start.setHours(await isNightRosterDay(employeeId, prev) ? 12 : cutoffHour, 0, 0, 0);
+    return start;
+}
+
 async function windowForDay(date: Date, shift: EffectiveShift, organizationId: string): Promise<{ start: Date; end: Date }> {
-    const anchorHour = shift.crossesMidnight
-        ? hourOf(shift.startTime)
-        : await getAttendanceDayCutoffHour(organizationId);
-    const start = new Date(date);
-    start.setHours(anchorHour, 0, 0, 0);
+    const cutoffHour = shift.crossesMidnight ? 0 : await getAttendanceDayCutoffHour(organizationId);
+    const start = attendanceWindowStart(date, shift, cutoffHour);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
     return { start, end };
@@ -474,20 +536,33 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const empForOrg = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { organizationId: true } });
     const organizationId = empForOrg?.organizationId ?? DEFAULT_ORG_ID;
     const shift = await resolveShiftForDay(employeeId, dayStart, organizationId);
-    const { start: windowStart, end: windowEnd } = await windowForDay(dayStart, shift, organizationId);
+    // Each attendance day owns the time from its own start up to the next day's
+    // start, so no punch is counted on two days (a night worker's morning
+    // punch-out belongs to the night, not to the next day).
+    const cutoffHour = await getAttendanceDayCutoffHour(organizationId);
+    const windowStart = await dayStartFor(employeeId, dayStart, cutoffHour);
+    const nextDay = new Date(dayStart);
+    nextDay.setDate(nextDay.getDate() + 1);
+    const windowEnd = await dayStartFor(employeeId, nextDay, cutoffHour);
 
     const all = await prisma.biometricPunch.findMany({
         where: { employeeId, punchAt: { gte: windowStart, lt: windowEnd } },
         orderBy: { punchAt: "asc" },
     });
-    if (all.length === 0) return;
+    if (all.length === 0) {
+        await clearDeviceOnlyRecord(employeeId, dayStart);
+        return;
+    }
 
     // A device clock running fast can push a punch into the future; keep it
     // on record but don't let it become the punch-out.
     const now = Date.now();
     const punches = all.filter((p) => p.punchAt.getTime() <= now + FUTURE_SKEW_MS);
     const hadFuturePunch = punches.length !== all.length;
-    if (punches.length === 0) return;
+    if (punches.length === 0) {
+        await clearDeviceOnlyRecord(employeeId, dayStart);
+        return;
+    }
 
     const deviceFirst = punches[0].punchAt;
     const deviceLast = punches[punches.length - 1].punchAt;
@@ -501,7 +576,10 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
 
     let punchIn = deviceFirst;
     let punchOut: Date | null = deviceLast > deviceFirst ? deviceLast : null;
-    if (existing) {
+    // Keep an existing punch only when a person entered it by hand: a device row
+    // is recomputed from the punches on every fold, so an old value from a wrong
+    // window must not survive (that stale merge put morning punch-outs on day rows).
+    if (existing && (existing.source === "manual" || existing.source === "mixed")) {
         if (existing.punchIn && existing.punchIn < punchIn) punchIn = existing.punchIn;
         if (existing.punchOut && (!punchOut || existing.punchOut > punchOut)) punchOut = existing.punchOut;
     }
@@ -607,8 +685,11 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
         days.set(`${r.employeeId}|${calendarDateKey(today)}`, { employeeId: r.employeeId, date: today });
         days.set(`${r.employeeId}|${calendarDateKey(yesterday)}`, { employeeId: r.employeeId, date: yesterday });
     }
+    // Oldest day first: each red day's penalty depends on the red days before it
+    // in the same month, so folding out of date order gives the wrong ladder.
+    const ordered = [...days.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
     let foldedDays = 0;
-    for (const { employeeId, date } of days.values()) {
+    for (const { employeeId, date } of ordered) {
         try {
             await foldEmployeeDay(employeeId, date);
             foldedDays++;
@@ -616,6 +697,47 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
             console.error(`[biometric] reconcile fold failed for ${employeeId} ${calendarDateKey(date)}:`, err);
         }
     }
+    await recomputePenalties([...new Set(ordered.map((d) => d.employeeId))]);
 
     return { reResolved, foldedDays };
+}
+
+/**
+ * Re-derive every red day's penalty in date order, per employee per month:
+ * the first free red days are NONE, then day4/day5 penalties, then day6+.
+ * Same ladder as computePenaltyForRedDay, applied to the full history so the
+ * result no longer depends on the order days were folded in.
+ */
+export async function recomputePenalties(employeeIds: string[]): Promise<{ changed: number }> {
+    const freeDays = await PolicyConfigService.get<number>("attendance.late_escalation.free_days_per_month");
+    const day4 = await PolicyConfigService.get<string>("attendance.late_escalation.day4_penalty");
+    const day5 = await PolicyConfigService.get<string>("attendance.late_escalation.day5_penalty");
+    const day6 = await PolicyConfigService.get<string>("attendance.late_escalation.day6_plus_penalty");
+    let changed = 0;
+    for (const employeeId of employeeIds) {
+        const recs = await prisma.attendanceRecord.findMany({
+            where: { employeeId },
+            orderBy: { date: "asc" },
+            select: { id: true, date: true, isRedDay: true, penalty: true },
+        });
+        let ordinal = 0;
+        let month = -1;
+        for (const r of recs) {
+            const m = r.date.getFullYear() * 12 + r.date.getMonth();
+            if (m !== month) { month = m; ordinal = 0; }
+            let want: string = "NONE";
+            if (r.isRedDay) {
+                ordinal++;
+                if (ordinal <= freeDays) want = "NONE";
+                else if (ordinal === freeDays + 1) want = day4;
+                else if (ordinal === freeDays + 2) want = day5;
+                else want = day6;
+            }
+            if (r.penalty !== want) {
+                await prisma.attendanceRecord.update({ where: { id: r.id }, data: { penalty: want as never } });
+                changed++;
+            }
+        }
+    }
+    return { changed };
 }
