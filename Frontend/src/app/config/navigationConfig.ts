@@ -157,6 +157,15 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     ]
   },
   {
+    id: "hr-attendance-group",
+    label: "Attendance",
+    icon: RiCalendarCheckFill,
+    items: [
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: isHr },
+      { id: "hr-biometric", label: "Biometric Devices", path: "/hrms/attendance/biometric", icon: RiFingerprintFill, visible: isHr },
+    ]
+  },
+  {
     id: "hr-employment-group",
     label: "Employment",
     icon: RiBriefcase4Fill,
@@ -164,8 +173,6 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: isHr },
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: isHr },
       { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: isHr },
-      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: isHr },
-      { id: "hr-biometric", label: "Biometric Devices", path: "/hrms/attendance/biometric", icon: RiFingerprintFill, visible: isHr },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: RiFileList3Fill, visible: isHr },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: RiErrorWarningFill, visible: isHr },
       { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: RiBookletFill, visible: isHr },

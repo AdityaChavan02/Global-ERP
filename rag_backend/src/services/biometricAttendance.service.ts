@@ -240,6 +240,56 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
             minDailyHours: p.minDailyHours,
         };
     }
+
+    // Auto-detect night shift if employee punched in evening without morning punch
+    if (await isNightRosterDay(employeeId, date)) {
+        const nightProfile = await prisma.shiftProfile.findFirst({
+            where: { crossesMidnight: true, isActive: true },
+        });
+        if (nightProfile) {
+            return {
+                shiftProfileId: nightProfile.id,
+                startTime: nightProfile.startTime,
+                endTime: nightProfile.endTime,
+                crossesMidnight: nightProfile.crossesMidnight,
+                graceMinutes: nightProfile.graceMinutes,
+                minDailyHours: nightProfile.minDailyHours,
+            };
+        }
+        return {
+            shiftProfileId: null,
+            startTime: "20:00",
+            endTime: "08:00",
+            crossesMidnight: true,
+            graceMinutes: 15,
+            minDailyHours: 11.75,
+        };
+    }
+
+    // Check if contractor or plant operator on 12h day shift (08:00 - 20:00)
+    const emp = await prisma.employee.findUnique({
+        where: { EMPNO: employeeId },
+        select: { employmentType: true, contractorId: true, department: true },
+    });
+    const isOperator = emp?.employmentType === "CONTRACTOR_LABOR" || !!emp?.contractorId ||
+        ["Laser", "Machine Shop", "Laser Shop", "Lab"].includes(emp?.department ?? "");
+
+    if (isOperator) {
+        const dayProfile = await prisma.shiftProfile.findFirst({
+            where: { crossesMidnight: false, isActive: true, startTime: "08:00" },
+        });
+        if (dayProfile) {
+            return {
+                shiftProfileId: dayProfile.id,
+                startTime: dayProfile.startTime,
+                endTime: dayProfile.endTime,
+                crossesMidnight: dayProfile.crossesMidnight,
+                graceMinutes: dayProfile.graceMinutes,
+                minDailyHours: dayProfile.minDailyHours,
+            };
+        }
+    }
+
     const org = await prisma.organization.findUnique({
         where: { id: organizationId },
         select: {
@@ -252,10 +302,10 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
     return {
         shiftProfileId: null,
         startTime: org?.defaultShiftStartTime ?? "09:30",
-        endTime: org?.defaultShiftEndTime ?? "18:00",
+        endTime: org?.defaultShiftEndTime ?? "18:30",
         crossesMidnight: false,
         graceMinutes: org?.defaultGraceMinutes ?? 15,
-        minDailyHours: org?.defaultMinDailyHours ?? 9,
+        minDailyHours: org?.defaultMinDailyHours ?? 8.75,
     };
 }
 
@@ -303,14 +353,36 @@ async function clearDeviceOnlyRecord(employeeId: string, dayStart: Date): Promis
     }
 }
 
-/** True when the employee has an explicit roster row for this calendar day on a night shift. */
+/** True when the employee has an explicit roster row for this calendar day on a night shift,
+ *  OR (if no roster row exists) their punches on this day start in the evening (night shift). */
 async function isNightRosterDay(employeeId: string, day: Date): Promise<boolean> {
     const rosterDate = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()));
     const row = await prisma.shiftAssignment.findUnique({
         where: { employeeId_date: { employeeId, date: rosterDate } },
         include: { shiftProfile: true },
     });
-    return !!row && row.shiftProfile.crossesMidnight;
+    if (row) return row.shiftProfile.crossesMidnight;
+
+    // Fallback: auto-detect from punches for this employee on this calendar day in IST (UTC+5:30).
+    // An employee starting a night shift arrives in the evening (~17:00-23:59 IST = 11:30-18:29 UTC)
+    // and has NO morning shift punch (05:00-14:00 IST = 23:30 D-1 to 08:30 D UTC).
+    const calYear = day.getFullYear();
+    const calMonth = day.getMonth();
+    const calDate = day.getDate();
+    const morningStart = new Date(Date.UTC(calYear, calMonth, calDate - 1, 23, 30, 0));
+    const morningEnd   = new Date(Date.UTC(calYear, calMonth, calDate, 8, 30, 0));
+    const eveningStart = new Date(Date.UTC(calYear, calMonth, calDate, 11, 30, 0));
+    const eveningEnd   = new Date(Date.UTC(calYear, calMonth, calDate, 18, 30, 0));
+
+    const eveningPunch = await prisma.biometricPunch.findFirst({
+        where: { employeeId, punchAt: { gte: eveningStart, lt: eveningEnd } },
+    });
+    if (!eveningPunch) return false;
+
+    const morningPunch = await prisma.biometricPunch.findFirst({
+        where: { employeeId, punchAt: { gte: morningStart, lt: morningEnd } },
+    });
+    return !morningPunch;
 }
 
 /** Where an attendance day starts for this employee:

@@ -9,6 +9,7 @@ import {
     getOrgAttendanceOverviewController,
     getOrgDashboardStatsController,
     getComplianceDetailController,
+    exportAttendanceRecordsController,
     createRegularisationController,
     listMyRegularisationsController,
     listManagerRegularisationsController,
@@ -66,6 +67,7 @@ router.post("/attendance/device-events", ...globalMiddlewares, requireHrDepartme
 // HR only: org-wide today's-status report.
 router.get("/attendance/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgAttendanceOverviewController);
 router.get("/attendance/org-dashboard", ...globalMiddlewares, requireHrDepartment, getOrgDashboardStatsController);
+router.get("/attendance/export", ...globalMiddlewares, requireHrDepartment, exportAttendanceRecordsController);
 // HR only: F5 compliance drawer detail for one employee.
 router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, requireHrDepartment, getComplianceDetailController);
 // HR only: directly correct an employee's attendance for a specific day.

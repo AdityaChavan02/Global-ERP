@@ -1,6 +1,6 @@
 import { Response } from "express";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
-import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, getComplianceDetail, AttendanceValidationError } from "../services/attendance.service";
+import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, getComplianceDetail, exportAttendanceRecords, AttendanceValidationError } from "../services/attendance.service";
 import {
     createRegularisation,
     createHrRegularisation,
@@ -91,11 +91,11 @@ export const getAttendanceSummaryForEmployee = async (req: HrmsRequest, res: Res
     }
 };
 
-// HR/Admin-only org-wide report: today's status for every active employee
-// plus this month's red-day count. No punch in/out here, that's an
-// individual employee action on their own page.
-export const getOrgAttendanceOverviewController = async (_req: HrmsRequest, res: Response) => {
-    const overview = await getOrgAttendanceOverview();
+// HR/Admin-only org-wide report: today's (or target date's) status for every active employee
+// plus this month's red-day count.
+export const getOrgAttendanceOverviewController = async (req: HrmsRequest, res: Response) => {
+    const dateParam = typeof req.query.date === "string" ? req.query.date : undefined;
+    const overview = await getOrgAttendanceOverview(dateParam);
     return res.status(200).json({ success: true, data: overview });
 };
 
@@ -107,13 +107,38 @@ export const getOrgDashboardStatsController = async (_req: HrmsRequest, res: Res
 };
 
 // F5: HR/Admin-only compliance drawer detail for one employee - summary
-// counts, calendar heat strip, present/late/absent bar data, and a
-// 6-month score trend.
+// counts, calendar heat strip, present/late/absent bar data, and timeframe compliance trend.
 export const getComplianceDetailController = async (req: HrmsRequest, res: Response) => {
     const { empNo } = req.params;
-    const { month } = req.query as { month?: string };
-    const detail = await getComplianceDetail(empNo as string, month);
+    const { month, timeframe } = req.query as { month?: string; timeframe?: string };
+    const detail = await getComplianceDetail(empNo as string, month, timeframe);
     return res.status(200).json({ success: true, data: detail });
+};
+
+// Export attendance records based on timeframe, company multiselect, and employee
+export const exportAttendanceRecordsController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const { from, to, companies, employeeId } = req.query as {
+            from?: string;
+            to?: string;
+            companies?: string;
+            employeeId?: string;
+        };
+        if (!from || !to) {
+            return res.status(400).json({ success: false, message: "from and to dates are required." });
+        }
+        const compList = companies ? companies.split(",").map((s) => s.trim().toLowerCase()) : undefined;
+        const records = await exportAttendanceRecords({
+            from,
+            to,
+            companies: compList,
+            employeeId: employeeId || undefined,
+        });
+        return res.status(200).json({ success: true, data: records });
+    } catch (err: any) {
+        console.error("Attendance export error:", err);
+        return res.status(500).json({ success: false, message: "Could not export attendance records." });
+    }
 };
 
 // ── #7b: attendance regularisation ──────────────────────────────────────

@@ -296,9 +296,15 @@ export interface OrgAttendanceOverviewRow {
   department: string | null;
   designation: string | null;
   workMode: WorkMode;
+  employmentType?: string;
+  contractorId?: string | null;
+  contractorName?: string | null;
+  isContractor?: boolean;
+  companyGroup?: string;
   role: SystemRole | null;
   punchInToday: string | null;
   punchOutToday: string | null;
+  hoursWorkedToday?: number | null;
   /** "manual" | "device" | "mixed" | null - how today's punch was recorded. */
   attendanceSourceToday: AttendanceSource | null;
   isRedDayToday: boolean;
@@ -313,6 +319,7 @@ export interface OrgAttendanceOverviewRow {
   lateDaysThisMonth: number;
   absentDaysThisMonth: number;
   complianceScore: number;
+  targetDate?: string;
 }
 
 export type ReimbursementBillTo = "PROJECT" | "OFFICE" | "MISC";
@@ -362,16 +369,49 @@ export interface SeniorManagementApprover {
 
 export interface ComplianceDetail {
   month: string;
+  timeframe?: string;
   complianceScore: number;
+  timeframeComplianceScore?: number;
   presentDays: number;
   lateDays: number;
   absentDays: number;
   redDays: number;
   halfDayPenalties: number;
   fullDayPenalties: number;
-  heatStrip: { date: string; status: "FUTURE" | "WEEKEND" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT"; punchIn?: string | null; punchOut?: string | null }[];
+  todayPunchIn?: string | null;
+  todayPunchOut?: string | null;
+  todayHoursWorked?: number | null;
+  heatStrip: {
+    date: string;
+    status: "FUTURE" | "WEEKEND" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT";
+    punchIn?: string | null;
+    punchOut?: string | null;
+    hoursWorked?: number | null;
+    isLate?: boolean;
+  }[];
   barCounts: { present: number; late: number; absent: number };
   trend: { month: string; score: number }[];
+}
+
+export interface ExportAttendanceRecord {
+  employeeId: string;
+  employeeName: string;
+  department: string;
+  company: string;
+  employmentType: string;
+  date: string;
+  rawDate: string;
+  dayOfWeek: string;
+  punchIn: string | null;
+  punchOut: string | null;
+  hoursWorked: number | null;
+  overtimeHours: number;
+  isLate: boolean;
+  isShortHours: boolean;
+  isRedDay: boolean;
+  penalty: string;
+  status: string;
+  shiftName: string;
 }
 
 export interface OrgDashboardStats {
@@ -566,8 +606,18 @@ export const hrmsApi = {
   getAttendanceSummaryForEmployee: (empNo: string, month: string) =>
     request<ApiResponse<AttendanceSummary>>(`/employee/${encodeURIComponent(empNo)}/attendance-summary?month=${encodeURIComponent(month)}`),
 
-  getOrgAttendanceOverview: () => request<ApiResponse<OrgAttendanceOverviewRow[]>>(`/attendance/org-overview`),
+  getOrgAttendanceOverview: (date?: string) =>
+    request<ApiResponse<OrgAttendanceOverviewRow[]>>(`/attendance/org-overview${date ? `?date=${encodeURIComponent(date)}` : ""}`),
   getOrgDashboardStats: () => request<ApiResponse<OrgDashboardStats>>(`/attendance/org-dashboard`),
+
+  exportAttendanceRecords: (params: { from: string; to: string; companies?: string[]; employeeId?: string }) => {
+    const q = new URLSearchParams();
+    q.append("from", params.from);
+    q.append("to", params.to);
+    if (params.companies && params.companies.length > 0) q.append("companies", params.companies.join(","));
+    if (params.employeeId) q.append("employeeId", params.employeeId);
+    return request<ApiResponse<ExportAttendanceRecord[]>>(`/attendance/export?${q.toString()}`);
+  },
 
   // #7b: attendance regularisation - correct a working day's punch in/out.
   createRegularisation: (input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
@@ -584,8 +634,13 @@ export const hrmsApi = {
   createHrRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/employee/${encodeURIComponent(empNo)}/attendance/regularise`, { method: "POST", body: JSON.stringify(input) }),
 
-  getEmployeeComplianceDetail: (empNo: string, month?: string) =>
-    request<ApiResponse<ComplianceDetail>>(`/employee/${encodeURIComponent(empNo)}/attendance-compliance${month ? `?month=${encodeURIComponent(month)}` : ""}`),
+  getEmployeeComplianceDetail: (empNo: string, month?: string, timeframe?: string) => {
+    const params = new URLSearchParams();
+    if (month) params.append("month", month);
+    if (timeframe) params.append("timeframe", timeframe);
+    const qs = params.toString();
+    return request<ApiResponse<ComplianceDetail>>(`/employee/${encodeURIComponent(empNo)}/attendance-compliance${qs ? `?${qs}` : ""}`);
+  },
 
   // ── Company Policies (tamper-evident acknowledgment) ─────────────
   listPolicyDocuments: () => request<ApiResponse<PolicyDocument[]>>(`/policy-documents`),

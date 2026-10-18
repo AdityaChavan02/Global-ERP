@@ -3,6 +3,7 @@ import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 
 export class AttendanceValidationError extends Error {
     constructor(message: string) {
@@ -32,9 +33,23 @@ function eachDateInclusive(start: Date, end: Date): Date[] {
     return dates;
 }
 
-/** Mon-Fri dates in the range, inclusive. */
-function weekdayDatesInRange(start: Date, end: Date): Date[] {
-    return eachDateInclusive(start, end).filter((d) => d.getDay() !== 0 && d.getDay() !== 6);
+export async function getOrgWeekOffDays(organizationId: string = DEFAULT_ORG_ID): Promise<number[]> {
+    const org = await prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: { weekOffDays: true },
+    });
+    return org?.weekOffDays?.length ? org.weekOffDays : [4]; // Default to Thursday (ISO 4)
+}
+
+export function isDateWeekOff(d: Date, weekOffDays: number[]): boolean {
+    const dow = d.getDay();
+    const isoDow = dow === 0 ? 7 : dow; // 1=Mon .. 7=Sun
+    return weekOffDays.includes(isoDow);
+}
+
+/** Working dates in the range (excluding weekly-off days, e.g. Thursday), inclusive. */
+function workingDatesInRange(start: Date, end: Date, weekOffDays: number[] = [4]): Date[] {
+    return eachDateInclusive(start, end).filter((d) => !isDateWeekOff(d, weekOffDays));
 }
 
 function parseShiftTimeOn(baseDate: Date, hhmm: string): Date {
@@ -63,13 +78,12 @@ export async function isShortDay(hoursWorked: number): Promise<boolean> {
     return hoursWorked < minDailyHours;
 }
 
-/** Mon-Fri count from monthStart through today, inclusive. */
-function workingDaysSoFar(today: Date): number {
+/** Scheduled working days count from monthStart through today, inclusive. */
+function workingDaysSoFar(today: Date, weekOffDays: number[] = [4]): number {
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
     let count = 0;
     for (let d = new Date(monthStart); d <= today; d.setDate(d.getDate() + 1)) {
-        const day = d.getDay();
-        if (day !== 0 && day !== 6) count++;
+        if (!isDateWeekOff(d, weekOffDays)) count++;
     }
     return count;
 }
@@ -248,16 +262,27 @@ export async function getAttendanceSummary(employeeId: string, month: string) {
  * computeEmployeeComplianceForMonth below for the single-employee version
  * used by the drawer detail/trend, where the query count doesn't matter).
  */
-export async function getOrgAttendanceOverview() {
+export async function getOrgAttendanceOverview(dateParam?: string) {
     const today = startOfDay(new Date());
-    const monthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+    const targetDate = dateParam ? startOfDay(new Date(dateParam)) : today;
+    const monthStr = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}`;
     const monthDateRange = monthRange(monthStr)!;
     const effectiveEnd = monthDateRange.lte < today ? monthDateRange.lte : today;
+    const weekOffDays = await getOrgWeekOffDays();
 
     const employees = await prisma.employee.findMany({
         where: { status: "ACTIVE" },
-        select: { EMPNO: true, name: true, department: true, designation: true, workMode: true },
-        orderBy: { name: "asc" },
+        select: {
+            EMPNO: true,
+            name: true,
+            department: true,
+            designation: true,
+            workMode: true,
+            employmentType: true,
+            contractorId: true,
+            contractor: { select: { id: true, name: true } },
+        },
+        orderBy: [{ contractorId: "asc" }, { name: "asc" }],
     });
     if (employees.length === 0) return [];
 
@@ -269,8 +294,8 @@ export async function getOrgAttendanceOverview() {
     });
     const roleByEmpno = new Map(users.map((u) => [u.employee_id, u.role]));
 
-    const [todayRecords, monthRecords, approvedLeaves, latePenaltyPoints, absentPenaltyPoints, shiftStart] = await Promise.all([
-        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: today } }),
+    const [targetRecords, monthRecords, approvedLeaves, latePenaltyPoints, absentPenaltyPoints, shiftStart] = await Promise.all([
+        prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: targetDate } }),
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: monthDateRange } }),
         prisma.leaveApplication.findMany({
             where: { employeeId: { in: empnos }, status: "APPROVED", startDate: { lte: effectiveEnd }, endDate: { gte: monthDateRange.gte } },
@@ -281,7 +306,7 @@ export async function getOrgAttendanceOverview() {
         PolicyConfigService.get<string>("attendance.shift.start_time"),
     ]);
 
-    const todayByEmployee = new Map(todayRecords.map((r) => [r.employeeId, r]));
+    const targetByEmployee = new Map(targetRecords.map((r) => [r.employeeId, r]));
     const monthByEmployee = new Map<string, typeof monthRecords>();
     for (const r of monthRecords) {
         if (!monthByEmployee.has(r.employeeId)) monthByEmployee.set(r.employeeId, []);
@@ -295,10 +320,10 @@ export async function getOrgAttendanceOverview() {
         leaveDatesByEmployee.set(l.employeeId, set);
     }
 
-    const workingDates = weekdayDatesInRange(monthDateRange.gte, effectiveEnd);
+    const workingDates = workingDatesInRange(monthDateRange.gte, effectiveEnd, weekOffDays);
 
     return employees.map((emp) => {
-        const todayRecord = todayByEmployee.get(emp.EMPNO);
+        const targetRecord = targetByEmployee.get(emp.EMPNO);
         const monthForEmp = monthByEmployee.get(emp.EMPNO) ?? [];
         const presentDatesThisMonth = new Set(monthForEmp.map((r) => toISODateKey(r.date)));
         const leaveDatesThisMonth = leaveDatesByEmployee.get(emp.EMPNO) ?? new Set<string>();
@@ -313,18 +338,17 @@ export async function getOrgAttendanceOverview() {
         const rawScore = 100 - lateDaysThisMonth * latePenaltyPoints - absentDaysThisMonth * absentPenaltyPoints;
         const complianceScore = Math.max(0, Math.min(100, rawScore));
 
-        // Minutes past the shift start time (not the grace deadline) - the
-        // figure HR actually wants when they ask "how late were they".
-        const isLateToday = todayRecord?.isLate ?? false;
-        const lateMinutesToday = isLateToday && todayRecord?.punchIn
-            ? Math.max(0, Math.round((todayRecord.punchIn.getTime() - parseShiftTimeOn(todayRecord.punchIn, shiftStart).getTime()) / 60_000))
+        const isLateToday = targetRecord?.isLate ?? false;
+        const lateMinutesToday = isLateToday && targetRecord?.punchIn
+            ? Math.max(0, Math.round((targetRecord.punchIn.getTime() - parseShiftTimeOn(targetRecord.punchIn, shiftStart).getTime()) / 60_000))
             : null;
-        // Signed minutes vs. shift start (negative = early, 0 = exact, positive
-        // = late) - the "Status" column bands on this directly rather than the
-        // grace-window isLate flag, so an early arrival reads as green too.
-        const minutesFromShiftStart = todayRecord?.punchIn
-            ? Math.round((todayRecord.punchIn.getTime() - parseShiftTimeOn(todayRecord.punchIn, shiftStart).getTime()) / 60_000)
+        const minutesFromShiftStart = targetRecord?.punchIn
+            ? Math.round((targetRecord.punchIn.getTime() - parseShiftTimeOn(targetRecord.punchIn, shiftStart).getTime()) / 60_000)
             : null;
+
+        const contractorName = emp.contractor?.name ?? (emp.contractorId ? "Contractor" : null);
+        const isContractor = Boolean(emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR");
+        const companyGroup = isContractor ? (contractorName ?? "Contractors") : "Sukhakarta Engineering";
 
         return {
             empNo: emp.EMPNO,
@@ -332,11 +356,17 @@ export async function getOrgAttendanceOverview() {
             department: emp.department,
             designation: emp.designation,
             workMode: emp.workMode,
+            employmentType: emp.employmentType,
+            contractorId: emp.contractorId,
+            contractorName,
+            isContractor,
+            companyGroup,
             role: roleByEmpno.get(emp.EMPNO) ?? null,
-            punchInToday: todayRecord?.punchIn ?? null,
-            punchOutToday: todayRecord?.punchOut ?? null,
-            attendanceSourceToday: todayRecord?.source ?? null,
-            isRedDayToday: todayRecord?.isRedDay ?? false,
+            punchInToday: targetRecord?.punchIn ?? null,
+            punchOutToday: targetRecord?.punchOut ?? null,
+            hoursWorkedToday: targetRecord?.hoursWorked ?? null,
+            attendanceSourceToday: targetRecord?.source ?? null,
+            isRedDayToday: targetRecord?.isRedDay ?? false,
             isLateToday,
             lateMinutesToday,
             minutesFromShiftStart,
@@ -345,22 +375,20 @@ export async function getOrgAttendanceOverview() {
             lateDaysThisMonth,
             absentDaysThisMonth,
             complianceScore,
+            targetDate: toISODateKey(targetDate),
         };
     });
 }
 
 /**
  * Single-employee compliance computation for one month, used by the F5
- * drawer's detail view and its 6-month trend (looping this per month is
- * fine here - it's bounded to one employee at a time on click, unlike the
- * batched org table above which must avoid an N+1 query per employee).
- * Returns the raw records/leave-date set too so getComplianceDetail can
- * build the calendar heat strip without a second query round-trip.
+ * drawer's detail view and its 6-month trend.
  */
 async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: string) {
     const today = startOfDay(new Date());
     const range = monthRange(monthISO)!;
     const effectiveEnd = range.lte < today ? range.lte : today;
+    const weekOffDays = await getOrgWeekOffDays();
 
     const [records, approvedLeaves, latePenaltyPoints, absentPenaltyPoints] = await Promise.all([
         prisma.attendanceRecord.findMany({ where: { employeeId, date: { gte: range.gte, lte: effectiveEnd } } }),
@@ -377,18 +405,21 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
         for (const d of eachDateInclusive(l.startDate, l.endDate)) leaveDates.add(toISODateKey(d));
     }
     const recordsByDate = new Map(records.map((r) => [toISODateKey(r.date), r]));
-    const workingDates = effectiveEnd < range.gte ? [] : weekdayDatesInRange(range.gte, effectiveEnd);
+    const workingDates = effectiveEnd < range.gte ? [] : workingDatesInRange(range.gte, effectiveEnd, weekOffDays);
 
     let presentDays = 0;
     let lateDays = 0;
     let absentDays = 0;
+    for (const rec of records) {
+        if (rec.punchIn) {
+            presentDays++;
+            if (rec.isLate) lateDays++;
+        }
+    }
     for (const d of workingDates) {
         const iso = toISODateKey(d);
         const rec = recordsByDate.get(iso);
-        if (rec) {
-            presentDays++;
-            if (rec.isLate) lateDays++;
-        } else if (!leaveDates.has(iso)) {
+        if (!rec && !leaveDates.has(iso)) {
             absentDays++;
         }
     }
@@ -416,51 +447,90 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
 
 /**
  * F5 drawer detail: one employee's full compliance picture for a given
- * month (defaults to the current month) - summary counts, a day-by-day
- * calendar heat strip (every calendar day, not just working days, so the
- * chart reads as a real month grid), a present/late/absent bar-chart
- * dataset, and a 6-month score trend.
+ * month and timeframe (defaults to 6 months).
  */
-export async function getComplianceDetail(employeeId: string, monthISO?: string) {
+export async function getComplianceDetail(employeeId: string, monthISO?: string, timeframe: string = "6month") {
     const today = startOfDay(new Date());
     const month = monthISO ?? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
     const current = await computeEmployeeComplianceForMonth(employeeId, month);
+    const weekOffDays = await getOrgWeekOffDays();
+
+    const todayRecord = await prisma.attendanceRecord.findUnique({
+        where: { employeeId_date: { employeeId, date: today } },
+    });
 
     const [y, m] = month.split("-").map(Number);
     const daysInMonth = new Date(y, m, 0).getDate();
-    const heatStrip: { date: string; status: string }[] = [];
+    const heatStrip: { date: string; status: string; punchIn?: string | null; punchOut?: string | null; hoursWorked?: number | null; isLate?: boolean }[] = [];
     for (let day = 1; day <= daysInMonth; day++) {
         const d = new Date(y, m - 1, day);
         const iso = toISODateKey(d);
         const dow = d.getDay();
+        const isoDow = dow === 0 ? 7 : dow;
+        const isWeekOff = weekOffDays.includes(isoDow);
+        const rec = current.recordsByDate.get(iso);
+
         let status: string;
-        if (d > today) status = "FUTURE";
-        else if (dow === 0 || dow === 6) status = "WEEKEND";
-        else if (current.leaveDates.has(iso)) status = "ON_LEAVE";
-        else {
-            const rec = current.recordsByDate.get(iso);
-            status = !rec ? "ABSENT" : rec.isLate ? "LATE" : "PRESENT";
+        if (d > today) {
+            status = "FUTURE";
+        } else if (rec && rec.punchIn) {
+            status = rec.isLate ? "LATE" : "PRESENT";
+        } else if (current.leaveDates.has(iso)) {
+            status = "ON_LEAVE";
+        } else if (isWeekOff) {
+            status = "WEEKEND";
+        } else {
+            status = "ABSENT";
         }
-        heatStrip.push({ date: iso, status });
+
+        heatStrip.push({
+            date: iso,
+            status,
+            punchIn: rec?.punchIn?.toISOString() ?? null,
+            punchOut: rec?.punchOut?.toISOString() ?? null,
+            hoursWorked: rec?.hoursWorked ?? null,
+            isLate: rec?.isLate ?? false,
+        });
     }
 
+    // Determine number of trend intervals from timeframe
+    let trendMonths = 6;
+    if (timeframe === "week" || timeframe === "month") trendMonths = 1;
+    else if (timeframe === "quarter") trendMonths = 3;
+    else if (timeframe === "6month") trendMonths = 6;
+    else if (timeframe === "year") trendMonths = 12;
+    else if (timeframe === "3year") trendMonths = 36;
+    else if (timeframe === "5year") trendMonths = 60;
+    else if (timeframe === "7year") trendMonths = 84;
+    else if (timeframe === "10year") trendMonths = 120;
+    else if (timeframe === "max") trendMonths = 120;
+
     const trend: { month: string; score: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
+    const step = trendMonths > 12 ? Math.ceil(trendMonths / 12) : 1;
+    for (let i = trendMonths - 1; i >= 0; i -= step) {
         const d = new Date(y, m - 1 - i, 1);
         const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         const c = mStr === month ? current : await computeEmployeeComplianceForMonth(employeeId, mStr);
         trend.push({ month: mStr, score: c.complianceScore });
     }
 
+    // Timeframe overall compliance score
+    const avgScore = trend.length > 0 ? Math.round(trend.reduce((acc, t) => acc + t.score, 0) / trend.length) : current.complianceScore;
+
     return {
         month,
+        timeframe,
         complianceScore: current.complianceScore,
+        timeframeComplianceScore: avgScore,
         presentDays: current.presentDays,
         lateDays: current.lateDays,
         absentDays: current.absentDays,
         redDays: current.redDays,
         halfDayPenalties: current.halfDayPenalties,
         fullDayPenalties: current.fullDayPenalties,
+        todayPunchIn: todayRecord?.punchIn?.toISOString() ?? null,
+        todayPunchOut: todayRecord?.punchOut?.toISOString() ?? null,
+        todayHoursWorked: todayRecord?.hoursWorked ?? null,
         heatStrip,
         barCounts: { present: current.presentDays, late: current.lateDays, absent: current.absentDays },
         trend,
@@ -559,4 +629,90 @@ export async function getOrgDashboardStats() {
         headcountByGender,
         absentToday: absentToday.slice(0, 10),
     };
+}
+
+export async function exportAttendanceRecords(params: {
+    from: string;
+    to: string;
+    companies?: string[];
+    employeeId?: string;
+}) {
+    const fromDate = startOfDay(new Date(params.from));
+    const toDate = startOfDay(new Date(params.to));
+    const whereEmp: any = { status: "ACTIVE" };
+    if (params.employeeId) {
+        whereEmp.EMPNO = params.employeeId;
+    }
+    const employees = await prisma.employee.findMany({
+        where: whereEmp,
+        select: {
+            EMPNO: true,
+            name: true,
+            department: true,
+            designation: true,
+            employmentType: true,
+            contractorId: true,
+            contractor: { select: { id: true, name: true } },
+        },
+        orderBy: [{ contractorId: "asc" }, { name: "asc" }],
+    });
+
+    const filteredEmployees = employees.filter((emp) => {
+        if (!params.companies || params.companies.length === 0 || params.companies.includes("all")) return true;
+        const cName = emp.contractor?.name?.toLowerCase() ?? "";
+        const isSukhakarta = !emp.contractorId && emp.employmentType !== "CONTRACTOR_LABOR";
+        if (params.companies.includes("sukhakarta") && isSukhakarta) return true;
+        if (params.companies.includes("swami") && cName.includes("swami")) return true;
+        if (params.companies.includes("shivanya") && cName.includes("shivanya")) return true;
+        if (params.companies.includes("contractors") && (emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR")) return true;
+        return false;
+    });
+
+    const empIds = filteredEmployees.map((e) => e.EMPNO);
+    const empMap = new Map(filteredEmployees.map((e) => [e.EMPNO, e]));
+
+    const records = await prisma.attendanceRecord.findMany({
+        where: {
+            employeeId: { in: empIds },
+            date: { gte: fromDate, lte: toDate },
+        },
+        include: { shiftProfile: true },
+        orderBy: [{ date: "asc" }, { employeeId: "asc" }],
+    });
+
+    const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    return records.map((r) => {
+        const emp = empMap.get(r.employeeId);
+        const d = new Date(r.date);
+        const dayName = DAY_NAMES[d.getDay()];
+        const dateStr = `${toISODateKey(d)} (${dayName})`;
+        const company = emp?.contractor?.name ?? "Sukhakarta Engineering";
+
+        let status = "ABSENT";
+        if (r.punchIn) {
+            status = r.isLate ? "LATE" : "PRESENT";
+        }
+
+        return {
+            employeeId: r.employeeId,
+            employeeName: emp?.name ?? r.employeeId,
+            department: emp?.department ?? "-",
+            company,
+            employmentType: emp?.employmentType ?? "PERMANENT",
+            date: dateStr,
+            rawDate: toISODateKey(d),
+            dayOfWeek: dayName,
+            punchIn: r.punchIn?.toISOString() ?? null,
+            punchOut: r.punchOut?.toISOString() ?? null,
+            hoursWorked: r.hoursWorked,
+            overtimeHours: r.overtimeHours,
+            isLate: r.isLate,
+            isShortHours: r.isShortHours,
+            isRedDay: r.isRedDay,
+            penalty: r.penalty,
+            status,
+            shiftName: r.shiftProfile?.name ?? "Default",
+        };
+    });
 }
