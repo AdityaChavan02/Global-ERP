@@ -66,10 +66,13 @@ function parseShiftTimeOn(baseDate: Date, hhmm: string): Date {
  * and the biometric-device fold (biometricAttendance.service.ts).
  */
 export async function isPunchInLate(punchInAt: Date): Promise<boolean> {
-    const shiftStart = await PolicyConfigService.get<string>("attendance.shift.start_time");
-    const graceMinutes = await PolicyConfigService.get<number>("attendance.shift.grace_minutes");
-    const graceDeadline = new Date(parseShiftTimeOn(punchInAt, shiftStart).getTime() + graceMinutes * 60_000);
-    return punchInAt > graceDeadline;
+    const shiftStart = await PolicyConfigService.get<string>("attendance.shift.start_time") || "09:30";
+    const graceMinutes = await PolicyConfigService.get<number>("attendance.shift.grace_minutes") ?? 15;
+    const istPunch = new Date(punchInAt.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    const punchHour = istPunch.getHours();
+    const punchMinute = istPunch.getMinutes();
+    const [h, m] = shiftStart.split(":").map(Number);
+    return (punchHour * 60 + punchMinute) > (h * 60 + m + graceMinutes);
 }
 
 /** Were the hours worked below the daily minimum (attendance.shift.min_daily_hours)? */
@@ -279,6 +282,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             designation: true,
             workMode: true,
             employmentType: true,
+            employeeClass: true,
             contractorId: true,
             contractor: { select: { id: true, name: true } },
         },
@@ -338,16 +342,56 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
         const rawScore = 100 - lateDaysThisMonth * latePenaltyPoints - absentDaysThisMonth * absentPenaltyPoints;
         const complianceScore = Math.max(0, Math.min(100, rawScore));
 
-        const isLateToday = targetRecord?.isLate ?? false;
-        const lateMinutesToday = isLateToday && targetRecord?.punchIn
-            ? Math.max(0, Math.round((targetRecord.punchIn.getTime() - parseShiftTimeOn(targetRecord.punchIn, shiftStart).getTime()) / 60_000))
-            : null;
-        const minutesFromShiftStart = targetRecord?.punchIn
-            ? Math.round((targetRecord.punchIn.getTime() - parseShiftTimeOn(targetRecord.punchIn, shiftStart).getTime()) / 60_000)
+        const isContractor = Boolean(emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR");
+        const empClass = emp.employeeClass;
+        const designationLower = (emp.designation || "").toLowerCase();
+        const isHeadOrManager = designationLower.includes("head") ||
+                                designationLower.includes("incharge") ||
+                                designationLower.includes("manager") ||
+                                designationLower.includes("director") ||
+                                designationLower.includes("engineer");
+
+        let empShiftStart = "09:30";
+        if (empClass === "OFFICE_STAFF" || (!isContractor && isHeadOrManager && empClass !== "OPERATOR")) {
+            empShiftStart = "09:30";
+        } else if (empClass === "HOUSEKEEPING" || designationLower.includes("housekeeping")) {
+            empShiftStart = "08:00";
+        } else if (empClass === "OPERATOR" || isContractor || ["Laser", "Machine Shop", "Laser Shop", "Lab"].includes(emp.department ?? "")) {
+            if (targetRecord?.punchIn) {
+                const istDate = new Date(targetRecord.punchIn.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+                const h = istDate.getHours();
+                empShiftStart = (h >= 17 || h < 5) ? "20:00" : "08:00";
+            } else {
+                empShiftStart = "08:00";
+            }
+        } else {
+            empShiftStart = shiftStart || "09:30";
+        }
+
+        let minutesFromShiftStart: number | null = null;
+        if (targetRecord?.punchIn) {
+            const istDate = new Date(targetRecord.punchIn.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+            const punchHours = istDate.getHours();
+            const punchMinutes = istDate.getMinutes();
+
+            const [sHours, sMinutes] = empShiftStart.split(":").map(Number);
+            let punchTotalMin = punchHours * 60 + punchMinutes;
+            const shiftTotalMin = sHours * 60 + sMinutes;
+
+            if (empShiftStart === "20:00" && punchHours < 12) {
+                punchTotalMin += 24 * 60;
+            }
+
+            minutesFromShiftStart = punchTotalMin - shiftTotalMin;
+        }
+
+        // 15-minute grace period: arriving on or before shiftStart + 15 min is NEVER late!
+        const isLateToday = minutesFromShiftStart !== null ? minutesFromShiftStart > 15 : false;
+        const lateMinutesToday = isLateToday && minutesFromShiftStart !== null
+            ? minutesFromShiftStart
             : null;
 
         const contractorName = emp.contractor?.name ?? (emp.contractorId ? "Contractor" : null);
-        const isContractor = Boolean(emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR");
         const companyGroup = isContractor ? (contractorName ?? "Contractors") : "Sukhakarta Engineering";
 
         return {

@@ -28,6 +28,11 @@ const EMP_TYPE_OPTS = [
   { value: "INTERN", label: "Intern" },
   { value: "CONTRACT", label: "Contract" },
 ];
+const EMPLOYEE_CLASS_OPTS = [
+  { value: "OFFICE_STAFF", label: "Office Staff (09:30 - 18:30)" },
+  { value: "OPERATOR", label: "Operator (2 Shifts: 08:00-20:00 / 20:00-08:00)" },
+  { value: "HOUSEKEEPING", label: "Housekeeping (08:00 - 16:00)" },
+];
 
 export default function EmployeeMasterList() {
   const navigate = useNavigate();
@@ -120,6 +125,22 @@ export default function EmployeeMasterList() {
       header: "Employment Type",
       cellClassName: "text-muted-foreground",
       editable: { type: "combobox", options: EMP_TYPE_OPTS },
+    },
+    {
+      key: "employeeClass",
+      header: "Shift Category / Class",
+      cellClassName: "text-caption",
+      render: (emp) => {
+        const cls = emp.employeeClass || "OFFICE_STAFF";
+        if (cls === "OPERATOR") {
+          return <Badge variant="outline" className="border-amber-400 text-amber-700 bg-amber-50">Operator (8am-8pm / 8pm-8am)</Badge>;
+        }
+        if (cls === "HOUSEKEEPING") {
+          return <Badge variant="outline" className="border-purple-400 text-purple-700 bg-purple-50">Housekeeping (8am-4pm)</Badge>;
+        }
+        return <Badge variant="outline" className="border-blue-400 text-blue-700 bg-blue-50">Office Staff (9:30-6:30)</Badge>;
+      },
+      editable: { type: "combobox", options: EMPLOYEE_CLASS_OPTS },
     },
     {
       key: "status",

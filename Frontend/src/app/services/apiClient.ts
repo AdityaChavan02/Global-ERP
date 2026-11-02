@@ -16,7 +16,7 @@ export interface ApiResponse<T = any> {
 // the user is logged out mid-session. Coalesce them onto one refresh call.
 let refreshInFlight: Promise<boolean> | null = null;
 
-function refreshOnce(): Promise<boolean> {
+export function refreshOnce(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = fetchResilient(`${API_BASE}/refresh`, { method: 'POST', credentials: 'same-origin' }, true)
       .then((r) => r.ok)

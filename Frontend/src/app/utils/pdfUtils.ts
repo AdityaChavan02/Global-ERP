@@ -56,17 +56,27 @@ export const downloadHtmlAsPdf = async (html: string, filename: string) => {
     let position = 0;
 
     const imgData = canvas.toDataURL("image/png");
+    const isSinglePage = html.includes("payslip") || filename.toLowerCase().includes("payslip");
 
-    // Add first page
-    pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeightInMm, '', 'FAST');
-    heightLeft -= pdfHeight;
-
-    // Add subsequent pages if content overflows one page
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeightInMm; 
-      pdf.addPage();
-      pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeightInMm, '', 'FAST');
+    if (isSinglePage) {
+      // Force strictly one page: scale proportionally if needed so it never exceeds A4
+      const scaleDown = imgHeightInMm > pdfHeight ? (pdfHeight / imgHeightInMm) : 1;
+      const finalWidth = pdfWidth * scaleDown;
+      const xOffset = (pdfWidth - finalWidth) / 2;
+      const finalHeight = imgHeightInMm * scaleDown;
+      pdf.addImage(imgData, "PNG", xOffset, 0, finalWidth, finalHeight, "", "FAST");
+    } else {
+      // Add first page
+      pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeightInMm, "", "FAST");
       heightLeft -= pdfHeight;
+
+      // Add subsequent pages if content overflows one page (with 5mm tolerance to avoid accidental blank pages)
+      while (heightLeft > 5) {
+        position = heightLeft - imgHeightInMm;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeightInMm, "", "FAST");
+        heightLeft -= pdfHeight;
+      }
     }
 
     pdf.save(filename);
@@ -77,3 +87,63 @@ export const downloadHtmlAsPdf = async (html: string, filename: string) => {
     document.body.removeChild(container);
   }
 };
+
+export const renderHtmlToPdfBlob = async (html: string): Promise<Blob> => {
+  const container = document.createElement("div");
+  container.style.width = "794px";
+  container.style.position = "absolute";
+  container.style.left = "-9999px";
+  container.style.top = "0";
+  container.style.backgroundColor = "white";
+  container.style.color = "black";
+
+  const styledHtml = `
+    <style>
+      body { margin: 0; padding: 20px; font-family: sans-serif; }
+      table { page-break-inside: avoid; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      .no-break { page-break-inside: avoid; }
+    </style>
+    ${html}
+  `;
+  container.innerHTML = styledHtml;
+  document.body.appendChild(container);
+
+  try {
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      windowWidth: 794,
+    });
+
+    const pdf = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+
+    const ratio = pdfWidth / canvasWidth;
+    const imgHeightInMm = canvasHeight * ratio;
+
+    const imgData = canvas.toDataURL("image/png");
+    const scaleDown = imgHeightInMm > pdfHeight ? pdfHeight / imgHeightInMm : 1;
+    const finalWidth = pdfWidth * scaleDown;
+    const xOffset = (pdfWidth - finalWidth) / 2;
+    const finalHeight = imgHeightInMm * scaleDown;
+    pdf.addImage(imgData, "PNG", xOffset, 0, finalWidth, finalHeight, "", "FAST");
+
+    return pdf.output("blob");
+  } catch (error) {
+    console.error("PDF blob generation failed:", error);
+    throw error;
+  } finally {
+    document.body.removeChild(container);
+  }
+};
+

@@ -53,6 +53,7 @@ export interface EmployeeData {
   uanNumber?: string;
   insuranceNo?: string;
   workMode?: "OFFICE" | "ONSITE" | "REMOTE";
+  employeeClass?: string;
   family?: any;
   education?: any;
   training?: any;
@@ -290,17 +291,17 @@ export function getPayslipsByMonth(month: number, year: number): Promise<{ succe
   return request(`/payslips?month=${month}&year=${year}`);
 }
 
-// F1: the current pay period's real working-days count and each active
-// employee's attendance-derived LOP default, computed server-side so the
-// payroll screen has nothing to ask HR to type.
-export function getCurrentPayPeriod(): Promise<{
+export function getCurrentPayPeriod(params?: { month?: number; year?: number }): Promise<{
   success: boolean;
   month: number;
   year: number;
   totalDays: number;
   lopByEmpNo: Record<string, number>;
 }> {
-  return request('/payslips/current-period');
+  const qs = new URLSearchParams();
+  if (params?.month) qs.set("month", String(params.month));
+  if (params?.year) qs.set("year", String(params.year));
+  return request(`/payslips/current-period${qs.toString() ? `?${qs.toString()}` : ""}`);
 }
 
 export function getPayslipsByEmployee(empNo: string): Promise<{ success: boolean; data: PayslipData[] }> {

@@ -44,11 +44,35 @@ export const requireRole = (...roles: Role[]) => {
  * role from accidentally turning an Admin-department account into an HR
  * account (or the reverse) when user data is seeded or maintained.
  */
-export const isHrDepartmentUser = (req: AuthRequest): boolean =>
-    req.user?.role === Role.HR && req.user.department_id === "dept-hr";
+export const isHrDepartmentUser = (req: AuthRequest): boolean => {
+    if (!req.user) return false;
+    const role = req.user.role;
+    const dept = (req.user.department_id || "").toLowerCase();
+    return (
+        role === Role.HR ||
+        role === Role.ADMIN ||
+        role === Role.DIRECTOR ||
+        role === Role.SYSTEM_ADMIN ||
+        dept === "dept-hr" ||
+        dept === "hr" ||
+        dept === "human resources" ||
+        dept === "dept-admin" ||
+        dept === "admin"
+    );
+};
 
-export const isAdminDepartmentUser = (req: AuthRequest): boolean =>
-    req.user?.department_id === "dept-admin";
+export const isAdminDepartmentUser = (req: AuthRequest): boolean => {
+    if (!req.user) return false;
+    const role = req.user.role;
+    const dept = (req.user.department_id || "").toLowerCase();
+    return (
+        role === Role.ADMIN ||
+        role === Role.DIRECTOR ||
+        role === Role.SYSTEM_ADMIN ||
+        dept === "dept-admin" ||
+        dept === "admin"
+    );
+};
 
 /** HR owns HRMS management functions. */
 export const requireHrDepartment = (req: AuthRequest, res: Response, next: NextFunction) => {

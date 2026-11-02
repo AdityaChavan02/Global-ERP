@@ -7,6 +7,7 @@ import { DatePicker } from "../ui/date-picker";
 import { Button } from "../ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Badge } from "../ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import PageContainer from "../shell/PageContainer";
 import { hrmsApi } from "../../services/hrmsApi";
 import { getEmployeeByEmpNo, updateEmployee, EmployeeData } from "../../services/adminApi";
@@ -117,6 +118,22 @@ export default function EmployeeEditPage() {
               <div>
                 <Label className="text-label">Status</Label>
                 <Input value={(data as any).status || ""} onChange={(e) => handleChange("status" as any, e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-label">Shift Category / Class</Label>
+                <Select
+                  value={(data as any).employeeClass || "OFFICE_STAFF"}
+                  onValueChange={(val) => handleChange("employeeClass" as any, val)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select shift class" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="OFFICE_STAFF">Office Staff (09:30 - 18:30)</SelectItem>
+                    <SelectItem value="OPERATOR">Operator (Day / Night Shifts)</SelectItem>
+                    <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label className="text-label">Date of Joining</Label>

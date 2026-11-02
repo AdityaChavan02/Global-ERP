@@ -35,6 +35,10 @@ export const generatePayslip = async (req: Request, res: Response) => {
         medicalAllowance: data.medicalAllowance,
         flexiAllowance: data.flexiAllowance,
         grossEarnings: data.grossEarnings,
+        overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+        advance: data.advance !== undefined ? Number(data.advance) : 0,
+        otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
+        hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
         epf: data.epf,
         pt: data.pt,
         esi: data.esi,
@@ -63,6 +67,10 @@ export const generatePayslip = async (req: Request, res: Response) => {
         medicalAllowance: data.medicalAllowance,
         flexiAllowance: data.flexiAllowance,
         grossEarnings: data.grossEarnings,
+        overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+        advance: data.advance !== undefined ? Number(data.advance) : 0,
+        otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
+        hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
         epf: data.epf,
         pt: data.pt,
         esi: data.esi,
@@ -140,6 +148,10 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             medicalAllowance: data.medicalAllowance,
             flexiAllowance: data.flexiAllowance,
             grossEarnings: data.grossEarnings,
+            overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+            advance: data.advance !== undefined ? Number(data.advance) : 0,
+            otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
+            hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
             epf: data.epf,
             pt: data.pt,
             esi: data.esi,
@@ -168,6 +180,10 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             medicalAllowance: data.medicalAllowance,
             flexiAllowance: data.flexiAllowance,
             grossEarnings: data.grossEarnings,
+            overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+            advance: data.advance !== undefined ? Number(data.advance) : 0,
+            otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
+            hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
             epf: data.epf,
             pt: data.pt,
             esi: data.esi,
@@ -282,36 +298,144 @@ export const getPayslip = async (req: Request, res: Response) => {
 export const getCurrentPayPeriod = async (req: Request, res: Response) => {
   try {
     const now = new Date();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
+    const month = req.query.month ? parseInt(String(req.query.month)) : (now.getMonth() + 1);
+    const year = req.query.year ? parseInt(String(req.query.year)) : now.getFullYear();
     const totalDays = new Date(year, month, 0).getDate();
+    const monthStart = new Date(year, month - 1, 1);
+    const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
 
     const activeEmployees = await prisma.employee.findMany({
-      where: { status: "ACTIVE" },
-      select: { EMPNO: true },
+      where: {
+        OR: [
+          { status: "ACTIVE" },
+          { exitDate: { gte: monthStart } },
+          { deletedAt: { gte: monthStart } }
+        ]
+      },
+      select: { EMPNO: true, exitDate: true, dateOfJoining: true, employeeClass: true, contractorId: true },
     });
     const empnos = activeEmployees.map((e) => e.EMPNO);
 
-    const monthStart = new Date(year, month - 1, 1);
-    const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
     const records = await prisma.attendanceRecord.findMany({
       where: { employeeId: { in: empnos }, date: { gte: monthStart, lte: monthEnd } },
-      select: { employeeId: true, penalty: true },
+      select: {
+        employeeId: true,
+        punchIn: true,
+        punchOut: true,
+        hoursWorked: true,
+        overtimeHours: true,
+        penalty: true,
+        isLate: true,
+      },
     });
 
-    // Senior management (and anyone else who never punches in/out) simply
-    // has no rows here, so they are absent from lopByEmpNo entirely - the
-    // screen defaults their LOP to 0 and leaves it manual, per spec,
-    // without needing a role-based special case.
     const lopByEmpNo: Record<string, number> = {};
+    const otHoursByEmpNo: Record<string, number> = {};
+    const advanceByEmpNo: Record<string, number> = {};
+
+    const recordsByEmp: Record<string, typeof records> = {};
     for (const r of records) {
-      const weight = r.penalty === "FULL_DAY" ? 1 : r.penalty === "HALF_DAY" ? 0.5 : 0;
-      if (weight > 0) {
-        lopByEmpNo[r.employeeId] = (lopByEmpNo[r.employeeId] ?? 0) + weight;
+      if (!recordsByEmp[r.employeeId]) recordsByEmp[r.employeeId] = [];
+      recordsByEmp[r.employeeId].push(r);
+    }
+
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+
+    for (const emp of activeEmployees) {
+      const empRecords = recordsByEmp[emp.EMPNO] || [];
+      const isOfficeStaff = emp.employeeClass === "OFFICE_STAFF";
+      const isContractor = !!emp.contractorId;
+
+      let modLateCount = 0;
+      let majorLateCount = 0;
+      let explicitPenaltyLOP = 0;
+      let totalOT = 0;
+
+      for (const r of empRecords) {
+        if (r.penalty === "FULL_DAY") {
+          explicitPenaltyLOP += 1;
+        } else if (r.penalty === "HALF_DAY") {
+          explicitPenaltyLOP += 0.5;
+        }
+
+        if (r.punchIn) {
+          const istPunch = new Date(r.punchIn.getTime() + istOffsetMs);
+          const punchHour = istPunch.getUTCHours();
+          const punchMin = istPunch.getUTCMinutes();
+          const punchMinutes = punchHour * 60 + punchMin;
+
+          let shiftStartMinutes = 9 * 60 + 30; // 09:30 default
+          if (emp.employeeClass === "HOUSEKEEPING") {
+            shiftStartMinutes = 8 * 60; // 08:00
+          } else if (emp.employeeClass === "OPERATOR") {
+            if (punchHour >= 17 || punchHour <= 3) {
+              shiftStartMinutes = 20 * 60; // 20:00 Night
+            } else {
+              shiftStartMinutes = 8 * 60; // 08:00 Day
+            }
+          }
+
+          const lateDiff = punchMinutes - shiftStartMinutes;
+          // Grace: 0 to 15 mins -> no cut. 15-30 mins: genuine late. >30 mins: major late.
+          if (lateDiff > 15 && lateDiff <= 30) {
+            modLateCount++;
+          } else if (lateDiff > 30) {
+            majorLateCount++;
+          }
+        }
+
+        if (!isOfficeStaff) {
+          if (r.overtimeHours && r.overtimeHours > 0) {
+            totalOT += r.overtimeHours;
+          } else if (r.hoursWorked !== null && r.hoursWorked !== undefined) {
+            const threshold = isContractor ? 8.0 : 8.5;
+            if (r.hoursWorked > threshold) {
+              totalOT += (r.hoursWorked - threshold);
+            }
+          }
+        }
+      }
+
+      // Late escalation formula:
+      // 15-30m: every 3 occurrences = 0.5 day cut
+      const modLateLOP = Math.floor(modLateCount / 3) * 0.5;
+      // >30m: 1st is grace, 2nd onwards = 0.5 day cut each
+      const majorLateLOP = Math.max(0, majorLateCount - 1) * 0.5;
+      const totalLateLOP = modLateLOP + majorLateLOP;
+
+      const totalLOP = Math.max(explicitPenaltyLOP, totalLateLOP);
+      if (totalLOP > 0) {
+        lopByEmpNo[emp.EMPNO] = totalLOP;
+      }
+
+      if (!isOfficeStaff && totalOT > 0) {
+        otHoursByEmpNo[emp.EMPNO] = Math.round(totalOT * 10) / 10;
+      }
+
+      // Advance deduction default: ₹2,000 for Tipanna Nikumbhe (EMP015)
+      if (emp.EMPNO === "EMP015") {
+        advanceByEmpNo[emp.EMPNO] = 2000;
       }
     }
 
-    return res.status(200).json({ success: true, month, year, totalDays, lopByEmpNo });
+    // Suggested worked days for mid-month joins or exits
+    const suggestedWorkedDays: Record<string, number> = {};
+    for (const e of activeEmployees) {
+      if (e.exitDate && e.exitDate >= monthStart && e.exitDate <= monthEnd) {
+        suggestedWorkedDays[e.EMPNO] = Math.min(totalDays, e.exitDate.getDate());
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      month,
+      year,
+      totalDays,
+      lopByEmpNo,
+      otHoursByEmpNo,
+      advanceByEmpNo,
+      suggestedWorkedDays,
+    });
   } catch (error: any) {
     console.error("Failed to compute current pay period:", error);
     return res.status(500).json({ success: false, message: error.message || "Failed to compute current pay period" });

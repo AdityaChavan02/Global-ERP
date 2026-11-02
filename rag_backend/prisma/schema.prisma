@@ -662,6 +662,9 @@ model Employee {
   ctcPA               String?
   ctcBreakdown        Json?
 
+  // Employee class / Shift assignment category: OFFICE_STAFF | OPERATOR | HOUSEKEEPING
+  employeeClass       String? @default("OFFICE_STAFF") @map("employee_class")
+
   // Design Department: which Mechanical sub-discipline band this employee owns
   // (General | ELV | FireFighting | Instrumentation | Utility). NULL = the
   // employee is not sub-discipline-scoped (Mechanical HOD, or non-Mechanical).
@@ -3020,9 +3023,9 @@ model Payslip {
   department       String?
   payMonth         Int // 1-12
   payYear          Int // e.g. 2026
-  totalDays        Int // Total working days in the month
-  lopDays          Int      @default(0)
-  paidDays         Int // totalDays - lopDays
+  totalDays        Float // Total working days in the month
+  lopDays          Float    @default(0)
+  paidDays         Float // totalDays - lopDays
   annualCtc        Float
   basicSalary      Float
   hra              Float
@@ -3030,6 +3033,10 @@ model Payslip {
   medicalAllowance Float
   flexiAllowance   Float
   grossEarnings    Float
+  overtime         Float?   @default(0)
+  advance          Float?   @default(0)
+  otHours          Float?   @default(0)
+  hourlyRate       Float?   @default(0)
   epf              Float
   pt               Float
   esi              Float

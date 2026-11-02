@@ -194,6 +194,21 @@ export function EmployeeEditDrawer({
                       </Select>
                       <p className="mt-1 text-caption text-muted-foreground">Onsite/Remote never punch the office device - attendance treats them differently.</p>
                     </div>
+                    <div>
+                      <Label className="text-label">Shift Category / Class</Label>
+                      <Select
+                        value={data.employeeClass ?? "OFFICE_STAFF"}
+                        onValueChange={(v) => setData((p) => ({ ...p, employeeClass: v }))}
+                      >
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="OFFICE_STAFF">Office Staff (09:30 - 18:30)</SelectItem>
+                          <SelectItem value="OPERATOR">Operator (2 Shifts: 08:00-20:00 / 20:00-08:00)</SelectItem>
+                          <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="mt-1 text-caption text-muted-foreground">Governs shift expectations and punch timing compliance.</p>
+                    </div>
                   </div>
                 </section>
 

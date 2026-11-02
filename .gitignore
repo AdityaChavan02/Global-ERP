@@ -30,3 +30,6 @@ rag_backend/node_modules/
 .env
 .env.*
 !.env.example
+
+# Local scratch: ad-hoc scripts and personal attendance files, never committed.
+scratch/

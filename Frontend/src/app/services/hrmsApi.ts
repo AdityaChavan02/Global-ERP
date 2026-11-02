@@ -1,5 +1,5 @@
 /* src/app/services/hrmsApi.ts */
-import { request, ApiResponse, API_BASE } from "./apiClient";
+import { request, ApiResponse, API_BASE, refreshOnce } from "./apiClient";
 
 export interface HrmsEmployee {
   EMPNO: string;
@@ -11,6 +11,7 @@ export interface HrmsEmployee {
   status?: "ACTIVE" | "ON_LEAVE" | "EXITED";
   employmentType?: "PERMANENT" | "PROBATION" | "INTERN" | "CONTRACT";
   workMode?: "OFFICE" | "ONSITE" | "REMOTE";
+  employeeClass?: "OFFICE_STAFF" | "OPERATOR" | "HOUSEKEEPING" | string | null;
   presentEmail?: string | null;
   presentMobile?: string | null;
   reportingManagerId?: string | null;
@@ -494,7 +495,33 @@ async function uploadDocumentRequest(url: string, file: File, documentType: Empl
   formData.append("file", file);
   formData.append("documentType", documentType);
   if (reason) formData.append("reason", reason);
-  const response = await fetch(`${API_BASE}${url}`, { method: "POST", body: formData, credentials: "same-origin" });
+
+  const getHeaders = () => {
+    const headers: Record<string, string> = {};
+    const token = typeof localStorage !== 'undefined' ? (localStorage.getItem("token") || localStorage.getItem("access_token")) : null;
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return headers;
+  };
+
+  let response = await fetch(`${API_BASE}${url}`, {
+    method: "POST",
+    body: formData,
+    credentials: "same-origin",
+    headers: getHeaders(),
+  });
+
+  if (response.status === 401) {
+    const ok = await refreshOnce();
+    if (ok) {
+      response = await fetch(`${API_BASE}${url}`, {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+        headers: getHeaders(),
+      });
+    }
+  }
+
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data?.message ?? `Upload failed (${response.status})`);

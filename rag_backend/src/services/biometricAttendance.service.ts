@@ -266,30 +266,76 @@ async function resolveShiftForDay(employeeId: string, date: Date, organizationId
         };
     }
 
-    // Check if contractor or plant operator on 12h day shift (08:00 - 20:00)
+    // Query employee classification
     const emp = await prisma.employee.findUnique({
         where: { EMPNO: employeeId },
-        select: { employmentType: true, contractorId: true, department: true },
+        select: { employmentType: true, contractorId: true, department: true, designation: true, employeeClass: true },
     });
-    const isOperator = emp?.employmentType === "CONTRACTOR_LABOR" || !!emp?.contractorId ||
+
+    const isCompanyPayroll = !emp?.contractorId && emp?.employmentType !== "CONTRACTOR_LABOR";
+    const employeeClass = emp?.employeeClass;
+    const designationLower = (emp?.designation || "").toLowerCase();
+    const isHeadOrManager = designationLower.includes("head") ||
+                            designationLower.includes("incharge") ||
+                            designationLower.includes("manager") ||
+                            designationLower.includes("director") ||
+                            designationLower.includes("engineer");
+
+    // 1. Explicit Office Staff or Head/Incharge/Manager: 09:30 - 18:30 (minDailyHours = 8.75)
+    if (employeeClass === "OFFICE_STAFF" || (isCompanyPayroll && isHeadOrManager && employeeClass !== "OPERATOR")) {
+        const org = await prisma.organization.findUnique({
+            where: { id: organizationId },
+            select: {
+                defaultShiftStartTime: true,
+                defaultShiftEndTime: true,
+                defaultGraceMinutes: true,
+                defaultMinDailyHours: true,
+            },
+        });
+        return {
+            shiftProfileId: null,
+            startTime: org?.defaultShiftStartTime ?? "09:30",
+            endTime: org?.defaultShiftEndTime ?? "18:30",
+            crossesMidnight: false,
+            graceMinutes: org?.defaultGraceMinutes ?? 15,
+            minDailyHours: org?.defaultMinDailyHours ?? 8.75,
+        };
+    }
+
+    // 2. Housekeeping: 08:00 - 16:00 (minDailyHours = 8.0)
+    if (employeeClass === "HOUSEKEEPING" || designationLower.includes("housekeeping")) {
+        return {
+            shiftProfileId: null,
+            startTime: "08:00",
+            endTime: "16:00",
+            crossesMidnight: false,
+            graceMinutes: 15,
+            minDailyHours: 8.0,
+        };
+    }
+
+    // 3. Operators: 08:00 - 20:00 (company operators minDailyHours = 8.5; contractor operators minDailyHours = 8.0)
+    const isOperator = employeeClass === "OPERATOR" ||
+        emp?.employmentType === "CONTRACTOR_LABOR" ||
+        !!emp?.contractorId ||
         ["Laser", "Machine Shop", "Laser Shop", "Lab"].includes(emp?.department ?? "");
 
     if (isOperator) {
         const dayProfile = await prisma.shiftProfile.findFirst({
             where: { crossesMidnight: false, isActive: true, startTime: "08:00" },
         });
-        if (dayProfile) {
-            return {
-                shiftProfileId: dayProfile.id,
-                startTime: dayProfile.startTime,
-                endTime: dayProfile.endTime,
-                crossesMidnight: dayProfile.crossesMidnight,
-                graceMinutes: dayProfile.graceMinutes,
-                minDailyHours: dayProfile.minDailyHours,
-            };
-        }
+        const minHours = isCompanyPayroll ? 8.5 : 8.0;
+        return {
+            shiftProfileId: dayProfile?.id ?? null,
+            startTime: dayProfile?.startTime ?? "08:00",
+            endTime: dayProfile?.endTime ?? "20:00",
+            crossesMidnight: dayProfile?.crossesMidnight ?? false,
+            graceMinutes: dayProfile?.graceMinutes ?? 15,
+            minDailyHours: minHours,
+        };
     }
 
+    // 4. Default Office Staff: 09:30 - 18:30 (minDailyHours = 8.75)
     const org = await prisma.organization.findUnique({
         where: { id: organizationId },
         select: {
@@ -427,11 +473,19 @@ function calendarDateKey(d: Date): string {
  *  The shift always starts on `dayStart`'s calendar date, whether or not
  *  it crosses midnight (only the END spills into the next day). */
 function isPunchInLateForShift(punchIn: Date, dayStart: Date, shift: EffectiveShift): boolean {
+    const istPunch = new Date(punchIn.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    const punchHour = istPunch.getHours();
+    const punchMinute = istPunch.getMinutes();
     const [h, m] = shift.startTime.split(":").map(Number);
-    const shiftStartMoment = new Date(dayStart);
-    shiftStartMoment.setHours(h, m, 0, 0);
-    const graceDeadline = new Date(shiftStartMoment.getTime() + shift.graceMinutes * 60_000);
-    return punchIn > graceDeadline;
+
+    let punchTotalMin = punchHour * 60 + punchMinute;
+    let shiftTotalMin = h * 60 + m;
+
+    if (shift.crossesMidnight && punchHour < 12) {
+        punchTotalMin += 24 * 60;
+    }
+
+    return punchTotalMin > (shiftTotalMin + shift.graceMinutes);
 }
 
 export type ResolveClass = "matched" | "matched-inactive" | "unmatched";
@@ -645,6 +699,7 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     ]);
 
     const manualHadData = !!existing && existing.source === "manual" && (!!existing.punchIn || !!existing.punchOut);
+    const source = manualHadData ? "mixed" : "device";
 
     let punchIn = deviceFirst;
     let punchOut: Date | null = deviceLast > deviceFirst ? deviceLast : null;
@@ -670,8 +725,8 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const penalty = isRedDay
         ? await safe(() => computePenaltyForRedDay(employeeId, dayStart), "NONE" as const, "computePenaltyForRedDay")
         : "NONE";
-    const source = manualHadData ? "mixed" : "device";
-    const overtimeHours = hoursWorked !== null ? Math.max(0, hoursWorked - shift.minDailyHours) : 0;
+    const isOfficeStaff = shift.startTime === "09:30";
+    const overtimeHours = isOfficeStaff ? 0 : (hoursWorked !== null ? Math.max(0, hoursWorked - shift.minDailyHours) : 0);
 
     // Flag the day for HR when it does not look like a clean in/out.
     const reasons: string[] = [];

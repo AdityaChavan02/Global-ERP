@@ -198,7 +198,7 @@ export const generatePdfFromHtml = async (htmlContent: string, filename: string)
         const styleOverride = iframeDoc.createElement('style');
         styleOverride.innerHTML = `
             /* Remove outer webpage borders and box-shadows for a native PDF feel */
-            .page, .esic-page, .nomination-page {
+            .page, .esic-page, .nomination-page, .payslip-page {
                 border: none !important;
                 box-shadow: none !important;
                 margin: 0 auto !important;
@@ -228,7 +228,7 @@ export const generatePdfFromHtml = async (htmlContent: string, filename: string)
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     // 4. Locate page elements or fall back to body
-    const pageElements = Array.from(iframeDoc.querySelectorAll('.page, .esic-page, .nomination-page'));
+    const pageElements = Array.from(iframeDoc.querySelectorAll('.page, .esic-page, .nomination-page, .payslip-page'));
     
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pdfWidth = 210; // mm
