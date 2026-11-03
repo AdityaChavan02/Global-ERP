@@ -1052,11 +1052,8 @@ export default function OnboardingHrms() {
                 <SelectContent>
                   <SelectItem value="none">No login</SelectItem>
                   <SelectItem value="JUNIOR">Junior</SelectItem>
-                  <SelectItem value="TEAM_LEADER">Team Leader</SelectItem>
-                  <SelectItem value="SENIOR_MANAGER">Senior Manager</SelectItem>
-                  <SelectItem value="MANAGEMENT">Management</SelectItem>
-                  <SelectItem value="HR">HR</SelectItem>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="TEAM_LEADER">Manager</SelectItem>
+                  <SelectItem value="SENIOR_MANAGER">Senior</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1251,7 +1248,7 @@ function RouteToCeoDialog({ row, onClose, onDone }: { row: PipelineRow; onClose:
             <Label className="text-caption">System role</Label>
             <Select value={role} onValueChange={setRole}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{["JUNIOR", "TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "HR", "ADMIN"].map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+              <SelectContent>{[["JUNIOR", "Junior"], ["TEAM_LEADER", "Manager"], ["SENIOR_MANAGER", "Senior"]].map(([r, label]) => <SelectItem key={r} value={r}>{label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
         </div>

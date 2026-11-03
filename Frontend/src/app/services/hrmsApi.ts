@@ -275,12 +275,12 @@ export const WORK_MODE_LABELS: Record<WorkMode, string> = { OFFICE: "Office", ON
 export type SystemRole = "EMPLOYEE" | "HR" | "ADMIN" | "JUNIOR" | "TEAM_LEADER" | "SENIOR_MANAGER" | "MANAGEMENT" | "SYSTEM_ADMIN";
 export const ROLE_LABELS: Record<SystemRole, string> = {
   EMPLOYEE: "Employee",
-  HR: "HR",
+  HR: "Manager (HR)",
   ADMIN: "Admin",
   JUNIOR: "Junior",
-  TEAM_LEADER: "Team Leader",
-  SENIOR_MANAGER: "Senior Manager",
-  MANAGEMENT: "Management",
+  TEAM_LEADER: "Manager",
+  SENIOR_MANAGER: "Senior",
+  MANAGEMENT: "Senior (Management)",
   SYSTEM_ADMIN: "System Admin",
 };
 
@@ -384,7 +384,7 @@ export interface ComplianceDetail {
   todayHoursWorked?: number | null;
   heatStrip: {
     date: string;
-    status: "FUTURE" | "WEEKEND" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT";
+    status: "FUTURE" | "WEEKEND" | "HOLIDAY" | "ON_LEAVE" | "ABSENT" | "LATE" | "PRESENT";
     punchIn?: string | null;
     punchOut?: string | null;
     hoursWorked?: number | null;
@@ -646,6 +646,26 @@ export const hrmsApi = {
     return request<ApiResponse<ExportAttendanceRecord[]>>(`/attendance/export?${q.toString()}`);
   },
 
+  // Monthly register (HR sheet): P / A / HA / WO / PH / LV per day plus totals.
+  getMonthlyRegister: (month: string, opts: { companies?: string[]; department?: string } = {}) => {
+    const q = new URLSearchParams({ month });
+    if (opts.companies?.length) q.append("companies", opts.companies.join(","));
+    if (opts.department) q.append("department", opts.department);
+    return request<ApiResponse<AttendanceRegister>>(`/attendance/register?${q.toString()}`);
+  },
+  getEmployeeRegister: (empNo: string, month: string) =>
+    request<ApiResponse<AttendanceRegister>>(`/employee/${encodeURIComponent(empNo)}/attendance/register?month=${encodeURIComponent(month)}`),
+  /** Master export: the whole month for everyone you may see, as the HR sheet in Excel. */
+  downloadMasterRegister: (month: string, opts: { companies?: string[]; department?: string } = {}) => {
+    const q = new URLSearchParams({ month });
+    if (opts.companies?.length) q.append("companies", opts.companies.join(","));
+    if (opts.department) q.append("department", opts.department);
+    return downloadAuthedFile(`/attendance/register/export?${q.toString()}`, `Attendance_${month}.xlsx`);
+  },
+  /** Individual export: one employee's month in the same layout. */
+  downloadEmployeeRegister: (empNo: string, month: string) =>
+    downloadAuthedFile(`/employee/${encodeURIComponent(empNo)}/attendance/register/export?month=${encodeURIComponent(month)}`, `${empNo}_Attendance_${month}.xlsx`),
+
   // #7b: attendance regularisation - correct a working day's punch in/out.
   createRegularisation: (input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/attendance/regularisations`, { method: "POST", body: JSON.stringify(input) }),
@@ -866,3 +886,59 @@ export const hrmsApi = {
   getReimbursementReceiptUrl: (storagePath: string) =>
     request<{ success: boolean; signedUrl: string }>(`/assets/storage/signed-url?path=${encodeURIComponent(storagePath)}`),
 };
+
+// ── Monthly attendance register (HR sheet layout) ──────────────────────────
+
+export type RegisterDayCode = "P" | "A" | "HA" | "WO" | "PH" | "LV" | "";
+
+export interface RegisterTotals {
+  ha: number; pr: number; ab: number; lv: number; arrears: number; wo: number; ph: number; td: number;
+}
+
+export interface AttendanceRegister {
+  year: number;
+  month: number;
+  daysInMonth: number;
+  label: string;
+  days: { key: string; day: number; dow: number; dowName: string; isWeeklyOff: boolean; holidayName: string | null }[];
+  rows: {
+    empNo: string;
+    empCode: number | string;
+    name: string;
+    company: string;
+    companyKey: string;
+    department: string;
+    designation: string;
+    cells: { code: RegisterDayCode; halfLeave?: boolean }[];
+    totals: RegisterTotals;
+  }[];
+}
+
+/** Download a file from an authenticated endpoint (same auth as every other call) and save it. */
+export async function downloadAuthedFile(url: string, fallbackName: string): Promise<void> {
+  const headers = (): Record<string, string> => {
+    const out: Record<string, string> = {};
+    const token = typeof localStorage !== "undefined" ? (localStorage.getItem("token") || localStorage.getItem("access_token")) : null;
+    if (token) out["Authorization"] = `Bearer ${token}`;
+    return out;
+  };
+  let res = await fetch(`${API_BASE}${url}`, { credentials: "same-origin", headers: headers() });
+  if (res.status === 401 && (await refreshOnce())) {
+    res = await fetch(`${API_BASE}${url}`, { credentials: "same-origin", headers: headers() });
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.message ?? `Download failed (${res.status})`);
+  }
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const named = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = named || fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
+}

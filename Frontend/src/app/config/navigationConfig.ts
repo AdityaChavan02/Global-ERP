@@ -62,7 +62,7 @@ import {
   RiSettings4Fill,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr } from "../utils/auth";
+import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 /** A nav glyph. Solid (filled) icons from Remix Icon - one distinct glyph
@@ -161,7 +161,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Attendance",
     icon: RiCalendarCheckFill,
     items: [
-      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: isHr },
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: isManagerOrAbove },
       { id: "hr-biometric", label: "Biometric Devices", path: "/hrms/attendance/biometric", icon: RiFingerprintFill, visible: isHr },
     ]
   },

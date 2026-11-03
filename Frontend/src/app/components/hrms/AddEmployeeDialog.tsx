@@ -1,0 +1,243 @@
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Checkbox } from "../ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { notify } from "../ui/notify";
+import { createEmployeeManually, getNextEmployeeNumber } from "../../services/adminApi";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  onCreated: () => void;
+  departments: string[];
+  companies: { value: string; label: string }[];
+  /** Pre-fill, e.g. from a device punch with no employee behind it. */
+  initial?: { name?: string; biometricCode?: string };
+}
+
+const EMPTY = {
+  name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", presentEmail: "",
+  department: "", designation: "", dateOfJoining: "", employmentType: "PERMANENT", workMode: "OFFICE",
+  employeeClass: "OFFICE_STAFF", reportingManagerId: "", company: "sukhakarta",
+  panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "",
+  overtimeEligible: false, overtimeThresholdHours: "",
+  createLogin: false, level: "JUNIOR", loginEmail: "",
+};
+
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <div>
+      <Label className="text-caption mb-1 block">{label}</Label>
+      {children}
+      {hint && <div className="text-caption text-muted-foreground mt-0.5">{hint}</div>}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3">
+      <div className="text-label font-semibold text-foreground border-b border-border pb-1">{title}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{children}</div>
+    </div>
+  );
+}
+
+export default function AddEmployeeDialog({ open, onClose, onCreated, departments, companies, initial }: Props) {
+  const [f, setF] = useState(EMPTY);
+  const [nextEmpno, setNextEmpno] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{ message: string; login: { email: string; role: string; tempPassword: string } | null } | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setF({ ...EMPTY, ...(initial ?? {}) });
+    setResult(null);
+    getNextEmployeeNumber().then((r) => setNextEmpno(r.data?.empno ?? "")).catch(() => setNextEmpno(""));
+  }, [open]);
+
+  const set = (k: keyof typeof EMPTY, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
+
+  const submit = async () => {
+    if (!f.name.trim()) return notify.error("Enter the employee's name.");
+    if (!f.department.trim()) return notify.error("Choose or type a department.");
+    if (!f.dateOfJoining) return notify.error("Enter the date of joining.");
+    if (f.overtimeEligible && !Number(f.overtimeThresholdHours)) return notify.error("Enter the hours after which overtime starts.");
+    setSaving(true);
+    try {
+      const body: Record<string, unknown> = { ...f };
+      delete body.company;
+      delete body.createLogin;
+      if (f.company.startsWith("contractor:")) body.contractorId = f.company.slice("contractor:".length);
+      if (!f.createLogin) delete body.level;
+      const res = await createEmployeeManually(body);
+      notify.success(res.message);
+      setResult({ message: res.message, login: res.login });
+      onCreated();
+    } catch (e: any) {
+      notify.error(e?.message ?? "Could not add the employee.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[760px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Add employee</DialogTitle>
+        </DialogHeader>
+
+        {result ? (
+          <div className="space-y-3 py-2">
+            <div className="rounded-field border border-border bg-muted/30 p-3 text-body">{result.message}</div>
+            {result.login && (
+              <div className="rounded-field border border-amber-300 bg-amber-50 p-3 text-body space-y-1">
+                <div className="font-semibold">Login created ({result.login.role.toLowerCase()})</div>
+                <div>Email: <span className="font-mono">{result.login.email}</span></div>
+                <div>Temporary password: <span className="font-mono">{result.login.tempPassword}</span></div>
+                <div className="text-caption text-muted-foreground">Shown once. Hand it over now.</div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button onClick={onClose}>Done</Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <div className="space-y-5 py-1">
+            <Section title="Who">
+              <Field label="Full name *">
+                <Input value={f.name} onChange={(e) => set("name", e.target.value)} />
+              </Field>
+              <Field label="Biometric code (PIN on the eSSL device)" hint="Links the person to the device so punches count from the first scan. Leave blank if not enrolled yet.">
+                <Input value={f.biometricCode} onChange={(e) => set("biometricCode", e.target.value)} placeholder="e.g. 46" inputMode="numeric" />
+              </Field>
+              <Field label="Employee number" hint="Left blank, it follows the biometric code (46 becomes EMP046) or the next free number.">
+                <Input value={f.EMPNO} onChange={(e) => set("EMPNO", e.target.value)} placeholder={f.biometricCode && /^\d+$/.test(f.biometricCode) ? `EMP${f.biometricCode.padStart(3, "0")}` : nextEmpno} />
+              </Field>
+              <Field label="Gender">
+                <Select value={f.gender || undefined} onValueChange={(v) => set("gender", v)}>
+                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MALE">Male</SelectItem>
+                    <SelectItem value="FEMALE">Female</SelectItem>
+                    <SelectItem value="OTHER">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Date of birth"><Input type="date" value={f.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} /></Field>
+              <Field label="Mobile"><Input value={f.presentMobile} onChange={(e) => set("presentMobile", e.target.value)} /></Field>
+              <Field label="Personal email"><Input type="email" value={f.presentEmail} onChange={(e) => set("presentEmail", e.target.value)} /></Field>
+            </Section>
+
+            <Section title="Job">
+              <Field label="Department *">
+                <Input list="add-emp-departments" value={f.department} onChange={(e) => set("department", e.target.value)} placeholder="e.g. Laser Shop" />
+                <datalist id="add-emp-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
+              </Field>
+              <Field label="Designation"><Input value={f.designation} onChange={(e) => set("designation", e.target.value)} /></Field>
+              <Field label="Date of joining *"><Input type="date" value={f.dateOfJoining} onChange={(e) => set("dateOfJoining", e.target.value)} /></Field>
+              <Field label="Company">
+                <Select value={f.company} onValueChange={(v) => set("company", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {companies.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Employment type">
+                <Select value={f.employmentType} onValueChange={(v) => set("employmentType", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PERMANENT">Permanent</SelectItem>
+                    <SelectItem value="PROBATION">Probation / Trainee</SelectItem>
+                    <SelectItem value="INTERN">Intern</SelectItem>
+                    <SelectItem value="CONTRACT">Contract</SelectItem>
+                    <SelectItem value="CONTRACTOR_LABOR">Contractor labour</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Shift class">
+                <Select value={f.employeeClass} onValueChange={(v) => set("employeeClass", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="OFFICE_STAFF">Office staff (09:30 - 18:30)</SelectItem>
+                    <SelectItem value="OPERATOR">Operator (day / night shift)</SelectItem>
+                    <SelectItem value="HOUSEKEEPING">Housekeeping (08:00 - 16:00)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Works at">
+                <Select value={f.workMode} onValueChange={(v) => set("workMode", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="OFFICE">Office (uses the device)</SelectItem>
+                    <SelectItem value="ONSITE">Project site</SelectItem>
+                    <SelectItem value="REMOTE">Remote</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Reporting manager (employee number)" hint="Optional. Leave approvals also reach the department's managers.">
+                <Input value={f.reportingManagerId} onChange={(e) => set("reportingManagerId", e.target.value)} placeholder="e.g. EMP001" />
+              </Field>
+            </Section>
+
+            <Section title="Pay and statutory">
+              <Field label="Annual CTC (INR)"><Input inputMode="numeric" value={f.ctcPA} onChange={(e) => set("ctcPA", e.target.value)} /></Field>
+              <Field label="PAN"><Input value={f.panNo} onChange={(e) => set("panNo", e.target.value.toUpperCase())} /></Field>
+              <Field label="Aadhaar"><Input value={f.aadhaar} onChange={(e) => set("aadhaar", e.target.value)} /></Field>
+              <Field label="UAN (PF)"><Input value={f.uanNumber} onChange={(e) => set("uanNumber", e.target.value)} /></Field>
+              <Field label="Bank name"><Input value={f.bankName} onChange={(e) => set("bankName", e.target.value)} /></Field>
+              <Field label="Bank account number"><Input value={f.bankAccountNumber} onChange={(e) => set("bankAccountNumber", e.target.value)} /></Field>
+              <Field label="IFSC"><Input value={f.bankIfscCode} onChange={(e) => set("bankIfscCode", e.target.value.toUpperCase())} /></Field>
+            </Section>
+
+            <Section title="Overtime">
+              <div className="sm:col-span-2 flex items-center gap-2">
+                <Checkbox id="add-emp-ot" checked={f.overtimeEligible} onCheckedChange={(c) => set("overtimeEligible", c === true)} />
+                <label htmlFor="add-emp-ot" className="text-body cursor-pointer">Paid overtime for this person</label>
+              </div>
+              {f.overtimeEligible && (
+                <Field label="Overtime starts after (hours a day)" hint="For example 12 or 10.">
+                  <Input inputMode="decimal" value={f.overtimeThresholdHours} onChange={(e) => set("overtimeThresholdHours", e.target.value)} />
+                </Field>
+              )}
+            </Section>
+
+            <Section title="Login">
+              <div className="sm:col-span-2 flex items-center gap-2">
+                <Checkbox id="add-emp-login" checked={f.createLogin} onCheckedChange={(c) => set("createLogin", c === true)} />
+                <label htmlFor="add-emp-login" className="text-body cursor-pointer">Create a login for this person</label>
+              </div>
+              {f.createLogin && (
+                <>
+                  <Field label="Level" hint="Junior: own data. Manager: their department's attendance and leave approvals. Senior: everything, including the audit log.">
+                    <Select value={f.level} onValueChange={(v) => set("level", v)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="JUNIOR">Junior</SelectItem>
+                        <SelectItem value="MANAGER">Manager</SelectItem>
+                        <SelectItem value="SENIOR">Senior</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Login email" hint="Left blank, the company email is generated.">
+                    <Input type="email" value={f.loginEmail} onChange={(e) => set("loginEmail", e.target.value)} />
+                  </Field>
+                </>
+              )}
+            </Section>
+
+            <DialogFooter>
+              <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
+              <Button onClick={submit} disabled={saving}>{saving ? "Adding..." : "Add employee"}</Button>
+            </DialogFooter>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

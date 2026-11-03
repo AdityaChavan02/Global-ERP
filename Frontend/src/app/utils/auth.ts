@@ -16,25 +16,29 @@ export type UserRole =
   // granted deliberately, not as part of hiring someone in.
   | "SYSTEM_ADMIN";
 
-/** The onboarding role choices, in order. EMPLOYEE is legacy-only. */
+/**
+ * The three working levels offered when giving someone a login:
+ *   Junior  - their own data only
+ *   Manager - heads of department (HR is a manager too): their department's attendance and
+ *             leave approvals, never salary or other financial data
+ *   Senior  - directors and senior management: everything, including the audit log
+ * Existing HR / Admin / Management logins keep working; they are just not offered for new people.
+ */
 export const ONBOARDING_ROLES: { value: Exclude<UserRole, "EMPLOYEE">; label: string }[] = [
   { value: "JUNIOR", label: "Junior" },
-  { value: "TEAM_LEADER", label: "Team Leader" },
-  { value: "SENIOR_MANAGER", label: "Senior Manager" },
-  { value: "MANAGEMENT", label: "Management" },
-  { value: "HR", label: "HR" },
-  { value: "ADMIN", label: "Admin" },
+  { value: "TEAM_LEADER", label: "Manager" },
+  { value: "SENIOR_MANAGER", label: "Senior" },
 ];
 
 export const ROLE_LABEL: Record<UserRole, string> = {
   EMPLOYEE: "Junior",
   JUNIOR: "Junior",
-  TEAM_LEADER: "Team Leader",
-  SENIOR_MANAGER: "Senior Manager",
-  MANAGEMENT: "Management",
-  HR: "HR",
+  TEAM_LEADER: "Manager",
+  SENIOR_MANAGER: "Senior",
+  MANAGEMENT: "Senior (Management)",
+  HR: "Manager (HR)",
   ADMIN: "Admin",
-  DIRECTOR: "Director",
+  DIRECTOR: "Senior (Director)",
   SYSTEM_ADMIN: "System Admin",
 };
 
@@ -74,8 +78,23 @@ export function getCurrentUser(): CurrentUser | null {
   }
 }
 
+/**
+ * HR staff: anyone at manager level or above in the HR department (HR is a manager too,
+ * so a "Manager" login in HR counts the same as the legacy HR role).
+ */
 export function isHr(user: CurrentUser | null): boolean {
-  return user?.role === "HR" && user.department_id === "dept-hr";
+  if (user?.department_id !== "dept-hr") return false;
+  return user.role === "HR" || user.role === "TEAM_LEADER" || user.role === "SENIOR_MANAGER" || user.role === "MANAGEMENT";
+}
+
+/** Senior management: directors and senior managers see everything, including the audit log. */
+export function isSenior(user: CurrentUser | null): boolean {
+  return user?.role === "SENIOR_MANAGER" || user?.role === "MANAGEMENT" || user?.role === "DIRECTOR";
+}
+
+/** Manager level and above: team attendance and leave (a manager only ever receives their own department). */
+export function isManagerOrAbove(user: CurrentUser | null): boolean {
+  return user?.role === "TEAM_LEADER" || user?.role === "HR" || user?.role === "ADMIN" || isSenior(user);
 }
 
 export function isAdmin(user: CurrentUser | null): boolean {
@@ -91,7 +110,7 @@ export function isSystemAdmin(user: CurrentUser | null): boolean {
 
 /** Employee Master is the only HRMS view shared with the Admin department. */
 export function canReadEmployeeMaster(user: CurrentUser | null): boolean {
-  return isHr(user) || isAdmin(user);
+  return isHr(user) || isAdmin(user) || isManagerOrAbove(user);
 }
 
 /** Company Settings (tenant-onboarding configuration) - Admin or Director.

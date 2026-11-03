@@ -12,6 +12,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "../ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { notify } from "../ui/notify";
+import AddEmployeeDialog from "./AddEmployeeDialog";
+import { getEmployeeFilterOptions } from "../../services/adminApi";
 import {
   biometricApi,
   BiometricDevice,
@@ -46,6 +48,14 @@ export default function BiometricDevicesHrms() {
   const [enrollments, setEnrollments] = useState<BiometricEnrollment[] | null>(null);
   const [unmapped, setUnmapped] = useState<UnmappedPunchGroup[] | null>(null);
   const [unenrolled, setUnenrolled] = useState<UnenrolledEmployee[] | null>(null);
+  // Someone punched on the device who is not in Employee Master yet: add them straight from here.
+  const [addTarget, setAddTarget] = useState<{ code: string; name: string } | null>(null);
+  const [addOptions, setAddOptions] = useState<{ departments: string[]; companies: { value: string; label: string }[] }>({ departments: [], companies: [] });
+  useEffect(() => {
+    getEmployeeFilterOptions()
+      .then((r) => { if (r?.success) setAddOptions({ departments: r.data.departments, companies: r.data.companies }); })
+      .catch(() => { /* the form still works with free text */ });
+  }, []);
 
   const [addDevice, setAddDevice] = useState(false);
   const [editDevice, setEditDevice] = useState<BiometricDevice | null>(null);
@@ -125,6 +135,14 @@ export default function BiometricDevicesHrms() {
 
   return (
     <PageContainer title="Biometric Devices">
+      <AddEmployeeDialog
+        open={addTarget !== null}
+        onClose={() => setAddTarget(null)}
+        onCreated={load}
+        departments={addOptions.departments}
+        companies={addOptions.companies}
+        initial={addTarget ? { name: addTarget.name, biometricCode: addTarget.code } : undefined}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <p className="text-caption text-muted-foreground max-w-2xl">
           The office eSSL device pushes punches over ADMS. This screen manages the device registry,
@@ -370,9 +388,17 @@ export default function BiometricDevicesHrms() {
                         <TableCell className="text-muted-foreground">{new Date(g.firstAt).toLocaleString()}</TableCell>
                         <TableCell className="text-muted-foreground">{new Date(g.lastAt).toLocaleString()}</TableCell>
                         <TableCell className="text-right">
-                          <Button size="xs" variant="outline" onClick={() => setMapTarget({ code: g.deviceUserId, deviceSerial: g.deviceSerial })}>
-                            <Link2 className="w-3 h-3" /> Map to employee
-                          </Button>
+                          <div className="flex justify-end gap-1.5">
+                            <Button size="xs" variant="outline" onClick={() => setMapTarget({ code: g.deviceUserId, deviceSerial: g.deviceSerial })}>
+                              <Link2 className="w-3 h-3" /> Map to employee
+                            </Button>
+                            <Button
+                              size="xs"
+                              onClick={() => setAddTarget({ code: g.deviceUserId, name: users?.find((u) => u.deviceUserId === g.deviceUserId)?.deviceName ?? "" })}
+                            >
+                              <Plus className="w-3 h-3" /> Add as employee
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

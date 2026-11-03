@@ -98,10 +98,17 @@ function punchStatus(minutesFromShiftStart: number): { variant: "success" | "war
 const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"], string> = {
   PRESENT: "bg-good text-white",
   LATE: "bg-warn text-white",
-  ABSENT: "bg-destructive text-destructive-foreground",
-  ON_LEAVE: "bg-primary/20 text-primary",
+  ABSENT: "bg-red-600 text-white",
+  ON_LEAVE: "bg-blue-500 text-white",
+  HOLIDAY: "bg-yellow-300 text-yellow-950",
   WEEKEND: "bg-muted text-muted-foreground",
   FUTURE: "border border-dashed border-border text-muted-foreground",
+};
+
+/** Weekly off: grey cell with a cross through it. */
+const WEEKLY_OFF_CROSS_STYLE: React.CSSProperties = {
+  backgroundImage:
+    "linear-gradient(to top right, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(to top left, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px))",
 };
 
 const TIMEFRAME_OPTIONS = [
@@ -150,6 +157,7 @@ function ComplianceHeatStrip({
               key={h.date}
               title={`${h.date}: ${h.status.replace("_", " ")}${h.punchIn ? ` (In: ${fmtTime(h.punchIn)})` : ""}${h.punchOut ? ` (Out: ${fmtTime(h.punchOut)})` : ""}`}
               onClick={() => isClickable && onDayClick(h.date)}
+              style={h.status === "WEEKEND" ? WEEKLY_OFF_CROSS_STYLE : undefined}
               className={`aspect-square rounded-sm flex items-center justify-center text-caption font-mono transition-all ${
                 HEAT_STATUS_CLASSES[h.status]
               } ${isClickable ? "cursor-pointer hover:ring-2 hover:ring-primary hover:ring-offset-1" : ""} ${
@@ -164,9 +172,10 @@ function ComplianceHeatStrip({
       <div className="flex flex-wrap items-center gap-3 mt-2 text-caption text-muted-foreground">
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-good inline-block" /> Present</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-warn inline-block" /> Late</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-destructive inline-block" /> Absent</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-muted inline-block" /> Thu Week-Off</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-primary/20 inline-block" /> Leave</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-red-600 inline-block" /> Absent</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-muted inline-block" style={WEEKLY_OFF_CROSS_STYLE} /> Weekly off</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-yellow-300 inline-block" /> Holiday</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block" /> Leave taken</span>
       </div>
     </div>
   );
@@ -261,6 +270,16 @@ function ComplianceDrawer({
     }
   };
 
+  // Same layout as the master register (P / A / HA / WO / PH / LV + totals), one employee.
+  const handleDownloadRegister = async () => {
+    try {
+      await hrmsApi.downloadEmployeeRegister(empNo, month);
+      notify.success(`Attendance register for ${name} downloaded.`);
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Could not download the attendance register.");
+    }
+  };
+
   const handleExportIndividual = async (format: "csv" | "excel" | "pdf") => {
     try {
       const from = `${month}-01`;
@@ -348,7 +367,7 @@ function ComplianceDrawer({
               {name} <span className="text-caption text-muted-foreground font-mono">({empNo})</span>
             </DialogTitle>
             <div className="flex items-center gap-1.5">
-              <Button size="xs" variant="outline" onClick={() => handleExportIndividual("excel")} title="Export Excel">
+              <Button size="xs" variant="outline" onClick={handleDownloadRegister} title="Download this month in the attendance register format">
                 <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-emerald-600" /> Excel
               </Button>
               <Button size="xs" variant="outline" onClick={() => handleExportIndividual("pdf")} title="Export PDF">
@@ -722,6 +741,20 @@ export default function AttendanceComplianceHrms() {
 
   const toggleCompanySelection = (comp: string) => {
     setExportCompanies((prev) => (prev.includes(comp) ? prev.filter((c) => c !== comp) : [...prev, comp]));
+  };
+
+  const [registerMonth, setRegisterMonth] = useState(currentMonth());
+  const handleDownloadMasterRegister = async () => {
+    setExporting(true);
+    try {
+      await hrmsApi.downloadMasterRegister(registerMonth, { companies: exportCompanies });
+      notify.success(`Attendance register for ${registerMonth} downloaded.`);
+      setExportDialogOpen(false);
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Could not download the attendance register.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleRunExport = async (format: "csv" | "excel" | "pdf") => {
@@ -1217,6 +1250,31 @@ export default function AttendanceComplianceHrms() {
             </DialogHeader>
 
             <div className="space-y-4 py-2">
+              {/* Master register: the month sheet HR keeps, for every employee */}
+              <div className="rounded-field border border-primary/30 bg-primary/5 p-3 space-y-2.5">
+                <div>
+                  <div className="text-body font-semibold">Monthly attendance register</div>
+                  <div className="text-caption text-muted-foreground">
+                    One Excel sheet per company: every employee, day by day (P, A, HA, WO, PH, LV) with HA / PR / AB / LV / WO / PH / TD totals and colour coding.
+                  </div>
+                </div>
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Label className="text-caption mb-1 block">Month</Label>
+                    <Input type="month" value={registerMonth} onChange={(e) => setRegisterMonth(e.target.value)} />
+                  </div>
+                  <Button
+                    disabled={exporting || exportCompanies.length === 0 || !registerMonth}
+                    onClick={handleDownloadMasterRegister}
+                    className="flex items-center gap-1.5"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Download register
+                  </Button>
+                </div>
+              </div>
+
+              <div className="text-caption text-muted-foreground pt-1">Or export detailed punch records:</div>
               {/* Timeframe Selection */}
               <div>
                 <Label className="text-caption mb-1.5 block">Select Timeframe</Label>

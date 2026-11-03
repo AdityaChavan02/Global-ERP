@@ -470,7 +470,7 @@ function CeoSignDialog({ agreementId, onClose, onSigned }: { agreementId: string
   );
 }
 
-const ROLES = ["JUNIOR", "TEAM_LEADER", "SENIOR_MANAGER", "MANAGEMENT", "HR", "ADMIN"];
+const ROLES: [string, string][] = [["JUNIOR", "Junior"], ["TEAM_LEADER", "Manager"], ["SENIOR_MANAGER", "Senior"]];
 
 function RegisterDialog({ agreement, onClose, onDone }: { agreement: Agreement; onClose: () => void; onDone: () => void }) {
   const [empNo, setEmpNo] = useState("");
@@ -506,7 +506,7 @@ function RegisterDialog({ agreement, onClose, onDone }: { agreement: Agreement; 
             <Label className="text-caption">System role</Label>
             <Select value={role} onValueChange={setRole}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+              <SelectContent>{ROLES.map(([r, label]) => <SelectItem key={r} value={r}>{label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
         </div>

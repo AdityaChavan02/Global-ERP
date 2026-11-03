@@ -22,8 +22,9 @@ const PENALTY_OPTIONS = [
 ];
 
 export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
-  "leave.cl.annual_days": { label: "Casual Leave: days per year", description: "Total Casual Leave granted to a confirmed employee each year.", unit: "days" },
-  "leave.cl.monthly_accrual": { label: "Casual Leave: monthly accrual", description: "Casual Leave credited automatically at the end of each month.", unit: "days/month" },
+  "leave.cl.annual_days": { label: "Casual Leave: days per year", description: "Casual Leave an employee earns over a full year (1 per month = 12). It is earned month by month, not granted up front.", unit: "days" },
+  "leave.cl.monthly_accrual": { label: "Casual Leave: monthly accrual", description: "Casual Leave credited to every employee each month. It accumulates, so unused days stay available.", unit: "days/month" },
+  "leave.cl.lapse_at_year_end": { label: "Casual Leave: lapse at year end", description: "Off: unused Casual Leave carries into the next year and keeps accumulating. On: the balance resets to zero every 1 January." },
   "leave.sl.annual_days": { label: "Sick Leave: days per year", description: "Total Sick Leave granted to a confirmed employee each year.", unit: "days" },
   "leave.sl.monthly_accrual": { label: "Sick Leave: monthly accrual", description: "Sick Leave credited automatically at the end of each month.", unit: "days/month" },
   "leave.el.annual_days": { label: "Earned Leave: days per year", description: "Total Earned Leave granted to a confirmed employee each year.", unit: "days" },
@@ -60,6 +61,10 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
   "attendance.late_escalation.day5_penalty": { label: "Red days: penalty on the 2nd escalated day", description: "Penalty applied on the second red day after the free allowance is used up.", options: PENALTY_OPTIONS },
   "attendance.late_escalation.day6_plus_penalty": { label: "Red days: penalty from the 3rd escalated day onward", description: "Penalty applied on every red day after that, repeating for the rest of the month.", options: PENALTY_OPTIONS },
   "attendance.late_escalation.counts_all_red_days": { label: "Red days: count late arrival and short hours together", description: "If on, a day that's both late and short-hours still only counts as one red day toward escalation." },
+  "statutory.pf_wage_ceiling_monthly": { label: "PF: basic pay ceiling", description: "Basic pay above this amount pays the fixed PF cap below. At or under it, PF is 12% of basic pay.", unit: "₹/month" },
+  "statutory.pf_contribution_cap_monthly": { label: "PF: monthly cap", description: "The PF amount charged when basic pay is above the ceiling. Change it here (for example 1800 to 3000); payslips follow immediately.", unit: "₹/month" },
+  "payroll.overtime_hours_per_day_divisor": { label: "Overtime: hours in a pay day", description: "Overtime per hour = one day's gross pay divided by days in the month, divided by this many hours (8 is the Factory Act single rate). Overtime is paid only to employees marked eligible in Employee Master.", unit: "hours" },
+  "holiday.diwali_days": { label: "Diwali: holiday days", description: "How many days the Diwali holiday runs, starting from Lakshmi Pujan. The dates are worked out every year automatically; edit them in the holiday calendar if the company decides differently.", unit: "days" },
   "statutory.esi_wage_ceiling_monthly": { label: "ESI wage ceiling", description: "Monthly gross salary below which ESI (Employee State Insurance) applies.", unit: "₹/month" },
   "ctc.basic_da_percent_of_ctc": { label: "CTC breakup: Basic + DA share", description: "Share of annual CTC allocated to Basic pay plus Dearness Allowance.", unit: "% of CTC" },
   "ctc.hra_percent_of_basic_da": { label: "CTC breakup: HRA share", description: "House Rent Allowance as a share of Basic + DA.", unit: "% of Basic+DA" },

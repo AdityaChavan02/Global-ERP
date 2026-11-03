@@ -16,7 +16,9 @@ import {
 } from "lucide-react";
 import PageContainer from "../shell/PageContainer";
 import { buildPayslipHtml } from "../../utils/hrDocumentBuilders";
-import { formatPayMonth, calculatePayslip } from "../../utils/payslipCalculator";
+import { formatPayMonth, calculatePayslip, PayslipExtraOptions } from "../../utils/payslipCalculator";
+import { PfPolicy, DEFAULT_PF_POLICY, pfPolicyFromConfig } from "../../utils/pfRule";
+import { hrmsApi } from "../../services/hrmsApi";
 import {
   getEmployeesPaged,
   getPayslipsByMonth,
@@ -53,6 +55,10 @@ export default function PayslipGenerationHrms() {
   const [workedDaysMap, setWorkedDaysMap] = useState<Record<string, number>>({});
   const [otHoursMap, setOtHoursMap] = useState<Record<string, number>>({});
   const [advanceMap, setAdvanceMap] = useState<Record<string, number>>({});
+  const [otEligibleMap, setOtEligibleMap] = useState<Record<string, boolean>>({});
+  const [dayBreakdownMap, setDayBreakdownMap] = useState<Record<string, { holiday: number; weeklyOff: number; leave: number }>>({});
+  const [leaveMap, setLeaveMap] = useState<Record<string, { earned: number; takenThisMonth: number; balance: number }>>({});
+  const [pfPolicy, setPfPolicy] = useState<PfPolicy>(DEFAULT_PF_POLICY);
   const [periodLoading, setPeriodLoading] = useState(true);
   const [payslipGenerating, setPayslipGenerating] = useState<string | null>(null);
   const [payslipHistory, setPayslipHistory] = useState<PayslipData[]>([]);
@@ -69,6 +75,14 @@ export default function PayslipGenerationHrms() {
   const [previewPayslipData, setPreviewPayslipData] = useState<any | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const previewIframeRef = useRef<HTMLIFrameElement>(null);
+
+  // PF ceiling / cap come from Policy Configuration so HR can change 1800 to 3000 later without a release.
+  useEffect(() => {
+    hrmsApi
+      .listPolicyConfig()
+      .then((res) => setPfPolicy(pfPolicyFromConfig(res.data as any)))
+      .catch(() => setPfPolicy(DEFAULT_PF_POLICY));
+  }, []);
 
   // Load employee master records
   useEffect(() => {
@@ -107,6 +121,9 @@ export default function PayslipGenerationHrms() {
         setPayslipLopMap(res.lopByEmpNo ?? {});
         setOtHoursMap((res as any).otHoursByEmpNo ?? {});
         setAdvanceMap((res as any).advanceByEmpNo ?? {});
+        setOtEligibleMap(res.otEligibleByEmpNo ?? {});
+        setDayBreakdownMap(res.dayBreakdownByEmpNo ?? {});
+        setLeaveMap(res.leaveByEmpNo ?? {});
 
         // Pre-fill worked days from totalDays - lop, or suggestedWorkedDays if employee exited
         const worked: Record<string, number> = {};
@@ -246,6 +263,17 @@ export default function PayslipGenerationHrms() {
     });
   }, [masterData, searchQuery]);
 
+  // Everything the calculator needs beyond CTC: PF rule from Policy Configuration, overtime
+  // eligibility, and this month's day breakdown and leave account from attendance.
+  const payslipOptionsFor = (empId: string, otHours: number, advanceDeduction: number): PayslipExtraOptions => ({
+    otHours,
+    advanceDeduction,
+    overtimeEligible: !!otEligibleMap[empId],
+    pfPolicy,
+    dayBreakdown: dayBreakdownMap[empId],
+    leave: leaveMap[empId],
+  });
+
   // Construct payslip payload for an employee
   const buildEmployeePayslipPayload = (record: MasterRecord, customMonth?: number, customYear?: number) => {
     const activeMonth = customMonth ?? payslipMonth;
@@ -256,8 +284,6 @@ export default function PayslipGenerationHrms() {
     const lopDays = Math.max(0, totalDays - workedDays);
     const otHours = otHoursMap[record.id] || 0;
     const advanceDeduction = advanceMap[record.id] || 0;
-    const employeeClass = (record.form as any)?.employeeClass || (record.form.department?.toLowerCase().includes("operator") ? "OPERATOR" : "OFFICE_STAFF");
-    const isContractor = !!(record.form as any)?.contractorId || (record.form as any)?.employmentType === "CONTRACTOR_LABOR";
 
     const result = calculatePayslip(
       ctcVal,
@@ -272,12 +298,7 @@ export default function PayslipGenerationHrms() {
       },
       activeMonth,
       activeYear,
-      {
-        otHours,
-        advanceDeduction,
-        employeeClass,
-        isContractor,
-      }
+      payslipOptionsFor(record.id, otHours, advanceDeduction)
     );
 
     return {
@@ -670,8 +691,6 @@ export default function PayslipGenerationHrms() {
                     const lopDays = Math.max(0, totalDays - workedDays);
                     const otHours = otHoursMap[record.id] || 0;
                     const advanceDeduction = advanceMap[record.id] || 0;
-                    const employeeClass = (record.form as any)?.employeeClass || (record.form.department?.toLowerCase().includes("operator") ? "OPERATOR" : "OFFICE_STAFF");
-                    const isContractor = !!(record.form as any)?.contractorId || (record.form as any)?.employmentType === "CONTRACTOR_LABOR";
 
                     const result = calculatePayslip(
                       ctcVal,
@@ -686,12 +705,7 @@ export default function PayslipGenerationHrms() {
                       },
                       payslipMonth,
                       payslipYear,
-                      {
-                        otHours,
-                        advanceDeduction,
-                        employeeClass,
-                        isContractor,
-                      }
+                      payslipOptionsFor(record.id, otHours, advanceDeduction)
                     );
 
                     const existingPayslip = payslipHistory.find((p) => p.empNo === record.id);
@@ -743,8 +757,8 @@ export default function PayslipGenerationHrms() {
                           />
                         </td>
                         <td className="px-3 py-3 text-center">
-                          {employeeClass === "OFFICE_STAFF" ? (
-                            <span className="text-muted-foreground text-caption" title="No OT for office staff">-</span>
+                          {!otEligibleMap[record.id] ? (
+                            <span className="text-muted-foreground text-caption" title="Overtime is paid only to employees flagged for it in Employee Master">-</span>
                           ) : (
                             <input
                               type="number"

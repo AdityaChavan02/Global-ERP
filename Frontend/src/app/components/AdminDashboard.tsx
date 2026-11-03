@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FileText, Eye, Download, Copy, Check, DollarSign, Edit3, Coins, KeyRound } from "lucide-react";
+import { FileText, Eye, Download, Copy, Check, DollarSign, Edit3, Coins, KeyRound, Plus } from "lucide-react";
+import { Button } from "./ui/button";
+import AddEmployeeDialog from "./hrms/AddEmployeeDialog";
 // Use dynamic imports for sonner.toast to avoid type resolution issues in some environments
 import OnboardingFormModal, { FormState, StoredOnboardingForm, OnboardingSubmission } from "./OnboardingFormModal";
 import { notify } from "./ui/notify";
@@ -24,7 +26,7 @@ import {
   updateEPFStatus,
   updateNominationStatus
 } from "../services/formSubmissionApi";
-import { getEmployeesPaged, getDesignations, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
+import { getEmployeesPaged, getEmployeeFilterOptions, approveOnboardingForm, getOfferLetters, updateEmployee, deleteEmployee, createOfferLetter, updateOfferLetterStatus, sendOfferLetterEmail, OfferLetterData, generatePayslip as apiGeneratePayslip, generateBulkPayslips, getPayslipsByMonth, PayslipData } from "../services/adminApi";
 import { getAllAssetAssignments, getAllVendorAssetRecords } from "../services/assetApi";
 import VendorAssetProfile from "./VendorAssetProfile";
 import OfferLetterForm from "./OfferLetterForm";
@@ -165,9 +167,15 @@ export default function AdminDashboard({
   const navigate = useNavigate();
   const [tab, setTab] = useState<AdminDashboardTab>(initialTab);
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
+  // Employee Master filters come from the company's own data: department (Laser Shop, Lab ...),
+  // which company the person belongs to, employment type, shift class and working level.
   const [masterDeptFilter, setMasterDeptFilter] = useState("All Departments");
-  const [masterDesignationFilter, setMasterDesignationFilter] = useState("All Designations");
-  const [designationOptions, setDesignationOptions] = useState<string[]>([]);
+  const [masterCompanyFilter, setMasterCompanyFilter] = useState("All Companies");
+  const [masterTypeFilter, setMasterTypeFilter] = useState("All Types");
+  const [masterClassFilter, setMasterClassFilter] = useState("All Shifts");
+  const [masterLevelFilter, setMasterLevelFilter] = useState("All Levels");
+  const [filterOptions, setFilterOptions] = useState<{ departments: string[]; companies: { value: string; label: string }[]; levels: { value: string; label: string }[] }>({ departments: [], companies: [], levels: [] });
+  const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
   const [masterSearch, setMasterSearch] = useState("");
   const [masterPage, setMasterPage] = useState(0);
   const [masterLimit] = useState(20);
@@ -393,14 +401,17 @@ export default function AdminDashboard({
     loadData();
   }, []);
 
-  const fetchMasterPage = async (page: number, limit: number, search?: string, department?: string, designation?: string) => {
+  const fetchMasterPage = async (page: number, limit: number, search?: string) => {
     setMasterLoading(true);
     try {
       const offset = page * limit;
       const res: any = await getEmployeesPaged({
         search: search?.trim() || undefined,
-        department: department === "All Departments" ? undefined : department,
-        designation: designation === "All Designations" ? undefined : designation,
+        department: masterDeptFilter === "All Departments" ? undefined : masterDeptFilter,
+        company: masterCompanyFilter === "All Companies" ? undefined : masterCompanyFilter,
+        employmentType: masterTypeFilter === "All Types" ? undefined : masterTypeFilter,
+        employeeClass: masterClassFilter === "All Shifts" ? undefined : masterClassFilter,
+        level: masterLevelFilter === "All Levels" ? undefined : masterLevelFilter,
         includeExited: true,
         limit,
         offset,
@@ -465,17 +476,17 @@ export default function AdminDashboard({
   // reached without loading the full table into the browser at once.
   useEffect(() => {
     const t = setTimeout(() => {
-      fetchMasterPage(masterPage, masterLimit, masterSearch, masterDeptFilter, masterDesignationFilter);
+      fetchMasterPage(masterPage, masterLimit, masterSearch);
     }, 300);
     return () => clearTimeout(t);
-  }, [masterPage, masterLimit, masterSearch, masterDeptFilter, masterDesignationFilter]);
+  }, [masterPage, masterLimit, masterSearch, masterDeptFilter, masterCompanyFilter, masterTypeFilter, masterClassFilter, masterLevelFilter]);
 
-  // Designation filter options, loaded once from the employee master.
-  useEffect(() => {
-    getDesignations()
-      .then((res) => { if (res?.success) setDesignationOptions(res.data || []); })
-      .catch(() => { /* filter just stays empty */ });
-  }, []);
+  // Filter options (departments, companies, levels), loaded once from the employee master itself.
+  const loadFilterOptions = () =>
+    getEmployeeFilterOptions()
+      .then((res) => { if (res?.success) setFilterOptions({ departments: res.data.departments, companies: res.data.companies, levels: res.data.levels }); })
+      .catch(() => { /* filters just stay empty */ });
+  useEffect(() => { loadFilterOptions(); }, []);
 
   // IT asset search debounce
   useEffect(() => {
@@ -629,17 +640,13 @@ export default function AdminDashboard({
     );
   }, [vendorAssetRows, vendorAssetSearch]);
 
-  const masterDepartments = [
-    "All Departments",
-    "HR/ADMIN",
-    "ARCHITECTURE",
-    "STRUCTURAL",
-    "MECHANICAL",
-    "ELECTRICAL",
-    "PLUMBING",
-    "PROCUREMENT",
-    "EXPORT"
-  ];
+  const masterDepartments = ["All Departments", ...filterOptions.departments];
+  const activeMasterFilters =
+    (masterDeptFilter !== "All Departments" ? 1 : 0) +
+    (masterCompanyFilter !== "All Companies" ? 1 : 0) +
+    (masterTypeFilter !== "All Types" ? 1 : 0) +
+    (masterClassFilter !== "All Shifts" ? 1 : 0) +
+    (masterLevelFilter !== "All Levels" ? 1 : 0);
 
   const filteredMasterData = masterData;
   const masterPageCount = Math.max(1, Math.ceil((masterTotal || 0) / masterLimit));
@@ -916,15 +923,32 @@ export default function AdminDashboard({
 
         {tab === "master" && (
           <div className="space-y-4">
-            <div className="text-caption text-muted-foreground">
-              {masterTotal === null ? "Loading total..." : <><strong className="text-foreground">{masterTotal}</strong> employee{masterTotal === 1 ? "" : "s"} registered</>}
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-caption text-muted-foreground">
+                {masterTotal === null ? "Loading total..." : <><strong className="text-foreground">{masterTotal}</strong> employee{masterTotal === 1 ? "" : "s"} registered</>}
+              </div>
+              {showMasterActions && (
+                <Button size="sm" onClick={() => setAddEmployeeOpen(true)}>
+                  <Plus className="h-4 w-4 mr-1" /> Add employee
+                </Button>
+              )}
             </div>
+            <AddEmployeeDialog
+              open={addEmployeeOpen}
+              onClose={() => setAddEmployeeOpen(false)}
+              onCreated={() => { fetchMasterPage(masterPage, masterLimit, masterSearch); loadFilterOptions(); }}
+              departments={filterOptions.departments}
+              companies={filterOptions.companies}
+            />
             <TableToolbar
               search={masterSearch}
               onSearch={(v) => { setMasterSearch(v); setMasterPage(0); }}
               searchPlaceholder="Search by employee no. or name"
-              activeFilterCount={(masterDeptFilter !== "All Departments" ? 1 : 0) + (masterDesignationFilter !== "All Designations" ? 1 : 0)}
-              onClearFilters={() => { setMasterDeptFilter("All Departments"); setMasterDesignationFilter("All Designations"); setMasterPage(0); }}
+              activeFilterCount={activeMasterFilters}
+              onClearFilters={() => {
+                setMasterDeptFilter("All Departments"); setMasterCompanyFilter("All Companies"); setMasterTypeFilter("All Types");
+                setMasterClassFilter("All Shifts"); setMasterLevelFilter("All Levels"); setMasterPage(0);
+              }}
               filterFields={[
                 {
                   id: "department",
@@ -935,12 +959,48 @@ export default function AdminDashboard({
                   options: masterDepartments.map((d) => ({ value: d, label: d })),
                 },
                 {
-                  id: "designation",
-                  label: "Designation",
+                  id: "company",
+                  label: "Company",
                   kind: "select",
-                  value: masterDesignationFilter,
-                  onChange: (v) => { setMasterDesignationFilter(v); setMasterPage(0); },
-                  options: ["All Designations", ...designationOptions].map((d) => ({ value: d, label: d })),
+                  value: masterCompanyFilter,
+                  onChange: (v) => { setMasterCompanyFilter(v); setMasterPage(0); },
+                  options: [{ value: "All Companies", label: "All Companies" }, ...filterOptions.companies],
+                },
+                {
+                  id: "employmentType",
+                  label: "Employment type",
+                  kind: "select",
+                  value: masterTypeFilter,
+                  onChange: (v) => { setMasterTypeFilter(v); setMasterPage(0); },
+                  options: [
+                    { value: "All Types", label: "All Types" },
+                    { value: "PERMANENT", label: "Permanent" },
+                    { value: "PROBATION", label: "Probation / Trainee" },
+                    { value: "INTERN", label: "Intern" },
+                    { value: "CONTRACT", label: "Contract" },
+                    { value: "CONTRACTOR_LABOR", label: "Contractor labour" },
+                  ],
+                },
+                {
+                  id: "employeeClass",
+                  label: "Shift class",
+                  kind: "select",
+                  value: masterClassFilter,
+                  onChange: (v) => { setMasterClassFilter(v); setMasterPage(0); },
+                  options: [
+                    { value: "All Shifts", label: "All Shifts" },
+                    { value: "OFFICE_STAFF", label: "Office staff" },
+                    { value: "OPERATOR", label: "Operator" },
+                    { value: "HOUSEKEEPING", label: "Housekeeping" },
+                  ],
+                },
+                {
+                  id: "level",
+                  label: "Level",
+                  kind: "select",
+                  value: masterLevelFilter,
+                  onChange: (v) => { setMasterLevelFilter(v); setMasterPage(0); },
+                  options: [{ value: "All Levels", label: "All Levels" }, ...filterOptions.levels],
                 },
               ]}
             />

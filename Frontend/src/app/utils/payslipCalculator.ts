@@ -1,4 +1,5 @@
 import { CTCBreakdown, calculateCTCBreakdown } from "./ctcCalculator";
+import { PfPolicy, DEFAULT_PF_POLICY, computePf } from "./pfRule";
 
 export interface PayslipResult {
   // Employee info (pass-through)
@@ -33,6 +34,18 @@ export interface PayslipResult {
   // Employer contributions (adjusted)
   employerEpf: number;
   employerEsi: number;
+
+  // Where the paid days come from (worked / holiday / weekly off / leave), shown separately
+  // on the payslip. Every paid day pays the same per-day amount.
+  workedDays: number;
+  holidayDays: number;
+  weeklyOffDays: number;
+  perDayRate: number;
+  // Casual-leave account: earned so far, taken this month (and what that is worth), left.
+  clEarned: number;
+  clTaken: number;
+  clBalance: number;
+  clAmount: number;
 
   // Overtime and Advance Pay
   otHours: number;
@@ -79,6 +92,16 @@ export interface PayslipExtraOptions {
   advanceDeduction?: number;
   employeeClass?: string;
   isContractor?: boolean;
+  /** Overtime is paid only when true (set for the two operators flagged in Employee Master). */
+  overtimeEligible?: boolean;
+  /** Hours in the OT rate's day (8, the Factory Act single rate). */
+  overtimeHoursPerDay?: number;
+  /** PF ceiling / cap / rate from Policy Configuration. */
+  pfPolicy?: PfPolicy;
+  /** Holiday and weekly-off day counts for the month (from the attendance register). */
+  dayBreakdown?: { holiday: number; weeklyOff: number; leave: number };
+  /** Casual-leave account at month end (from leave balances). */
+  leave?: { earned: number; takenThisMonth: number; balance: number };
 }
 
 export function calculatePayslip(
@@ -112,11 +135,13 @@ export function calculatePayslip(
   const fullMedical = m.medicalAllowance || 0;
   const fullFlexi = m.flexiAllowance || 0;
   const fullGross = m.grossSalary || 0;
-  const fullEpf = m.pf || 0;
+  const pfPolicy = opts?.pfPolicy ?? DEFAULT_PF_POLICY;
+  // PF follows the basic pay actually earned: capped above the ceiling, 12% below it.
+  const fullEpf = computePf(m.basicSalary || 0, pfPolicy);
   const fullPt = m.pt || 0;
   const fullEsi = m.esi || 0;
   const fullTds = m.tds || 0;
-  const fullEmployerEpf = m.pfEmployer || 0;
+  const fullEmployerEpf = fullEpf;
   const fullEmployerEsi = m.esiEmployer || 0;
   const fullTotalDeductions = fullEpf + fullPt + fullEsi + fullTds;
   const fullNet = fullGross - fullTotalDeductions;
@@ -129,29 +154,20 @@ export function calculatePayslip(
   const adjFlexi = Math.round(fullFlexi * prorationFactor);
   const adjGross = adjBasic + adjHra + adjConveyance + adjMedical + adjFlexi;
 
-  // Overtime (OT) Pay calculation:
-  // Office staff (9:30 to 18:30): No OT pay.
-  // Company operators (e.g. Prasad): Per day salary / 8.5 * OT hours
-  // Contractor operators: Per day salary / 8.0 * OT hours
-  const isOffice = opts?.employeeClass === "OFFICE_STAFF";
-  const isContractor = opts?.isContractor ?? false;
-  const otHours = Math.max(0, opts?.otHours ?? 0);
+  // Overtime (OT) pay: only for employees flagged eligible in Employee Master (the two
+  // operators, each with their own daily threshold). One day's gross / days in month /
+  // 8 hours, per extra hour. Everyone else earns none, whatever their attendance.
+  const otEligible = opts?.overtimeEligible ?? false;
+  const otHours = otEligible ? Math.max(0, opts?.otHours ?? 0) : 0;
   const perDayRate = totalDays > 0 ? (fullGross / totalDays) : 0;
-  let hourlyRate = 0;
-  if (!isOffice) {
-    if (isContractor) {
-      hourlyRate = perDayRate / 8.0;
-    } else {
-      hourlyRate = perDayRate / 8.5;
-    }
-  }
-  const otPay = isOffice ? 0 : Math.round(hourlyRate * otHours);
+  const hourlyRate = otEligible ? perDayRate / (opts?.overtimeHoursPerDay || 8) : 0;
+  const otPay = Math.round(hourlyRate * otHours);
 
   // Advance deduction (default ₹2,000 if advance given, or custom edited amount)
   const advance = Math.max(0, opts?.advanceDeduction ?? 0);
 
   // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
-  const adjEpf = Math.round(fullEpf * prorationFactor);
+  const adjEpf = computePf(adjBasic, pfPolicy);
   const adjPt = paidDays > 0 ? 200 : 0; // PT is fixed ₹200/month if employee worked any day
   const adjEsi = Math.round(fullEsi * prorationFactor);
   const adjTds = Math.round(fullTds * prorationFactor);
@@ -161,7 +177,7 @@ export function calculatePayslip(
   const finalGross = adjGross + otPay;
 
   // Employer contributions (pro-rated)
-  const adjEmployerEpf = Math.round(fullEmployerEpf * prorationFactor);
+  const adjEmployerEpf = adjEpf;
   const adjEmployerEsi = Math.round(fullEmployerEsi * prorationFactor);
 
   const adjNet = finalGross - adjTotalDeductions;
@@ -182,6 +198,14 @@ export function calculatePayslip(
     conveyance: adjConveyance,
     medicalAllowance: adjMedical,
     flexiAllowance: adjFlexi,
+    workedDays: Math.max(0, paidDays - (opts?.dayBreakdown?.holiday ?? 0) - (opts?.dayBreakdown?.weeklyOff ?? 0) - (opts?.dayBreakdown?.leave ?? 0)),
+    holidayDays: opts?.dayBreakdown?.holiday ?? 0,
+    weeklyOffDays: opts?.dayBreakdown?.weeklyOff ?? 0,
+    perDayRate: Math.round(perDayRate * 100) / 100,
+    clEarned: opts?.leave?.earned ?? 0,
+    clTaken: opts?.leave?.takenThisMonth ?? 0,
+    clBalance: opts?.leave?.balance ?? 0,
+    clAmount: Math.round(perDayRate * (opts?.leave?.takenThisMonth ?? 0)),
     otHours,
     hourlyRate: Math.round(hourlyRate * 100) / 100,
     overtime: otPay,

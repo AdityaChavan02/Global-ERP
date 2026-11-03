@@ -157,16 +157,53 @@ export function getHrDashboardStats(): Promise<{ success: boolean; data: HrDashb
   return request('/employees/stats');
 }
 
-export function getEmployeesPaged(params?: { search?: string; department?: string; designation?: string; includeExited?: boolean; limit?: number; offset?: number }) {
+export function getEmployeesPaged(params?: {
+  search?: string; department?: string; designation?: string; company?: string; employmentType?: string;
+  employeeClass?: string; level?: string; workMode?: string; includeExited?: boolean; limit?: number; offset?: number;
+}) {
   const qs = new URLSearchParams();
   if (params?.search) qs.set('search', params.search);
   if (params?.department) qs.set('department', params.department);
   if (params?.designation) qs.set('designation', params.designation);
+  if (params?.company) qs.set('company', params.company);
+  if (params?.employmentType) qs.set('employmentType', params.employmentType);
+  if (params?.employeeClass) qs.set('employeeClass', params.employeeClass);
+  if (params?.level) qs.set('level', params.level);
+  if (params?.workMode) qs.set('workMode', params.workMode);
   if (params?.includeExited) qs.set('includeExited', 'true');
   if (typeof params?.limit === 'number') qs.set('limit', String(params.limit));
   if (typeof params?.offset === 'number') qs.set('offset', String(params.offset));
 
   return request(`/employees${qs.toString() ? `?${qs.toString()}` : ''}`);
+}
+
+// Values for the Employee Master filters, taken from the data itself (departments, companies, levels).
+export function getEmployeeFilterOptions(): Promise<{
+  success: boolean;
+  data: {
+    departments: string[];
+    employeeClasses: string[];
+    companies: { value: string; label: string }[];
+    levels: { value: string; label: string }[];
+  };
+}> {
+  return request('/employees/filter-options');
+}
+
+export function getNextEmployeeNumber(): Promise<{ success: boolean; data: { empno: string } }> {
+  return request('/employees/next-empno');
+}
+
+// Add an employee by hand. The biometric code links the person to the eSSL device.
+export function createEmployeeManually(body: Record<string, unknown>): Promise<{
+  success: boolean;
+  message: string;
+  data: { EMPNO: string; name: string };
+  biometricCode: string | null;
+  login: { email: string; role: string; tempPassword: string } | null;
+  reconciled: { reResolved: number; foldedDays: number } | null;
+}> {
+  return request('/employees', { method: 'POST', body: JSON.stringify(body) });
 }
 
 // Distinct designations across the employee master, for filter dropdowns
@@ -267,6 +304,16 @@ export interface PayslipData {
   employerEpf: number;
   employerEsi: number;
   netPayable: number;
+  overtime?: number;
+  otHours?: number;
+  advance?: number;
+  workedDays?: number;
+  holidayDays?: number;
+  weeklyOffDays?: number;
+  clEarned?: number;
+  clTaken?: number;
+  clBalance?: number;
+  clAmount?: number;
   generatedBy?: string;
   generatedAt?: string;
   createdAt?: string;
@@ -297,6 +344,12 @@ export function getCurrentPayPeriod(params?: { month?: number; year?: number }):
   year: number;
   totalDays: number;
   lopByEmpNo: Record<string, number>;
+  otHoursByEmpNo?: Record<string, number>;
+  otEligibleByEmpNo?: Record<string, boolean>;
+  advanceByEmpNo?: Record<string, number>;
+  suggestedWorkedDays?: Record<string, number>;
+  dayBreakdownByEmpNo?: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number }>;
+  leaveByEmpNo?: Record<string, { earned: number; takenThisMonth: number; takenTotal: number; balance: number }>;
 }> {
   const qs = new URLSearchParams();
   if (params?.month) qs.set("month", String(params.month));

@@ -6,6 +6,7 @@
  */
 import type { Payslip } from "../services/payslipApi";
 import { formatPayMonth } from "./payslipCalculator";
+import { computePf } from "./pfRule";
 import { generatePdfFromHtml } from "./pdfGenerator";
 import { ENGINEERING_CLUSTER_LOGO, SUKHAKARTA_MANAGED_LOGO } from "../lib/docTemplates/companyLogos";
 
@@ -55,7 +56,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
   const fullOvertime = p.overtime || 0;
   const fullGross = fullBasic + fullHra + fullSpecial + fullOvertime;
 
-  const fullEpf = p.epf || (fullBasic > 0 ? Math.min(1800, Math.round(fullBasic * 0.12)) : 0);
+  const fullEpf = p.epf || computePf(fullBasic);
   const fullPt = p.pt || (fullGross > 0 ? 200 : 0);
   const fullEsi = p.esi || (p.esi > 0 ? Math.round(fullGross * 0.0075) : 0);
   const fullTds = p.tds || 0;
@@ -70,7 +71,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
   const actualOvertime = p.overtime ?? p.earnings?.find((e: any) => e.name.toLowerCase().includes("overtime") || e.name.toLowerCase().includes("ot"))?.amount ?? 0;
   const actualGrossEarnings = p.grossEarnings ?? (actualBasic + actualHra + actualSpecial + actualConveyance + actualMedical + actualOvertime);
 
-  const actualEpf = p.epf ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("pf") || d.name.toLowerCase().includes("epf"))?.amount ?? (actualBasic > 0 ? Math.min(1800, Math.round(actualBasic * 0.12)) : 0);
+  const actualEpf = p.epf ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("pf") || d.name.toLowerCase().includes("epf"))?.amount ?? computePf(actualBasic);
   const actualPt = p.pt ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("pt") || d.name.toLowerCase().includes("professional"))?.amount ?? (actualGrossEarnings > 0 ? 200 : 0);
   const actualEsi = p.esi ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("esi"))?.amount ?? 0;
   const actualTds = p.tds ?? p.deductions?.find((d: any) => d.name.toLowerCase().includes("tds") || d.name.toLowerCase().includes("income tax"))?.amount ?? 0;
@@ -79,20 +80,35 @@ export function buildPayslipHtml(p: Payslip | any): string {
 
   const netWords = numberToWords(netAmount);
 
+  // Days and leave account. Worked, holiday and leave days are shown apart but every paid
+  // day carries the same per-day amount (monthly gross / days in month).
+  const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const holidayDays = num(p.holidayDays);
+  const weeklyOffDays = num(p.weeklyOffDays);
+  const clTaken = num(p.clTaken);
+  const workedDays = p.workedDays != null ? num(p.workedDays) : Math.max(0, paidDays - holidayDays - weeklyOffDays - clTaken);
+  const perDayRate = p.perDayRate != null ? num(p.perDayRate) : (totalDays > 0 ? Math.round(((actualGrossEarnings - actualOvertime) / Math.max(paidDays, 1)) * 100) / 100 : 0);
+  const clEarned = num(p.clEarned);
+  const clBalance = num(p.clBalance);
+  const clAmount = num(p.clAmount);
+  const showLeaveAccount = p.clEarned != null || p.clBalance != null || p.clTaken != null;
+  const dayCell = (label: string, value: number) =>
+    `<td class="info-label">${label}</td><td class="info-val"><strong>${value}</strong></td>`;
+
   // Formatting employee attributes with graceful fallbacks
   const empNoDisplay = p.empNo || p.employeeCode || p.employeeNumber || "-";
   const empNameDisplay = p.employeeName || p.name || "-";
   const functionDisplay = p.department || p.function || "Engineering";
   const designationDisplay = p.designation || functionDisplay || "Staff";
   const locationDisplay = p.location || "Bhosari, Pune";
-  const bankAccountDisplay = p.bankAccount || p.bankAccountNumber || "00605010294270";
-  const bankNameDisplay = p.bankName ? `${p.bankName}${p.bankBranch ? `, ${p.bankBranch}` : ""}` : "The Cosmos Co-Operative Bank Ltd, Chinchwad";
-  const dojDisplay = p.dateOfJoining || p.doj || "01-Dec-2017";
-  const panDisplay = p.pan || p.panNo || "AIPPN6388P";
-  const uanDisplay = p.uan || p.uanNumber || "101449671041";
-  const pfDisplay = p.pfNumber || uanDisplay || "00000NA";
+  const bankAccountDisplay = p.bankAccount || p.bankAccountNumber || "-";
+  const bankNameDisplay = p.bankName ? `${p.bankName}${p.bankBranch ? `, ${p.bankBranch}` : ""}` : "-";
+  const dojDisplay = p.dateOfJoining || p.doj || "-";
+  const panDisplay = p.pan || p.panNo || "-";
+  const uanDisplay = p.uan || p.uanNumber || "-";
+  const pfDisplay = p.pfNumber || uanDisplay || "-";
   const isContractor = p.isContractor || p.contractorId || p.employmentType === "CONTRACTOR_LABOR";
-  const esiDisplay = p.esiNumber || (isContractor && actualEsi === 0 ? "NA" : "3310814375");
+  const esiDisplay = p.esiNumber || (isContractor && actualEsi === 0 ? "NA" : "-");
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -394,6 +410,34 @@ export function buildPayslipHtml(p: Payslip | any): string {
         <td class="info-label" style="background: #fef3c7; color: #92400e;">Paid / Worked Days</td>
         <td class="info-val" style="color: #92400e;"><strong>${paidDays}</strong> <span style="font-size:8.5px; font-weight:normal; color:#6b7280;">(LOP: ${lopDays} days)</span></td>
       </tr>
+    </table>
+
+    <!-- Days breakdown and casual-leave account -->
+    <table class="info-table">
+      <tr>
+        <td colspan="6" class="section-header">DAYS AND LEAVE ACCOUNT &nbsp;<span style="font-weight:normal; text-transform:none;">(each paid day = ₹${formatMoney(perDayRate)})</span></td>
+      </tr>
+      <tr>
+        ${dayCell("Worked days", workedDays)}
+        ${dayCell("Holidays", holidayDays)}
+        ${dayCell("Weekly off", weeklyOffDays)}
+      </tr>
+      <tr>
+        ${dayCell("Leave taken (paid)", clTaken)}
+        ${dayCell("Loss of pay", lopDays)}
+        ${dayCell("Total paid days", paidDays)}
+      </tr>
+      ${showLeaveAccount ? `<tr>
+        ${dayCell("Casual leave earned", clEarned)}
+        ${dayCell("Taken this month", clTaken)}
+        ${dayCell("Balance leave", clBalance)}
+      </tr>
+      <tr>
+        <td class="info-label" colspan="2">Amount for leave taken</td>
+        <td class="info-val" colspan="2"><strong>₹${formatMoney(clAmount)}</strong></td>
+        <td class="info-label">Balance worth</td>
+        <td class="info-val">₹${formatMoney(Math.round(clBalance * perDayRate))}</td>
+      </tr>` : ""}
     </table>
 
     <!-- Earnings and Deductions Table with Black Headers -->
