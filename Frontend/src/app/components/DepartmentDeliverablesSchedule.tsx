@@ -1,13 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { FileText, Plus, Save, Trash2, Pencil, Hash } from "lucide-react";
 import {
-  ORG_CODES,
-  AREA_CODES,
-  DISCIPLINE_CODES,
   DOC_TYPE_CODES,
   REVISION_CODES,
-  DEPARTMENT_TO_DISCIPLINE,
-  deriveOrgCode,
   composeDocNumber,
 } from "../constants/documentNumberStandard";
 import { Card } from "./ui/card";
@@ -55,10 +50,10 @@ export default function DepartmentDeliverablesSchedule({
   title,
 }: DepartmentDeliverablesProps) {
   const [projects, setProjects] = useState<PMGProject[]>([
-    { projectId: "1007", projectName: "M&M Nagpur", architecture: 16, structural: 4, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 20 },
-    { projectId: "1006", projectName: "M&M Chakan", architecture: 3, structural: 1, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 4 },
-    { projectId: "1002", projectName: "CEAT Nagpur", architecture: 2, structural: 0, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 2 },
-    { projectId: "1008", projectName: "Prologis KV", architecture: 1, structural: 0, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 1 },
+    { projectId: "1007", projectName: "Sample Plant B (Nagpur)", architecture: 16, structural: 4, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 20 },
+    { projectId: "1006", projectName: "Sample Plant C (Chakan)", architecture: 3, structural: 1, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 4 },
+    { projectId: "1002", projectName: "Sample Plant A (Nagpur)", architecture: 2, structural: 0, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 2 },
+    { projectId: "1008", projectName: "Sample Plant D", architecture: 1, structural: 0, mechanical: 0, electrical: 0, pheFf: 0, totalDrawings: 1 },
   ]);
 
   const [deliverables, setDeliverables] = useState<DeliverableItem[]>([]);
@@ -74,17 +69,8 @@ export default function DepartmentDeliverablesSchedule({
   const [dwgDeadline, setDwgDeadline] = useState("");
 
   // Company Document Numbering State
-  const [orgCode, setOrgCode] = useState("");
-  const [areaCode, setAreaCode] = useState("00");
-  const [disciplineCode, setDisciplineCode] = useState(DEPARTMENT_TO_DISCIPLINE[department] || "AR");
   const [docTypeCode, setDocTypeCode] = useState("DWG");
   const [revisionCode, setRevisionCode] = useState("R0");
-
-  // Auto-derive ORG code when selected project changes
-  useEffect(() => {
-    const proj = projects.find((p) => p.projectId === selectedProjectId);
-    if (proj) setOrgCode(deriveOrgCode(proj.projectName));
-  }, [selectedProjectId, projects]);
 
   // Auto-compute next sequential number
   const nextSeqNo = useMemo(() => {
@@ -94,23 +80,8 @@ export default function DepartmentDeliverablesSchedule({
 
   // Live-compose document number
   const composedDocNo = useMemo(() => {
-    return composeDocNumber(selectedProjectId, orgCode, areaCode, disciplineCode, nextSeqNo, docTypeCode, revisionCode);
-  }, [selectedProjectId, orgCode, areaCode, disciplineCode, nextSeqNo, docTypeCode, revisionCode]);
-
-  const dynamicOrgCodes = useMemo(() => {
-    const list = [...ORG_CODES];
-    projects.forEach((p) => {
-      const derived = deriveOrgCode(p.projectName);
-      if (!list.some((o) => o.code === derived)) {
-        list.push({
-          code: derived,
-          description: p.projectName,
-          keywords: []
-        });
-      }
-    });
-    return list;
-  }, [projects]);
+    return composeDocNumber(selectedProjectId, nextSeqNo, docTypeCode, revisionCode);
+  }, [selectedProjectId, nextSeqNo, docTypeCode, revisionCode]);
 
   // Fetch PMG Projects from Backend API
   const fetchProjects = async () => {
@@ -165,7 +136,7 @@ export default function DepartmentDeliverablesSchedule({
     if (!finalDwgNo.trim() || !dwgDesc.trim()) return;
 
     const matchedProj = projects.find((p) => p.projectId === selectedProjectId);
-    const projectName = matchedProj ? matchedProj.projectName : "M&M Nagpur";
+    const projectName = matchedProj ? matchedProj.projectName : "Sample Plant B (Nagpur)";
 
     try {
       if (editingItem && editingItem.id) {
@@ -518,59 +489,20 @@ export default function DepartmentDeliverablesSchedule({
           </div>
 
           <form onSubmit={handleSaveDrawing} className="space-y-4">
-            {/* Row 1: Project + Organization */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Project (XXXX) <span className="text-crit">*</span></Label>
-                <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {projects.map((p) => (
-                      <SelectItem key={p.projectId} value={p.projectId}>{p.projectName} ({p.projectId})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label>Organization (ORG)</Label>
-                <Select value={orgCode} onValueChange={setOrgCode}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {dynamicOrgCodes.map((o) => (
-                      <SelectItem key={o.code} value={o.code}>{o.code} - {o.description}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            {/* Row 1: Project */}
+            <div className="space-y-1">
+              <Label>Project <span className="text-crit">*</span></Label>
+              <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {projects.map((p) => (
+                    <SelectItem key={p.projectId} value={p.projectId}>{p.projectName} ({p.projectId})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            {/* Row 2: Area/Zone + Discipline */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Area / Zone (AA) <span className="text-crit">*</span></Label>
-                <Select value={areaCode} onValueChange={setAreaCode}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {AREA_CODES.map((a) => (
-                      <SelectItem key={a.code} value={a.code}>{a.code} - {a.description}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label>Discipline (DD)</Label>
-                <Select value={disciplineCode} onValueChange={setDisciplineCode}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {DISCIPLINE_CODES.map((d) => (
-                      <SelectItem key={d.code} value={d.code}>{d.code} - {d.description}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Row 3: Document Type + Revision */}
+            {/* Row 2: Document Type + Revision */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Document Type (TTT) <span className="text-crit">*</span></Label>

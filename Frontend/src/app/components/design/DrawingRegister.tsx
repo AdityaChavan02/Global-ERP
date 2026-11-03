@@ -25,8 +25,6 @@ import {
   type RevisionFamily,
 } from "../../constants/designDepartment";
 import {
-  DEPARTMENT_TO_DISCIPLINE,
-  deriveOrgCode,
   composeDocNumber,
 } from "../../constants/documentNumberStandard";
 
@@ -214,11 +212,9 @@ export default function DrawingRegister() {
   const revColCount = visFamilies.reduce((n, f) => n + columnsByFamily[f].length, 0);
   const totalCols = 3 + revColCount + visFamilies.length + (layout === "ARCH" ? 3 : 2) + 1; // +visFamilies "add column" cells, +1 row actions
 
-  const disciplineCode = DEPARTMENT_TO_DISCIPLINE[dept?.key ?? ""] ?? "AR";
-
   const addDrawing = async (section: string, band: string | null) => {
     const seq = drawings.length + 1;
-    const starter = composeDocNumber(projectId, deriveOrgCode(projectName), "00", disciplineCode, seq, "DWG", "R0");
+    const starter = composeDocNumber(projectId, seq, "DWG", "R0");
     await api("/api/pmg/deliverables", "POST", {
       drawingNo: starter,
       description: "",
