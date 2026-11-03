@@ -1,0 +1,167 @@
+import ExcelJS from "exceljs";
+import { MonthlyRegister, RegisterRow } from "./attendanceRegister.service";
+import { CODE_STYLE, DayCode } from "../utils/attendanceRegisterCore";
+
+const FIRST_DAY_COL = 4; // A=Sr.No., B=Emp code, C=Name, D.. = days
+const SUMMARY_HEADERS = ["HA", "PR", "AB", "LV", "Arrears Days", "WO", "PH", "TD"];
+
+const solid = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb: `FF${argb}` } });
+const thin: Partial<ExcelJS.Borders> = {
+    top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" },
+};
+const center: Partial<ExcelJS.Alignment> = { horizontal: "center", vertical: "middle" };
+
+function safeSheetName(name: string): string {
+    return name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Attendance";
+}
+
+function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: RegisterRow[], sheetName: string, heading: string) {
+    const ws = wb.addWorksheet(safeSheetName(sheetName), { views: [{ state: "frozen", xSplit: 3, ySplit: 4 }] });
+    const lastDayCol = FIRST_DAY_COL + reg.daysInMonth - 1;
+    const sumStart = lastDayCol + 1;
+    const lastCol = sumStart + SUMMARY_HEADERS.length - 1;
+
+    // Title
+    ws.mergeCells(1, 1, 1, lastCol);
+    const title = ws.getCell(1, 1);
+    title.value = heading;
+    title.font = { bold: true, size: 14 };
+    title.alignment = { horizontal: "left", vertical: "middle" };
+    ws.getRow(1).height = 24;
+
+    // Header rows 3 (weekday) and 4 (date); fixed columns span both rows
+    ["Sr.No.", "Emp code", "Name"].forEach((h, i) => {
+        ws.mergeCells(3, i + 1, 4, i + 1);
+        const c = ws.getCell(3, i + 1);
+        c.value = h;
+        c.font = { bold: true };
+        c.alignment = center;
+        c.fill = solid("DCE6F1");
+        c.border = thin;
+    });
+    reg.days.forEach((d, i) => {
+        const col = FIRST_DAY_COL + i;
+        const fill = d.holidayName ? CODE_STYLE.PH.fill : d.isWeeklyOff ? CODE_STYLE.WO.fill : "DCE6F1";
+        const top = ws.getCell(3, col);
+        top.value = d.dowName;
+        const bottom = ws.getCell(4, col);
+        bottom.value = d.day;
+        for (const c of [top, bottom]) {
+            c.font = { bold: true, size: 9 };
+            c.alignment = center;
+            c.fill = solid(fill);
+            c.border = thin;
+        }
+        if (d.holidayName) top.note = d.holidayName;
+    });
+    SUMMARY_HEADERS.forEach((h, i) => {
+        const col = sumStart + i;
+        ws.mergeCells(3, col, 4, col);
+        const c = ws.getCell(3, col);
+        c.value = h;
+        c.font = { bold: true };
+        c.alignment = { ...center, wrapText: true };
+        c.fill = solid("DCE6F1");
+        c.border = thin;
+    });
+
+    // Employee rows
+    rows.forEach((r, idx) => {
+        const rowNo = 5 + idx;
+        const row = ws.getRow(rowNo);
+        row.getCell(1).value = idx + 1;
+        row.getCell(2).value = r.empCode;
+        row.getCell(3).value = r.name;
+        for (let c = 1; c <= 3; c++) {
+            row.getCell(c).border = thin;
+            row.getCell(c).alignment = c === 3 ? { vertical: "middle" } : center;
+        }
+        r.cells.forEach((cell, i) => {
+            const c = row.getCell(FIRST_DAY_COL + i);
+            c.value = cell.code;
+            c.alignment = center;
+            c.border = thin;
+            c.font = { bold: cell.code !== "P", size: 10 };
+            if (cell.code) {
+                const style = CODE_STYLE[cell.code as Exclude<DayCode, "">];
+                c.fill = solid(style.fill);
+                c.font = { ...c.font, color: { argb: `FF${style.font}` } };
+            }
+        });
+        const t = r.totals;
+        [t.ha, t.pr, t.ab, t.lv, t.arrears, t.wo, t.ph, t.td].forEach((v, i) => {
+            const c = row.getCell(sumStart + i);
+            c.value = v;
+            c.alignment = center;
+            c.border = thin;
+            c.font = { bold: i === 7 };
+            if (i === 7 && v < reg.daysInMonth) c.fill = solid("FCE4D6");
+        });
+    });
+
+    // Legend
+    let legendRow = 5 + rows.length + 2;
+    ws.getCell(legendRow, 3).value = "Legend";
+    ws.getCell(legendRow, 3).font = { bold: true };
+    (Object.keys(CODE_STYLE) as Exclude<DayCode, "">[]).forEach((code) => {
+        legendRow++;
+        const s = CODE_STYLE[code];
+        const swatch = ws.getCell(legendRow, 2);
+        swatch.value = code;
+        swatch.fill = solid(s.fill);
+        swatch.font = { bold: true, color: { argb: `FF${s.font}` } };
+        swatch.alignment = center;
+        swatch.border = thin;
+        ws.getCell(legendRow, 3).value = s.label;
+    });
+    const notes = [
+        "PR = P + half of HA (days worked)   AB = A + half of HA (days lost)",
+        "TD = PR + WO + PH + LV + Arrears Days (days payable)",
+    ];
+    notes.forEach((n) => {
+        legendRow++;
+        ws.getCell(legendRow, 3).value = n;
+        ws.getCell(legendRow, 3).font = { italic: true, size: 9 };
+    });
+
+    ws.getColumn(1).width = 7;
+    ws.getColumn(2).width = 9;
+    ws.getColumn(3).width = 30;
+    for (let c = FIRST_DAY_COL; c <= lastDayCol; c++) ws.getColumn(c).width = 4.6;
+    SUMMARY_HEADERS.forEach((_, i) => { ws.getColumn(sumStart + i).width = i === 4 ? 9 : 6; });
+    ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+}
+
+export interface RenderOptions {
+    /** One sheet per company (matches the workbook HR already keeps). */
+    perCompany?: boolean;
+    heading?: string;
+}
+
+export async function renderRegisterWorkbook(reg: MonthlyRegister, opts: RenderOptions = {}): Promise<Buffer> {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = "GlobalERP";
+    wb.created = new Date();
+
+    const groups = new Map<string, { label: string; rows: RegisterRow[] }>();
+    for (const r of reg.rows) {
+        const g = groups.get(r.companyKey) ?? { label: r.company, rows: [] };
+        g.rows.push(r);
+        groups.set(r.companyKey, g);
+    }
+
+    if (opts.perCompany && groups.size > 1) {
+        const short = `${reg.label.slice(0, 3)} ${String(reg.year).slice(2)}`;
+        for (const [k, g] of groups) {
+            addSheet(wb, reg, g.rows, `${k.toUpperCase()} ${short}`, `${g.label.toUpperCase()} - ATTENDANCE ${reg.label}`);
+        }
+    } else if (reg.rows.length === 1) {
+        const r = reg.rows[0];
+        addSheet(wb, reg, reg.rows, `${r.name} ${reg.label}`, opts.heading ?? `${r.name.toUpperCase()} (${r.empCode}) - ATTENDANCE ${reg.label}`);
+    } else {
+        addSheet(wb, reg, reg.rows, `${reg.label} ATTENDANCE`, opts.heading ?? `ATTENDANCE ${reg.label}`);
+    }
+    if (wb.worksheets.length === 0) addSheet(wb, reg, [], `${reg.label} ATTENDANCE`, `ATTENDANCE ${reg.label}`);
+
+    return Buffer.from(await wb.xlsx.writeBuffer());
+}

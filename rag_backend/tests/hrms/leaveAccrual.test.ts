@@ -1,6 +1,6 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { LeaveType, EmploymentType, Gender } from "@prisma/client";
-import { accrueMonthlyForEmployee, runMonthlyAccrualForAllEmployees } from "../../src/services/leaveAccrual.service";
+import { accrueMonthlyForEmployee, runMonthlyAccrualForAllEmployees, catchUpAccrualForEmployee } from "../../src/services/leaveAccrual.service";
 import { testPrisma, testEmpno, cleanupTestEmployees } from "../helpers/testDb";
 
 async function makeEmployee(overrides: Partial<{ dateOfJoining: Date; employmentType: EmploymentType; probationEndDate: Date; gender: Gender }> = {}) {
@@ -27,7 +27,7 @@ describe("Leave accrual mechanics (HRMS spec 5.7)", () => {
         await testPrisma.$disconnect();
     });
 
-    it("a full-month employee accrues the full standard monthly rates for CL/SL/EL", async () => {
+    it("a full-month employee earns exactly 1 casual leave; sick and earned leave no longer accrue", async () => {
         const emp = await makeEmployee({ dateOfJoining: new Date(2025, 0, 1) }); // joined well before this test month
         await accrueMonthlyForEmployee(emp, 2026, 7); // August 2026 (monthIndex0 = 7)
 
@@ -35,9 +35,9 @@ describe("Leave accrual mechanics (HRMS spec 5.7)", () => {
         const cl = balances.find((b) => b.leaveType === "CL");
         const sl = balances.find((b) => b.leaveType === "SL");
         const el = balances.find((b) => b.leaveType === "EL");
-        expect(cl?.accrued).toBe(0.5);
-        expect(sl?.accrued).toBe(0.5);
-        expect(el?.accrued).toBe(1.5);
+        expect(cl?.accrued).toBe(1);
+        expect(sl).toBeUndefined();
+        expect(el).toBeUndefined();
     });
 
     it("a mid-month joiner gets correctly pro-rated first-month accrual", async () => {
@@ -52,9 +52,9 @@ describe("Leave accrual mechanics (HRMS spec 5.7)", () => {
         // expectation must go through the same two-step rounding, not the
         // raw unrounded fraction.
         const roundedFraction = Math.round((12 / 31) * 100) / 100;
-        const expected = Math.round(1.5 * roundedFraction * 100) / 100;
-        const el = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: emp.EMPNO, leaveType: "EL" } } });
-        expect(el?.accrued).toBe(expected);
+        const expected = Math.round(1 * roundedFraction * 100) / 100;
+        const cl = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: emp.EMPNO, leaveType: "CL" } } });
+        expect(cl?.accrued).toBe(expected);
     });
 
     it("does not accrue anything for a month before the employee joined", async () => {
@@ -64,7 +64,7 @@ describe("Leave accrual mechanics (HRMS spec 5.7)", () => {
         expect(balances.length).toBe(0);
     });
 
-    it("a probationary employee accrues into the combined PROBATION pool, not CL/SL/EL", async () => {
+    it("a probationary employee earns the same 1 casual leave a month (no separate probation pool)", async () => {
         const emp = await makeEmployee({
             dateOfJoining: new Date(2025, 0, 1),
             employmentType: EmploymentType.PROBATION,
@@ -73,10 +73,10 @@ describe("Leave accrual mechanics (HRMS spec 5.7)", () => {
         await accrueMonthlyForEmployee(emp, 2026, 7);
 
         const probation = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: emp.EMPNO, leaveType: "PROBATION" } } });
-        expect(probation?.accrued).toBe(1.5);
+        expect(probation).toBeNull();
 
         const cl = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: emp.EMPNO, leaveType: "CL" } } });
-        expect(cl).toBeNull();
+        expect(cl?.accrued).toBe(1);
     });
 
     it("running the same month's accrual twice does not double-credit (idempotent)", async () => {
@@ -85,7 +85,7 @@ describe("Leave accrual mechanics (HRMS spec 5.7)", () => {
         await accrueMonthlyForEmployee(emp, 2026, 7); // retry
 
         const cl = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: emp.EMPNO, leaveType: "CL" } } });
-        expect(cl?.accrued).toBe(0.5);
+        expect(cl?.accrued).toBe(1);
 
         const logs = await testPrisma.leaveAccrualLog.findMany({ where: { employeeId: emp.EMPNO, leaveType: "CL" } });
         expect(logs.length).toBe(1);
@@ -112,9 +112,27 @@ describe("Leave accrual mechanics (HRMS spec 5.7)", () => {
         const result = await runMonthlyAccrualForAllEmployees(2026, 7);
         expect(result.processed).toBeGreaterThanOrEqual(2);
 
-        const aBalance = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: a.EMPNO, leaveType: "EL" } } });
-        const bBalance = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: b.EMPNO, leaveType: "EL" } } });
-        expect(aBalance?.accrued).toBe(1.5);
-        expect(bBalance?.accrued).toBe(1.5);
+        const aBalance = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: a.EMPNO, leaveType: "CL" } } });
+        const bBalance = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: b.EMPNO, leaveType: "CL" } } });
+        expect(aBalance?.accrued).toBe(1);
+        expect(bBalance?.accrued).toBe(1);
+    });
+
+    it("catch-up credits one casual leave for every month since January, and is safe to repeat", async () => {
+        const emp = await makeEmployee({ dateOfJoining: new Date(2024, 5, 1) });
+        const asOfMarch = new Date(2026, 2, 15);
+        await catchUpAccrualForEmployee(emp, asOfMarch);
+        await catchUpAccrualForEmployee(emp, asOfMarch);
+
+        const cl = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: emp.EMPNO, leaveType: "CL" } } });
+        expect(cl?.accrued).toBe(3); // January, February, March - not double-counted
+    });
+
+    it("catch-up for a mid-year joiner starts from the joining month, pro-rated", async () => {
+        const emp = await makeEmployee({ dateOfJoining: new Date(2026, 1, 15) }); // 15 Feb: 14 of 28 days
+        await catchUpAccrualForEmployee(emp, new Date(2026, 3, 10)); // as of April
+
+        const cl = await testPrisma.leaveBalance.findUnique({ where: { employeeId_leaveType: { employeeId: emp.EMPNO, leaveType: "CL" } } });
+        expect(cl?.accrued).toBe(2.5); // Feb 0.5 + March 1 + April 1
     });
 });

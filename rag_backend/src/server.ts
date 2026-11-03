@@ -5,6 +5,8 @@ import { registerStatutoryDataCheckJob } from "./jobs/statutoryDataCheck.job";
 import { registerCompOffExpiryJob } from "./jobs/compOffExpiry.job";
 import { registerProbationLeaveExpiryJob } from "./jobs/probationLeaveExpiry.job";
 import { registerLeaveYearEndJob } from "./jobs/leaveYearEnd.job";
+
+import { registerLeaveAccrualJob } from "./jobs/leaveAccrual.job";
 import { registerCredentialDeliveryJob } from "./jobs/credentialDelivery.job";
 import { registerCelebrationsJob } from "./jobs/celebrations.job";
 import { startReminderWorker } from "./jobs/reminderWorker";
@@ -51,6 +53,8 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     registerCompOffExpiryJob();
     registerProbationLeaveExpiryJob();
     registerLeaveYearEndJob();
+
+    registerLeaveAccrualJob();
     registerCredentialDeliveryJob();
     registerCelebrationsJob();
     initAutoTasksJob();

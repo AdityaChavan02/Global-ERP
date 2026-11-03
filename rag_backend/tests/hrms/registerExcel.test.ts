@@ -1,0 +1,69 @@
+import { describe, it, expect } from "vitest";
+import ExcelJS from "exceljs";
+import { renderRegisterWorkbook } from "../../src/services/attendanceRegisterExcel";
+import type { MonthlyRegister } from "../../src/services/attendanceRegister.service";
+import { summariseCells, DAY_NAMES, DayCell } from "../../src/utils/attendanceRegisterCore";
+
+function makeRegister(): MonthlyRegister {
+    const year = 2026, month = 8, daysInMonth = 31;
+    const days = Array.from({ length: daysInMonth }, (_, i) => {
+        const date = new Date(year, month - 1, i + 1);
+        return {
+            key: `2026-08-${String(i + 1).padStart(2, "0")}`,
+            day: i + 1,
+            dow: date.getDay(),
+            dowName: DAY_NAMES[date.getDay()],
+            isWeeklyOff: date.getDay() === 4,
+            holidayName: i + 1 === 15 ? "Independence Day" : null,
+        };
+    });
+    const cells: DayCell[] = days.map((d) =>
+        d.holidayName ? { code: "PH" } : d.isWeeklyOff ? { code: "WO" } : d.day === 3 ? { code: "A" } : d.day === 4 ? { code: "HA" } : { code: "P" });
+    const row = (empNo: string, name: string, key: string) => ({
+        empNo, empCode: Number(empNo.slice(3)), name, company: key, companyKey: key, department: "Lab", designation: "",
+        cells, totals: summariseCells(cells, 0),
+    });
+    return { year, month, daysInMonth, label: "AUGUST 2026", days, rows: [row("EMP001", "Pravin Guthe", "sukhakarta"), row("EMP046", "Subhash Kamble", "swami")] };
+}
+
+const fill = (c: ExcelJS.Cell) => ((c.fill as ExcelJS.FillPattern)?.fgColor?.argb ?? "").toUpperCase();
+
+describe("register workbook", () => {
+    it("writes weekday + date headers, coloured cells and the summary columns", async () => {
+        const buf = await renderRegisterWorkbook(makeRegister(), { perCompany: true });
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(buf as any);
+        expect(wb.worksheets.map((w) => w.name)).toEqual(["SUKHAKARTA AUG 26", "SWAMI AUG 26"]);
+
+        const ws = wb.worksheets[0];
+        expect(ws.getCell(4, 1).value).toBe("Sr.No.");
+        expect(ws.getCell(3, 4).value).toBe("Sat");      // 1 Aug 2026 is a Saturday
+        expect(ws.getCell(4, 4).value).toBe(1);
+        expect(ws.getCell(4, 4 + 14).value).toBe(15);
+        expect(fill(ws.getCell(4, 4 + 14))).toBe("FFFFCC00"); // holiday column header
+
+        // Pravin's row is row 5: day 3 absent (red), day 4 half day (blue), Thursday 6 Aug weekly off, 15 Aug holiday
+        expect(ws.getCell(5, 3).value).toBe("Pravin Guthe");
+        expect(ws.getCell(5, 4 + 2).value).toBe("A");
+        expect(fill(ws.getCell(5, 4 + 2))).toBe("FFFF0000");
+        expect(ws.getCell(5, 4 + 3).value).toBe("HA");
+        expect(fill(ws.getCell(5, 4 + 3))).toBe("FF333399");
+        expect(ws.getCell(5, 4 + 5).value).toBe("WO");
+        expect(fill(ws.getCell(5, 4 + 5))).toBe("FFFFFF00");
+        expect(ws.getCell(5, 4 + 14).value).toBe("PH");
+
+        // summary header after the 31 day columns
+        const sum = 4 + 31;
+        expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => ws.getCell(3, sum + i).value)).toEqual(
+            ["HA", "PR", "AB", "LV", "Arrears Days", "WO", "PH", "TD"]);
+    });
+
+    it("single employee gets one row on one sheet", async () => {
+        const reg = makeRegister();
+        reg.rows = [reg.rows[0]];
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load((await renderRegisterWorkbook(reg)) as any);
+        expect(wb.worksheets).toHaveLength(1);
+        expect(wb.worksheets[0].getCell(5, 3).value).toBe("Pravin Guthe");
+    });
+});

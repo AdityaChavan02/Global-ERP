@@ -1,0 +1,241 @@
+import { Response } from "express";
+import { Role } from "@prisma/client";
+import * as bcrypt from "bcrypt";
+import crypto from "crypto";
+import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { AuthRequest } from "../middleware/authMiddleware";
+import { AuditService } from "../services/audit.service";
+import { normalizeCode, reconcile } from "../services/biometricAttendance.service";
+import { wouldCreateManagerCycle } from "./employeeController";
+import { resolveDepartmentId } from "../utils/departments";
+import { generateCompanyEmail } from "../utils/companyEmail";
+
+/**
+ * Add an employee by hand (HR). Everything the onboarding form captures can be
+ * entered here; the person lands in Employee Master and, through the biometric
+ * code, is linked to the eSSL device so their punches start counting at once -
+ * including punches the device already sent before they existed in the system.
+ */
+
+type LevelInput = "JUNIOR" | "MANAGER" | "SENIOR";
+
+// Three working levels map onto the existing login roles.
+const LEVEL_TO_ROLE: Record<LevelInput, Role> = {
+    JUNIOR: Role.JUNIOR,
+    MANAGER: Role.TEAM_LEADER,
+    SENIOR: Role.SENIOR_MANAGER,
+};
+
+const pad3 = (n: number) => String(n).padStart(3, "0");
+
+async function nextEmpno(): Promise<string> {
+    const rows = await prisma.employee.findMany({ where: { EMPNO: { startsWith: "EMP" } }, select: { EMPNO: true } });
+    let max = 0;
+    for (const r of rows) {
+        const n = Number(r.EMPNO.slice(3));
+        if (Number.isFinite(n) && n > max) max = n;
+    }
+    return `EMP${pad3(max + 1)}`;
+}
+
+const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+
+// Plain text columns copied straight across when provided.
+const TEXT_FIELDS = [
+    "nationality", "dateOfBirth", "maritalStatus", "grade", "designation", "panNo", "bloodGroup", "aadhaar",
+    "bankName", "bankAccountNumber", "bankIfscCode", "uanNumber", "weddingAnniversary",
+    "presentAddress", "presentTelephone", "presentMobile", "presentEmail",
+    "permanentAddress", "permanentTelephone", "permanentMobile", "permanentEmail",
+    "emergencyContactPerson", "emergencyMobile", "emergencyAddress", "ctcPA",
+] as const;
+
+// GET /employees/next-empno - what the next free employee number would be.
+export const getNextEmployeeNumber = async (_req: AuthRequest, res: Response) => {
+    return res.status(200).json({ success: true, data: { empno: await nextEmpno() } });
+};
+
+// POST /employees - HR only.
+export const createEmployeeManually = async (req: AuthRequest, res: Response) => {
+    try {
+        const b = (req.body ?? {}) as Record<string, any>;
+        const name = str(b.name);
+        const department = str(b.department);
+        if (!name) return res.status(400).json({ success: false, message: "Name is required." });
+        if (!department) return res.status(400).json({ success: false, message: "Department is required." });
+        if (!str(b.dateOfJoining) || Number.isNaN(new Date(b.dateOfJoining).getTime())) {
+            return res.status(400).json({ success: false, message: "A valid date of joining is required (leave and salary count from it)." });
+        }
+
+        // Biometric code = the PIN the person punches with on the eSSL device (e.g. 46).
+        const biometricCode = str(b.biometricCode) ? normalizeCode(String(b.biometricCode)) : undefined;
+        if (biometricCode && !/^[A-Z0-9]+$/.test(biometricCode)) {
+            return res.status(400).json({ success: false, message: "Biometric code may contain letters and digits only." });
+        }
+
+        let empno = str(b.EMPNO)?.toUpperCase();
+        if (!empno) {
+            empno = biometricCode && /^\d+$/.test(biometricCode) ? `EMP${pad3(Number(biometricCode))}` : await nextEmpno();
+        }
+        if (!/^[A-Z0-9_-]{2,20}$/.test(empno)) {
+            return res.status(400).json({ success: false, message: "Employee number must be 2-20 letters, digits, - or _." });
+        }
+        if (await prisma.employee.findUnique({ where: { EMPNO: empno } })) {
+            return res.status(409).json({ success: false, message: `Employee number ${empno} already exists.` });
+        }
+
+        if (biometricCode) {
+            const taken = await prisma.biometricEnrollment.findFirst({
+                where: { deviceUserId: biometricCode, isActive: true, employeeId: { not: empno } },
+                select: { employeeId: true },
+            });
+            if (taken) {
+                return res.status(409).json({ success: false, message: `Biometric code ${biometricCode} already belongs to ${taken.employeeId}.` });
+            }
+        }
+
+        const email = str(b.presentEmail)?.toLowerCase();
+        if (email) {
+            const dup = await prisma.employee.findFirst({ where: { presentEmail: { equals: email, mode: "insensitive" }, deletedAt: null }, select: { EMPNO: true } });
+            if (dup) return res.status(409).json({ success: false, message: `Email ${email} already belongs to ${dup.EMPNO}.` });
+        }
+
+        const managerId = str(b.reportingManagerId);
+        if (managerId) {
+            const mgr = await prisma.employee.findUnique({ where: { EMPNO: managerId }, select: { name: true } });
+            if (!mgr) return res.status(400).json({ success: false, message: `Reporting manager ${managerId} does not exist.` });
+            if (await wouldCreateManagerCycle(empno, managerId)) {
+                return res.status(400).json({ success: false, message: "That reporting manager would create a reporting-line cycle." });
+            }
+        }
+
+        const overtimeEligible = b.overtimeEligible === true || b.overtimeEligible === "true";
+        const overtimeThreshold = overtimeEligible ? Number(b.overtimeThresholdHours) : null;
+        if (overtimeEligible && !(overtimeThreshold && overtimeThreshold > 0 && overtimeThreshold <= 24)) {
+            return res.status(400).json({ success: false, message: "Enter the daily hours after which overtime starts (for example 10 or 12)." });
+        }
+
+        const level = str(b.level)?.toUpperCase() as LevelInput | undefined;
+        if (level && !(level in LEVEL_TO_ROLE)) {
+            return res.status(400).json({ success: false, message: "Level must be Junior, Manager or Senior." });
+        }
+        const gender = ["MALE", "FEMALE", "OTHER"].includes(String(b.gender)) ? b.gender : null;
+        const employmentType = ["PERMANENT", "PROBATION", "INTERN", "CONTRACT", "CONTRACTOR_LABOR"].includes(String(b.employmentType))
+            ? b.employmentType
+            : "PERMANENT";
+        const workMode = ["OFFICE", "ONSITE", "REMOTE"].includes(String(b.workMode)) ? b.workMode : "OFFICE";
+        const employeeClass = ["OFFICE_STAFF", "OPERATOR", "HOUSEKEEPING"].includes(String(b.employeeClass)) ? b.employeeClass : "OFFICE_STAFF";
+
+        const text: Record<string, string> = {};
+        for (const f of TEXT_FIELDS) {
+            const v = str(b[f]);
+            if (v !== undefined) text[f] = v;
+        }
+
+        const employee = await prisma.employee.create({
+            data: {
+                EMPNO: empno,
+                name,
+                department,
+                dateOfJoining: new Date(b.dateOfJoining),
+                gender,
+                employmentType,
+                workMode,
+                employeeClass,
+                reportingManagerId: managerId ?? null,
+                contractorId: str(b.contractorId) ?? null,
+                probationEndDate: str(b.probationEndDate) ? new Date(b.probationEndDate) : null,
+                overtimeEligible,
+                overtimeThresholdHours: overtimeThreshold,
+                createdBy: req.user?.email || "HR",
+                ...text,
+            },
+        });
+
+        // eSSL link: this PIN now resolves to the new employee on every device.
+        if (biometricCode) {
+            await prisma.biometricEnrollment.upsert({
+                where: { deviceSerial_deviceUserId: { deviceSerial: "", deviceUserId: biometricCode } },
+                create: { deviceSerial: "", deviceUserId: biometricCode, employeeId: empno, createdBy: req.user?.email ?? null },
+                update: { employeeId: empno, isActive: true },
+            });
+        }
+
+        // Optional login, same rules as onboarding approval.
+        let login: { email: string; role: string; tempPassword: string } | null = null;
+        if (level) {
+            const loginEmail = str(b.loginEmail)?.toLowerCase()
+                || await generateCompanyEmail(name, async (e) => !!(await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: e } } })));
+            if (await prisma.user.findUnique({ where: { organizationId_email: { organizationId: DEFAULT_ORG_ID, email: loginEmail } } })) {
+                return res.status(409).json({ success: false, message: `Employee added, but a login already exists for ${loginEmail}. Add the login from Account Access.`, data: employee });
+            }
+            const tempPassword = crypto.randomBytes(9).toString("base64url");
+            await prisma.user.create({
+                data: {
+                    employee_id: empno,
+                    department_id: resolveDepartmentId(department),
+                    username: name,
+                    email: loginEmail,
+                    password_hash: await bcrypt.hash(tempPassword, 10),
+                    role: LEVEL_TO_ROLE[level],
+                },
+            });
+            login = { email: loginEmail, role: level, tempPassword };
+        }
+
+        // Punches the device sent before this person existed are attributed and folded now.
+        let reconciled: { reResolved: number; foldedDays: number } | null = null;
+        try {
+            reconciled = await reconcile({});
+        } catch (e) {
+            console.error("[employee.create] biometric reconcile failed:", e);
+        }
+
+        await AuditService.logAction({
+            userId: req.user?.id,
+            action: "Added Employee Manually",
+            moduleName: "EmployeeMaster",
+            recordId: empno,
+            targetEmpno: empno,
+            entityType: "Employee",
+            entityId: empno,
+            newValue: { employee, biometricCode: biometricCode ?? null, loginCreated: !!login, level: level ?? null },
+            ipAddress: req.ip,
+            userAgent: req.headers["user-agent"],
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: `${name} added as ${empno}${biometricCode ? ` and linked to biometric code ${biometricCode}` : ""}.`,
+            data: employee,
+            biometricCode: biometricCode ?? null,
+            login,
+            reconciled,
+        });
+    } catch (error) {
+        console.error("Create employee error:", error);
+        return res.status(500).json({ success: false, message: "Could not add the employee." });
+    }
+};
+
+// GET /employees/filter-options - values for the Employee Master filters, taken from the data itself.
+export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response) => {
+    const [departments, classes, contractors] = await Promise.all([
+        prisma.employee.findMany({ where: { deletedAt: null, department: { not: "" } }, select: { department: true }, distinct: ["department"], orderBy: { department: "asc" } }),
+        prisma.employee.findMany({ where: { deletedAt: null }, select: { employeeClass: true }, distinct: ["employeeClass"] }),
+        prisma.contractor.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    ]);
+    return res.status(200).json({
+        success: true,
+        data: {
+            departments: departments.map((d) => d.department).filter(Boolean),
+            employeeClasses: classes.map((c) => c.employeeClass).filter(Boolean),
+            companies: [{ value: "sukhakarta", label: "Sukhakarta Engineering" }, ...contractors.map((c) => ({ value: `contractor:${c.id}`, label: c.name }))],
+            levels: [
+                { value: "JUNIOR", label: "Junior" },
+                { value: "MANAGER", label: "Manager" },
+                { value: "SENIOR", label: "Senior" },
+            ],
+        },
+    });
+};

@@ -26,7 +26,9 @@ function round2(n: number): number {
 
 export async function runYearEndCLSLLapseForEmployee(employeeId: string, forYear: number): Promise<void> {
     const dedupeReason = `year_end_lapse:${forYear}`;
-    for (const leaveType of [LeaveType.CL, LeaveType.SL]) {
+    // Casual leave accumulates across years unless HR switches lapsing on.
+    const clLapses = await PolicyConfigService.get<boolean>("leave.cl.lapse_at_year_end");
+    for (const leaveType of clLapses ? [LeaveType.CL, LeaveType.SL] : [LeaveType.SL]) {
         const already = await prisma.leaveAccrualLog.findFirst({ where: { employeeId, leaveType, reason: dedupeReason } });
         if (already) continue;
 

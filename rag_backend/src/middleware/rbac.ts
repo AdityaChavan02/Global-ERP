@@ -4,7 +4,7 @@ import prisma from "../prisma/client";
 import { AuthRequest } from "./authMiddleware";
 
 export interface HrmsRequest extends AuthRequest {
-    employee?: { EMPNO: string; reportingManagerId: string | null; status: string } | null;
+    employee?: { EMPNO: string; reportingManagerId: string | null; status: string; department?: string | null } | null;
     directReportEmpnos?: Set<string>;
 }
 
@@ -61,6 +61,10 @@ export const isHrDepartmentUser = (req: AuthRequest): boolean => {
     );
 };
 
+/**
+ * Read-only "see everything" access: the Admin department plus senior management
+ * (directors, senior managers, management). Writes stay with HR.
+ */
 export const isAdminDepartmentUser = (req: AuthRequest): boolean => {
     if (!req.user) return false;
     const role = req.user.role;
@@ -68,6 +72,8 @@ export const isAdminDepartmentUser = (req: AuthRequest): boolean => {
     return (
         role === Role.ADMIN ||
         role === Role.DIRECTOR ||
+        role === Role.SENIOR_MANAGER ||
+        role === Role.MANAGEMENT ||
         role === Role.SYSTEM_ADMIN ||
         dept === "dept-admin" ||
         dept === "admin"
@@ -126,7 +132,7 @@ export const loadEmployeeContext = async (req: HrmsRequest, res: Response, next:
         }
         const employee = await prisma.employee.findUnique({
             where: { EMPNO: req.user.employee_id },
-            select: { EMPNO: true, reportingManagerId: true, status: true },
+            select: { EMPNO: true, reportingManagerId: true, status: true, department: true },
         });
         req.employee = employee;
         if (employee) {
@@ -134,7 +140,21 @@ export const loadEmployeeContext = async (req: HrmsRequest, res: Response, next:
                 where: { reportingManagerId: employee.EMPNO },
                 select: { EMPNO: true },
             });
-            req.directReportEmpnos = new Set(reports.map((r) => r.EMPNO));
+            const scope = new Set(reports.map((r) => r.EMPNO));
+            // A manager (head of department) also covers everyone in their own
+            // department, not only people who formally report to them.
+            if (req.user.role === Role.TEAM_LEADER && employee.department) {
+                const mates = await prisma.employee.findMany({
+                    where: {
+                        deletedAt: null,
+                        department: { equals: employee.department, mode: "insensitive" },
+                        NOT: { EMPNO: employee.EMPNO },
+                    },
+                    select: { EMPNO: true },
+                });
+                for (const m of mates) scope.add(m.EMPNO);
+            }
+            req.directReportEmpnos = scope;
         } else {
             req.directReportEmpnos = new Set();
         }
@@ -165,6 +185,8 @@ export const canAccessEmployeeResource = (
 ): boolean => {
     const role: Role = req.user?.role ?? Role.EMPLOYEE;
     if (role === Role.HR && isHrDepartmentUser(req)) return true;
+    // Senior management (directors, senior managers) can see every employee's data.
+    if (role === Role.DIRECTOR || role === Role.MANAGEMENT || role === Role.SENIOR_MANAGER) return true;
     if (req.employee?.EMPNO === targetEmpno) return true;
     if (options.allowManagerOfTarget && req.directReportEmpnos?.has(targetEmpno)) return true;
     return false;

@@ -70,7 +70,11 @@ export async function accrueMonthlyForEmployee(
     if (employee.dateOfJoining > new Date(year, monthIndex0 + 1, 0)) return; // hasn't joined yet as of this month
 
     const monthKey = `${year}-${String(monthIndex0 + 1).padStart(2, "0")}`;
+    // A probation rate of 0 means "no separate probation pool": probationers
+    // then earn the standard monthly casual leave like everyone else.
+    const probationRate = await PolicyConfigService.get<number>("leave.probation.monthly_accrual_days");
     const isProbationThisMonth =
+        probationRate > 0 &&
         employee.employmentType === EmploymentType.PROBATION &&
         (!employee.probationEndDate || employee.probationEndDate >= new Date(year, monthIndex0, 1));
 
@@ -83,8 +87,7 @@ export async function accrueMonthlyForEmployee(
         });
         if (already) return;
 
-        const monthlyRate = await PolicyConfigService.get<number>("leave.probation.monthly_accrual_days");
-        await creditBalance(employee.EMPNO, LeaveType.PROBATION, round2(monthlyRate * fraction), `monthly_accrual:${monthKey}`);
+        await creditBalance(employee.EMPNO, LeaveType.PROBATION, round2(probationRate * fraction), `monthly_accrual:${monthKey}`);
         return;
     }
 
@@ -136,6 +139,44 @@ export async function runMonthlyAccrualForAllEmployees(year: number, monthIndex0
     });
     for (const emp of employees) {
         await accrueMonthlyForEmployee(emp, year, monthIndex0);
+    }
+    return { processed: employees.length };
+}
+
+/**
+ * Credits every month from the later of the joining month and January of
+ * `now`'s year up to `now`'s month, skipping months already credited. Cheap in
+ * steady state (one lookup per employee) and self-healing: if the server was
+ * down on the 1st, or the policy was just switched on, the next run fills the gap.
+ */
+export async function catchUpAccrualForEmployee(
+    employee: { EMPNO: string; dateOfJoining: Date | null; employmentType: EmploymentType; probationEndDate: Date | null; status: string },
+    now: Date = new Date()
+): Promise<void> {
+    if (employee.status !== "ACTIVE" || !employee.dateOfJoining) return;
+    const currentKey = `monthly_accrual:${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const done = await prisma.leaveAccrualLog.findFirst({
+        where: { employeeId: employee.EMPNO, leaveType: LeaveType.CL, reason: currentKey },
+        select: { id: true },
+    });
+    if (done) return;
+
+    const joined = employee.dateOfJoining;
+    const startYear = Math.max(joined.getFullYear(), now.getFullYear());
+    let startMonth = 0;
+    if (joined.getFullYear() === startYear && joined.getFullYear() === now.getFullYear()) startMonth = joined.getMonth();
+    for (let m = startMonth; m <= now.getMonth(); m++) {
+        await accrueMonthlyForEmployee(employee, now.getFullYear(), m);
+    }
+}
+
+export async function runCatchUpAccrualForAllEmployees(now: Date = new Date()): Promise<{ processed: number }> {
+    const employees = await prisma.employee.findMany({
+        where: { status: "ACTIVE", deletedAt: null },
+        select: { EMPNO: true, dateOfJoining: true, employmentType: true, probationEndDate: true, status: true },
+    });
+    for (const emp of employees) {
+        await catchUpAccrualForEmployee(emp, now);
     }
     return { processed: employees.length };
 }

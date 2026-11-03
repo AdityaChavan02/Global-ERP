@@ -1,6 +1,7 @@
 import pdf from "html-pdf-node";
 import { sendEmail } from "./mailService";
 import { ENGINEERING_CLUSTER_LOGO, SUKHAKARTA_MANAGED_LOGO } from "../config/companyLogos";
+import { computePf } from "../utils/payrollRules";
 
 const inr = (n: number) =>
     `₹${(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -53,7 +54,7 @@ export const sendPayslipEmail = async (
         const fullSpecial = payslipData.annualCtc ? Math.round((payslipData.annualCtc / 12) * 0.3) : Math.round(payslipData.flexiAllowance / (ratio || 1));
         const fullGross = fullBasic + fullHra + fullSpecial + (payslipData.overtime || 0);
 
-        const fullEpf = payslipData.epf || (fullBasic > 0 ? Math.min(1800, Math.round(fullBasic * 0.12)) : 0);
+        const fullEpf = payslipData.epf || computePf(fullBasic);
         const fullPt = payslipData.pt || (fullGross > 0 ? 200 : 0);
         const fullEsi = payslipData.esi || (payslipData.esi > 0 ? Math.round(fullGross * 0.0075) : 0);
         const fullTds = payslipData.tds || 0;
@@ -66,7 +67,7 @@ export const sendPayslipEmail = async (
         const actualOvertime = payslipData.overtime || 0;
         const actualGrossEarnings = payslipData.grossEarnings || (actualBasic + actualHra + actualSpecial + actualOvertime);
 
-        const actualEpf = payslipData.epf || (actualBasic > 0 ? Math.min(1800, Math.round(actualBasic * 0.12)) : 0);
+        const actualEpf = payslipData.epf || computePf(actualBasic);
         const actualPt = payslipData.pt || (actualGrossEarnings > 0 ? 200 : 0);
         const actualEsi = payslipData.esi || 0;
         const actualTds = payslipData.tds || 0;
@@ -79,13 +80,26 @@ export const sendPayslipEmail = async (
         const designationDisplay = payslipData.designation || functionDisplay || "Staff";
         const locationDisplay = payslipData.location || "Bhosari";
         const bankDetailsDisplay = payslipData.bankAccount
-            ? `${payslipData.bankAccount}, ${payslipData.bankName || "The Cosmos Co-Operative Bank Ltd (India)"}, ${payslipData.bankBranch || "chinchwad"}`
-            : "00605010294270, The Cosmos Co-Operative Bank Ltd (India), chinchwad";
-        const dojDisplay = payslipData.dateOfJoining || payslipData.doj || "1-Dec-17";
-        const panDisplay = payslipData.pan || payslipData.panNo || "AIPPN6388P";
-        const uanDisplay = payslipData.uan || payslipData.uanNumber || "101449671041";
-        const pfDisplay = payslipData.pfNumber || "00000NA";
-        const esiDisplay = payslipData.esiNumber || (actualEsi > 0 ? "3310814375" : "NA");
+            ? [payslipData.bankAccount, payslipData.bankName, payslipData.bankBranch].filter(Boolean).join(", ")
+            : "-";
+        const dojDisplay = payslipData.dateOfJoining || payslipData.doj || "-";
+        const panDisplay = payslipData.pan || payslipData.panNo || "-";
+        const uanDisplay = payslipData.uan || payslipData.uanNumber || "-";
+        const pfDisplay = payslipData.pfNumber || "-";
+        const esiDisplay = payslipData.esiNumber || (actualEsi > 0 ? "-" : "NA");
+
+        // Days and casual-leave account (every paid day carries the same per-day amount).
+        const n = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+        const totalDaysN = n(payslipData.totalDays) || 30;
+        const paidDaysN = payslipData.paidDays != null ? n(payslipData.paidDays) : totalDaysN;
+        const holidayDays = n(payslipData.holidayDays);
+        const weeklyOffDays = n(payslipData.weeklyOffDays);
+        const clTaken = n(payslipData.clTaken);
+        const workedDays = payslipData.workedDays != null ? n(payslipData.workedDays) : Math.max(0, paidDaysN - holidayDays - weeklyOffDays - clTaken);
+        const perDayRate = paidDaysN > 0 ? Math.round(((actualGrossEarnings - actualOvertime) / paidDaysN) * 100) / 100 : 0;
+        const showLeaveAccount = payslipData.clEarned != null || payslipData.clBalance != null || payslipData.clTaken != null;
+        const dayCell = (label: string, value: number) =>
+            `<td class="info-label">${label}</td><td class="info-val"><strong>${value}</strong></td>`;
         const pranDisplay = payslipData.pran || "NA";
 
         // 1. Build the HTML template
@@ -381,6 +395,33 @@ export const sendPayslipEmail = async (
         <td class="info-label" style="background: #fef3c7; color: #92400e;">Paid / Worked Days</td>
         <td class="info-val" style="color: #92400e;"><strong>${payslipData.paidDays || 30}</strong> <span style="font-size:8.5px; font-weight:normal; color:#6b7280;">(LOP: ${payslipData.lopDays || 0} days)</span></td>
       </tr>
+    </table>
+
+    <table class="info-table">
+      <tr>
+        <td colspan="6" class="section-header">DAYS AND LEAVE ACCOUNT &nbsp;<span style="font-weight:normal; text-transform:none;">(each paid day = ₹${formatMoney(perDayRate)})</span></td>
+      </tr>
+      <tr>
+        ${dayCell("Worked days", workedDays)}
+        ${dayCell("Holidays", holidayDays)}
+        ${dayCell("Weekly off", weeklyOffDays)}
+      </tr>
+      <tr>
+        ${dayCell("Leave taken (paid)", clTaken)}
+        ${dayCell("Loss of pay", n(payslipData.lopDays))}
+        ${dayCell("Total paid days", paidDaysN)}
+      </tr>
+      ${showLeaveAccount ? `<tr>
+        ${dayCell("Casual leave earned", n(payslipData.clEarned))}
+        ${dayCell("Taken this month", clTaken)}
+        ${dayCell("Balance leave", n(payslipData.clBalance))}
+      </tr>
+      <tr>
+        <td class="info-label" colspan="2">Amount for leave taken</td>
+        <td class="info-val" colspan="2"><strong>₹${formatMoney(n(payslipData.clAmount))}</strong></td>
+        <td class="info-label">Balance worth</td>
+        <td class="info-val">₹${formatMoney(Math.round(n(payslipData.clBalance) * perDayRate))}</td>
+      </tr>` : ""}
     </table>
 
     <table class="salary-table">

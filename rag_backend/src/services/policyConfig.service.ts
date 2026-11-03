@@ -13,18 +13,23 @@ import { DEFAULT_ORG_ID } from "../config/defaultOrg";
  * from Section 2 of the plan, not a guessed default.
  */
 const POLICY_DEFAULTS: Record<string, unknown> = {
-    "leave.cl.annual_days": 6,
-    "leave.cl.monthly_accrual": 0.5,
-    "leave.sl.annual_days": 6,
-    "leave.sl.monthly_accrual": 0.5,
-    "leave.el.annual_days": 18,
-    "leave.el.monthly_accrual": 1.5,
+    // confirmed with owner 2026-11-03: every employee earns 1 casual leave per
+    // month (12 a year), accumulating. Sick and earned leave do not accrue.
+    "leave.cl.annual_days": 12,
+    "leave.cl.monthly_accrual": 1,
+    // false = unused casual leave carries into the next year (it keeps accumulating)
+    "leave.cl.lapse_at_year_end": false,
+    "leave.sl.annual_days": 0,
+    "leave.sl.monthly_accrual": 0,
+    "leave.el.annual_days": 0,
+    "leave.el.monthly_accrual": 0,
     "leave.el.carry_forward_cap_days": 45,
     // confirmed with HR 2026-08-20: cap is enforced biennially, not yearly
     "leave.el.cap_enforcement_cycle_years": 2,
     // confirmed with HR 2026-08-20: excess at the cap checkpoint is forfeited, not paid out
     "leave.el.overflow_treatment": "LAPSE",
-    "leave.probation.monthly_accrual_days": 1.5,
+    // 0 = no separate probation pool: probationers earn the standard 1 CL a month
+    "leave.probation.monthly_accrual_days": 0,
     // confirmed with user 2026-09-05: probation is 2 months; unused
     // probation-accrued leave expires the day after probationEndDate
     // (or dateOfJoining + this many months if probationEndDate isn't set)
@@ -60,6 +65,16 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.compliance.late_penalty_points": 2,
     "attendance.compliance.absent_penalty_points": 5,
     "statutory.esi_wage_ceiling_monthly": 21000,
+    // PF: basic above the ceiling pays the fixed cap; at/below pays the rate (12%) of basic.
+    // Change the cap here (e.g. 1800 -> 3000) - no code change needed.
+    "statutory.pf_wage_ceiling_monthly": 15000,
+    "statutory.pf_contribution_cap_monthly": 1800,
+    // Overtime is paid per hour at one day's gross / days in month / this many hours.
+    "payroll.overtime_hours_per_day_divisor": 8,
+    // Diwali holiday length; its dates are worked out every year automatically.
+    "holiday.diwali_days": 4,
+    // Years for which the fixed holidays and Diwali were already added to the calendar.
+    "holiday.auto_seeded_years": [],
     // CTC breakup formula (HRMS spec 5.3) - ported from the existing
     // frontend ctcCalculator.ts so the new backend Salary Structure agrees
     // with the figures HR already sees in Pay Slip Generation, rather than
@@ -88,6 +103,9 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "notification.leave_approval_escalation.hours": 48,
     "grievance.sla_days": 5,
 };
+
+// Bookkeeping keys the system writes for itself; never shown on the Policy Configuration screen.
+const INTERNAL_KEYS = new Set(["holiday.auto_seeded_years"]);
 
 export class PolicyConfigService {
     // organizationId defaults to DEFAULT_ORG_ID everywhere so the 30+ existing
@@ -151,6 +169,7 @@ export class PolicyConfigService {
                 skipDuplicates: true,
             });
         }
-        return prisma.policyConfig.findMany({ where: { organizationId }, orderBy: { key: "asc" } });
+        const rows = await prisma.policyConfig.findMany({ where: { organizationId }, orderBy: { key: "asc" } });
+        return rows.filter((r) => !INTERNAL_KEYS.has(r.key));
     }
 }

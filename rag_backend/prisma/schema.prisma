@@ -665,6 +665,12 @@ model Employee {
   // Employee class / Shift assignment category: OFFICE_STAFF | OPERATOR | HOUSEKEEPING
   employeeClass       String? @default("OFFICE_STAFF") @map("employee_class")
 
+  // Overtime is paid only to employees flagged here (today: two operators).
+  // overtimeThresholdHours is the daily hours after which OT starts for that
+  // person (e.g. 12 for one operator, 10 for the other); NULL = not eligible.
+  overtimeEligible       Boolean @default(false) @map("overtime_eligible")
+  overtimeThresholdHours Float?  @map("overtime_threshold_hours")
+
   // Design Department: which Mechanical sub-discipline band this employee owns
   // (General | ELV | FireFighting | Instrumentation | Utility). NULL = the
   // employee is not sub-discipline-scoped (Mechanical HOD, or non-Mechanical).
@@ -3037,6 +3043,15 @@ model Payslip {
   advance          Float?   @default(0)
   otHours          Float?   @default(0)
   hourlyRate       Float?   @default(0)
+  // Days breakdown and casual-leave account, shown separately on the payslip.
+  // The per-day amount is the same for worked, holiday and leave days.
+  workedDays       Float?   @default(0)
+  holidayDays      Float?   @default(0)
+  weeklyOffDays    Float?   @default(0)
+  clEarned         Float?   @default(0)
+  clTaken          Float?   @default(0)
+  clBalance        Float?   @default(0)
+  clAmount         Float?   @default(0)
   epf              Float
   pt               Float
   esi              Float

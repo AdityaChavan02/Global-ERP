@@ -18,6 +18,7 @@ import {
   getSalaryStructureForEmployee,
 } from "../controllers/salaryStructureController";
 import { importEmployees } from "../controllers/employeeImportController";
+import { createEmployeeManually, getNextEmployeeNumber, getEmployeeFilterOptions } from "../controllers/employeeCreateController";
 import { sendLoginDetailsHandler } from "../controllers/accountAccessController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import {
@@ -52,6 +53,9 @@ router.get("/onboarding/submission/:id", getOnboardingSubmissionById);
 router.post("/employee/approve", authMiddleware, requireAuth, requireHrDepartment, approveOnboarding);
 router.post("/employees/import", authMiddleware, requireAuth, requireHrDepartment, importEmployees);
 router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployees);
+router.post("/employees", authMiddleware, requireAuth, requireHrDepartment, createEmployeeManually);
+router.get("/employees/next-empno", authMiddleware, requireAuth, requireHrDepartment, getNextEmployeeNumber);
+router.get("/employees/filter-options", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployeeFilterOptions);
 router.get("/employees/stats", authMiddleware, requireAuth, requireHrDepartment, getEmployeeStats);
 router.get("/employees/designations", authMiddleware, requireAuth, requireHrDepartment, getDesignations);
 router.get("/employees/export.csv", authMiddleware, requireAuth, requireHrDepartment, exportEmployeesCsv);

@@ -25,8 +25,9 @@ router.get("/payslips", ...globalMiddlewares, requireHrDepartment, getPayslipsBy
 router.get("/payslips/current-period", ...globalMiddlewares, requireHrDepartment, getCurrentPayPeriod);
 router.delete("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireHrDepartment, deletePayslip);
 
-// Self, reporting manager, or HR may view a specific employee's payslips.
-router.get("/payslips/:empNo", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getPayslipsByEmployee);
-router.get("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getPayslip);
+// Money stays private: only the employee themself, HR or senior management may view a payslip.
+// A manager - even of that employee's department - never sees salary or payslips.
+router.get("/payslips/:empNo", ...globalMiddlewares, requireEmployeeOwnership("empNo"), getPayslipsByEmployee);
+router.get("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireEmployeeOwnership("empNo"), getPayslip);
 
 export default router;

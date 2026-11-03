@@ -22,8 +22,15 @@ import {
     ingestDeviceEvents, listUnmappedPunches, reconcileNow,
     listDeviceUsers, listUnenrolledEmployees, repullDeviceRoster, remapPunchCode,
 } from "../controllers/biometricAttendanceController";
+import {
+    getMonthlyRegisterController,
+    exportMonthlyRegisterController,
+    getEmployeeRegisterController,
+    exportEmployeeRegisterController,
+} from "../controllers/attendanceRegisterController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
+import { requireManagerOrAbove } from "../middleware/accessScope";
 
 const router = Router();
 
@@ -46,6 +53,13 @@ router.patch("/attendance/regularisations/:id/decide", ...globalMiddlewares, dec
 router.get("/employee/:empNo/attendance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), listAttendanceForEmployee);
 router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getAttendanceSummaryForEmployee);
 
+// Monthly register in the HR sheet layout (P/A/HA/WO/PH/LV + totals). HR and Senior see
+// everyone; a manager sees only their own department; juniors have no team view.
+router.get("/attendance/register", ...globalMiddlewares, requireManagerOrAbove, getMonthlyRegisterController);
+router.get("/attendance/register/export", ...globalMiddlewares, requireManagerOrAbove, exportMonthlyRegisterController);
+router.get("/employee/:empNo/attendance/register", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getEmployeeRegisterController);
+router.get("/employee/:empNo/attendance/register/export", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), exportEmployeeRegisterController);
+
 // HR only: biometric (eSSL) device registry, enroll-number map, batch
 // ingest (LAN bridge / re-import), unmapped-punch queue and reconcile.
 // The device itself pushes to /iclock/* with no auth (iclock.routes.ts).
@@ -65,11 +79,12 @@ router.post("/attendance/biometric/reconcile", ...globalMiddlewares, requireHrDe
 router.post("/attendance/device-events", ...globalMiddlewares, requireHrDepartment, ingestDeviceEvents);
 
 // HR only: org-wide today's-status report.
-router.get("/attendance/org-overview", ...globalMiddlewares, requireHrDepartment, getOrgAttendanceOverviewController);
+// Managers see their own department only (the controller narrows the rows); HR and Senior see everyone.
+router.get("/attendance/org-overview", ...globalMiddlewares, requireManagerOrAbove, getOrgAttendanceOverviewController);
 router.get("/attendance/org-dashboard", ...globalMiddlewares, requireHrDepartment, getOrgDashboardStatsController);
 router.get("/attendance/export", ...globalMiddlewares, requireHrDepartment, exportAttendanceRecordsController);
 // HR only: F5 compliance drawer detail for one employee.
-router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, requireHrDepartment, getComplianceDetailController);
+router.get("/employee/:empNo/attendance-compliance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getComplianceDetailController);
 // HR only: directly correct an employee's attendance for a specific day.
 router.post("/employee/:empNo/attendance/regularise", ...globalMiddlewares, requireHrDepartment, createHrRegularisationController);
 

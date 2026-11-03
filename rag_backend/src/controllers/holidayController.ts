@@ -1,6 +1,7 @@
 import { Response } from "express";
 import prisma from "../prisma/client";
 import { AuthRequest } from "../middleware/authMiddleware";
+import { ensureHolidaysForYear } from "../services/holiday.service";
 
 // GET /api/holidays?year=2026 - any authenticated employee. Defaults to
 // the current year if not given (F3.6's calendar widget only ever asks
@@ -8,6 +9,8 @@ import { AuthRequest } from "../middleware/authMiddleware";
 export const listHolidays = async (req: AuthRequest, res: Response) => {
   try {
     const year = req.query.year ? Number(req.query.year) : new Date().getFullYear();
+    // Fixed holidays and Diwali for this year appear on their own - nobody has to type them in.
+    await ensureHolidaysForYear(year);
     const holidays = await prisma.holiday.findMany({
       where: { date: { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) } },
       orderBy: { date: "asc" },

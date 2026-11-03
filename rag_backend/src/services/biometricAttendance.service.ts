@@ -6,6 +6,7 @@ import {
 } from "./attendance.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService } from "./policyConfig.service";
+import { overtimeHoursForDay } from "../utils/payrollRules";
 
 /**
  * Biometric attendance ingestion (eSSL / ZKTeco ADMS "push" protocol).
@@ -695,7 +696,10 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
 
     const [existing, emp] = await Promise.all([
         prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: dayStart } } }),
-        prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { status: true, exitDate: true } }),
+        prisma.employee.findUnique({
+            where: { EMPNO: employeeId },
+            select: { status: true, exitDate: true, overtimeEligible: true, overtimeThresholdHours: true },
+        }),
     ]);
 
     const manualHadData = !!existing && existing.source === "manual" && (!!existing.punchIn || !!existing.punchOut);
@@ -725,8 +729,13 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const penalty = isRedDay
         ? await safe(() => computePenaltyForRedDay(employeeId, dayStart), "NONE" as const, "computePenaltyForRedDay")
         : "NONE";
-    const isOfficeStaff = shift.startTime === "09:30";
-    const overtimeHours = isOfficeStaff ? 0 : (hoursWorked !== null ? Math.max(0, hoursWorked - shift.minDailyHours) : 0);
+    // Overtime is paid only to the employees flagged for it, and only for hours
+    // beyond that person's own daily threshold (e.g. 12h or 10h).
+    const overtimeHours = overtimeHoursForDay({
+        eligible: !!emp?.overtimeEligible,
+        thresholdHours: emp?.overtimeThresholdHours,
+        hoursWorked,
+    });
 
     // Flag the day for HR when it does not look like a clean in/out.
     const reasons: string[] = [];

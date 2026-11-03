@@ -1,6 +1,10 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 
+import { buildMonthlyRegister } from "../services/attendanceRegister.service";
+
+import { overtimeHoursForDay } from "../utils/payrollRules";
+
 const prisma = new PrismaClient();
 
 // POST /api/payslips/generate - Generate & save a single payslip
@@ -36,6 +40,13 @@ export const generatePayslip = async (req: Request, res: Response) => {
         flexiAllowance: data.flexiAllowance,
         grossEarnings: data.grossEarnings,
         overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+        workedDays: data.workedDays !== undefined ? Number(data.workedDays) : 0,
+        holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
+        weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
+        clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+        clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
+        clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
+        clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
         advance: data.advance !== undefined ? Number(data.advance) : 0,
         otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
         hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
@@ -68,6 +79,13 @@ export const generatePayslip = async (req: Request, res: Response) => {
         flexiAllowance: data.flexiAllowance,
         grossEarnings: data.grossEarnings,
         overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+        workedDays: data.workedDays !== undefined ? Number(data.workedDays) : 0,
+        holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
+        weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
+        clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+        clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
+        clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
+        clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
         advance: data.advance !== undefined ? Number(data.advance) : 0,
         otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
         hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
@@ -149,6 +167,13 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             flexiAllowance: data.flexiAllowance,
             grossEarnings: data.grossEarnings,
             overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+            workedDays: data.workedDays !== undefined ? Number(data.workedDays) : 0,
+            holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
+            weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
+            clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+            clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
+            clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
+            clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
             advance: data.advance !== undefined ? Number(data.advance) : 0,
             otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
             hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
@@ -181,6 +206,13 @@ export const generateBulkPayslips = async (req: Request, res: Response) => {
             flexiAllowance: data.flexiAllowance,
             grossEarnings: data.grossEarnings,
             overtime: data.overtime !== undefined ? Number(data.overtime) : 0,
+            workedDays: data.workedDays !== undefined ? Number(data.workedDays) : 0,
+            holidayDays: data.holidayDays !== undefined ? Number(data.holidayDays) : 0,
+            weeklyOffDays: data.weeklyOffDays !== undefined ? Number(data.weeklyOffDays) : 0,
+            clEarned: data.clEarned !== undefined ? Number(data.clEarned) : 0,
+            clTaken: data.clTaken !== undefined ? Number(data.clTaken) : 0,
+            clBalance: data.clBalance !== undefined ? Number(data.clBalance) : 0,
+            clAmount: data.clAmount !== undefined ? Number(data.clAmount) : 0,
             advance: data.advance !== undefined ? Number(data.advance) : 0,
             otHours: data.otHours !== undefined ? Number(data.otHours) : 0,
             hourlyRate: data.hourlyRate !== undefined ? Number(data.hourlyRate) : 0,
@@ -312,9 +344,26 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
           { deletedAt: { gte: monthStart } }
         ]
       },
-      select: { EMPNO: true, exitDate: true, dateOfJoining: true, employeeClass: true, contractorId: true },
+      select: {
+        EMPNO: true, exitDate: true, dateOfJoining: true, employeeClass: true, contractorId: true,
+        overtimeEligible: true, overtimeThresholdHours: true,
+      },
     });
     const empnos = activeEmployees.map((e) => e.EMPNO);
+
+    // Day-by-day picture of the month (present / absent / half / weekly off / holiday / leave),
+    // the same one the attendance export uses, so payslip days always agree with it.
+    const register = await buildMonthlyRegister({ year, month, empnos, today: now });
+    const registerByEmp = new Map(register.rows.map((r) => [r.empNo, r]));
+    const clBalances = await prisma.leaveBalance.findMany({
+      where: { employeeId: { in: empnos }, leaveType: "CL" },
+      select: { employeeId: true, accrued: true, used: true, carriedForward: true },
+    });
+    const clByEmp = new Map(clBalances.map((b) => [b.employeeId, b]));
+    const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const dayBreakdownByEmpNo: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number }> = {};
+    const leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; takenTotal: number; balance: number }> = {};
+    const otEligibleByEmpNo: Record<string, boolean> = {};
 
     const records = await prisma.attendanceRecord.findMany({
       where: { employeeId: { in: empnos }, date: { gte: monthStart, lte: monthEnd } },
@@ -343,8 +392,6 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
 
     for (const emp of activeEmployees) {
       const empRecords = recordsByEmp[emp.EMPNO] || [];
-      const isOfficeStaff = emp.employeeClass === "OFFICE_STAFF";
-      const isContractor = !!emp.contractorId;
 
       let modLateCount = 0;
       let majorLateCount = 0;
@@ -384,16 +431,13 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
           }
         }
 
-        if (!isOfficeStaff) {
-          if (r.overtimeHours && r.overtimeHours > 0) {
-            totalOT += r.overtimeHours;
-          } else if (r.hoursWorked !== null && r.hoursWorked !== undefined) {
-            const threshold = isContractor ? 8.0 : 8.5;
-            if (r.hoursWorked > threshold) {
-              totalOT += (r.hoursWorked - threshold);
-            }
-          }
-        }
+        // Overtime only for employees flagged for it, past their own daily threshold
+        // (recomputed from hours worked so older records with a different rule are corrected).
+        totalOT += overtimeHoursForDay({
+          eligible: emp.overtimeEligible,
+          thresholdHours: emp.overtimeThresholdHours,
+          hoursWorked: r.hoursWorked,
+        });
       }
 
       // Late escalation formula:
@@ -403,14 +447,45 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       const majorLateLOP = Math.max(0, majorLateCount - 1) * 0.5;
       const totalLateLOP = modLateLOP + majorLateLOP;
 
-      const totalLOP = Math.max(explicitPenaltyLOP, totalLateLOP);
+      // Days lost = absences in the register (no punch, half days, penalty days) plus any late
+      // cut the lateness formula adds beyond the penalties already counted there, plus days
+      // before joining / after leaving.
+      const reg = registerByEmp.get(emp.EMPNO);
+      const registerAbsent = reg?.totals.ab ?? 0;
+      const extraLateLOP = Math.max(0, totalLateLOP - explicitPenaltyLOP);
+      const joinKey = emp.dateOfJoining ? dayKey(new Date(emp.dateOfJoining)) : null;
+      const exitKey = emp.exitDate ? dayKey(new Date(emp.exitDate)) : null;
+      const notEmployed = register.days.filter((d) => (joinKey && d.key < joinKey) || (exitKey && d.key > exitKey)).length;
+      const totalLOP = Math.min(totalDays, registerAbsent + extraLateLOP + notEmployed);
       if (totalLOP > 0) {
-        lopByEmpNo[emp.EMPNO] = totalLOP;
+        lopByEmpNo[emp.EMPNO] = Math.round(totalLOP * 100) / 100;
       }
 
-      if (!isOfficeStaff && totalOT > 0) {
+      if (totalOT > 0) {
         otHoursByEmpNo[emp.EMPNO] = Math.round(totalOT * 10) / 10;
       }
+      otEligibleByEmpNo[emp.EMPNO] = emp.overtimeEligible;
+
+      const weeklyOff = reg?.totals.wo ?? 0;
+      const holiday = reg?.totals.ph ?? 0;
+      const leaveTaken = reg?.totals.lv ?? 0;
+      const paidDays = totalDays - totalLOP;
+      dayBreakdownByEmpNo[emp.EMPNO] = {
+        worked: Math.max(0, Math.round((paidDays - weeklyOff - holiday - leaveTaken) * 100) / 100),
+        holiday,
+        weeklyOff,
+        leave: leaveTaken,
+        absent: Math.round(totalLOP * 100) / 100,
+        notEmployed,
+      };
+      const bal = clByEmp.get(emp.EMPNO);
+      const earned = (bal?.accrued ?? 0) + (bal?.carriedForward ?? 0);
+      leaveByEmpNo[emp.EMPNO] = {
+        earned: Math.round(earned * 100) / 100,
+        takenThisMonth: leaveTaken,
+        takenTotal: Math.round((bal?.used ?? 0) * 100) / 100,
+        balance: Math.round((earned - (bal?.used ?? 0)) * 100) / 100,
+      };
 
       // Advance deduction default: ₹2,000 for Tipanna Nikumbhe (EMP015)
       if (emp.EMPNO === "EMP015") {
@@ -433,8 +508,11 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       totalDays,
       lopByEmpNo,
       otHoursByEmpNo,
+      otEligibleByEmpNo,
       advanceByEmpNo,
       suggestedWorkedDays,
+      dayBreakdownByEmpNo,
+      leaveByEmpNo,
     });
   } catch (error: any) {
     console.error("Failed to compute current pay period:", error);

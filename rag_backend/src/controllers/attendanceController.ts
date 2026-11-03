@@ -1,5 +1,6 @@
 import { Response } from "express";
 import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
+import { resolveVisibleEmpnos } from "../middleware/accessScope";
 import { punchIn, punchOut, listAttendance, getAttendanceSummary, getOrgAttendanceOverview, getOrgDashboardStats, getComplianceDetail, exportAttendanceRecords, AttendanceValidationError } from "../services/attendance.service";
 import {
     createRegularisation,
@@ -96,7 +97,10 @@ export const getAttendanceSummaryForEmployee = async (req: HrmsRequest, res: Res
 export const getOrgAttendanceOverviewController = async (req: HrmsRequest, res: Response) => {
     const dateParam = typeof req.query.date === "string" ? req.query.date : undefined;
     const overview = await getOrgAttendanceOverview(dateParam);
-    return res.status(200).json({ success: true, data: overview });
+    // HR and Senior see everyone; a manager sees only their own department.
+    const visible = await resolveVisibleEmpnos(req);
+    const rows = visible ? overview.filter((r) => visible.includes(r.empNo)) : overview;
+    return res.status(200).json({ success: true, data: rows });
 };
 
 // HR/Admin-only dashboard summary: today's present/absent/on-leave/late/

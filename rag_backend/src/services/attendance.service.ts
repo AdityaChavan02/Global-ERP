@@ -4,6 +4,7 @@ import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+import { ensureHolidaysForYear } from "./holiday.service";
 
 export class AttendanceValidationError extends Error {
     constructor(message: string) {
@@ -45,6 +46,19 @@ export function isDateWeekOff(d: Date, weekOffDays: number[]): boolean {
     const dow = d.getDay();
     const isoDow = dow === 0 ? 7 : dow; // 1=Mon .. 7=Sun
     return weekOffDays.includes(isoDow);
+}
+
+/**
+ * Dates in [from, to] that are paid holidays (government or company), as YYYY-MM-DD keys.
+ * A holiday is never an absence, so every "absent days" count must skip these.
+ */
+export async function holidayKeysBetween(from: Date, to: Date): Promise<Set<string>> {
+    for (let y = from.getFullYear(); y <= to.getFullYear(); y++) await ensureHolidaysForYear(y);
+    const rows = await prisma.holiday.findMany({
+        where: { date: { gte: startOfDay(from), lte: new Date(to.getFullYear(), to.getMonth(), to.getDate(), 23, 59, 59, 999) }, type: { in: ["GOVT", "COMPANY"] } },
+        select: { date: true },
+    });
+    return new Set(rows.map((r) => toISODateKey(new Date(r.date))));
 }
 
 /** Working dates in the range (excluding weekly-off days, e.g. Thursday), inclusive. */
@@ -284,6 +298,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             employmentType: true,
             employeeClass: true,
             contractorId: true,
+            dateOfJoining: true,
             contractor: { select: { id: true, name: true } },
         },
         orderBy: [{ contractorId: "asc" }, { name: "asc" }],
@@ -325,6 +340,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
     }
 
     const workingDates = workingDatesInRange(monthDateRange.gte, effectiveEnd, weekOffDays);
+    const holidayKeys = await holidayKeysBetween(monthDateRange.gte, effectiveEnd);
 
     return employees.map((emp) => {
         const targetRecord = targetByEmployee.get(emp.EMPNO);
@@ -334,9 +350,11 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
         const lateDaysThisMonth = monthForEmp.filter((r) => r.isLate).length;
 
         let absentDaysThisMonth = 0;
+        const joinedOn = emp.dateOfJoining ? toISODateKey(new Date(emp.dateOfJoining)) : null;
         for (const d of workingDates) {
             const iso = toISODateKey(d);
             if (presentDatesThisMonth.has(iso) || leaveDatesThisMonth.has(iso)) continue;
+            if (holidayKeys.has(iso) || (joinedOn && iso < joinedOn)) continue; // not an absence
             absentDaysThisMonth++;
         }
         const rawScore = 100 - lateDaysThisMonth * latePenaltyPoints - absentDaysThisMonth * absentPenaltyPoints;
@@ -450,6 +468,9 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
     }
     const recordsByDate = new Map(records.map((r) => [toISODateKey(r.date), r]));
     const workingDates = effectiveEnd < range.gte ? [] : workingDatesInRange(range.gte, effectiveEnd, weekOffDays);
+    const holidayKeys = effectiveEnd < range.gte ? new Set<string>() : await holidayKeysBetween(range.gte, effectiveEnd);
+    const empRow = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { dateOfJoining: true } });
+    const joinedOn = empRow?.dateOfJoining ? toISODateKey(new Date(empRow.dateOfJoining)) : null;
 
     let presentDays = 0;
     let lateDays = 0;
@@ -463,6 +484,7 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
     for (const d of workingDates) {
         const iso = toISODateKey(d);
         const rec = recordsByDate.get(iso);
+        if (holidayKeys.has(iso) || (joinedOn && iso < joinedOn)) continue; // a holiday or pre-joining day is not an absence
         if (!rec && !leaveDates.has(iso)) {
             absentDays++;
         }
@@ -486,6 +508,8 @@ async function computeEmployeeComplianceForMonth(employeeId: string, monthISO: s
         fullDayPenalties,
         recordsByDate,
         leaveDates,
+        holidayKeys,
+        joinedOn,
     };
 }
 
@@ -517,12 +541,16 @@ export async function getComplianceDetail(employeeId: string, monthISO?: string,
         let status: string;
         if (d > today) {
             status = "FUTURE";
+        } else if (current.joinedOn && iso < current.joinedOn) {
+            status = "FUTURE"; // before joining: nothing to show
         } else if (rec && rec.punchIn) {
             status = rec.isLate ? "LATE" : "PRESENT";
-        } else if (current.leaveDates.has(iso)) {
-            status = "ON_LEAVE";
         } else if (isWeekOff) {
             status = "WEEKEND";
+        } else if (current.holidayKeys.has(iso)) {
+            status = "HOLIDAY";
+        } else if (current.leaveDates.has(iso)) {
+            status = "ON_LEAVE";
         } else {
             status = "ABSENT";
         }

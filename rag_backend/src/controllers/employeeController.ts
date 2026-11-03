@@ -396,8 +396,9 @@ export const approveOnboarding = async (req: AuthRequest, res: Response) => {
 // (HRMS spec 5.1 RBAC row) - anyone else gets 403.
 export const getEmployees = async (req: HrmsRequest, res: Response) => {
   try {
-    const { search, limit, offset, status, includeExited, department, designation } = req.query as {
+    const { search, limit, offset, status, includeExited, department, designation, company, employmentType, workMode, employeeClass, level } = req.query as {
       search?: string; limit?: string; offset?: string; status?: string; includeExited?: string; department?: string; designation?: string;
+      company?: string; employmentType?: string; workMode?: string; employeeClass?: string; level?: string;
     };
 
     const take = Math.max(1, Math.min(100, parseInt(limit || "20", 10)));
@@ -435,7 +436,32 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
       ? {}
       : { EMPNO: { in: Array.from(req.directReportEmpnos!) } };
 
-    const where = { ...searchClause, ...statusClause, ...departmentClause, ...designationClause, ...scopeClause };
+    // Company-based filters: which company they belong to (own payroll or a contractor),
+    // type of employment, work mode, shift class and working level (Junior / Manager / Senior).
+    const companyClause = !company
+      ? {}
+      : company === "sukhakarta"
+        ? { contractorId: null, employmentType: { not: "CONTRACTOR_LABOR" as any } }
+        : company.startsWith("contractor:")
+          ? { contractorId: company.slice("contractor:".length) }
+          : {};
+    const typeClause = employmentType ? { employmentType: employmentType as any } : {};
+    const modeClause = workMode ? { workMode: workMode as any } : {};
+    const classClause = employeeClass ? { employeeClass } : {};
+    const LEVEL_ROLES: Record<string, Role[]> = {
+      JUNIOR: [Role.JUNIOR, Role.EMPLOYEE],
+      MANAGER: [Role.TEAM_LEADER, Role.HR],
+      SENIOR: [Role.SENIOR_MANAGER, Role.MANAGEMENT, Role.DIRECTOR, Role.ADMIN],
+    };
+    let levelClause = {};
+    if (level && LEVEL_ROLES[level.toUpperCase()]) {
+      const users = await prisma.user.findMany({ where: { role: { in: LEVEL_ROLES[level.toUpperCase()] } }, select: { employee_id: true } });
+      levelClause = { EMPNO: { in: users.map((u) => u.employee_id) } };
+    }
+
+    const where = {
+      AND: [searchClause, statusClause, departmentClause, designationClause, scopeClause, companyClause, typeClause, modeClause, classClause, levelClause],
+    };
 
     if (isEmployeeMasterReader) {
       const [total, employees] = await Promise.all([

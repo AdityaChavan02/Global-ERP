@@ -74,6 +74,35 @@ export async function createApprovalRequest(params: {
     return result;
 }
 
+// Manager-level logins. HR is itself a manager, so a manager (or senior) in the HR
+// department is an HR approver alongside the dedicated HR role.
+const MANAGER_LEVEL_ROLES: Role[] = [Role.TEAM_LEADER, Role.SENIOR_MANAGER, Role.MANAGEMENT];
+
+/** EMPNOs of the manager-level people who head the given department. */
+async function findDepartmentHeads(department: string | null | undefined, excludeEmpno: string): Promise<string[]> {
+    if (!department) return [];
+    const users = await prisma.user.findMany({
+        where: { role: { in: MANAGER_LEVEL_ROLES } },
+        select: { employee_id: true },
+    });
+    const ids = users.map((u) => u.employee_id).filter(Boolean) as string[];
+    if (ids.length === 0) return [];
+    const heads = await prisma.employee.findMany({
+        where: { EMPNO: { in: ids, not: excludeEmpno }, department: { equals: department, mode: "insensitive" }, deletedAt: null },
+        select: { EMPNO: true },
+    });
+    return heads.map((h) => h.EMPNO);
+}
+
+/** EMPNOs that can act on the HR stage: HR role plus managers in the HR department. */
+async function findHrApprovers(): Promise<string[]> {
+    const hrUsers = await prisma.user.findMany({
+        where: { department_id: "dept-hr", role: { in: [Role.HR, ...MANAGER_LEVEL_ROLES] } },
+        select: { employee_id: true },
+    });
+    return Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
+}
+
 /**
  * Returns the EMPNOs currently authorized to act on the given stage for the
  * given applicant. MANAGER resolves the applicant's live reportingManagerId
@@ -84,17 +113,16 @@ export async function resolveApproverCandidates(applicantId: string, stage: Appr
     if (stage === ApprovalStage.MANAGER) {
         const applicant = await prisma.employee.findUnique({
             where: { EMPNO: applicantId },
-            select: { reportingManagerId: true },
+            select: { reportingManagerId: true, department: true },
         });
-        return applicant?.reportingManagerId ? [applicant.reportingManagerId] : [];
+        // The named reporting manager, plus the heads of the applicant's department -
+        // so a leave never stalls because nobody was set as reporting manager.
+        const heads = await findDepartmentHeads(applicant?.department, applicantId);
+        return Array.from(new Set([...(applicant?.reportingManagerId ? [applicant.reportingManagerId] : []), ...heads]));
     }
 
     // HR and MANAGEMENT_OVERRIDE are both HR-department-actionable stages.
-    const hrUsers = await prisma.user.findMany({
-        where: { role: Role.HR, department_id: "dept-hr" },
-        select: { employee_id: true },
-    });
-    return Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
+    return findHrApprovers();
 }
 
 /**
@@ -113,26 +141,25 @@ export async function resolveApproverCandidatesBatch(
         else if (r.stage) needHr = true;
     }
 
-    const [managers, hrUsers] = await Promise.all([
+    const [managers, hrEmpnos] = await Promise.all([
         managerApplicants.size
             ? prisma.employee.findMany({
                   where: { EMPNO: { in: [...managerApplicants] } },
-                  select: { EMPNO: true, reportingManagerId: true },
+                  select: { EMPNO: true, reportingManagerId: true, department: true },
               })
-            : Promise.resolve([] as { EMPNO: string; reportingManagerId: string | null }[]),
-        needHr
-            ? prisma.user.findMany({ where: { role: Role.HR, department_id: "dept-hr" }, select: { employee_id: true } })
-            : Promise.resolve([] as { employee_id: string | null }[]),
+            : Promise.resolve([] as { EMPNO: string; reportingManagerId: string | null; department: string | null }[]),
+        needHr ? findHrApprovers() : Promise.resolve([] as string[]),
     ]);
 
     const managerOf = new Map(managers.map((m) => [m.EMPNO, m.reportingManagerId]));
-    const hrEmpnos = Array.from(new Set(hrUsers.map((u) => u.employee_id))).filter(Boolean) as string[];
+    const headsByApplicant = new Map<string, string[]>();
+    for (const m of managers) headsByApplicant.set(m.EMPNO, await findDepartmentHeads(m.department, m.EMPNO));
 
     for (const r of requests) {
         if (!r.stage) { out.set(r.id, []); continue; }
         if (r.stage === ApprovalStage.MANAGER) {
             const mgr = managerOf.get(r.applicantId);
-            out.set(r.id, mgr ? [mgr] : []);
+            out.set(r.id, Array.from(new Set([...(mgr ? [mgr] : []), ...(headsByApplicant.get(r.applicantId) ?? [])])));
         } else {
             out.set(r.id, hrEmpnos);
         }
