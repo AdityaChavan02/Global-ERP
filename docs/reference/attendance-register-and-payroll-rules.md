@@ -60,3 +60,7 @@ Leave goes to the department's manager first, then to HR. Code: `middleware/acce
 ## Adding an employee by hand
 
 Employee Master, Add employee. The biometric code (the number punched on the eSSL device) links the person to the device; punches the device already sent are attributed and counted straight away. An unknown device code can also be added from Biometric Devices, Unmapped punches, Add as employee.
+
+## Diwali bonus (backend only, not on payslips)
+
+Office staff on the company's own payroll only (operators, housekeeping and contractor labour are excluded). The financial year runs April to March (`bonus.financial_year_start_month`). Bonus = 8.33% (`bonus.diwali_percent`) of the salary for the period from the later of 1 April and the joining date, up to the Diwali date, never more than one year. Someone who joined in August is paid on August to Diwali only. Salary base is the annual gross (salary structure, else worked out from the annual CTC). Sheet: `GET /api/payroll/diwali-bonus?year=2026` (HR and Senior only). Rules: `utils/bonusRules.ts`. Open points to confirm: whether the period should end at Diwali or at 31 March, and whether loss-of-pay days reduce the base (today they do not).

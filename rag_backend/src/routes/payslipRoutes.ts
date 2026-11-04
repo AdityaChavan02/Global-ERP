@@ -10,6 +10,8 @@ import {
 } from "../controllers/payslipController";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
+import { canSeeFinancials } from "../middleware/accessScope";
+import { getDiwaliBonus } from "../controllers/bonusController";
 
 const router = Router();
 
@@ -24,6 +26,10 @@ router.get("/payslips", ...globalMiddlewares, requireHrDepartment, getPayslipsBy
 // Express would match "current-period" as an :empNo value.
 router.get("/payslips/current-period", ...globalMiddlewares, requireHrDepartment, getCurrentPayPeriod);
 router.delete("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireHrDepartment, deletePayslip);
+
+// Diwali bonus sheet (not on payslips). HR and Senior only.
+router.get("/payroll/diwali-bonus", ...globalMiddlewares, (req: any, res, next) =>
+  canSeeFinancials(req) ? next() : res.status(403).json({ success: false, message: "Available to HR and senior management only" }), getDiwaliBonus);
 
 // Money stays private: only the employee themself, HR or senior management may view a payslip.
 // A manager - even of that employee's department - never sees salary or payslips.
