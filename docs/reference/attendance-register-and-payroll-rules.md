@@ -63,4 +63,11 @@ Employee Master, Add employee. The biometric code (the number punched on the eSS
 
 ## Diwali bonus (backend only, not on payslips)
 
-Office staff on the company's own payroll only (operators, housekeeping and contractor labour are excluded). The financial year runs April to March (`bonus.financial_year_start_month`). Bonus = 8.33% (`bonus.diwali_percent`) of the salary for the period from the later of 1 April and the joining date, up to the Diwali date, never more than one year. Someone who joined in August is paid on August to Diwali only. Salary base is the annual gross (salary structure, else worked out from the annual CTC). Sheet: `GET /api/payroll/diwali-bonus?year=2026` (HR and Senior only). Rules: `utils/bonusRules.ts`. Open points to confirm: whether the period should end at Diwali or at 31 March, and whether loss-of-pay days reduce the base (today they do not).
+Given every year to office staff on the company's own payroll (operators, housekeeping and contractor labour are excluded).
+
+- Amount: 8.33% (`bonus.diwali_percent`) of the salary for the months worked, never more than 12 months (`bonus.max_months`).
+- Months are whole calendar months, 1st to the end of the month, counted up to the **last day of the month before Diwali**. Diwali on 8 November counts up to 31 October; the 8 days of November are left out.
+- Someone with a full year behind them gets the full 12 months, whenever they joined. Someone who joined 4 months before is paid on 4 months. A part-month at joining or leaving counts by days.
+- Payable from the 10th to the 15th of the Diwali month (`bonus.pay_from_day`, `bonus.pay_to_day`).
+- Salary base: monthly gross (salary structure, else worked out from the annual CTC). Loss-of-pay days do not reduce it.
+- Sheet: `GET /api/payroll/diwali-bonus?year=2026`, HR and Senior only. Rules: `utils/bonusRules.ts`.

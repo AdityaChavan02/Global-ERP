@@ -1,38 +1,53 @@
 import { describe, it, expect } from "vitest";
-import { computeDiwaliBonus, financialYearOf, isBonusEligible } from "../../src/utils/bonusRules";
+import { computeDiwaliBonus, bonusPeriodEnd, isBonusEligible } from "../../src/utils/bonusRules";
 
 const diwali = new Date(2026, 10, 8); // 8 Nov 2026
-const base = { annualSalary: 1200000, bonusDate: diwali, percent: 0.0833 };
+const base = { monthlySalary: 100000, bonusDate: diwali, percent: 0.0833 };
 
 describe("Diwali bonus", () => {
-    it("financial year runs April to March", () => {
-        expect(financialYearOf(new Date(2026, 10, 8)).label).toBe("2026-27");
-        expect(financialYearOf(new Date(2027, 1, 1)).label).toBe("2026-27");
-        expect(financialYearOf(new Date(2026, 3, 1)).days).toBe(365);
+    it("counts up to the last day of the month before Diwali, not the days after it", () => {
+        expect(bonusPeriodEnd(diwali)).toEqual(new Date(2026, 9, 31)); // 31 Oct
+        expect(bonusPeriodEnd(new Date(2027, 9, 29))).toEqual(new Date(2027, 8, 30)); // Diwali 29 Oct -> 30 Sep
     });
 
-    it("someone who joined before the year pays on April to Diwali", () => {
-        const r = computeDiwaliBonus({ ...base, joinDate: new Date(2020, 0, 1) });
-        expect(r.from).toEqual(new Date(2026, 3, 1));
-        expect(r.days).toBe(222); // 1 Apr to 8 Nov
-        expect(r.amount).toBe(Math.round(((1200000 * 222) / 365) * 0.0833));
-    });
-
-    it("an August joiner is paid on August to Diwali only", () => {
-        const r = computeDiwaliBonus({ ...base, joinDate: new Date(2026, 7, 1) });
-        expect(r.days).toBe(100); // 1 Aug to 8 Nov
-        expect(r.amount).toBe(Math.round(((1200000 * 100) / 365) * 0.0833));
-    });
-
-    it("never exceeds one year's salary", () => {
-        const r = computeDiwaliBonus({ ...base, bonusDate: new Date(2027, 2, 31), joinDate: new Date(2020, 0, 1) });
-        expect(r.days).toBe(365);
+    it("a full year behind them gets exactly 12 months, whenever they joined", () => {
+        const r = computeDiwaliBonus({ ...base, joinDate: new Date(2020, 5, 17) });
+        expect(r.months).toBe(12);
+        expect(r.from).toEqual(new Date(2025, 10, 1)); // 1 Nov 2025
+        expect(r.to).toEqual(new Date(2026, 9, 31));
         expect(r.amount).toBe(Math.round(1200000 * 0.0833));
     });
 
-    it("joined after Diwali, or no salary, gets nothing", () => {
-        expect(computeDiwaliBonus({ ...base, joinDate: new Date(2026, 11, 1) }).amount).toBe(0);
-        expect(computeDiwaliBonus({ ...base, annualSalary: 0, joinDate: new Date(2020, 0, 1) }).amount).toBe(0);
+    it("never exceeds one year, even for a very long-serving employee", () => {
+        expect(computeDiwaliBonus({ ...base, joinDate: new Date(2001, 0, 1) }).months).toBe(12);
+    });
+
+    it("someone who joined 4 months before is paid on 4 months", () => {
+        const r = computeDiwaliBonus({ ...base, joinDate: new Date(2026, 6, 1) }); // 1 Jul -> Jul, Aug, Sep, Oct
+        expect(r.months).toBe(4);
+        expect(r.amount).toBe(Math.round(400000 * 0.0833));
+    });
+
+    it("a part-month at joining counts by days", () => {
+        const r = computeDiwaliBonus({ ...base, joinDate: new Date(2026, 6, 16) }); // 16-31 Jul = 16 of 31 days
+        expect(r.months).toBeCloseTo(3 + 16 / 31, 2);
+    });
+
+    it("joined in the Diwali month or later gets nothing", () => {
+        expect(computeDiwaliBonus({ ...base, joinDate: new Date(2026, 10, 2) }).amount).toBe(0);
+        expect(computeDiwaliBonus({ ...base, monthlySalary: 0, joinDate: new Date(2020, 0, 1) }).amount).toBe(0);
+    });
+
+    it("someone who left part-way is paid to their last day", () => {
+        const r = computeDiwaliBonus({ ...base, joinDate: new Date(2020, 0, 1), exitDate: new Date(2026, 2, 31) });
+        expect(r.to).toEqual(new Date(2026, 2, 31));
+        expect(r.months).toBe(5); // Nov 2025 - Mar 2026
+    });
+
+    it("is payable from the 10th to the 15th of the Diwali month", () => {
+        const r = computeDiwaliBonus({ ...base, joinDate: new Date(2020, 0, 1) });
+        expect(r.payableFrom).toEqual(new Date(2026, 10, 10));
+        expect(r.payableTo).toEqual(new Date(2026, 10, 15));
     });
 
     it("only office staff on the company payroll are eligible", () => {

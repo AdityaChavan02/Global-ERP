@@ -4,15 +4,20 @@ import { HrmsRequest } from "../middleware/rbac";
 import { PolicyConfigService } from "../services/policyConfig.service";
 import { computeCtcBreakup } from "../services/salaryStructure.service";
 import { diwaliLakshmiPujan } from "../utils/holidayRules";
-import { computeDiwaliBonus, isBonusEligible } from "../utils/bonusRules";
+import { bonusPeriodEnd, computeDiwaliBonus, isBonusEligible } from "../utils/bonusRules";
+
+const ymd = (d: Date | null) =>
+    d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : null;
 
 // GET /payroll/diwali-bonus?year=2026 - HR and Senior only. Not shown on payslips.
 export const getDiwaliBonus = async (req: HrmsRequest, res: Response) => {
     try {
         const year = Number(req.query.year) || new Date().getFullYear();
-        const [percent, fyStartMonth] = await Promise.all([
+        const [percent, maxMonths, payFromDay, payToDay] = await Promise.all([
             PolicyConfigService.get<number>("bonus.diwali_percent"),
-            PolicyConfigService.get<number>("bonus.financial_year_start_month"),
+            PolicyConfigService.get<number>("bonus.max_months"),
+            PolicyConfigService.get<number>("bonus.pay_from_day"),
+            PolicyConfigService.get<number>("bonus.pay_to_day"),
         ]);
         const d = diwaliLakshmiPujan(year);
         const bonusDate = new Date(d.year, d.month - 1, d.day);
@@ -39,18 +44,28 @@ export const getDiwaliBonus = async (req: HrmsRequest, res: Response) => {
                 const ctc = Number(String(e.ctcPA ?? "").replace(/[^\d.]/g, ""));
                 if (ctc > 0) annual = (await computeCtcBreakup(ctc)).grossAnnual;
             }
-            const r = computeDiwaliBonus({ annualSalary: annual, joinDate: e.dateOfJoining, exitDate: e.exitDate, bonusDate, percent, fyStartMonth });
+            const r = computeDiwaliBonus({
+                monthlySalary: annual / 12, joinDate: e.dateOfJoining, exitDate: e.exitDate, bonusDate,
+                percent, maxMonths, payFromDay, payToDay,
+            });
             rows.push({
                 empNo: e.EMPNO, name: e.name, department: e.department,
-                joinDate: e.dateOfJoining, annualSalary: Math.round(annual),
-                periodFrom: r.from, periodTo: r.to, days: r.days, salaryForPeriod: r.salaryForPeriod, bonus: r.amount,
+                joinDate: ymd(e.dateOfJoining), monthlySalary: Math.round(annual / 12),
+                periodFrom: ymd(r.from), periodTo: ymd(r.to), months: r.months,
+                salaryForPeriod: r.salaryForPeriod, bonus: r.amount,
                 note: annual ? null : "No salary on file",
             });
         }
+        const first = computeDiwaliBonus({ monthlySalary: 1, joinDate: null, bonusDate, percent, maxMonths, payFromDay, payToDay });
         return res.status(200).json({
             success: true,
             data: {
-                year, diwali: bonusDate, percent, financialYear: rows[0] ? computeDiwaliBonus({ annualSalary: 1, joinDate: null, bonusDate, percent, fyStartMonth }).financialYear : null,
+                year,
+                diwali: ymd(bonusDate),
+                countedUpTo: ymd(bonusPeriodEnd(bonusDate)),
+                payableFrom: ymd(first.payableFrom),
+                payableTo: ymd(first.payableTo),
+                percent, maxMonths,
                 excluded: employees.length - eligible.length,
                 total: rows.reduce((s, r) => s + r.bonus, 0),
                 rows,

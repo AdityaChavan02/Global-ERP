@@ -71,10 +71,13 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "statutory.pf_contribution_cap_monthly": 1800,
     // Overtime is paid per hour at one day's gross / days in month / this many hours.
     "payroll.overtime_hours_per_day_divisor": 8,
-    // Diwali bonus: share of the salary earned in the financial year up to Diwali (8.33%),
-    // office staff on the company payroll only. The year runs April to March. Not shown on payslips.
+    // Diwali bonus: 8.33% of the salary for the months worked, at most 12 months, counted up to the
+    // last day of the month before Diwali; office staff on the company payroll only. Payable from
+    // the 10th to the 15th of the Diwali month. Not shown on payslips.
     "bonus.diwali_percent": 0.0833,
-    "bonus.financial_year_start_month": 4,
+    "bonus.max_months": 12,
+    "bonus.pay_from_day": 10,
+    "bonus.pay_to_day": 15,
     // Diwali holiday length; its dates are worked out every year automatically.
     "holiday.diwali_days": 4,
     // Years for which the fixed holidays and Diwali were already added to the calendar.
