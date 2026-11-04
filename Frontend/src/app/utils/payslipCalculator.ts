@@ -87,7 +87,24 @@ export interface PayslipResult {
  *   Each deduction component = (Annual / 12) × Proration Factor
  *   PT (Professional Tax) = ₹200 fixed if paidDays > 0, else ₹0
  */
+export interface PayStructureMonthly {
+  basic: number;
+  hra: number;
+  conveyance: number;
+  medical: number;
+  flexi: number;
+  gross: number;
+  pt: number;
+  pfEnabled: boolean;
+  esiEmployee: number;
+  esiEmployer: number;
+}
+
 export interface PayslipExtraOptions {
+  /** The employee's salary structure (monthly). When present it is the source of the pay components. */
+  structure?: PayStructureMonthly;
+  /** Monthly income tax to deduct. Defaults to 0, as on the salary structure. */
+  tdsOverride?: number;
   otHours?: number;
   advanceDeduction?: number;
   employeeClass?: string;
@@ -119,10 +136,28 @@ export function calculatePayslip(
   payYear: number,
   opts?: PayslipExtraOptions
 ): PayslipResult {
+  // Payroll follows the salary structure, which has no income tax line. TDS is 0 unless set.
   const breakdown = calculateCTCBreakdown(annualCtc, {
     employmentType: employee.employmentType,
+    tdsOverride: opts?.tdsOverride ?? 0,
   });
-  const m = breakdown.monthlyBreakdown;
+  const s = opts?.structure;
+  // With a salary structure, the components are the company's own figures (gross = structure gross).
+  const m = s
+    ? {
+        ...breakdown.monthlyBreakdown,
+        basicSalary: s.basic,
+        hra: s.hra,
+        conveyanceAllowance: s.conveyance,
+        medicalAllowance: s.medical,
+        flexiAllowance: Math.max(0, s.gross - s.basic - s.hra - s.conveyance - s.medical), // balancing figure, so the parts add up to gross
+        grossSalary: s.gross,
+        pt: s.pt,
+        esi: s.esiEmployee,
+        esiEmployer: s.esiEmployer,
+        tds: 0,
+      }
+    : breakdown.monthlyBreakdown;
 
   const safeLop = Math.max(0, Math.min(lopDays, totalDays));
   const paidDays = totalDays - safeLop;
@@ -137,7 +172,7 @@ export function calculatePayslip(
   const fullGross = m.grossSalary || 0;
   const pfPolicy = opts?.pfPolicy ?? DEFAULT_PF_POLICY;
   // PF follows the basic pay actually earned: capped above the ceiling, 12% below it.
-  const fullEpf = computePf(m.basicSalary || 0, pfPolicy);
+  const fullEpf = s && !s.pfEnabled ? 0 : computePf(m.basicSalary || 0, pfPolicy);
   const fullPt = m.pt || 0;
   const fullEsi = m.esi || 0;
   const fullTds = m.tds || 0;
@@ -167,7 +202,7 @@ export function calculatePayslip(
   const advance = Math.max(0, opts?.advanceDeduction ?? 0);
 
   // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
-  const adjEpf = computePf(adjBasic, pfPolicy);
+  const adjEpf = s && !s.pfEnabled ? 0 : computePf(adjBasic, pfPolicy);
   const adjPt = paidDays > 0 ? 200 : 0; // PT is fixed ₹200/month if employee worked any day
   const adjEsi = Math.round(fullEsi * prorationFactor);
   const adjTds = Math.round(fullTds * prorationFactor);

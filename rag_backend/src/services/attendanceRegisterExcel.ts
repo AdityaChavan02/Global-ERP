@@ -15,7 +15,7 @@ function safeSheetName(name: string): string {
     return name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Attendance";
 }
 
-function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: RegisterRow[], sheetName: string, heading: string) {
+export function addSheet(wb: ExcelJS.Workbook, reg: MonthlyRegister, rows: RegisterRow[], sheetName: string, heading: string) {
     const ws = wb.addWorksheet(safeSheetName(sheetName), { views: [{ state: "frozen", xSplit: 3, ySplit: 4 }] });
     const lastDayCol = FIRST_DAY_COL + reg.daysInMonth - 1;
     const sumStart = lastDayCol + 1;

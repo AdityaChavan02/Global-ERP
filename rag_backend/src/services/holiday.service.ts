@@ -16,7 +16,9 @@ export async function ensureHolidaysForYear(year: number): Promise<void> {
 
     await prisma.holiday.createMany({
         data: wanted.map((h) => ({
-            date: new Date(h.date.year, h.date.month - 1, h.date.day),
+            // UTC midnight, the same as a holiday typed in by HR (`new Date("YYYY-MM-DD")`).
+            // Local midnight would store the day before in UTC.
+            date: new Date(Date.UTC(h.date.year, h.date.month - 1, h.date.day)),
             name: h.name,
             type: h.type,
             createdBy: "system:auto",

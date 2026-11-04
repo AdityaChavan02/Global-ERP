@@ -1,0 +1,158 @@
+import prisma from "../prisma/client";
+import { PolicyConfigService } from "./policyConfig.service";
+import {
+    classifyOfficeMonth,
+    hhmmToMinutes,
+    OfficePenaltyRules,
+    PenaltyKind,
+} from "../utils/attendancePenaltyRules";
+
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const DEFAULT_ORG_ID = "default-org";
+
+/** India calendar date (YYYY-MM-DD) of an instant. Independent of the server's zone. */
+export function istDateKey(instant: Date): string {
+    return new Date(instant.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** First and last instant of the India calendar month that contains `instant`. */
+export function monthRangeOf(instant: Date): { from: Date; to: Date } {
+    const [y, m] = istDateKey(instant).split("-").map(Number);
+    return {
+        from: new Date(Date.UTC(y, m - 1, 1) - IST_OFFSET_MS),
+        to: new Date(Date.UTC(y, m, 1) - IST_OFFSET_MS - 1),
+    };
+}
+
+async function officeRules(): Promise<OfficePenaltyRules> {
+    const [org, cutoff, freeMinor, minFull, allowance] = await Promise.all([
+        prisma.organization.findUnique({
+            where: { id: DEFAULT_ORG_ID },
+            select: { defaultShiftStartTime: true, defaultGraceMinutes: true },
+        }),
+        PolicyConfigService.get<string>("attendance.late.cutoff_time"),
+        PolicyConfigService.get<number>("attendance.late.free_minor_days"),
+        PolicyConfigService.get<number>("attendance.short_day.min_full_hours"),
+        PolicyConfigService.get<number>("attendance.short_day.monthly_allowance"),
+    ]);
+    const start = hhmmToMinutes(org?.defaultShiftStartTime ?? "09:30");
+    const grace = org?.defaultGraceMinutes ?? 15;
+    return {
+        nightShiftFromMinutes: 15 * 60,
+        graceEndMinutes: start + grace,
+        lateCutoffMinutes: hhmmToMinutes(cutoff),
+        freeMinorLateDays: freeMinor,
+        minFullHours: minFull,
+        shortDayAllowance: allowance,
+    };
+}
+
+/**
+ * Re-derive penalties for the given employees. Office staff follow the rules in
+ * utils/attendancePenaltyRules; everyone else keeps the older red-day ladder.
+ * Office days before `attendance.rules.effective_from` are left as they were,
+ * so months already paid do not move. `range` limits the work to those dates.
+ */
+export async function recomputePenalties(
+    employeeIds: string[],
+    range?: { from: Date; to: Date },
+): Promise<{ changed: number }> {
+    if (employeeIds.length === 0) return { changed: 0 };
+
+    const [freeDays, day4, day5, day6, effectiveFrom, rules, holidays, employees, org] = await Promise.all([
+        PolicyConfigService.get<number>("attendance.late_escalation.free_days_per_month"),
+        PolicyConfigService.get<string>("attendance.late_escalation.day4_penalty"),
+        PolicyConfigService.get<string>("attendance.late_escalation.day5_penalty"),
+        PolicyConfigService.get<string>("attendance.late_escalation.day6_plus_penalty"),
+        PolicyConfigService.get<string>("attendance.rules.effective_from"),
+        officeRules(),
+        prisma.holiday.findMany({ where: { type: { in: ["GOVT", "COMPANY"] } }, select: { date: true } }),
+        prisma.employee.findMany({
+            where: { EMPNO: { in: employeeIds } },
+            select: { EMPNO: true, employeeClass: true, contractorId: true, employmentType: true },
+        }),
+        prisma.organization.findUnique({ where: { id: DEFAULT_ORG_ID }, select: { weekOffDays: true } }),
+    ]);
+    const weekOffDays = org?.weekOffDays?.length ? org.weekOffDays : [4];
+    const isWeekOff = (key: string) => {
+        const dow = new Date(`${key}T00:00:00Z`).getUTCDay();
+        return weekOffDays.includes(dow === 0 ? 7 : dow);
+    };
+    const contractorIds = new Set(employees.filter((e) => e.contractorId || e.employmentType === "CONTRACTOR_LABOR").map((e) => e.EMPNO));
+    const holidayKeys = new Set(holidays.map((h) => istDateKey(h.date)));
+    const officeIds = new Set(employees.filter((e) => e.employeeClass === "OFFICE_STAFF").map((e) => e.EMPNO));
+
+    let changed = 0;
+    for (const employeeId of employeeIds) {
+        const recs = await prisma.attendanceRecord.findMany({
+            where: { employeeId, ...(range ? { date: { gte: range.from, lte: range.to } } : {}) },
+            orderBy: { date: "asc" },
+            select: { id: true, date: true, punchIn: true, hoursWorked: true, isLate: true, isShortHours: true, isRedDay: true, penalty: true },
+        });
+
+        if (contractorIds.has(employeeId)) {
+            // Contractors are paid for the days they work: no lateness penalties.
+            for (const r of recs) {
+                if (r.penalty !== "NONE") {
+                    await prisma.attendanceRecord.update({ where: { id: r.id }, data: { penalty: "NONE" } });
+                    changed++;
+                }
+            }
+            continue;
+        }
+
+        if (officeIds.has(employeeId)) {
+            const eligible = recs.filter((r) => istDateKey(r.date) >= effectiveFrom);
+            const byMonth = new Map<string, typeof eligible>();
+            for (const r of eligible) {
+                const month = istDateKey(r.date).slice(0, 7);
+                byMonth.set(month, [...(byMonth.get(month) ?? []), r]);
+            }
+            for (const monthRecs of byMonth.values()) {
+                const result = classifyOfficeMonth(
+                    monthRecs.map((r) => ({
+                        key: istDateKey(r.date),
+                        punchIn: r.punchIn,
+                        hoursWorked: r.hoursWorked,
+                        excluded: holidayKeys.has(istDateKey(r.date)),
+                        isWeeklyOff: isWeekOff(istDateKey(r.date)),
+                    })),
+                    rules,
+                );
+                for (const r of monthRecs) {
+                    const want = result.get(istDateKey(r.date));
+                    if (!want) continue;
+                    if (r.isLate === want.isLate && r.isShortHours === want.isShortHours && r.isRedDay === want.isRedDay && r.penalty === want.penalty) continue;
+                    await prisma.attendanceRecord.update({
+                        where: { id: r.id },
+                        data: { isLate: want.isLate, isShortHours: want.isShortHours, isRedDay: want.isRedDay, penalty: want.penalty as never },
+                    });
+                    changed++;
+                }
+            }
+            continue;
+        }
+
+        // Legacy ladder for operators and housekeeping: the first free red days
+        // are NONE, then day4 / day5 penalties, then day6+ for the rest of the month.
+        let ordinal = 0;
+        let month = -1;
+        for (const r of recs) {
+            const m = r.date.getFullYear() * 12 + r.date.getMonth();
+            if (m !== month) { month = m; ordinal = 0; }
+            let want: PenaltyKind | string = "NONE";
+            if (r.isRedDay) {
+                ordinal++;
+                if (ordinal <= freeDays) want = "NONE";
+                else if (ordinal === freeDays + 1) want = day4;
+                else if (ordinal === freeDays + 2) want = day5;
+                else want = day6;
+            }
+            if (r.penalty !== want) {
+                await prisma.attendanceRecord.update({ where: { id: r.id }, data: { penalty: want as never } });
+                changed++;
+            }
+        }
+    }
+    return { changed };
+}

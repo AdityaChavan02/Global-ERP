@@ -1,3 +1,4 @@
+import { formatHM } from "../../utils/hoursFormat";
 import { useEffect, useState } from "react";
 import PageContainer from "../shell/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -104,7 +105,7 @@ function RecordsTable({ records, loading, onRegularise }: { records: AttendanceR
                   <TableCell className="text-foreground">{fmtDate(r.date)}</TableCell>
                   <TableCell className="text-muted-foreground">{fmtTime(r.punchIn)}</TableCell>
                   <TableCell className="text-muted-foreground">{fmtTime(r.punchOut)}</TableCell>
-                  <TableCell className="text-muted-foreground">{r.hoursWorked != null ? r.hoursWorked.toFixed(1) : "-"}</TableCell>
+                  <TableCell className="text-muted-foreground">{formatHM(r.hoursWorked)}</TableCell>
                   <TableCell>
                     {r.punchOut ? (
                       <Badge variant={r.isRedDay ? "warning" : "success"}>

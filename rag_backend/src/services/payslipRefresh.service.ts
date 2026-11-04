@@ -1,0 +1,154 @@
+import { Request, Response } from "express";
+import prisma from "../prisma/client";
+import { getCurrentPayPeriod } from "../controllers/payslipController";
+import { calculatePayslip, PayStructureMonthly } from "../utils/payroll/payslipCalculator";
+import { pfPolicyFromConfig } from "../utils/payroll/pfRule";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+
+/**
+ * Keeps saved payslips in step with attendance. Each saved payslip is recalculated with the
+ * same calculator and inputs the salary page uses, and only the saved figures are overwritten.
+ * Nothing is emailed: emailing stays with the explicit Generate action.
+ */
+
+export type PayPeriod = {
+    totalDays: number;
+    lopByEmpNo: Record<string, number>;
+    otHoursByEmpNo: Record<string, number>;
+    otEligibleByEmpNo: Record<string, boolean>;
+    advanceByEmpNo: Record<string, number>;
+    dayBreakdownByEmpNo: Record<string, { holiday: number; weeklyOff: number; leave: number }>;
+    leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; balance: number }>;
+    structureByEmpNo: Record<string, PayStructureMonthly>;
+};
+
+/** The salary page's own period data, produced by the same endpoint the page calls. */
+export async function loadPayPeriod(month: number, year: number): Promise<PayPeriod | null> {
+    let body: any = null;
+    const req = { query: { month: String(month), year: String(year) } } as unknown as Request;
+    const res = {
+        status() { return this; },
+        json(d: any) { body = d; return this; },
+    } as unknown as Response;
+    await getCurrentPayPeriod(req, res);
+    return body?.success ? (body as PayPeriod) : null;
+}
+
+/** Recalculates one saved payslip from a loaded period. Returns true when the row changed. */
+export async function refreshStoredPayslip(
+    empNo: string,
+    month: number,
+    year: number,
+    period: PayPeriod,
+    pfRows: { key: string; value: unknown }[],
+): Promise<boolean> {
+    const row = await prisma.payslip.findUnique({
+        where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
+    });
+    if (!row) return false;
+
+    const emp = await prisma.employee.findUnique({
+        where: { EMPNO: empNo },
+        select: { name: true, designation: true, department: true, ctcPA: true, employmentType: true },
+    });
+    const ctc = Number(String(emp?.ctcPA ?? "").replace(/[^\d.]/g, ""));
+    if (!emp || !(ctc > 0)) return false;
+
+    const totalDays = period.totalDays;
+    const lopDays = Math.min(totalDays, period.lopByEmpNo[empNo] ?? 0);
+    const result = calculatePayslip(
+        ctc,
+        totalDays,
+        lopDays,
+        {
+            empNo,
+            employeeName: emp.name,
+            designation: emp.designation ?? "N/A",
+            department: emp.department ?? "N/A",
+            employmentType: emp.employmentType,
+        },
+        month,
+        year,
+        {
+            otHours: period.otHoursByEmpNo[empNo] ?? 0,
+            advanceDeduction: period.advanceByEmpNo[empNo] ?? 0,
+            overtimeEligible: !!period.otEligibleByEmpNo[empNo],
+            pfPolicy: pfPolicyFromConfig(pfRows),
+            dayBreakdown: period.dayBreakdownByEmpNo[empNo],
+            leave: period.leaveByEmpNo[empNo],
+            structure: period.structureByEmpNo?.[empNo],
+        },
+    );
+
+    await prisma.payslip.update({
+        where: { empNo_payMonth_payYear: { empNo, payMonth: month, payYear: year } },
+        data: {
+            employeeName: emp.name,
+            designation: emp.designation ?? null,
+            department: emp.department ?? null,
+            totalDays: result.totalDays,
+            lopDays: result.lopDays,
+            paidDays: result.paidDays,
+            annualCtc: result.annualCtc,
+            basicSalary: result.basicSalary,
+            hra: result.hra,
+            conveyance: result.conveyance,
+            medicalAllowance: result.medicalAllowance,
+            flexiAllowance: result.flexiAllowance,
+            grossEarnings: result.grossEarnings,
+            overtime: result.overtime,
+            workedDays: result.workedDays,
+            holidayDays: result.holidayDays,
+            weeklyOffDays: result.weeklyOffDays,
+            clEarned: result.clEarned,
+            clTaken: result.clTaken,
+            clBalance: result.clBalance,
+            clAmount: result.clAmount,
+            advance: result.advance,
+            otHours: result.otHours,
+            hourlyRate: result.hourlyRate,
+            epf: result.epf,
+            pt: result.pt,
+            esi: result.esi,
+            tds: result.tds,
+            totalDeductions: result.totalDeductions,
+            employerEpf: result.employerEpf,
+            employerEsi: result.employerEsi,
+            netPayable: result.netPayable,
+        },
+    });
+    return true;
+}
+
+/** Refreshes every saved payslip for one month. Safe to call often; a failure is logged, never thrown. */
+export async function refreshStoredPayslipsForMonth(month: number, year: number): Promise<number> {
+    try {
+        const rows = await prisma.payslip.findMany({
+            where: { payMonth: month, payYear: year },
+            select: { empNo: true },
+        });
+        if (rows.length === 0) return 0;
+        const period = await loadPayPeriod(month, year);
+        if (!period) return 0;
+        const pfRows = await prisma.policyConfig.findMany({
+            where: { organizationId: DEFAULT_ORG_ID },
+            select: { key: true, value: true },
+        });
+        let changed = 0;
+        for (const r of rows) {
+            if (await refreshStoredPayslip(r.empNo, month, year, period, pfRows)) changed++;
+        }
+        return changed;
+    } catch (err) {
+        console.error(`[payslip-refresh] ${month}/${year} failed:`, err);
+        return 0;
+    }
+}
+
+/** The current and previous month, the periods attendance changes usually touch. */
+export async function refreshRecentStoredPayslips(now: Date = new Date()): Promise<void> {
+    const current = { m: now.getMonth() + 1, y: now.getFullYear() };
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    await refreshStoredPayslipsForMonth(current.m, current.y);
+    await refreshStoredPayslipsForMonth(prev.getMonth() + 1, prev.getFullYear());
+}

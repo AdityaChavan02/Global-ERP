@@ -189,19 +189,20 @@ export async function buildMonthlyRegister(q: RegisterQuery): Promise<MonthlyReg
             from: key(new Date(l.startDate)), to: key(new Date(l.endDate)), half: l.halfDay,
         }));
         const presumedPresent = emp.workMode !== "OFFICE";
+        const isContractorStaff = !!emp.contractorId || emp.employmentType === "CONTRACTOR_LABOR";
 
         const cells: DayCell[] = days.map((d) => {
             const leave = myLeaves.find((l) => d.key >= l.from && d.key <= l.to);
             const rec = recordByEmpDay.get(`${emp.EMPNO}|${d.key}`);
             return classifyDay({
                 inEmployment: (!joinKey || d.key >= joinKey) && (!exitKey || d.key <= exitKey),
-                isWeeklyOff: d.isWeeklyOff,
+                isWeeklyOff: d.isWeeklyOff && !isContractorStaff, // contractors have no weekly off
                 holidayName: d.holidayName,
                 isFuture: d.key > todayKey,
                 onFullLeave: !!leave && !leave.half,
                 onHalfLeave: !!leave && leave.half,
                 hasPunch: !!rec?.punchIn,
-                penalty: rec?.penalty ?? "NONE",
+                penalty: isContractorStaff ? "NONE" : (rec?.penalty ?? "NONE"), // no lateness penalties for contractors
                 presumedPresent,
             });
         });

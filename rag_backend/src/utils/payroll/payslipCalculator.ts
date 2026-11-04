@@ -1,0 +1,294 @@
+// Copied from frontend/src/app/utils/ (same formulas). Keep the two copies in step.
+import { CTCBreakdown, calculateCTCBreakdown } from "./ctcCalculator";
+import { PfPolicy, DEFAULT_PF_POLICY, computePf } from "./pfRule";
+
+export interface PayslipResult {
+  // Employee info (pass-through)
+  empNo: string;
+  employeeName: string;
+  designation: string;
+  department: string;
+
+  // Period info
+  payMonth: number; // 1-12
+  payYear: number;
+  totalDays: number;
+  lopDays: number;
+  paidDays: number;
+  annualCtc: number;
+
+  // Adjusted monthly earnings (after LOP proration)
+  basicSalary: number;
+  hra: number;
+  conveyance: number;
+  medicalAllowance: number;
+  flexiAllowance: number;
+  grossEarnings: number;
+
+  // Adjusted deductions
+  epf: number;
+  pt: number;
+  esi: number;
+  tds: number;
+  totalDeductions: number;
+
+  // Employer contributions (adjusted)
+  employerEpf: number;
+  employerEsi: number;
+
+  // Where the paid days come from (worked / holiday / weekly off / leave), shown separately
+  // on the payslip. Every paid day pays the same per-day amount.
+  workedDays: number;
+  holidayDays: number;
+  weeklyOffDays: number;
+  perDayRate: number;
+  // Casual-leave account: earned so far, taken this month (and what that is worth), left.
+  clEarned: number;
+  clTaken: number;
+  clBalance: number;
+  clAmount: number;
+
+  // Overtime and Advance Pay
+  otHours: number;
+  hourlyRate: number;
+  overtime: number;
+  advance: number;
+
+  // Final
+  netPayable: number;
+
+  // Full monthly amounts (before LOP) for reference
+  fullMonthly: {
+    basicSalary: number;
+    hra: number;
+    conveyance: number;
+    medicalAllowance: number;
+    flexiAllowance: number;
+    grossEarnings: number;
+    overtime: number;
+    advance: number;
+    epf: number;
+    pt: number;
+    esi: number;
+    tds: number;
+    totalDeductions: number;
+    netPayable: number;
+    employerEpf: number;
+    employerEsi: number;
+  };
+}
+
+/**
+ * Calculate a monthly payslip with LOP (Loss of Pay) deduction.
+ *
+ * The formula is simple pro-rata:
+ *   Paid Days = Total Working Days - LOP Days
+ *   Proration Factor = Paid Days / Total Working Days
+ *   Each earning component = (Annual / 12) × Proration Factor
+ *   Each deduction component = (Annual / 12) × Proration Factor
+ *   PT (Professional Tax) = ₹200 fixed if paidDays > 0, else ₹0
+ */
+export interface PayStructureMonthly {
+  basic: number;
+  hra: number;
+  conveyance: number;
+  medical: number;
+  flexi: number;
+  gross: number;
+  pt: number;
+  pfEnabled: boolean;
+  esiEmployee: number;
+  esiEmployer: number;
+}
+
+export interface PayslipExtraOptions {
+  /** The employee's salary structure (monthly). When present it is the source of the pay components. */
+  structure?: PayStructureMonthly;
+  /** Monthly income tax to deduct. Defaults to 0, as on the salary structure. */
+  tdsOverride?: number;
+  otHours?: number;
+  advanceDeduction?: number;
+  employeeClass?: string;
+  isContractor?: boolean;
+  /** Overtime is paid only when true (set for the two operators flagged in Employee Master). */
+  overtimeEligible?: boolean;
+  /** Hours in the OT rate's day (8, the Factory Act single rate). */
+  overtimeHoursPerDay?: number;
+  /** PF ceiling / cap / rate from Policy Configuration. */
+  pfPolicy?: PfPolicy;
+  /** Holiday and weekly-off day counts for the month (from the attendance register). */
+  dayBreakdown?: { holiday: number; weeklyOff: number; leave: number };
+  /** Casual-leave account at month end (from leave balances). */
+  leave?: { earned: number; takenThisMonth: number; balance: number };
+}
+
+export function calculatePayslip(
+  annualCtc: number,
+  totalDays: number,
+  lopDays: number,
+  employee: {
+    empNo: string;
+    employeeName: string;
+    designation: string;
+    department: string;
+    employmentType?: string;
+  },
+  payMonth: number,
+  payYear: number,
+  opts?: PayslipExtraOptions
+): PayslipResult {
+  // Payroll follows the salary structure, which has no income tax line. TDS is 0 unless set.
+  const breakdown = calculateCTCBreakdown(annualCtc, {
+    employmentType: employee.employmentType,
+    tdsOverride: opts?.tdsOverride ?? 0,
+  });
+  const s = opts?.structure;
+  // With a salary structure, the components are the company's own figures (gross = structure gross).
+  const m = s
+    ? {
+        ...breakdown.monthlyBreakdown,
+        basicSalary: s.basic,
+        hra: s.hra,
+        conveyanceAllowance: s.conveyance,
+        medicalAllowance: s.medical,
+        flexiAllowance: Math.max(0, s.gross - s.basic - s.hra - s.conveyance - s.medical), // balancing figure, so the parts add up to gross
+        grossSalary: s.gross,
+        pt: s.pt,
+        esi: s.esiEmployee,
+        esiEmployer: s.esiEmployer,
+        tds: 0,
+      }
+    : breakdown.monthlyBreakdown;
+
+  const safeLop = Math.max(0, Math.min(lopDays, totalDays));
+  const paidDays = totalDays - safeLop;
+  const prorationFactor = totalDays > 0 ? paidDays / totalDays : 0;
+
+  // Full monthly amounts (before LOP)
+  const fullBasic = m.basicSalary || 0;
+  const fullHra = m.hra || 0;
+  const fullConveyance = m.conveyanceAllowance || 0;
+  const fullMedical = m.medicalAllowance || 0;
+  const fullFlexi = m.flexiAllowance || 0;
+  const fullGross = m.grossSalary || 0;
+  const pfPolicy = opts?.pfPolicy ?? DEFAULT_PF_POLICY;
+  // PF follows the basic pay actually earned: capped above the ceiling, 12% below it.
+  const fullEpf = s && !s.pfEnabled ? 0 : computePf(m.basicSalary || 0, pfPolicy);
+  const fullPt = m.pt || 0;
+  const fullEsi = m.esi || 0;
+  const fullTds = m.tds || 0;
+  const fullEmployerEpf = fullEpf;
+  const fullEmployerEsi = m.esiEmployer || 0;
+  const fullTotalDeductions = fullEpf + fullPt + fullEsi + fullTds;
+  const fullNet = fullGross - fullTotalDeductions;
+
+  // Adjusted amounts (after LOP proration)
+  const adjBasic = Math.round(fullBasic * prorationFactor);
+  const adjHra = Math.round(fullHra * prorationFactor);
+  const adjConveyance = Math.round(fullConveyance * prorationFactor);
+  const adjMedical = Math.round(fullMedical * prorationFactor);
+  const adjFlexi = Math.round(fullFlexi * prorationFactor);
+  const adjGross = adjBasic + adjHra + adjConveyance + adjMedical + adjFlexi;
+
+  // Overtime (OT) pay: only for employees flagged eligible in Employee Master (the two
+  // operators, each with their own daily threshold). One day's gross / days in month /
+  // 8 hours, per extra hour. Everyone else earns none, whatever their attendance.
+  const otEligible = opts?.overtimeEligible ?? false;
+  const otHours = otEligible ? Math.max(0, opts?.otHours ?? 0) : 0;
+  const perDayRate = totalDays > 0 ? (fullGross / totalDays) : 0;
+  const hourlyRate = otEligible ? perDayRate / (opts?.overtimeHoursPerDay || 8) : 0;
+  const otPay = Math.round(hourlyRate * otHours);
+
+  // Advance deduction (default ₹2,000 if advance given, or custom edited amount)
+  const advance = Math.max(0, opts?.advanceDeduction ?? 0);
+
+  // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
+  const adjEpf = s && !s.pfEnabled ? 0 : computePf(adjBasic, pfPolicy);
+  const adjPt = paidDays > 0 ? 200 : 0; // PT is fixed ₹200/month if employee worked any day
+  const adjEsi = Math.round(fullEsi * prorationFactor);
+  const adjTds = Math.round(fullTds * prorationFactor);
+  const adjTotalDeductions = adjEpf + adjPt + adjEsi + adjTds + advance;
+
+  // Final earnings including OT
+  const finalGross = adjGross + otPay;
+
+  // Employer contributions (pro-rated)
+  const adjEmployerEpf = adjEpf;
+  const adjEmployerEsi = Math.round(fullEmployerEsi * prorationFactor);
+
+  const adjNet = finalGross - adjTotalDeductions;
+
+  return {
+    empNo: employee.empNo,
+    employeeName: employee.employeeName,
+    designation: employee.designation,
+    department: employee.department,
+    payMonth,
+    payYear,
+    totalDays,
+    lopDays: safeLop,
+    paidDays,
+    annualCtc,
+    basicSalary: adjBasic,
+    hra: adjHra,
+    conveyance: adjConveyance,
+    medicalAllowance: adjMedical,
+    flexiAllowance: adjFlexi,
+    workedDays: Math.max(0, paidDays - (opts?.dayBreakdown?.holiday ?? 0) - (opts?.dayBreakdown?.weeklyOff ?? 0) - (opts?.dayBreakdown?.leave ?? 0)),
+    holidayDays: opts?.dayBreakdown?.holiday ?? 0,
+    weeklyOffDays: opts?.dayBreakdown?.weeklyOff ?? 0,
+    perDayRate: Math.round(perDayRate * 100) / 100,
+    clEarned: opts?.leave?.earned ?? 0,
+    clTaken: opts?.leave?.takenThisMonth ?? 0,
+    clBalance: opts?.leave?.balance ?? 0,
+    clAmount: Math.round(perDayRate * (opts?.leave?.takenThisMonth ?? 0)),
+    otHours,
+    hourlyRate: Math.round(hourlyRate * 100) / 100,
+    overtime: otPay,
+    advance,
+    grossEarnings: finalGross,
+    epf: adjEpf,
+    pt: adjPt,
+    esi: adjEsi,
+    tds: adjTds,
+    totalDeductions: adjTotalDeductions,
+    employerEpf: adjEmployerEpf,
+    employerEsi: adjEmployerEsi,
+    netPayable: adjNet,
+    fullMonthly: {
+      basicSalary: Math.round(fullBasic),
+      hra: Math.round(fullHra),
+      conveyance: Math.round(fullConveyance),
+      medicalAllowance: Math.round(fullMedical),
+      flexiAllowance: Math.round(fullFlexi),
+      grossEarnings: Math.round(fullGross + otPay),
+      overtime: otPay,
+      advance,
+      epf: Math.round(fullEpf),
+      pt: Math.round(fullPt),
+      esi: Math.round(fullEsi),
+      tds: Math.round(fullTds),
+      totalDeductions: Math.round(fullTotalDeductions + advance),
+      netPayable: Math.round(fullNet + otPay - advance),
+      employerEpf: Math.round(fullEmployerEpf),
+      employerEsi: Math.round(fullEmployerEsi),
+    },
+  };
+}
+
+/**
+ * Get a formatted month-year string from month number and year.
+ * e.g. (8, 2026) => "August 2026"
+ */
+export function formatPayMonth(month: number, year: number): string {
+  const date = new Date(year, month - 1, 1);
+  return date.toLocaleString("default", { month: "long", year: "numeric" });
+}
+
+/**
+ * Get the default number of working days for a given month.
+ * Returns 26 as the standard Indian working days convention.
+ */
+export function getDefaultWorkingDays(): number {
+  return 26;
+}

@@ -1,10 +1,11 @@
-import { AttendancePenalty } from "@prisma/client";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
 import { AuditService } from "./audit.service";
 import { NotificationService } from "./notification.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { ensureHolidaysForYear } from "./holiday.service";
+import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
+import { refreshRecentStoredPayslips } from "./payslipRefresh.service";
 
 export class AttendanceValidationError extends Error {
     constructor(message: string) {
@@ -167,32 +168,6 @@ export async function punchIn(employeeId: string, now: Date = new Date()) {
     return record;
 }
 
-/**
- * Red-day penalty escalation (HRMS spec 5.9-5.11, policy keys
- * attendance.late_escalation.*): the first N red days in a calendar month
- * are free, the next two escalate (day4 -> day4_penalty, day5 ->
- * day5_penalty), and every one after that repeats day6_plus_penalty.
- * Computed from how many red days this employee already has THIS month
- * before today, so it stays correct no matter when in the month punch-out
- * happens.
- */
-export async function computePenaltyForRedDay(employeeId: string, today: Date): Promise<AttendancePenalty> {
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const priorRedDaysThisMonth = await prisma.attendanceRecord.count({
-        where: { employeeId, isRedDay: true, date: { gte: monthStart, lt: today } },
-    });
-    const redDayOrdinal = priorRedDaysThisMonth + 1;
-
-    const freeDays = await PolicyConfigService.get<number>("attendance.late_escalation.free_days_per_month");
-    if (redDayOrdinal <= freeDays) return "NONE";
-    if (redDayOrdinal === freeDays + 1) {
-        return (await PolicyConfigService.get<string>("attendance.late_escalation.day4_penalty")) as AttendancePenalty;
-    }
-    if (redDayOrdinal === freeDays + 2) {
-        return (await PolicyConfigService.get<string>("attendance.late_escalation.day5_penalty")) as AttendancePenalty;
-    }
-    return (await PolicyConfigService.get<string>("attendance.late_escalation.day6_plus_penalty")) as AttendancePenalty;
-}
 
 export async function punchOut(employeeId: string, now: Date = new Date()) {
     const today = startOfDay(now);
@@ -211,12 +186,12 @@ export async function punchOut(employeeId: string, now: Date = new Date()) {
     // single combined tally (late OR short hours), not two separate ones.
     const isRedDay = record.isLate || isShortHours;
 
-    const penalty = isRedDay ? await computePenaltyForRedDay(employeeId, today) : "NONE";
-
     const updated = await prisma.attendanceRecord.update({
         where: { id: record.id },
-        data: { punchOut: now, hoursWorked, isShortHours, isRedDay, penalty },
+        data: { punchOut: now, hoursWorked, isShortHours, isRedDay },
     });
+    await recomputePenalties([employeeId], monthRangeOf(today));
+    void refreshRecentStoredPayslips();
 
     await AuditService.logAction({
         action: "Punched Out",
@@ -225,7 +200,7 @@ export async function punchOut(employeeId: string, now: Date = new Date()) {
         targetEmpno: employeeId,
         entityType: "AttendanceRecord",
         entityId: record.id,
-        newValue: { punchOut: now, hoursWorked, isRedDay, penalty },
+        newValue: { punchOut: now, hoursWorked, isRedDay },
     });
 
     return updated;
@@ -312,6 +287,14 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
         select: { employee_id: true, role: true },
     });
     const roleByEmpno = new Map(users.map((u) => [u.employee_id, u.role]));
+
+    // Latest day each person was punched in, ever: contractors with no punch for a month are shown apart.
+    const lastPunches = await prisma.attendanceRecord.groupBy({
+        by: ["employeeId"],
+        where: { employeeId: { in: empnos }, punchIn: { not: null } },
+        _max: { date: true },
+    });
+    const lastPunchByEmp = new Map(lastPunches.map((p) => [p.employeeId, p._max.date]));
 
     const [targetRecords, monthRecords, approvedLeaves, latePenaltyPoints, absentPenaltyPoints, shiftStart] = await Promise.all([
         prisma.attendanceRecord.findMany({ where: { employeeId: { in: empnos }, date: targetDate } }),
@@ -424,6 +407,7 @@ export async function getOrgAttendanceOverview(dateParam?: string) {
             isContractor,
             companyGroup,
             role: roleByEmpno.get(emp.EMPNO) ?? null,
+            lastPunchDate: lastPunchByEmp.get(emp.EMPNO) ? istDateKey(lastPunchByEmp.get(emp.EMPNO)!) : null,
             punchInToday: targetRecord?.punchIn ?? null,
             punchOutToday: targetRecord?.punchOut ?? null,
             hoursWorkedToday: targetRecord?.hoursWorked ?? null,

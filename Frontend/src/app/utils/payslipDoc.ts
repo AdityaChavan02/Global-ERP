@@ -146,7 +146,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
     .header-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 8px;
+      margin-bottom: 22px;
     }
     .header-table td {
       vertical-align: middle !important;
@@ -415,7 +415,7 @@ export function buildPayslipHtml(p: Payslip | any): string {
     <!-- Days breakdown and casual-leave account -->
     <table class="info-table">
       <tr>
-        <td colspan="6" class="section-header">DAYS AND LEAVE ACCOUNT &nbsp;<span style="font-weight:normal; text-transform:none;">(each paid day = ₹${formatMoney(perDayRate)})</span></td>
+        <td colspan="6" class="section-header">DAYS AND LEAVE ACCOUNT</td>
       </tr>
       <tr>
         ${dayCell("Worked days", workedDays)}
@@ -428,15 +428,9 @@ export function buildPayslipHtml(p: Payslip | any): string {
         ${dayCell("Total paid days", paidDays)}
       </tr>
       ${showLeaveAccount ? `<tr>
-        ${dayCell("Casual leave earned", clEarned)}
-        ${dayCell("Taken this month", clTaken)}
-        ${dayCell("Balance leave", clBalance)}
-      </tr>
-      <tr>
-        <td class="info-label" colspan="2">Amount for leave taken</td>
-        <td class="info-val" colspan="2"><strong>₹${formatMoney(clAmount)}</strong></td>
-        <td class="info-label">Balance worth</td>
-        <td class="info-val">₹${formatMoney(Math.round(clBalance * perDayRate))}</td>
+        ${dayCell("Total leave earned", clEarned)}
+        ${dayCell("Leave taken", clTaken)}
+        ${dayCell("Leave balance", clBalance)}
       </tr>` : ""}
     </table>
 

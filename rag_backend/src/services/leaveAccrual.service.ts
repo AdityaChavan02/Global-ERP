@@ -1,6 +1,7 @@
 import { LeaveType, EmploymentType } from "@prisma/client";
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
+import { monthlyCreditCl } from "../utils/leaveEligibility";
 
 /**
  * Leave accrual mechanics (HRMS spec 5.7 + 5.7.5). Accrual is a stored,
@@ -97,13 +98,19 @@ export async function accrueMonthlyForEmployee(
         prisma.leaveAccrualLog.findFirst({ where: { employeeId: employee.EMPNO, leaveType: LeaveType.EL, reason: `monthly_accrual:${monthKey}` } }),
     ]);
 
-    const [clRate, slRate, elRate] = await Promise.all([
-        PolicyConfigService.get<number>("leave.cl.monthly_accrual"),
+    const [slRate, elRate] = await Promise.all([
         PolicyConfigService.get<number>("leave.sl.monthly_accrual"),
         PolicyConfigService.get<number>("leave.el.monthly_accrual"),
     ]);
 
-    if (!alreadyCl) await creditBalance(employee.EMPNO, LeaveType.CL, round2(clRate * fraction), `monthly_accrual:${monthKey}`);
+    if (!alreadyCl) {
+        // Casual leave starts after one year of employment, then accrues monthly. No balance cap.
+        const joined = employee.dateOfJoining;
+        const clCredit = joined
+            ? monthlyCreditCl({ y: joined.getFullYear(), m: joined.getMonth() + 1, d: joined.getDate() }, year, monthIndex0 + 1)
+            : 0;
+        await creditBalance(employee.EMPNO, LeaveType.CL, clCredit, `monthly_accrual:${monthKey}`);
+    }
     if (!alreadySl) await creditBalance(employee.EMPNO, LeaveType.SL, round2(slRate * fraction), `monthly_accrual:${monthKey}`);
     if (!alreadyEl) await creditBalance(employee.EMPNO, LeaveType.EL, round2(elRate * fraction), `monthly_accrual:${monthKey}`);
 
@@ -154,19 +161,24 @@ export async function catchUpAccrualForEmployee(
     now: Date = new Date()
 ): Promise<void> {
     if (employee.status !== "ACTIVE" || !employee.dateOfJoining) return;
-    const currentKey = `monthly_accrual:${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    // Only completed months are credited: the current month is credited when it ends.
+    const lastCompleted = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastKey = `monthly_accrual:${lastCompleted.getFullYear()}-${String(lastCompleted.getMonth() + 1).padStart(2, "0")}`;
     const done = await prisma.leaveAccrualLog.findFirst({
-        where: { employeeId: employee.EMPNO, leaveType: LeaveType.CL, reason: currentKey },
+        where: { employeeId: employee.EMPNO, leaveType: LeaveType.CL, reason: lastKey },
         select: { id: true },
     });
     if (done) return;
 
     const joined = employee.dateOfJoining;
-    const startYear = Math.max(joined.getFullYear(), now.getFullYear());
-    let startMonth = 0;
-    if (joined.getFullYear() === startYear && joined.getFullYear() === now.getFullYear()) startMonth = joined.getMonth();
-    for (let m = startMonth; m <= now.getMonth(); m++) {
-        await accrueMonthlyForEmployee(employee, now.getFullYear(), m);
+    const fromYear = Math.max(joined.getFullYear(), lastCompleted.getFullYear());
+    const fromMonth = fromYear === joined.getFullYear() ? joined.getMonth() : 0;
+    for (let y = fromYear; y <= lastCompleted.getFullYear(); y++) {
+        const firstMonth = y === fromYear ? fromMonth : 0;
+        const lastMonth = y === lastCompleted.getFullYear() ? lastCompleted.getMonth() : 11;
+        for (let m = firstMonth; m <= lastMonth; m++) {
+            await accrueMonthlyForEmployee(employee, y, m);
+        }
     }
 }
 

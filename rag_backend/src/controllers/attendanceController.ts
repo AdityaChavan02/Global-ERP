@@ -212,15 +212,15 @@ export const decideRegularisationController = async (req: HrmsRequest, res: Resp
 
 export const createHrRegularisationController = async (req: HrmsRequest, res: Response) => {
     try {
-        if (!req.employee?.EMPNO) {
-            return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
-        }
+        // HR can correct a day even when the HR login has no Employee record; the
+        // approver is then left empty and the correction is still recorded.
+        const hrEmpno = req.employee?.EMPNO ?? null;
         const targetEmpno = req.params.empNo as string;
         const { date, requestedPunchIn, requestedPunchOut, note } = req.body as {
             date?: string; requestedPunchIn?: string; requestedPunchOut?: string; note?: string;
         };
         if (!date) return res.status(400).json({ success: false, message: "date is required." });
-        const row = await createHrRegularisation(req.employee.EMPNO, targetEmpno, {
+        const row = await createHrRegularisation(hrEmpno, targetEmpno, {
             date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, note: note ?? "",
         });
         return res.status(201).json({ success: true, data: row });

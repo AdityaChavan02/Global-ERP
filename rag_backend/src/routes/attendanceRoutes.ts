@@ -25,6 +25,7 @@ import {
 import {
     getMonthlyRegisterController,
     exportMonthlyRegisterController,
+    exportAttendanceWorkbookController,
     getEmployeeRegisterController,
     exportEmployeeRegisterController,
 } from "../controllers/attendanceRegisterController";
@@ -57,6 +58,7 @@ router.get("/employee/:empNo/attendance-summary", ...globalMiddlewares, requireE
 // everyone; a manager sees only their own department; juniors have no team view.
 router.get("/attendance/register", ...globalMiddlewares, requireManagerOrAbove, getMonthlyRegisterController);
 router.get("/attendance/register/export", ...globalMiddlewares, requireManagerOrAbove, exportMonthlyRegisterController);
+router.get("/attendance/workbook/export", ...globalMiddlewares, requireHrDepartment, exportAttendanceWorkbookController);
 router.get("/employee/:empNo/attendance/register", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), getEmployeeRegisterController);
 router.get("/employee/:empNo/attendance/register/export", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), exportEmployeeRegisterController);
 

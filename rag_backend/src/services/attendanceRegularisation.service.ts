@@ -1,4 +1,5 @@
 import prisma from "../prisma/client";
+import { refreshRecentStoredPayslips } from "./payslipRefresh.service";
 import { NotificationService } from "./notification.service";
 
 export class RegularisationError extends Error {}
@@ -62,6 +63,7 @@ export async function createRegularisation(empno: string, input: CreateRegularis
         }).catch(() => { /* the request is filed regardless */ });
     }
 
+    void refreshRecentStoredPayslips();
     return row;
 }
 
@@ -154,7 +156,7 @@ export async function decideRegularisation(
  * authority, so no approval loop is needed.
  */
 export async function createHrRegularisation(
-    hrEmpno: string,
+    hrEmpno: string | null,
     targetEmpno: string,
     input: CreateRegularisationInput,
 ) {
@@ -226,5 +228,6 @@ export async function createHrRegularisation(
         dedupeKey: `regularisation-hr:${row.id}`,
     }).catch(() => { /* correction stands regardless */ });
 
+    void refreshRecentStoredPayslips();
     return row;
 }

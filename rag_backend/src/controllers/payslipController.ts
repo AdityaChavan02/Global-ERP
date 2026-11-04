@@ -1,3 +1,5 @@
+import { thursdayCreditCover } from "../services/thursdayCredit.service";
+import type { PayStructureMonthly } from "../utils/payroll/payslipCalculator";
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 
@@ -354,6 +356,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     // Day-by-day picture of the month (present / absent / half / weekly off / holiday / leave),
     // the same one the attendance export uses, so payslip days always agree with it.
     const register = await buildMonthlyRegister({ year, month, empnos, today: now });
+    const thursdayCover = await thursdayCreditCover(empnos, year, month, now);
     const registerByEmp = new Map(register.rows.map((r) => [r.empNo, r]));
     const clBalances = await prisma.leaveBalance.findMany({
       where: { employeeId: { in: empnos }, leaveType: "CL" },
@@ -361,7 +364,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
     });
     const clByEmp = new Map(clBalances.map((b) => [b.employeeId, b]));
     const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const dayBreakdownByEmpNo: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number }> = {};
+    const dayBreakdownByEmpNo: Record<string, { worked: number; holiday: number; weeklyOff: number; leave: number; absent: number; notEmployed: number; thursdayCreditUsed: number; thursdayCreditBalance: number }> = {};
     const leaveByEmpNo: Record<string, { earned: number; takenThisMonth: number; takenTotal: number; balance: number }> = {};
     const otEligibleByEmpNo: Record<string, boolean> = {};
 
@@ -388,51 +391,14 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       recordsByEmp[r.employeeId].push(r);
     }
 
-    const istOffsetMs = 5.5 * 60 * 60 * 1000;
 
     for (const emp of activeEmployees) {
       const empRecords = recordsByEmp[emp.EMPNO] || [];
 
-      let modLateCount = 0;
-      let majorLateCount = 0;
-      let explicitPenaltyLOP = 0;
+      // Overtime only for employees flagged for it, past their own daily threshold
+      // (recomputed from hours worked so older records with a different rule are corrected).
       let totalOT = 0;
-
       for (const r of empRecords) {
-        if (r.penalty === "FULL_DAY") {
-          explicitPenaltyLOP += 1;
-        } else if (r.penalty === "HALF_DAY") {
-          explicitPenaltyLOP += 0.5;
-        }
-
-        if (r.punchIn) {
-          const istPunch = new Date(r.punchIn.getTime() + istOffsetMs);
-          const punchHour = istPunch.getUTCHours();
-          const punchMin = istPunch.getUTCMinutes();
-          const punchMinutes = punchHour * 60 + punchMin;
-
-          let shiftStartMinutes = 9 * 60 + 30; // 09:30 default
-          if (emp.employeeClass === "HOUSEKEEPING") {
-            shiftStartMinutes = 8 * 60; // 08:00
-          } else if (emp.employeeClass === "OPERATOR") {
-            if (punchHour >= 17 || punchHour <= 3) {
-              shiftStartMinutes = 20 * 60; // 20:00 Night
-            } else {
-              shiftStartMinutes = 8 * 60; // 08:00 Day
-            }
-          }
-
-          const lateDiff = punchMinutes - shiftStartMinutes;
-          // Grace: 0 to 15 mins -> no cut. 15-30 mins: genuine late. >30 mins: major late.
-          if (lateDiff > 15 && lateDiff <= 30) {
-            modLateCount++;
-          } else if (lateDiff > 30) {
-            majorLateCount++;
-          }
-        }
-
-        // Overtime only for employees flagged for it, past their own daily threshold
-        // (recomputed from hours worked so older records with a different rule are corrected).
         totalOT += overtimeHoursForDay({
           eligible: emp.overtimeEligible,
           thresholdHours: emp.overtimeThresholdHours,
@@ -440,29 +406,24 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
         });
       }
 
-      // Late escalation formula:
-      // 15-30m: every 3 occurrences = 0.5 day cut
-      const modLateLOP = Math.floor(modLateCount / 3) * 0.5;
-      // >30m: 1st is grace, 2nd onwards = 0.5 day cut each
-      const majorLateLOP = Math.max(0, majorLateCount - 1) * 0.5;
-      const totalLateLOP = modLateLOP + majorLateLOP;
-
-      // Days lost = absences in the register (no punch, half days, penalty days) plus any late
-      // cut the lateness formula adds beyond the penalties already counted there, plus days
-      // before joining / after leaving.
+      // Days are taken from the attendance register, the same source as the export, so the
+      // payslip agrees with the sheet: absent days (A, and the absent half of HA, already
+      // includes penalties) and days before joining / after leaving are loss-of-pay days.
       const reg = registerByEmp.get(emp.EMPNO);
       const registerAbsent = reg?.totals.ab ?? 0;
-      const extraLateLOP = Math.max(0, totalLateLOP - explicitPenaltyLOP);
       const joinKey = emp.dateOfJoining ? dayKey(new Date(emp.dateOfJoining)) : null;
       const exitKey = emp.exitDate ? dayKey(new Date(emp.exitDate)) : null;
       const notEmployed = register.days.filter((d) => (joinKey && d.key < joinKey) || (exitKey && d.key > exitKey)).length;
-      const totalLOP = Math.min(totalDays, registerAbsent + extraLateLOP + notEmployed);
+      // Absences are first covered by Thursday-worked credits; only what is left is loss of pay.
+      const cover = thursdayCover.get(emp.EMPNO);
+      const uncoveredAbsence = Math.max(0, registerAbsent - (cover?.covered ?? 0));
+      const totalLOP = Math.min(totalDays, uncoveredAbsence + notEmployed);
       if (totalLOP > 0) {
         lopByEmpNo[emp.EMPNO] = Math.round(totalLOP * 100) / 100;
       }
 
       if (totalOT > 0) {
-        otHoursByEmpNo[emp.EMPNO] = Math.round(totalOT * 10) / 10;
+        otHoursByEmpNo[emp.EMPNO] = Math.round(totalOT * 60) / 60; // whole minutes
       }
       otEligibleByEmpNo[emp.EMPNO] = emp.overtimeEligible;
 
@@ -476,6 +437,8 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
         weeklyOff,
         leave: leaveTaken,
         absent: Math.round(totalLOP * 100) / 100,
+        thursdayCreditUsed: cover?.covered ?? 0,
+        thursdayCreditBalance: cover?.lapsed ?? 0,
         notEmployed,
       };
       const bal = clByEmp.get(emp.EMPNO);
@@ -501,6 +464,36 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       }
     }
 
+    // Advances entered on the Advances page for this month take precedence.
+    const monthKey = `${year}-${String(month).padStart(2, "0")}`;
+    const advanceRows = await prisma.salaryAdvanceDeduction.findMany({
+      where: { month: monthKey, employeeId: { in: empnos } },
+      select: { employeeId: true, amount: true },
+    });
+    for (const row of advanceRows) advanceByEmpNo[row.employeeId] = row.amount;
+
+    // Salary structure per employee, monthly: the company's own pay components.
+    const structures = await prisma.salaryStructure.findMany({
+      where: { employeeId: { in: empnos }, effectiveTo: null },
+      orderBy: { effectiveFrom: "desc" },
+    });
+    const structureByEmpNo: Record<string, PayStructureMonthly> = {};
+    for (const s of structures) {
+      if (structureByEmpNo[s.employeeId]) continue;
+      structureByEmpNo[s.employeeId] = {
+        basic: s.basicAnnual / 12,
+        hra: s.hraAnnual / 12,
+        conveyance: s.conveyanceAnnual / 12,
+        medical: s.medicalAnnual / 12,
+        flexi: s.flexiAnnual / 12,
+        gross: s.grossAnnual / 12,
+        pt: s.ptAnnual / 12,
+        pfEnabled: s.pfEmployeeAnnual > 0,
+        esiEmployee: s.esiEmployeeAnnual / 12,
+        esiEmployer: s.esiEmployerAnnual / 12,
+      };
+    }
+
     return res.status(200).json({
       success: true,
       month,
@@ -510,6 +503,7 @@ export const getCurrentPayPeriod = async (req: Request, res: Response) => {
       otHoursByEmpNo,
       otEligibleByEmpNo,
       advanceByEmpNo,
+      structureByEmpNo,
       suggestedWorkedDays,
       dayBreakdownByEmpNo,
       leaveByEmpNo,

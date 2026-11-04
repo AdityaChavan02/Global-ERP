@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import { ExportAttendanceRecord } from "../services/hrmsApi";
+import { formatHM } from "./hoursFormat";
 
 export function formatTimeDisplay(iso: string | null | undefined): string {
   if (!iso) return "-";
@@ -11,7 +12,7 @@ export function formatTimeDisplay(iso: string | null | undefined): string {
 
 export function formatHours(hrs: number | null | undefined): string {
   if (hrs == null || isNaN(hrs)) return "-";
-  return `${hrs.toFixed(1)} hrs`;
+  return `${formatHM(hrs)} hrs`;
 }
 
 /** Export records to CSV and trigger browser download. */
@@ -43,8 +44,8 @@ export function exportAttendanceToCsv(filename: string, records: ExportAttendanc
     `"${r.shiftName}"`,
     formatTimeDisplay(r.punchIn),
     formatTimeDisplay(r.punchOut),
-    r.hoursWorked != null ? r.hoursWorked.toFixed(2) : "",
-    r.overtimeHours != null ? r.overtimeHours.toFixed(2) : "0",
+    formatHM(r.hoursWorked),
+    formatHM(r.overtimeHours ?? 0),
     r.status,
     r.isLate ? "YES" : "NO",
     r.isShortHours ? "YES" : "NO",
@@ -74,8 +75,8 @@ export function exportAttendanceToExcel(filename: string, sheetTitle: string, re
     "Shift": r.shiftName,
     "Punch In": formatTimeDisplay(r.punchIn),
     "Punch Out": formatTimeDisplay(r.punchOut),
-    "Hours Worked": r.hoursWorked != null ? Number(r.hoursWorked.toFixed(2)) : null,
-    "Overtime Hours": r.overtimeHours != null ? Number(r.overtimeHours.toFixed(2)) : 0,
+    "Hours Worked": formatHM(r.hoursWorked),
+    "Overtime Hours": formatHM(r.overtimeHours ?? 0),
     "Status": r.status,
     "Late": r.isLate ? "YES" : "NO",
     "Short Hours": r.isShortHours ? "YES" : "NO",
@@ -199,8 +200,8 @@ export function exportAttendanceToPdf(
     doc.text(r.shiftName.slice(0, 12), colX[4] + 1, y);
     doc.text(formatTimeDisplay(r.punchIn), colX[5] + 1, y);
     doc.text(formatTimeDisplay(r.punchOut), colX[6] + 1, y);
-    doc.text(r.hoursWorked != null ? r.hoursWorked.toFixed(1) : "-", colX[7] + 1, y);
-    doc.text(r.overtimeHours > 0 ? r.overtimeHours.toFixed(1) : "-", colX[8] + 1, y);
+    doc.text(formatHM(r.hoursWorked), colX[7] + 1, y);
+    doc.text(r.overtimeHours > 0 ? formatHM(r.overtimeHours) : "-", colX[8] + 1, y);
 
     // Status color
     if (r.status === "PRESENT") doc.setTextColor(22, 101, 52); // green

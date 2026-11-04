@@ -1,5 +1,6 @@
 import { LeaveType } from "@prisma/client";
 import prisma from "../prisma/client";
+import { PolicyConfigService } from "./policyConfig.service";
 import { getCurrentSalaryStructure } from "./salaryStructure.service";
 
 export class ExitSettlementError extends Error {
@@ -69,9 +70,11 @@ export async function getSettlementSuggestion(empNo: string): Promise<Settlement
     const unusedEl = elBalance
         ? Math.max(0, elBalance.accrued + elBalance.carriedForward - elBalance.used - elBalance.pending)
         : 0;
-    const leaveEncashment = round(unusedEl * perDayBasic);
-    lines["Leave encashment"] = leaveEncashment;
-    basis.push(`Leave encashment: ${round(unusedEl)} unused earned-leave day(s) x Rs. ${round(perDayBasic)}/day (annual basic / 365).`);
+    if (await PolicyConfigService.get<boolean>("leave.encashment.enabled")) {
+        const leaveEncashment = round(unusedEl * perDayBasic);
+        lines["Leave encashment"] = leaveEncashment;
+        basis.push(`Leave encashment: ${round(unusedEl)} unused earned-leave day(s) x Rs. ${round(perDayBasic)}/day (annual basic / 365).`);
+    }
 
     // Gratuity - only once five years are completed.
     const doj = employee.dateOfJoining ? new Date(employee.dateOfJoining) : null;

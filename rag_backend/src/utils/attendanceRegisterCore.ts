@@ -41,7 +41,8 @@ export interface DayCell {
 
 export function classifyDay(f: DayFacts): DayCell {
     if (!f.inEmployment) return { code: "" };
-    if (f.isWeeklyOff) return { code: "WO" };
+    // A weekly off with a punch is a day worked: it shows as present, not as WO.
+    if (f.isWeeklyOff && !f.hasPunch) return { code: "WO" };
     if (f.holidayName) return { code: "PH" };
     if (f.isFuture) return { code: "" };
     if (f.onFullLeave) return { code: "LV" };

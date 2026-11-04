@@ -3568,3 +3568,19 @@ model RagVectorGeneral {
   @@index([ingestId])
   @@map("rag_vectors_general")
 }
+
+/// Advance (salary advance) recovered from one employee's pay in one month.
+model SalaryAdvanceDeduction {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  month          String   // YYYY-MM (India calendar month)
+  amount         Float    @default(0)
+  note           String?
+  updatedBy      String?  @map("updated_by")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([employeeId, month])
+  @@index([organizationId])
+  @@map("hr_advance_deductions")
+}

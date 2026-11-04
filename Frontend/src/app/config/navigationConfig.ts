@@ -171,6 +171,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     icon: RiBriefcase4Fill,
     items: [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: isHr },
+      { id: "hr-advances", label: "Advance Deduction", path: "/hrms/advances", icon: RiMoneyRupeeCircleFill, visible: isHr },
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: isHr },
       { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: isHr },
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: RiFileList3Fill, visible: isHr },

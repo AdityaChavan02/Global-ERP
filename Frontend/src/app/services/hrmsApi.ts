@@ -304,6 +304,8 @@ export interface OrgAttendanceOverviewRow {
   companyGroup?: string;
   role: SystemRole | null;
   punchInToday: string | null;
+  /** Last day this person was punched in (YYYY-MM-DD), or null if never. */
+  lastPunchDate?: string | null;
   punchOutToday: string | null;
   hoursWorkedToday?: number | null;
   /** "manual" | "device" | "mixed" | null - how today's punch was recorded. */
@@ -548,6 +550,16 @@ export interface Grievance {
   assignee?: { name: string; EMPNO: string } | null;
 }
 
+export interface AdvanceDeductionRow {
+  empNo: string;
+  name: string;
+  department: string;
+  designation: string;
+  employeeClass: string;
+  amount: number;
+  note: string;
+}
+
 export const hrmsApi = {
   // ── Grievance / Issue Management (HRMS spec 5.14 / 6.6) ──────────
   submitGrievance: (subject: string, description: string, opts?: { category?: string; attachmentUrls?: string[] }) =>
@@ -661,6 +673,16 @@ export const hrmsApi = {
     if (opts.companies?.length) q.append("companies", opts.companies.join(","));
     if (opts.department) q.append("department", opts.department);
     return downloadAuthedFile(`/attendance/register/export?${q.toString()}`, `Attendance_${month}.xlsx`);
+  },
+  /** Salary advances recovered in one month (HR only). */
+  getAdvanceDeductions: (month: string) =>
+    request<ApiResponse<AdvanceDeductionRow[]>>(`/payroll/advances?month=${encodeURIComponent(month)}`),
+  saveAdvanceDeductions: (month: string, items: Array<{ empNo: string; amount: number; note?: string }>) =>
+    request<ApiResponse<{ saved: number }>>(`/payroll/advances`, { method: "PUT", body: JSON.stringify({ month, items }) }),
+  /** One Excel file for the chosen companies and month: register, punch records and overtime sheets. */
+  downloadAttendanceWorkbook: (month: string, companies: string[]) => {
+    const q = new URLSearchParams({ month, companies: companies.join(",") });
+    return downloadAuthedFile(`/attendance/workbook/export?${q.toString()}`, `Attendance_${month}.xlsx`);
   },
   /** Individual export: one employee's month in the same layout. */
   downloadEmployeeRegister: (empNo: string, month: string) =>

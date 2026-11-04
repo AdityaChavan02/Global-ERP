@@ -43,6 +43,7 @@ const InterviewFeedbackForm = lazy(() => import("./components/recruitment/Interv
 const OnboardingHrms = lazy(() => import("./components/hrms/OnboardingHrms"));
 const OfferLettersHrms = lazy(() => import("./components/hrms/OfferLettersHrms"));
 const PayslipGenerationHrms = lazy(() => import("./components/hrms/PayslipGenerationHrms"));
+const AdvancesHrms = lazy(() => import("./components/hrms/AdvancesHrms"));
 const SalaryAndPayslips = lazy(() => import("./components/hrms/SalaryAndPayslips"));
 const EmployeeSalaryDetail = lazy(() => import("./components/hrms/EmployeeSalaryDetail"));
 const LeaveHrms = lazy(() => import("./components/hrms/LeaveHrms"));
@@ -190,6 +191,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/it-assets", element: <Navigate to="/hrms/recruitment-logs?tab=assets" replace /> },
       { path: "/hrms/offer-letters", Component: OfferLettersHrms },
       { path: "/hrms/payroll", Component: PayslipGenerationHrms },
+      { path: "/hrms/advances", Component: AdvancesHrms },
       { path: "/hrms/salary-payslips", Component: SalaryAndPayslips },
       { path: "/hrms/my-salary", Component: SalaryAndPayslips },
       { path: "/hrms/my-dashboard", Component: MyDashboardHrms },

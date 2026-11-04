@@ -1,0 +1,220 @@
+// Copied from frontend/src/app/utils/ (same formulas). Keep the two copies in step.
+export interface CTCBreakdown {
+  // Employee side
+  basicSalary: number;
+  basicPlusDa: number;
+  da: number;
+  hra: number;
+  conveyance: number;
+  conveyanceAllowance: number;
+  medicalAllowance: number;
+  flexiAllowance: number;
+  grossSalary: number;
+  pt: number;
+  pf: number;
+  esi: number;
+  tds: number;
+  netSalary: number;
+
+  // Employer side
+  pfEmployer: number;
+  esiEmployer: number;
+  totalEmployerContribution: number;
+
+  // Benefits
+  gratuity: number;
+  reimbursement: number;
+  variable: number;
+  totalBenefits: number;
+
+  // Final
+  totalCTC: number;
+  monthlyBreakdown: Record<string, number>;
+}
+
+interface CTCCalculationOptions {
+  tdsOverride?: number | null;
+  employmentType?: string;
+}
+
+export function calculateCTCBreakdown(
+  ctcAmount: number,
+  options: CTCCalculationOptions = {}
+): CTCBreakdown {
+  const safeCTC = Number.isFinite(ctcAmount) ? Math.max(0, ctcAmount) : 0;
+
+  const basicPlusDa = safeCTC * 0.5;
+  const basicSalary = basicPlusDa;
+  const da = 0;
+  const hra = basicPlusDa * 0.5;
+  const conveyanceAllowance = 19200;
+  const conveyance = conveyanceAllowance;
+  const medicalAllowance = 1250 * 12;
+  const pt = 2400;
+  const pf = basicPlusDa * 0.12;
+  const pfEmployer = basicPlusDa * 0.12;
+  const gratuity = (basicPlusDa / 12) * 0.0481 * 12;
+  const reimbursement = 0;
+  const variable = 0;
+
+  const flexiAllowance = Math.max(
+    0,
+    safeCTC -
+      basicPlusDa -
+      hra -
+      conveyanceAllowance -
+      medicalAllowance -
+      pf -
+      gratuity -
+      reimbursement -
+      variable
+  );
+
+  const grossSalary =
+    basicPlusDa + hra + conveyanceAllowance + medicalAllowance + flexiAllowance;
+  const grossMonthly = grossSalary / 12;
+
+  // ESI covers employees whose gross wages are at or below 21,000/month, charged on gross wages
+  // (0.75% employee, 3.25% employer). CONTRACT staff are covered through their contractor.
+  let esi = 0;
+  let esiEmployer = 0;
+  if (options.employmentType !== "CONTRACT" && grossMonthly <= 21000) {
+    esi = grossSalary * 0.0075;
+    esiEmployer = grossSalary * 0.0325;
+  }
+  const autoTds = calculateNewRegimeTDS(grossSalary);
+  const tds =
+    typeof options.tdsOverride === "number" && Number.isFinite(options.tdsOverride)
+      ? Math.max(0, options.tdsOverride)
+      : autoTds;
+  const netSalary = grossSalary - pt - pf - esi - tds;
+  const totalEmployerContribution = pfEmployer + esiEmployer;
+  const totalBenefits = gratuity + reimbursement + variable;
+  const totalCTC = safeCTC;
+
+  const monthlyBreakdown = {
+    basicSalary: basicSalary / 12,
+    basicPlusDa: basicPlusDa / 12,
+    da: da / 12,
+    hra: hra / 12,
+    conveyance: conveyance / 12,
+    conveyanceAllowance: conveyanceAllowance / 12,
+    medicalAllowance: medicalAllowance / 12,
+    flexiAllowance: flexiAllowance / 12,
+    grossSalary: grossSalary / 12,
+    pf: pf / 12,
+    esi: esi / 12,
+    pt: pt / 12,
+    tds: tds / 12,
+    netSalary: netSalary / 12,
+    pfEmployer: pfEmployer / 12,
+    esiEmployer: esiEmployer / 12,
+    totalEmployerContribution: totalEmployerContribution / 12,
+    gratuity: gratuity / 12,
+    reimbursement: reimbursement / 12,
+    variable: variable / 12,
+    totalBenefits: totalBenefits / 12,
+    totalCTC: totalCTC / 12,
+  };
+
+  return {
+    basicSalary,
+    basicPlusDa,
+    da,
+    hra,
+    conveyance,
+    conveyanceAllowance,
+    medicalAllowance,
+    flexiAllowance,
+    grossSalary,
+    pt,
+    pf,
+    esi,
+    tds,
+    netSalary,
+    pfEmployer,
+    esiEmployer,
+    totalEmployerContribution,
+    gratuity,
+    reimbursement,
+    variable,
+    totalBenefits,
+    totalCTC,
+    monthlyBreakdown,
+  };
+}
+
+export type OfferSalaryRowKind = "earning" | "subtotal" | "deduction" | "cost";
+
+export interface OfferSalaryRow {
+  label: string;
+  annual: number;
+  monthly: number;
+  kind: OfferSalaryRowKind;
+}
+
+/**
+ * The salary structure shown on an offer letter - earnings, the gross
+ * subtotal, statutory deductions, the net take-home, then the employer-side
+ * cost that makes up the CTC. Shared by the HR "Send offer" preview, the
+ * candidate-facing accept page and the offer-letter PDF so all three show the
+ * exact same numbers. Zero-value optional lines (flexi, ESI, TDS) are dropped.
+ */
+export function buildOfferSalaryRows(
+  ctcAmount: number,
+  options: CTCCalculationOptions = {}
+): OfferSalaryRow[] {
+  if (!Number.isFinite(ctcAmount) || ctcAmount <= 0) return [];
+  const b = calculateCTCBreakdown(ctcAmount, options);
+  const row = (
+    label: string,
+    annual: number,
+    kind: OfferSalaryRowKind
+  ): OfferSalaryRow => ({ label, annual, monthly: annual / 12, kind });
+
+  const rows: (OfferSalaryRow | null)[] = [
+    row("Basic + DA", b.basicPlusDa, "earning"),
+    row("HRA", b.hra, "earning"),
+    row("Conveyance allowance", b.conveyanceAllowance, "earning"),
+    row("Medical allowance", b.medicalAllowance, "earning"),
+    b.flexiAllowance > 0 ? row("Flexi / special allowance", b.flexiAllowance, "earning") : null,
+    row("Gross salary", b.grossSalary, "subtotal"),
+    row("Professional tax", b.pt, "deduction"),
+    row("Provident fund (employee)", b.pf, "deduction"),
+    b.esi > 0 ? row("ESI (employee)", b.esi, "deduction") : null,
+    b.tds > 0 ? row("Income tax (TDS)", b.tds, "deduction") : null,
+    row("Net take-home", b.netSalary, "subtotal"),
+    row("Provident fund (employer)", b.pfEmployer, "cost"),
+    b.esiEmployer > 0 ? row("ESI (employer)", b.esiEmployer, "cost") : null,
+    row("Gratuity", b.gratuity, "cost"),
+    row("Total cost to company", b.totalCTC, "cost"),
+  ];
+
+  return rows.filter((r): r is OfferSalaryRow => r !== null);
+}
+
+function calculateNewRegimeTDS(grossAnnualSalary: number): number {
+  const standardDeduction = 75000;
+  const taxableIncome = Math.max(0, grossAnnualSalary - standardDeduction);
+  const rebate = taxableIncome <= 1200000 ? 60000 : 0;
+
+  let tax: number;
+
+  if (taxableIncome <= 400000) {
+    tax = 0;
+  } else if (taxableIncome <= 800000) {
+    tax = (taxableIncome - 400000) * 0.05;
+  } else if (taxableIncome <= 1200000) {
+    tax = (taxableIncome - 800000) * 0.1 + 20000;
+  } else if (taxableIncome <= 1600000) {
+    tax = (taxableIncome - 1200000) * 0.15 + 60000;
+  } else if (taxableIncome <= 2000000) {
+    tax = (taxableIncome - 1600000) * 0.2 + 120000;
+  } else if (taxableIncome <= 2400000) {
+    tax = (taxableIncome - 2000000) * 0.25 + 200000;
+  } else {
+    tax = (taxableIncome - 2400000) * 0.3 + 300000;
+  }
+
+  return Math.max(0, tax - rebate);
+}

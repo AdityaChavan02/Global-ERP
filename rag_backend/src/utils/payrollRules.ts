@@ -33,7 +33,8 @@ export interface OvertimeInput {
 export function overtimeHoursForDay(i: OvertimeInput): number {
     if (!i.eligible || !i.thresholdHours || i.thresholdHours <= 0) return 0;
     if (i.hoursWorked == null || !Number.isFinite(i.hoursWorked)) return 0;
-    return Math.max(0, Math.round((i.hoursWorked - i.thresholdHours) * 100) / 100);
+    // Overtime is kept to whole minutes (shown as H.MM).
+    return Math.max(0, Math.round((i.hoursWorked - i.thresholdHours) * 60) / 60);
 }
 
 /** Factory-Act single rate: one day's pay spread over an 8-hour day. */

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { formatHM, parseHM } from "../../utils/hoursFormat";
 import {
   Banknote,
   Eye,
@@ -18,6 +19,7 @@ import PageContainer from "../shell/PageContainer";
 import { buildPayslipHtml } from "../../utils/hrDocumentBuilders";
 import { formatPayMonth, calculatePayslip, PayslipExtraOptions } from "../../utils/payslipCalculator";
 import { PfPolicy, DEFAULT_PF_POLICY, pfPolicyFromConfig } from "../../utils/pfRule";
+import type { PayStructureMonthly } from "../../utils/payslipCalculator";
 import { hrmsApi } from "../../services/hrmsApi";
 import {
   getEmployeesPaged,
@@ -46,6 +48,31 @@ interface MasterRecord {
   [key: string]: any;
 }
 
+/** Hours typed as H.MM (1.30 = 1 h 30 min). Commits on blur; bad text reverts. */
+function HmInput({ value, onCommit }: { value: number; onCommit: (hours: number) => void }) {
+  const [text, setText] = useState(formatHM(value));
+  useEffect(() => setText(formatHM(value)), [value]);
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        const parsed = parseHM(text);
+        if (parsed === null) {
+          setText(formatHM(value));
+          return;
+        }
+        onCommit(parsed);
+        setText(formatHM(parsed));
+      }}
+      className="w-20 text-center text-caption font-bold border border-border rounded-field px-1.5 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+      title="Overtime hours as H.MM"
+    />
+  );
+}
+
 export default function PayslipGenerationHrms() {
   const [masterData, setMasterData] = useState<MasterRecord[]>([]);
   const [payslipMonth, setPayslipMonth] = useState<number>(new Date().getMonth() + 1);
@@ -57,6 +84,7 @@ export default function PayslipGenerationHrms() {
   const [advanceMap, setAdvanceMap] = useState<Record<string, number>>({});
   const [otEligibleMap, setOtEligibleMap] = useState<Record<string, boolean>>({});
   const [dayBreakdownMap, setDayBreakdownMap] = useState<Record<string, { holiday: number; weeklyOff: number; leave: number }>>({});
+  const [structureMap, setStructureMap] = useState<Record<string, PayStructureMonthly>>({});
   const [leaveMap, setLeaveMap] = useState<Record<string, { earned: number; takenThisMonth: number; balance: number }>>({});
   const [pfPolicy, setPfPolicy] = useState<PfPolicy>(DEFAULT_PF_POLICY);
   const [periodLoading, setPeriodLoading] = useState(true);
@@ -124,6 +152,7 @@ export default function PayslipGenerationHrms() {
         setOtEligibleMap(res.otEligibleByEmpNo ?? {});
         setDayBreakdownMap(res.dayBreakdownByEmpNo ?? {});
         setLeaveMap(res.leaveByEmpNo ?? {});
+        setStructureMap((res as any).structureByEmpNo ?? {});
 
         // Pre-fill worked days from totalDays - lop, or suggestedWorkedDays if employee exited
         const worked: Record<string, number> = {};
@@ -151,6 +180,22 @@ export default function PayslipGenerationHrms() {
     const now = new Date();
     loadPeriod(now.getMonth() + 1, now.getFullYear());
   }, []);
+
+  // Keep the figures in step with attendance: reload when the window comes back into view,
+  // and every minute, so a reconcile or a correction shows up without a manual refresh.
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.hidden && payslipMonth && payslipYear) loadPeriod(payslipMonth, payslipYear);
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(timer);
+    };
+  }, [payslipMonth, payslipYear]);
 
   // When masterData loads, ensure workedDaysMap has entries
   useEffect(() => {
@@ -272,6 +317,7 @@ export default function PayslipGenerationHrms() {
     pfPolicy,
     dayBreakdown: dayBreakdownMap[empId],
     leave: leaveMap[empId],
+    structure: structureMap[empId],
   });
 
   // Construct payslip payload for an employee
@@ -553,7 +599,7 @@ export default function PayslipGenerationHrms() {
                 size="sm"
                 onClick={handleBulkGeneratePayslips}
                 disabled={periodLoading || payslipGenerating === "bulk" || payslipEligibleEmployees.length === 0}
-                className="h-8 gap-1.5 text-caption font-semibold"
+                className="h-8 gap-1.5 text-caption font-semibold text-white"
               >
                 {payslipGenerating === "bulk" ? "Generating…" : (
                   <>
@@ -653,12 +699,9 @@ export default function PayslipGenerationHrms() {
                   <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Monthly Gross</th>
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">Days in Month</th>
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap" title="Days actually worked/payable (e.g. 9 for mid-month exit)">
-                    Days Worked / Paid
+                    Paid Days
                   </th>
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">LOP Days</th>
-                  <th className="px-3 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">OT Hours</th>
-                  <th className="px-3 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">OT Pay</th>
-                  <th className="px-3 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">Advance Ded.</th>
                   <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">Net Payable</th>
                   <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">Actions</th>
                 </tr>
@@ -666,7 +709,7 @@ export default function PayslipGenerationHrms() {
               <tbody className="divide-y divide-border">
                 {periodLoading ? (
                   <tr>
-                    <td colSpan={13} className="px-4 py-12 text-center text-muted-foreground">
+                    <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
                       <div className="flex items-center justify-center gap-2">
                         <RefreshCw className="h-4 w-4 animate-spin text-primary" />
                         <span>Loading payroll period data...</span>
@@ -675,7 +718,7 @@ export default function PayslipGenerationHrms() {
                   </tr>
                 ) : payslipEligibleEmployees.length === 0 ? (
                   <tr>
-                    <td colSpan={13} className="px-4 py-12 text-center text-muted-foreground">
+                    <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
                       <div className="flex flex-col items-center gap-2">
                         <DollarSign className="w-8 h-8 text-muted" />
                         <p className="font-medium text-body">No employees with CTC set</p>
@@ -739,7 +782,7 @@ export default function PayslipGenerationHrms() {
                               handleWorkedDaysChange(record.id, Number(e.target.value) || 0, totalDays)
                             }
                             className="w-16 text-center text-caption font-bold border border-border rounded-field px-2 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-                            title="Actual days worked/payable. Set this for employees who left or joined mid-month."
+                            title="Paid days = total days minus LOP. Worked days (present), weekly offs, holidays and leave all count as paid. Set this for employees who left or joined mid-month."
                           />
                         </td>
                         <td className="px-4 py-3 text-center">
@@ -754,43 +797,6 @@ export default function PayslipGenerationHrms() {
                             }
                             className="w-16 text-center text-caption font-bold border border-border rounded-field px-2 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
                             title="Loss of Pay (LOP) Days deducted from salary."
-                          />
-                        </td>
-                        <td className="px-3 py-3 text-center">
-                          {!otEligibleMap[record.id] ? (
-                            <span className="text-muted-foreground text-caption" title="Overtime is paid only to employees flagged for it in Employee Master">-</span>
-                          ) : (
-                            <input
-                              type="number"
-                              min={0}
-                              step={0.5}
-                              value={otHours}
-                              onChange={(e) =>
-                                handleOtHoursChange(record.id, Number(e.target.value) || 0)
-                              }
-                              className="w-16 text-center text-caption font-bold border border-border rounded-field px-1.5 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-                              title="Total Overtime Hours worked"
-                            />
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-right font-mono font-medium whitespace-nowrap">
-                          {result.overtime > 0 ? (
-                            <span className="text-emerald-600 font-bold">₹{result.overtime.toLocaleString("en-IN")}</span>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-center">
-                          <input
-                            type="number"
-                            min={0}
-                            step={500}
-                            value={advanceDeduction}
-                            onChange={(e) =>
-                              handleAdvanceChange(record.id, Number(e.target.value) || 0)
-                            }
-                            className="w-20 text-center text-caption font-bold border border-border rounded-field px-1.5 py-1 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-                            title="Advance pay deduction adjusted this month"
                           />
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -818,7 +824,7 @@ export default function PayslipGenerationHrms() {
                               size="xs"
                               onClick={() => handleGeneratePayslipNew(record)}
                               disabled={payslipGenerating === record.id}
-                              className="h-7 px-2 text-caption gap-1 font-medium"
+                              className="h-7 px-2 text-caption gap-1 font-medium text-white"
                               title="Generate and Download Single-Page PDF"
                             >
                               <FileText className="w-3.5 h-3.5" />
@@ -842,6 +848,71 @@ export default function PayslipGenerationHrms() {
             </table>
           </div>
         </div>
+
+        {/* Overtime: only for staff flagged for it in Employee Master, shown apart from the payroll table */}
+        {payslipEligibleEmployees.some((r) => otEligibleMap[r.id]) && (
+          <div className="bg-card rounded-card border border-border overflow-hidden mt-6">
+            <div className="px-4 py-3 border-b border-border">
+              <h4 className="text-body font-bold text-foreground">Overtime</h4>
+              <p className="text-caption text-muted-foreground">
+                Paid only to staff flagged for overtime. Type hours as H.MM: 1.30 is 1 hour 30 minutes.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-caption">
+                <thead>
+                  <tr className="bg-table-header border-b border-border">
+                    <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">EMPNO</th>
+                    <th className="px-4 py-2.5 text-left text-muted-foreground font-semibold whitespace-nowrap">Employee Name</th>
+                    <th className="px-4 py-2.5 text-center text-muted-foreground font-semibold whitespace-nowrap">OT Hours (H.MM)</th>
+                    <th className="px-4 py-2.5 text-right text-muted-foreground font-semibold whitespace-nowrap">OT Pay</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {payslipEligibleEmployees
+                    .filter((record) => otEligibleMap[record.id])
+                    .map((record) => {
+                      const totalDays = payslipTotalDays || 30;
+                      const workedDays = workedDaysMap[record.id] ?? Math.max(0, totalDays - (payslipLopMap[record.id] || 0));
+                      const lopDays = Math.max(0, totalDays - workedDays);
+                      const otHours = otHoursMap[record.id] || 0;
+                      const result = calculatePayslip(
+                        Number(record.ctcPA || 0),
+                        totalDays,
+                        lopDays,
+                        {
+                          empNo: record.id,
+                          employeeName: record.form.name || "Employee",
+                          designation: record.form.designation || "N/A",
+                          department: record.form.department || "N/A",
+                          employmentType: record.form.employmentType,
+                        },
+                        payslipMonth,
+                        payslipYear,
+                        payslipOptionsFor(record.id, otHours, advanceMap[record.id] || 0)
+                      );
+                      return (
+                        <tr key={record.id} className="hover:bg-muted/30 transition-colors">
+                          <td className="px-4 py-3 font-mono font-bold text-primary">{record.id}</td>
+                          <td className="px-4 py-3 font-medium text-foreground">{record.form.name || "-"}</td>
+                          <td className="px-4 py-3 text-center">
+                            <HmInput value={otHours} onCommit={(hours) => handleOtHoursChange(record.id, hours)} />
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap">
+                            {result.overtime > 0 ? (
+                              <span className="text-emerald-600 font-bold">₹{result.overtime.toLocaleString("en-IN")}</span>
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* History Section */}
         {payslipShowHistory && (
@@ -942,7 +1013,7 @@ export default function PayslipGenerationHrms() {
               <Button size="sm" variant="outline" onClick={handlePrintPreview} className="h-8 gap-1.5">
                 <Printer className="h-3.5 w-3.5" /> Print
               </Button>
-              <Button size="sm" onClick={handleDownloadPreviewPdf} className="h-8 gap-1.5">
+              <Button size="sm" onClick={handleDownloadPreviewPdf} className="h-8 gap-1.5 text-white">
                 <Download className="h-3.5 w-3.5" /> Download PDF
               </Button>
             </div>

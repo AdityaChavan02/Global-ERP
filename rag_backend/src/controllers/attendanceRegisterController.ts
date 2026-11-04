@@ -3,6 +3,7 @@ import { HrmsRequest } from "../middleware/rbac";
 import { resolveVisibleEmpnos } from "../middleware/accessScope";
 import { buildMonthlyRegister } from "../services/attendanceRegister.service";
 import { renderRegisterWorkbook } from "../services/attendanceRegisterExcel";
+import { renderAttendanceWorkbook } from "../services/attendanceWorkbook.service";
 
 // Monthly attendance register: the HR sheet (P / A / HA / WO / PH / LV + totals).
 
@@ -94,4 +95,18 @@ export const exportEmployeeRegisterController = async (req: HrmsRequest, res: Re
         console.error("Employee register export error:", error);
         return res.status(500).json({ success: false, message: "Could not export the attendance register." });
     }
+};
+
+// One workbook per download: company register, punch records and overtime, plus each contractor firm's
+// punch record and an overtime sheet. HR and Senior only.
+export const exportAttendanceWorkbookController = async (req: HrmsRequest, res: Response) => {
+    const month = parseMonthParam(req.query.month);
+    if (!month) return res.status(400).json({ success: false, message: "month must be YYYY-MM" });
+    const allowed = ["sukhakarta", "swami", "shivanya"] as const;
+    const requested = (csvList(req.query.companies) ?? []).map((c) => c.toLowerCase());
+    const companies = allowed.filter((c) => requested.includes(c));
+    if (companies.length === 0) return res.status(400).json({ success: false, message: "Choose at least one company" });
+    const buffer = await renderAttendanceWorkbook({ ...month, companies: [...companies] });
+    const label = companies.length === 3 ? "All-companies" : companies.join("-");
+    return sendWorkbook(res, buffer, `Attendance-${label}-${month.year}-${String(month.month).padStart(2, "0")}.xlsx`);
 };

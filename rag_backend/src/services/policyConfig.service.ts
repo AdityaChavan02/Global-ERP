@@ -16,6 +16,8 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     // confirmed with owner 2026-11-03: every employee earns 1 casual leave per
     // month (12 a year), accumulating. Sick and earned leave do not accrue.
     "leave.cl.annual_days": 12,
+    // Leave encashment is not used. Off hides it from exit settlements; turn on only if it is ever needed.
+    "leave.encashment.enabled": false,
     "leave.cl.monthly_accrual": 1,
     // false = unused casual leave carries into the next year (it keeps accumulating)
     "leave.cl.lapse_at_year_end": false,
@@ -51,6 +53,17 @@ const POLICY_DEFAULTS: Record<string, unknown> = {
     "attendance.shift.end_time": "18:30",
     "attendance.shift.grace_minutes": 15,
     "attendance.shift.min_daily_hours": 9,
+    // Office staff (HR, 2026-11-04): arrival up to shift start + grace is on time; up to this
+    // cut-off it is a minor late, of which the first `free_minor_days` a month are free and the
+    // rest are half days; after the cut-off every late is a half day.
+    "attendance.late.cutoff_time": "10:00",
+    "attendance.late.free_minor_days": 3,
+    // A worked day of at least this many hours is a full day. A shorter day is a half day,
+    // except `monthly_allowance` such day(s) a month are forgiven.
+    "attendance.short_day.min_full_hours": 6,
+    "attendance.short_day.monthly_allowance": 1,
+    // The office rules above apply from this India date (2026 onward). Earlier months keep their stored values.
+    "attendance.rules.effective_from": "2026-01-01",
     "attendance.late_escalation.free_days_per_month": 3,
     "attendance.late_escalation.day4_penalty": "HALF_DAY",
     "attendance.late_escalation.day5_penalty": "FULL_DAY",

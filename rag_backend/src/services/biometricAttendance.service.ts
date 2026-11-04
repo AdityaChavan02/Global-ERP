@@ -1,9 +1,9 @@
 import prisma from "../prisma/client";
 import { AuditService } from "./audit.service";
-import {
-    startOfDay,
-    computePenaltyForRedDay,
-} from "./attendance.service";
+import { startOfDay } from "./attendance.service";
+import { recomputePenalties, monthRangeOf, istDateKey } from "./attendancePenalty.service";
+import { istMinutesOf } from "../utils/attendancePenaltyRules";
+import { refreshRecentStoredPayslips } from "./payslipRefresh.service";
 import { DEFAULT_ORG_ID } from "../config/defaultOrg";
 import { PolicyConfigService } from "./policyConfig.service";
 import { overtimeHoursForDay } from "../utils/payrollRules";
@@ -217,6 +217,54 @@ interface EffectiveShift {
     crossesMidnight: boolean;
     graceMinutes: number;
     minDailyHours: number;
+}
+
+/** Longest gap between a punch-in and its punch-out. A night shift is about 12 hours. */
+const MAX_PUNCH_PAIR_GAP_MS = 18 * 3_600_000;
+
+/**
+ * Pairs one employee's punches in time order (in, out, in, out...). A pair belongs to
+ * the India calendar day of its punch-in, so a night shift (in about 20:00, out the next
+ * morning) belongs to the day it started. Returns the punches that belong to `dayKey`.
+ */
+export function ownPunchesForDay<T extends { punchAt: Date }>(punches: T[], dayKey: string): T[] {
+    const sorted = [...punches].sort((a, b) => a.punchAt.getTime() - b.punchAt.getTime());
+    const owned: T[] = [];
+    const emit = (group: T[]) => {
+        if (istDateKey(group[0].punchAt) === dayKey) owned.push(...group);
+    };
+    let open: T | null = null;
+    for (const p of sorted) {
+        if (!open) {
+            open = p;
+            continue;
+        }
+        if (p.punchAt.getTime() - open.punchAt.getTime() > MAX_PUNCH_PAIR_GAP_MS) {
+            emit([open]);
+            open = p;
+            continue;
+        }
+        emit([open, p]);
+        open = null;
+    }
+    if (open) emit([open]);
+    return owned;
+}
+
+/** The night shift profile used for a day that starts in the evening. */
+async function nightShiftFor(): Promise<EffectiveShift> {
+    const p = await prisma.shiftProfile.findFirst({ where: { crossesMidnight: true, isActive: true } });
+    if (p) {
+        return {
+            shiftProfileId: p.id,
+            startTime: p.startTime,
+            endTime: p.endTime,
+            crossesMidnight: p.crossesMidnight,
+            graceMinutes: p.graceMinutes,
+            minDailyHours: p.minDailyHours,
+        };
+    }
+    return { shiftProfileId: null, startTime: "20:00", endTime: "08:00", crossesMidnight: true, graceMinutes: 15, minDailyHours: 11.75 };
 }
 
 /** The employee's shift for `date` (calendar day the shift is considered to
@@ -666,16 +714,16 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // Each attendance day owns the time from its own start up to the next day's
     // start, so no punch is counted on two days (a night worker's morning
     // punch-out belongs to the night, not to the next day).
-    const cutoffHour = await getAttendanceDayCutoffHour(organizationId);
-    const windowStart = await dayStartFor(employeeId, dayStart, cutoffHour);
-    const nextDay = new Date(dayStart);
-    nextDay.setDate(nextDay.getDate() + 1);
-    const windowEnd = await dayStartFor(employeeId, nextDay, cutoffHour);
-
-    const all = await prisma.biometricPunch.findMany({
-        where: { employeeId, punchAt: { gte: windowStart, lt: windowEnd } },
+    // Punches are paired in time order (in, out, in, out) and a pair belongs to the day
+    // of its punch-in. A night shift (in about 20:00, out next morning) belongs to the
+    // day it started; a day shift stays on its own day, whatever the roster says.
+    const fromAt = new Date(dayStart.getTime() - 24 * 3_600_000);
+    const toAt = new Date(dayStart.getTime() + 48 * 3_600_000);
+    const raw = await prisma.biometricPunch.findMany({
+        where: { employeeId, punchAt: { gte: fromAt, lt: toAt } },
         orderBy: { punchAt: "asc" },
     });
+    const all = ownPunchesForDay(raw, istDateKey(dayStart));
     if (all.length === 0) {
         await clearDeviceOnlyRecord(employeeId, dayStart);
         return;
@@ -693,6 +741,8 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
 
     const deviceFirst = punches[0].punchAt;
     const deviceLast = punches[punches.length - 1].punchAt;
+    // A day that starts in the evening is a night shift: judge lateness and hours against it.
+    const shiftForDay = istMinutesOf(deviceFirst) >= 15 * 60 ? await nightShiftFor() : shift;
 
     const [existing, emp] = await Promise.all([
         prisma.attendanceRecord.findUnique({ where: { employeeId_date: { employeeId, date: dayStart } } }),
@@ -721,14 +771,14 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     // retroactive late / red-day penalty.
     const backfilled = dayStart.getTime() < now - BACKFILL_AGE_MS;
 
-    const isLate = backfilled ? false : isPunchInLateForShift(punchIn, dayStart, shift);
+    const isLate = backfilled ? false : isPunchInLateForShift(punchIn, dayStart, shiftForDay);
     const isShortHours = backfilled || hoursWorked === null
         ? false
-        : hoursWorked < shift.minDailyHours;
+        : hoursWorked < shiftForDay.minDailyHours;
     const isRedDay = isLate || isShortHours;
-    const penalty = isRedDay
-        ? await safe(() => computePenaltyForRedDay(employeeId, dayStart), "NONE" as const, "computePenaltyForRedDay")
-        : "NONE";
+    // The penalty depends on the rest of the month, so it is set by
+    // recomputePenalties right after this day is saved.
+    const penalty = "NONE" as const;
     // Overtime is paid only to the employees flagged for it, and only for hours
     // beyond that person's own daily threshold (e.g. 12h or 10h).
     const overtimeHours = overtimeHoursForDay({
@@ -752,13 +802,14 @@ export async function foldEmployeeDay(employeeId: string, day: Date): Promise<vo
     const common = {
         punchIn, punchOut, hoursWorked, isLate, isShortHours, isRedDay, penalty,
         source, backfilled, needsReview, reviewReason, deviceSyncedAt: new Date(),
-        overtimeHours, shiftProfileId: shift.shiftProfileId,
+        overtimeHours, shiftProfileId: shiftForDay.shiftProfileId,
     };
     const saved = await prisma.attendanceRecord.upsert({
         where: { employeeId_date: { employeeId, date: dayStart } },
         create: { employeeId, date: dayStart, ...common },
         update: common,
     });
+    await recomputePenalties([employeeId], monthRangeOf(dayStart));
 
     await prisma.biometricPunch.updateMany({
         where: { id: { in: punches.map((p) => p.id) } },
@@ -834,46 +885,10 @@ export async function reconcile(params: { from?: Date; to?: Date } = {}): Promis
         }
     }
     await recomputePenalties([...new Set(ordered.map((d) => d.employeeId))]);
+    // Saved payslips follow the attendance they were built from.
+    await refreshRecentStoredPayslips();
 
     return { reResolved, foldedDays };
 }
 
-/**
- * Re-derive every red day's penalty in date order, per employee per month:
- * the first free red days are NONE, then day4/day5 penalties, then day6+.
- * Same ladder as computePenaltyForRedDay, applied to the full history so the
- * result no longer depends on the order days were folded in.
- */
-export async function recomputePenalties(employeeIds: string[]): Promise<{ changed: number }> {
-    const freeDays = await PolicyConfigService.get<number>("attendance.late_escalation.free_days_per_month");
-    const day4 = await PolicyConfigService.get<string>("attendance.late_escalation.day4_penalty");
-    const day5 = await PolicyConfigService.get<string>("attendance.late_escalation.day5_penalty");
-    const day6 = await PolicyConfigService.get<string>("attendance.late_escalation.day6_plus_penalty");
-    let changed = 0;
-    for (const employeeId of employeeIds) {
-        const recs = await prisma.attendanceRecord.findMany({
-            where: { employeeId },
-            orderBy: { date: "asc" },
-            select: { id: true, date: true, isRedDay: true, penalty: true },
-        });
-        let ordinal = 0;
-        let month = -1;
-        for (const r of recs) {
-            const m = r.date.getFullYear() * 12 + r.date.getMonth();
-            if (m !== month) { month = m; ordinal = 0; }
-            let want: string = "NONE";
-            if (r.isRedDay) {
-                ordinal++;
-                if (ordinal <= freeDays) want = "NONE";
-                else if (ordinal === freeDays + 1) want = day4;
-                else if (ordinal === freeDays + 2) want = day5;
-                else want = day6;
-            }
-            if (r.penalty !== want) {
-                await prisma.attendanceRecord.update({ where: { id: r.id }, data: { penalty: want as never } });
-                changed++;
-            }
-        }
-    }
-    return { changed };
-}
+export { recomputePenalties };

@@ -12,6 +12,7 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext, requireEmployeeOwnership } from "../middleware/rbac";
 import { canSeeFinancials } from "../middleware/accessScope";
 import { getDiwaliBonus } from "../controllers/bonusController";
+import { getAdvanceDeductions, saveAdvanceDeductions } from "../controllers/advanceController";
 
 const router = Router();
 
@@ -26,6 +27,10 @@ router.get("/payslips", ...globalMiddlewares, requireHrDepartment, getPayslipsBy
 // Express would match "current-period" as an :empNo value.
 router.get("/payslips/current-period", ...globalMiddlewares, requireHrDepartment, getCurrentPayPeriod);
 router.delete("/payslip/:empNo/:month/:year", ...globalMiddlewares, requireHrDepartment, deletePayslip);
+
+// Salary advances recovered per month. HR only.
+router.get("/payroll/advances", ...globalMiddlewares, requireHrDepartment, getAdvanceDeductions);
+router.put("/payroll/advances", ...globalMiddlewares, requireHrDepartment, saveAdvanceDeductions);
 
 // Diwali bonus sheet (not on payslips). HR and Senior only.
 router.get("/payroll/diwali-bonus", ...globalMiddlewares, (req: any, res, next) =>

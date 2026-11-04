@@ -1,0 +1,81 @@
+import { Request, Response } from "express";
+import { refreshStoredPayslipsForMonth } from "../services/payslipRefresh.service";
+import prisma from "../prisma/client";
+import { DEFAULT_ORG_ID } from "../config/defaultOrg";
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * Advance recoveries for one month: every active employee, with the amount
+ * recovered from that month's pay (0 when none is set). HR only.
+ */
+export const getAdvanceDeductions = async (req: Request, res: Response) => {
+    try {
+        const month = String(req.query.month ?? "");
+        if (!MONTH_RE.test(month)) {
+            return res.status(400).json({ success: false, message: "month must be YYYY-MM." });
+        }
+        const employees = await prisma.employee.findMany({
+            where: { status: "ACTIVE", deletedAt: null, contractorId: null },
+            select: { EMPNO: true, name: true, department: true, designation: true, employeeClass: true },
+            orderBy: { EMPNO: "asc" },
+        });
+        const rows = await prisma.salaryAdvanceDeduction.findMany({
+            where: { month, organizationId: DEFAULT_ORG_ID },
+            select: { employeeId: true, amount: true, note: true },
+        });
+        const byEmp = new Map(rows.map((r) => [r.employeeId, r]));
+        const data = employees.map((e) => ({
+            empNo: e.EMPNO,
+            name: e.name,
+            department: e.department ?? "",
+            designation: e.designation ?? "",
+            employeeClass: e.employeeClass ?? "",
+            amount: byEmp.get(e.EMPNO)?.amount ?? 0,
+            note: byEmp.get(e.EMPNO)?.note ?? "",
+        }));
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        console.error("Advance deductions load error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+/** Save the advance amounts for a month. Only the rows sent are changed. */
+export const saveAdvanceDeductions = async (req: Request & { user?: { id?: string } }, res: Response) => {
+    try {
+        const { month, items } = req.body as {
+            month?: string;
+            items?: Array<{ empNo?: string; amount?: number; note?: string }>;
+        };
+        if (!month || !MONTH_RE.test(month)) {
+            return res.status(400).json({ success: false, message: "month must be YYYY-MM." });
+        }
+        if (!Array.isArray(items)) {
+            return res.status(400).json({ success: false, message: "items must be a list." });
+        }
+        const clean = items.map((i) => ({
+            empNo: String(i.empNo ?? "").trim(),
+            amount: Number(i.amount ?? 0),
+            note: (i.note ?? "").toString().trim().slice(0, 200),
+        }));
+        if (clean.some((i) => !i.empNo || !Number.isFinite(i.amount) || i.amount < 0)) {
+            return res.status(400).json({ success: false, message: "Each advance needs an employee and an amount of zero or more." });
+        }
+        const updatedBy = req.user?.id ?? null;
+        await prisma.$transaction(
+            clean.map((i) =>
+                prisma.salaryAdvanceDeduction.upsert({
+                    where: { employeeId_month: { employeeId: i.empNo, month } },
+                    create: { employeeId: i.empNo, month, amount: i.amount, note: i.note || null, updatedBy, organizationId: DEFAULT_ORG_ID },
+                    update: { amount: i.amount, note: i.note || null, updatedBy },
+                }),
+            ),
+        );
+        void refreshStoredPayslipsForMonth(Number(month.slice(5, 7)), Number(month.slice(0, 4)));
+        return res.status(200).json({ success: true, saved: clean.length });
+    } catch (error) {
+        console.error("Advance deductions save error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};

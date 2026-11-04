@@ -1,3 +1,4 @@
+import { formatHM } from "../../utils/hoursFormat";
 import { useEffect, useState, useMemo } from "react";
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, LineChart, Line } from "recharts";
 import PageContainer from "../shell/PageContainer";
@@ -42,6 +43,7 @@ import {
 } from "../../services/hrmsApi";
 import { DateTimePicker } from "../ui/date-time-picker";
 import { Button } from "../ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Label } from "../ui/label";
 import { Checkbox } from "../ui/checkbox";
 import { notify } from "../ui/notify";
@@ -444,7 +446,7 @@ function ComplianceDrawer({
                   <div className="rounded-md border border-border/60 p-2 bg-background">
                     <div className="text-caption text-muted-foreground">Hours Worked</div>
                     <div className="text-body font-mono font-medium text-foreground">
-                      {detail.todayHoursWorked != null ? `${detail.todayHoursWorked.toFixed(1)} hrs` : "-"}
+                      {detail.todayHoursWorked != null ? `${formatHM(detail.todayHoursWorked)} hrs` : "-"}
                     </div>
                   </div>
                 </div>
@@ -542,7 +544,7 @@ function ComplianceDrawer({
                       <div className="p-2 rounded border border-border/60 bg-muted/20">
                         <span className="text-muted-foreground block">Duration:</span>
                         <span className="font-mono font-medium text-foreground">
-                          {selectedDayData.hoursWorked != null ? `${selectedDayData.hoursWorked.toFixed(1)} hrs` : "-"}
+                          {selectedDayData.hoursWorked != null ? `${formatHM(selectedDayData.hoursWorked)} hrs` : "-"}
                         </span>
                       </div>
                     </div>
@@ -577,7 +579,7 @@ function ComplianceDrawer({
                           <Button variant="outline" size="xs" onClick={() => setShowReconcileForm(false)}>
                             Cancel
                           </Button>
-                          <Button size="xs" onClick={submitReg} disabled={regSubmitting || !regNote.trim()}>
+                          <Button size="xs" onClick={submitReg} disabled={regSubmitting || !regNote.trim()} className="text-white">
                             Save Correction
                           </Button>
                         </div>
@@ -647,14 +649,29 @@ export default function AttendanceComplianceHrms() {
   const [sukhakartaOpen, setSukhakartaOpen] = useState(true);
   const [swamiOpen, setSwamiOpen] = useState(true);
   const [shivanyaOpen, setShivanyaOpen] = useState(true);
+  const [swamiInactiveOpen, setSwamiInactiveOpen] = useState(false);
+  const [shivanyaInactiveOpen, setShivanyaInactiveOpen] = useState(false);
 
   // Main Export Dialog State
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  const [exportTimeframe, setExportTimeframe] = useState<"today" | "yesterday" | "this_week" | "this_month" | "last_month" | "past_6m" | "custom">("this_month");
-  const [exportFrom, setExportFrom] = useState(getTodayIso());
-  const [exportTo, setExportTo] = useState(getTodayIso());
+  const [exportMonth, setExportMonth] = useState(currentMonth());
   const [exportCompanies, setExportCompanies] = useState<string[]>(["sukhakarta", "swami", "shivanya"]);
   const [exporting, setExporting] = useState(false);
+  const monthOptions = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 24 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      return {
+        value: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+        label: d.toLocaleString("en-US", { month: "long", year: "numeric" }),
+      };
+    });
+  }, []);
+  const shiftMonth = (value: string, delta: number) => {
+    const [y, m] = value.split("-").map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  };
 
   async function loadDataForDate(dateStr: string) {
     setLoading(true);
@@ -736,6 +753,94 @@ export default function AttendanceComplianceHrms() {
     });
   }, [filtered]);
 
+  // A contractor is active when punched in today or within the last 30 days.
+  const contractorCutoff = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return d.toISOString().slice(0, 10);
+  })();
+  const isActiveContractor = (r: OrgAttendanceOverviewRow) =>
+    r.punchInToday != null || (r.lastPunchDate ?? "") >= contractorCutoff;
+  const swamiActive = swamiRows.filter(isActiveContractor);
+  const swamiInactive = swamiRows.filter((r) => !isActiveContractor(r));
+  const shivanyaActive = shivanyaRows.filter(isActiveContractor);
+  const shivanyaInactive = shivanyaRows.filter((r) => !isActiveContractor(r));
+
+  // One contractor row. Both contractor groups share it; rows carry no company tag.
+  const renderContractorRow = (row: OrgAttendanceOverviewRow) => (
+    <TableRow
+      key={row.empNo}
+      className="hover:bg-muted/50 cursor-pointer transition-colors"
+      onClick={() => setSelected({ empNo: row.empNo, name: row.name })}
+    >
+                <TableCell className="text-muted-foreground font-mono text-caption">{row.empNo}</TableCell>
+                <TableCell className="font-medium text-foreground">
+                  {row.name}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-caption">
+                  {row.department ?? "Operator"}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-caption font-mono">
+                  <span className="inline-flex items-center gap-1.5">
+                    {fmtTime(row.punchInToday)}
+                    {row.attendanceSourceToday && row.attendanceSourceToday !== "manual" && (
+                      <Badge variant="outline" className="text-[10px] font-normal px-1 py-0">
+                        {row.attendanceSourceToday === "device" ? "device" : "mixed"}
+                      </Badge>
+                    )}
+                  </span>
+                </TableCell>
+                <TableCell className="text-muted-foreground text-caption font-mono">
+                  {fmtTime(row.punchOutToday)}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-caption font-mono">
+                  {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
+                </TableCell>
+                <TableCell>
+                  {row.punchInToday && row.minutesFromShiftStart != null ? (
+                    <Badge variant={punchStatus(row.minutesFromShiftStart).variant}>
+                      {punchStatus(row.minutesFromShiftStart).label}
+                    </Badge>
+                  ) : row.workMode !== "OFFICE" ? (
+                    <Badge variant="outline" className="text-muted-foreground">
+                      {WORK_MODE_LABELS[row.workMode]}
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-muted-foreground">
+                      Not Punched In
+                    </Badge>
+                  )}
+                </TableCell>
+    </TableRow>
+  );
+
+  // Active contractors (punched in within the last 30 days) are listed; the rest sit in a
+  // collapsed sub-table so they can still be opened.
+  const renderContractorRows = (
+    active: OrgAttendanceOverviewRow[],
+    inactive: OrgAttendanceOverviewRow[],
+    inactiveOpen: boolean,
+    setInactiveOpen: (open: boolean) => void,
+  ) => (
+    <>
+      {active.map(renderContractorRow)}
+      {inactive.length > 0 && (
+        <TableRow
+          className="bg-muted/30 hover:bg-muted/50 cursor-pointer select-none"
+          onClick={() => setInactiveOpen(!inactiveOpen)}
+        >
+          <TableCell colSpan={7} className="py-2 text-caption text-muted-foreground">
+            <div className="flex items-center gap-2">
+              {inactiveOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              Inactive contractors: no punch in the last 30 days ({inactive.length})
+            </div>
+          </TableCell>
+        </TableRow>
+      )}
+      {inactiveOpen && inactive.map(renderContractorRow)}
+    </>
+  );
+
   const ranked = [...orgOverview].sort((a, b) => b.complianceScore - a.complianceScore);
   const best3 = ranked.slice(0, 3);
   const worst3 = [...ranked].reverse().slice(0, 3);
@@ -744,86 +849,14 @@ export default function AttendanceComplianceHrms() {
     setExportCompanies((prev) => (prev.includes(comp) ? prev.filter((c) => c !== comp) : [...prev, comp]));
   };
 
-  const [registerMonth, setRegisterMonth] = useState(currentMonth());
-  const handleDownloadMasterRegister = async () => {
+  const handleDownloadWorkbook = async () => {
     setExporting(true);
     try {
-      await hrmsApi.downloadMasterRegister(registerMonth, { companies: exportCompanies });
-      notify.success(`Attendance register for ${registerMonth} downloaded.`);
+      await hrmsApi.downloadAttendanceWorkbook(exportMonth, exportCompanies);
+      notify.success(`Attendance for ${exportMonth} downloaded.`);
       setExportDialogOpen(false);
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Could not download the attendance register.");
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const handleRunExport = async (format: "csv" | "excel" | "pdf") => {
-    setExporting(true);
-    try {
-      let from = exportFrom;
-      let to = exportTo;
-      const today = new Date();
-
-      if (exportTimeframe === "today") {
-        from = getTodayIso();
-        to = getTodayIso();
-      } else if (exportTimeframe === "yesterday") {
-        const y = new Date();
-        y.setDate(y.getDate() - 1);
-        from = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
-        to = from;
-      } else if (exportTimeframe === "this_week") {
-        const d = new Date();
-        d.setDate(d.getDate() - 6);
-        from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        to = getTodayIso();
-      } else if (exportTimeframe === "this_month") {
-        from = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
-        to = getTodayIso();
-      } else if (exportTimeframe === "last_month") {
-        const lastM = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-        const lastMEnd = new Date(today.getFullYear(), today.getMonth(), 0);
-        from = `${lastM.getFullYear()}-${String(lastM.getMonth() + 1).padStart(2, "0")}-01`;
-        to = `${lastMEnd.getFullYear()}-${String(lastMEnd.getMonth() + 1).padStart(2, "0")}-${String(lastMEnd.getDate()).padStart(2, "0")}`;
-      } else if (exportTimeframe === "past_6m") {
-        const sixM = new Date(today.getFullYear(), today.getMonth() - 5, 1);
-        from = `${sixM.getFullYear()}-${String(sixM.getMonth() + 1).padStart(2, "0")}-01`;
-        to = getTodayIso();
-      }
-
-      const res = await hrmsApi.exportAttendanceRecords({
-        from,
-        to,
-        companies: exportCompanies,
-      });
-
-      const records = res.data ?? [];
-      if (records.length === 0) {
-        notify.error("No attendance records found for the selected filters.");
-        return;
-      }
-
-      const compStr = exportCompanies.length === 3 ? "AllCompanies" : exportCompanies.join("_");
-      const fname = `Attendance_${compStr}_${from}_to_${to}`;
-
-      if (format === "csv") {
-        exportAttendanceToCsv(fname, records);
-      } else if (format === "excel") {
-        exportAttendanceToExcel(fname, "Attendance Summary", records);
-      } else {
-        exportAttendanceToPdf(
-          fname,
-          "GlobalERP - Master Attendance Report",
-          `Period: ${from} to ${to} • Companies: ${exportCompanies.join(", ")}`,
-          records
-        );
-      }
-
-      notify.success(`Exported ${records.length} records as ${format.toUpperCase()}.`);
-      setExportDialogOpen(false);
-    } catch (err) {
-      notify.error("Failed to export records.");
+      notify.error(e instanceof Error ? e.message : "Could not download the attendance.");
     } finally {
       setExporting(false);
     }
@@ -1056,7 +1089,7 @@ export default function AttendanceComplianceHrms() {
                               {fmtTime(row.punchOutToday)}
                             </TableCell>
                             <TableCell className="text-muted-foreground text-caption font-mono">
-                              {row.hoursWorkedToday != null ? `${row.hoursWorkedToday.toFixed(1)}h` : "-"}
+                              {row.hoursWorkedToday != null ? `${formatHM(row.hoursWorkedToday)}h` : "-"}
                             </TableCell>
                             <TableCell>
                               {row.punchInToday && row.minutesFromShiftStart != null ? (
@@ -1104,55 +1137,7 @@ export default function AttendanceComplianceHrms() {
                       </TableRow>
 
                       {swamiOpen &&
-                        swamiRows.map((row) => (
-                          <TableRow
-                            key={row.empNo}
-                            className="hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => setSelected({ empNo: row.empNo, name: row.name })}
-                          >
-                            <TableCell className="text-muted-foreground font-mono text-caption">{row.empNo}</TableCell>
-                            <TableCell className="font-medium text-foreground">
-                              {row.name}
-                              <span className="ml-2 text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">
-                                Swami Manpower
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption">
-                              {row.department ?? "Operator"}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption font-mono">
-                              <span className="inline-flex items-center gap-1.5">
-                                {fmtTime(row.punchInToday)}
-                                {row.attendanceSourceToday && row.attendanceSourceToday !== "manual" && (
-                                  <Badge variant="outline" className="text-[10px] font-normal px-1 py-0">
-                                    {row.attendanceSourceToday === "device" ? "device" : "mixed"}
-                                  </Badge>
-                                )}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption font-mono">
-                              {fmtTime(row.punchOutToday)}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption font-mono">
-                              {row.hoursWorkedToday != null ? `${row.hoursWorkedToday.toFixed(1)}h` : "-"}
-                            </TableCell>
-                            <TableCell>
-                              {row.punchInToday && row.minutesFromShiftStart != null ? (
-                                <Badge variant={punchStatus(row.minutesFromShiftStart).variant}>
-                                  {punchStatus(row.minutesFromShiftStart).label}
-                                </Badge>
-                              ) : row.workMode !== "OFFICE" ? (
-                                <Badge variant="outline" className="text-muted-foreground">
-                                  {WORK_MODE_LABELS[row.workMode]}
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className="text-muted-foreground">
-                                  Not Punched In
-                                </Badge>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                        renderContractorRows(swamiActive, swamiInactive, swamiInactiveOpen, setSwamiInactiveOpen)}
 
                       {/* SECTION 3: SHIVANYA ENTERPRISES (Bifurcation row with dropdown toggle) */}
                       <TableRow
@@ -1182,55 +1167,7 @@ export default function AttendanceComplianceHrms() {
                       </TableRow>
 
                       {shivanyaOpen &&
-                        shivanyaRows.map((row) => (
-                          <TableRow
-                            key={row.empNo}
-                            className="hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => setSelected({ empNo: row.empNo, name: row.name })}
-                          >
-                            <TableCell className="text-muted-foreground font-mono text-caption">{row.empNo}</TableCell>
-                            <TableCell className="font-medium text-foreground">
-                              {row.name}
-                              <span className="ml-2 text-[10px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200">
-                                Shivanya Enterprises
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption">
-                              {row.department ?? "Operator"}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption font-mono">
-                              <span className="inline-flex items-center gap-1.5">
-                                {fmtTime(row.punchInToday)}
-                                {row.attendanceSourceToday && row.attendanceSourceToday !== "manual" && (
-                                  <Badge variant="outline" className="text-[10px] font-normal px-1 py-0">
-                                    {row.attendanceSourceToday === "device" ? "device" : "mixed"}
-                                  </Badge>
-                                )}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption font-mono">
-                              {fmtTime(row.punchOutToday)}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-caption font-mono">
-                              {row.hoursWorkedToday != null ? `${row.hoursWorkedToday.toFixed(1)}h` : "-"}
-                            </TableCell>
-                            <TableCell>
-                              {row.punchInToday && row.minutesFromShiftStart != null ? (
-                                <Badge variant={punchStatus(row.minutesFromShiftStart).variant}>
-                                  {punchStatus(row.minutesFromShiftStart).label}
-                                </Badge>
-                              ) : row.workMode !== "OFFICE" ? (
-                                <Badge variant="outline" className="text-muted-foreground">
-                                  {WORK_MODE_LABELS[row.workMode]}
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className="text-muted-foreground">
-                                  Not Punched In
-                                </Badge>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                        renderContractorRows(shivanyaActive, shivanyaInactive, shivanyaInactiveOpen, setShivanyaInactiveOpen)}
                     </>
                   )}
                 </TableBody>
@@ -1243,144 +1180,69 @@ export default function AttendanceComplianceHrms() {
       {/* Main Export Dialog */}
       {exportDialogOpen && (
         <Dialog open onOpenChange={setExportDialogOpen}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent className="sm:max-w-[460px]">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Download className="h-5 w-5 text-primary" /> Export Attendance Records
+                <Download className="h-5 w-5 text-primary" /> Download attendance
               </DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-4 py-2">
-              {/* Master register: the month sheet HR keeps, for every employee */}
-              <div className="rounded-field border border-primary/30 bg-primary/5 p-3 space-y-2.5">
-                <div>
-                  <div className="text-body font-semibold">Monthly attendance register</div>
-                  <div className="text-caption text-muted-foreground">
-                    One Excel sheet per company: every employee, day by day (P, A, HA, WO, PH, LV) with HA / PR / AB / LV / WO / PH / TD totals and colour coding.
-                  </div>
-                </div>
-                <div className="flex items-end gap-2">
-                  <div className="flex-1">
-                    <Label className="text-caption mb-1 block">Month</Label>
-                    <Input type="month" value={registerMonth} onChange={(e) => setRegisterMonth(e.target.value)} />
-                  </div>
-                  <Button
-                    disabled={exporting || exportCompanies.length === 0 || !registerMonth}
-                    onClick={handleDownloadMasterRegister}
-                    className="flex items-center gap-1.5"
-                  >
-                    <FileSpreadsheet className="h-4 w-4" />
-                    Download register
+            <div className="space-y-5 py-2">
+              <div className="space-y-2">
+                <Label className="text-caption block">Month</Label>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="icon" onClick={() => setExportMonth(shiftMonth(exportMonth, -1))} aria-label="Previous month">
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <Select value={exportMonth} onValueChange={setExportMonth}>
+                    <SelectTrigger className="flex-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {monthOptions.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" size="icon" onClick={() => setExportMonth(shiftMonth(exportMonth, 1))} aria-label="Next month">
+                    <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
 
-              <div className="text-caption text-muted-foreground pt-1">Or export detailed punch records:</div>
-              {/* Timeframe Selection */}
-              <div>
-                <Label className="text-caption mb-1.5 block">Select Timeframe</Label>
-                <Select value={exportTimeframe} onValueChange={(v: any) => setExportTimeframe(v)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="today">Today ({getTodayIso()})</SelectItem>
-                    <SelectItem value="yesterday">Yesterday</SelectItem>
-                    <SelectItem value="this_week">This Week (Last 7 Days)</SelectItem>
-                    <SelectItem value="this_month">Current Month ({currentMonth()})</SelectItem>
-                    <SelectItem value="last_month">Last Month</SelectItem>
-                    <SelectItem value="past_6m">Past 6 Months</SelectItem>
-                    <SelectItem value="custom">Custom Date Range</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {exportTimeframe === "custom" && (
-                <div className="grid grid-cols-2 gap-3 p-3 bg-muted/20 rounded border border-border">
-                  <div>
-                    <Label className="text-caption mb-1 block">From Date</Label>
-                    <Input type="date" value={exportFrom} onChange={(e) => setExportFrom(e.target.value)} />
-                  </div>
-                  <div>
-                    <Label className="text-caption mb-1 block">To Date</Label>
-                    <Input type="date" value={exportTo} onChange={(e) => setExportTo(e.target.value)} />
-                  </div>
-                </div>
-              )}
-
-              {/* Company Multiselect as requested */}
-              <div>
-                <Label className="text-caption mb-2 block">Select Companies to Include</Label>
-                <div className="space-y-2.5 p-3 rounded-field border border-border bg-card">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="comp-sukhakarta"
-                      checked={exportCompanies.includes("sukhakarta")}
-                      onCheckedChange={() => toggleCompanySelection("sukhakarta")}
-                    />
-                    <label htmlFor="comp-sukhakarta" className="text-body font-medium leading-none cursor-pointer">
-                      Sukhakarta Engineering (Permanent Payroll)
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="comp-swami"
-                      checked={exportCompanies.includes("swami")}
-                      onCheckedChange={() => toggleCompanySelection("swami")}
-                    />
-                    <label htmlFor="comp-swami" className="text-body font-medium leading-none cursor-pointer">
-                      Swami Manpower (Contractors)
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="comp-shivanya"
-                      checked={exportCompanies.includes("shivanya")}
-                      onCheckedChange={() => toggleCompanySelection("shivanya")}
-                    />
-                    <label htmlFor="comp-shivanya" className="text-body font-medium leading-none cursor-pointer">
-                      Shivanya Enterprises (Contractors)
-                    </label>
-                  </div>
+              <div className="space-y-2">
+                <Label className="text-caption block">Companies</Label>
+                <div className="space-y-2 rounded-field border border-border bg-card p-3">
+                  {[
+                    { key: "sukhakarta", label: "Sukhakarta Engineering (company payroll)" },
+                    { key: "swami", label: "Swami Manpower" },
+                    { key: "shivanya", label: "Shivanya Enterprises" },
+                  ].map((c) => (
+                    <div key={c.key} className="flex items-center space-x-2">
+                      <Checkbox id={`comp-${c.key}`} checked={exportCompanies.includes(c.key)} onCheckedChange={() => toggleCompanySelection(c.key)} />
+                      <label htmlFor={`comp-${c.key}`} className="text-body cursor-pointer">{c.label}</label>
+                    </div>
+                  ))}
                 </div>
               </div>
+
+              <p className="text-caption text-muted-foreground">
+                One Excel file. Company staff get the monthly register, the punch record and the overtime sheet. Each contractor firm gets its own punch record, and all contractors share one overtime sheet.
+              </p>
             </div>
 
             <DialogFooter className="flex items-center justify-between sm:justify-between pt-2">
               <Button variant="ghost" onClick={() => setExportDialogOpen(false)}>
                 Cancel
               </Button>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={exporting || exportCompanies.length === 0}
-                  onClick={() => handleRunExport("excel")}
-                  className="flex items-center gap-1.5"
-                >
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                  Excel (.xlsx)
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={exporting || exportCompanies.length === 0}
-                  onClick={() => handleRunExport("csv")}
-                  className="flex items-center gap-1.5"
-                >
-                  <FileCheck2 className="h-4 w-4 text-blue-600" />
-                  CSV
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={exporting || exportCompanies.length === 0}
-                  onClick={() => handleRunExport("pdf")}
-                  className="flex items-center gap-1.5"
-                >
-                  <FileText className="h-4 w-4" />
-                  PDF
-                </Button>
-              </div>
+              <Button
+                onClick={handleDownloadWorkbook}
+                disabled={exporting || exportCompanies.length === 0}
+                className="flex items-center gap-1.5 text-white"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                {exporting ? "Preparing..." : "Download Excel (.xlsx)"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
