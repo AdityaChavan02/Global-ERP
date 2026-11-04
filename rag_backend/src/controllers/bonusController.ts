@@ -37,6 +37,22 @@ export const getDiwaliBonus = async (req: HrmsRequest, res: Response) => {
         });
         const grossByEmp = new Map(structures.map((s) => [s.employeeId, s.grossAnnual]));
 
+        // Unpaid days per month from the generated payslips, for the 12 months before Diwali's month.
+        const periodEnd = bonusPeriodEnd(bonusDate);
+        const windowStart = new Date(periodEnd.getFullYear(), periodEnd.getMonth() - ((maxMonths || 12) - 1), 1);
+        const payslips = await prisma.payslip.findMany({
+            where: { empNo: { in: eligible.map((e) => e.EMPNO) } },
+            select: { empNo: true, payMonth: true, payYear: true, lopDays: true, totalDays: true },
+        });
+        const lopByEmp = new Map<string, Record<string, { lopDays: number; totalDays: number }>>();
+        for (const p of payslips) {
+            const monthStart = new Date(p.payYear, p.payMonth - 1, 1);
+            if (monthStart < windowStart || monthStart > periodEnd) continue;
+            const m = lopByEmp.get(p.empNo) ?? {};
+            m[`${p.payYear}-${String(p.payMonth).padStart(2, "0")}`] = { lopDays: p.lopDays, totalDays: p.totalDays };
+            lopByEmp.set(p.empNo, m);
+        }
+
         const rows = [];
         for (const e of eligible) {
             let annual = grossByEmp.get(e.EMPNO) ?? 0;
@@ -46,12 +62,14 @@ export const getDiwaliBonus = async (req: HrmsRequest, res: Response) => {
             }
             const r = computeDiwaliBonus({
                 monthlySalary: annual / 12, joinDate: e.dateOfJoining, exitDate: e.exitDate, bonusDate,
-                percent, maxMonths, payFromDay, payToDay,
+                percent, maxMonths, payFromDay, payToDay, lossOfPay: lopByEmp.get(e.EMPNO),
             });
+            const lopDays = Object.values(lopByEmp.get(e.EMPNO) ?? {}).reduce((s, x) => s + x.lopDays, 0);
             rows.push({
                 empNo: e.EMPNO, name: e.name, department: e.department,
                 joinDate: ymd(e.dateOfJoining), monthlySalary: Math.round(annual / 12),
                 periodFrom: ymd(r.from), periodTo: ymd(r.to), months: r.months,
+                lossOfPayDays: Math.round(lopDays * 100) / 100, lossOfPayMonths: r.lossOfPayMonths,
                 salaryForPeriod: r.salaryForPeriod, bonus: r.amount,
                 note: annual ? null : "No salary on file",
             });

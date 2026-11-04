@@ -38,6 +38,25 @@ describe("Diwali bonus", () => {
         expect(computeDiwaliBonus({ ...base, monthlySalary: 0, joinDate: new Date(2020, 0, 1) }).amount).toBe(0);
     });
 
+    it("loss-of-pay days reduce the salary the bonus is paid on", () => {
+        // 12 months, with 15 unpaid days in a 30-day month (Sep 2026) = half a month lost
+        const r = computeDiwaliBonus({
+            ...base, joinDate: new Date(2020, 0, 1),
+            lossOfPay: { "2026-09": { lopDays: 15, totalDays: 30 } },
+        });
+        expect(r.months).toBe(12);
+        expect(r.lossOfPayMonths).toBe(0.5);
+        expect(r.amount).toBe(Math.round(100000 * 11.5 * 0.0833));
+    });
+
+    it("loss-of-pay outside the period is ignored", () => {
+        const r = computeDiwaliBonus({
+            ...base, joinDate: new Date(2020, 0, 1),
+            lossOfPay: { "2025-09": { lopDays: 10, totalDays: 30 }, "2026-11": { lopDays: 5, totalDays: 30 } },
+        });
+        expect(r.lossOfPayMonths).toBe(0);
+    });
+
     it("someone who left part-way is paid to their last day", () => {
         const r = computeDiwaliBonus({ ...base, joinDate: new Date(2020, 0, 1), exitDate: new Date(2026, 2, 31) });
         expect(r.to).toEqual(new Date(2026, 2, 31));

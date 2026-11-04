@@ -69,5 +69,5 @@ Given every year to office staff on the company's own payroll (operators, housek
 - Months are whole calendar months, 1st to the end of the month, counted up to the **last day of the month before Diwali**. Diwali on 8 November counts up to 31 October; the 8 days of November are left out.
 - Someone with a full year behind them gets the full 12 months, whenever they joined. Someone who joined 4 months before is paid on 4 months. A part-month at joining or leaving counts by days.
 - Payable from the 10th to the 15th of the Diwali month (`bonus.pay_from_day`, `bonus.pay_to_day`).
-- Salary base: monthly gross (salary structure, else worked out from the annual CTC). Loss-of-pay days do not reduce it.
+- Salary base: monthly gross (salary structure, else worked out from the annual CTC). Loss-of-pay days count: each month's salary is reduced by that month's unpaid days (taken from the generated payslips), so the bonus follows the salary actually earned. A month with no payslip yet is treated as fully paid.
 - Sheet: `GET /api/payroll/diwali-bonus?year=2026`, HR and Senior only. Rules: `utils/bonusRules.ts`.

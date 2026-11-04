@@ -9,6 +9,8 @@
  * - Anyone with a full year behind them gets the full 12 months, whenever they joined;
  *   someone who joined 4 months before gets 4 months.
  * - Payable between the 10th and 15th of the Diwali month.
+ * - Loss-of-pay days count: a month's salary is reduced by that month's unpaid days
+ *   (lopDays / days in that month), so the bonus follows the salary actually earned.
  */
 
 export interface BonusInput {
@@ -22,6 +24,8 @@ export interface BonusInput {
     percent: number;
     /** Most months the bonus can ever cover (12). */
     maxMonths?: number;
+    /** Unpaid days per month, keyed "YYYY-MM" (from the generated payslips). */
+    lossOfPay?: Record<string, { lopDays: number; totalDays: number }>;
     payFromDay?: number;
     payToDay?: number;
 }
@@ -32,6 +36,8 @@ export interface BonusResult {
     to: Date | null;
     /** Months counted (a part-month at joining or leaving counts by days). */
     months: number;
+    /** Months' worth of salary lost to unpaid days inside the period. */
+    lossOfPayMonths: number;
     salaryForPeriod: number;
     amount: number;
     payableFrom: Date;
@@ -51,7 +57,7 @@ export function computeDiwaliBonus(i: BonusInput): BonusResult {
     const end = bonusPeriodEnd(i.bonusDate);
     const payableFrom = new Date(i.bonusDate.getFullYear(), i.bonusDate.getMonth(), i.payFromDay ?? 10);
     const payableTo = new Date(i.bonusDate.getFullYear(), i.bonusDate.getMonth(), i.payToDay ?? 15);
-    const nothing: BonusResult = { from: null, to: null, months: 0, salaryForPeriod: 0, amount: 0, payableFrom, payableTo };
+    const nothing: BonusResult = { from: null, to: null, months: 0, lossOfPayMonths: 0, salaryForPeriod: 0, amount: 0, payableFrom, payableTo };
     if (!(i.monthlySalary > 0)) return nothing;
 
     // Window: the last `maxMonths` whole months ending at `end`.
@@ -63,17 +69,24 @@ export function computeDiwaliBonus(i: BonusInput): BonusResult {
     if (from > to) return nothing;
 
     let months = 0;
+    let lopMonths = 0;
     for (let c = new Date(from.getFullYear(), from.getMonth(), 1); c <= to; c = new Date(c.getFullYear(), c.getMonth() + 1, 1)) {
         const monthStart = c;
         const monthEnd = new Date(c.getFullYear(), c.getMonth() + 1, 0);
         const s = from > monthStart ? from : monthStart;
         const e = to < monthEnd ? to : monthEnd;
         const covered = Math.round((e.getTime() - s.getTime()) / 86400000) + 1;
-        months += covered / monthEnd.getDate();
+        const share = covered / monthEnd.getDate();
+        const key = `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, "0")}`;
+        const lop = i.lossOfPay?.[key];
+        const lost = lop && lop.totalDays > 0 ? Math.min(1, Math.max(0, lop.lopDays / lop.totalDays)) : 0;
+        months += share;
+        lopMonths += share * lost;
     }
     months = Math.min(maxMonths, r2(months));
-    const salaryForPeriod = i.monthlySalary * months;
-    return { from, to, months, salaryForPeriod: Math.round(salaryForPeriod), amount: Math.round(salaryForPeriod * i.percent), payableFrom, payableTo };
+    lopMonths = r2(lopMonths);
+    const salaryForPeriod = i.monthlySalary * Math.max(0, months - lopMonths);
+    return { from, to, months, lossOfPayMonths: lopMonths, salaryForPeriod: Math.round(salaryForPeriod), amount: Math.round(salaryForPeriod * i.percent), payableFrom, payableTo };
 }
 
 /** Office staff on the company's own payroll (not a contractor's labour). */

@@ -105,10 +105,11 @@ const HEAT_STATUS_CLASSES: Record<ComplianceDetail["heatStrip"][number]["status"
   FUTURE: "border border-dashed border-border text-muted-foreground",
 };
 
-/** Weekly off: grey cell with a cross through it. */
+/** Weekly off: light grey cell with one faint line from top right to bottom left. */
 const WEEKLY_OFF_CROSS_STYLE: React.CSSProperties = {
+  backgroundColor: "#f1f5f9",
   backgroundImage:
-    "linear-gradient(to top right, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(to top left, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px))",
+    "linear-gradient(to top left, transparent calc(50% - 0.5px), #cbd5e1 calc(50% - 0.5px), #cbd5e1 calc(50% + 0.5px), transparent calc(50% + 0.5px))",
 };
 
 const TIMEFRAME_OPTIONS = [
