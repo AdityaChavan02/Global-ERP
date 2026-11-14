@@ -3,7 +3,7 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
 import {
     getManagementInsightsController, getRecipientsController, getDepartmentDetailController, getEmployeeDetailController,
-    sendNudgeController, actOnIssueController, saveReviewController, teamReviewsController, requireSenior, requireHrOrManager,
+    sendNudgeController, actOnIssueController, performanceScoresController, myPerformanceController, saveReviewController, teamReviewsController, requireSenior, requireHrOrManager,
 } from "../controllers/managementInsightsController";
 import { getMyAccess, listPresets, listAccessUsers, setAccessPreset } from "../controllers/accessController";
 
@@ -21,6 +21,7 @@ router.put("/access/users/:id", ...hr, loadEmployeeContext, setAccessPreset);
 // Senior management only: the numbers, drill-downs, reminders and acting on issues.
 router.get("/insights/management", ...senior, getManagementInsightsController);
 router.get("/insights/recipients", ...senior, getRecipientsController);
+router.get("/insights/performance", ...senior, performanceScoresController);
 router.get("/insights/department/:name", ...senior, getDepartmentDetailController);
 router.get("/insights/employee/:empNo", ...senior, getEmployeeDetailController);
 router.post("/insights/nudge", ...senior, sendNudgeController);
@@ -28,6 +29,7 @@ router.patch("/insights/issues/:id", ...senior, actOnIssueController);
 
 // Monthly reviews: written by department heads (and HR) for the people they oversee.
 router.get("/performance/team", ...authed, requireHrOrManager, teamReviewsController);
+router.get("/performance/my", ...authed, myPerformanceController);
 router.post("/performance/reviews", ...authed, requireHrOrManager, saveReviewController);
 
 export default router;

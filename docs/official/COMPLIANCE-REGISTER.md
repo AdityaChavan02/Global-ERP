@@ -169,3 +169,19 @@ Authenticated endpoint behaviour (including the audit-log visibility conclusion)
 2. **A named privacy contact** (a data-protection officer or grievance officer) whose name appears in the product and notices.
 3. **A decision on which countries are real in the next 12 months**, because the register's depth for each is paid for in expert time (Master Plan §1.2.10 and §7 item 29).
 4. **Approval of the AI scope rule (R2)**, because it removes four AI feature ideas from the roadmap.
+
+---
+
+## Owner decision, 2026-11-14: amendment to R2 (individual performance scoring)
+
+The owner reversed the part of R2 that said individual performance scoring is not built, for one narrow case: a fixed, published, deterministic formula (no AI, no learning, no hidden inputs). Implemented in `rag_backend/src/services/performanceScore.service.ts`: attendance 30%, punctuality 25%, full days 15%, department head review 30%; bands Excellent / Good / Needs attention / Concern.
+
+Conditions attached to the decision (they are what keeps this inside the register's other rules; a lawyer must still confirm before general availability and before any customer outside India):
+1. **Advisory only.** The score never changes pay, attendance, leave or discipline by itself. A person decides.
+2. **Transparent.** Every score shows its parts and the formula; the employee sees their own score and its breakdown on My HR Dashboard (GDPR Art 12 to 15 style access; DPDP s.11).
+3. **Human input is part of it.** The department head review is a person's judgement; a missing review is left out, never counted as a bad review.
+4. **No AI, no emotion or sentiment analysis, no biometric inference** (the never-built list in R2 is unchanged).
+5. **Not used to rank candidates or to decide hiring** (CV screening stays prohibited).
+6. **Contract workers are not scored.**
+7. **Still excluded:** any prediction of attrition or burnout, and any task or shift allocation by personal traits.
+This is a business decision of the owner, not legal advice; EU/UK customers (GDPR Art 22, EU AI Act Annex III employment) would need the full high-risk programme before this is switched on for them.

@@ -12,6 +12,7 @@ import {
   Cell,
 } from "recharts";
 import PageContainer from "../shell/PageContainer";
+import MyScoreCard from "./MyScoreCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import {
   ChartContainer,
@@ -55,6 +56,7 @@ const attendanceData = [
 export default function MyDashboardHrms() {
   return (
     <PageContainer title="My HR Dashboard">
+      <MyScoreCard />
       {/* Top Section: Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <Card>

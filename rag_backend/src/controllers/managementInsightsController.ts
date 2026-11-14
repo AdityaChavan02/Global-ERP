@@ -6,6 +6,7 @@ import { getManagementInsights, listReminderRecipients, getDepartmentDetail, get
 import { NotificationService } from "../services/notification.service";
 import { updateGrievanceStatus } from "../services/grievance.service";
 import { AuditService } from "../services/audit.service";
+import { computePerformance, SCORE_FORMULA } from "../services/performanceScore.service";
 
 /** Management Insights belong to senior management only: HR and department heads are not senior. */
 export const requireSenior = (req: HrmsRequest, res: Response, next: NextFunction) => {
@@ -108,10 +109,27 @@ export const teamReviewsController = wrap(async (req, res) => {
         orderBy: { name: "asc" },
     });
     const mine = await prisma.performanceReview.findMany({ where: { period, employeeId: { in: people.map((p) => p.EMPNO) }, reviewerEmpno: reviewer } });
-    return res.json({ success: true, period, data: people.map((p) => ({ ...p, review: mine.find((r) => r.employeeId === p.EMPNO) ?? null })) });
+    const scores = await computePerformance(period, people.map((p) => p.EMPNO));
+    return res.json({ success: true, period, formula: SCORE_FORMULA, data: people.map((p) => ({ ...p, review: mine.find((r) => r.employeeId === p.EMPNO) ?? null, computed: scores.find((s) => s.empNo === p.EMPNO) ?? null })) });
 });
 
 export const requireHrOrManager = (req: HrmsRequest, res: Response, next: NextFunction) => {
     if (isHrDepartmentUser(req) || getAccessTier(req) === "MANAGER") return next();
     return res.status(403).json({ success: false, message: "Department heads and HR only." });
 };
+
+// ---- Computed performance score (formula in services/performanceScore.service.ts) ----
+export const performanceScoresController = wrap(async (req, res) => {
+    const period = /^\d{4}-\d{2}$/.test(String(req.query.period ?? "")) ? String(req.query.period) : currentPeriod();
+    const rows = await computePerformance(period);
+    return res.json({ success: true, period, formula: SCORE_FORMULA, data: rows.sort((a, b) => (a.score ?? 999) - (b.score ?? 999)) });
+});
+
+/** A person's own score and exactly how it was worked out. */
+export const myPerformanceController = wrap(async (req, res) => {
+    const me = req.employee?.EMPNO;
+    if (!me) return res.json({ success: true, period: currentPeriod(), formula: SCORE_FORMULA, data: null });
+    const period = currentPeriod();
+    const [row] = await computePerformance(period, [me]);
+    return res.json({ success: true, period, formula: SCORE_FORMULA, data: row ?? null });
+});

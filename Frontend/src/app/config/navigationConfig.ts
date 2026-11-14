@@ -131,56 +131,48 @@ export const FINANCE_ITEMS: NavItem[] = [
 // HR manages HRMS tools. Employee Master is the one shared read-only view
 // available to the Admin department as well.
 export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
+  // The everyday screens sit at the top, flat. Everything else is a collapsed group whose items
+  // are indented under its heading, so the list is short until you open what you need.
   {
-    id: "hr-dashboard-group",
+    id: "hr-main-group",
     label: "",
     items: [
       { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: (u) => hasArea(u, "dashboard") },
       { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => u?.tier === "SENIOR" || isSenior(u) },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => canReadEmployeeMaster(u) || hasArea(u, "employees") },
-    ]
-  },
-  {
-    id: "hr-recruitment-group",
-    label: "",
-    items: [
-      // Recruitment Tracker is now just Roles + the role drawer. Every form,
-      // application, feedback and offer letter moved to Forms & Logs.
-      { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
-      { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: (u) => hasArea(u, "recruitment") },
-    ]
-  },
-  {
-    id: "hr-onboarding-group",
-    label: "",
-    items: [
-      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },
-    ]
-  },
-  {
-    id: "hr-attendance-group",
-    label: "",
-    items: [
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => isManagerOrAbove(u) || hasArea(u, "attendance") },
       { id: "hr-team-reviews", label: "Team Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => u?.role === "TEAM_LEADER" || isHr(u) },
     ]
   },
   {
-    id: "hr-employment-group",
-    label: "Employment",
-    icon: RiBriefcase4Fill,
+    id: "hr-hiring-group",
+    label: "Hiring",
+    icon: RiUserSearchFill,
+    items: [
+      { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
+      { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: (u) => hasArea(u, "recruitment") },
+      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },
+    ]
+  },
+  {
+    id: "hr-pay-group",
+    label: "Pay & Leave",
+    icon: RiMoneyRupeeCircleFill,
     items: [
       { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
       { id: "hr-advances", label: "Advance Deduction", path: "/hrms/advances", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
       { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: (u) => hasArea(u, "payroll") },
       { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: (u) => hasArea(u, "leave") },
+    ]
+  },
+  {
+    id: "hr-services-group",
+    label: "People Services",
+    icon: RiFileList3Fill,
+    items: [
       { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: RiFileList3Fill, visible: (u) => hasArea(u, "documents") },
       { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: RiErrorWarningFill, visible: (u) => hasArea(u, "grievance") },
       { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: RiBookletFill, visible: (u) => hasArea(u, "policies") },
-      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
-      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: canManageCompanySettings },
-      { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
-      { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: isHr },
     ]
   },
   {
@@ -194,6 +186,17 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: RiFileTransferFill, visible: (u) => hasArea(u, "separation") },
       { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: isHr },
       { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: isHr },
+    ]
+  },
+  {
+    id: "hr-setup-group",
+    label: "Setup",
+    icon: RiSettings4Fill,
+    items: [
+      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
+      { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
+      { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: isHr },
+      { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: canManageCompanySettings },
     ]
   }
 ];

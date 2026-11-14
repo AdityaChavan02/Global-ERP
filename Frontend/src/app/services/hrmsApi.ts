@@ -213,6 +213,7 @@ export interface ManagementInsights {
   headcount: { total: number; company: number; contractWorkers: number; byDepartment: { department: string; count: number }[] };
   attendanceToday: { present: number; late: number };
   attendanceThisMonth: { department: string; presentDays: number; lateDays: number; penalisedDays: number; lateRate: number; avgHours: number | null }[];
+
   lateTrend: { month: string; lateRate: number }[];
   payroll: { month: string; people: number; gross: number; net: number; lossOfPayDays: number; previousGross: number | null } | null;
   payrollTrend: { month: string; gross: number }[];
@@ -236,8 +237,18 @@ export interface ManagementInsights {
   contractors: { name: string; workers: number; manDays: number; otHours: number; billed: number }[];
 }
 
+export interface PerformanceRow {
+  empNo: string; name: string; department: string; designation: string;
+  score: number | null; band: "Excellent" | "Good" | "Needs attention" | "Concern" | null;
+  basis: "full" | "attendance only" | "too early" | "no punches";
+  components: { attendance: number | null; punctuality: number | null; fullDays: number | null; review: number | null };
+  facts: { present: number; absent: number; halfDays: number; leave: number; late: number; shortDays: number; reviews: number };
+}
+export interface ScoreFormulaPart { key: string; label: string; weight: number; how: string }
+
 export interface DepartmentPerson { empNo: string; name: string; designation: string; daysPresent: number; lateDays: number; deductionDays: number; corrections: number; avgHours: number | null }
 export interface EmployeeInsightDetail {
+  score?: PerformanceRow | null;
   employee: { empNo: string; name: string; department: string; designation: string };
   lateDays: { date: string; punchIn: string | null; deduction: string }[];
   corrections: { date: string; status: string; reason: string; hrRemark: string | null }[];
@@ -246,9 +257,10 @@ export interface EmployeeInsightDetail {
 export interface TeamReviewRow {
   EMPNO: string; name: string; designation: string | null; department: string | null;
   review: { quality: number; ownership: number; teamwork: number; initiative: number; comment: string | null } | null;
+  computed?: PerformanceRow | null;
 }
 
-export interface AccessPreset{ key: string; label: string; description: string }
+export interface AccessPreset { key: string; label: string; description: string }
 export interface AccessUser { id: number; email: string; empNo: string; name: string; department: string | null; designation: string | null; preset: string; locked: boolean }
 
 export interface AttendanceRegularisation {
@@ -760,8 +772,12 @@ export const hrmsApi = {
     request<ApiResponse<unknown> & { message?: string }>(`/insights/nudge`, { method: "POST", body: JSON.stringify(input) }),
   actOnIssue: (id: string, status: "IN_PROGRESS" | "RESOLVED", remark: string) =>
     request<ApiResponse<unknown> & { message?: string }>(`/insights/issues/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status, remark }) }),
+  getPerformanceScores: (period?: string) =>
+    request<ApiResponse<PerformanceRow[]> & { period: string; formula: ScoreFormulaPart[] }>(`/insights/performance${period ? `?period=${period}` : ""}`),
+  getMyPerformance: () =>
+    request<ApiResponse<PerformanceRow | null> & { period: string; formula: ScoreFormulaPart[] }>(`/performance/my`),
   listTeamReviews: (period?: string) =>
-    request<ApiResponse<TeamReviewRow[]> & { period: string }>(`/performance/team${period ? `?period=${period}` : ""}`),
+    request<ApiResponse<TeamReviewRow[]> & { period: string ; formula?: ScoreFormulaPart[] }>(`/performance/team${period ? `?period=${period}` : ""}`),
   saveReview: (input: { employeeId: string; period?: string; quality: number; ownership: number; teamwork: number; initiative: number; comment?: string }) =>
     request<ApiResponse<unknown>>(`/performance/reviews`, { method: "POST", body: JSON.stringify(input) }),
   listAccessUsers: () =>

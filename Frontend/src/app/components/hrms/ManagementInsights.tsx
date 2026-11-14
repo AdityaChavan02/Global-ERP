@@ -10,7 +10,8 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from ".
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
-import { hrmsApi, ManagementInsights, GraceWindow, DepartmentPerson, EmployeeInsightDetail } from "../../services/hrmsApi";
+import { hrmsApi, ManagementInsights, GraceWindow, DepartmentPerson, EmployeeInsightDetail, PerformanceRow, ScoreFormulaPart } from "../../services/hrmsApi";
+import { ScoreBadge, ScoreBreakdown, FormulaNote } from "./ScoreParts";
 
 const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 const short = (v: number) => (v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(1)}k` : `₹${v}`);
@@ -75,12 +76,15 @@ export default function ManagementInsightsPage() {
   const [issueStatus, setIssueStatus] = useState<"IN_PROGRESS" | "RESOLVED">("IN_PROGRESS");
   const [issueNote, setIssueNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [scores, setScores] = useState<PerformanceRow[]>([]);
+  const [formula, setFormula] = useState<ScoreFormulaPart[]>([]);
 
   const load = useCallback(() => {
     hrmsApi.getManagementInsights().then((r) => setData(r.data ?? null)).catch(() => setFailed(true));
   }, []);
   useEffect(() => {
     load();
+    hrmsApi.getPerformanceScores().then((r) => { setScores(r.data ?? []); setFormula(r.formula ?? []); }).catch(() => setScores([]));
     hrmsApi.listReminderRecipients().then((r) => setRecipients(r.data ?? [])).catch(() => setRecipients([]));
   }, [load]);
 
@@ -365,7 +369,7 @@ export default function ManagementInsightsPage() {
           </Section>
         </div>
 
-        <Section title="Performance" hint={`Monthly reviews written by department heads (four ratings out of 5). ${data.performance.reviewed} of ${data.performance.eligible} people reviewed for ${monthLabel(data.performance.period)}. The system does not score anyone itself.`}>
+        <Section title="Performance" hint={`Monthly reviews written by department heads (four ratings out of 5). ${data.performance.reviewed} of ${data.performance.eligible} people reviewed for ${monthLabel(data.performance.period)}. The computed score below is separate and advisory.`}>
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
@@ -387,6 +391,29 @@ export default function ManagementInsightsPage() {
                     <TableCell className="text-foreground">{d.department}</TableCell>
                     <TableCell className="text-right tabular">{d.average ?? "-"}</TableCell>
                     <TableCell className="text-right tabular">{d.reviews}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Section>
+
+        <Section title="Performance scores" hint="Worked out from attendance, punctuality, full days and the department head's review. Lowest first. Click a person to see every part of their score.">
+          {formula.length > 0 && <div className="mb-4"><FormulaNote formula={formula} /></div>}
+          <div className="overflow-x-auto min-w-0">
+            <Table>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Department</TableHead><TableHead>Score</TableHead><TableHead className="text-right">Attendance</TableHead><TableHead className="text-right">Punctuality</TableHead><TableHead className="text-right">Full days</TableHead><TableHead className="text-right">Review</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {scores.length === 0 && <Empty cols={7} text="No scores yet this month." />}
+                {scores.map((s) => (
+                  <TableRow key={s.empNo} className="cursor-pointer hover:bg-muted" onClick={() => openPerson(s.empNo)}>
+                    <TableCell className="font-medium text-foreground">{s.name}</TableCell>
+                    <TableCell className="text-muted-foreground">{s.department}</TableCell>
+                    <TableCell><ScoreBadge row={s} /></TableCell>
+                    <TableCell className="text-right tabular">{s.components.attendance ?? "-"}</TableCell>
+                    <TableCell className="text-right tabular">{s.components.punctuality ?? "-"}</TableCell>
+                    <TableCell className="text-right tabular">{s.components.fullDays ?? "-"}</TableCell>
+                    <TableCell className="text-right tabular">{s.components.review ?? "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -440,6 +467,12 @@ export default function ManagementInsightsPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>{person?.employee.name} <span className="text-caption text-muted-foreground">{person?.employee.designation}, {person?.employee.department}</span></DialogTitle></DialogHeader>
           <div className="space-y-5 max-h-[70vh] overflow-y-auto">
+            {person?.score && person.score.score !== null && (
+              <div className="rounded-field border border-border p-3">
+                <div className="flex items-center justify-between mb-2"><span className="text-overline text-muted-foreground">Performance score this month</span><ScoreBadge row={person.score} /></div>
+                <ScoreBreakdown row={person.score} formula={formula} />
+              </div>
+            )}
             <div>
               <div className="text-overline text-muted-foreground mb-2">Late days and deductions, last 90 days</div>
               {person?.lateDays.length === 0 ? <div className="text-caption text-muted-foreground">None.</div> : (

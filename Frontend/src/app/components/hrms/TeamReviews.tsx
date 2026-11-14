@@ -8,7 +8,8 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from ".
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { notify } from "../ui/notify";
-import { hrmsApi, TeamReviewRow } from "../../services/hrmsApi";
+import { hrmsApi, TeamReviewRow, ScoreFormulaPart } from "../../services/hrmsApi";
+import { ScoreBadge, ScoreBreakdown, FormulaNote } from "./ScoreParts";
 
 const CRITERIA: { key: "quality" | "ownership" | "teamwork" | "initiative"; label: string; hint: string }[] = [
   { key: "quality", label: "Quality of work", hint: "Accuracy and finish" },
@@ -25,9 +26,10 @@ export default function TeamReviews() {
   const [vals, setVals] = useState<Record<string, number>>({});
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
+  const [formula, setFormula] = useState<ScoreFormulaPart[]>([]);
 
   const load = useCallback(() => {
-    hrmsApi.listTeamReviews().then((r) => { setRows(r.data ?? []); setPeriod(r.period); }).catch(() => setRows([]));
+    hrmsApi.listTeamReviews().then((r) => { setRows(r.data ?? []); setPeriod(r.period); setFormula(r.formula ?? []); }).catch(() => setRows([]));
   }, []);
   useEffect(() => load(), [load]);
 
@@ -57,15 +59,16 @@ export default function TeamReviews() {
       <p className="text-body text-muted-foreground mb-6 max-w-2xl">
         Rate each person on your team for {period || "this month"}: four things out of 5, and a note. Senior management reads these. You can change a review until the month ends.
       </p>
+      {formula.length > 0 && <div className="mb-6"><FormulaNote formula={formula} /></div>}
       <Card className="border-border">
         <CardContent className="pt-6">
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Name</TableHead><TableHead>Designation</TableHead><TableHead>This month</TableHead><TableHead /></TableRow>
+              <TableRow><TableHead>Name</TableHead><TableHead>Designation</TableHead><TableHead>Review</TableHead><TableHead>Score from the numbers</TableHead><TableHead /></TableRow>
             </TableHeader>
             <TableBody>
-              {rows === null && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-6">Loading...</TableCell></TableRow>}
-              {rows?.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-6">No one on your team to review.</TableCell></TableRow>}
+              {rows === null && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Loading...</TableCell></TableRow>}
+              {rows?.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">No one on your team to review.</TableCell></TableRow>}
               {rows?.map((r) => (
                 <TableRow key={r.EMPNO}>
                   <TableCell className="font-medium text-foreground">{r.name}<div className="text-caption text-muted-foreground">{r.department}</div></TableCell>
@@ -73,6 +76,8 @@ export default function TeamReviews() {
                   <TableCell>
                     {r.review ? <Badge variant="success">Reviewed, {((r.review.quality + r.review.ownership + r.review.teamwork + r.review.initiative) / 4).toFixed(1)} / 5</Badge> : <Badge variant="secondary">Not reviewed</Badge>}
                   </TableCell>
+                  <TableCell><ScoreBadge row={r.computed} /></TableCell>
+
                   <TableCell className="text-right"><Button size="xs" variant="outline" onClick={() => open(r)}>{r.review ? "Edit" : "Review"}</Button></TableCell>
                 </TableRow>
               ))}
@@ -85,6 +90,12 @@ export default function TeamReviews() {
         <DialogContent>
           <DialogHeader><DialogTitle>Review {editing?.name}, {period}</DialogTitle></DialogHeader>
           <div className="space-y-4">
+            {editing?.computed && editing.computed.score !== null && (
+              <div className="rounded-field border border-border p-3">
+                <div className="flex items-center justify-between mb-2"><span className="text-overline text-muted-foreground">Score from the numbers</span><ScoreBadge row={editing.computed} /></div>
+                <ScoreBreakdown row={editing.computed} formula={formula} />
+              </div>
+            )}
             {CRITERIA.map((c) => (
               <div key={c.key} className="flex items-center justify-between gap-4">
                 <div>

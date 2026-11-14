@@ -1,5 +1,6 @@
 import prisma from "../prisma/client";
 import { PolicyConfigService } from "./policyConfig.service";
+import { computePerformance } from "./performanceScore.service";
 
 const IST_MS = 5.5 * 3_600_000;
 const istDayStart = (y: number, m0: number, d: number) => new Date(Date.UTC(y, m0, d) - IST_MS);
@@ -377,7 +378,9 @@ export async function getEmployeeDetail(empNo: string) {
         prisma.performanceReview.findMany({ where: { employeeId: empNo }, orderBy: { period: "desc" }, take: 6 }),
     ]);
     if (!emp) return null;
+    const [score] = await computePerformance(new Date(Date.now() + IST_MS).toISOString().slice(0, 7), [empNo]);
     return {
+        score: score ?? null,
         employee: { empNo: emp.EMPNO, name: emp.name, department: emp.department ?? "-", designation: emp.designation ?? "-" },
         lateDays: late.map((l) => ({ date: ymd(l.date), punchIn: l.punchIn ? new Date(l.punchIn.getTime() + IST_MS).toISOString().slice(11, 16) : null, deduction: l.penalty })),
         corrections: regs.map((r) => ({ date: ymd(r.date), status: r.status, reason: r.hodReason ?? r.note, hrRemark: r.decisionRemark })),

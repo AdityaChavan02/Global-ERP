@@ -105,7 +105,7 @@ function CollapsibleSection({
         <ChevronDown className={`ml-auto w-3.5 h-3.5 shrink-0 text-sidebar-foreground/55 transition-transform ${open ? "" : "-rotate-90"}`} />
       </button>
       {open && (
-        <div className="mt-0.5">
+        <div className="mt-0.5 ml-[17px] pl-1 border-l border-sidebar-border">
           <ItemList section={section} activePath={activePath} onNavigate={onNavigate} />
         </div>
       )}
