@@ -790,47 +790,30 @@ export default function LeaveHrms() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Employee</TableHead>
+                <TableHead>Employee code</TableHead>
+                <TableHead>Name</TableHead>
                 <TableHead>Department</TableHead>
-                <TableHead>CL</TableHead>
-                <TableHead>SL</TableHead>
-                <TableHead>EL</TableHead>
-                <TableHead>Total Left</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Pending</TableHead>
+                <TableHead>Leave</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loadingOrgOverview && (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">Loading...</TableCell>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">Loading...</TableCell>
                 </TableRow>
               )}
               {!loadingOrgOverview && filteredOrgOverview.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">No employees found.</TableCell>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">No employees found.</TableCell>
                 </TableRow>
               )}
               {!loadingOrgOverview &&
                 filteredOrgOverview.map((row) => (
                   <TableRow key={row.empNo} className="hover:bg-muted">
-                    <TableCell>
-                      <div className="font-medium text-foreground">{row.name}</div>
-                      <div className="text-caption text-muted-foreground font-mono">{row.empNo}</div>
-                    </TableCell>
+                    <TableCell className="font-mono text-muted-foreground">{row.empNo}</TableCell>
+                    <TableCell className="font-medium text-foreground">{row.name}</TableCell>
                     <TableCell className="text-muted-foreground">{row.department ?? "-"}</TableCell>
-                    <TableCell className="text-foreground">{row.balances.CL ?? 0}</TableCell>
-                    <TableCell className="text-foreground">{row.balances.SL ?? 0}</TableCell>
-                    <TableCell className="text-foreground">{row.balances.EL ?? 0}</TableCell>
                     <TableCell className="font-medium text-foreground">{row.totalLeft}</TableCell>
-                    <TableCell>
-                      {row.onLeaveToday ? (
-                        <Badge variant="warning">On Leave Today</Badge>
-                      ) : (
-                        <Badge variant="success">Available</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{row.pendingApplications > 0 ? row.pendingApplications : "-"}</TableCell>
                   </TableRow>
                 ))}
             </TableBody>

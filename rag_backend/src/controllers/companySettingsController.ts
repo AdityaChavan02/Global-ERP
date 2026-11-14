@@ -214,8 +214,8 @@ export const deleteShiftAssignment = async (req: HrmsRequest, res: Response) => 
 // ── Contractors ───────────────────────────────────────────────────────────
 export const listContractors = async (req: HrmsRequest, res: Response) => {
     const rows = await prisma.contractor.findMany({
-        where: { organizationId: orgIdOf(req) },
-        include: { _count: { select: { employees: true } } },
+        where: { organizationId: orgIdOf(req), deletedAt: null },
+        include: { _count: { select: { employees: { where: { status: { not: "EXITED" } } } } } },
         orderBy: { name: "asc" },
     });
     return res.json({ success: true, data: rows });
@@ -234,6 +234,30 @@ export const createContractor = async (req: HrmsRequest, res: Response) => {
     });
     await AuditService.logAction({ userId: req.user?.id, action: "Created contractor", moduleName: "HRMS.CompanySettings", recordId: contractor.id, newValue: contractor });
     return res.status(201).json({ success: true, data: contractor });
+};
+
+/** Delete a contractor: the contractor is removed from every list and all workers under it are
+ * exited (never hard-deleted, so their attendance, billing and payslip history stays reportable). */
+export const deleteContractor = async (req: HrmsRequest, res: Response) => {
+    const id = req.params.id as string;
+    const contractor = await prisma.contractor.findFirst({ where: { id, organizationId: orgIdOf(req), deletedAt: null } });
+    if (!contractor) return res.status(404).json({ success: false, message: "Contractor not found." });
+    const now = new Date();
+    const by = req.user?.email || "HR";
+    const exited = await prisma.$transaction(async (tx) => {
+        const r = await tx.employee.updateMany({
+            where: { contractorId: id, status: { not: "EXITED" } },
+            data: { status: "EXITED", exitDate: now, deletedAt: now, deletedBy: by },
+        });
+        // Free the name so the same contractor can be added again later.
+        await tx.contractor.update({
+            where: { id },
+            data: { isActive: false, deletedAt: now, name: `${contractor.name} (deleted ${now.toISOString().slice(0, 10)} ${id.slice(0, 4)})` },
+        });
+        return r.count;
+    });
+    await AuditService.logAction({ userId: req.user?.id, action: "Deleted contractor", moduleName: "HRMS.CompanySettings", recordId: id, previousValue: contractor, newValue: { workersExited: exited } });
+    return res.json({ success: true, data: { workersExited: exited } });
 };
 
 export const updateContractor = async (req: HrmsRequest, res: Response) => {

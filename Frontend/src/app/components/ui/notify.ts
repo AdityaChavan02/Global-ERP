@@ -66,6 +66,11 @@ function showToast(message: string, bg = "#111827", color = "#fff") {
 
 export const notify = {
     success: (msg: string) => showToast(msg, "#0f5132", "#d1fae5"),
-    error: (msg: string) => showToast(msg, "#4c1f23", "#fee2e2"),
+    error: (msg: string) => {
+        // A login without an employee record (HR/admin system account) opening a self-service
+        // screen is expected, not a fault the user can act on - keep it out of the red toast.
+        if (/no employee record is linked/i.test(String(msg))) { console.info("[notify] suppressed:", msg); return; }
+        showToast(msg, "#4c1f23", "#fee2e2");
+    },
     info: (msg: string) => showToast(msg, "#0f172a", "#e2e8f0"),
 };

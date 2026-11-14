@@ -165,9 +165,9 @@ export function EmployeeEditDrawer({
                       <Label className="text-label">Date of Birth</Label>
                       <DatePicker value={data.dateOfBirth?.split("T")[0] || null} onChange={(v) => set("dateOfBirth", v ?? "")} className="w-full" />
                     </div>
-                    <Field label="Marital Status" value={data.maritalStatus} onChange={(v) => set("maritalStatus", v)} />
+                    <SelectField label="Marital Status" value={data.maritalStatus} options={MARITAL_OPTIONS} onChange={(v) => set("maritalStatus", v)} />
                     <Field label="Nationality" value={data.nationality} onChange={(v) => set("nationality", v)} />
-                    <Field label="Blood Group" value={data.bloodGroup} onChange={(v) => set("bloodGroup", v)} />
+                    <SelectField label="Blood Group" value={data.bloodGroup} options={BLOOD_OPTIONS} onChange={(v) => set("bloodGroup", v)} />
                   </div>
                 </section>
 
@@ -179,8 +179,8 @@ export function EmployeeEditDrawer({
                       <Input value={data.EMPNO || empNo || ""} disabled />
                     </div>
                     <Field label="Designation" value={data.designation} onChange={(v) => set("designation", v)} />
-                    <Field label="Department" value={data.department} onChange={(v) => set("department", v)} />
-                    <Field label="Grade" value={data.grade} onChange={(v) => set("grade", v)} />
+                    <SelectField label="Department" value={data.department} options={DEPARTMENT_OPTIONS} onChange={(v) => set("department", v)} />
+                    <SelectField label="Level" value={data.grade} options={LEVEL_OPTIONS} onChange={(v) => set("grade", v)} />
                     <Field label="Reporting Manager" value={data.reportingManager} onChange={(v) => set("reportingManager", v)} />
                     <div>
                       <Label className="text-label">Work Mode</Label>
@@ -358,6 +358,39 @@ function BreakRow({ label, value, tone }: { label: string; value?: number; tone?
     <div className="flex justify-between px-3 py-1.5">
       <span>{label}</span>
       <span className={`font-semibold ${tone === "crit" ? "text-crit" : ""}`}>{rupee(value || 0)}</span>
+    </div>
+  );
+}
+
+const MARITAL_OPTIONS = ["Single", "Married", "Divorced", "Widowed"];
+const BLOOD_OPTIONS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+const LEVEL_OPTIONS = ["Junior", "Manager", "Senior Management"];
+const DEPARTMENT_OPTIONS = ["Admin", "Housekeeping", "Lab", "Laser Shop", "Machine Shop", "Quality", "Store"];
+
+/** A field with a fixed list of choices. A stored value that is not in the list stays selectable. */
+function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value?: string | null;
+  options: string[];
+  onChange: (v: string) => void;
+}) {
+  const list = value && !options.includes(value) ? [value, ...options] : options;
+  return (
+    <div>
+      <Label className="text-label">{label}</Label>
+      <Select value={value || undefined} onValueChange={onChange}>
+        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+        <SelectContent>
+          {list.map((o) => (
+            <SelectItem key={o} value={o}>{o}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

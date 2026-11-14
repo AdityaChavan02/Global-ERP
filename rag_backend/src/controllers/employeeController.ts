@@ -1,3 +1,4 @@
+import { syncLoginLevel } from "../utils/loginLevel";
 import { Request, Response } from "express";
 import { Prisma, Role } from "@prisma/client";
 import prisma from "../prisma/client";
@@ -470,7 +471,7 @@ export const getEmployees = async (req: HrmsRequest, res: Response) => {
       ]);
       return res.status(200).json({
         success: true,
-        data: employees.map((e) => maskEmployeePii(e)),
+        data: employees.map((e) => maskEmployeePii(e, { showPan: isHrDepartmentUser(req) })),
         total,
       });
     }
@@ -583,7 +584,7 @@ export const getEmployeeByEmpNo = async (req: HrmsRequest, res: Response) => {
       return res.status(404).json({ message: "Employee not found." });
     }
 
-    return res.status(200).json(maskEmployeePii(employee));
+    return res.status(200).json(maskEmployeePii(employee, { showPan: isHrDepartmentUser(req) }));
   } catch (error) {
     console.error("Get employee by EMPNO error:", error);
     return res.status(500).json({ message: "Internal server error" });
@@ -640,6 +641,8 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       data: updateData,
     });
 
+    if ("grade" in updateData) await syncLoginLevel(empNo as string, updateData.grade as string);
+
     // Coming back from EXITED/ON_LEAVE to ACTIVE re-opens biometric folding
     // for this EMPNO - pick up anything that was held while they were out.
     if (updateData.status === "ACTIVE" && existing.status !== "ACTIVE") {
@@ -667,7 +670,7 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
 
     return res.status(200).json({
       message: "Employee updated successfully.",
-      employee: maskEmployeePii(updatedEmployee),
+      employee: maskEmployeePii(updatedEmployee, { showPan: isHrDepartmentUser(req) }),
     });
   } catch (error) {
     console.error("Update employee error:", error);
@@ -722,7 +725,7 @@ export const deleteEmployee = async (req: AuthRequest, res: Response) => {
       userAgent: req.headers["user-agent"],
     });
 
-    return res.status(200).json({ message: `Employee '${empNo}' marked as exited.`, employee: maskEmployeePii(exited) });
+    return res.status(200).json({ message: `Employee '${empNo}' marked as exited.`, employee: maskEmployeePii(exited, { showPan: isHrDepartmentUser(req) }) });
   } catch (error) {
     console.error("Exit employee error:", error);
     return res.status(500).json({ message: "Internal server error" });

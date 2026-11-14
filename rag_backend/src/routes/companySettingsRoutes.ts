@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { Role } from "@prisma/client";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireRole, loadEmployeeContext } from "../middleware/rbac";
+import { requireAuth, requireRole, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
 import {
     getOrganizationSettings, updateOrganizationSettings,
     listDepartments, createDepartment, updateDepartment, deleteDepartment,
     listShiftProfiles, createShiftProfile, updateShiftProfile, deleteShiftProfile,
     listShiftAssignments, upsertShiftAssignment, deleteShiftAssignment,
-    listContractors, createContractor, updateContractor, getContractorBillingSummary,
+    listContractors, createContractor, updateContractor, deleteContractor, getContractorBillingSummary,
 } from "../controllers/companySettingsController";
 
 /**
@@ -37,9 +37,11 @@ router.get("/company-settings/roster", ...guard, listShiftAssignments);
 router.post("/company-settings/roster", ...guard, upsertShiftAssignment);
 router.delete("/company-settings/roster/:id", ...guard, deleteShiftAssignment);
 
-router.get("/company-settings/contractors", ...guard, listContractors);
-router.post("/company-settings/contractors", ...guard, createContractor);
-router.patch("/company-settings/contractors/:id", ...guard, updateContractor);
-router.get("/company-settings/contractors/:id/billing-summary", ...guard, getContractorBillingSummary);
+const hrGuard = [authMiddleware, requireAuth, loadEmployeeContext, requireHrDepartment];
+router.get("/company-settings/contractors", ...hrGuard, listContractors);
+router.post("/company-settings/contractors", ...hrGuard, createContractor);
+router.patch("/company-settings/contractors/:id", ...hrGuard, updateContractor);
+router.delete("/company-settings/contractors/:id", ...hrGuard, deleteContractor);
+router.get("/company-settings/contractors/:id/billing-summary", ...hrGuard, getContractorBillingSummary);
 
 export default router;

@@ -82,11 +82,11 @@ export default function EmployeeEditPage() {
               </div>
               <div>
                 <Label className="text-label">Gender</Label>
-                <Input value={(data as any).gender || ""} onChange={(e) => handleChange("gender" as any, e.target.value)} />
+                <Choice value={(data as any).gender} options={GENDER_OPTIONS} onChange={(v) => handleChange("gender" as any, v)} />
               </div>
               <div>
                 <Label className="text-label">Marital Status</Label>
-                <Input value={data.maritalStatus || ""} onChange={(e) => handleChange("maritalStatus", e.target.value)} />
+                <Choice value={data.maritalStatus} options={MARITAL_OPTIONS} onChange={(v) => handleChange("maritalStatus", v)} />
               </div>
               <div>
                 <Label className="text-label">Nationality</Label>
@@ -94,7 +94,7 @@ export default function EmployeeEditPage() {
               </div>
               <div>
                 <Label className="text-label">Blood Group</Label>
-                <Input value={data.bloodGroup || ""} onChange={(e) => handleChange("bloodGroup", e.target.value)} />
+                <Choice value={data.bloodGroup} options={BLOOD_OPTIONS} onChange={(v) => handleChange("bloodGroup", v)} />
               </div>
             </TabsContent>
 
@@ -192,5 +192,24 @@ export default function EmployeeEditPage() {
         </CardContent>
       </Card>
     </PageContainer>
+  );
+}
+
+const GENDER_OPTIONS = ["MALE", "FEMALE", "OTHER"];
+const MARITAL_OPTIONS = ["Single", "Married", "Divorced", "Widowed"];
+const BLOOD_OPTIONS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
+/** A fixed list of choices. A stored value that is not in the list stays selectable. */
+function Choice({ value, options, onChange }: { value?: string | null; options: string[]; onChange: (v: string) => void }) {
+  const list = value && !options.includes(value) ? [value, ...options] : options;
+  return (
+    <Select value={value || undefined} onValueChange={onChange}>
+      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+      <SelectContent>
+        {list.map((o) => (
+          <SelectItem key={o} value={o}>{o}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

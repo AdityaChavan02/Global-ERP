@@ -29,11 +29,13 @@ export function maskBankAccount(value: string | null | undefined): string | null
 
 /** Returns a shallow-copied employee-shaped object with aadhaar/panNo masked. */
 export function maskEmployeePii<T extends { aadhaar?: string | null; panNo?: string | null }>(
-    employee: T
+    employee: T,
+    opts: { showPan?: boolean } = {}
 ): T {
     return {
         ...employee,
         aadhaar: maskAadhaar(employee.aadhaar),
-        panNo: maskPan(employee.panNo),
+        // HR sees the full PAN (decision 2026-11-14); everyone else gets it masked.
+        panNo: opts.showPan ? employee.panNo : maskPan(employee.panNo),
     };
 }

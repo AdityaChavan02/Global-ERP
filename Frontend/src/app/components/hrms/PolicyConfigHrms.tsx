@@ -29,6 +29,9 @@ const CATEGORY_LABELS: Record<string, string> = {
   notice_period: "Notice Period",
   notification: "Reminder Timing",
   grievance: "Issue Resolution",
+  payroll: "Payroll",
+  bonus: "Diwali Bonus",
+  holiday: "Diwali Holiday",
 };
 
 const CATEGORY_ICON: Record<string, LucideIcon> = {
@@ -61,6 +64,7 @@ function valueKind(value: unknown): "boolean" | "number" | "array" | "string" {
 export default function PolicyConfigHrms() {
   const [rows, setRows] = useState<PolicyConfigRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState<string>("holidays");
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -191,6 +195,7 @@ export default function PolicyConfigHrms() {
   const grouped = useMemo(() => {
     const map = new Map<string, { label: string; icon: LucideIcon; rows: PolicyConfigRow[] }>();
     for (const row of rows) {
+      if (row.key === "holiday.auto_seeded_years") continue; // internal bookkeeping, not a setting
       const prefix = categoryPrefixOf(row.key);
       const label = CATEGORY_LABELS[prefix] ?? prefix;
       if (!map.has(prefix)) map.set(prefix, { label, icon: CATEGORY_ICON[prefix] ?? SlidersHorizontal, rows: [] });
@@ -270,25 +275,28 @@ export default function PolicyConfigHrms() {
 
       <div className="grid gap-6 lg:grid-cols-[220px_1fr] items-start">
         {/* Settings nav - jumps to a section; sticky so it stays in view while reading a long list of rules. */}
-        <nav className="hidden lg:block lg:sticky lg:top-6 space-y-0.5">
-          <a
-            href="#holidays"
-            className="flex items-center gap-2.5 rounded-field px-2.5 py-2 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        <nav className="flex flex-wrap gap-1 lg:block lg:sticky lg:top-6 lg:space-y-0.5">
+          <button
+            type="button"
+            onClick={() => setActiveSection("holidays")}
+            className={`flex w-full items-center gap-2.5 rounded-field px-2.5 py-2 text-left text-caption font-medium transition-colors hover:bg-muted hover:text-foreground ${activeSection === "holidays" ? "bg-muted text-foreground" : "text-muted-foreground"}`}
           >
             <CalendarDays className="h-4 w-4 shrink-0" /> Holiday Calendar
-          </a>
+          </button>
           {grouped.map(({ label, icon: Icon }) => (
-            <a
+            <button
+              type="button"
               key={label}
-              href={`#${slugify(label)}`}
-              className="flex items-center gap-2.5 rounded-field px-2.5 py-2 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              onClick={() => setActiveSection(slugify(label))}
+              className={`flex w-full items-center gap-2.5 rounded-field px-2.5 py-2 text-left text-caption font-medium transition-colors hover:bg-muted hover:text-foreground ${activeSection === slugify(label) ? "bg-muted text-foreground" : "text-muted-foreground"}`}
             >
               <Icon className="h-4 w-4 shrink-0" /> {label}
-            </a>
+            </button>
           ))}
         </nav>
 
         <div className="min-w-0 space-y-6">
+          {activeSection === "holidays" && (
           <Card id="holidays" className="border-border scroll-mt-6">
             <CardContent className="pt-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -417,9 +425,10 @@ export default function PolicyConfigHrms() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           {loading && <div className="text-body text-muted-foreground py-8 text-center">Loading...</div>}
-          {!loading && grouped.map(({ label, icon: Icon, rows: catRows }) => (
+          {!loading && grouped.filter((g) => slugify(g.label) === activeSection).map(({ label, icon: Icon, rows: catRows }) => (
             <Card key={label} id={slugify(label)} className="border-border scroll-mt-6">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2.5 mb-4">

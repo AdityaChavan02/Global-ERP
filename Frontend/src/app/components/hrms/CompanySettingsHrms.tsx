@@ -1006,10 +1006,11 @@ function RosterTab() {
 // ────────────────────────────────────────────────────────────────────
 // Contractors
 // ────────────────────────────────────────────────────────────────────
-function ContractorsTab() {
+export function ContractorsTab() {
   const [contractors, setContractors] = useState<Contractor[] | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Contractor | null>(null);
+  const [deleting, setDeleting] = useState<Contractor | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -1022,6 +1023,23 @@ function ContractorsTab() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    setBusyId(deleting.id);
+    try {
+      const r = await companySettingsApi.deleteContractor(deleting.id);
+      if (r.success) {
+        notify.success(`${deleting.name} deleted. ${r.data?.workersExited ?? 0} worker(s) exited.`);
+        setDeleting(null);
+        load();
+      } else notify.error(r.message || "Could not delete the contractor.");
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Could not reach the server.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function toggleActive(c: Contractor) {
     setBusyId(c.id);
@@ -1111,6 +1129,9 @@ function ContractorsTab() {
                         <Button size="xs" variant="ghost" disabled={busyId === c.id} onClick={() => toggleActive(c)}>
                           {c.isActive ? "Deactivate" : "Activate"}
                         </Button>
+                        <Button size="xs" variant="ghost" className="text-destructive" disabled={busyId === c.id} onClick={() => setDeleting(c)}>
+                          <Trash2 className="w-3 h-3" /> Delete
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -1131,6 +1152,20 @@ function ContractorsTab() {
           }}
         />
       )}
+
+      <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Delete {deleting?.name}?</DialogTitle></DialogHeader>
+          <p className="text-body text-muted-foreground">
+            This removes the contractor and exits all {deleting?._count?.employees ?? 0} worker(s) under it, so they stop appearing in attendance and payroll from today.
+            Their past attendance, billing and payslips are kept. This cannot be undone from here.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={!!busyId} onClick={confirmDelete}>Delete contractor</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ContractorBillingSummaryCard contractors={contractors ?? []} />
     </div>

@@ -24,35 +24,39 @@ const addPayslipPage = (pdf: jsPDF, canvas: HTMLCanvasElement) => {
 };
 
 const renderOffscreen = async (html: string) => {
-  // Off-screen container sized to A4 width at 96 DPI (approx 794px).
-  const container = document.createElement("div");
-  container.style.width = "794px";
-  container.style.position = "absolute";
-  container.style.left = "-9999px";
-  container.style.top = "0";
-  container.style.backgroundColor = "white";
-  container.style.color = "black";
-
-  // Avoid page breaks inside rows; html2canvas takes a single snapshot anyway.
-  container.innerHTML = `
-    <style>
-      body { margin: 0; padding: 20px; font-family: sans-serif; }
-      table { page-break-inside: avoid; }
-      tr { page-break-inside: avoid; page-break-after: auto; }
-      .no-break { page-break-inside: avoid; }
-    </style>
-    ${html}
-  `;
-  document.body.appendChild(container);
+  // Render in an isolated iframe: html2canvas cannot read the app's oklch() theme colours,
+  // and the payslip carries its own plain-colour styles.
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:absolute;left:-9999px;top:0;width:794px;height:1123px;border:0;background:#fff";
+  document.body.appendChild(frame);
   try {
-    return await html2canvas(container, {
+    const doc = frame.contentDocument!;
+    doc.open();
+    doc.write(
+      `<!doctype html><html><head><meta charset="utf-8"><style>
+        body { margin: 0; padding: 20px; font-family: sans-serif; background: #fff; color: #000; }
+        table { page-break-inside: avoid; }
+        tr { page-break-inside: avoid; page-break-after: auto; }
+        .no-break { page-break-inside: avoid; }
+      </style></head><body>${html}</body></html>`,
+    );
+    doc.close();
+    // Let images (logos) and layout settle.
+    await new Promise((r) => setTimeout(r, 300));
+    await Promise.all(
+      Array.from(doc.images).map((img) => (img.complete ? Promise.resolve() : new Promise((r) => { img.onload = img.onerror = () => r(null); }))),
+    );
+    const target = doc.body;
+    frame.style.height = `${target.scrollHeight}px`;
+    return await html2canvas(target, {
       scale: 2, // High resolution
       useCORS: true,
       logging: false,
       windowWidth: 794,
+      backgroundColor: "#ffffff",
     });
   } finally {
-    document.body.removeChild(container);
+    document.body.removeChild(frame);
   }
 };
 

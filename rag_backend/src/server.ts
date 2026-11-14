@@ -61,7 +61,14 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     startDailyScheduler();
     startReminderWorker();
     startBiometricDeviceHealthWorker();
-    startZkTecoPollers().catch((err) => console.error("[zkteco-poller] failed to start:", err));
+    // Retry until the database is reachable: after a reboot the backend can start before it.
+    const startPollers = (attempt = 1) => {
+      startZkTecoPollers().catch((err) => {
+        console.error(`[zkteco-poller] failed to start (attempt ${attempt}):`, err?.message ?? err);
+        setTimeout(() => startPollers(attempt + 1), Math.min(60_000, 5_000 * attempt));
+      });
+    };
+    startPollers();
     initPgVectorIndexes().catch((err) => console.error("[PgVectorInit] Unexpected failure:", err));
 });
 

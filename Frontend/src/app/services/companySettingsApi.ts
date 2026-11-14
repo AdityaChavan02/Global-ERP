@@ -227,6 +227,9 @@ export const companySettingsApi = {
       body: JSON.stringify(data),
     }),
 
+  deleteContractor: (id: string) =>
+    request<ApiResponse<{ workersExited: number }>>(`/company-settings/contractors/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
   getContractorBillingSummary: (id: string, from: string, to: string) =>
     request<ApiResponse<ContractorBillingSummary>>(
       `/company-settings/contractors/${encodeURIComponent(id)}/billing-summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,

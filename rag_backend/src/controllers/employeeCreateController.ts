@@ -1,3 +1,4 @@
+import { levelLabel } from "../utils/loginLevel";
 import { Response } from "express";
 import { Role } from "@prisma/client";
 import * as bcrypt from "bcrypt";
@@ -138,6 +139,7 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 name,
                 department,
                 dateOfJoining: new Date(b.dateOfJoining),
+                grade: levelLabel(b.grade ?? b.level) ?? "Junior",
                 gender,
                 employmentType,
                 workMode,
@@ -223,7 +225,7 @@ export const getEmployeeFilterOptions = async (_req: AuthRequest, res: Response)
     const [departments, classes, contractors] = await Promise.all([
         prisma.employee.findMany({ where: { deletedAt: null, department: { not: "" } }, select: { department: true }, distinct: ["department"], orderBy: { department: "asc" } }),
         prisma.employee.findMany({ where: { deletedAt: null }, select: { employeeClass: true }, distinct: ["employeeClass"] }),
-        prisma.contractor.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+        prisma.contractor.findMany({ where: { deletedAt: null, isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     ]);
     return res.status(200).json({
         success: true,

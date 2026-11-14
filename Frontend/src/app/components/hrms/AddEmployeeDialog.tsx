@@ -72,6 +72,7 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
       delete body.company;
       delete body.createLogin;
       if (f.company.startsWith("contractor:")) body.contractorId = f.company.slice("contractor:".length);
+      body.grade = f.level;
       if (!f.createLogin) delete body.level;
       const res = await createEmployeeManually(body);
       notify.success(res.message);
@@ -208,22 +209,22 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
             </Section>
 
             <Section title="Login">
+              <Field label="Level" hint="Junior: own data. Manager: their department's attendance and leave approvals. Senior: everything, including the audit log.">
+                <Select value={f.level} onValueChange={(v) => set("level", v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="JUNIOR">Junior</SelectItem>
+                    <SelectItem value="MANAGER">Manager</SelectItem>
+                    <SelectItem value="SENIOR">Senior management</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
               <div className="sm:col-span-2 flex items-center gap-2">
                 <Checkbox id="add-emp-login" checked={f.createLogin} onCheckedChange={(c) => set("createLogin", c === true)} />
                 <label htmlFor="add-emp-login" className="text-body cursor-pointer">Create a login for this person</label>
               </div>
               {f.createLogin && (
                 <>
-                  <Field label="Level" hint="Junior: own data. Manager: their department's attendance and leave approvals. Senior: everything, including the audit log.">
-                    <Select value={f.level} onValueChange={(v) => set("level", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="JUNIOR">Junior</SelectItem>
-                        <SelectItem value="MANAGER">Manager</SelectItem>
-                        <SelectItem value="SENIOR">Senior</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
                   <Field label="Login email" hint="Left blank, the company email is generated.">
                     <Input type="email" value={f.loginEmail} onChange={(e) => set("loginEmail", e.target.value)} />
                   </Field>

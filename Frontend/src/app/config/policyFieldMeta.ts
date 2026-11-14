@@ -61,6 +61,16 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
   "attendance.late_escalation.day5_penalty": { label: "Red days: penalty on the 2nd escalated day", description: "Penalty applied on the second red day after the free allowance is used up.", options: PENALTY_OPTIONS },
   "attendance.late_escalation.day6_plus_penalty": { label: "Red days: penalty from the 3rd escalated day onward", description: "Penalty applied on every red day after that, repeating for the rest of the month.", options: PENALTY_OPTIONS },
   "attendance.late_escalation.counts_all_red_days": { label: "Red days: count late arrival and short hours together", description: "If on, a day that's both late and short-hours still only counts as one red day toward escalation." },
+  "attendance.late.cutoff_time": { label: "Late cut-off time (office staff)", description: "Office staff arriving up to this time (24-hour HH:MM) are minor-late; after it, a half day is deducted straight away." },
+  "attendance.late.free_minor_days": { label: "Minor lates allowed per month", description: "Arrivals between the grace time and the cut-off are free this many times a month; after that each one costs a half day.", unit: "times/month" },
+  "attendance.short_day.min_full_hours": { label: "Minimum hours for a full day", description: "Working fewer hours than this in a day counts as a half day.", unit: "hours" },
+  "attendance.short_day.monthly_allowance": { label: "Short days allowed per month", description: "How many short days a month are forgiven without a half-day deduction.", unit: "times/month" },
+  "attendance.rules.effective_from": { label: "Penalty rules start from", description: "Date (YYYY-MM-DD) from which the late and short-day rules apply. Earlier days are left as they were." },
+  "attendance.compliance.late_penalty_points": { label: "Compliance points: late arrival", description: "Points added to an employee's attendance compliance score for each late arrival.", unit: "points" },
+  "attendance.compliance.absent_penalty_points": { label: "Compliance points: absence", description: "Points added to an employee's attendance compliance score for each unapproved absence.", unit: "points" },
+  "leave.encashment.enabled": { label: "Leave encashment", description: "Off: unused leave is never paid out in cash. Turn on only if the company starts paying out leave." },
+  "leave.probation.duration_months": { label: "Probation length", description: "Months a new employee stays on probation.", unit: "months" },
+  "holiday.auto_seeded_years": { label: "Years with holidays pre-filled", description: "Internal record of which years already have the standard holidays added.", readOnly: true },
   "statutory.pf_wage_ceiling_monthly": { label: "PF: basic pay ceiling", description: "Basic pay above this amount pays the fixed PF cap below. At or under it, PF is 12% of basic pay.", unit: "₹/month" },
   "statutory.pf_contribution_cap_monthly": { label: "PF: monthly cap", description: "The PF amount charged when basic pay is above the ceiling. Change it here (for example 1800 to 3000); payslips follow immediately.", unit: "₹/month" },
   "payroll.overtime_hours_per_day_divisor": { label: "Overtime: hours in a pay day", description: "Overtime per hour = one day's gross pay divided by days in the month, divided by this many hours (8 is the Factory Act single rate). Overtime is paid only to employees marked eligible in Employee Master.", unit: "hours" },
@@ -95,5 +105,8 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
 };
 
 export function fieldMeta(key: string): PolicyFieldMeta {
-  return POLICY_FIELD_META[key] ?? { label: key, description: "" };
+  if (POLICY_FIELD_META[key]) return POLICY_FIELD_META[key];
+  // Unlabelled key: show readable words, never the dotted key itself.
+  const words = key.split(".").slice(-1)[0].replace(/_/g, " ");
+  return { label: words.charAt(0).toUpperCase() + words.slice(1), description: "" };
 }

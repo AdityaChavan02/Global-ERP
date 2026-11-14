@@ -14,6 +14,11 @@ import prisma from "../prisma/client";
 
 function requireOwnEmployee(req: HrmsRequest, res: Response): string | null {
     if (!req.employee?.EMPNO) {
+        // A login with no employee record (HR or admin system account) has nothing to show.
+        if (req.method === "GET") {
+            res.status(200).json({ success: true, data: [], count: 0, byCategory: {} });
+            return null;
+        }
         res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         return null;
     }

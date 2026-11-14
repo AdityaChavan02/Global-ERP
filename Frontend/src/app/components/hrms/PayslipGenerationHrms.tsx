@@ -820,16 +820,6 @@ export default function PayslipGenerationHrms() {
                             >
                               <Eye className="w-3.5 h-3.5" /> Preview
                             </Button>
-                            <Button
-                              size="xs"
-                              onClick={() => handleGeneratePayslipNew(record)}
-                              disabled={payslipGenerating === record.id}
-                              className="h-7 px-2 text-caption gap-1 font-medium text-white"
-                              title="Generate and Download Single-Page PDF"
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                              {payslipGenerating === record.id ? "..." : "Generate"}
-                            </Button>
                             {existingPayslip && (
                               <span
                                 className="text-caption text-muted-foreground font-medium"
