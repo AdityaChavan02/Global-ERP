@@ -53,6 +53,10 @@ export interface CurrentUser {
   /** Employee photo (data URL) when one is on file; the shell avatar falls
    *  back to initials when this is absent. */
   photo?: string | null;
+  /** Working areas this person holds on top of their level (from the server). */
+  areas?: Partial<Record<AreaKey, "view" | "edit">>;
+  /** "SENIOR" | "HR" | "MANAGER" | "JUNIOR" as decided by the server. */
+  tier?: string;
 }
 
 /** The CEO: a MANAGEMENT user flagged is_ceo. Signs employment agreements. */
@@ -131,4 +135,42 @@ export function logout(navigate: (path: string) => void) {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   navigate("/");
+}
+
+export type AreaKey =
+  | "dashboard" | "employees" | "recruitment" | "onboarding" | "attendance" | "payroll"
+  | "leave" | "documents" | "grievance" | "policies" | "separation" | "contractors";
+
+/** True when the person can open an HR area (HR-department logins hold every area). */
+export function hasArea(user: CurrentUser | null, area: AreaKey): boolean {
+  if (!user) return false;
+  if (isHr(user)) return true;
+  return !!user.areas?.[area];
+}
+
+/** True when the person can change things in an HR area, not just look. */
+export function canEditArea(user: CurrentUser | null, area: AreaKey): boolean {
+  if (!user) return false;
+  if (isHr(user)) return true;
+  return user.areas?.[area] === "edit";
+}
+
+/** Ask the server what this person may see and keep it with the stored user. True when it changed. */
+export async function refreshAccess(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/access/me", { credentials: "same-origin" });
+    if (!res.ok) return false;
+    const j = await res.json();
+    const raw = localStorage.getItem("user");
+    if (!raw) return false;
+    const u = JSON.parse(raw);
+    const before = JSON.stringify([u.areas, u.tier]);
+    u.areas = j.areas ?? {};
+    u.tier = j.tier;
+    if (JSON.stringify([u.areas, u.tier]) === before) return false;
+    localStorage.setItem("user", JSON.stringify(u));
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -1,3 +1,4 @@
+import { setContractorWorkerRate } from "../services/salaryStructure.service";
 import { syncLoginLevel } from "../utils/loginLevel";
 import { Request, Response } from "express";
 import { Prisma, Role } from "@prisma/client";
@@ -640,6 +641,13 @@ export const updateEmployee = async (req: AuthRequest, res: Response) => {
       where: { EMPNO: empNo as string },
       data: updateData,
     });
+
+    if ("ctcPA" in updateData && updatedEmployee.employmentType === "CONTRACTOR_LABOR") {
+      const rate = Number(String(updateData.ctcPA ?? "").replace(/[^\d.]/g, "")) / 12;
+      if (rate > 0 && String(updateData.ctcPA) !== String(existing.ctcPA)) {
+        await setContractorWorkerRate(empNo as string, rate, { userId: req.user?.id, actorLabel: req.user?.email || "HR" });
+      }
+    }
 
     if ("grade" in updateData) await syncLoginLevel(empNo as string, updateData.grade as string);
 

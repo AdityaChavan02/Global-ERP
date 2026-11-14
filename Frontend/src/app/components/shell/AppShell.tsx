@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
+import { refreshAccess } from "../../utils/auth";
 import { Outlet, useLocation, useSearchParams } from "react-router";
 import TopNavbar from "./TopNavbar";
 import LeftSidebar from "./LeftSidebar";
@@ -22,6 +23,11 @@ export default function AppShell() {
 
 function AppShellInner() {
   const [copilotOpen, setCopilotOpen] = useState(false);
+  // Pull this person's areas from the server so the menu matches what they may open.
+  const [, setAccessTick] = useState(0);
+  useEffect(() => {
+    refreshAccess().then((changed) => { if (changed) setAccessTick((t) => t + 1); });
+  }, []);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const rightPanel = useRightPanelReservation();

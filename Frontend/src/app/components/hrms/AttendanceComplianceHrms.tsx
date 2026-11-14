@@ -47,6 +47,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Label } from "../ui/label";
 import { Checkbox } from "../ui/checkbox";
 import { notify } from "../ui/notify";
+import { getCurrentUser, isHr } from "../../utils/auth";
 import {
   exportAttendanceToCsv,
   exportAttendanceToExcel,
@@ -207,6 +208,7 @@ function ComplianceDrawer({
   const [regPunchOut, setRegPunchOut] = useState<string | undefined>();
   const [regNote, setRegNote] = useState("");
   const [regSubmitting, setRegSubmitting] = useState(false);
+  const isHrUser = isHr(getCurrentUser());
 
   const loadData = () => {
     let cancelled = false;
@@ -257,13 +259,14 @@ function ComplianceDrawer({
     }
     setRegSubmitting(true);
     try {
-      await hrmsApi.createHrRegularisation(empNo, {
-        date: selectedDay,
-        requestedPunchIn: regPunchIn ?? null,
-        requestedPunchOut: regPunchOut ?? null,
-        note: regNote.trim(),
-      });
-      notify.success("Attendance corrected successfully.");
+      const payload = { date: selectedDay, requestedPunchIn: regPunchIn ?? null, requestedPunchOut: regPunchOut ?? null, note: regNote.trim() };
+      if (isHrUser) {
+        await hrmsApi.createHrRegularisation(empNo, payload);
+        notify.success("Attendance corrected successfully.");
+      } else {
+        await hrmsApi.raiseTeamRegularisation(empNo, payload);
+        notify.success("Sent to HR for review. Attendance changes only after HR approves.");
+      }
       setShowReconcileForm(false);
       loadData();
     } catch (e) {
@@ -523,7 +526,7 @@ function ComplianceDrawer({
                           onClick={() => setShowReconcileForm(true)}
                           className="flex items-center gap-1.5"
                         >
-                          <Edit3 className="h-3.5 w-3.5" /> Reconcile Day
+                          <Edit3 className="h-3.5 w-3.5" /> {isHrUser ? "Reconcile Day" : "Request correction"}
                         </Button>
                       )}
                     </div>
@@ -571,7 +574,7 @@ function ComplianceDrawer({
                           <Input
                             value={regNote}
                             onChange={(e) => setRegNote(e.target.value)}
-                            placeholder="Reason for HR correction (required)"
+                            placeholder={isHrUser ? "Reason for HR correction (required)" : "Reason for HR to review (required)"}
                             className="w-full bg-input-background"
                           />
                         </div>
@@ -580,7 +583,7 @@ function ComplianceDrawer({
                             Cancel
                           </Button>
                           <Button size="xs" onClick={submitReg} disabled={regSubmitting || !regNote.trim()} className="text-white">
-                            Save Correction
+                            {isHrUser ? "Save Correction" : "Send to HR"}
                           </Button>
                         </div>
                       </div>

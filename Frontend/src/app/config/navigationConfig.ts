@@ -62,7 +62,7 @@ import {
   RiSettings4Fill,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove } from "../utils/auth";
+import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, hasArea } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 /** A nav glyph. Solid (filled) icons from Remix Icon - one distinct glyph
@@ -134,8 +134,8 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     id: "hr-dashboard-group",
     label: "",
     items: [
-      { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: isHr },
-      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: canReadEmployeeMaster },
+      { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: (u) => hasArea(u, "dashboard") },
+      { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => canReadEmployeeMaster(u) || hasArea(u, "employees") },
     ]
   },
   {
@@ -144,8 +144,8 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     items: [
       // Recruitment Tracker is now just Roles + the role drawer. Every form,
       // application, feedback and offer letter moved to Forms & Logs.
-      { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: isHr },
-      { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: isHr },
+      { id: "hr-recruitment", label: "Recruitment Tracker", path: "/hrms/recruitment", icon: RiUserSearchFill, visible: (u) => hasArea(u, "recruitment") },
+      { id: "hr-recruitment-logs", label: "Forms & Logs", path: "/hrms/recruitment-logs", icon: RiInboxArchiveFill, visible: (u) => hasArea(u, "recruitment") },
     ]
   },
   {
@@ -153,7 +153,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Onboarding",
     icon: RiUserFollowFill,
     items: [
-      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: isHr },
+      { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },
     ]
   },
   {
@@ -161,8 +161,8 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Attendance",
     icon: RiCalendarCheckFill,
     items: [
-      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: isManagerOrAbove },
-      { id: "hr-biometric", label: "Biometric Devices", path: "/hrms/attendance/biometric", icon: RiFingerprintFill, visible: isHr },
+      { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => isManagerOrAbove(u) || hasArea(u, "attendance") },
+      { id: "hr-biometric", label: "Biometric Devices", path: "/hrms/attendance/biometric", icon: RiFingerprintFill, visible: (u) => hasArea(u, "attendance") },
     ]
   },
   {
@@ -170,16 +170,17 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Employment",
     icon: RiBriefcase4Fill,
     items: [
-      { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: isHr },
-      { id: "hr-advances", label: "Advance Deduction", path: "/hrms/advances", icon: RiMoneyRupeeCircleFill, visible: isHr },
-      { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: isHr },
-      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: isHr },
-      { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: RiFileList3Fill, visible: isHr },
-      { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: RiErrorWarningFill, visible: isHr },
-      { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: RiBookletFill, visible: isHr },
-      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: isHr },
+      { id: "hr-payroll", label: "Salary & Payroll", path: "/hrms/payroll", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
+      { id: "hr-advances", label: "Advance Deduction", path: "/hrms/advances", icon: RiMoneyRupeeCircleFill, visible: (u) => hasArea(u, "payroll") },
+      { id: "hr-reimbursement", label: "Reimbursements", path: "/hrms/reimbursement", icon: RiRefund2Fill, visible: (u) => hasArea(u, "payroll") },
+      { id: "hr-leave", label: "Leave Management", path: "/hrms/leave", icon: RiCalendarCloseFill, visible: (u) => hasArea(u, "leave") },
+      { id: "hr-documents", label: "Document Center", path: "/hrms/documents", icon: RiFileList3Fill, visible: (u) => hasArea(u, "documents") },
+      { id: "hr-grievance", label: "Issue Management", path: "/hrms/grievance", icon: RiErrorWarningFill, visible: (u) => hasArea(u, "grievance") },
+      { id: "hr-company-policies", label: "Company Policies", path: "/hrms/company-policies", icon: RiBookletFill, visible: (u) => hasArea(u, "policies") },
+      { id: "hr-policy", label: "Policy Configuration", path: "/hrms/policy", icon: RiFileSettingsFill, visible: (u) => hasArea(u, "policies") },
       { id: "hr-company-settings", label: "Company Settings", path: "/hrms/company-settings", icon: RiSettings4Fill, visible: canManageCompanySettings },
-      { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: isHr },
+      { id: "hr-contractors", label: "Contractors", path: "/hrms/contractors", icon: RiTeamFill, visible: (u) => hasArea(u, "contractors") },
+      { id: "hr-access", label: "Access & Roles", path: "/hrms/access", icon: RiShieldKeyholeFill, visible: isHr },
     ]
   },
   {
@@ -187,12 +188,12 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "Separation",
     icon: RiLogoutCircleRFill,
     items: [
-      { id: "hr-exit-overview", label: "Exit Overview", path: "/hrms/exit", icon: RiLogoutBoxFill, visible: isHr },
-      { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: RiSurveyFill, visible: isHr },
-      { id: "hr-exit-interview", label: "Exit Interview", path: "/hrms/exit/interview", icon: RiChatVoiceFill, visible: isHr },
-      { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: RiFileTransferFill, visible: isHr },
-      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: isHr },
-      { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: isHr },
+      { id: "hr-exit-overview", label: "Exit Overview", path: "/hrms/exit", icon: RiLogoutBoxFill, visible: (u) => hasArea(u, "separation") },
+      { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: RiSurveyFill, visible: (u) => hasArea(u, "separation") },
+      { id: "hr-exit-interview", label: "Exit Interview", path: "/hrms/exit/interview", icon: RiChatVoiceFill, visible: (u) => hasArea(u, "separation") },
+      { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: RiFileTransferFill, visible: (u) => hasArea(u, "separation") },
+      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "separation") },
+      { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: (u) => hasArea(u, "separation") },
     ]
   }
 ];

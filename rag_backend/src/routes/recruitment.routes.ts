@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireHrDepartment } from "../middleware/rbac";
+import { requireAuth } from "../middleware/rbac";
+import { requireArea } from "../utils/areaAccess";
 import { attachRlsDb } from "../middleware/rlsContext";
 import {
   listRoles,
@@ -28,7 +29,7 @@ import {
 // Recruitment / Interview Tracker. HR department only; every query runs
 // through the RLS-bound req.db client (rls.is_hr() policy).
 const router = Router();
-router.use(authMiddleware, requireAuth, requireHrDepartment, attachRlsDb);
+router.use(authMiddleware, requireAuth, requireArea("recruitment"), attachRlsDb);
 
 router.get("/stats", getRecruitmentStats);
 router.get("/roles", listRoles);

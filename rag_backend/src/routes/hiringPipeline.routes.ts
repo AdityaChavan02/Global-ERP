@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
-import { requireAuth, requireHrDepartment } from "../middleware/rbac";
+import { requireAuth } from "../middleware/rbac";
+import { requireArea } from "../utils/areaAccess";
 import { attachRlsDb } from "../middleware/rlsContext";
 import {
     sendOffer,
@@ -18,7 +19,7 @@ const router = Router();
 // HR-department manages the pipeline. The CEO-sign route is authenticated
 // (any login) and the CEO check happens in the service against User.is_ceo,
 // so a CEO who is not in dept-hr can still sign.
-const hr = [authMiddleware, requireAuth, requireHrDepartment, attachRlsDb];
+const hr = [authMiddleware, requireAuth, requireArea("recruitment"), attachRlsDb];
 const authed = [authMiddleware, requireAuth, attachRlsDb];
 
 router.get("/hiring/pipeline", ...hr, getPipeline);

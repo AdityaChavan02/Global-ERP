@@ -449,6 +449,9 @@ model User {
   // Set whenever a temp password is issued (new login, or a forced reset);
   // the next login must set a real password before anything else works.
   mustChangePassword Boolean              @default(false) @map("must_change_password")
+  // Per-person grants on top of the login level: { "recruitment": "edit", "onboarding": "edit", ... }.
+  // See utils/areaAccess.ts for the area names. Null = no extra grants.
+  areaAccess         Json?                @map("area_access")
   created_at         DateTime             @default(now())
   updated_at         DateTime             @updatedAt
   personalization    Personalization?
@@ -1963,6 +1966,8 @@ model Contractor {
 // the requested times are written straight into the AttendanceRecord.
 enum RegularisationStatus {
   PENDING
+  // A department head has checked it and given a reason; waiting for HR, the only step that changes attendance.
+  FORWARDED
   APPROVED
   REJECTED
 }
@@ -1979,6 +1984,10 @@ model AttendanceRegularisation {
   approverEmpno     String?              @map("approver_empno")
   decidedAt         DateTime?            @map("decided_at")
   decisionRemark    String?              @map("decision_remark")
+  hodReason         String?              @map("hod_reason")
+  forwardedBy       String?              @map("forwarded_by")
+  forwardedAt       DateTime?            @map("forwarded_at")
+  raisedBy          String?              @map("raised_by")
   createdAt         DateTime             @default(now()) @map("created_at")
   updatedAt         DateTime             @updatedAt @map("updated_at")
 

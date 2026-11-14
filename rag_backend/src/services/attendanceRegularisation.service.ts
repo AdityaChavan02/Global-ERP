@@ -74,9 +74,9 @@ export function listMine(empno: string) {
     });
 }
 
-export function listForManager(empno: string) {
+export function listForManager(empno: string, teamEmpnos: string[] = []) {
     return prisma.attendanceRegularisation.findMany({
-        where: { approverEmpno: empno, status: "PENDING" },
+        where: { status: "PENDING", OR: [{ approverEmpno: empno }, { employeeId: { in: teamEmpnos.filter((e) => e !== empno) } }] },
         orderBy: { createdAt: "asc" },
         include: { employee: { select: { name: true, EMPNO: true, department: true } } },
     });
@@ -84,15 +84,39 @@ export function listForManager(empno: string) {
 
 export async function decideRegularisation(
     id: string,
-    decider: { empno: string; isHr: boolean },
+    decider: { empno: string; isHr: boolean; teamEmpnos?: string[] },
     decision: "APPROVED" | "REJECTED",
     remark?: string,
 ) {
     const row = await prisma.attendanceRegularisation.findUnique({ where: { id } });
     if (!row) throw new RegularisationError("Request not found.");
-    if (row.status !== "PENDING") throw new RegularisationError("This request has already been decided.");
-    if (row.approverEmpno !== decider.empno && !decider.isHr) {
-        throw new RegularisationError("Only the reporting manager or HR can decide this request.");
+    if (row.status !== "PENDING" && row.status !== "FORWARDED") throw new RegularisationError("This request has already been decided.");
+    const inTeam = row.approverEmpno === decider.empno || (decider.teamEmpnos ?? []).includes(row.employeeId);
+    if (!decider.isHr && !inTeam) {
+        throw new RegularisationError("Only the department head or HR can act on this request.");
+    }
+
+    // A department head never changes attendance: they add their reason and pass it to HR (or turn it down).
+    if (!decider.isHr) {
+        if (row.status !== "PENDING") throw new RegularisationError("This request is already with HR.");
+        const reason = (remark ?? "").trim();
+        if (!reason) throw new RegularisationError("Give a reason - HR reads it before deciding.");
+        const passed = await prisma.attendanceRegularisation.update({
+            where: { id },
+            data: decision === "APPROVED"
+                ? { status: "FORWARDED", hodReason: reason, forwardedBy: decider.empno, forwardedAt: new Date() }
+                : { status: "REJECTED", decisionRemark: reason, approverEmpno: decider.empno, decidedAt: new Date() },
+        });
+        await NotificationService.send({
+            recipientEmployeeId: row.employeeId,
+            type: "attendance_regularisation_decided",
+            title: decision === "APPROVED" ? "Your correction is with HR" : "Regularisation rejected",
+            body: decision === "APPROVED" ? `Your department head sent your request for ${ymd(row.date)} to HR for review.` : `Your request to correct ${ymd(row.date)} was rejected: ${reason}`,
+            relatedEntityType: "AttendanceRegularisation",
+            relatedEntityId: row.id,
+            dedupeKey: `regularisation-fwd:${row.id}:${decision}`,
+        }).catch(() => { /* decision stands regardless */ });
+        return passed;
     }
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -229,5 +253,60 @@ export async function createHrRegularisation(
     }).catch(() => { /* correction stands regardless */ });
 
     void refreshRecentStoredPayslips();
+    return row;
+}
+
+/** What HR still has to decide: everything a department head has passed on, plus requests from people with no head to pass them. */
+export function listForHr() {
+    return prisma.attendanceRegularisation.findMany({
+        where: { OR: [{ status: "FORWARDED" }, { status: "PENDING", approverEmpno: null }] },
+        orderBy: { createdAt: "asc" },
+        include: { employee: { select: { name: true, EMPNO: true, department: true } } },
+    });
+}
+
+/**
+ * A department head asks for a correction for someone on their team. It does not touch attendance:
+ * it lands in HR's queue with the head's reason, and only HR approving it changes the record.
+ */
+export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, input: CreateRegularisationInput) {
+    const reason = (input.note ?? "").trim();
+    if (!reason) throw new RegularisationError("Give a reason for the correction.");
+    if (!input.requestedPunchIn && !input.requestedPunchOut) {
+        throw new RegularisationError("Set at least one of the punch-in / punch-out times.");
+    }
+    const day = toDay(input.date);
+    if (day.getTime() > Date.now()) throw new RegularisationError("You cannot regularise a future day.");
+    const emp = await prisma.employee.findUnique({ where: { EMPNO: targetEmpno }, select: { name: true } });
+    if (!emp) throw new RegularisationError("Employee not found.");
+    const open = await prisma.attendanceRegularisation.findFirst({
+        where: { employeeId: targetEmpno, date: day, status: { in: ["PENDING", "FORWARDED"] } },
+    });
+    if (open) throw new RegularisationError("There is already an open request for that day.");
+
+    const row = await prisma.attendanceRegularisation.create({
+        data: {
+            employeeId: targetEmpno,
+            date: day,
+            requestedPunchIn: input.requestedPunchIn ? new Date(input.requestedPunchIn) : null,
+            requestedPunchOut: input.requestedPunchOut ? new Date(input.requestedPunchOut) : null,
+            note: reason,
+            status: "FORWARDED",
+            approverEmpno: hodEmpno,
+            raisedBy: hodEmpno,
+            hodReason: reason,
+            forwardedBy: hodEmpno,
+            forwardedAt: new Date(),
+        },
+    });
+    await NotificationService.send({
+        recipientEmployeeId: targetEmpno,
+        type: "attendance_regularisation_decided",
+        title: "A correction was requested for you",
+        body: `Your department head asked HR to correct your attendance for ${ymd(day)}: ${reason}`,
+        relatedEntityType: "AttendanceRegularisation",
+        relatedEntityId: row.id,
+        dedupeKey: `regularisation-raised:${row.id}`,
+    }).catch(() => { /* request stands regardless */ });
     return row;
 }

@@ -22,7 +22,7 @@ const EMPTY = {
   name: "", biometricCode: "", EMPNO: "", gender: "", dateOfBirth: "", presentMobile: "", presentEmail: "",
   department: "", designation: "", dateOfJoining: "", employmentType: "PERMANENT", workMode: "OFFICE",
   employeeClass: "OFFICE_STAFF", reportingManagerId: "", company: "sukhakarta",
-  panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "",
+  panNo: "", aadhaar: "", uanNumber: "", bankName: "", bankAccountNumber: "", bankIfscCode: "", ctcPA: "", monthlyRate: "",
   overtimeEligible: false, overtimeThresholdHours: "",
   createLogin: false, level: "JUNIOR", loginEmail: "",
 };
@@ -69,6 +69,10 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
     setSaving(true);
     try {
       const body: Record<string, unknown> = { ...f };
+      if (f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR") {
+        if (!Number(f.monthlyRate)) { setSaving(false); return notify.error("Enter this worker's monthly pay rate."); }
+        body.employmentType = "CONTRACTOR_LABOR";
+      }
       delete body.company;
       delete body.createLogin;
       if (f.company.startsWith("contractor:")) body.contractorId = f.company.slice("contractor:".length);
@@ -187,7 +191,13 @@ export default function AddEmployeeDialog({ open, onClose, onCreated, department
             </Section>
 
             <Section title="Pay and statutory">
-              <Field label="Annual CTC (INR)"><Input inputMode="numeric" value={f.ctcPA} onChange={(e) => set("ctcPA", e.target.value)} /></Field>
+              {f.company.startsWith("contractor:") || f.employmentType === "CONTRACTOR_LABOR" ? (
+                <Field label="Monthly pay rate (INR) *" hint="This worker's own agreed rate. Their pay is worked out from it.">
+                  <Input inputMode="numeric" value={f.monthlyRate} onChange={(e) => set("monthlyRate", e.target.value)} />
+                </Field>
+              ) : (
+                <Field label="Annual CTC (INR)"><Input inputMode="numeric" value={f.ctcPA} onChange={(e) => set("ctcPA", e.target.value)} /></Field>
+              )}
               <Field label="PAN"><Input value={f.panNo} onChange={(e) => set("panNo", e.target.value.toUpperCase())} /></Field>
               <Field label="Aadhaar"><Input value={f.aadhaar} onChange={(e) => set("aadhaar", e.target.value)} /></Field>
               <Field label="UAN (PF)"><Input value={f.uanNumber} onChange={(e) => set("uanNumber", e.target.value)} /></Field>

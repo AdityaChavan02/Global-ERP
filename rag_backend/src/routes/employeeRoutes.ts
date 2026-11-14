@@ -30,6 +30,7 @@ import {
   requireEmployeeMasterRecordReadAccess,
 } from "../middleware/rbac";
 import { createRateLimiter } from "../middleware/rateLimit";
+import { requireArea } from "../utils/areaAccess";
 
 const router = Router();
 
@@ -41,7 +42,7 @@ const revealPiiRateLimit = createRateLimiter({
 
 // Onboarding endpoints (Candidate fills; HR reviews)
 router.post("/onboarding/submit", submitOnboarding);
-router.get("/onboarding/submissions", authMiddleware, requireAuth, requireHrDepartment, getOnboardingSubmissions);
+router.get("/onboarding/submissions", authMiddleware, requireAuth, requireArea("onboarding"), getOnboardingSubmissions);
 // NOTE: kept open (authMiddleware only, no ownership check) so an
 // unauthenticated candidate can resume their own draft mid-onboarding.
 // This is a known scoping gap (any submission ID is guessable/enumerable)
@@ -50,7 +51,7 @@ router.get("/onboarding/submissions", authMiddleware, requireAuth, requireHrDepa
 router.get("/onboarding/submission/:id", getOnboardingSubmissionById);
 
 // Employee Master is shared: Admin can read every row; HR manages it.
-router.post("/employee/approve", authMiddleware, requireAuth, requireHrDepartment, approveOnboarding);
+router.post("/employee/approve", authMiddleware, requireAuth, requireArea("onboarding"), approveOnboarding);
 router.post("/employees/import", authMiddleware, requireAuth, requireHrDepartment, importEmployees);
 router.get("/employees", authMiddleware, requireAuth, loadEmployeeContext, requireEmployeeMasterListAccess, getEmployees);
 router.post("/employees", authMiddleware, requireAuth, requireHrDepartment, createEmployeeManually);

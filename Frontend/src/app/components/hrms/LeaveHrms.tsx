@@ -25,7 +25,7 @@ import {
   OrgLeaveApplicationRow,
   AttendanceRegularisation,
 } from "../../services/hrmsApi";
-import { getCurrentUser, isHr } from "../../utils/auth";
+import { getCurrentUser, isHr, hasArea } from "../../utils/auth";
 import { useMyHrPortal } from "../../hooks/useMyHrPortal";
 import HolidayCalendarWidget from "./HolidayCalendarWidget";
 import ReminderButton from "../reminders/ReminderButton";
@@ -67,7 +67,7 @@ export default function LeaveHrms() {
   const empno = getMyEmpno();
   const user = getCurrentUser();
   const inMyHrPortal = useMyHrPortal();
-  const hrOrAdmin = isHr(user) && !inMyHrPortal;
+  const hrOrAdmin = (isHr(user) || hasArea(user, "leave")) && !inMyHrPortal;
 
   const [gender, setGender] = useState<string | null>(null);
 
@@ -339,7 +339,14 @@ export default function LeaveHrms() {
 
   async function decideReg(id: string, decision: "APPROVED" | "REJECTED") {
     try {
-      await hrmsApi.decideRegularisation(id, decision);
+      let remark: string | undefined;
+      if (!isHr(user)) {
+        // A department head never changes attendance: the reason goes to HR with the request.
+        const reason = window.prompt(decision === "APPROVED" ? "Reason for HR to review (required):" : "Reason for rejecting (required):");
+        if (!reason || !reason.trim()) return;
+        remark = reason.trim();
+      }
+      await hrmsApi.decideRegularisation(id, decision, remark);
       loadQueue();
     } catch (e) {
       // Could show toast here but simpler to just log/alert for now
@@ -732,11 +739,11 @@ export default function LeaveHrms() {
                             {" - "} 
                             {reg.requestedPunchOut ? new Date(reg.requestedPunchOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Missed"}
                           </TableCell>
-                          <TableCell className="text-muted-foreground max-w-xs truncate" title={reg.note}>{reg.note}</TableCell>
+                          <TableCell className="text-muted-foreground max-w-xs truncate" title={reg.note}>{reg.note}{reg.hodReason && reg.hodReason !== reg.note ? ` - Head: ${reg.hodReason}` : ""}</TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
                               <Button size="sm" variant="outline" className="text-good hover:text-good border-good hover:bg-good/10" onClick={() => decideReg(reg.id, "APPROVED")}>
-                                Approve
+                                {isHr(user) ? "Approve" : "Send to HR"}
                               </Button>
                               <Button size="sm" variant="outline" className="text-destructive hover:text-destructive border-destructive hover:bg-destructive/10" onClick={() => decideReg(reg.id, "REJECTED")}>
                                 Reject

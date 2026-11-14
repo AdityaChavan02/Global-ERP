@@ -170,3 +170,40 @@ export async function getSalaryStructureHistory(employeeId: string) {
         orderBy: { effectiveFrom: "desc" },
     });
 }
+
+/**
+ * Contract workers are paid a rate agreed per person, not the company CTC formula: monthly rate
+ * = gross, Basic half of it, HRA half of Basic, the rest flexi, no PF or ESI (their contractor
+ * carries those), Professional Tax as the company sets it. Matches the structures already stored
+ * for the contractor workers. Closes the previous structure and opens a new one.
+ */
+export async function setContractorWorkerRate(
+    employeeId: string,
+    monthlyRate: number,
+    actor: { userId?: number; actorLabel?: string },
+) {
+    if (!Number.isFinite(monthlyRate) || monthlyRate <= 0) throw new Error("The monthly rate must be a positive number.");
+    const ptAnnual = Number(await PolicyConfigService.get<number>("ctc.pt_annual")) || 2400;
+    const ctcAnnual = round(monthlyRate * 12);
+    const basicAnnual = round(ctcAnnual * 0.5);
+    const hraAnnual = round(basicAnnual * 0.5);
+    const flexiAnnual = ctcAnnual - basicAnnual - hraAnnual;
+    const now = new Date();
+    const created = await prisma.$transaction(async (tx) => {
+        const current = await tx.salaryStructure.findFirst({ where: { employeeId, effectiveTo: null }, orderBy: { effectiveFrom: "desc" } });
+        if (current) await tx.salaryStructure.update({ where: { id: current.id }, data: { effectiveTo: now } });
+        return tx.salaryStructure.create({
+            data: {
+                employeeId, ctcAnnual, basicAnnual, hraAnnual, conveyanceAnnual: 0, medicalAnnual: 0, flexiAnnual,
+                grossAnnual: ctcAnnual, ptAnnual, pfEmployeeAnnual: 0, pfEmployerAnnual: 0, gratuityAnnual: 0,
+                esiApplicable: false, esiEmployeeAnnual: 0, esiEmployerAnnual: 0, netAnnual: ctcAnnual - ptAnnual,
+                effectiveFrom: now, effectiveTo: null, revisionReason: "Contractor worker rate", createdBy: actor.actorLabel,
+            },
+        });
+    });
+    await AuditService.logAction({
+        userId: actor.userId, action: "Set contractor worker rate", moduleName: "HRMS.SalaryStructure",
+        recordId: employeeId, targetEmpno: employeeId, entityType: "SalaryStructure", entityId: created.id, newValue: created,
+    });
+    return created;
+}

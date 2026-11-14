@@ -8,6 +8,8 @@ import {
     listMine as listMyRegularisations,
     listForManager as listManagerRegularisations,
     decideRegularisation,
+    listForHr as listHrRegularisations,
+    raiseForTeamMember,
     RegularisationError,
 } from "../services/attendanceRegularisation.service";
 
@@ -178,16 +180,22 @@ export const listMyRegularisationsController = async (req: HrmsRequest, res: Res
 };
 
 export const listManagerRegularisationsController = async (req: HrmsRequest, res: Response) => {
-    if (!req.employee?.EMPNO) {
-        return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    // HR sees what has been passed up to it; a department head sees their team's open requests.
+    if (isHrDepartmentUser(req)) {
+        return res.status(200).json({ success: true, data: await listHrRegularisations() });
     }
-    const data = await listManagerRegularisations(req.employee.EMPNO);
+    if (!req.employee?.EMPNO) {
+        return res.status(200).json({ success: true, data: [] });
+    }
+    const team = (await resolveVisibleEmpnos(req)) ?? [];
+    const data = await listManagerRegularisations(req.employee.EMPNO, team);
     return res.status(200).json({ success: true, data });
 };
 
 export const decideRegularisationController = async (req: HrmsRequest, res: Response) => {
     try {
-        if (!req.employee?.EMPNO) {
+        const deciderEmpno = req.employee?.EMPNO ?? (isHrDepartmentUser(req) ? req.user?.employee_id : undefined);
+        if (!deciderEmpno) {
             return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
         }
         const { decision, remark } = req.body as { decision?: string; remark?: string };
@@ -196,7 +204,7 @@ export const decideRegularisationController = async (req: HrmsRequest, res: Resp
         }
         const row = await decideRegularisation(
             req.params.id as string,
-            { empno: req.employee.EMPNO, isHr: isHrDepartmentUser(req) },
+            { empno: deciderEmpno, isHr: isHrDepartmentUser(req), teamEmpnos: (await resolveVisibleEmpnos(req)) ?? [] },
             decision,
             remark,
         );
@@ -206,6 +214,29 @@ export const decideRegularisationController = async (req: HrmsRequest, res: Resp
             return res.status(400).json({ success: false, message: error.message });
         }
         console.error("Decide regularisation error:", error);
+        return res.status(500).json({ success: false, message: "Internal server error." });
+    }
+};
+
+/** A department head asks for a correction for someone on their team (needs a reason); HR decides. */
+export const raiseTeamRegularisationController = async (req: HrmsRequest, res: Response) => {
+    try {
+        const hod = req.employee?.EMPNO;
+        const target = req.params.empNo as string;
+        if (!hod) return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+        const team = await resolveVisibleEmpnos(req);
+        if (target === hod || (team !== null && !team.includes(target))) {
+            return res.status(403).json({ success: false, message: "You can only ask for corrections for people on your team." });
+        }
+        const { date, requestedPunchIn, requestedPunchOut, note } = req.body as {
+            date?: string; requestedPunchIn?: string; requestedPunchOut?: string; note?: string;
+        };
+        if (!date) return res.status(400).json({ success: false, message: "date is required." });
+        const row = await raiseForTeamMember(hod, target, { date, requestedPunchIn: requestedPunchIn ?? null, requestedPunchOut: requestedPunchOut ?? null, note: note ?? "" });
+        return res.status(201).json({ success: true, data: row });
+    } catch (error) {
+        if (error instanceof RegularisationError) return res.status(400).json({ success: false, message: error.message });
+        console.error("Team regularisation error:", error);
         return res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

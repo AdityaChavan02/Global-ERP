@@ -172,8 +172,11 @@ export function calculatePayslip(
   const fullFlexi = m.flexiAllowance || 0;
   const fullGross = m.grossSalary || 0;
   const pfPolicy = opts?.pfPolicy ?? DEFAULT_PF_POLICY;
+  // PF applies to everyone on the company payroll (12% of basic when basic is under the ceiling).
+  // Only contract workers, who are paid through their contractor, are left out when the structure has no PF.
+  const pfOff = !!s && !s.pfEnabled && employee.employmentType === "CONTRACTOR_LABOR";
   // PF follows the basic pay actually earned: capped above the ceiling, 12% below it.
-  const fullEpf = s && !s.pfEnabled ? 0 : computePf(m.basicSalary || 0, pfPolicy);
+  const fullEpf = pfOff ? 0 : computePf(m.basicSalary || 0, pfPolicy);
   const fullPt = m.pt || 0;
   const fullEsi = m.esi || 0;
   const fullTds = m.tds || 0;
@@ -203,7 +206,7 @@ export function calculatePayslip(
   const advance = Math.max(0, opts?.advanceDeduction ?? 0);
 
   // Deductions (pro-rated, except PT which is fixed ₹200 if worked at all)
-  const adjEpf = s && !s.pfEnabled ? 0 : computePf(adjBasic, pfPolicy);
+  const adjEpf = pfOff ? 0 : computePf(adjBasic, pfPolicy);
   const adjPt = paidDays > 0 ? 200 : 0; // PT is fixed ₹200/month if employee worked any day
   const adjEsi = Math.round(fullEsi * prorationFactor);
   const adjTds = Math.round(fullTds * prorationFactor);

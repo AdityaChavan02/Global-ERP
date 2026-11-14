@@ -14,6 +14,7 @@ import {
     listMyRegularisationsController,
     listManagerRegularisationsController,
     decideRegularisationController,
+    raiseTeamRegularisationController,
     createHrRegularisationController,
 } from "../controllers/attendanceController";
 import {
@@ -49,6 +50,8 @@ router.post("/attendance/regularisations", ...globalMiddlewares, createRegularis
 router.get("/attendance/regularisations/mine", ...globalMiddlewares, listMyRegularisationsController);
 router.get("/attendance/regularisations/pending", ...globalMiddlewares, listManagerRegularisationsController);
 router.patch("/attendance/regularisations/:id/decide", ...globalMiddlewares, decideRegularisationController);
+// A department head asks for a correction for someone on their team (reason required); HR decides.
+router.post("/attendance/team/:empNo/regularisation", ...globalMiddlewares, requireManagerOrAbove, raiseTeamRegularisationController);
 
 // Manager/HR view of a direct report or, for HR, any employee.
 router.get("/employee/:empNo/attendance", ...globalMiddlewares, requireEmployeeOwnership("empNo", { allowManagerOfTarget: true }), listAttendanceForEmployee);

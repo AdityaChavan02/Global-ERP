@@ -1,3 +1,4 @@
+import { setContractorWorkerRate } from "../services/salaryStructure.service";
 import { levelLabel } from "../utils/loginLevel";
 import { Response } from "express";
 import { Role } from "@prisma/client";
@@ -153,6 +154,13 @@ export const createEmployeeManually = async (req: AuthRequest, res: Response) =>
                 ...text,
             },
         });
+
+        // A contract worker's own agreed monthly rate becomes their pay structure.
+        const monthlyRate = Number(String(b.monthlyRate ?? "").replace(/[^\d.]/g, ""));
+        if (employmentType === "CONTRACTOR_LABOR" && monthlyRate > 0) {
+            await setContractorWorkerRate(empno, monthlyRate, { userId: req.user?.id, actorLabel: req.user?.email || "HR" });
+            await prisma.employee.update({ where: { EMPNO: empno }, data: { ctcPA: String(Math.round(monthlyRate * 12)) } });
+        }
 
         // eSSL link: this PIN now resolves to the new employee on every device.
         if (biometricCode) {
