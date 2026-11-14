@@ -55,7 +55,7 @@ export const POLICY_FIELD_META: Record<string, PolicyFieldMeta> = {
   "attendance.shift.start_time": { label: "Shift start time", description: "The official start time of the standard shift, in 24-hour HH:MM format." },
   "attendance.shift.end_time": { label: "Shift end time", description: "The official end time of the standard shift, in 24-hour HH:MM format." },
   "attendance.shift.grace_minutes": { label: "Late arrival grace period", description: "Minutes after shift start an employee can still punch in without being marked late.", unit: "minutes" },
-  "attendance.shift.min_daily_hours": { label: "Minimum hours for a full day", description: "Hours an employee must work in a day to avoid a short-hours mark.", unit: "hours" },
+  "attendance.shift.min_daily_hours": { label: "Hours before a short-hours mark", description: "Hours an employee must work in a day to avoid a short-hours mark (red day).", unit: "hours" },
   "attendance.late_escalation.free_days_per_month": { label: "Red days: free per month", description: "How many late-or-short-hours days per month carry no penalty before escalation begins.", unit: "days" },
   "attendance.late_escalation.day4_penalty": { label: "Red days: penalty on the 1st escalated day", description: "Penalty applied on the first red day after the free allowance is used up.", options: PENALTY_OPTIONS },
   "attendance.late_escalation.day5_penalty": { label: "Red days: penalty on the 2nd escalated day", description: "Penalty applied on the second red day after the free allowance is used up.", options: PENALTY_OPTIONS },
