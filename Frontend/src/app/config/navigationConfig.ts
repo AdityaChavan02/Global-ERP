@@ -135,6 +135,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "",
     items: [
       { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: (u) => hasArea(u, "dashboard") },
+      { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "dashboard") },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => canReadEmployeeMaster(u) || hasArea(u, "employees") },
     ]
   },

@@ -207,7 +207,17 @@ export interface AttendanceRecord {
   penalty: "NONE" | "HALF_DAY" | "FULL_DAY";
 }
 
-export interface AccessPreset { key: string; label: string; description: string }
+export interface ManagementInsights {
+  asOf: string;
+  headcount: { total: number; company: number; contractWorkers: number; byDepartment: { department: string; count: number }[] };
+  attendanceToday: { present: number; late: number };
+  attendanceThisMonth: { department: string; presentDays: number; lateDays: number; penalisedDays: number; lateRate: number }[];
+  payroll: { month: string; people: number; gross: number; net: number; lossOfPayDays: number; previousGross: number | null } | null;
+  waitingOnHr: { leaveRequests: number; attendanceCorrections: number; correctionsWithHr: number; onboardingForms: number; recruitmentRoles: number; exitCases: number };
+  contractors: { name: string; workers: number }[];
+}
+
+export interface AccessPreset{ key: string; label: string; description: string }
 export interface AccessUser { id: number; email: string; empNo: string; name: string; department: string | null; designation: string | null; preset: string; locked: boolean }
 
 export interface AttendanceRegularisation {
@@ -707,6 +717,8 @@ export const hrmsApi = {
     }),
   raiseTeamRegularisation: (empNo: string, input: { date: string; requestedPunchIn?: string | null; requestedPunchOut?: string | null; note: string }) =>
     request<ApiResponse<AttendanceRegularisation>>(`/attendance/team/${encodeURIComponent(empNo)}/regularisation`, { method: "POST", body: JSON.stringify(input) }),
+  getManagementInsights: () =>
+    request<ApiResponse<ManagementInsights>>(`/insights/management`),
   listAccessUsers: () =>
     request<ApiResponse<AccessUser[]>>(`/access/users`),
   listAccessPresets: () =>

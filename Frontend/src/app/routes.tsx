@@ -51,6 +51,7 @@ const PolicyConfigHrms = lazy(() => import("./components/hrms/PolicyConfigHrms")
 const CompanySettingsHrms = lazy(() => import("./components/hrms/CompanySettingsHrms"));
 const ContractorsHrms = lazy(() => import("./components/hrms/ContractorsHrms"));
 const AccessRolesHrms = lazy(() => import("./components/hrms/AccessRolesHrms"));
+const ManagementInsightsPage = lazy(() => import("./components/hrms/ManagementInsights"));
 const AttendanceHrms = lazy(() => import("./components/hrms/AttendanceHrms"));
 const AttendanceComplianceHrms = lazy(() => import("./components/hrms/AttendanceComplianceHrms"));
 const BiometricDevicesHrms = lazy(() => import("./components/hrms/BiometricDevicesHrms"));
@@ -221,6 +222,7 @@ export const router = createBrowserRouter([
       { path: "/hrms/company-settings", Component: CompanySettingsHrms },
       { path: "/hrms/contractors", Component: ContractorsHrms },
       { path: "/hrms/access", Component: AccessRolesHrms },
+      { path: "/hrms/insights", Component: ManagementInsightsPage },
       { path: "/hrms/attendance", Component: AttendanceHrms },
       { path: "/hrms/attendance/compliance", Component: AttendanceComplianceHrms },
       { path: "/hrms/attendance/biometric", Component: BiometricDevicesHrms },
