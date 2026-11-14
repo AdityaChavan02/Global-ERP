@@ -870,6 +870,13 @@ export default function AttendanceComplianceHrms() {
   return (
     <PageContainer title="Attendance Compliance">
       <div className="space-y-6">
+        {isHr(getCurrentUser()) && (
+          <div className="flex justify-end">
+            <a href="/hrms/attendance/biometric" className="text-caption text-primary underline underline-offset-2">
+              Biometric devices
+            </a>
+          </div>
+        )}
         {/* Top summary cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <Card className="border-border">

@@ -1,19 +1,33 @@
 import { Router } from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireAuth, requireHrDepartment, loadEmployeeContext } from "../middleware/rbac";
-import { getManagementInsightsController } from "../controllers/managementInsightsController";
-import { requireArea } from "../utils/areaAccess";
+import {
+    getManagementInsightsController, getRecipientsController, getDepartmentDetailController, getEmployeeDetailController,
+    sendNudgeController, actOnIssueController, saveReviewController, teamReviewsController, requireSenior, requireHrOrManager,
+} from "../controllers/managementInsightsController";
 import { getMyAccess, listPresets, listAccessUsers, setAccessPreset } from "../controllers/accessController";
 
 // Per-route middleware (see accountAccess.routes.ts for why not router.use()).
 const router = Router();
 const authed = [authMiddleware, requireAuth, loadEmployeeContext];
 const hr = [authMiddleware, requireAuth, requireHrDepartment];
+const senior = [authMiddleware, requireAuth, loadEmployeeContext, requireSenior];
 
 router.get("/access/me", ...authed, getMyAccess);
-router.get("/insights/management", authMiddleware, requireAuth, requireArea("dashboard"), getManagementInsightsController);
 router.get("/access/presets", ...hr, listPresets);
 router.get("/access/users", ...hr, listAccessUsers);
 router.put("/access/users/:id", ...hr, loadEmployeeContext, setAccessPreset);
+
+// Senior management only: the numbers, drill-downs, reminders and acting on issues.
+router.get("/insights/management", ...senior, getManagementInsightsController);
+router.get("/insights/recipients", ...senior, getRecipientsController);
+router.get("/insights/department/:name", ...senior, getDepartmentDetailController);
+router.get("/insights/employee/:empNo", ...senior, getEmployeeDetailController);
+router.post("/insights/nudge", ...senior, sendNudgeController);
+router.patch("/insights/issues/:id", ...senior, actOnIssueController);
+
+// Monthly reviews: written by department heads (and HR) for the people they oversee.
+router.get("/performance/team", ...authed, requireHrOrManager, teamReviewsController);
+router.post("/performance/reviews", ...authed, requireHrOrManager, saveReviewController);
 
 export default router;

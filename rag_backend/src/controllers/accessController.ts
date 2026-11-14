@@ -6,7 +6,7 @@ import { getAccessTier } from "../middleware/accessScope";
 import { AuditService } from "../services/audit.service";
 import { ACCESS_PRESETS, AREAS, AREA_LABEL, cleanGrants, effectiveAreas } from "../utils/areaAccess";
 
-const PROTECTED_ROLES: Role[] = [Role.ADMIN, Role.DIRECTOR, Role.SYSTEM_ADMIN];
+const PROTECTED_ROLES: Role[] = [Role.ADMIN, Role.DIRECTOR, Role.SYSTEM_ADMIN, Role.MANAGEMENT, Role.SENIOR_MANAGER];
 
 const gradeFor = (role: Role): string | null =>
     role === Role.JUNIOR || role === Role.EMPLOYEE ? "Junior" : role === Role.TEAM_LEADER ? "Manager" : role === Role.MANAGEMENT ? "Senior Management" : null;
@@ -66,7 +66,7 @@ export const setAccessPreset = async (req: HrmsRequest, res: Response) => {
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) return res.status(404).json({ success: false, message: "Login not found." });
     if (PROTECTED_ROLES.includes(user.role)) {
-        return res.status(400).json({ success: false, message: "Admin, Director and System Admin logins are not changed from here." });
+        return res.status(400).json({ success: false, message: "Admin, Director, Senior management and System Admin logins are set by the administrator, not from here." });
     }
     const newRole = preset.role ?? user.role;
     const updated = await prisma.user.update({

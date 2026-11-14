@@ -207,14 +207,45 @@ export interface AttendanceRecord {
   penalty: "NONE" | "HALF_DAY" | "FULL_DAY";
 }
 
+export interface GraceWindow { policy: number; corrections: number; total: number; lateMinutes: number }
 export interface ManagementInsights {
   asOf: string;
   headcount: { total: number; company: number; contractWorkers: number; byDepartment: { department: string; count: number }[] };
   attendanceToday: { present: number; late: number };
-  attendanceThisMonth: { department: string; presentDays: number; lateDays: number; penalisedDays: number; lateRate: number }[];
+  attendanceThisMonth: { department: string; presentDays: number; lateDays: number; penalisedDays: number; lateRate: number; avgHours: number | null }[];
+  lateTrend: { month: string; lateRate: number }[];
   payroll: { month: string; people: number; gross: number; net: number; lossOfPayDays: number; previousGross: number | null } | null;
-  waitingOnHr: { leaveRequests: number; attendanceCorrections: number; correctionsWithHr: number; onboardingForms: number; recruitmentRoles: number; exitCases: number };
-  contractors: { name: string; workers: number }[];
+  payrollTrend: { month: string; gross: number }[];
+  grace: { thisMonth: GraceWindow; thisQuarter: GraceWindow; thisYear: GraceWindow; lastThreeYears: GraceWindow; byMonth: { month: string; policy: number; corrections: number }[] };
+  defaulters: { empNo: string; name: string; department: string; lateMonth: number; late90: number; penalised90: number; corrections90: number }[];
+  corrections: { id: string; empNo: string; name: string; department: string; date: string; status: string; reason: string; raisedBy: string; decidedBy: string | null; hrRemark: string | null }[];
+  openIssues: { id: string; subject: string; category: string; status: string; raisedBy: string; department: string; ageDays: number; overdue: boolean }[];
+  recruitment: {
+    openRoles: number;
+    funnel: { stage: string; count: number }[];
+    roles: { id: string; title: string; department: string; headcount: number; status: string; daysOpen: number; candidates: number }[];
+    stalled: { id: string; name: string; stage: string; role: string; idleDays: number }[];
+  };
+  documents: {
+    required: string[]; peopleComplete: number; peopleTotal: number; percentComplete: number;
+    missing: { empNo: string; name: string; department: string; missing: string[] }[];
+    onboardingPending: { id: string; name: string; department: string; waitingDays: number }[];
+  };
+  performance: { period: string; reviewed: number; eligible: number; trend: { month: string; average: number | null; reviews: number }[]; byDepartment: { department: string; average: number | null; reviews: number }[] };
+  waitingOnHr: { leaveRequests: number; attendanceCorrections: number; correctionsWithHr: number; onboardingForms: number; exitCases: number };
+  contractors: { name: string; workers: number; manDays: number; otHours: number; billed: number }[];
+}
+
+export interface DepartmentPerson { empNo: string; name: string; designation: string; daysPresent: number; lateDays: number; deductionDays: number; corrections: number; avgHours: number | null }
+export interface EmployeeInsightDetail {
+  employee: { empNo: string; name: string; department: string; designation: string };
+  lateDays: { date: string; punchIn: string | null; deduction: string }[];
+  corrections: { date: string; status: string; reason: string; hrRemark: string | null }[];
+  reviews: { period: string; quality: number; ownership: number; teamwork: number; initiative: number; comment: string | null }[];
+}
+export interface TeamReviewRow {
+  EMPNO: string; name: string; designation: string | null; department: string | null;
+  review: { quality: number; ownership: number; teamwork: number; initiative: number; comment: string | null } | null;
 }
 
 export interface AccessPreset{ key: string; label: string; description: string }
@@ -719,6 +750,20 @@ export const hrmsApi = {
     request<ApiResponse<AttendanceRegularisation>>(`/attendance/team/${encodeURIComponent(empNo)}/regularisation`, { method: "POST", body: JSON.stringify(input) }),
   getManagementInsights: () =>
     request<ApiResponse<ManagementInsights>>(`/insights/management`),
+  getDepartmentInsight: (name: string) =>
+    request<ApiResponse<DepartmentPerson[]>>(`/insights/department/${encodeURIComponent(name)}`),
+  getEmployeeInsight: (empNo: string) =>
+    request<ApiResponse<EmployeeInsightDetail>>(`/insights/employee/${encodeURIComponent(empNo)}`),
+  listReminderRecipients: () =>
+    request<ApiResponse<{ empNo: string; name: string; department: string; role: string }[]>>(`/insights/recipients`),
+  sendReminder: (input: { toEmpno: string; subject?: string; message: string }) =>
+    request<ApiResponse<unknown> & { message?: string }>(`/insights/nudge`, { method: "POST", body: JSON.stringify(input) }),
+  actOnIssue: (id: string, status: "IN_PROGRESS" | "RESOLVED", remark: string) =>
+    request<ApiResponse<unknown> & { message?: string }>(`/insights/issues/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status, remark }) }),
+  listTeamReviews: (period?: string) =>
+    request<ApiResponse<TeamReviewRow[]> & { period: string }>(`/performance/team${period ? `?period=${period}` : ""}`),
+  saveReview: (input: { employeeId: string; period?: string; quality: number; ownership: number; teamwork: number; initiative: number; comment?: string }) =>
+    request<ApiResponse<unknown>>(`/performance/reviews`, { method: "POST", body: JSON.stringify(input) }),
   listAccessUsers: () =>
     request<ApiResponse<AccessUser[]>>(`/access/users`),
   listAccessPresets: () =>

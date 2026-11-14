@@ -59,10 +59,11 @@ import {
   RiInboxArchiveFill,
   RiFileUserFill,
   RiShieldKeyholeFill,
+  RiStarFill,
   RiSettings4Fill,
   type RemixiconComponentType,
 } from "@remixicon/react";
-import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, hasArea } from "../utils/auth";
+import { CurrentUser, canReadEmployeeMaster, canManageCompanySettings, isHr, isManagerOrAbove, isSenior, hasArea } from "../utils/auth";
 import { departmentLabel } from "./departments";
 
 /** A nav glyph. Solid (filled) icons from Remix Icon - one distinct glyph
@@ -135,7 +136,7 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
     label: "",
     items: [
       { id: "hr-dashboard", label: "HR Dashboard", path: "/hrms/dashboard", icon: RiLineChartFill, visible: (u) => hasArea(u, "dashboard") },
-      { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => hasArea(u, "dashboard") },
+      { id: "hr-insights", label: "Management Insights", path: "/hrms/insights", icon: RiBarChartBoxFill, visible: (u) => u?.tier === "SENIOR" || isSenior(u) },
       { id: "hr-employees", label: "Employee Master", path: "/hrms/employees", icon: RiTeamFill, visible: (u) => canReadEmployeeMaster(u) || hasArea(u, "employees") },
     ]
   },
@@ -151,19 +152,17 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
   },
   {
     id: "hr-onboarding-group",
-    label: "Onboarding",
-    icon: RiUserFollowFill,
+    label: "",
     items: [
       { id: "hr-onboarding", label: "Onboarding", path: "/hrms/onboarding", icon: RiUserAddFill, visible: (u) => hasArea(u, "onboarding") },
     ]
   },
   {
     id: "hr-attendance-group",
-    label: "Attendance",
-    icon: RiCalendarCheckFill,
+    label: "",
     items: [
       { id: "hr-attendance", label: "Attendance", path: "/hrms/attendance/compliance", icon: RiCalendarCheckFill, visible: (u) => isManagerOrAbove(u) || hasArea(u, "attendance") },
-      { id: "hr-biometric", label: "Biometric Devices", path: "/hrms/attendance/biometric", icon: RiFingerprintFill, visible: (u) => hasArea(u, "attendance") },
+      { id: "hr-team-reviews", label: "Team Reviews", path: "/hrms/team-reviews", icon: RiStarFill, visible: (u) => u?.role === "TEAM_LEADER" || isHr(u) },
     ]
   },
   {
@@ -193,8 +192,8 @@ export const HR_MANAGEMENT_GROUPS: NavGroup[] = [
       { id: "hr-exit-checklist", label: "Exit Checklist", path: "/hrms/exit/checklist", icon: RiSurveyFill, visible: (u) => hasArea(u, "separation") },
       { id: "hr-exit-interview", label: "Exit Interview", path: "/hrms/exit/interview", icon: RiChatVoiceFill, visible: (u) => hasArea(u, "separation") },
       { id: "hr-exit-handover", label: "Handover", path: "/hrms/exit/handover", icon: RiFileTransferFill, visible: (u) => hasArea(u, "separation") },
-      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: (u) => hasArea(u, "separation") },
-      { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: (u) => hasArea(u, "separation") },
+      { id: "hr-exit-nodues", label: "No Dues Clearance", path: "/hrms/exit/no-dues", icon: RiShieldCheckFill, visible: isHr },
+      { id: "hr-exit-settlement", label: "Full & Final Settlement", path: "/hrms/exit/settlement", icon: RiSafe2Fill, visible: isHr },
     ]
   }
 ];

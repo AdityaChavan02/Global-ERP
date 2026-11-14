@@ -3594,3 +3594,25 @@ model SalaryAdvanceDeduction {
   @@index([organizationId])
   @@map("hr_advance_deductions")
 }
+
+// A department head's monthly review of someone on their team: four ratings (1-5) and a comment, written by a
+// person. The system never computes a performance score from attendance or other data (compliance register R2).
+model PerformanceReview {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  reviewerEmpno  String   @map("reviewer_empno")
+  period         String // YYYY-MM
+  quality        Int
+  ownership      Int
+  teamwork       Int
+  initiative     Int
+  comment        String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  organizationId String   @default("default-org") @map("organization_id")
+
+  @@unique([employeeId, period, reviewerEmpno])
+  @@index([employeeId, period])
+  @@index([organizationId])
+  @@map("hr_performance_reviews")
+}

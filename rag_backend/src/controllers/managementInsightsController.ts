@@ -1,12 +1,117 @@
-import { Response } from "express";
-import { HrmsRequest } from "../middleware/rbac";
-import { getManagementInsights } from "../services/managementInsights.service";
+import { Response, NextFunction } from "express";
+import prisma from "../prisma/client";
+import { HrmsRequest, isHrDepartmentUser } from "../middleware/rbac";
+import { getAccessTier, resolveVisibleEmpnos } from "../middleware/accessScope";
+import { getManagementInsights, listReminderRecipients, getDepartmentDetail, getEmployeeDetail } from "../services/managementInsights.service";
+import { NotificationService } from "../services/notification.service";
+import { updateGrievanceStatus } from "../services/grievance.service";
+import { AuditService } from "../services/audit.service";
 
-export const getManagementInsightsController = async (_req: HrmsRequest, res: Response) => {
+/** Management Insights belong to senior management only: HR and department heads are not senior. */
+export const requireSenior = (req: HrmsRequest, res: Response, next: NextFunction) => {
+    if (!req.user?.id) return res.status(401).json({ success: false, message: "Authentication required" });
+    if (getAccessTier(req) !== "SENIOR") return res.status(403).json({ success: false, message: "Management Insights are for senior management." });
+    next();
+};
+
+const wrap = (fn: (req: HrmsRequest, res: Response) => Promise<unknown>) => async (req: HrmsRequest, res: Response) => {
     try {
-        return res.status(200).json({ success: true, data: await getManagementInsights() });
+        await fn(req, res);
     } catch (e) {
-        console.error("Management insights error:", e);
-        return res.status(500).json({ success: false, message: "Could not load the insights." });
+        console.error("Insights error:", e);
+        res.status(500).json({ success: false, message: "Could not load the insights." });
     }
+};
+
+export const getManagementInsightsController = wrap(async (_req, res) => res.json({ success: true, data: await getManagementInsights() }));
+export const getRecipientsController = wrap(async (_req, res) => res.json({ success: true, data: await listReminderRecipients() }));
+export const getDepartmentDetailController = wrap(async (req, res) => res.json({ success: true, data: await getDepartmentDetail(String(req.params.name)) }));
+export const getEmployeeDetailController = wrap(async (req, res) => {
+    const data = await getEmployeeDetail(String(req.params.empNo));
+    if (!data) return res.status(404).json({ success: false, message: "Employee not found." });
+    return res.json({ success: true, data });
+});
+
+/** A reminder from senior management to HR or a department head about something they saw. */
+export const sendNudgeController = wrap(async (req, res) => {
+    const { toEmpno, message, subject } = (req.body ?? {}) as { toEmpno?: string; message?: string; subject?: string };
+    if (!toEmpno || !message?.trim()) return res.status(400).json({ success: false, message: "Choose who to remind and write the message." });
+    const to = await prisma.employee.findUnique({ where: { EMPNO: toEmpno }, select: { EMPNO: true } });
+    if (!to) return res.status(404).json({ success: false, message: "Person not found." });
+    const from = req.user?.employee_id ? await prisma.employee.findUnique({ where: { EMPNO: req.user.employee_id }, select: { name: true } }) : null;
+    await NotificationService.send({
+        recipientEmployeeId: toEmpno,
+        type: "management_reminder",
+        title: subject?.trim() ? `Reminder from management: ${subject.trim()}` : "Reminder from management",
+        body: `${from?.name ?? "Senior management"}: ${message.trim()}`,
+        severity: "warning",
+        requiresAction: true,
+        dedupeKey: `mgmt-nudge:${toEmpno}:${Date.now()}`,
+    });
+    await AuditService.logAction({ userId: req.user?.id, action: "Sent management reminder", moduleName: "ManagementInsights", recordId: toEmpno, newValue: { subject, message } });
+    return res.json({ success: true, message: "Reminder sent." });
+});
+
+/** Senior management moves an open issue forward (in progress / resolved) with a note. */
+export const actOnIssueController = wrap(async (req, res) => {
+    const { status, remark } = (req.body ?? {}) as { status?: string; remark?: string };
+    if (status !== "IN_PROGRESS" && status !== "RESOLVED") return res.status(400).json({ success: false, message: "Choose In progress or Resolved." });
+    if (!remark?.trim()) return res.status(400).json({ success: false, message: "Add a note on what was done." });
+    await updateGrievanceStatus({ grievanceId: String(req.params.id), status, resolution: remark.trim() });
+    await AuditService.logAction({ userId: req.user?.id, action: "Senior management acted on an issue", moduleName: "ManagementInsights", recordId: String(req.params.id), newValue: { status, remark } });
+    return res.json({ success: true, message: "Issue updated." });
+});
+
+// ---- Performance: reviews are written by department heads; nothing is computed from other data ----
+const clamp = (v: unknown) => {
+    const x = Math.round(Number(v));
+    return x >= 1 && x <= 5 ? x : null;
+};
+const currentPeriod = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 7);
+
+export const saveReviewController = wrap(async (req, res) => {
+    const reviewer = req.employee?.EMPNO;
+    if (!reviewer) return res.status(400).json({ success: false, message: "No employee record is linked to this account." });
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const employeeId = String(b.employeeId ?? "");
+    const period = /^\d{4}-\d{2}$/.test(String(b.period ?? "")) ? String(b.period) : currentPeriod();
+    const [quality, ownership, teamwork, initiative] = ["quality", "ownership", "teamwork", "initiative"].map((k) => clamp(b[k]));
+    if (!employeeId || [quality, ownership, teamwork, initiative].some((v) => v === null)) {
+        return res.status(400).json({ success: false, message: "Give each of the four ratings from 1 to 5." });
+    }
+    const team = await resolveVisibleEmpnos(req);
+    if (employeeId === reviewer || (team !== null && !team.includes(employeeId))) {
+        return res.status(403).json({ success: false, message: "You can review people on your team only." });
+    }
+    const data = { quality: quality!, ownership: ownership!, teamwork: teamwork!, initiative: initiative!, comment: String(b.comment ?? "").trim() || null };
+    const row = await prisma.performanceReview.upsert({
+        where: { employeeId_period_reviewerEmpno: { employeeId, period, reviewerEmpno: reviewer } },
+        create: { employeeId, period, reviewerEmpno: reviewer, ...data },
+        update: data,
+    });
+    return res.json({ success: true, data: row });
+});
+
+export const teamReviewsController = wrap(async (req, res) => {
+    const reviewer = req.employee?.EMPNO ?? "";
+    const period = /^\d{4}-\d{2}$/.test(String(req.query.period ?? "")) ? String(req.query.period) : currentPeriod();
+    const team = await resolveVisibleEmpnos(req);
+    if (team !== null && team.length === 0) return res.json({ success: true, period, data: [] });
+    const people = await prisma.employee.findMany({
+        where: {
+            status: { not: "EXITED" },
+            employmentType: { not: "CONTRACTOR_LABOR" },
+            ...(team ? { EMPNO: { in: team } } : {}),
+            NOT: { EMPNO: reviewer },
+        },
+        select: { EMPNO: true, name: true, designation: true, department: true },
+        orderBy: { name: "asc" },
+    });
+    const mine = await prisma.performanceReview.findMany({ where: { period, employeeId: { in: people.map((p) => p.EMPNO) }, reviewerEmpno: reviewer } });
+    return res.json({ success: true, period, data: people.map((p) => ({ ...p, review: mine.find((r) => r.employeeId === p.EMPNO) ?? null })) });
+});
+
+export const requireHrOrManager = (req: HrmsRequest, res: Response, next: NextFunction) => {
+    if (isHrDepartmentUser(req) || getAccessTier(req) === "MANAGER") return next();
+    return res.status(403).json({ success: false, message: "Department heads and HR only." });
 };

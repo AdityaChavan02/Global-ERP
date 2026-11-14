@@ -94,13 +94,6 @@ export const ACCESS_PRESETS: AccessPreset[] = [
     hrDepartment: true,
     grants: {},
   },
-  {
-    key: "SENIOR_MANAGEMENT",
-    label: "Senior management",
-    description: "Read-only view of everything HR does and the numbers behind it, for decisions. Cannot change anything.",
-    role: Role.MANAGEMENT,
-    grants: {},
-  },
 ];
 
 const GRANT_KEYS = new Set<string>(AREAS);

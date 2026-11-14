@@ -26,6 +26,8 @@ export function notificationHref(n: Pick<HrmsNotification, "relatedEntityType" |
     case "hr_grievances":
     case "Grievance":
       return "/hrms/grievance";
+    case "AttendanceRegularisation":
+      return "/hrms/leave";
     case "OnboardingSubmission":
       return "/hrms/onboarding";
     case "PolicyDocument":

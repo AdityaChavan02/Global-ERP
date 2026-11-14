@@ -116,6 +116,7 @@ export async function decideRegularisation(
             relatedEntityId: row.id,
             dedupeKey: `regularisation-fwd:${row.id}:${decision}`,
         }).catch(() => { /* decision stands regardless */ });
+        if (decision === "APPROVED") await notifyHr(id, row.employeeId, row.date, reason, decider.empno);
         return passed;
     }
 
@@ -299,6 +300,7 @@ export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, 
             forwardedAt: new Date(),
         },
     });
+    await notifyHr(row.id, targetEmpno, day, reason, hodEmpno);
     await NotificationService.send({
         recipientEmployeeId: targetEmpno,
         type: "attendance_regularisation_decided",
@@ -309,4 +311,28 @@ export async function raiseForTeamMember(hodEmpno: string, targetEmpno: string, 
         dedupeKey: `regularisation-raised:${row.id}`,
     }).catch(() => { /* request stands regardless */ });
     return row;
+}
+
+/** Tell every HR login that a correction is waiting for them (the only people who can approve it). */
+async function notifyHr(rowId: string, employeeId: string, day: Date, reason: string, by: string | null) {
+    try {
+        const hrUsers = await prisma.user.findMany({ where: { role: "HR" }, select: { employee_id: true } });
+        const emps = await prisma.employee.findMany({
+            where: { EMPNO: { in: hrUsers.map((u) => u.employee_id) } },
+            select: { EMPNO: true },
+        });
+        const who = await prisma.employee.findUnique({ where: { EMPNO: employeeId }, select: { name: true } });
+        for (const hr of emps) {
+            await NotificationService.send({
+                recipientEmployeeId: hr.EMPNO,
+                type: "attendance_regularisation_pending",
+                title: "Attendance correction waiting for HR",
+                body: `${who?.name ?? employeeId}, ${ymd(day)}${by ? `, sent by ${by}` : ""}: ${reason}`,
+                relatedEntityType: "AttendanceRegularisation",
+                relatedEntityId: rowId,
+                requiresAction: true,
+                dedupeKey: `regularisation-hr:${rowId}:${hr.EMPNO}`,
+            }).catch(() => { /* the request is queued regardless */ });
+        }
+    } catch { /* notification is a convenience; the HR queue still lists it */ }
 }
